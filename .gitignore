@@ -1,0 +1,75 @@
+# ---- 依赖与构建产物（各子项目自己的 .gitignore 仍然生效）----
+**/vendor/
+**/node_modules/
+**/dist/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+
+# ---- 本地环境与密钥：真正的配置在服务器 /opt/jdy2/jdy2.conf 与各服务 .env，不进仓库 ----
+.env
+.env.*
+!.env.example
+**/storage/logs/*.log
+**/storage/*.key
+**/auth.json
+jdy2.conf
+mysql-root.cnf
+.gitee-credentials
+.env.secrets
+*.pem
+*.key
+# 审计 Z-194：备份 env、证书私钥、库导出也不能进仓库（上游 newcube 就提交过 .env_bak）
+.env_*
+*.env_bak
+*.bak
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.sql.gz
+*.dump
+.claude/settings.local.json
+
+# ---- 运行时生成的东西（上传的文件、缓存、会话、编译过的模板）----
+**/storage/app/private/*
+**/storage/app/public/*
+**/storage/framework/cache/data/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/storage/framework/testing/*
+**/storage/dev-logs/
+**/bootstrap/cache/*.php
+!.gitignore
+.npm-cache/
+__pycache__/
+
+# ---- 不进这个仓库：报告生成的本机实验目录（不部署；类型包是从真实企业的报告里提炼的）----
+/report-service/
+# 审计 Z-167：隐患应用脚本跑出来的接口回包、已执行 SQL、截图（含内部 id 和结构），每次重跑都会变
+/apps/yinhuan/out/
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 宣传视频成片（体积大，不进库；源码 promo-video/src 进库）
+promo-video/build/
+promo-video/**/*.mp4
+promo-video/**/*.wav
+
+# ---- 公开仓库额外排除 ----
+# 安全扫描原始回包（体积大，可能含会话信息）
+product/security-round/扫描结果/**/*.jsonl
+# 上游项目的运行时 / 依赖
+upstream/**/runtime/
+upstream/qrstudio/.m2/
+upstream/qrstudio/.mvnw/
+upstream/**/releases/
+*.jar
+._*
+.claude/worktrees/
+hardsys/workspaces/*.env
+upstream/qrstudio/conf/*.env
