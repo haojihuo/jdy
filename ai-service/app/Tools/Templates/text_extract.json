@@ -1,0 +1,22 @@
+{
+  "key": "text_extract",
+  "name": "文本智能提取",
+  "description": "把一段文字（微信消息、邮件、通知、报告）拆成结构化字段。出参由挂载时勾选的目标字段决定。",
+  "icon": "Document",
+  "category": "extract",
+  "level": "L1",
+  "scenes": ["事故快报", "会议纪要", "任务派发", "客户需求登记"],
+  "order": 60,
+  "definition": {
+    "inputs": [
+      { "key": "content", "label": "原始文字", "type": "long_text", "required": true }
+    ],
+    "outputs": [],
+    "dynamic_outputs": true,
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "fast",
+      "template": "从下面这段文字里提取字段：\n\n{{content}}"
+    }
+  }
+}

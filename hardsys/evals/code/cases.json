@@ -1,0 +1,120 @@
+{
+  "stage": "backend_code",
+  "note": "后端代码生成评测 v1（第 4 批 a）：system prompt 直接取 BackendWriter::system()（system_ref），三个实体各一例（带状态机的单据 / 主数据台账 / 带日志的记录）。评：JSON 顶层 files、四类文件齐（迁移 / 模型 / 控制器 / 测试）、控制器含规格里每个 action、用了 base-kit 精确签名（Hs::authorize / scopeQuery / canAccess / nextNo / saveIfVersion / OptimisticLock）、测试用 actingAsHs / grant、不碰 auth() / env() / dd() / 路由文件、篇幅上限。",
+  "defaults": {
+    "system_ref": "App\\Pipeline\\BackendWriter::system",
+    "json": true,
+    "max_tokens": 32000,
+    "effort": "high"
+  },
+  "cases": [
+    {
+      "id": "code-hazard",
+      "prompt": "## 系统\n安全管理系统（slug safety）\n\n## 本次任务：实体 hazard（隐患）\n{\"key\":\"hazard\",\"name\":\"隐患\",\"table\":\"hazards\",\"model\":\"Hazard\",\"controller\":\"HazardsController\",\"route_prefix\":\"hazards\",\"fields\":[{\"key\":\"no\",\"label\":\"单号\",\"type\":\"string\",\"length\":24,\"nullable\":false,\"unique\":true},{\"key\":\"title\",\"label\":\"标题\",\"type\":\"string\",\"length\":120,\"nullable\":false},{\"key\":\"level\",\"label\":\"等级\",\"type\":\"enum\",\"options\":[{\"value\":\"normal\",\"label\":\"一般\",\"tag\":\"info\"},{\"value\":\"major\",\"label\":\"重大\",\"tag\":\"danger\"}],\"nullable\":false,\"default\":\"normal\",\"index\":true},{\"key\":\"status\",\"label\":\"状态\",\"type\":\"enum\",\"options\":[{\"value\":\"open\",\"label\":\"待整改\",\"tag\":\"warning\"},{\"value\":\"fixing\",\"label\":\"整改中\",\"tag\":\"primary\"},{\"value\":\"review\",\"label\":\"待复查\",\"tag\":\"\"},{\"value\":\"done\",\"label\":\"已闭环\",\"tag\":\"success\"}],\"nullable\":false,\"default\":\"open\",\"index\":true},{\"key\":\"location\",\"label\":\"位置\",\"type\":\"string\",\"length\":120,\"nullable\":false},{\"key\":\"description\",\"label\":\"描述\",\"type\":\"text\",\"nullable\":true},{\"key\":\"owner\",\"label\":\"整改责任人\",\"type\":\"user\",\"nullable\":true},{\"key\":\"deadline\",\"label\":\"整改期限\",\"type\":\"date\",\"nullable\":true},{\"key\":\"fix_note\",\"label\":\"整改说明\",\"type\":\"text\",\"nullable\":true},{\"key\":\"review_note\",\"label\":\"复查意见\",\"type\":\"text\",\"nullable\":true}],\"scope_user_column\":\"created_by\",\"scope_dept_column\":\"dept_id\",\"doc_no\":{\"field\":\"no\",\"prefix\":\"YH\"},\"state_machine\":{\"field\":\"status\",\"states\":[{\"value\":\"open\",\"label\":\"待整改\"},{\"value\":\"fixing\",\"label\":\"整改中\"},{\"value\":\"review\",\"label\":\"待复查\"},{\"value\":\"done\",\"label\":\"已闭环\"}],\"transitions\":[{\"action\":\"assign\",\"label\":\"指派整改\",\"from\":[\"open\"],\"to\":\"fixing\",\"permission\":\"hazard.assign\",\"fields\":[\"owner\",\"deadline\"]},{\"action\":\"fix\",\"label\":\"提交整改\",\"from\":[\"fixing\"],\"to\":\"review\",\"permission\":\"hazard.fix\",\"fields\":[\"fix_note\"]},{\"action\":\"review\",\"label\":\"复查通过\",\"from\":[\"review\"],\"to\":\"done\",\"permission\":\"hazard.review\",\"fields\":[\"review_note\"]},{\"action\":\"reject\",\"label\":\"复查退回\",\"from\":[\"review\"],\"to\":\"fixing\",\"permission\":\"hazard.review\",\"fields\":[\"review_note\"]}]},\"log_table\":\"hazard_logs\",\"endpoints\":[{\"method\":\"GET\",\"path\":\"/hazards\",\"action\":\"index\",\"permission\":\"hazard.view\",\"scope\":true,\"idempotent\":false,\"label\":\"隐患列表\",\"description\":\"分页；keyword 搜标题 / 单号；status / level / dept_id 筛选\"},{\"method\":\"GET\",\"path\":\"/hazards/{id}\",\"action\":\"show\",\"permission\":\"hazard.view\",\"scope\":true,\"idempotent\":false,\"label\":\"隐患详情\",\"description\":\"含日志\"},{\"method\":\"POST\",\"path\":\"/hazards\",\"action\":\"store\",\"permission\":\"hazard.report\",\"scope\":false,\"idempotent\":true,\"label\":\"上报隐患\",\"description\":\"\"},{\"method\":\"PUT\",\"path\":\"/hazards/{id}\",\"action\":\"update\",\"permission\":\"hazard.report\",\"scope\":true,\"idempotent\":true,\"label\":\"修改隐患\",\"description\":\"仅 open 状态可改\"},{\"method\":\"POST\",\"path\":\"/hazards/{id}/assign\",\"action\":\"assign\",\"permission\":\"hazard.assign\",\"scope\":true,\"idempotent\":true,\"label\":\"指派整改\",\"description\":\"open → fixing\"},{\"method\":\"POST\",\"path\":\"/hazards/{id}/fix\",\"action\":\"fix\",\"permission\":\"hazard.fix\",\"scope\":true,\"idempotent\":true,\"label\":\"提交整改\",\"description\":\"fixing → review\"},{\"method\":\"POST\",\"path\":\"/hazards/{id}/review\",\"action\":\"review\",\"permission\":\"hazard.review\",\"scope\":true,\"idempotent\":true,\"label\":\"复查通过\",\"description\":\"review → done\"},{\"method\":\"POST\",\"path\":\"/hazards/{id}/reject\",\"action\":\"reject\",\"permission\":\"hazard.review\",\"scope\":true,\"idempotent\":true,\"label\":\"复查退回\",\"description\":\"review → fixing\"}]}\n\n## 涉及的权限点（含默认范围）\n[{\"key\":\"hazard.view\",\"label\":\"查看隐患\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"dept\",\"admin\":\"all\"}}},{\"key\":\"hazard.report\",\"label\":\"上报隐患\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"self\",\"admin\":\"all\"}}},{\"key\":\"hazard.assign\",\"label\":\"指派整改\",\"default\":{\"levels\":[\"super_admin\",\"admin\"],\"data_scope\":{\"admin\":\"all\"}}},{\"key\":\"hazard.fix\",\"label\":\"提交整改\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"self\",\"admin\":\"all\"}}},{\"key\":\"hazard.review\",\"label\":\"复查\",\"default\":{\"levels\":[\"super_admin\",\"admin\"],\"data_scope\":{\"admin\":\"all\"}}}]\n\n## 角色（测试里用 grant 模拟）\n[{\"key\":\"employee\",\"name\":\"安全员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"hazard.view\",\"hazard.report\",\"hazard.fix\"]},{\"key\":\"admin\",\"name\":\"安全管理员\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"hazard.view\",\"hazard.report\",\"hazard.assign\",\"hazard.fix\",\"hazard.review\"]}]\n\n## 其它实体（只给你知道有哪些表，不要生成它们）\n[]\n\n## 迁移文件名用 database/migrations/2026_11_01_418237_create_hazards_tables.php",
+      "expect": {
+        "json_keys": ["files"],
+        "min_items": {"path": "files", "n": 4},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": [
+          "/database\\/migrations\\/2026_11_01_418237_create_hazards_tables\\.php/",
+          "/app\\/Models\\/Hazard\\.php/",
+          "/app\\/Http\\/Controllers\\/Biz\\/HazardsController\\.php/",
+          "/tests\\/Biz\\/HazardFlowTest\\.php/",
+          "/class HazardsController extends Controller/",
+          "/use OptimisticLock;/",
+          "/\\$scopeUserColumn = 'created_by'/",
+          "/\\$scopeDeptColumn = 'dept_id'/",
+          "/Hs::authorize\\(/",
+          "/Hs::scopeQuery\\(/",
+          "/Hs::canAccess\\(/",
+          "/Hs::nextNo\\('YH'/",
+          "/saveIfVersion\\(/",
+          "/HsException::invalid\\(/",
+          "/Hs::audit\\(/",
+          "/hazard_logs/",
+          "/actingAsHs\\(/",
+          "/grant\\(/",
+          "/function index\\(/",
+          "/function show\\(/",
+          "/function store\\(/",
+          "/function update\\(/",
+          "/function assign\\(/",
+          "/function fix\\(/",
+          "/function review\\(/",
+          "/function reject\\(/"
+        ],
+        "coverage_groups": [["'version' => ['required'"], ["paginate("], ["'items' =>"], ["DB::transaction"], ["assertStatus(403)"], ["assertStatus(409)"], ["Idempotency-Key"]],
+        "not_contains": ["auth()", "Auth::", "env(", "dd(", "dump(", "var_dump", "TODO", "routes/business.php", "Route::", "hardsys.json"],
+        "max_chars": 60000
+      }
+    },
+    {
+      "id": "code-equipment",
+      "prompt": "## 系统\n设备管理系统（slug equip）\n\n## 本次任务：实体 equipment（设备台账）\n{\"key\":\"equipment\",\"name\":\"设备台账\",\"table\":\"equipments\",\"model\":\"Equipment\",\"controller\":\"EquipmentsController\",\"route_prefix\":\"equipments\",\"fields\":[{\"key\":\"code\",\"label\":\"设备编号\",\"type\":\"string\",\"length\":32,\"nullable\":false,\"unique\":true},{\"key\":\"name\",\"label\":\"设备名称\",\"type\":\"string\",\"length\":120,\"nullable\":false},{\"key\":\"category\",\"label\":\"类别\",\"type\":\"enum\",\"options\":[{\"value\":\"production\",\"label\":\"生产设备\",\"tag\":\"\"},{\"value\":\"special\",\"label\":\"特种设备\",\"tag\":\"danger\"},{\"value\":\"auxiliary\",\"label\":\"辅助设备\",\"tag\":\"info\"}],\"nullable\":false,\"default\":\"production\",\"index\":true},{\"key\":\"status\",\"label\":\"状态\",\"type\":\"enum\",\"options\":[{\"value\":\"running\",\"label\":\"在用\",\"tag\":\"success\"},{\"value\":\"repairing\",\"label\":\"维修中\",\"tag\":\"warning\"},{\"value\":\"scrapped\",\"label\":\"已报废\",\"tag\":\"info\"}],\"nullable\":false,\"default\":\"running\",\"index\":true},{\"key\":\"model_no\",\"label\":\"规格型号\",\"type\":\"string\",\"length\":120,\"nullable\":true},{\"key\":\"manufacturer\",\"label\":\"生产厂家\",\"type\":\"string\",\"length\":120,\"nullable\":true},{\"key\":\"purchased_at\",\"label\":\"购置日期\",\"type\":\"date\",\"nullable\":true},{\"key\":\"keeper\",\"label\":\"保管人\",\"type\":\"user\",\"nullable\":true},{\"key\":\"next_check_at\",\"label\":\"下次检验日期\",\"type\":\"date\",\"nullable\":true},{\"key\":\"remark\",\"label\":\"备注\",\"type\":\"text\",\"nullable\":true}],\"scope_user_column\":\"created_by\",\"scope_dept_column\":\"dept_id\",\"doc_no\":null,\"state_machine\":{\"field\":\"status\",\"states\":[{\"value\":\"running\",\"label\":\"在用\"},{\"value\":\"repairing\",\"label\":\"维修中\"},{\"value\":\"scrapped\",\"label\":\"已报废\"}],\"transitions\":[{\"action\":\"repair\",\"label\":\"送修\",\"from\":[\"running\"],\"to\":\"repairing\",\"permission\":\"equipment.manage\",\"fields\":[\"remark\"]},{\"action\":\"restore\",\"label\":\"修复投用\",\"from\":[\"repairing\"],\"to\":\"running\",\"permission\":\"equipment.manage\",\"fields\":[\"next_check_at\"]},{\"action\":\"scrap\",\"label\":\"报废\",\"from\":[\"running\",\"repairing\"],\"to\":\"scrapped\",\"permission\":\"equipment.scrap\",\"fields\":[\"remark\"]}]},\"log_table\":\"equipment_logs\",\"endpoints\":[{\"method\":\"GET\",\"path\":\"/equipments\",\"action\":\"index\",\"permission\":\"equipment.view\",\"scope\":true,\"idempotent\":false,\"label\":\"设备列表\",\"description\":\"keyword 搜编号 / 名称；category / status / dept_id 筛选；next_check_at 到期排序\"},{\"method\":\"GET\",\"path\":\"/equipments/{id}\",\"action\":\"show\",\"permission\":\"equipment.view\",\"scope\":true,\"idempotent\":false,\"label\":\"设备详情\",\"description\":\"\"},{\"method\":\"POST\",\"path\":\"/equipments\",\"action\":\"store\",\"permission\":\"equipment.manage\",\"scope\":false,\"idempotent\":true,\"label\":\"新增设备\",\"description\":\"编号唯一\"},{\"method\":\"PUT\",\"path\":\"/equipments/{id}\",\"action\":\"update\",\"permission\":\"equipment.manage\",\"scope\":true,\"idempotent\":true,\"label\":\"修改设备\",\"description\":\"已报废不可改\"},{\"method\":\"POST\",\"path\":\"/equipments/{id}/repair\",\"action\":\"repair\",\"permission\":\"equipment.manage\",\"scope\":true,\"idempotent\":true,\"label\":\"送修\",\"description\":\"\"},{\"method\":\"POST\",\"path\":\"/equipments/{id}/restore\",\"action\":\"restore\",\"permission\":\"equipment.manage\",\"scope\":true,\"idempotent\":true,\"label\":\"修复投用\",\"description\":\"\"},{\"method\":\"POST\",\"path\":\"/equipments/{id}/scrap\",\"action\":\"scrap\",\"permission\":\"equipment.scrap\",\"scope\":true,\"idempotent\":true,\"label\":\"报废\",\"description\":\"\"},{\"method\":\"GET\",\"path\":\"/equipments/due\",\"action\":\"due\",\"permission\":\"equipment.view\",\"scope\":true,\"idempotent\":false,\"label\":\"检验到期\",\"description\":\"next_check_at 在 30 天内且未报废\"}]}\n\n## 涉及的权限点（含默认范围）\n[{\"key\":\"equipment.view\",\"label\":\"查看设备\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"dept\",\"admin\":\"all\"}}},{\"key\":\"equipment.manage\",\"label\":\"维护设备\",\"default\":{\"levels\":[\"super_admin\",\"admin\"],\"data_scope\":{\"admin\":\"all\"}}},{\"key\":\"equipment.scrap\",\"label\":\"报废设备\",\"default\":{\"levels\":[\"super_admin\"],\"data_scope\":{}}}]\n\n## 角色（测试里用 grant 模拟）\n[{\"key\":\"employee\",\"name\":\"设备员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"equipment.view\"]},{\"key\":\"admin\",\"name\":\"设备主管\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"equipment.view\",\"equipment.manage\"]}]\n\n## 其它实体（只给你知道有哪些表，不要生成它们）\n[{\"key\":\"maintenance\",\"table\":\"maintenances\",\"model\":\"Maintenance\"}]\n\n## 迁移文件名用 database/migrations/2026_11_01_776120_create_equipments_tables.php",
+      "expect": {
+        "json_keys": ["files"],
+        "min_items": {"path": "files", "n": 4},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": [
+          "/database\\/migrations\\/2026_11_01_776120_create_equipments_tables\\.php/",
+          "/app\\/Models\\/Equipment\\.php/",
+          "/app\\/Http\\/Controllers\\/Biz\\/EquipmentsController\\.php/",
+          "/tests\\/Biz\\/EquipmentFlowTest\\.php/",
+          "/class EquipmentsController extends Controller/",
+          "/use OptimisticLock;/",
+          "/Hs::authorize\\(/",
+          "/Hs::scopeQuery\\(/",
+          "/Hs::canAccess\\(/",
+          "/saveIfVersion\\(/",
+          "/HsException::invalid\\(/",
+          "/equipment_logs/",
+          "/->unique\\(\\)/",
+          "/actingAsHs\\(/",
+          "/function index\\(/",
+          "/function show\\(/",
+          "/function store\\(/",
+          "/function update\\(/",
+          "/function repair\\(/",
+          "/function restore\\(/",
+          "/function scrap\\(/",
+          "/function due\\(/"
+        ],
+        "coverage_groups": [["next_check_at"], ["addDays(30)", "addDays( 30", "+30 day", "now()->addMonth"], ["'scrapped'"], ["paginate("], ["assertStatus(403)"]],
+        "not_contains": ["auth()", "Auth::", "env(", "dd(", "dump(", "TODO", "Route::", "Hs::nextNo(", "Maintenance::create", "class Maintenance"],
+        "max_chars": 60000
+      }
+    },
+    {
+      "id": "code-training",
+      "prompt": "## 系统\n安全管理系统（slug safety）\n\n## 本次任务：实体 training（安全培训记录）\n{\"key\":\"training\",\"name\":\"安全培训记录\",\"table\":\"trainings\",\"model\":\"Training\",\"controller\":\"TrainingsController\",\"route_prefix\":\"trainings\",\"fields\":[{\"key\":\"no\",\"label\":\"编号\",\"type\":\"string\",\"length\":24,\"nullable\":false,\"unique\":true},{\"key\":\"topic\",\"label\":\"培训主题\",\"type\":\"string\",\"length\":120,\"nullable\":false},{\"key\":\"kind\",\"label\":\"类型\",\"type\":\"enum\",\"options\":[{\"value\":\"onboarding\",\"label\":\"三级教育\",\"tag\":\"\"},{\"value\":\"regular\",\"label\":\"定期培训\",\"tag\":\"info\"},{\"value\":\"special\",\"label\":\"特种作业\",\"tag\":\"danger\"}],\"nullable\":false,\"default\":\"regular\",\"index\":true},{\"key\":\"trainer\",\"label\":\"讲师\",\"type\":\"user\",\"nullable\":true},{\"key\":\"held_at\",\"label\":\"培训日期\",\"type\":\"date\",\"nullable\":false},{\"key\":\"hours\",\"label\":\"学时\",\"type\":\"decimal\",\"nullable\":false,\"default\":\"1\"},{\"key\":\"attendees\",\"label\":\"参训人数\",\"type\":\"integer\",\"nullable\":false,\"default\":0},{\"key\":\"passed\",\"label\":\"合格人数\",\"type\":\"integer\",\"nullable\":false,\"default\":0},{\"key\":\"summary\",\"label\":\"培训小结\",\"type\":\"text\",\"nullable\":true},{\"key\":\"status\",\"label\":\"状态\",\"type\":\"enum\",\"options\":[{\"value\":\"draft\",\"label\":\"草稿\",\"tag\":\"info\"},{\"value\":\"submitted\",\"label\":\"已提交\",\"tag\":\"success\"}],\"nullable\":false,\"default\":\"draft\",\"index\":true}],\"scope_user_column\":\"created_by\",\"scope_dept_column\":\"dept_id\",\"doc_no\":{\"field\":\"no\",\"prefix\":\"PX\"},\"state_machine\":{\"field\":\"status\",\"states\":[{\"value\":\"draft\",\"label\":\"草稿\"},{\"value\":\"submitted\",\"label\":\"已提交\"}],\"transitions\":[{\"action\":\"submit\",\"label\":\"提交\",\"from\":[\"draft\"],\"to\":\"submitted\",\"permission\":\"training.manage\",\"fields\":[]}]},\"log_table\":null,\"endpoints\":[{\"method\":\"GET\",\"path\":\"/trainings\",\"action\":\"index\",\"permission\":\"training.view\",\"scope\":true,\"idempotent\":false,\"label\":\"培训列表\",\"description\":\"keyword 搜主题 / 编号；kind / status / 日期区间筛选\"},{\"method\":\"GET\",\"path\":\"/trainings/{id}\",\"action\":\"show\",\"permission\":\"training.view\",\"scope\":true,\"idempotent\":false,\"label\":\"详情\",\"description\":\"\"},{\"method\":\"POST\",\"path\":\"/trainings\",\"action\":\"store\",\"permission\":\"training.manage\",\"scope\":false,\"idempotent\":true,\"label\":\"新增培训\",\"description\":\"合格人数 ≤ 参训人数\"},{\"method\":\"PUT\",\"path\":\"/trainings/{id}\",\"action\":\"update\",\"permission\":\"training.manage\",\"scope\":true,\"idempotent\":true,\"label\":\"修改\",\"description\":\"仅草稿可改\"},{\"method\":\"POST\",\"path\":\"/trainings/{id}/submit\",\"action\":\"submit\",\"permission\":\"training.manage\",\"scope\":true,\"idempotent\":true,\"label\":\"提交\",\"description\":\"draft → submitted，提交后不可改\"},{\"method\":\"GET\",\"path\":\"/trainings/stats\",\"action\":\"stats\",\"permission\":\"training.view\",\"scope\":true,\"idempotent\":false,\"label\":\"统计\",\"description\":\"按月：场次、学时合计、参训 / 合格人数、合格率\"}]}\n\n## 涉及的权限点（含默认范围）\n[{\"key\":\"training.view\",\"label\":\"查看培训\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"dept\",\"admin\":\"all\"}}},{\"key\":\"training.manage\",\"label\":\"维护培训\",\"default\":{\"levels\":[\"super_admin\",\"admin\",\"employee\"],\"data_scope\":{\"employee\":\"self\",\"admin\":\"all\"}}}]\n\n## 角色（测试里用 grant 模拟）\n[{\"key\":\"employee\",\"name\":\"安全员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"training.view\",\"training.manage\"]},{\"key\":\"admin\",\"name\":\"安全管理员\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"training.view\",\"training.manage\"]}]\n\n## 其它实体（只给你知道有哪些表，不要生成它们）\n[{\"key\":\"hazard\",\"table\":\"hazards\",\"model\":\"Hazard\"}]\n\n## 迁移文件名用 database/migrations/2026_11_01_305419_create_trainings_tables.php",
+      "expect": {
+        "json_keys": ["files"],
+        "min_items": {"path": "files", "n": 4},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": [
+          "/database\\/migrations\\/2026_11_01_305419_create_trainings_tables\\.php/",
+          "/app\\/Models\\/Training\\.php/",
+          "/app\\/Http\\/Controllers\\/Biz\\/TrainingsController\\.php/",
+          "/tests\\/Biz\\/TrainingFlowTest\\.php/",
+          "/class TrainingsController extends Controller/",
+          "/use OptimisticLock;/",
+          "/Hs::authorize\\(/",
+          "/Hs::scopeQuery\\(/",
+          "/Hs::nextNo\\('PX'/",
+          "/saveIfVersion\\(/",
+          "/HsException::invalid\\(/",
+          "/actingAsHs\\(/",
+          "/function index\\(/",
+          "/function show\\(/",
+          "/function store\\(/",
+          "/function update\\(/",
+          "/function submit\\(/",
+          "/function stats\\(/"
+        ],
+        "coverage_groups": [["passed", "attendees"], ["'submitted'"], ["groupBy", "DATE_FORMAT", "strftime", "->format('Y-m')"], ["assertStatus(403)"], ["assertStatus(409)"]],
+        "not_contains": ["auth()", "Auth::", "env(", "dd(", "dump(", "TODO", "Route::", "training_logs", "class Hazard"],
+        "max_chars": 60000
+      }
+    }
+  ]
+}

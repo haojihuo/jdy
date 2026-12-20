@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"  content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <title>栏目</title>
+  <!-- 引入样式文件 -->
+  <link rel="stylesheet" href="https://unpkg.com/vant@2.12/lib/index.css" />
+
+  <!-- 引入 Vue 和 Vant 的 JS 文件 -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
+  <script src="https://unpkg.com/vant@2.12/lib/vant.min.js"></script>
+  <!-- axios -->
+  <script src="./static/js/axios.min.js"></script>
+  <style>
+    /* 导航栏样式 */
+    .van-nav-bar .van-icon {
+       color: rgb(150, 151, 153);
+    }
+    /* 背景色 */
+    /* .van-nav-bar {
+      background: #1989fa !important;
+      
+    } */
+    /* 文字颜色 */
+    /* .van-nav-bar__title {
+      color: white !important;
+     
+    } */
+    .header-tag{
+      font-size: 16px;
+      height: 45px;
+      line-height: 50px;
+      border-bottom: 1px solid #ebedf0;
+    }
+    .container{
+      height: calc(100vh - 46px);
+      overflow: auto;
+      /* background: #fafafa; */
+    }
+    .tree-menu {
+      font-family: Arial, sans-serif;
+      margin: 12px;
+      color: #323233;
+      background: #fff;
+    }
+
+    .node {
+      font-size: 15px;
+      transition: all 0.3s;
+    }
+
+    .node-content {
+      padding: 12px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content:space-between;
+      border-bottom: 1px solid #f7f8fa;
+      border-radius: 5px;
+    }
+
+    .node-content:active {
+      background-color: #f0f0f0;
+    }
+
+    .caret {
+      margin-right: 10px ;
+      /* display: inline-block;
+      width: 0;
+      height: 0;
+      margin-right: 5px;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 5px solid #666;
+      transition: transform 0.3s; */
+    }
+    .node-content-int{
+      margin-right: 10px;
+    }
+
+    .caret.open {
+      transform: rotate(90deg);
+    }
+
+    .children {
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <van-nav-bar  :title="paramColumnTitle"  left-arrow  @click-left="handleGetBack"></van-nav-bar>
+    <!-- <div class="header-tag"> <div style="margin:0 12px;">栏目</div></div> -->
+    <div class="container">
+      <tree-menu :nodes="treeData"></tree-menu>
+    </div>
+    
+  </div>
+
+  <script>
+   const baseUrl = "https://mp.diandianjfb.cn/web";
+    // 定义树节点组件
+    Vue.component('tree-node', {
+      props: ['node', 'depth'],
+      data() {
+        return {
+          isOpen: false,
+          paramMenuTitle:'',
+          paramMenuId:'',
+          paramColumnTitle:'',
+          paramColumnId:'',
+        }
+      },
+      mounted() {
+          // 获取URL中的查询字符串参数
+          const urlParams = new URLSearchParams(window.location.search);
+          this.paramMenuTitle = urlParams.get('menuTitle');
+          this.paramMenuId = urlParams.get('menuId');
+          this.paramColumnTitle = urlParams.get('columnTitle');
+          this.paramColumnId = urlParams.get('columnId');
+      },
+      computed: {
+        hasChildren() {
+          return this.node.sub && this.node.sub.length > 0
+        }
+      },
+      methods: {
+        // 展开折叠的操作
+        toggle() {
+          if (this.hasChildren) {
+            this.isOpen = !this.isOpen
+          }
+        },
+        // 进入到页面中
+        intClick(){
+          console.log(this.node)
+          if(this.node.types == "SINGLE"){  // 单页面
+            window.location.href = 'singleView.html?menuTitle='+this.paramMenuTitle+'&menuId='+this.paramMenuId
+            +'&columnTitle='+this.paramColumnTitle+'&columnId='+this.paramColumnId
+            +'&system_id='+this.paramColumnId+'&projectid='+this.node.id;
+          }          
+        },
+      },
+      render(createElement) {
+        return createElement('div', { class: 'node' }, [
+          // 节点内容
+          createElement('div', {
+            class: 'node-content',
+            style: { paddingLeft: `${this.depth * 20}px` },
+            on: { click: this.toggle } // 展开折叠的操作
+            // on: { click: this.intClick }
+          }, [
+            // 节点标签
+            createElement('span', [
+              // 展开图标
+              this.hasChildren ? createElement('van-icon', {
+                props: {
+                  name: './assets/app/images/jiantou.png', // 图标名称
+                  color: '#969799', // 图标颜色
+                  size: '15px', // 图标尺寸
+                },
+                class: {
+                  caret: true,
+                  open: this.isOpen
+                }
+              }) : null,
+              // 栏目标题
+              createElement('span', {
+                domProps: {
+                  innerHTML:this.node.title
+                },
+                // class: 'node-content-int',
+                // on: { click: this.intClick }
+              }),
+            ]),
+            // 不需要展开折叠此处注释掉
+            createElement('div', [
+              createElement('span', {
+                domProps: {
+                  innerHTML:(this.node.types == "SINGLE")?'进入>': ' ',
+                },
+                class: 'node-content-int',
+                on: { click: this.intClick }
+              }),
+              // 展开图标
+              // this.node.types == "SINGLE" ? createElement('van-icon', {
+              //   props: {
+              //     name: 'arrow', // 图标名称
+              //     color: '#969799', // 图标颜色
+              //     size: '15px', // 图标尺寸
+              //   },
+              //   class: {
+              //     caret: true,
+              //     open: this.isOpen
+              //   }
+              // }) : null
+            ])
+          ]),
+          // 子节点
+          this.isOpen && this.hasChildren ? createElement('div', { class: 'children' },
+            this.node.sub.map(child =>
+              createElement('tree-node', {
+                props: {
+                  node: child,
+                  depth: (this.depth || 0) + 1
+                }
+              })
+            )
+          ) : null
+        ])
+      }
+    })
+
+    // 定义树菜单容器组件
+    Vue.component('tree-menu', {
+      props: ['nodes'],
+      render(createElement) {
+        return createElement('div', { class: 'tree-menu' },
+          this.nodes.map(node =>
+            createElement('tree-node', {
+              props: {
+                node: node,
+                depth: 1
+              }
+            })
+          )
+        )
+      }
+    })
+
+    // 创建Vue实例
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          treeData:[],
+          paramMenuTitle:'',
+          paramMenuId:'',
+          paramColumnTitle:'',
+          paramColumnId:'',
+        }
+      },
+      mounted() {
+        // 获取URL中的查询字符串参数
+        const urlParams = new URLSearchParams(window.location.search);
+        this.paramMenuTitle = urlParams.get('menuTitle');
+        this.paramMenuId = urlParams.get('menuId');
+        this.paramColumnTitle = urlParams.get('columnTitle');
+        this.paramColumnId = urlParams.get('columnId');
+        this.getTreeData()
+      },
+      methods: {
+        handleGetBack() {
+          window.location.href = 'systemList.html?menuTitle='+this.paramMenuTitle+'&menuId='+this.paramMenuId
+                    +'&columnTitle='+this.paramColumnTitle+'&columnId='+this.paramColumnId;
+        },
+        // 获取菜单数据
+        getTreeData(){
+          let url = baseUrl+'/flowdata.ProjectList';
+          let parameters = {
+            "company_id": '1',    // 公司id，测试时使用，正式上线无此参数
+            "user_id": '12',       // 用户id,测试时使用，正式上线无此参数
+            "system_id": this.paramColumnId,
+            "enables":'1',
+          };
+          axios({
+            method: 'post',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            timeout: 5000,
+            url: url,
+            data: parameters,
+          }).then((response) => {
+             console.log(response)
+            if (response.data.code == 200) {
+              this.treeData = response.data.data;
+            }
+          }).catch((error) => {
+
+          })
+        }
+        
+      },
+    })
+  </script>
+</body>
+
+</html>

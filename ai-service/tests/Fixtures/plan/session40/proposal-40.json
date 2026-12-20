@@ -1,0 +1,184 @@
+{
+ "instruction": "巡检单里的整改期限挪到整改单里，再加个复查单，整改完了自动生成复查单，店名都改成从门店档案里选，巡检单的备注删了",
+ "plan": {
+  "items": [
+   {
+    "title": "巡检单店名改从门店档案里选",
+    "detail": "督导填巡检单时不再手打店名，直接从门店档案里选一家，避免同一家店写出好几种名字。"
+   },
+   {
+    "title": "巡检单去掉整改期限和备注",
+    "detail": "整改期限挪到整改单上由店长盯着，巡检单不再重复填；备注一并去掉，巡检单更清爽。"
+   },
+   {
+    "title": "整改单删掉巡检备注",
+    "detail": "巡检单的备注删掉后，整改单里从它带过来的「巡检备注」没有来源了，一并删掉，两边都不再留这一项。"
+   },
+   {
+    "title": "整改单的整改期限改由店长自己填",
+    "detail": "整改期限不再从巡检单带过来，改由店长在整改单上填写，谁负责、什么时候改完一目了然。"
+   },
+   {
+    "title": "新建复查单",
+    "detail": "新增一张复查单，督导回来验收时填：关联哪张整改单、哪家店、复查日期、复查结论、复查照片和复查意见。"
+   }
+  ],
+  "summary": "巡检单去掉整改期限和备注、店名改从门店档案选；整改单删掉巡检备注、整改期限由店长自己填；新建复查单备好，发布后设生成规则即可自动生成。"
+ },
+ "ops": [
+  {
+   "op": "update_field",
+   "set": {
+    "type": "select_data",
+    "label": "门店名称",
+    "relation": {
+     "displayFields": [
+      "门店名称"
+     ],
+     "targetFormKey": "frm_store_archive"
+    }
+   },
+   "reply": "巡检单的店名改成从门店档案里选。",
+   "fieldId": "fld_2",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "remove_field",
+   "reply": "巡检单的整改期限去掉，挪到整改单上由店长填。",
+   "fieldId": "fld_7",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "remove_field",
+   "reply": "巡检单的备注去掉。",
+   "fieldId": "fld_19",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "remove_field",
+   "reply": "整改单的巡检备注一并删掉。",
+   "fieldId": "fld_6",
+   "formKey": "frm_node_4"
+  },
+  {
+   "op": "update_field",
+   "set": {
+    "label": "整改期限",
+    "required": true
+   },
+   "reply": "整改单的整改期限保留，由店长自己填。",
+   "fieldId": "fld_5",
+   "formKey": "frm_node_4"
+  },
+  {
+   "op": "add_form",
+   "key": "frm_recheck",
+   "name": "复查单",
+   "reply": "新建复查单，督导回来验收时填。",
+   "purpose": "整改完成后由督导回来验收，记录复查结论和复查照片",
+   "nodeType": "form",
+   "parentKey": "grp_store",
+   "needsPrint": false
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_no",
+    "type": "serial_number",
+    "label": "复查单号",
+    "required": true
+   },
+   "reply": "复查单自动编号。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "rectify_ref",
+    "type": "select_data",
+    "label": "关联整改单",
+    "relation": {
+     "displayFields": [
+      "整改单编号",
+      "门店名称"
+     ],
+     "targetFormKey": "frm_node_4"
+    },
+    "required": true
+   },
+   "reply": "复查单关联整改单。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "store_name",
+    "type": "input_text",
+    "label": "门店名称"
+   },
+   "reply": "复查单记录门店名称。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_date",
+    "type": "date_time",
+    "label": "复查日期",
+    "required": true
+   },
+   "reply": "复查单记录复查日期。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "rechecker",
+    "type": "member_picker",
+    "label": "复查人",
+    "required": true
+   },
+   "reply": "复查单记录复查人。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_result",
+    "type": "radio",
+    "label": "复查结论",
+    "options": [
+     {
+      "label": "合格"
+     },
+     {
+      "label": "不合格"
+     }
+    ],
+    "required": true
+   },
+   "reply": "复查单记录复查结论。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_photos",
+    "type": "image_upload",
+    "label": "复查照片"
+   },
+   "reply": "复查单记录复查照片。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_opinion",
+    "type": "textarea",
+    "label": "复查意见"
+   },
+   "reply": "复查单记录复查意见。",
+   "formKey": "frm_recheck"
+  }
+ ]
+}

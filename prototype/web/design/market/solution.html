@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>化工安全生产双重预防 · 行业解决方案 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 sol-）。候选沉淀：.sol-hero 方案首屏 / .sol-map 方案全景 / .sol-list 套装清单 / .sol-ms 交付里程碑 ===== */
+  .sol-hero { position: relative; margin-top: 20px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; border: 1px solid var(--line-2); min-height: 560px; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; padding: 56px; align-items: center; color: #fff; box-shadow: var(--sh-3), 0 60px 120px -60px rgba(225,29,72,.55); }
+  .sol-hero > .cover { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
+  .sol-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(7,8,12,.94) 0%, rgba(7,8,12,.72) 48%, rgba(7,8,12,.5) 100%); }
+  .sol-hero h1 { font-size: 52px; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; margin-top: 20px; }
+  .sol-hero .desc { margin-top: 18px; font-size: 16px; line-height: 1.8; color: rgba(255,255,255,.72); max-width: 600px; }
+  .sol-facts { display: flex; gap: 36px; margin-top: 36px; }
+  .sol-facts b { display: block; font: 700 34px/1 var(--font-num); letter-spacing: -.03em; } .sol-facts b small { font-size: 14px; font-weight: 500; margin-left: 3px; opacity: .7; letter-spacing: 0; } .sol-facts > div > span { display: block; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.6); }
+  .sol-buy { padding: 24px; border-radius: 24px; background: rgba(14,16,26,.72); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%); box-shadow: 0 30px 80px -24px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.12); }
+  .sol-plans { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .sol-plans .opt { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.14); padding: 12px 16px; } .sol-plans .opt.active { background: rgba(242,200,121,.1); border-color: var(--gold); box-shadow: 0 0 0 3px rgba(242,200,121,.12); } .sol-plans .opt.active::after { background-color: #d99a3d; }
+  .sol-plans b { font-size: 14px; font-weight: 600; display: block; } .sol-plans small { font-size: 12px; color: rgba(255,255,255,.55); } .sol-plans .p { margin-left: auto; font: 700 18px var(--font-num); white-space: nowrap; padding-right: 14px; } .sol-plans .p small { font-weight: 400; font-size: 12px; }
+  .sol-save { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(100deg, rgba(242,200,121,.16), rgba(242,200,121,.04)); border: 1px solid rgba(242,200,121,.3); font-size: 13px; color: rgba(255,255,255,.75); }
+  .sol-save b { font: 700 20px var(--font-num); } .sol-save s { color: rgba(255,255,255,.4); font-family: var(--font-num); }
+
+  /* 全景图 */
+  .sol-map { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 0; border-radius: var(--r-2xl); border: 1px solid var(--line); background: var(--card-grad), var(--bg-1); overflow: hidden; }
+  .sol-lane { padding: 24px 20px 20px; border-left: 1px solid var(--line); position: relative; transition: background var(--t); } .sol-lane:first-child { border: 0; }
+  .sol-lane:hover { background: var(--bg-hover); }
+  .sol-lane-hd { display: flex; align-items: center; gap: 10px; } .sol-lane-hd b { font: 700 13px var(--font-num); width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--c); color: #fff; box-shadow: 0 8px 18px -8px var(--c); }
+  .sol-lane-hd h4 { font-size: 16px; font-weight: 650; }
+  .sol-lane::after { content: ""; position: absolute; right: -9px; top: 30px; width: 16px; height: 16px; transform: rotate(45deg); border-top: 1px solid var(--line-2); border-right: 1px solid var(--line-2); background: var(--bg-1); z-index: 2; } .sol-lane:last-child::after { display: none; }
+  .sol-lane > p { font-size: 12.5px; color: var(--tx-3); margin: 10px 0 16px; line-height: 1.65; min-height: 62px; }
+  .sol-chip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line); font-size: 12.5px; color: var(--tx-2); margin-top: 8px; cursor: pointer; transition: all var(--t-fast) var(--ease); }
+  .sol-chip:hover, .sol-chip.hl { border-color: var(--brand-line); background: var(--brand-soft); color: var(--tx-1); transform: translateX(3px); }
+  .sol-chip .ico { font-size: 14px; flex: none; } .sol-chip.sys .ico { color: #a99dff; } .sol-chip.ai .ico { color: #f0abfc; } .sol-chip.hw .ico { color: #22d3ee; } .sol-chip.sv .ico { color: #2dd4bf; }
+  .sol-std { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line-2); font-size: 11.5px; color: var(--tx-4); line-height: 1.6; }
+
+  /* 套装清单 */
+  .sol-grid { display: grid; grid-template-columns: minmax(0,1fr) 380px; gap: 32px; align-items: start; }
+  .sol-grp { border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--card-grad), var(--bg-1); overflow: hidden; } .sol-grp + .sol-grp { margin-top: 16px; }
+  .sol-grp-hd { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+  .sol-grp-hd h4 { font-size: 16px; font-weight: 600; } .sol-grp-hd .sum { margin-left: auto; font-size: 13px; color: var(--tx-3); } .sol-grp-hd .sum b { font-family: var(--font-num); color: var(--tx-1); font-weight: 600; }
+  .sol-grp-hd > .ico { color: var(--tx-3); transition: transform var(--t); } .sol-grp.shut .sol-grp-hd > .ico { transform: rotate(-90deg); } .sol-grp.shut .sol-rows { display: none; }
+  .sol-row { display: grid; grid-template-columns: 76px minmax(0,1fr) 150px 110px 28px; gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--line); transition: background var(--t-fast); cursor: pointer; }
+  .sol-row:hover, .sol-row.hl { background: var(--bg-hover); } .sol-row.hl { box-shadow: inset 3px 0 0 var(--brand); }
+  .sol-row .cover { aspect-ratio: 16/11; border-radius: 10px; } .sol-row b { font-size: 14px; font-weight: 550; display: flex; align-items: center; gap: 8px; } .sol-row p { font-size: 12.5px; color: var(--tx-3); margin-top: 3px; }
+  .sol-row .spec { font-size: 12.5px; color: var(--tx-2); } .sol-row .spec small { display: block; color: var(--tx-4); font-size: 11.5px; margin-top: 2px; }
+  .sol-row .pr { text-align: right; font: 600 14px var(--font-num); color: var(--tx-2); } .sol-row > .ico { color: var(--tx-4); }
+  .sol-sum { position: sticky; top: calc(var(--nav-h) + 20px); padding: 24px; }
+  .sol-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .sol-vs > div { padding: 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); } .sol-vs span { font-size: 12px; color: var(--tx-3); } .sol-vs b { display: block; font: 700 24px var(--font-num); margin-top: 6px; letter-spacing: -.02em; }
+  .sol-vs .old b { color: var(--tx-3); text-decoration: line-through; text-decoration-thickness: 1.5px; } .sol-vs .new { border-color: rgba(242,200,121,.4); background: radial-gradient(100% 140% at 0 0, rgba(242,200,121,.18), transparent 70%), var(--bg-2); } .sol-vs .new b { background: var(--grad-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sol-bar { height: 10px; border-radius: 5px; display: flex; overflow: hidden; gap: 2px; margin-top: 4px; } .sol-bar i { height: 100%; }
+  .sol-lg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 12px; font-size: 12px; color: var(--tx-3); } .sol-lg span { display: flex; align-items: center; gap: 6px; } .sol-lg i { width: 8px; height: 8px; border-radius: 3px; } .sol-lg b { margin-left: auto; color: var(--tx-2); font: 500 12px var(--font-num); }
+
+  /* 里程碑 */
+  .sol-ms { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 16px; padding-top: 40px; }
+  .sol-ms::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: var(--line-2); border-radius: 2px; }
+  .sol-ms::after { content: ""; position: absolute; left: 0; top: 13px; height: 2px; width: var(--w, 0%); background: linear-gradient(90deg, #f2c879, #ff8a5c); border-radius: 2px; box-shadow: 0 0 14px rgba(242,200,121,.8); transition: width 1.6s var(--ease-out); }
+  .sol-m { position: relative; padding: 20px; border-radius: var(--r-xl); background: var(--card-grad), var(--bg-1); border: 1px solid var(--line); cursor: pointer; transition: all var(--t) var(--ease); }
+  .sol-m::before { content: ""; position: absolute; left: 20px; top: -34px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); border: 3px solid var(--tx-4); z-index: 2; transition: all var(--t); }
+  .sol-m.on::before { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(242,200,121,.16); } .sol-m.active { border-color: rgba(242,200,121,.5); transform: translateY(-4px); box-shadow: 0 24px 48px -24px rgba(242,200,121,.5); } .sol-m.active::before { background: var(--gold); }
+  .sol-m .day { font: 700 13px var(--font-num); color: var(--gold); letter-spacing: .04em; } .sol-m h4 { font-size: 16px; font-weight: 600; margin-top: 6px; } .sol-m p { font-size: 12.5px; color: var(--tx-3); margin-top: 8px; line-height: 1.7; min-height: 64px; }
+  .sol-m .who { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line-2); font-size: 12px; color: var(--tx-2); } .sol-m .pay { margin-left: auto; font: 600 12px var(--font-num); color: var(--gold); }
+  .sol-msd { margin-top: 16px; padding: 24px 28px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 260px; gap: 32px; animation: fadeUp .4s var(--ease-out); }
+  .sol-msd h5 { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--tx-3); margin-bottom: 10px; } .sol-msd li { display: flex; gap: 8px; font-size: 13.5px; color: var(--tx-2); padding: 4px 0; line-height: 1.6; } .sol-msd li .ico { color: var(--gold); margin-top: 4px; flex: none; }
+
+  /* 案例 */
+  .sol-case { padding: 0; overflow: hidden; display: flex; flex-direction: column; height: 100%; }
+  .sol-case .cover { border-radius: 0; aspect-ratio: 16/7; } .sol-case .bd { padding: 24px; display: flex; flex-direction: column; flex: 1; }
+  .sol-case .nums { display: grid; grid-template-columns: repeat(3, 1fr); margin: 18px 0; padding: 14px 0; border-block: 1px solid var(--line); } .sol-case .nums b { display: block; font: 700 22px var(--font-num); letter-spacing: -.02em; } .sol-case .nums span { font-size: 11.5px; color: var(--tx-3); } .sol-case .nums > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+  .sol-case p { font-size: 13.5px; line-height: 1.8; color: var(--tx-2); flex: 1; }
+
+  /* 咨询 */
+  .sol-ask { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 0; border-radius: var(--r-2xl); overflow: hidden; border: 1px solid rgba(242,200,121,.22); background: radial-gradient(60% 120% at 0 0, rgba(242,200,121,.12), transparent 60%), radial-gradient(50% 100% at 100% 100%, rgba(124,108,255,.14), transparent 60%), var(--bg-1); scroll-margin-top: 100px; }
+  .sol-ask-l { padding: 48px; } .sol-ask-r { padding: 36px; background: rgba(10,11,18,.5); border-left: 1px solid var(--line); }
+  .sol-adv { display: flex; align-items: center; gap: 16px; margin-top: 32px; padding: 18px; border-radius: var(--r-xl); background: rgba(10,11,18,.5); border: 1px solid var(--line-2); }
+  .sol-ok { text-align: center; padding: 48px 20px; animation: fadeUp .5s var(--ease-out); } .sol-ok .o { width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #fff; background: linear-gradient(135deg, #34d399, #059669); box-shadow: 0 0 0 10px var(--ok-soft), 0 20px 40px -12px rgba(52,211,153,.7); }
+  .sol-slots { display: flex; gap: 8px; flex-wrap: wrap; } .sol-slots .chip { height: 34px; }
+  @media (max-width: 1360px) { .sol-hero { padding: 44px; grid-template-columns: minmax(0,1fr) 380px; gap: 28px; } .sol-hero h1 { font-size: 42px; } .sol-facts { gap: 24px; } .sol-facts b { font-size: 28px; } .sol-grid { grid-template-columns: minmax(0,1fr) 340px; gap: 24px; } .sol-row { grid-template-columns: 64px minmax(0,1fr) 120px 96px 20px; gap: 12px; } .sol-ask { grid-template-columns: minmax(0,1fr) 460px; } .sol-ask-l { padding: 36px; } .sol-msd { grid-template-columns: 1fr 1fr 220px; gap: 24px; } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><a href="category.html?type=solution">行业解决方案</a><i data-icon="chevron-right"></i><a href="category.html?type=solution&industry=chem">化工</a><i data-icon="chevron-right"></i><span>化工安全生产双重预防</span></nav>
+
+    <!-- ============ Hero ============ -->
+    <div class="sol-hero">
+      <div class="cover" data-cover="solution" data-hue="rose" data-icons="shield-check,camera,chart" data-wide></div>
+      <div>
+        <div class="row gap-2 wrap-f"><span class="tag tag-solid tag-solution tag-lg"><i data-icon="layers"></i>行业解决方案</span><span class="tag tag-solid tag-official tag-lg"><i data-icon="crown"></i>旗舰方案</span><span class="tag tag-glass tag-lg">对标应急管理部「双重预防机制」</span></div>
+        <h1>化工安全生产<br /><span class="t-grad-gold">双重预防数字化套装</span></h1>
+        <p class="desc">风险分级管控 + 隐患排查治理一体化。7 套系统、3 个 AI 工具、2 款防爆硬件开箱即用，含注册安全工程师上门实施与验收辅导，最快 7 天通过属地应急管理部门检查。</p>
+        <div class="sol-facts">
+          <div><b><span data-count-to="412">0</span><small>家</small></b><span>化工企业已上线</span></div>
+          <div><b>7<small>天</small></b><span>平均交付周期</span></div>
+          <div><b>98.3<small>%</small></b><span>属地检查一次通过</span></div>
+          <div><b class="row gap-2" style="display:flex;align-items:center">4.9<span data-stars="4.9" style="font-size:14px"></span></b><span>86 家企业评价</span></div>
+        </div>
+      </div>
+      <div class="sol-buy">
+        <div class="row between"><span style="font-size:13px;color:rgba(255,255,255,.6)">选择套装规格</span><span class="tag tag-solid tag-hot"><i data-icon="fire"></i>年终焕新 · 可叠加 ¥1,200 券</span></div>
+        <div class="sol-plans" data-group id="plans">
+          <div class="opt active" data-v="std"><div><b>标准套装</b><small>单厂区 · 300 人以内 · 终端 ×3 / 安全帽 ×5</small></div><span class="p">¥39,800<small> /首年</small></span></div>
+          <div class="opt" data-v="pro"><div><b>增强套装</b><small>单厂区 · 1,000 人以内 · 终端 ×8 / 安全帽 ×20</small></div><span class="p">¥68,000<small> /首年</small></span></div>
+          <div class="opt" data-v="grp"><div><b>集团定制</b><small>多厂区 · 私有化部署 · 驻场实施</small></div><span class="p">询价</span></div>
+        </div>
+        <div class="sol-save" id="save"></div>
+        <a class="btn btn-gold btn-xl btn-block mt-4" href="#ask" id="cta-main"><i data-icon="headset"></i>预约顾问演示</a>
+        <div class="row gap-3 mt-3"><a class="btn btn-glass f-1" href="checkout.html" id="cta-buy">直接下单</a><button class="btn btn-glass f-1" type="button" id="cart"><i data-icon="cart"></i>加入购物车</button></div>
+        <p style="font-size:12px;color:rgba(255,255,255,.5);margin-top:14px;text-align:center" id="renew"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 方案全景 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title gold">方案全景</h2><p class="sec-sub">双重预防五步闭环，每一步都有对应的系统、AI 与硬件落地；悬停可在下方清单中定位</p></div>
+      <div class="row gap-4 t-xs"><span class="row gap-2"><i data-icon="grid" style="color:#a99dff"></i>系统包</span><span class="row gap-2"><i data-icon="sparkles" style="color:#f0abfc"></i>AI 工具</span><span class="row gap-2"><i data-icon="cpu" style="color:#22d3ee"></i>硬件</span><span class="row gap-2"><i data-icon="wrench" style="color:#2dd4bf"></i>实施服务</span></div></div>
+    <div class="sol-map" id="map"></div>
+  </section>
+
+  <!-- ============ 套装包含 ============ -->
+  <section class="wrap section reveal" id="list">
+    <div class="sec-head"><div><h2 class="sec-title">套装包含 <span class="tag tag-lg" id="list-n"></span></h2><p class="sec-sub">下单后自动拆分为子订单，各自履约与售后；点击任一行查看详情</p></div><div class="row gap-3"><button class="sec-more" type="button" id="fold"><i data-icon="menu"></i>全部收起</button></div></div>
+    <div class="sol-grid">
+      <div id="groups"></div>
+      <div class="card card-glow sol-sum">
+        <h3 class="card-title row between">组合价 vs 单买价<span class="tag tag-hot" id="pct"></span></h3>
+        <div class="sol-vs"><div class="old"><span>逐个单买合计</span><b id="s-old"></b></div><div class="new"><span>套装价（首年）</span><b id="s-new"></b></div></div>
+        <span class="t-xs">单买价构成</span>
+        <div class="sol-bar" id="bar"></div><div class="sol-lg" id="lg"></div>
+        <hr class="divider" />
+        <div class="sum-row"><span>套装立省</span><b class="t-price num" id="s-off"></b></div>
+        <div class="sum-row"><span>可用券：行业方案专享</span><span class="t-price num">- ¥1,200.00</span></div>
+        <div class="sum-row total"><span>券后应付</span><span id="s-pay"></span></div>
+        <a class="btn btn-primary btn-lg btn-block mt-4" href="checkout.html" id="s-buy">立即下单<i data-icon="arrow-right" class="arrow"></i></a>
+        <ul class="col gap-2 t-xs mt-4"><li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>软件即时安装，硬件 48 小时发货</li><li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>实施服务按里程碑验收后结算</li><li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>套装内任一子项可单独售后，退款按分摊价</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 实施里程碑 ============ -->
+  <section class="wrap section reveal" id="ms-sec">
+    <div class="sec-head"><div><h2 class="sec-title gold">实施交付里程碑</h2><p class="sec-sub">由认证服务商「智衡咨询」交付，注册安全工程师带队；每个里程碑验收通过后才结算对应款项</p></div><span class="row gap-3"><span data-vlogo="智衡咨询" class="vlogo-sm"></span><span><b style="font-size:14px">智衡咨询</b><span class="t-xs" style="display:block">实施服务商 · 化工行业交付 126 家</span></span></span></div>
+    <div class="sol-ms" id="ms"></div>
+    <div class="card sol-msd" id="msd"></div>
+  </section>
+
+  <!-- ============ 客户案例 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title">客户案例</h2><p class="sec-sub">412 家化工企业的共同选择，覆盖精细化工、涂料、新能源材料与危化品储运</p></div><a class="sec-more" href="#">更多案例<i data-icon="chevron-right"></i></a></div>
+    <div class="grid g-3" id="cases"></div>
+    <div class="logo-wall mt-6" id="logos"></div>
+  </section>
+
+  <!-- ============ 顾问咨询 ============ -->
+  <section class="wrap section reveal">
+    <div class="sol-ask" id="ask">
+      <div class="sol-ask-l">
+        <span class="t-over" style="color:var(--gold)">Talk to an expert</span>
+        <h2 class="t-h1 mt-3">让行业顾问<br />为你定制落地方案</h2>
+        <p class="t-body mt-4" style="font-size:15px;max-width:480px">30 分钟线上演示：按你的装置与组织结构现场配置风险清单与巡检路线，并给出与属地检查要点逐条对应的差距分析。</p>
+        <ul class="col gap-3 mt-6" style="font-size:14px;color:var(--tx-2)">
+          <li class="row gap-3"><i data-icon="check-circle" class="t-gold" style="font-size:18px"></i>免费获得《双重预防数字化差距自评表》</li>
+          <li class="row gap-3"><i data-icon="check-circle" class="t-gold" style="font-size:18px"></i>按厂区规模出具分项报价与交付排期</li>
+          <li class="row gap-3"><i data-icon="check-circle" class="t-gold" style="font-size:18px"></i>可安排到已上线的同行企业现场参观</li>
+        </ul>
+        <div class="sol-adv">
+          <span class="avatar avatar-xl" style="background:linear-gradient(135deg,#f2c879,#d97706);color:#3a2706">周</span>
+          <div class="f-1"><div class="row gap-2"><b class="t-h5">周晓彤</b><span class="tag tag-official">高级行业顾问</span></div><p class="t-xs mt-1">注册安全工程师 · 8 年化工 HSE 经验 · 已服务 64 家企业</p><p class="t-xs mt-1 row gap-2"><span class="status status-live">在线</span>平均 5 分钟内响应</p></div>
+          <button class="btn btn-secondary btn-round" type="button" data-toast="已为你接通顾问 周晓彤" data-toast-type="info"><i data-icon="message"></i>立即沟通</button>
+        </div>
+      </div>
+      <div class="sol-ask-r" id="ask-form">
+        <div class="tabs-pill" data-tabs id="ask-tabs" style="width:100%"><a class="tab active f-1 center" style="justify-content:center" data-k="demo">预约演示</a><a class="tab f-1" style="justify-content:center" data-k="quote">获取报价</a></div>
+        <div class="col gap-4 mt-5">
+          <div class="form-grid" style="gap:16px">
+            <div class="field"><label class="label">企业名称 <span class="req">*</span></label><input class="input" id="f-org" value="滨海新材料科技" /></div>
+            <div class="field"><label class="label">企业规模</label><select class="select"><option>300–500 人</option><option>100–300 人</option><option>500–1,000 人</option><option>1,000 人以上</option></select></div>
+            <div class="field"><label class="label">联系人 <span class="req">*</span></label><input class="input" id="f-name" value="王海涛" /></div>
+            <div class="field"><label class="label">手机号 <span class="req">*</span></label><input class="input" id="f-tel" placeholder="用于顾问联系你" /><span class="help err hide" id="f-err">请输入 11 位手机号</span></div>
+          </div>
+          <div class="field"><label class="label">最关心的问题（可多选）</label><div class="row gap-2 wrap-f" id="f-tags"><span class="chip active">迎接属地检查</span><span class="chip">替换纸质台账</span><span class="chip active">巡检到位率</span><span class="chip">承包商管理</span><span class="chip">多厂区统管</span></div></div>
+          <div class="field" id="f-slot"><label class="label">期望演示时间</label><div class="sol-slots" data-group><span class="chip">今天 15:00</span><span class="chip active">12-07 周一 10:00</span><span class="chip">12-07 周一 14:30</span><span class="chip">12-08 周二 10:00</span></div></div>
+          <div class="field"><label class="label">补充说明</label><textarea class="textarea" style="min-height:72px" placeholder="如：两个厂区，甲类装置 3 套，已有 DCS 与可燃气体报警系统"></textarea></div>
+          <button class="btn btn-gold btn-lg btn-block" type="button" id="f-go"><i data-icon="calendar"></i>提交预约</button>
+          <p class="t-xs" style="text-align:center">提交即同意顾问通过电话或企业微信联系你 · 信息仅用于本次咨询</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 常见问题 + 推荐 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title">其他行业方案</h2><p class="sec-sub">系统 + AI + 硬件 + 实施，打包交付</p></div><a class="sec-more" href="category.html?type=solution">全部 24 个方案<i data-icon="chevron-right"></i></a></div>
+    <div class="grid g-3" id="rel"></div>
+  </section>
+</main>
+
+<!-- 子商品抽屉 -->
+<div class="mask drawer-mask" id="d-item"><div class="drawer">
+  <div class="modal-hd"><h3 id="di-title"></h3><button class="x-btn" data-close type="button"><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="di-body"></div>
+  <div class="modal-ft"><span class="t-xs" style="margin-right:auto">套装内子项按分摊价计入订单，可单独申请售后</span><a class="btn btn-secondary" id="di-link" href="system.html">查看完整详情<i data-icon="arrow-up-right"></i></a></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'solution', solid: true });
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon, fmt = DS.fmt;
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+
+  /* ================= 套装数据 ================= */
+  /* [id, 名称, 说明, 规格, 规格备注, 单买价, hue, icon/device, 服务商, 详情页, 交付] */
+  var G = [
+    { k: 'sys', n: '系统包', ico: 'grid', c: '#8f7bff', cover: 'system', ful: '下单后自动安装 · 约 40 秒 / 套', items: [
+      ['s1', '隐患随手拍 · 排查治理', '拍照上报、派单整改、逾期升级、复查闭环', '标准版 · 200 人 · 1 年', '', 2980, 'rose', 'camera', '津点云官方', 'system.html'],
+      ['s2', '风险分级管控', '风险辨识清单、LEC / LS 评价、四色图与管控措施', '标准版 · 1 年', '', 4200, 'orange', 'target', '津点云官方', 'system.html'],
+      ['s3', '设备巡检与点检', 'NFC 到位打卡、路线与标准项、异常转隐患', '标准版 · 1 年', '', 3600, 'cyan', 'scan', '安盾数科', 'system.html'],
+      ['s4', '作业许可 · 八大特殊作业', '作业票电子化、线上会签、气体检测、扫码核验', '标准版 · 1 年', '', 4800, 'amber', 'clipboard', '津点云官方', 'system.html'],
+      ['s5', '安全培训与考试', '三级教育、在线考试、证书到期提醒', '标准版 · 1 年', '', 2400, 'blue', 'book', '安盾数科', 'system.html'],
+      ['s6', '承包商管理', '资质审核、入厂培训、作业评价与黑名单', '标准版 · 1 年', '', 2680, 'teal', 'users', '安盾数科', 'system.html'],
+      ['s7', '应急物资与演练', '物资台账、点检提醒、演练计划与评估', '标准版 · 1 年', '', 2200, 'emerald', 'shield', '津点云官方', 'system.html']] },
+    { k: 'ai', n: 'AI 工具', ico: 'sparkles', c: '#e879f9', cover: 'ai', ful: '开通即用 · 已嵌入对应表单', items: [
+      ['a1', '隐患识图', '拍照自动识别隐患类别并预填描述', '2,000 次额度包', '12 个月有效', 1600, 'violet', 'camera', '津点云官方', 'aitool.html'],
+      ['a2', '作业票智能审核', '自动校验作业票要素、资质与安全措施完整性', '不限次 · 1 年', '', 1800, 'pink', 'file-text', '津点云官方', 'aitool.html'],
+      ['a3', '安全数据洞察', '自然语言问数，自动生成月度安全分析报告', '12 个月', '¥199 / 月', 2388, 'indigo', 'chart', '津点云官方', 'aitool.html']] },
+    { k: 'hw', n: '物联网硬件', ico: 'cpu', c: '#22d3ee', cover: 'hardware', ful: '平台仓 48 小时内发货 · 到货扫码绑定', items: [
+      ['h1', '智能巡检终端 P60', '防爆版 · NFC / 扫码 / 拍照水印', '防爆版 × 3 台', '¥3,299 / 台', 9897, 'cyan', 'terminal', '海拓物联', 'hardware.html'],
+      ['h2', '智能安全帽 H3', '4G 对讲 + SOS + 脱帽检测', '× 5 顶', '¥1,299 / 顶', 6495, 'orange', 'helmet', '海拓物联', 'hardware.html']] },
+    { k: 'sv', n: '实施服务', ico: 'wrench', c: '#2dd4bf', cover: 'solution', ful: '签约后 1 个工作日内启动 · 按里程碑验收', items: [
+      ['v1', '上门实施与培训', '风险清单梳理、点位部署、硬件绑定、全员培训', '5 人天 · 上门', '注册安全工程师带队', 9000, 'teal', 'wrench', '智衡咨询', 'category.html?type=service'],
+      ['v2', '属地检查验收辅导', '对照检查要点逐条自评，补齐台账与佐证材料', '1 次 · 含整改复核', '', 4500, 'gold', 'medal', '智衡咨询', 'category.html?type=service']] }
+  ];
+  var PLAN = { std: { n: '标准套装', price: 39800, renew: 22800, mul: 1 }, pro: { n: '增强套装', price: 68000, renew: 34800, mul: 1 }, grp: { n: '集团定制', price: 0 } };
+  var plan = 'std', cart = DS.org.cart, IDX = {};
+  G.forEach(function (g) { g.items.forEach(function (it) { IDX[it[0]] = { it: it, g: g }; }); });
+  var sumOf = function (g) { return g.items.reduce(function (s, it) { return s + it[5]; }, 0); };
+
+  /* ================= 全景图 ================= */
+  $('map').innerHTML = [
+    ['风险辨识', '#e11d48', '按装置、岗位、作业活动建立风险清单，统一评价方法与分级标准。', ['s2'], 'AQ 3013 · 5.2 风险辨识'],
+    ['分级管控', '#ea580c', '四色风险图上墙，管控措施落实到岗到人，高风险作业全程许可。', ['s2', 's4', 'a2', 's6'], '《导则》4.1 分级管控'],
+    ['隐患排查', '#d97706', '日常巡检、专项检查、员工随手拍三路并进，排查任务自动派发。', ['s3', 's1', 'a1', 'h1', 'h2'], '《导则》4.2 排查计划'],
+    ['治理闭环', '#059669', '派单、整改、验证、复核全程留痕，逾期自动升级，一患一档。', ['s1', 's7'], '《导则》4.3 治理验收'],
+    ['持续改进', '#5b4bff', '培训补短板、数据找规律，月度报告自动生成，迎检材料一键导出。', ['s5', 'a3', 'v1', 'v2'], 'AQ 3013 · 5.6 持续改进']
+  ].map(function (l, i) {
+    return '<div class="sol-lane"><div class="sol-lane-hd" style="--c:' + l[1] + '"><b>' + (i + 1) + '</b><h4>' + l[0] + '</h4></div><p>' + l[2] + '</p>' +
+      l[3].map(function (id) { var x = IDX[id]; return '<div class="sol-chip ' + x.g.k + '" data-id="' + id + '">' + ic(x.g.ico) + '<span class="ellipsis">' + x.it[1].split(' · ')[0] + '</span></div>'; }).join('') +
+      '<div class="sol-std">' + ic('book') + ' 对应条款：' + l[4] + '</div></div>';
+  }).join('');
+
+  /* ================= 清单 ================= */
+  var total = 0; G.forEach(function (g) { total += sumOf(g); });
+  $('groups').innerHTML = G.map(function (g) {
+    return '<div class="sol-grp" data-g="' + g.k + '"><div class="sol-grp-hd"><span class="ico-soft" style="background:' + g.c + '22;color:' + g.c + '">' + ic(g.ico) + '</span><div><h4>' + g.n + ' · ' + g.items.length + ' 项</h4><span class="t-xs">' + g.ful + '</span></div><span class="sum">单买合计 <b>¥' + fmt(sumOf(g)) + '</b></span>' + ic('chevron-down') + '</div><div class="sol-rows">' +
+      g.items.map(function (it) {
+        var cov = g.k === 'hw' ? 'data-cover="hardware" data-device="' + it[7] + '"' : g.k === 'ai' ? 'data-cover="ai" data-icon="' + it[7] + '"' : 'data-cover="system" data-icon="' + it[7] + '"';
+        return '<div class="sol-row" data-id="' + it[0] + '"><div class="cover" ' + cov + ' data-hue="' + it[6] + '"></div><div><b>' + it[1] + '</b><p class="ellipsis">' + it[2] + '</p></div><div class="spec">' + it[3] + '<small>' + (it[4] || it[8]) + '</small></div><div class="pr">¥' + fmt(it[5]) + '</div>' + ic('chevron-right') + '</div>';
+      }).join('') + '</div></div>';
+  }).join('');
+  DS.hydrate($('groups'));
+  $('list-n').textContent = '共 ' + Object.keys(IDX).length + ' 项 · 4 类';
+  $('bar').innerHTML = G.map(function (g) { return '<i style="width:' + (sumOf(g) / total * 100) + '%;background:' + g.c + '"></i>'; }).join('');
+  $('lg').innerHTML = G.map(function (g) { return '<span><i style="background:' + g.c + '"></i>' + g.n + '<b>¥' + fmt(sumOf(g)) + '</b></span>'; }).join('');
+
+  function calc() {
+    var p = PLAN[plan], old = plan === 'pro' ? 104360 : total;
+    if (plan === 'grp') {
+      $('save').innerHTML = '<span>多厂区 / 私有化部署</span><b class="t-gold" style="font-size:15px">按需报价 · 3 个工作日内出方案</b>';
+      $('renew').textContent = '提交需求后由顾问出具分项报价单，可在线确认下单'; $('cta-buy').classList.add('is-disabled');
+    } else {
+      $('save').innerHTML = '<span>单买合计 <s>¥' + fmt(old) + '</s></span><span>套装立省 <b class="t-gold">¥' + fmt(old - p.price) + '</b></span>';
+      $('renew').textContent = '次年起仅需续费软件与 AI：¥' + fmt(p.renew) + ' / 年 · 硬件与实施为一次性'; $('cta-buy').classList.remove('is-disabled');
+    }
+    var sp = PLAN.std, off = total - sp.price;
+    $('s-old').textContent = '¥' + fmt(total); $('s-new').textContent = '¥' + fmt(sp.price); $('s-off').textContent = '- ¥' + fmt(off) + '.00';
+    $('pct').textContent = '省 ' + Math.round(off / total * 100) + '%'; $('s-pay').innerHTML = DS.price(sp.price - 1200, { size: 'lg' });
+    $('s-buy').firstChild.textContent = '立即下单 ¥' + fmt(sp.price - 1200);
+  }
+  $('plans').addEventListener('click', function (e) { var o = e.target.closest('.opt'); if (o) { plan = o.getAttribute('data-v'); calc(); } });
+  calc();
+  $('cart').addEventListener('click', function () {
+    if (plan === 'grp') { DS.toast('集团定制需先获取报价，已为你定位到咨询表单', 'info'); $('ask').scrollIntoView({ behavior: 'smooth' }); return; }
+    cart++; var b = $('ds-cart-num'); if (b) { b.textContent = cart; b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 450 }); }
+    DS.toast('已加入购物车 · ' + PLAN[plan].n + ' ¥' + fmt(PLAN[plan].price) + '（下单时展开为 ' + Object.keys(IDX).length + ' 个子项）');
+  });
+
+  /* 全景 ↔ 清单 联动 + 抽屉 */
+  function openItem(id) {
+    var x = IDX[id], it = x.it, g = x.g, share = Math.round(it[5] / total * PLAN.std.price);
+    $('di-title').innerHTML = it[1] + ' <span class="tag" style="color:' + g.c + ';border-color:' + g.c + '55">' + g.n + '</span>';
+    var cov = g.k === 'hw' ? DS.cover({ type: 'hardware', hue: it[6], device: it[7], wide: true }) : DS.cover({ type: g.k === 'ai' ? 'ai' : 'system', hue: it[6], icon: it[7], wide: true });
+    var FUL = { sys: [['bolt', '履约方式', '支付成功后自动安装到企业，约 40 秒'], ['refresh', '安装模式', '托管模式，可一键升级；到期宽限 7 天 → 只读 30 天'], ['shield-check', '售后', '7 天内未使用可退分摊价；与描述不符可仲裁退款']],
+      ai: [['bolt', '履约方式', '支付成功后即时开通，并自动嵌入对应表单'], ['coins', '计费', '套装内额度用完后按量计费，从企业钱包扣减'], ['lock', '数据', '企业数据隔离，不用于模型训练']],
+      hw: [['truck', '履约方式', '天津武清平台仓发货，48 小时内发出，顺丰包邮'], ['refresh', '退换', '签收 7 天无理由（未激活）；15 天质量问题包换'], ['shield-check', '质保', '整机 1 年，电池与配件 6 个月，由海拓物联负责']],
+      sv: [['calendar', '履约方式', '签约后 1 个工作日内建立服务工单并排期'], ['check-circle', '验收', '按里程碑交付，企业验收通过后结算对应款项'], ['headset', '售后', '未开工可全额退；已开工按已验收里程碑结算']] }[g.k];
+    $('di-body').innerHTML = '<div class="cover" style="aspect-ratio:21/9">' + cov + '</div><p class="t-body mt-4" style="font-size:15px">' + it[2] + '</p>' +
+      '<dl class="desc-list mt-5" style="grid-template-columns:1fr 1fr"><div><dt>套装内规格</dt><dd>' + it[3] + '</dd></div><div><dt>提供方</dt><dd class="row gap-2">' + DS.vlogo(it[8], 'vlogo-xs') + it[8] + '</dd></div><div><dt>单买价</dt><dd class="num">¥' + fmt(it[5]) + '.00</dd></div><div><dt>套装内分摊价</dt><dd class="num t-gold">¥' + fmt(share) + '.00</dd></div></dl>' +
+      '<hr class="divider" /><ul class="col gap-4">' + FUL.map(function (f) { return '<li class="row-top gap-3"><span class="ico-soft" style="width:36px;height:36px;font-size:17px">' + ic(f[0]) + '</span><div><b style="font-size:14px">' + f[1] + '</b><p class="t-sm" style="margin-top:2px">' + f[2] + '</p></div></li>'; }).join('') + '</ul>' +
+      (g.k === 'sys' ? '<div class="alert mt-5">' + ic('eye') + '<div>该系统支持<b>白盒结构预览</b>：栏目、表单字段、审批流、打印模板与看板，购买前可完整查看。</div></div>' : '');
+    $('di-link').setAttribute('href', it[9]); DS.open('#d-item');
+  }
+  document.addEventListener('click', function (e) {
+    var el;
+    if ((el = e.target.closest('.sol-row'))) openItem(el.getAttribute('data-id'));
+    if ((el = e.target.closest('.sol-chip'))) { var r = document.querySelector('.sol-row[data-id="' + el.getAttribute('data-id') + '"]'); r.closest('.sol-grp').classList.remove('shut'); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('hl'); setTimeout(function () { r.classList.remove('hl'); }, 2200); }
+    if ((el = e.target.closest('.sol-grp-hd'))) el.parentNode.classList.toggle('shut');
+  });
+  $('map').addEventListener('mouseover', function (e) { var c = e.target.closest('.sol-chip'); each('.sol-chip', function (x) { x.classList.toggle('hl', !!c && x.getAttribute('data-id') === c.getAttribute('data-id')); }); });
+  $('map').addEventListener('mouseleave', function () { each('.sol-chip', function (x) { x.classList.remove('hl'); }); });
+  var folded = false;
+  $('fold').addEventListener('click', function () { folded = !folded; each('.sol-grp', function (g) { g.classList.toggle('shut', folded); }); this.lastChild.textContent = folded ? '全部展开' : '全部收起'; });
+
+  /* ================= 里程碑 ================= */
+  var MS = [
+    ['D0', '签约启动', '线上启动会，确认项目组、厂区范围与交付计划。', '智衡咨询', '预付 30%', ['项目启动会（线上 1 小时）', '《实施计划与分工表》', '企业侧指定项目负责人与安全管理员'], ['《项目启动确认单》', '《实施计划》']],
+    ['D1–D2', '系统安装与初始化', '7 套系统自动安装；导入组织、区域、设备与历史隐患台账。', '平台自动 + 顾问远程', '—', ['7 套系统 + 3 个 AI 工具自动安装', '组织架构、区域与责任人导入', '历史隐患台账迁移（≤ 2,000 条）', '硬件从平台仓发出'], ['系统可登录可用', '《数据初始化核对表》']],
+    ['D3–D5', '上门实施与培训', '风险清单梳理、巡检点位部署、终端与安全帽绑定、全员培训。', '智衡咨询 · 2 人上门', '验收后 40%', ['风险辨识清单梳理（按装置 / 岗位）', 'NFC 巡检点位部署与路线配置', '终端 ×3、安全帽 ×5 绑定入账', '管理员 / 班组长 / 一线员工三场培训'], ['《风险分级管控清单》', '《巡检路线与点位表》', '培训签到与考核记录']],
+    ['D6–D7', '试运行与验收辅导', '全员试运行 2 天，对照属地检查要点逐条自评并补齐材料。', '智衡咨询 · 注安师', '验收后 30%', ['2 天试运行跟班答疑', '对照检查要点自评（86 项）', '台账与佐证材料补齐', '企业侧签署验收单'], ['《双重预防自评报告》', '《项目验收单》']],
+    ['D30', '上线回访', '30 天后回访运行数据，优化流程与提醒规则，交付月度安全分析报告。', '智衡咨询 + 客户成功', '—', ['运行数据复盘（上报量 / 整改率 / 到位率）', '流程与提醒规则调优', '首份《月度安全分析报告》解读'], ['《上线回访报告》']]
+  ];
+  $('ms').innerHTML = MS.map(function (m, i) { return '<div class="sol-m' + (i === 2 ? ' active' : '') + '" data-i="' + i + '"><span class="day">' + m[0] + '</span><h4>' + m[1] + '</h4><p>' + m[2] + '</p><div class="who">' + ic('users') + '<span class="ellipsis">' + m[3] + '</span><span class="pay">' + m[4] + '</span></div></div>'; }).join('');
+  function msShow(i) {
+    var m = MS[i]; each('.sol-m', function (el, j) { el.classList.toggle('active', j === i); el.classList.toggle('on', j <= i); });
+    $('ms').style.setProperty('--w', (i === 4 ? 100 : (i * 20 + 3)) + '%');
+    $('msd').innerHTML = '<div><h5>工作内容</h5><ul>' + m[5].map(function (x) { return '<li>' + ic('check') + x + '</li>'; }).join('') + '</ul></div><div><h5>交付物</h5><ul>' + m[6].map(function (x) { return '<li>' + ic('file-text') + x + '</li>'; }).join('') + '</ul></div>' +
+      '<div><h5>结算节点</h5><div class="row gap-4"><div class="ring" style="--p:' + [30, 30, 70, 100, 100][i] + ';--sz:76px;background:conic-gradient(var(--gold) calc(var(--p) * 1%), var(--bg-3) 0)"><span>' + [30, 30, 70, 100, 100][i] + '%</span></div><div><b style="font-size:14px">' + (m[4] === '—' ? '本阶段无结算' : m[4]) + '</b><p class="t-xs mt-1">实施服务费 ¥13,500<br />累计已结算比例</p></div></div></div>';
+  }
+  $('ms').addEventListener('click', function (e) { var m = e.target.closest('.sol-m'); if (m) msShow(+m.getAttribute('data-i')); });
+  msShow(2);
+
+  /* ================= 案例 ================= */
+  $('cases').innerHTML = [
+    ['华*化工', '精细化工 · 480 人 · 山东淄博', 'rose', ['shield-check', 'camera', 'chart'], [['7 倍', '隐患上报量'], ['96.4%', '按期整改率'], ['6 天', '交付周期']], '以前台账靠 Excel 月底补，检查前突击三天。上线后隐患从发现到关闭全程留痕，<b>年底应急局检查一次通过</b>，检查组把我们列为区里的示范企业。', '安环部经理 · 韩立新'],
+    ['鲁*新能源材料', '电池材料 · 1,200 人 · 3 个厂区', 'cyan', ['scan', 'cpu', 'dashboard'], [['99.2%', '巡检到位率'], ['2% ↓', '逾期率降至'], ['3 厂区', '统一管控']], '三个厂区原来三套做法，现在一套标准、一张看板。<b>防爆终端开机就能用</b>，夜班巡检有没有到位一目了然，漏检当班就能发现。', '集团 HSE 总监 · 郭振宇'],
+    ['津*港储运', '危化品仓储 · 260 人 · 天津', 'amber', ['clipboard', 'users', 'file-text'], [['100%', '作业票电子化'], ['45 分钟', '办票时长（原 3 小时）'], ['0 起', '上线后违章动火']], '特殊作业票线上会签加气体检测强制录入，<b>办票从 3 小时缩到 45 分钟</b>。承包商入厂培训和资质到期也不用人盯了。', '安全总监 · 林晓峰']
+  ].map(function (c) {
+    return '<div class="card card-hover sol-case"><div class="cover" data-cover="solution" data-hue="' + c[2] + '" data-icons="' + c[3].join(',') + '" data-wide></div><div class="bd"><div class="row gap-3">' + DS.vlogo(c[0].replace('*', ''), 'vlogo-sm') + '<div><b class="t-h5">' + c[0] + '</b><p class="t-xs">' + c[1] + '</p></div></div>' +
+      '<div class="nums">' + c[4].map(function (n) { return '<div><b class="t-grad-gold">' + n[0] + '</b><span>' + n[1] + '</span></div>'; }).join('') + '</div><p>“' + c[5] + '”</p><div class="row between mt-4"><span class="t-xs">— ' + c[6] + '</span><span class="tag tag-ok">已上线验证</span></div></div></div>';
+  }).join('');
+  DS.hydrate($('cases'));
+  $('logos').innerHTML = ['华辰化工', '鲁泰新能源', '津港储运', '恒彩涂料', '明源化学', '渤海精化'].map(function (n) { return '<div>' + ic('factory') + n.charAt(0) + '*' + n.slice(2) + '</div>'; }).join('');
+
+  /* ================= 咨询表单 ================= */
+  var askKind = 'demo';
+  $('ask-tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (!t) return; askKind = t.getAttribute('data-k'); $('f-slot').classList.toggle('hide', askKind === 'quote'); $('f-go').innerHTML = askKind === 'quote' ? ic('receipt') + '获取分项报价' : ic('calendar') + '提交预约'; });
+  $('f-tags').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) c.classList.toggle('active'); });
+  $('f-tel').addEventListener('input', function () { this.classList.remove('is-err'); $('f-err').classList.add('hide'); });
+  $('f-go').addEventListener('click', function () {
+    var tel = $('f-tel'), btn = this;
+    if (!/^1\d{10}$/.test(tel.value.trim())) { tel.classList.add('is-err'); $('f-err').classList.remove('hide'); tel.focus(); DS.toast('请填写正确的手机号', 'err'); return; }
+    btn.classList.add('is-loading');
+    setTimeout(function () {
+      var slot = document.querySelector('#f-slot .chip.active');
+      $('ask-form').innerHTML = '<div class="sol-ok"><div class="o">' + ic('check') + '</div><h3 class="t-h3">' + (askKind === 'quote' ? '报价需求已提交' : '演示预约成功') + '</h3><p class="t-body mt-3">' + (askKind === 'quote' ? '顾问周晓彤将在 <b class="t-1">2 小时内</b>联系你确认厂区信息，<br />并在 1 个工作日内发送分项报价单。' : '顾问周晓彤将于 <b class="t-1">' + (slot ? slot.textContent : '约定时间') + '</b> 通过腾讯会议为你演示，<br />会议链接已发送至站内信与手机短信。') + '</p>' +
+        '<div class="card card-pad mt-6" style="text-align:left"><div class="sum-row"><span>预约单号</span><span class="num t-1">YY20261206000042</span></div><div class="sum-row"><span>企业</span><span class="t-1">' + $('f-org').value + '</span></div><div class="sum-row"><span>联系人</span><span class="t-1">' + $('f-name').value + ' · ' + tel.value.replace(/^(\d{3})\d{4}/, '$1****') + '</span></div></div>' +
+        '<div class="row gap-3 mt-5 center"><a class="btn btn-secondary" href="system.html">先看看系统白盒结构</a><button class="btn btn-ghost" type="button" data-toast="《双重预防数字化差距自评表》已开始下载">' + ic('download') + '下载自评表</button></div></div>';
+      DS.toast(askKind === 'quote' ? '报价需求已提交' : '预约成功，已加入你的日程', 'ok');
+    }, 1100);
+  });
+
+  $('rel').innerHTML = [
+    { type: 'solution', title: '离散制造数字化车间', desc: '生产报工 + 设备点检 + 质量追溯 + 看板大屏，含扫码枪与工位终端。', price: 28800, unit: '/年起', rating: 4.8, installs: '286 家制造企业上线', vendor: '明策软件', tags: ['solution'], hue: 'blue', icons: ['factory', 'scan', 'dashboard'], chips: ['5 套系统', '2 款硬件', '实施 4 人天'] },
+    { type: 'solution', title: '建筑工地智慧安全', desc: '人员实名制 + 安全巡检 + 危大工程管控 + 智能安全帽定位。', price: 32600, unit: '/年起', rating: 4.7, installs: '158 个项目部在用', vendor: '安盾数科', tags: ['solution', 'new'], hue: 'amber', icons: ['helmet', 'map-pin', 'shield-check'], chips: ['6 套系统', '安全帽 ×20', '实施 3 人天'] },
+    { type: 'solution', title: '业财一体化 · 成长型企业', desc: '采购、销售、库存、费用报销与合同全打通，AI 发票识别自动入账。', price: 19800, unit: '/年起', rating: 4.9, installs: '1,024 家企业上线', vendor: '明策软件', tags: ['solution', 'hot'], hue: 'emerald', icons: ['coins', 'receipt', 'chart'], chips: ['6 套系统', '2 个 AI 工具', '远程实施'] }
+  ].map(DS.card).join('');
+  DS.hydrate($('rel'));
+</script>
+</body>
+</html>

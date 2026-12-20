@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥 -->
+        <env name="APP_KEY" value="base64:U2l0ZVNlcnZpY2VUZXN0S2V5T25seUZvclRlc3RzMTI="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="BILLING_ENABLED" value="false"/>
+        <env name="SITE_GATEWAY_TOKEN" value="test-site-gateway-token"/>
+        <env name="SITE_PLATFORM_COMPANY_IDS" value="1"/>
+        <env name="COMPANY_SERVICE_URL" value="http://company.test"/>
+        <env name="FORMS_SERVICE_URL" value="http://forms.test"/>
+        <env name="INTERNAL_SERVICE_TOKEN" value="tok-internal"/>
+        <env name="SITE_PUBLIC_BASE" value="http://example.test"/>
+        <env name="SITE_BASE_DOMAIN" value=""/>
+        <env name="LOG_SERVICE_URL" value="http://log.test"/>
+        <env name="LOG_INTERNAL_TOKEN" value=""/>
+        <env name="LOG_CENTER_ENABLED" value="true"/>
+    </php>
+</phpunit>

@@ -1,0 +1,105 @@
+{
+ "system": "访客登记",
+ "roles": [
+  {
+   "key": "role:reception",
+   "name": "前台"
+  }
+ ],
+ "columns": [
+  {
+   "key": "visit",
+   "type": "flow_form",
+   "name": "访客预约",
+   "fields": [
+    {
+     "code": "visitor",
+     "type": "input_text",
+     "label": "访客姓名"
+    },
+    {
+     "code": "org",
+     "type": "input_text",
+     "label": "来访单位"
+    },
+    {
+     "code": "host",
+     "type": "member_picker",
+     "label": "被访人"
+    },
+    {
+     "code": "visit_date",
+     "type": "date",
+     "label": "来访日期"
+    },
+    {
+     "code": "purpose",
+     "type": "select",
+     "label": "来访事由",
+     "options": [
+      "商务洽谈",
+      "面试",
+      "送货",
+      "其他"
+     ]
+    }
+   ],
+   "approval": [
+    {
+     "name": "被访部门确认",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "访客单",
+    "fields": [
+     "visitor",
+     "org",
+     "visit_date"
+    ]
+   }
+  },
+  {
+   "key": "signin",
+   "type": "form",
+   "name": "到访签到",
+   "fields": [
+    {
+     "code": "visit",
+     "type": "select_data",
+     "label": "预约",
+     "source": "visit",
+     "map": {
+      "visitor": "visitor"
+     }
+    },
+    {
+     "code": "visitor",
+     "type": "input_text",
+     "label": "访客姓名"
+    },
+    {
+     "code": "in_time",
+     "type": "date",
+     "label": "到访时间"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:reception"
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "访客统计",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "signin",
+     "field": "visitor"
+    }
+   ]
+  }
+ ]
+}

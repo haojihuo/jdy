@@ -1,0 +1,33 @@
+{
+  "nodes": [
+    {
+      "id": "appr_dept", "type": "approval", "name": "部门负责人审批",
+      "approver": {"mode": "deptLeader", "deptLeaderLevel": 1, "members": [], "roles": [],
+                   "memberFieldId": "", "memberFieldLabel": "", "memberFieldMulti": false, "strategy": "all"},
+      "cc": {"mode": "member", "members": [], "roles": [], "memberFieldId": "", "memberFieldLabel": "", "memberFieldMulti": false},
+      "fields": [], "buttons": {}, "signature": {},
+      "advanced": {"emptyPolicy": "skip"}
+    },
+    {
+      "id": "cond_amount", "type": "condition", "name": "按金额分流",
+      "branches": [
+        {
+          "id": "br_big", "name": "金额 ≥ 10000",
+          "condition": {"logic": "all", "rules": [{"id": "r_amount", "fieldId": "amount", "operator": "gte", "value": "10000"}]},
+          "children": [
+            {
+              "id": "appr_gm", "type": "approval", "name": "总经理审批",
+              "approver": {"mode": "member", "members": [{"id": "1", "name": ""}], "roles": [],
+                           "memberFieldId": "", "memberFieldLabel": "", "memberFieldMulti": false, "strategy": "all"},
+              "cc": {"mode": "member", "members": [], "roles": [], "memberFieldId": "", "memberFieldLabel": "", "memberFieldMulti": false},
+              "fields": [], "buttons": {}, "signature": {},
+              "advanced": {"emptyPolicy": "skip"}
+            }
+          ]
+        },
+        {"id": "br_default", "name": "其它", "isDefault": true, "children": []}
+      ]
+    }
+  ],
+  "settings": {"revokeRule": "before_approve"}
+}

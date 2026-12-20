@@ -1,0 +1,58 @@
+# cluster.sh 的配置样例：复制成 cluster.conf（放在你跑 cluster.sh 的那个目录），照实际填。
+# 这个文件放在你自己的电脑上，**不放任何密钥**；它决定「几台机器、各是什么角色」——3 台和 5 台只是这里填法不同，脚本不用改。
+# 写法：bash 的 变量=值，等号两边没有空格。
+
+# ---- 怎么登录 ----
+# 入口机：从你的电脑能连上的地址和端口（建议不是 22，并且在云的安全组里只对管理员的地址开放）
+CL_EDGE_SSH=root@203.0.113.10
+CL_EDGE_SSH_PORT=22022
+# 内网各机：经入口机跳转登录，用的用户和端口
+CL_SSH_USER=root
+CL_SSH_PORT=22
+# 用哪把私钥（不写 = ssh 默认的）；主机指纹文件（不写 = ~/.ssh/known_hosts）。路径里不能有空格
+#CL_SSH_KEY=~/.ssh/id_ed25519
+#CL_KNOWN_HOSTS=./cluster.known_hosts
+# 主机指纹：yes = 指纹文件里没有就拒绝连（先人工核对过再写进去）；accept-new = 头一回连自动记下（省事，但等于相信头一回）
+CL_SSH_STRICT=yes
+# 这台电脑出去的连接要绑哪个本机地址（开着全局代理的电脑上用；一般不用写）
+#CL_SSH_BIND=192.168.1.20
+
+# ---- 各机的内网 IP ----
+# 五台：入口机、应用机 A、应用机 B、数据库机、任务机
+CL_EDGE=10.0.0.1
+CL_APPS=10.0.0.2,10.0.0.3
+CL_DB=10.0.0.4
+CL_WORKER=10.0.0.5
+# 三台：入口机；应用机兼任务机；数据库机 —— 这样填：
+#CL_EDGE=10.0.0.1
+#CL_APPS=10.0.0.2
+#CL_WORKER=10.0.0.2
+#CL_DB=10.0.0.3
+# 以后加应用机：在 CL_APPS 后面加一个地址，再 cluster.sh init --from push（已有的机器只是重跑一遍，新机器装全套）。
+# 帧印单独拆一台（可选；这条路只写了没跑过，见发布说明）
+#CL_ZHENYIN=10.0.0.9
+
+# ---- 域名、环境、时区 ----
+CL_DOMAIN=cloud.example.com
+# production / test
+CL_ENV=production
+# 各机的系统时区。**要和数据来源的那台机器一样**：库里的时间是按系统时区存的，不一样的话搬过来的时间全部错位。
+# 开发服务器 64.83.33.218 是 America/New_York。
+CL_TIMEZONE=America/New_York
+
+# ---- 防火墙、备份 ----
+# 允许登录入口机 SSH 的来源（逗号分隔，IP 或 网段/位数）。不写的话入口机的 SSH 对所有来源开放（防火墙脚本会提醒）
+#CL_ADMIN_CIDRS=198.51.100.7,198.51.100.0/24
+# 异地备份：rclone 的 远端名:桶/前缀（腾讯云对象存储）。访问密钥不写在这里——由人在要推送的机器上放 /opt/jdy2/rclone.conf（600）
+#CL_BACKUP_REMOTE=cos:jdy2-backup-1250000000/prod
+
+# ---- 共享盘（可选）----
+# 各应用机、任务机都挂在同一个路径上的共享盘。不写 = 各机用本地盘（带本地文件的服务只在任务机 / 第一台应用机上）。
+# 写了以后还要在每台放代码的机器上跑一次 39-shared-storage.sh。
+#CL_SHARED_DIR=/data/jdy2-shared
+
+# ---- 其它要写进每台 jdy2.conf 的公共设置（非密钥）----
+# 一个文件，里面是 JDY2_键=值 的行（比如各种开关、JDY2_SMS_BAO_USER 这类不是口令的项）。名字像密钥的键会被拒绝：
+# 密钥（短信口令、模型密钥、微信 / 支付的密钥……）由人直接写到任务机的 /opt/jdy2/jdy2.conf 或对应服务的 .env，
+# 再由 cluster.sh secrets 带到别的应用机。
+#CL_COMMON_CONF=./cluster.common.conf

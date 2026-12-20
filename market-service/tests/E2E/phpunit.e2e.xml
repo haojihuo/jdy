@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- MD 端到端专用配置：**不设任何 <env>**（market 的 phpunit.xml 会把 DB_CONNECTION=sqlite、测试口令写进进程环境，
+     用例里起的 artisan 子进程会继承它们并盖掉各服务 .env）。由 tests/E2E/run.sh 调用：
+     E2E_ENV_FILE=<工作目录>/e2e.env vendor/bin/phpunit -c tests/E2E/phpunit.e2e.xml -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../../vendor/autoload.php"
+         colors="false"
+         executionOrder="default"
+         stopOnFailure="false"
+>
+    <testsuites>
+        <testsuite name="E2E">
+            <directory>.</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

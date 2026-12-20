@@ -1,0 +1,140 @@
+{
+  "formSchema": {
+    "title": "Golden Media Fields",
+    "layoutMode": "single",
+    "buttonConfig": { "submit": true, "draft": false },
+    "fieldCodeSeq": 5
+  },
+  "fieldSchema": [
+    {
+      "id": "field_attachment",
+      "parentId": null,
+      "order": 1,
+      "code": "field_1",
+      "label": "附件",
+      "type": "attachment",
+      "typeLabel": "附件",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "PDF/文档类",
+      "specialSettings": {
+        "buttonText": "上传附件",
+        "placeholder": "支持 pdf/doc/xls/zip",
+        "maxCount": 3,
+        "maxSizeMB": 20,
+        "allowedTypes": ".pdf,.doc,.docx,.xls,.xlsx,.zip"
+      }
+    },
+    {
+      "id": "field_image_card",
+      "parentId": null,
+      "order": 2,
+      "code": "field_2",
+      "label": "图片（card）",
+      "type": "image_upload",
+      "typeLabel": "图片",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "card 模式",
+      "specialSettings": {
+        "buttonText": "上传图片",
+        "placeholder": "jpg/png/gif/webp",
+        "maxCount": 2,
+        "maxSizeMB": 10,
+        "allowedTypes": ".jpg,.jpeg,.png,.gif,.webp",
+        "displayMode": "card"
+      }
+    },
+    {
+      "id": "field_image_list",
+      "parentId": null,
+      "order": 3,
+      "code": "field_2b",
+      "label": "图片（list）",
+      "type": "image_upload",
+      "typeLabel": "图片",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "list 模式",
+      "specialSettings": {
+        "buttonText": "上传图片",
+        "placeholder": "jpg/png/gif/webp",
+        "maxCount": 9,
+        "maxSizeMB": 10,
+        "allowedTypes": ".jpg,.jpeg,.png,.gif,.webp",
+        "displayMode": "list"
+      }
+    },
+    {
+      "id": "field_rich",
+      "parentId": null,
+      "order": 4,
+      "code": "field_3",
+      "label": "富文本",
+      "type": "rich_text",
+      "typeLabel": "富文本",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "minHeight": 320
+      }
+    },
+    {
+      "id": "field_serial",
+      "parentId": null,
+      "order": 5,
+      "code": "field_4",
+      "label": "流水号",
+      "type": "serial_number",
+      "typeLabel": "流水号",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "服务端生成",
+      "specialSettings": {
+        "rules": [
+          {
+            "id": "counter_demo",
+            "type": "counter",
+            "digits": 5,
+            "fixedDigits": true,
+            "resetCycle": "none",
+            "initialValue": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "field_divider",
+      "parentId": null,
+      "order": 6,
+      "code": "field_5",
+      "label": "媒体字段分组",
+      "type": "divider",
+      "typeLabel": "分割线",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "styleType": "jd-line-01",
+        "lineColor": "#2080f0",
+        "titleColor": "#5b7cf2",
+        "align": "left",
+        "marginTop": 8,
+        "marginBottom": 8
+      }
+    }
+  ]
+}

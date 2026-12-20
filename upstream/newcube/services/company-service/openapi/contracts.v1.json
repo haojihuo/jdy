@@ -1,0 +1,367 @@
+{
+  "paths": {
+    "/api/v1/platform/contracts/summary": {
+      "get": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u5408\u540c\u6e05\u5355\u6c47\u603b",
+        "description": "\u8fd4\u56de records / active / total_amount / paid_amount\u3002\u652f\u6301\u4e0e\u5217\u8868\u76f8\u540c\u7684 keyword / status / payment_status / company_id \u7b5b\u9009\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractKeyword" },
+          { "$ref": "#/components/parameters/PlatformContractStatus" },
+          { "$ref": "#/components/parameters/PlatformContractPaymentStatus" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyId" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContractSummary" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/platform/contracts": {
+      "get": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u5168\u5c40\u5408\u540c\u5217\u8868\uff08\u5206\u9875\uff09",
+        "description": "\u8de8\u4f01\u4e1a\u5408\u540c\u6e05\u5355\u3002keyword \u5339\u914d\u516c\u53f8\u540d/\u7f16\u7801/\u5408\u540c\u7f16\u53f7/\u5957\u9910\u540d\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractKeyword" },
+          { "$ref": "#/components/parameters/PlatformContractStatus" },
+          { "$ref": "#/components/parameters/PlatformContractPaymentStatus" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyId" },
+          { "$ref": "#/components/parameters/PlatformContractPage" },
+          { "$ref": "#/components/parameters/PlatformContractLimit" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContractListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/platform/contracts/{id}": {
+      "get": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u5408\u540c\u8be6\u60c5",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContract" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/contracts": {
+      "get": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u4f01\u4e1a\u5408\u540c\u5217\u8868",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyIdPath" },
+          { "$ref": "#/components/parameters/PlatformContractStatus" },
+          { "$ref": "#/components/parameters/PlatformContractPaymentStatus" },
+          { "$ref": "#/components/parameters/PlatformContractPage" },
+          { "$ref": "#/components/parameters/PlatformContractLimit" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContractListResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      },
+      "post": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u65b0\u589e\u4f01\u4e1a\u5408\u540c",
+        "description": "contract_no \u53ef\u7a7a\uff0c\u7a7a\u5219\u81ea\u52a8\u751f\u6210 HT-YYYYMM-####\u3002payment_status\uff1aunpaid|partial|paid\uff08\u62d2\u7edd offline\uff09\u3002\u4ec5\u5f53\u524d\u8ba2\u9605 charge_mode=paid \u7684\u4f01\u4e1a\u5141\u8bb8\u624b\u5de5\u65b0\u589e\uff1b\u514d\u8d39\u5957\u9910\u8fd4 422\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyIdPath" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformContractUpsertRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "201": {
+            "description": "\u521b\u5efa\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContract" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/contracts/{id}": {
+      "get": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u4f01\u4e1a\u5408\u540c\u8be6\u60c5",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyIdPath" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContract" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" }
+        }
+      },
+      "put": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u66f4\u65b0\u4f01\u4e1a\u5408\u540c",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyIdPath" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformContractUpsertRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformContract" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      },
+      "delete": {
+        "tags": ["\u5408\u540c\u7ba1\u7406"],
+        "summary": "\u5220\u9664\u4f01\u4e1a\u5408\u540c",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PlatformContractCompanyIdPath" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ok"],
+                  "properties": { "ok": { "type": "boolean" } }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "PlatformContractKeyword": {
+        "name": "keyword",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string", "maxLength": 128 }
+      },
+      "PlatformContractStatus": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string", "enum": ["draft", "active", "expired"] }
+      },
+      "PlatformContractPaymentStatus": {
+        "name": "payment_status",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string", "enum": ["unpaid", "partial", "paid"] }
+      },
+      "PlatformContractCompanyId": {
+        "name": "company_id",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1 }
+      },
+      "PlatformContractCompanyIdPath": {
+        "name": "companyId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 }
+      },
+      "PlatformContractPage": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "default": 1 }
+      },
+      "PlatformContractLimit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+      }
+    },
+    "schemas": {
+      "PlatformContract": {
+        "type": "object",
+        "required": ["id", "company_id", "contract_no", "status", "payment_status", "source"],
+        "properties": {
+          "id": { "type": "integer" },
+          "company_id": { "type": "integer" },
+          "company_name": { "type": ["string", "null"] },
+          "plan_id": { "type": ["integer", "null"] },
+          "plan_name": { "type": ["string", "null"] },
+          "contract_no": { "type": "string" },
+          "status": { "type": "string", "enum": ["draft", "active", "expired"] },
+          "payment_status": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+          "contract_amount": { "type": ["string", "null"], "description": "decimal string" },
+          "payment_amount": { "type": ["string", "null"], "description": "decimal string" },
+          "plan_changed_at": { "type": ["string", "null"], "format": "date" },
+          "started_at": { "type": ["string", "null"], "format": "date" },
+          "expires_at": { "type": ["string", "null"], "format": "date" },
+          "signed_at": { "type": ["string", "null"], "format": "date" },
+          "planned_payment_at": { "type": ["string", "null"], "format": "date" },
+          "payment_date": { "type": ["string", "null"], "format": "date" },
+          "payment_method": { "type": ["string", "null"] },
+          "contract_file_id": { "type": ["integer", "null"] },
+          "payment_voucher_file_id": { "type": ["integer", "null"] },
+          "source": { "type": "string", "enum": ["manual", "plan_change_auto"] },
+          "operator_user_id": { "type": ["integer", "null"] },
+          "remark": { "type": ["string", "null"] },
+          "created_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "PlatformContractUpsertRequest": {
+        "type": "object",
+        "properties": {
+          "plan_id": { "type": ["integer", "null"] },
+          "plan_name": { "type": ["string", "null"], "maxLength": 100 },
+          "contract_no": { "type": ["string", "null"], "maxLength": 64 },
+          "status": { "type": "string", "enum": ["draft", "active", "expired"] },
+          "payment_status": { "type": "string", "enum": ["unpaid", "partial", "paid"] },
+          "contract_amount": { "type": ["number", "null"] },
+          "payment_amount": { "type": ["number", "null"] },
+          "plan_changed_at": { "type": ["string", "null"], "format": "date" },
+          "started_at": { "type": ["string", "null"], "format": "date" },
+          "expires_at": { "type": ["string", "null"], "format": "date" },
+          "signed_at": { "type": ["string", "null"], "format": "date" },
+          "planned_payment_at": { "type": ["string", "null"], "format": "date" },
+          "payment_date": { "type": ["string", "null"], "format": "date" },
+          "payment_method": { "type": ["string", "null"], "maxLength": 64 },
+          "contract_file_id": { "type": ["integer", "null"] },
+          "payment_voucher_file_id": { "type": ["integer", "null"] },
+          "source": { "type": "string", "enum": ["manual", "plan_change_auto"] },
+          "operator_user_id": { "type": ["integer", "null"] },
+          "remark": { "type": ["string", "null"], "maxLength": 512 }
+        }
+      },
+      "PlatformContractListResponse": {
+        "type": "object",
+        "required": ["items", "page", "limit", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformContract" }
+          },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "total": { "type": "integer" }
+        }
+      },
+      "PlatformContractSummary": {
+        "type": "object",
+        "required": ["records", "active", "total_amount", "paid_amount"],
+        "properties": {
+          "records": { "type": "integer" },
+          "active": { "type": "integer" },
+          "total_amount": { "type": "string", "description": "decimal string" },
+          "paid_amount": { "type": "string", "description": "decimal string" }
+        }
+      }
+    }
+  },
+  "x-tagGroups": [
+    {
+      "name": "\u5408\u540c\u7ba1\u7406",
+      "tags": ["\u5408\u540c\u7ba1\u7406"]
+    }
+  ]
+}

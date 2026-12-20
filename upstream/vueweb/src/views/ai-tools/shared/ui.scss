@@ -1,0 +1,417 @@
+/**
+ * AI 小工具后台的统一视觉（列表页 + 搭建器的五个页签 / 对话修改面板共用）。
+ *
+ * 四条规则落在这一个文件里，页面只引用变量和 atx-* 工具类，不各写各的：
+ *   1. 字号层级：页面标题 26 / 分区标题 18 / 小节标题 16 / 正文 14 / 辅助说明 12–13
+ *   2. 颜色：蓝 = 主要操作与选中；绿 = 已发布 / 已授权 / 成功；其余一律深灰、浅灰
+ *   3. 尺寸：控件高 36，页面间距 24，组件内间距 12–16，圆角 8（控件）/ 12（面板）
+ *   4. 主次：每个区域只有一个实心蓝按钮（创建 / 发布 / 运行 / 应用变更），选中态用浅蓝底
+ */
+.ai-tools,
+.tool-builder {
+  --at-ink: #1a2233;
+  --at-text: #364152;
+  --at-muted: #566072;
+  --at-faint: #6b7483;
+  --at-line: #e3e7ee;
+  --at-line-soft: #edf0f4;
+  --at-surface: #fff;
+  --at-canvas: #f4f6fa;
+  --at-fill: #f4f6fa;
+  --at-fill-strong: #e9edf3;
+  --at-blue: var(--el-color-primary);
+  --at-blue-ink: var(--el-color-primary-dark-2);
+  --at-blue-soft: var(--el-color-primary-light-9);
+  --at-blue-line: var(--el-color-primary-light-7);
+  --at-green: #177a41;
+  --at-green-dot: #22a559;
+  --at-green-soft: #e8f6ee;
+  --at-amber: #9a5a06;
+  --at-amber-soft: #fdf3e2;
+  --at-red: var(--el-color-danger);
+  --at-radius: 12px;
+  --at-radius-sm: 8px;
+  --at-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  --at-shadow-raised: 0 10px 24px -8px rgb(16 24 40 / 14%), 0 2px 6px -2px rgb(16 24 40 / 6%);
+  --at-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Element Plus 在这个范围内的尺寸 */
+  --el-component-size: 36px;
+  --el-border-radius-base: 8px;
+
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  color: var(--at-text);
+  scrollbar-color: #c5ccd6 transparent;
+  scrollbar-width: thin;
+
+  ::selection {
+    color: var(--at-ink);
+    background: var(--el-color-primary-light-7);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--at-blue);
+  }
+
+  .el-button:not(.el-button--small, .is-link, .is-text, .is-circle) {
+    height: 36px;
+    padding: 0 16px;
+    font-weight: 500;
+  }
+
+  .el-select:not(.el-select--small) .el-select__wrapper {
+    min-height: 36px;
+  }
+
+  .el-textarea__inner {
+    padding: 8px 12px;
+    line-height: 1.7;
+  }
+
+  /* 平台把 Element Plus 的 info 色配成了主题蓝，字数统计这类辅助信息在这里收回灰色 */
+  .el-input__count,
+  .el-input__count .el-input__count-inner {
+    color: var(--at-faint);
+  }
+
+  /* ---------- 文字层级 ---------- */
+
+  .atx-h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--at-ink);
+    text-wrap: balance;
+  }
+
+  .atx-h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--at-ink);
+  }
+
+  .atx-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--at-muted);
+  }
+
+  .atx-hint {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--at-faint);
+  }
+
+  /* ---------- 容器 ---------- */
+
+  .atx-panel {
+    background: var(--at-surface);
+    border: 1px solid var(--at-line);
+    border-radius: var(--at-radius);
+  }
+
+  /* ---------- 小标签 ---------- */
+
+  .atx-tag {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--at-muted);
+    white-space: nowrap;
+    background: var(--at-fill);
+    border-radius: 6px;
+
+    &--blue {
+      color: var(--at-blue-ink);
+      background: var(--at-blue-soft);
+    }
+
+    &--green {
+      color: var(--at-green);
+      background: var(--at-green-soft);
+    }
+
+    &--amber {
+      color: var(--at-amber);
+      background: var(--at-amber-soft);
+    }
+  }
+
+  /* 字段标识：这是真的代码 / 数据，所以用等宽 */
+  .atx-key {
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--at-muted);
+    background: var(--at-fill);
+    border-radius: 4px;
+  }
+
+  /* ---------- 状态点 ---------- */
+
+  .atx-status {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--at-muted);
+
+    &::before {
+      width: 8px;
+      height: 8px;
+      content: '';
+      border: 1.5px solid var(--at-faint);
+      border-radius: 50%;
+    }
+
+    &.is-published,
+    &.is-ok {
+      color: var(--at-green);
+
+      &::before {
+        background: var(--at-green-dot);
+        border-color: var(--at-green-dot);
+      }
+    }
+
+    &.is-warn {
+      color: var(--at-amber);
+
+      &::before {
+        background: #e0a030;
+        border-color: #e0a030;
+      }
+    }
+
+    &.is-danger {
+      color: var(--at-red);
+
+      &::before {
+        background: var(--at-red);
+        border-color: var(--at-red);
+      }
+    }
+  }
+
+  /* ---------- 按钮基类 ---------- */
+
+  .atx-reset {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: none;
+    border: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--at-blue);
+      outline-offset: 2px;
+    }
+  }
+
+  .atx-icon-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 16px;
+    color: var(--at-faint);
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+
+    &:hover {
+      color: var(--at-ink);
+      background: var(--at-fill-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--at-blue);
+      outline-offset: 1px;
+    }
+
+    &.is-danger:hover {
+      color: var(--at-red);
+      background: var(--el-color-danger-light-9);
+    }
+
+    &:disabled {
+      color: #a7afbb;
+      cursor: not-allowed;
+      background: none;
+    }
+  }
+
+  /* 可展开的设置分区：一行标题 + 摘要，点开才看到内容 */
+  .atx-fold {
+    background: var(--at-surface);
+    border: 1px solid var(--at-line);
+    border-radius: var(--at-radius);
+  }
+
+  .atx-fold__head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    font: inherit;
+    color: var(--at-ink);
+    text-align: left;
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: var(--at-radius);
+
+    &:hover .atx-fold__arrow {
+      color: var(--at-ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--at-blue);
+      outline-offset: -2px;
+    }
+  }
+
+  .atx-fold__title {
+    flex: 0 0 auto;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .atx-fold__summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--at-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .atx-fold__arrow {
+    flex: 0 0 auto;
+    font-size: 14px;
+    color: var(--at-faint);
+    transition: transform 0.2s var(--at-ease);
+
+    &.is-open {
+      transform: rotate(90deg);
+    }
+  }
+
+  .atx-fold__body {
+    padding: 4px 16px 20px;
+  }
+
+  .atx-link {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--at-blue);
+    cursor: pointer;
+    background: none;
+    border: none;
+    border-radius: 4px;
+
+    &:hover {
+      color: var(--at-blue-ink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--at-blue);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      color: var(--at-faint);
+      cursor: not-allowed;
+    }
+
+    &.is-danger {
+      color: var(--at-red);
+    }
+  }
+
+  /* 选中态统一：浅蓝底 + 蓝字（实心蓝只留给区域里的主要操作） */
+  .atx-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .atx-seg__item {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--at-text);
+    white-space: nowrap;
+    cursor: pointer;
+    background: var(--at-surface);
+    border: 1px solid var(--at-line);
+    border-radius: var(--at-radius-sm);
+    transition:
+      color 0.15s,
+      background-color 0.15s,
+      border-color 0.15s;
+
+    &:hover:not(:disabled, .is-active) {
+      color: var(--at-ink);
+      border-color: #c9d0db;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--at-blue);
+      outline-offset: 2px;
+    }
+
+    &.is-active {
+      font-weight: 500;
+      color: var(--at-blue-ink);
+      background: var(--at-blue-soft);
+      border-color: var(--at-blue-line);
+    }
+
+    &:disabled {
+      color: var(--at-faint);
+      cursor: not-allowed;
+      background: var(--at-fill);
+    }
+
+    &--sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 13px;
+      border-radius: 6px;
+    }
+  }
+}

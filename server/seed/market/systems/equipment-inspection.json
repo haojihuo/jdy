@@ -1,0 +1,145 @@
+{
+ "system": "设备巡检",
+ "roles": [
+  {
+   "key": "role:inspector",
+   "name": "巡检员"
+  },
+  {
+   "key": "role:maintainer",
+   "name": "维修负责人"
+  }
+ ],
+ "columns": [
+  {
+   "key": "device",
+   "type": "form",
+   "name": "设备台账",
+   "fields": [
+    {
+     "code": "dev_no",
+     "type": "serial_number",
+     "label": "设备编号"
+    },
+    {
+     "code": "dev_name",
+     "type": "input_text",
+     "label": "设备名称"
+    },
+    {
+     "code": "location",
+     "type": "input_text",
+     "label": "安装位置"
+    },
+    {
+     "code": "cycle",
+     "type": "select",
+     "label": "巡检周期",
+     "options": [
+      "每日",
+      "每周",
+      "每月"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "inspect",
+   "type": "form",
+   "name": "巡检记录",
+   "fields": [
+    {
+     "code": "device",
+     "type": "select_data",
+     "label": "设备",
+     "source": "device",
+     "map": {
+      "dev_name": "dev_name"
+     }
+    },
+    {
+     "code": "dev_name",
+     "type": "input_text",
+     "label": "设备名称"
+    },
+    {
+     "code": "result",
+     "type": "radio",
+     "label": "巡检结果",
+     "options": [
+      "正常",
+      "异常"
+     ]
+    },
+    {
+     "code": "inspect_date",
+     "type": "date",
+     "label": "巡检日期"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:inspector"
+   ]
+  },
+  {
+   "key": "repair",
+   "type": "flow_form",
+   "name": "报修单",
+   "fields": [
+    {
+     "code": "device",
+     "type": "select_data",
+     "label": "设备",
+     "source": "device"
+    },
+    {
+     "code": "fault",
+     "type": "input_text",
+     "label": "故障描述"
+    },
+    {
+     "code": "urgency",
+     "type": "select",
+     "label": "紧急程度",
+     "options": [
+      "一般",
+      "紧急"
+     ]
+    },
+    {
+     "code": "cost",
+     "type": "number",
+     "label": "维修费用"
+    }
+   ],
+   "approval": [
+    {
+     "name": "维修负责人派单",
+     "mode": "role",
+     "role": "role:maintainer"
+    }
+   ],
+   "print": {
+    "name": "维修单",
+    "fields": [
+     "fault",
+     "urgency",
+     "cost"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "设备看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "repair",
+     "field": "cost"
+    }
+   ]
+  }
+ ]
+}

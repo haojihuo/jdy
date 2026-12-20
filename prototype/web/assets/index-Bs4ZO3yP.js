@@ -1,0 +1,1 @@
+import{_ as n}from"./exception-base.vue_vue_type_script_setup_true_lang-BdFLTvZI.js";import{cR as o,h8 as t,cg as c}from"./index-BeOBKMcP.js";const m=o({name:"404",__name:"index",setup(a){return(_,s)=>{const e=n;return t(),c(e,{type:"404"})}}});export{m as default};

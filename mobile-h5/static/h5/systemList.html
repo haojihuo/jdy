@@ -1,0 +1,214 @@
+<!-- 使用 vue3+vant3 的系统列表页-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+    <title>系统列表</title>
+    <!-- 引入Vue3 -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script> -->
+    <!-- 引入Vant组件 -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/vant.min.js"></script> -->
+    <!-- <link href="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/index.min.css" rel="stylesheet"> -->
+
+    <!-- 引入Vue3 -->
+    <script src="./static/js/vue.global.js"></script>
+    <!-- 引入Vant组件 -->
+    <script src="./static/js/vant.min.js"></script>
+    <link href="./static/js/index.min.css" rel="stylesheet">
+
+    <!-- axios -->
+    <script src="./static/js/axios.min.js"></script>
+
+    <style>
+        .app {
+            font-family: Arial, sans-serif;
+            font-size: 0.8rem;
+            overflow: hidden;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        html,
+        body,
+        img {
+            width: 100%;
+            height: 100%;
+        }
+        .van-nav-bar .van-icon {
+            color: rgb(150, 151, 153);
+        }
+        .approve-item {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            flex-direction: column;
+            margin: 0.5rem 0;
+        }
+
+        .approve-item-title {
+            display: inline-block;
+            font-size: 0.5rem;
+            width: 80%;
+            text-align: center;
+        }
+        .system-list-title{
+
+            /* font-size: 0.7rem;
+            height: 45px;
+            line-height: 50px;
+            border-bottom: 1px solid #ebedf0;
+            padding: 0 5% 0; */
+
+
+            font-size: 0.6rem;
+            margin: 1rem 5% 0;
+        }
+
+        .system-wrapped {
+            margin: 5% 4%;
+            border-radius: 4px;
+            background-color: #fff;
+            /* box-shadow: 0px 1px 5px 1px #f0f0f0; */
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .system-item{
+            flex-basis: 25%;
+        }
+        .system-list{
+            min-height: calc(100vh - 4rem - 44px);
+            overflow: auto;
+        }
+        .system-list-nodata{
+            text-align: center;
+            width: 100vw;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="app">
+        <van-nav-bar class="pj-header"  :title="paramMenuTitle" left-arrow @click-left="handleGetBack" ></van-nav-bar>
+        <div class="system-list-title">系统名称</div>
+             <!-- 下拉刷新+列表 -->
+            <van-pull-refresh v-model="refreshing" @refresh="onRefresh" class="system-list">
+                <div class="system-wrapped">
+                    <div class="approve-item system-item" v-for="(item, index) in systemList" @click="systemItemClick(item)">
+                        <div>
+                            <van-image width="1.4rem" height="1.4rem" :src="'https://cubes.diandianjfb.cn/'+ item.logo" />
+                        </div>
+                        <span class="approve-item-title">{{item.title}}</span>
+                    </div>
+                    <div class="system-list-nodata" v-if="!refreshing && systemList.length ==0"> <van-empty description="暂无数据" /></div>
+                </div>
+            </van-pull-refresh>
+    </div>
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+        // 从Vant中解构出Toast组件
+        const { showToast  } = vant;
+        let baseUrl = "https://mp.diandianjfb.cn/web";
+        createApp({
+            setup() {
+                const paramMenuTitle = ref('');  // 从上一页面传递过来的 系统标题、
+                const paramMenuId = ref('');     // 从上一页面传递过来的 系统id、
+                const systemList = ref([]);         // 系统菜单数据
+                const loading = ref(false);
+                const refreshing = ref(true);
+                const onLoad = async () => {
+                    // 自适应屏幕设置尺寸
+                    if(document.documentElement.clientWidth <1200){
+                        document.documentElement.style.fontSize = document.documentElement.clientWidth / 320 * 20 + 'px';
+                    }else{
+                        document.documentElement.style.fontSize = document.documentElement.clientWidth / 1200 * 20 + 'px';
+                    }
+                    // 获取URL中的查询字符串参数
+                    const urlParams = new URLSearchParams(window.location.search);
+                    paramMenuTitle.value = urlParams.get('menuTitle');
+                    paramMenuId.value = urlParams.get('menuId');
+                    // 调用接口数据获取系统菜单数据    
+                    getSystemList();
+
+                };
+
+                // 下拉刷新 ‌:ml-citation{ref="1,3" data="citationList"}
+                const onRefresh = async () => {
+                    refreshing.value = true;
+                    loading.value = true;
+                    // 重新加载数据
+                    await onLoad();
+                };
+
+                // 获取系统菜单数据
+                const getSystemList = async () => {
+                    // 数据交互demo
+                    let url = baseUrl + '/flowdata.SystemList';
+                    let parameters = {
+                        company_id: '1',    // 公司id，测试时使用，正式上线无此参数
+                        user_id: '13',       // 用户id,测试时使用，正式上线无此参数
+                        m_id:paramMenuId.value
+                    };
+                    axios({
+                        method: 'post',
+                        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                        timeout: 5000,
+                        url: url,
+                        data: parameters,
+                    }).then((response) => {
+                        console.log("返回结果:", response.data);
+                        if (response.data.code == 200) {
+                            systemList.value = response.data.data;
+                        } else {
+                            showToast(response.data.msg);
+                            console.log(response.data)
+                        }
+                        refreshing.value = false;
+                        loading.value = false;
+                    }).catch(function (error) {
+                        refreshing.value = false;
+                        loading.value = false;
+                        showToast('网络错误');
+                        console.log(error);
+                    })
+                };
+
+
+                // 返回上一级
+                const handleGetBack =()=>{
+                    window.location.href = 'home.html';
+                }
+                // 系统菜单的点击操作
+                const systemItemClick =(item) =>{
+                    console.log(item)
+                    window.location.href = 'columnList.html?menuTitle='+paramMenuTitle.value+'&menuId='+paramMenuId.value+'&columnTitle='+item.title+'&columnId='+item.id;
+                }
+
+                onMounted(() => {
+                    onLoad();
+                });
+                return {
+                    paramMenuTitle,
+                    paramMenuId,
+                    systemList,
+                    refreshing,
+                    loading,
+                    systemItemClick,
+                    handleGetBack,
+                    getSystemList,
+                    onRefresh,
+                };
+            }
+        }).use(vant).mount('#app');
+    </script>
+</body>
+
+</html>

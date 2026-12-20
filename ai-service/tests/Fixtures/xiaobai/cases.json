@@ -1,0 +1,3160 @@
+{
+ "source": "product/cube-ai-design/小白提问测试集.json",
+ "note": "ideal：edit=直接改（含按业务话猜了再确认），confirm=笼统话先猜再确认一句，proposal/question/data 同 Intent。可接受多种时都列出。",
+ "cases": [
+  {
+   "id": "S1-1",
+   "scenario": "S1",
+   "text": "改一下流程，我要的是先分派后整改",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "整改单的走法改成：督导（区域经理）先指定整改人 → 整改人整改并拍照 → 督导复核；「分派」那一步要能填整改人和期限",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S1-2",
+   "scenario": "S1",
+   "text": "拍照那个要必须拍",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "整改单「整改照片」改成必填（可能也包括巡检的「现场照片」）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S1-3",
+   "scenario": "S1",
+   "text": "这个不对，老板要先看",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "整改单第一步加「老板审批」，或者巡检记录也要老板先看；最可能是整改单审批最前面加老板",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S1-4",
+   "scenario": "S1",
+   "text": "整改完了要有人去复查，没弄好打回去重弄",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "整改单最后加「复查」一步（区域经理或督导），不合格退回整改人",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S1-5",
+   "scenario": "S1",
+   "text": "过期了提醒一下",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "整改期限到了还没整改完，提醒整改人和区域经理",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S1-6",
+   "scenario": "S1",
+   "text": "店长只看自己店的",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "巡检记录、整改单按门店设数据可见范围：店长只能看自己门店",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S1-7",
+   "scenario": "S1",
+   "text": "能不能让他们只能选不能乱写",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "检查项明细里的「检查结果」改成单选：合格 / 不合格 / 不涉及",
+   "walkthrough_rules": "question",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S1-8",
+   "scenario": "S1",
+   "text": "每个月自动给我出个数，哪个店问题最多",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "按门店、按月统计问题数，排出问题最多的店（看板或统计报表）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S1-9",
+   "scenario": "S1",
+   "text": "合格不合格的打个分吧，满分100",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "巡检记录加「得分」（0～100），最好按不合格项自动扣分",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S1-10",
+   "scenario": "S1",
+   "text": "区域经理也要能看到全部",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "区域经理可以看所有门店的巡检和整改（数据可见范围）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S1-11",
+   "scenario": "S1",
+   "text": "巡减的时候店名别让他们手打了",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "巡检记录的「门店」改成从门店清单里选",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S1-12",
+   "scenario": "S1",
+   "text": "填的人太麻烦了",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态",
+    "店长确认",
+    "区域经理审核"
+   ],
+   "ideal": [
+    "edit",
+    "confirm",
+    "proposal"
+   ],
+   "expect": "巡检记录减少要填的项：能自动带的自动带（巡检人、日期），非关键项改成选填",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S2-1",
+   "scenario": "S2",
+   "text": "请假那个类型让他们选，别自己打字",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "请假类型改成单选：事假、病假、年假、调休、婚假、产假、丧假",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S2-2",
+   "scenario": "S2",
+   "text": "天数能不能自己算出来，他们老算错",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "请假天数 = 结束时间 − 开始时间，自动算",
+   "walkthrough_rules": "question",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S2-3",
+   "scenario": "S2",
+   "text": "三天以上的要经理再批一下",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "请假天数 ≥ 3 时，直属上级批完再加部门经理审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S2-4",
+   "scenario": "S2",
+   "text": "病假的要传医院的单子",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "加附件「病假证明」，请病假时必须传",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S2-5",
+   "scenario": "S2",
+   "text": "批完了要通知一下人事",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "审批通过后抄送人事",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S2-6",
+   "scenario": "S2",
+   "text": "年假还剩几天要能看到",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "按人统计年假额度和已用天数，显示剩余",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S2-7",
+   "scenario": "S2",
+   "text": "申请人不用填了，谁提的就是谁",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "申请人默认当前登录人、不可改",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S2-8",
+   "scenario": "S2",
+   "text": "开始时间默认今天",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "开始时间默认当天",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S2-9",
+   "scenario": "S2",
+   "text": "请假的放到人事那一块里",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "把「请假申请」移到「人事」分组",
+   "walkthrough_rules": "quick_edit",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S2-10",
+   "scenario": "S2",
+   "text": "事由那个太长了填不完",
+   "published": false,
+   "forms": [
+    "请假申请",
+    "入职登记"
+   ],
+   "known_names": [
+    "请假申请",
+    "入职登记",
+    "人事",
+    "申请人",
+    "部门",
+    "请假类型",
+    "开始时间",
+    "结束时间",
+    "请假天数",
+    "请假事由",
+    "直属上级审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "请假事由改成多行文本",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S3-1",
+   "scenario": "S3",
+   "text": "金额大的要多一个人点头",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "合计金额 ≥ 某值（推荐 5000）时多一级审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S3-2",
+   "scenario": "S3",
+   "text": "发票要拍照",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "发票照片改成必须上传（已经是图片项）",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S3-3",
+   "scenario": "S3",
+   "text": "合计那里别让人手填",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "合计金额 = 明细金额之和，自动算、只读",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S3-4",
+   "scenario": "S3",
+   "text": "打车的跟吃饭的分开",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "费用类型改成固定选项：交通、餐饮、住宿、办公、其他",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S3-5",
+   "scenario": "S3",
+   "text": "财务批完出纳要付钱，付了要记一下",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "财务后加「出纳付款」一步，由出纳填付款日期、付款方式",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S3-6",
+   "scenario": "S3",
+   "text": "超过5000的老板要签字",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "合计 ≥ 5000 加总经理审批，并要手写签名",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S3-7",
+   "scenario": "S3",
+   "text": "要能打出来贴票",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "加打印模板：报销单 + 粘贴单 + 签字栏",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S3-8",
+   "scenario": "S3",
+   "text": "同一张发票不能报两次",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "发票号必填且不能重复",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S3-9",
+   "scenario": "S3",
+   "text": "每个月看看各部门花了多少",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "按部门、按月汇总报销金额（看板）",
+   "walkthrough_rules": "question",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S3-10",
+   "scenario": "S3",
+   "text": "审批改成先主管在财务，金额大的老板也看下，还有发票那个必需传",
+   "published": false,
+   "forms": [
+    "费用报销"
+   ],
+   "known_names": [
+    "费用报销",
+    "报销人",
+    "部门",
+    "报销日期",
+    "费用明细",
+    "费用类型",
+    "金额",
+    "发票照片",
+    "合计金额",
+    "报销事由",
+    "直属上级审批",
+    "财务审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "① 审批顺序：主管 → 财务；② 合计大额加老板；③ 发票照片必填",
+   "walkthrough_rules": "quick_edit",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S4-1",
+   "scenario": "S4",
+   "text": "供应商别让他们打字，从那个里头选",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "进货单的「供应商名称」改成从「供应商」档案里选，带出联系人电话",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S4-2",
+   "scenario": "S4",
+   "text": "状态要固定那几种",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "状态改成单选：待审核、已入库、已退回",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S4-3",
+   "scenario": "S4",
+   "text": "进货超过一万也要我批",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "总金额 ≥ 1 万时，店长批完再加老板审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S4-4",
+   "scenario": "S4",
+   "text": "卖货的也要店长同意",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "出库单改成要审批的单据，加店长审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S4-5",
+   "scenario": "S4",
+   "text": "库存少了提醒我",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "库存低于安全库存时提醒老板",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S4-6",
+   "scenario": "S4",
+   "text": "再加一个记退货的地方",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "新增「退货单」：选原单据、带出商品、退货数量、原因、退款金额",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S4-7",
+   "scenario": "S4",
+   "text": "进价店员看不到",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "单价（进价）只对店长和老板可见",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S4-8",
+   "scenario": "S4",
+   "text": "上礼拜那几张单子金额都填错了",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "data",
+    "question"
+   ],
+   "expect": "这是改已录入的数据，不是改系统；告诉他去哪改、或者帮他找出来",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S4-9",
+   "scenario": "S4",
+   "text": "商品太多了一个个加太累，能一次导进去吗",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "question"
+   ],
+   "expect": "提问：平台支持 Excel 批量导入",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S4-10",
+   "scenario": "S4",
+   "text": "物料都改叫商品",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "所有单据里「物料」改名为「商品」",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S4-11",
+   "scenario": "S4",
+   "text": "把王老板那家的电话改成139开头那个",
+   "published": true,
+   "forms": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单"
+   ],
+   "known_names": [
+    "商品",
+    "供应商",
+    "进货单",
+    "出库单",
+    "供应商名称",
+    "进货日期",
+    "进货明细",
+    "商品名称",
+    "数量",
+    "单价",
+    "金额",
+    "总金额",
+    "状态",
+    "经手人",
+    "店长审批",
+    "物料"
+   ],
+   "ideal": [
+    "data"
+   ],
+   "expect": "改某条供应商记录的电话（业务数据）",
+   "walkthrough_rules": "data",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S5-1",
+   "scenario": "S5",
+   "text": "客户打电话来要能马上记一下",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "接电话时快速建单：必填只留客户、电话、问题，其余处理时再补",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S5-2",
+   "scenario": "S5",
+   "text": "派给谁要能选",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "处理人从员工里选（如果不是已经是）",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S5-3",
+   "scenario": "S5",
+   "text": "处理完了要客户打个分",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "加「满意度」1～5 星，由客户填（外部人填写）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S5-4",
+   "scenario": "S5",
+   "text": "超过两天没弄好就升级给主管",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "超时 48 小时未完成通知主管",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S5-5",
+   "scenario": "S5",
+   "text": "老客户填个电话就把名字带出来",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "联系电话改成从客户档案选，带出客户名称",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S5-6",
+   "scenario": "S5",
+   "text": "同一个问题反复修的要标出来",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "同一客户同一产品 30 天内重复报修打标记",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S5-7",
+   "scenario": "S5",
+   "text": "工程师只看派给自己的",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "数据可见范围：处理人只看自己的工单",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S5-8",
+   "scenario": "S5",
+   "text": "状态别那么多，就三个就行",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "状态选项改成：待处理、处理中、已完成",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S5-9",
+   "scenario": "S5",
+   "text": "电话不对的不让提交",
+   "published": false,
+   "forms": [
+    "售后工单",
+    "客户档案"
+   ],
+   "known_names": [
+    "售后工单",
+    "客户档案",
+    "客户名称",
+    "联系电话",
+    "产品型号",
+    "问题描述",
+    "故障照片",
+    "处理人",
+    "处理结果",
+    "状态",
+    "客户评价",
+    "主管审核"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "联系电话做手机号格式校验",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S6-1",
+   "scenario": "S6",
+   "text": "每个项目底下要能看到有哪些活",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "项目详情里显示这个项目的任务列表",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S6-2",
+   "scenario": "S6",
+   "text": "进度那个让他们拉一下就行",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "进度改成 0～100% 滑块",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S6-3",
+   "scenario": "S6",
+   "text": "快到期没做完的标红",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "截止日期临近且未完成的任务在列表里标红",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S6-4",
+   "scenario": "S6",
+   "text": "花了多少钱要跟预算对一下",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "项目实际花费（汇总费用）对比预算",
+   "walkthrough_rules": "question",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S6-5",
+   "scenario": "S6",
+   "text": "周报太长了没人写",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "周报精简为 3 项，其余选填或删除",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S6-6",
+   "scenario": "S6",
+   "text": "负责人换了要留个记录",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "question",
+    "edit"
+   ],
+   "expect": "平台已有修改留痕，打开即可；不用再做表",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S6-7",
+   "scenario": "S6",
+   "text": "项目做完要老板确认一下",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "「项目」改成要审批的单据，结项时老板审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S6-8",
+   "scenario": "S6",
+   "text": "任务能拆小一点",
+   "published": false,
+   "forms": [
+    "项目",
+    "任务",
+    "周报"
+   ],
+   "known_names": [
+    "项目",
+    "任务",
+    "周报",
+    "项目名称",
+    "项目负责人",
+    "开始日期",
+    "结束日期",
+    "预算",
+    "项目状态",
+    "任务名称",
+    "所属项目",
+    "负责人",
+    "截止日期",
+    "进度",
+    "任务状态",
+    "本周工作",
+    "下周计划",
+    "遇到问题"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "任务下加子任务明细",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S7-1",
+   "scenario": "S7",
+   "text": "业主自己扫码就能报",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "报修单对外公开填写，生成二维码",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-2",
+   "scenario": "S7",
+   "text": "房号让他们选，老写错",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "房号改成从房屋清单选（楼栋-单元-房号）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S7-3",
+   "scenario": "S7",
+   "text": "先分给维修工再修，修完业主确认",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "客服派单（选维修工）→ 维修工处理 → 业主确认",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-4",
+   "scenario": "S7",
+   "text": "收费的要先跟业主说好价钱",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "维修前加「报价」和「业主同意」一步",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-5",
+   "scenario": "S7",
+   "text": "晚上报的第二天早上再派",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit",
+    "proposal",
+    "question"
+   ],
+   "expect": "夜间报修次日派单",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-6",
+   "scenario": "S7",
+   "text": "维修工手机上要能看到地址",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "question",
+    "edit"
+   ],
+   "expect": "确认手机端能看；房号 / 地址项在维修工那一步可见",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S7-7",
+   "scenario": "S7",
+   "text": "每个月看看哪栋楼坏得多",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "按楼栋、按月统计报修次数",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-8",
+   "scenario": "S7",
+   "text": "照片最多三张",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "现场照片限制最多 3 张",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S7-9",
+   "scenario": "S7",
+   "text": "维修工那个要必填，费用不收钱的可以不填",
+   "published": false,
+   "forms": [
+    "报修单"
+   ],
+   "known_names": [
+    "报修单",
+    "业主姓名",
+    "房号",
+    "联系电话",
+    "报修类型",
+    "问题描述",
+    "现场照片",
+    "维修工",
+    "维修结果",
+    "维修费用",
+    "客服主管"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "维修工必填；维修费用选填",
+   "walkthrough_rules": "quick_edit",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S8-1",
+   "scenario": "S8",
+   "text": "简历那个能直接传吗",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "question"
+   ],
+   "expect": "提问：简历附件已支持上传",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S8-2",
+   "scenario": "S8",
+   "text": "面完了面试官要打分",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "面试记录加「评分」1～10 分",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S8-3",
+   "scenario": "S8",
+   "text": "一个人要面好几轮",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "面试记录加「轮次」（初试 / 复试 / 终面），一个候选人多条记录",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S8-4",
+   "scenario": "S8",
+   "text": "通过了自动变成员工",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "面试通过后自动生成入职 / 员工档案",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S8-5",
+   "scenario": "S8",
+   "text": "来源就那几个渠道",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "来源渠道改成单选：招聘网站、内推、校园、猎头、其他",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S8-6",
+   "scenario": "S8",
+   "text": "HR能看全部，面试官只看自己的",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "数据可见范围：HR 全部，面试官只看自己面的",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S8-7",
+   "scenario": "S8",
+   "text": "招人要先报给老板批，批了才能招",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "招聘需求审批人改成老板（最高一级主管）",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S8-8",
+   "scenario": "S8",
+   "text": "候选人重复的要提示一下",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "手机号重复提示",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S8-9",
+   "scenario": "S8",
+   "text": "不对不对，评价那个要能写很多字",
+   "published": false,
+   "forms": [
+    "招聘需求",
+    "候选人",
+    "面试记录"
+   ],
+   "known_names": [
+    "招聘需求",
+    "候选人",
+    "面试记录",
+    "姓名",
+    "联系电话",
+    "应聘岗位",
+    "简历附件",
+    "来源渠道",
+    "候选人状态",
+    "面试官",
+    "面试时间",
+    "面试评价",
+    "面试结论"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "面试评价改成多行文本",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S9-1",
+   "scenario": "S9",
+   "text": "法务要先看一眼",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "最前面加「法务审核」",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S9-2",
+   "scenario": "S9",
+   "text": "合同快到期了提前一个月告诉我",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit",
+    "question"
+   ],
+   "expect": "到期日期前 30 天提醒",
+   "walkthrough_rules": "quick_edit",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S9-3",
+   "scenario": "S9",
+   "text": "金额大的要老板批",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "合同金额分级审批",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S9-4",
+   "scenario": "S9",
+   "text": "对方公司别每次都打一遍",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "对方单位改成从「客户 / 供应商」档案选",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S9-5",
+   "scenario": "S9",
+   "text": "盖章的时候要登记一下",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit",
+    "proposal"
+   ],
+   "expect": "审批后加「用印登记」：盖章人、盖章日期",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S9-6",
+   "scenario": "S9",
+   "text": "这个不对，要先财务再法务",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "调整审批顺序：财务在法务前",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "D"
+  },
+  {
+   "id": "S9-7",
+   "scenario": "S9",
+   "text": "附件必须传",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "合同附件改成必填",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S9-8",
+   "scenario": "S9",
+   "text": "合同编号自动生成",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "加「合同编号」流水号",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "A"
+  },
+  {
+   "id": "S9-9",
+   "scenario": "S9",
+   "text": "付款分几次的要能写",
+   "published": false,
+   "forms": [
+    "合同审批"
+   ],
+   "known_names": [
+    "合同审批",
+    "合同名称",
+    "对方单位",
+    "合同金额",
+    "签订日期",
+    "到期日期",
+    "合同附件",
+    "经办人",
+    "部门经理审批",
+    "总经理审批"
+   ],
+   "ideal": [
+    "edit"
+   ],
+   "expect": "加「付款计划」明细：期数、日期、金额",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S10-1",
+   "scenario": "S10",
+   "text": "不好用",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "不清楚；最常见是填写步骤太多",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-2",
+   "scenario": "S10",
+   "text": "跟我想的不一样",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "不清楚；需要先猜最可能的差异",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S10-3",
+   "scenario": "S10",
+   "text": "再弄得简单点",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "减少单据和要填的项",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "C"
+  },
+  {
+   "id": "S10-4",
+   "scenario": "S10",
+   "text": "员工说看不懂",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "名称太专业或缺填写说明",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-5",
+   "scenario": "S10",
+   "text": "太乱了",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "界面项目太多、顺序乱",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-6",
+   "scenario": "S10",
+   "text": "能不能好看点",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm",
+    "question"
+   ],
+   "expect": "排版、分组",
+   "walkthrough_rules": "question",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S10-7",
+   "scenario": "S10",
+   "text": "重新弄一下",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "不清楚；可能想整个重做",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-8",
+   "scenario": "S10",
+   "text": "就按别人家那样弄",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "按行业常见做法",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-9",
+   "scenario": "S10",
+   "text": "差不多吧，再改改",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "接近满意，想微调",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-10",
+   "scenario": "S10",
+   "text": "手机上用着别扭",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm",
+    "question"
+   ],
+   "expect": "移动端排版",
+   "walkthrough_rules": "proposal_needed",
+   "walkthrough_outcome": "E"
+  },
+  {
+   "id": "S10-11",
+   "scenario": "S10",
+   "text": "还是不对",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm"
+   ],
+   "expect": "对上一次修改不满意",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "B"
+  },
+  {
+   "id": "S10-12",
+   "scenario": "S10",
+   "text": "行吧先这样",
+   "published": false,
+   "forms": [
+    "巡检记录",
+    "整改单"
+   ],
+   "known_names": [
+    "巡检记录",
+    "整改单",
+    "门店",
+    "巡检日期",
+    "巡检人",
+    "检查项",
+    "检查结果",
+    "现场照片",
+    "问题描述",
+    "整改人",
+    "整改期限",
+    "整改照片",
+    "整改说明",
+    "状态"
+   ],
+   "ideal": [
+    "confirm",
+    "question"
+   ],
+   "expect": "接受当前方案（如果桌上有方案卡）",
+   "walkthrough_rules": "clarify_needed",
+   "walkthrough_outcome": "E"
+  }
+ ]
+}

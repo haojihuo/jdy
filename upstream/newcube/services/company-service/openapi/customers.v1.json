@@ -1,0 +1,797 @@
+{
+  "paths": {
+    "/api/v1/platform/customers/summary": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u5ba2\u6237\u7ba1\u7406 Tab \u6c47\u603b",
+        "description": "\u7f51\u5173\u805a\u5408\uff1arules-service \u542f\u7528\u4e14\u5df2\u751f\u6548\u5957\u9910\uff08Tab \u6807\u9898\uff09 + company-service \u6309 plan_id \u8ba1\u6570\u3002tabs[0] \u4e3a\u5168\u90e8\u5ba2\u6237\uff0c\u5176\u4f59\u6bcf\u4e2a\u5957\u9910\u4e00\u9879\u3002\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerSummary" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/plan-counts": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u6309\u5957\u9910\u7edf\u8ba1\u5f53\u524d\u8ba2\u9605\u4f01\u4e1a\u6570",
+        "description": "company-service\uff1a\u8fd4\u56de total_companies\u3001plan_counts\uff08plan_id -> \u4f01\u4e1a\u6570\uff09\u4e0e subscription_status_counts\u3002\u6392\u9664\u5e73\u53f0\u516c\u53f8\u3002\u7ecf\u7f51\u5173\u8c03\u7528\u9700 Bearer\uff1b\u4e5f\u53ef\u7531\u7f51\u5173 summary \u5185\u90e8\u8c03\u7528\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerPlanCounts" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/resolve-names": {
+      "post": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u6279\u91cf\u89e3\u6790\u4f01\u4e1a\u540d\u79f0\u4e0e\u641c\u7d22\u5339\u914d",
+        "description": "\u4ec5\u67e5\u8be2\u4f01\u4e1a ID \u548c\u540d\u79f0\uff0c\u4f9b\u6d88\u606f\u4efb\u52a1\u5217\u8868\u6279\u91cf\u8865\u5386\u53f2\u4f01\u4e1a\u540d\u79f0\u5feb\u7167\uff1b\u53ef\u9009 keyword \u4ec5\u8fd4\u56de\u662f\u5426\u547d\u4e2d\u4f01\u4e1a\u540d\u79f0\uff0c\u4e0d\u52a0\u8f7d\u5957\u9910\u3001\u8ba4\u8bc1\u3001\u5408\u540c\u7b49\u5217\u8868\u6269\u5c55\u6570\u636e\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformCustomerNameLookupRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerNameLookupResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u5ba2\u6237\u5217\u8868\uff08\u5206\u9875\uff09",
+        "description": "\u6309\u5f53\u524d\u8ba2\u9605\u8fc7\u6ee4\u4f01\u4e1a\u5217\u8868\u3002plan_id \u7b5b\u9009\u67d0\u5957\u9910\u4e0b\u4f01\u4e1a\uff1bkeyword \u5339\u914d\u540d\u79f0/\u7f16\u7801/\u8054\u7cfb\u4eba\uff1bsubscription_status \u8fc7\u6ee4\u8ba2\u9605\u72b6\u6001\u3002\u6392\u9664\u5e73\u53f0\u516c\u53f8\u3002\u7ecf backend \u7f51\u5173\u8c03\u7528\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "plan_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u5957\u9910 ID\uff08\u5f53\u524d\u8ba2\u9605 plan_id\uff09\uff1b\u4e0d\u4f20\u8868\u793a\u5168\u90e8\u5ba2\u6237"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 128 },
+            "description": "\u641c\u7d22\u4f01\u4e1a\u540d\u79f0 / \u7f16\u7801 / \u8054\u7cfb\u4eba"
+          },
+          {
+            "name": "subscription_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["active", "grace", "expired", "frozen", "cancelled", "superseded"]
+            },
+            "description": "\u5f53\u524d\u8ba2\u9605\u72b6\u6001"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/change-plan": {
+      "post": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u66f4\u6362\u5ba2\u6237\u5957\u9910",
+        "description": "\u7f51\u5173\uff1a\u4ece rules-service \u62c9\u53d6\u5957\u9910\u5feb\u7167\u540e\u8c03 company-service\u3002\u65e7\u8ba2\u9605 superseded\uff0c\u65b0\u5efa is_current=1\uff0c\u53cc\u5199 companies.plan_id\u3002\u76ee\u6807\u5957\u9910 charge_mode=paid \u65f6\u81ea\u52a8\u63d2\u5165 company_contracts\uff08source=plan_change_auto\uff09\u3002\u9700 Bearer Token\u3002\u8bf7\u6c42\u4f53\u5bf9\u524d\u7aef\u4ec5\u9700 plan_id\uff08\u53ca\u53ef\u9009 remark/payment_status/\u65e5\u671f\u8986\u76d6\uff09\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u4f01\u4e1a ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformCustomerChangePlanRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerChangePlanResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/extend-period": {
+      "post": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u4fee\u6539\u5ba2\u6237\u4f7f\u7528\u65f6\u95f4",
+        "description": "\u7f51\u5173\u4ee3\u7406\u81f3 company-service\uff1a\u4ec5\u66f4\u65b0\u5f53\u524d\u8ba2\u9605\u7684\u5230\u671f\u65f6\u95f4 expires_at\uff08\u53ca\u53ef\u9009\u5bbd\u9650\u671f grace_ends_at\uff09\u5e76\u5199\u53d8\u66f4\u65e5\u5fd7\uff08source=manual_extend\uff09\uff0c\u4e0d\u66f4\u6362\u5957\u9910\u3002adjust_reason \u4e0e remark \u4f1a\u5408\u5e76\u4e3a\u53d8\u66f4\u5907\u6ce8\u3002operator_user_id \u7531\u7f51\u5173\u6ce8\u5165\u3002\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u4f01\u4e1a ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformCustomerExtendPeriodRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerExtendPeriodResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/change-logs": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u5ba2\u6237\u8ba2\u9605\u53d8\u66f4\u8bb0\u5f55",
+        "description": "\u7f51\u5173\u4ee3\u7406\u81f3 company-service\uff1a\u6309\u4f01\u4e1a\u5206\u9875\u8fd4\u56de company_subscription_change_logs\uff08\u5f00\u901a/\u66f4\u6362/\u5ef6\u957f/\u7f29\u77ed/\u51bb\u7ed3\u7b49\uff09\uff0c\u9ed8\u8ba4\u6309 id \u5012\u5e8f\u3002\u53ef\u7528 action \u8fc7\u6ee4\u3002\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u4f01\u4e1a ID"
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["assign", "change", "extend", "shorten", "freeze", "unfreeze", "expire", "cancel", "migrate"]
+            },
+            "description": "\u6309\u53d8\u66f4\u52a8\u4f5c\u8fc7\u6ee4"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerChangeLogListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/follow-up": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u8bfb\u53d6\u5ba2\u6237\u8ddf\u8fdb",
+        "description": "\u8fd4\u56de\u5ba2\u6237\u753b\u50cf\u4e0e\u8ddf\u8fdb\u4eba\u5feb\u7167\uff08followers JSON\uff09\u3002\u65e0\u8bb0\u5f55\u65f6\u8fd4\u56de\u7a7a\u753b\u50cf\u4e0e\u7a7a\u6570\u7ec4\u3002\u6392\u9664\u5e73\u53f0\u516c\u53f8\u3002\u7ecf backend \u7f51\u5173\u8c03\u7528\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u4f01\u4e1a ID"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerFollowUp" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "put": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u4fdd\u5b58\u5ba2\u6237\u8ddf\u8fdb",
+        "description": "\u6574\u4f53\u8986\u76d6\u4fdd\u5b58\u5ba2\u6237\u753b\u50cf\u4e0e\u8ddf\u8fdb\u4eba\u5feb\u7167\uff08\u59d3\u540d\u4ee5\u4fdd\u5b58\u65f6\u4e3a\u51c6\uff0c\u4e0d\u5b9e\u65f6\u5237\u65b0\uff09\u3002\u7f51\u5173\u4f1a\u6ce8\u5165 updated_by_user_id\u3002\u9700 Bearer Token\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "\u4f01\u4e1a ID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlatformCustomerFollowUpRequest" }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformCustomerFollowUp" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/suspend": {
+      "put": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u5173\u505c\u4f01\u4e1a",
+        "description": "\u5e73\u53f0\u7ba1\u7406\u5458\u5173\u505c\u4f01\u4e1a\uff1a\u4fee\u6539 companies.status \u4e3a suspended\uff0c\u8bb0\u5f55\u64cd\u4f5c\u65e5\u5fd7\uff0c\u5e76\u5f3a\u5236\u4e0b\u7ebf\u8be5\u4f01\u4e1a\u6240\u6709\u5728\u7ebf\u7528\u6237\u3002\u5173\u505c\u540e\u4f01\u4e1a\u6210\u5458\u65e0\u6cd5\u767b\u5f55\uff0c\u6570\u636e\u5168\u90e8\u4fdd\u7559\u53ef\u968f\u65f6\u6062\u590d\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "name": "companyId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "\u4f01\u4e1a ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason_type": { "type": "string", "enum": ["violation", "overdue", "other"], "description": "\u5173\u505c\u539f\u56e0\u7c7b\u578b" },
+                  "reason": { "type": "string", "maxLength": 500, "description": "\u5173\u505c\u539f\u56e0\u8be6\u60c5" },
+                  "operator_id": { "type": "integer", "description": "\u64cd\u4f5c\u4eba\u7528\u6237 ID" },
+                  "operator_name": { "type": "string", "maxLength": 64, "description": "\u64cd\u4f5c\u4eba\u59d3\u540d" },
+                  "notify_admin": { "type": "boolean", "description": "\u662f\u5426\u77ed\u4fe1\u901a\u77e5\u4f01\u4e1a\u7ba1\u7406\u5458" }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u5173\u505c\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "company_id": { "type": "integer" },
+                    "status": { "type": "string", "example": "suspended" },
+                    "suspended_at": { "type": "string", "format": "date-time" },
+                    "logged_out_count": { "type": "integer", "description": "\u5f3a\u5236\u4e0b\u7ebf\u7528\u6237\u6570" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/restore": {
+      "put": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u6062\u590d\u4f01\u4e1a",
+        "description": "\u5e73\u53f0\u7ba1\u7406\u5458\u6062\u590d\u5df2\u5173\u505c\u7684\u4f01\u4e1a\uff1a\u72b6\u6001\u56de\u5230 active\uff0c\u4f01\u4e1a\u6210\u5458\u53ef\u91cd\u65b0\u767b\u5f55\uff0c\u6240\u6709\u6570\u636e\u5b8c\u597d\u5982\u521d\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "name": "companyId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "\u4f01\u4e1a ID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": { "type": "string", "maxLength": 500, "description": "\u6062\u590d\u5907\u6ce8" },
+                  "operator_id": { "type": "integer", "description": "\u64cd\u4f5c\u4eba\u7528\u6237 ID" },
+                  "operator_name": { "type": "string", "maxLength": 64, "description": "\u64cd\u4f5c\u4eba\u59d3\u540d" }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6062\u590d\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "company_id": { "type": "integer" },
+                    "status": { "type": "string", "example": "active" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/platform/customers/{companyId}/status-logs": {
+      "get": {
+        "tags": ["\u5ba2\u6237\u7ba1\u7406"],
+        "summary": "\u4f01\u4e1a\u72b6\u6001\u53d8\u66f4\u8bb0\u5f55",
+        "description": "\u8fd4\u56de\u4f01\u4e1a\u7684\u5173\u505c/\u6062\u590d\u64cd\u4f5c\u5386\u53f2\uff0c\u6309\u65f6\u95f4\u5012\u5e8f\uff0c\u6700\u591a 100 \u6761\u3002",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "name": "companyId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "\u4f01\u4e1a ID" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "\u6210\u529f",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "integer" },
+                          "from_status": { "type": "string" },
+                          "to_status": { "type": "string" },
+                          "reason_type": { "type": ["string", "null"], "description": "violation / overdue / other" },
+                          "reason": { "type": ["string", "null"] },
+                          "operator_id": { "type": ["integer", "null"] },
+                          "operator_name": { "type": ["string", "null"] },
+                          "created_at": { "type": ["string", "null"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlatformCustomerChangePlanRequest": {
+        "type": "object",
+        "required": ["plan_id"],
+        "properties": {
+          "plan_id": { "type": "integer", "minimum": 1, "description": "\u76ee\u6807\u5957\u9910 ID\uff08rules.plans.id\uff09" },
+          "remark": { "type": ["string", "null"], "maxLength": 512 },
+          "payment_status": {
+            "type": ["string", "null"],
+            "enum": ["unpaid", "partial", "paid"],
+            "description": "\u53ef\u9009\uff1b\u4ec5\u5f53\u76ee\u6807\u5957\u9910 charge_mode=paid \u81ea\u52a8\u5efa\u5408\u540c\u65f6\u5199\u5165\u5408\u540c\u4ed8\u6b3e\u72b6\u6001\uff0c\u9ed8\u8ba4 unpaid"
+          },
+          "started_at": { "type": ["string", "null"], "format": "date-time", "description": "\u53ef\u9009\uff1b\u4e0d\u4f20\u5219\u7528\u5f53\u524d\u65f6\u95f4" },
+          "expires_at": { "type": ["string", "null"], "format": "date-time", "description": "\u53ef\u9009\uff1b\u4e0d\u4f20\u5219\u6309\u5957\u9910 default_days \u8ba1\u7b97" },
+          "grace_ends_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "PlatformCustomerSubscription": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "company_id": { "type": "integer" },
+          "plan_id": { "type": "integer" },
+          "plan_code": { "type": ["string", "null"] },
+          "plan_name": { "type": ["string", "null"] },
+          "is_current": { "type": "integer" },
+          "status": { "type": "string" },
+          "source": { "type": "string", "example": "manual_change" },
+          "started_at": { "type": ["string", "null"], "format": "date-time" },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "grace_ends_at": { "type": ["string", "null"], "format": "date-time" },
+          "default_days_snapshot": { "type": "integer" },
+          "grace_days_snapshot": { "type": "integer" },
+          "charge_mode_snapshot": { "type": ["string", "null"] },
+          "operator_user_id": { "type": ["integer", "null"] },
+          "remark": { "type": ["string", "null"] }
+        }
+      },
+      "PlatformCustomerChangePlanResponse": {
+        "type": "object",
+        "required": ["company_id", "plan_id", "subscription"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "plan_id": { "type": "integer" },
+          "subscription": { "$ref": "#/components/schemas/PlatformCustomerSubscription" },
+          "contract": {
+            "type": ["object", "null"],
+            "description": "charge_mode=paid \u65f6\u81ea\u52a8\u521b\u5efa\u7684\u5408\u540c\uff1b\u5426\u5219\u4e3a null\u3002\u5b57\u6bb5\u5f62\u72b6\u540c\u5408\u540c\u8be6\u60c5 DTO\u3002",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PlatformCustomerExtendPeriodRequest": {
+        "type": "object",
+        "required": ["expires_at"],
+        "properties": {
+          "expires_at": { "type": "string", "format": "date-time", "description": "\u65b0\u7684\u5230\u671f\u65f6\u95f4\uff08\u53ef\u4f20\u65e5\u671f\u6216\u65e5\u671f\u65f6\u95f4\uff09" },
+          "grace_ends_at": { "type": ["string", "null"], "format": "date-time", "description": "\u53ef\u9009\uff1b\u5bbd\u9650\u671f\u622a\u6b62\u65f6\u95f4" },
+          "adjust_reason": { "type": ["string", "null"], "maxLength": 64, "description": "\u8c03\u6574\u539f\u56e0\uff08\u5408\u5e76\u5199\u5165\u5907\u6ce8\uff09" },
+          "remark": { "type": ["string", "null"], "maxLength": 512, "description": "\u5907\u6ce8\uff08\u4e0e adjust_reason \u5408\u5e76\uff09" }
+        }
+      },
+      "PlatformCustomerExtendPeriodResponse": {
+        "type": "object",
+        "required": ["company_id", "subscription"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "subscription": { "$ref": "#/components/schemas/PlatformCustomerSubscription" }
+        }
+      },
+      "PlatformCustomerChangeLogItem": {
+        "type": "object",
+        "required": ["id", "company_id", "action"],
+        "properties": {
+          "id": { "type": "integer" },
+          "company_id": { "type": "integer" },
+          "subscription_id": { "type": ["integer", "null"] },
+          "action": { "type": "string", "example": "change", "description": "assign/change/extend/shorten/freeze/unfreeze/expire/cancel/migrate" },
+          "from_plan_id": { "type": ["integer", "null"] },
+          "to_plan_id": { "type": ["integer", "null"] },
+          "from_plan_name": { "type": ["string", "null"], "description": "\u5957\u9910\u540d\u79f0\u5feb\u7167\uff08\u53d8\u66f4\u524d\uff1b\u65e7\u6570\u636e\u53ef\u4e3a null\uff09" },
+          "to_plan_name": { "type": ["string", "null"], "description": "\u5957\u9910\u540d\u79f0\u5feb\u7167\uff08\u53d8\u66f4\u540e\uff1b\u65e7\u6570\u636e\u53ef\u4e3a null\uff09" },
+          "from_expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "to_expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "from_status": { "type": ["string", "null"] },
+          "to_status": { "type": ["string", "null"] },
+          "from_status_label": { "type": ["string", "null"], "description": "\u72b6\u6001\u4e2d\u6587\u6807\u7b7e\uff08\u5feb\u7167\u6216\u8bfb\u65f6\u8865\u9f50\uff09", "example": "\u6b63\u5e38" },
+          "to_status_label": { "type": ["string", "null"], "description": "\u72b6\u6001\u4e2d\u6587\u6807\u7b7e\uff08\u5feb\u7167\u6216\u8bfb\u65f6\u8865\u9f50\uff09", "example": "\u5df2\u8fc7\u671f" },
+          "operator_user_id": { "type": ["integer", "null"] },
+          "operator_name": { "type": ["string", "null"], "description": "\u64cd\u4f5c\u4eba\u59d3\u540d\u5feb\u7167\uff08\u65e7\u6570\u636e\u53ef\u4e3a null\uff09" },
+          "remark": { "type": ["string", "null"] },
+          "payload_json": {
+            "type": ["object", "null"],
+            "additionalProperties": true,
+            "description": "\u6269\u5c55\u4e0a\u4e0b\u6587\u5feb\u7167\uff08\u5957\u9910\u540d/\u64cd\u4f5c\u4eba/\u72b6\u6001\u6807\u7b7e\u7b49\uff09"
+          },
+          "created_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "PlatformCustomerChangeLogListResponse": {
+        "type": "object",
+        "required": ["items", "page", "limit", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerChangeLogItem" }
+          },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "total": { "type": "integer" }
+        }
+      },
+      "PlatformCustomerTab": {
+        "type": "object",
+        "required": ["key", "label", "count"],
+        "properties": {
+          "key": { "type": "string", "description": "Tab \u952e\uff1aall \u6216 plan_{id}", "example": "plan_1" },
+          "label": { "type": "string", "description": "Tab \u5c55\u793a\u540d\uff08\u5168\u90e8\u5ba2\u6237\u6216\u5957\u9910\u540d\u79f0\uff09", "example": "\u8bd5\u7528\u5957\u9910" },
+          "plan_id": { "type": ["integer", "null"], "description": "\u5957\u9910 ID\uff1ball \u65f6\u4e3a null", "example": 1 },
+          "plan_code": { "type": ["string", "null"], "description": "\u5957\u9910\u7f16\u7801\uff08\u5c55\u793a\u7528\uff09", "example": "TRIAL" },
+          "count": { "type": "integer", "description": "\u4f01\u4e1a\u6570", "example": 2 }
+        }
+      },
+      "PlatformCustomerSummary": {
+        "type": "object",
+        "required": ["tabs", "total_companies", "subscription_status_counts"],
+        "properties": {
+          "tabs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerTab" }
+          },
+          "total_companies": { "type": "integer", "description": "\u975e\u5e73\u53f0\u4f01\u4e1a\u603b\u6570" },
+          "subscription_status_counts": { "$ref": "#/components/schemas/SubscriptionStatusCounts" },
+          "portrait_filled_count": {
+            "type": "integer",
+            "description": "\u5df2\u586b\u5199\u5ba2\u6237\u753b\u50cf\u7684\u4f01\u4e1a\u6570\uff08\u6392\u9664\u5e73\u53f0\u516c\u53f8\uff09"
+          }
+        }
+      },
+      "SubscriptionStatusCounts": {
+        "type": "object",
+        "properties": {
+          "active": { "type": "integer" },
+          "grace": { "type": "integer" },
+          "expired": { "type": "integer" },
+          "frozen": { "type": "integer" },
+          "other": { "type": "integer" }
+        }
+      },
+      "PlatformCustomerPlanCounts": {
+        "type": "object",
+        "required": ["total_companies", "plan_counts", "subscription_status_counts"],
+        "properties": {
+          "total_companies": { "type": "integer" },
+          "plan_counts": {
+            "type": "object",
+            "additionalProperties": { "type": "integer" },
+            "description": "plan_id \uff08\u5b57\u7b26\u4e32\u952e\uff09 -> \u5f53\u524d\u8ba2\u9605\u4f01\u4e1a\u6570",
+            "example": { "1": 2, "10": 1 }
+          },
+          "subscription_status_counts": { "$ref": "#/components/schemas/SubscriptionStatusCounts" },
+          "portrait_filled_count": {
+            "type": "integer",
+            "description": "\u5df2\u586b\u5199\u5ba2\u6237\u753b\u50cf\u7684\u4f01\u4e1a\u6570"
+          }
+        }
+      },
+      "PlatformCustomerListItem": {
+        "type": "object",
+        "required": ["company_id", "company_name", "company_code"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "company_name": { "type": "string" },
+          "company_code": { "type": "string" },
+          "contact": { "type": ["string", "null"] },
+          "account_status": { "type": "string", "description": "companies.status", "example": "active" },
+          "certification_status": { "type": "string", "description": "\u8ba4\u8bc1\u5c55\u793a\u72b6\u6001", "example": "\u5df2\u8ba4\u8bc1" },
+          "plan_id": { "type": ["integer", "null"] },
+          "plan_code": { "type": ["string", "null"] },
+          "plan_name": { "type": ["string", "null"] },
+          "charge_mode": { "type": ["string", "null"], "description": "free / paid \u5feb\u7167" },
+          "subscription_status": { "type": ["string", "null"] },
+          "subscription_source": { "type": ["string", "null"] },
+          "started_at": { "type": ["string", "null"], "format": "date-time" },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "grace_ends_at": { "type": ["string", "null"], "format": "date-time" },
+          "remaining_days": { "type": ["integer", "null"], "description": "\u5269\u4f59\u5929\u6570\uff08\u8d1f\u6570\u8868\u793a\u5df2\u8fc7\u671f\uff09" },
+          "super_admin_name": { "type": ["string", "null"], "description": "\u8d85\u7ea7\u7ba1\u7406\u5458\u5c55\u793a\u540d\uff08\u65e0\u5219\u524d\u7aef\u663e\u793a\u300c\u5f85\u8bbe\u7f6e\u300d\uff09", "example": "admin" },
+          "admin_count": { "type": "integer", "description": "\u7ba1\u7406\u5458\u4eba\u6570\uff08\u4e0d\u542b\u8d85\u7ba1\uff09", "example": 2 },
+          "employee_count": { "type": "integer", "description": "\u5458\u5de5\u4eba\u6570", "example": 18 },
+          "contract_status": {
+            "type": ["string", "null"],
+            "enum": ["draft", "active", "expired", null],
+            "description": "\u5f53\u524d\u6709\u6548\u5408\u540c status\uff1adraft|active|expired\uff1b\u65e0\u5219 null"
+          },
+          "payment_status": {
+            "type": ["string", "null"],
+            "enum": ["unpaid", "partial", "paid", null],
+            "description": "\u5f53\u524d\u6709\u6548\u5408\u540c payment_status\uff1aunpaid|partial|paid\uff1b\u65e0\u5219 null"
+          },
+          "customer_portrait": {
+            "type": ["string", "null"],
+            "description": "\u5ba2\u6237\u753b\u50cf\uff08\u8ddf\u8fdb\u8868\u5feb\u7167\uff1b\u65e0\u5219 null\uff09"
+          },
+          "followers": {
+            "type": "array",
+            "description": "\u8ddf\u8fdb\u4eba\u5feb\u7167\u5217\u8868\uff08[{id,name}]\uff1b\u65e0\u5219\u7a7a\u6570\u7ec4\uff09",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerFollower" }
+          },
+          "has_special_privilege": { "type": "boolean", "description": "\u4e8c\u671f\u5360\u4f4d" }
+        }
+      },
+      "PlatformCustomerNameLookupRequest": {
+        "type": "object",
+        "properties": {
+          "company_ids": {
+            "type": "array",
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "\u8981\u6279\u91cf\u89e3\u6790\u7684\u4f01\u4e1a ID"
+          },
+          "keyword": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "\u53ef\u9009\u4f01\u4e1a\u540d\u79f0\u6a21\u7cca\u641c\u7d22\u8bcd\uff0c\u53ea\u8fd4\u56de\u662f\u5426\u6709\u4efb\u4e00\u4f01\u4e1a\u540d\u79f0\u547d\u4e2d"
+          }
+        }
+      },
+      "PlatformCustomerNameLookupResponse": {
+        "type": "object",
+        "required": ["items", "keyword_matched"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["company_id", "company_name"],
+              "properties": {
+                "company_id": { "type": "integer" },
+                "company_name": { "type": "string" }
+              }
+            }
+          },
+          "keyword_matched": { "type": "boolean" }
+        }
+      },
+      "PlatformCustomerFollower": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "description": "\u6210\u5458 ID\uff08\u4e0e\u9009\u4eba\u7ec4\u4ef6 member.id \u4e00\u81f4\uff09", "example": "101" },
+          "name": { "type": "string", "description": "\u59d3\u540d\u5feb\u7167", "example": "\u5764\u5764" }
+        }
+      },
+      "PlatformCustomerFollowUpRequest": {
+        "type": "object",
+        "properties": {
+          "customer_portrait": { "type": ["string", "null"], "maxLength": 2000, "description": "\u5ba2\u6237\u753b\u50cf" },
+          "followers": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "\u8ddf\u8fdb\u4eba\u5feb\u7167\uff08\u6574\u4f53\u8986\u76d6\uff09",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerFollower" }
+          }
+        }
+      },
+      "PlatformCustomerFollowUp": {
+        "type": "object",
+        "required": ["company_id", "customer_portrait", "followers"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "customer_portrait": { "type": "string", "description": "\u5ba2\u6237\u753b\u50cf\uff08\u65e0\u5219\u7a7a\u5b57\u7b26\u4e32\uff09" },
+          "followers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerFollower" }
+          },
+          "updated_by_user_id": { "type": ["integer", "null"] },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "PlatformCustomerListResponse": {
+        "type": "object",
+        "required": ["items", "page", "limit", "total"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformCustomerListItem" }
+          },
+          "page": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "total": { "type": "integer" }
+        }
+      }
+    }
+  },
+  "x-tagGroups": [
+    {
+      "name": "\u5ba2\u6237\u7ba1\u7406",
+      "tags": ["\u5ba2\u6237\u7ba1\u7406"]
+    }
+  ]
+}

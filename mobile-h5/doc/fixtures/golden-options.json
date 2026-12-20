@@ -1,0 +1,117 @@
+{
+  "formSchema": {
+    "title": "Golden Choice Fields",
+    "layoutMode": "single",
+    "buttonConfig": { "submit": true, "draft": false },
+    "fieldCodeSeq": 5
+  },
+  "fieldSchema": [
+    {
+      "id": "field_status",
+      "parentId": null,
+      "order": 1,
+      "code": "field_1",
+      "label": "状态",
+      "type": "radio",
+      "typeLabel": "单选按钮",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "direction": "horizontal",
+        "enableOptionColor": true,
+        "options": [
+          { "label": "进行中", "value": "doing", "color": "#ef4444" },
+          { "label": "已完成", "value": "done", "color": "#22c55e" }
+        ]
+      }
+    },
+    {
+      "id": "field_tags",
+      "parentId": null,
+      "order": 2,
+      "code": "field_2",
+      "label": "标签",
+      "type": "checkbox",
+      "typeLabel": "复选按钮",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "direction": "vertical",
+        "enableOptionColor": false,
+        "options": [
+          { "label": "重要", "value": "important" },
+          { "label": "紧急", "value": "urgent" },
+          { "label": "其他", "value": "other" }
+        ]
+      }
+    },
+    {
+      "id": "field_category",
+      "parentId": null,
+      "order": 3,
+      "code": "field_3",
+      "label": "分类",
+      "type": "select",
+      "typeLabel": "下拉框",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "placeholder": "请选择分类",
+        "enableOptionColor": true,
+        "options": [
+          { "label": "选项1", "value": "option_1", "color": "#ef4444" },
+          { "label": "选项2", "value": "option_2", "color": "#f59e0b" }
+        ]
+      }
+    },
+    {
+      "id": "field_skills",
+      "parentId": null,
+      "order": 4,
+      "code": "field_4",
+      "label": "技能",
+      "type": "multi_select",
+      "typeLabel": "下拉复选框",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "placeholder": "请选择技能",
+        "enableOptionColor": true,
+        "options": [
+          { "label": "Vue", "value": "vue", "color": "#22c55e" },
+          { "label": "Java", "value": "java", "color": "#3b82f6" }
+        ]
+      }
+    },
+    {
+      "id": "field_readonly_select",
+      "parentId": null,
+      "order": 5,
+      "code": "field_5",
+      "label": "只读分类",
+      "type": "select",
+      "typeLabel": "下拉框",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": true,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "placeholder": "请选择分类",
+        "options": [{ "label": "选项1", "value": "option_1" }]
+      }
+    }
+  ]
+}

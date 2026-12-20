@@ -1,0 +1,154 @@
+{
+ "system": "报销费控",
+ "roles": [
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "budget",
+   "type": "form",
+   "name": "费用预算",
+   "fields": [
+    {
+     "code": "dept_name",
+     "type": "input_text",
+     "label": "预算部门"
+    },
+    {
+     "code": "year",
+     "type": "number",
+     "label": "年度"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "预算金额"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:finance"
+   ]
+  },
+  {
+   "key": "claim",
+   "type": "flow_form",
+   "name": "费用报销",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "报销事由"
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "费用类型",
+     "options": [
+      "差旅",
+      "交通",
+      "招待",
+      "办公",
+      "其他"
+     ]
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "报销金额"
+    },
+    {
+     "code": "tax",
+     "type": "number",
+     "label": "税额"
+    },
+    {
+     "code": "total",
+     "type": "number",
+     "label": "合计",
+     "formula": "{报销金额}+{税额}"
+    },
+    {
+     "code": "occur",
+     "type": "date",
+     "label": "发生日期"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "报销单",
+    "fields": [
+     "title",
+     "category",
+     "amount",
+     "total"
+    ]
+   }
+  },
+  {
+   "key": "loan",
+   "type": "flow_form",
+   "name": "借款申请",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "借款事由"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "借款金额"
+    },
+    {
+     "code": "repay",
+     "type": "date",
+     "label": "预计还款日"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "借款单",
+    "fields": [
+     "title",
+     "amount"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "费用看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "claim",
+     "field": "total"
+    }
+   ]
+  }
+ ]
+}

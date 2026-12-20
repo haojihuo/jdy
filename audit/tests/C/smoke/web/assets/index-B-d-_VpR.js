@@ -1,0 +1,1 @@
+import{bl as o,cO as s,cr as t,aZ as a,b7 as c}from"./vendor-core-DiDbyZ75.js";import{N as n}from"./index-C_IYyk9Q.js";const r={class:"message-service"},_=o({name:"message-service",__name:"index",setup(m){return(i,p)=>{const e=s("RouterView");return t(),a("div",r,[c(e)])}}}),f=n(_,[["__scopeId","data-v-ae46ecd9"]]);export{f as default};

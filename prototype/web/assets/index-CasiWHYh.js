@@ -1,0 +1,1 @@
+import{cR as s,hT as o,h8 as c,cm as t,cz as a,b1 as n}from"./index-BeOBKMcP.js";const r={class:"message-service"},_=s({name:"message-service",__name:"index",setup(m){return(i,p)=>{const e=o("RouterView");return c(),t("div",r,[a(e)])}}}),l=n(_,[["__scopeId","data-v-ae46ecd9"]]);export{l as default};

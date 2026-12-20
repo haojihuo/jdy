@@ -1,0 +1,1907 @@
+{
+  "module": "datafactory",
+  "module_label": "数据工厂",
+  "entries": [
+    {
+      "id": "datafactory.create-flow",
+      "title": "新建一条数据流（从取数到出结果）",
+      "support": "yes",
+      "summary": "数据工厂用拖节点的方式把多张表的数据关联、汇总、清洗成一张结果表，再给仪表盘等页面展示。",
+      "can": [
+        "拖拽连线，不用写代码或 SQL",
+        "节点有：输入、关联、多表联查、合并、分组、清洗、列设置、筛选、去重、输出",
+        "结果存成一张独立的结果表，不影响原表单数据"
+      ],
+      "cannot": [
+        "一条数据流只能有一个输出节点，要两份结果就建两条数据流",
+        "手机上不能编辑画布，请用电脑"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，点「新建数据流」",
+        "从左侧节点面板拖入「输入」，选择要用的数据源",
+        "按需要拖入关联、分组、清洗等节点并连线",
+        "最后接一个「输出」节点，选好要保留的字段",
+        "点「流程校验」，按提示改到没有错误",
+        "点「发布」，系统会算出第一份结果",
+        "回到列表，用「更新规则和日志」设置自动更新"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建和修改数据流，基础版起可用。",
+      "questions": [
+        "数据工厂是干什么的",
+        "怎么新建数据流",
+        "想把几张表加工成一张报表怎么弄",
+        "数据工厂第一次用从哪开始",
+        "数据流怎么做",
+        "不会写 SQL 能做数据加工吗"
+      ],
+      "keywords": [
+        "数据工厂",
+        "数据流",
+        "新建数据流",
+        "画布",
+        "节点",
+        "输入",
+        "输出",
+        "加工数据"
+      ],
+      "related": [
+        "datafactory.connect-form",
+        "datafactory.publish",
+        "datafactory.schedule"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "数据流列表和「新建数据流」按钮"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowListPage.vue",
+          "note": "列表页按钮「新建数据流」「编辑画布」「更新数据」"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "节点面板清单"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowDesignerPage.vue:3667",
+          "note": "只能有一个输出节点"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "免费版无数据工厂"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-df-source.jpg",
+          "caption": "数据工厂里添加数据来源（测试企业）"
+        },
+        {
+          "name": "d-datafactory.png",
+          "caption": "数据工厂的处理顺序"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.connect-form",
+      "title": "接入系统里的表单数据",
+      "support": "yes",
+      "summary": "在输入节点里选「CUBE 魔方应用」，挑系统、栏目和字段，就能把表单或审批表单的数据接进来。",
+      "can": [
+        "表单和审批表单都能接",
+        "只勾选用得到的字段",
+        "每次更新都重新读取表单里的最新数据"
+      ],
+      "cannot": [
+        "聚合页、仪表盘、自定义页面不能当数据源",
+        "一张表单一次最多读 5 万行",
+        "查询控件、分割线、标签容器不会带进来",
+        "下拉、单选字段可能显示保存值（如「选项1」）而不是选项文字，需要在清洗节点用公式转换"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，新建或打开一条数据流",
+        "拖入「输入」节点，在选择数据源里点「CUBE 魔方应用」→「从栏目接入」",
+        "选择应用（系统），再选择栏目（表单）",
+        "勾选需要的字段，点「确认接入」",
+        "看预览（只显示前 20 行）确认字段没选错"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "数据工厂怎么用表单里的数据",
+        "怎么把销售订单表接进数据工厂",
+        "审批表单的数据能拿来统计吗",
+        "从栏目接入是什么意思",
+        "数据源怎么选我们自己的表",
+        "一次能取多少条表单数据"
+      ],
+      "keywords": [
+        "表单数据源",
+        "从栏目接入",
+        "CUBE 魔方应用",
+        "输入节点",
+        "勾选字段",
+        "审批表单",
+        "5 万行"
+      ],
+      "related": [
+        "datafactory.cross-system",
+        "datafactory.subtable",
+        "datafactory.clean-formula"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "「从栏目接入数据源」弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/CubeDatasetDialog.vue",
+          "note": "「从栏目接入数据源」：应用→栏目→字段→「确认接入」"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeDataSourceAdapter.php:130-260",
+          "note": "运行时实时读取表单"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/config/datafactory.php",
+          "note": "单表行数上限 5 万"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeFieldTypeMapper.php:16",
+          "note": "查询、分割线等控件不带入"
+        },
+        {
+          "path": "product/e2e/E03-流程与自动化.md:125",
+          "note": "下拉取到保存值而非显示文字"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-df-source.jpg",
+          "caption": "选数据源窗口，右上「从栏目接入」接表单（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.cross-system",
+      "title": "跨系统取数合起来统计",
+      "support": "yes",
+      "summary": "一条数据流可以同时接企业内不同系统的表单，例如把销售系统的订单和仓库系统的出库合在一起。",
+      "can": [
+        "每个输入节点各选各的系统",
+        "用「关联」按客户编号、物料编码等共同字段对上",
+        "用「合并」把结构相似的表上下拼起来"
+      ],
+      "cannot": [
+        "只能取本企业的系统，取不到别的企业的数据"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，新建一条数据流",
+        "拖入第一个「输入」，选 A 系统的表单",
+        "再拖入一个「输入」，选 B 系统的表单",
+        "拖入「关联」节点，把两个输入连上去，选择两边对应的字段",
+        "接「输出」，校验并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "两个系统的数据能放一起统计吗",
+        "进销存和 CRM 的数据能打通吗",
+        "跨系统怎么做报表",
+        "不同应用的表能关联吗",
+        "销售和仓库不在一个系统怎么汇总"
+      ],
+      "keywords": [
+        "跨系统",
+        "跨应用",
+        "打通",
+        "关联",
+        "汇总",
+        "多系统"
+      ],
+      "related": [
+        "datafactory.join",
+        "report.cross-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/CubeDatasetDialog.vue",
+          "note": "先选应用再选栏目，每个输入节点可选不同应用"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeDataSourceAdapter.php:130-260",
+          "note": "按所选系统和栏目取数"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-df-source.jpg",
+          "caption": "每个输入节点各选一张表单，可来自不同系统（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.subtable",
+      "title": "统计子表（明细行）数据",
+      "support": "partial",
+      "summary": "能把子表字段接进来，按明细行统计；但一个输入只能带一张子表，没填明细的主单会被跳过。",
+      "can": [
+        "勾选子表字段后，每条明细变成一行",
+        "主表字段（单号、客户）会跟着每行明细重复出现"
+      ],
+      "cannot": [
+        "同一个输入只能选一张子表",
+        "没有明细的主单不会出现在结果里",
+        "主表金额会按明细行数重复，直接求和会偏大"
+      ],
+      "steps": [
+        "在「从栏目接入数据源」里同时勾选主表字段和子表字段",
+        "点「确认接入」，预览里每条明细一行",
+        "接「分组」节点，按产品分组，对数量、金额求和",
+        "接「输出」并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "要两张子表：建两个输入，各取一张，再按单号「关联」",
+        "要统计单数或主表金额：另建一个只选主表字段的输入来算"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "订单明细怎么按产品汇总",
+        "子表的数据能统计吗",
+        "一张单里多行商品怎么算总数",
+        "子表数据接进数据工厂怎么少了几条单子",
+        "两个子表能一起取吗"
+      ],
+      "keywords": [
+        "子表",
+        "明细",
+        "明细行",
+        "按产品汇总",
+        "主子表",
+        "少数据"
+      ],
+      "related": [
+        "datafactory.connect-form",
+        "datafactory.group"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeDataSourceAdapter.php:130-260",
+          "note": "展开子表行"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeDataSourceAdapter.php:325",
+          "note": "只允许一张子表"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/CubeDatasetDialog.vue",
+          "note": "选择子表字段"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.external-mysql",
+      "title": "连我们自己的 MySQL 数据库",
+      "support": "no",
+      "summary": "界面上能填数据库连接，但目前只会取前 20 行当样例，之后也不会再去读库，不能当正式数据源用。",
+      "can": [],
+      "cannot": [
+        "不能把外部库的全部数据取进来，只有前 20 行",
+        "外部库更新后，结果不会跟着变",
+        "默认不能连内网或本机地址"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "从原系统导出 Excel 或 CSV，在数据工厂用「从文件」导入",
+        "需要长期维护的，建一张表单，把 Excel 导入表单后再接入数据工厂",
+        "必须自动同步的，请联系平台服务商评估定制对接"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "外部数据库地址限制（平台侧）"
+      ],
+      "questions": [
+        "能不能连我们自己的 MySQL",
+        "怎么接公司的 ERP 库",
+        "外部数据库能同步过来吗",
+        "连了数据库为什么只有 20 条数据",
+        "数据库连接测试失败怎么办",
+        "从数据库新建是做什么用的",
+        "内网数据库能连吗"
+      ],
+      "keywords": [
+        "MySQL",
+        "外部数据库",
+        "ERP",
+        "数据库连接",
+        "从数据库新建",
+        "20 行",
+        "内网",
+        "同步",
+        "测试连接"
+      ],
+      "related": [
+        "datafactory.import-file",
+        "datafactory.external-api"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/DatabaseDatasetService.php:204",
+          "note": "建数据集时只读 20 行"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/DataSourcePreviewReader.php:118-119",
+          "note": "运行时读保存的样例"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Support/Jdy2ExternalDbGuard.php:30-80",
+          "note": "内网地址默认拒绝"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/dataset/CreateConnectionDialog.vue",
+          "note": "数据库连接表单"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.external-api",
+      "title": "接 ERP / 金蝶 / 用友接口或其他数据库",
+      "support": "no",
+      "summary": "数据工厂没有接口类数据源，也不支持 SQL Server、Oracle、PostgreSQL，接不了第三方系统的实时数据。",
+      "can": [],
+      "cannot": [
+        "没有接口、网址推送类数据源",
+        "不支持 MySQL 以外的数据库类型"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "从第三方系统导出 Excel 或 CSV，再用「从文件」导入",
+        "把数据按期导入到一张表单，数据工厂接这张表单",
+        "有固定对接需求的，联系平台服务商评估定制"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能接金蝶用友吗",
+        "能调用第三方接口取数吗",
+        "支持 SQL Server 或者 Oracle 吗",
+        "数据工厂有 API 数据源吗",
+        "ERP 的数据怎么进来",
+        "能不能用 webhook 推数据进来"
+      ],
+      "keywords": [
+        "接口",
+        "API",
+        "金蝶",
+        "用友",
+        "SQL Server",
+        "Oracle",
+        "PostgreSQL",
+        "第三方系统",
+        "ERP 对接"
+      ],
+      "related": [
+        "datafactory.external-mysql",
+        "datafactory.import-file"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/SourceTypeMenu.vue",
+          "note": "来源只有应用、文件、数据库三类"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/ExternalConnectionService.php:93",
+          "note": "数据库类型只有 MySQL"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.import-file",
+      "title": "导入 Excel / CSV 做数据源",
+      "support": "partial",
+      "summary": "输入节点选「从文件」可导入 20MB 以内的 Excel 或 CSV；导入后是一次性快照，原文件改了要重新导入。",
+      "can": [
+        "支持 Excel（xlsx、xls）和 CSV，单个文件不超过 20MB",
+        "CSV 可以选分隔符和编码（UTF-8、GBK 等）",
+        "可以设置有没有表头"
+      ],
+      "cannot": [
+        "一个 Excel 只读取一个工作表",
+        "不能自动读取本地文件、共享盘或网盘的新内容；定时更新用的仍是上次导入的数据"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，新建或打开数据流",
+        "拖入「输入」节点，选「从文件」→「导入文件」",
+        "选择 Excel 或 CSV 文件；CSV 出现乱码就把编码换成 GBK",
+        "确认表头和字段类型，继续连后面的节点",
+        "以后有新文件：重新导入，在输入节点点「更换输入源」换成新文件，再发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "多个工作表拆成多个文件分别导入，再用「合并」拼起来",
+        "经常变的数据改用表单维护（表单支持 Excel 导入），数据工厂每次更新都会取最新数据"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "数据工厂能导 Excel 吗",
+        "怎么把历史数据表格传进来",
+        "CSV 导进来乱码怎么办",
+        "导入文件最大多大",
+        "一个 Excel 有好几个工作表怎么导",
+        "Excel 改了会自动更新吗",
+        "能不能自动读共享盘里的表格",
+        "定时更新为什么文件里的数据没变"
+      ],
+      "keywords": [
+        "Excel",
+        "CSV",
+        "导入文件",
+        "从文件",
+        "20MB",
+        "乱码",
+        "工作表",
+        "自动更新",
+        "更换输入源",
+        "共享盘"
+      ],
+      "related": [
+        "datafactory.external-mysql",
+        "datafactory.schedule"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "「导入文件」面板"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/FileImportDrawer.vue:61",
+          "note": "文件大小上限"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/FileImportDrawer.vue:252-260",
+          "note": "文件类型和大小校验"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/FileImportDrawer.vue:225",
+          "note": "只取一个工作表"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/FileImportDrawer.vue:358",
+          "note": "导入时把全部行保存"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/DataSourcePreviewReader.php:118-119",
+          "note": "运行时读保存下来的数据"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-df-source.jpg",
+          "caption": "选数据源窗口，左侧「从文件」用来导入（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.join",
+      "title": "两张表按编号关联（类似 VLOOKUP）",
+      "support": "partial",
+      "summary": "「关联」节点按共同字段把两张表左右拼起来，支持左关联、内关联、右关联，没有全外连接。",
+      "can": [
+        "左关联：左表全保留，右表对得上的带出来",
+        "内关联：只留两边都对得上的",
+        "右关联：右表全保留",
+        "可以设置多个对应字段，例如「客户编号 + 月份」"
+      ],
+      "cannot": [
+        "没有全外连接，不能一步保留两边所有没对上的行",
+        "一个「关联」节点只能接两个上游"
+      ],
+      "steps": [
+        "先准备好两个「输入」节点",
+        "拖入「关联」节点，先连主表，再连要带出信息的表",
+        "选择左关联、内关联或右关联",
+        "选择两边对应的字段，需要时再加一组",
+        "看预览行数是否正常，再继续往下连"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "三张以上的表对比汇总用「多表联查」",
+        "两边都要保留时，做一次左关联、一次右关联，再「合并」并勾选「输出去重」",
+        "关联后行数变多，说明右表同一个编号有多行，先对右表「去重」或「分组」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "两张表怎么按单号对上",
+        "有没有类似 VLOOKUP 的功能",
+        "订单表怎么带出客户的地区",
+        "左关联和内关联选哪个",
+        "关联后数据变多了怎么回事",
+        "能不能两边没对上的都保留"
+      ],
+      "keywords": [
+        "关联",
+        "左关联",
+        "内关联",
+        "右关联",
+        "VLOOKUP",
+        "匹配",
+        "连接字段",
+        "全外连接"
+      ],
+      "related": [
+        "datafactory.multi-join",
+        "datafactory.union",
+        "datafactory.filter-dedupe"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "关联节点右侧配置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/join/JoinTypeTabs.vue",
+          "note": "只有左、内、右三种"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowDesignerPage.vue",
+          "note": "关联节点两条入线"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.multi-join",
+      "title": "多张表对齐到一起做对比",
+      "support": "yes",
+      "summary": "「多表联查」一次接 2～10 张表，按统一维度对齐，适合做「计划、实际、回款」这类对照表。",
+      "can": [
+        "按客户、月份、部门等共同维度对齐",
+        "在结果上再加公式，例如「实际 / 计划」算完成率"
+      ],
+      "cannot": [
+        "一个节点最多接 10 张表"
+      ],
+      "steps": [
+        "把要对比的表分别接成「输入」，需要时先各自「分组」到同一粒度",
+        "拖入「多表联查」，把它们都连上来",
+        "设置统一的维度，并指定每张表里对应的字段",
+        "选择要对比的指标，需要时添加公式指标",
+        "接「输出」，校验并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "计划和实际怎么放一张表对比",
+        "销售额回款额开票额怎么按客户对齐",
+        "三四张表能一起关联吗",
+        "多表联查怎么用",
+        "预算执行率怎么算",
+        "多表联查最多几张表"
+      ],
+      "keywords": [
+        "多表联查",
+        "多表",
+        "对齐",
+        "计划实际",
+        "预算",
+        "完成率",
+        "统一维度",
+        "公式指标"
+      ],
+      "related": [
+        "datafactory.join",
+        "datafactory.group"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowDesignerPage.vue:3760",
+          "note": "上游数量 2～10"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "节点「多表联查」"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.union",
+      "title": "结构相似的表上下合并",
+      "support": "yes",
+      "summary": "「合并」节点把两张及以上结构相近的表首尾拼成一张，如各门店日报、今年和去年的订单。",
+      "can": [
+        "字段名不同也能手动对应",
+        "某张表没有的字段可以填默认值",
+        "可以打开「输出去重」去掉完全一样的行"
+      ],
+      "cannot": [
+        "左右拼接（按编号带出信息）不用它，请用「关联」"
+      ],
+      "steps": [
+        "把各张表分别接成「输入」",
+        "拖入「合并」节点，把它们都连上来",
+        "检查字段对应关系，没对上的手动选择",
+        "需要时设置空值填充和「输出去重」",
+        "后面接「分组」汇总，或直接「输出」"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "几个门店的表怎么合成一张",
+        "两张表合起来统计",
+        "今年去年的数据怎么拼一起",
+        "字段名不一样能合并吗",
+        "合并后有重复怎么去掉"
+      ],
+      "keywords": [
+        "合并",
+        "上下拼接",
+        "门店",
+        "字段映射",
+        "空值填充",
+        "输出去重",
+        "汇总到一张表"
+      ],
+      "related": [
+        "datafactory.join",
+        "datafactory.group"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/union/UnionMergePanel.vue",
+          "note": "字段映射、空值填充、输出去重"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.group",
+      "title": "分组汇总（求和、计数、平均）",
+      "support": "yes",
+      "summary": "「分组」节点按部门、客户、月份等汇总，支持求和、平均、最大、最小、计数、去重计数、中位数等。",
+      "can": [
+        "求和、平均值、最大值、最小值、计数、去重计数、方差、标准差、中位数",
+        "多个字段一起分组，例如「部门 + 月份」",
+        "日期按年、年-月、年-月-日、时、分、秒分组"
+      ],
+      "cannot": [
+        "日期分组里没有季度和周，可先用计算字段算出季度再分组，或直接在仪表盘里按季、按周显示",
+        "界面上没有添加「排名」「逐月累计」列的入口，看排名请用仪表盘的「排行榜」组件"
+      ],
+      "steps": [
+        "在「输入」或其他节点后接「分组」",
+        "选择分组字段；日期字段再选按年、年-月还是年-月-日",
+        "添加汇总字段，选择求和、计数等方式",
+        "看预览核对总数",
+        "接「输出」并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "怎么按部门汇总金额",
+        "按月统计销售额怎么做",
+        "想数一下有多少个不同客户",
+        "能算平均值和中位数吗",
+        "能按季度或者周分组吗",
+        "数据透视表那种汇总怎么做"
+      ],
+      "keywords": [
+        "分组",
+        "汇总",
+        "求和",
+        "平均值",
+        "计数",
+        "去重计数",
+        "中位数",
+        "按月",
+        "按季度",
+        "透视"
+      ],
+      "related": [
+        "report.by-period",
+        "datafactory.clean-formula"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "分组节点右侧配置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/config/AggregateConfigForm.vue:31-39",
+          "note": "九种汇总方式"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/types/flowAggregate.ts:39-44",
+          "note": "日期粒度"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-datafactory.png",
+          "caption": "数据工厂的处理顺序"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.clean-formula",
+      "title": "清洗数据和加计算字段",
+      "support": "yes",
+      "summary": "「清洗」「列设置」可以改列名、转类型、按条件留数据，并用公式加新列，例如毛利、逾期天数。",
+      "can": [
+        "改列名、隐藏不要的列、调整顺序",
+        "转成字符串、数字、浮点数、布尔值、日期、日期时间、数组",
+        "公式约 80 个函数，如 SUM、IF、IFS、DAYS、TODAY、TEXT、RMBFORMAT"
+      ],
+      "cannot": [
+        "单个公式最长 4000 字符，括号最多嵌套 32 层",
+        "不能写 SQL 或脚本"
+      ],
+      "steps": [
+        "接入「清洗」节点",
+        "点「添加计算字段」，填名称",
+        "从函数列表选函数，点字段插入公式，例如「销售额 - 成本」",
+        "需要时把文本金额转换成数字类型",
+        "看预览确认结果，再接后面的节点"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "怎么加一列算毛利",
+        "逾期天数怎么算",
+        "文本类型的金额怎么转成数字",
+        "数据工厂能写 IF 公式吗",
+        "列名能改成中文吗",
+        "计算字段在哪加",
+        "怎么把选项1换成正常文字"
+      ],
+      "keywords": [
+        "清洗",
+        "计算字段",
+        "公式",
+        "IF",
+        "类型转换",
+        "改列名",
+        "列设置",
+        "毛利",
+        "逾期天数"
+      ],
+      "related": [
+        "datafactory.group"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "清洗节点的计算字段编辑框"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/constants/formulaFunctionCatalog.ts",
+          "note": "公式函数清单"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Support/Jdy2DataFactoryLimits.php",
+          "note": "公式长度和括号层数上限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.filter-dedupe",
+      "title": "筛选数据和去掉重复",
+      "support": "yes",
+      "summary": "「筛选」按条件留下需要的行，「去重」按选定字段组合判断重复、每组保留第一条。",
+      "can": [
+        "等于、不等于、大于、小于、包含、不包含、为空、不为空、属于、不属于",
+        "多个条件选满足「所有」或「任一」",
+        "按一个或多个字段组合去重"
+      ],
+      "cannot": [
+        "去重不能直接选「保留最新一条」",
+        "只影响加工结果，不会删除原表单里的记录",
+        "条件是预先设好的，看报表的人要自己选条件请用仪表盘的「筛选」组件"
+      ],
+      "steps": [
+        "在需要过滤的节点后接「筛选」，选满足「所有」还是「任一」",
+        "添加条件：选字段、选比较方式、填值",
+        "要去重就再接「去重」节点，勾选判断重复的字段",
+        "看预览确认留下的行",
+        "继续往后连，最后发布"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "只想统计已完成的订单怎么设",
+        "怎么排除作废的数据",
+        "重复录入的客户怎么去掉",
+        "去重后留哪一条",
+        "筛选能设多个条件吗",
+        "怎么只留某个部门的数据",
+        "关联出来有重复行怎么办"
+      ],
+      "keywords": [
+        "筛选",
+        "过滤",
+        "条件",
+        "去重",
+        "重复数据",
+        "满足所有",
+        "满足任一",
+        "不为空",
+        "保留第一条"
+      ],
+      "related": [
+        "report.filter",
+        "datafactory.join"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/filter/filterOperators.ts:27-38",
+          "note": "条件比较方式"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/dedupe/DedupeConfigPanel.vue:62",
+          "note": "去重保留第一条"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.publish",
+      "title": "保存、发布和修改已发布的数据流",
+      "support": "yes",
+      "summary": "「保存」只存草稿，「发布」后才生成结果表。已发布的数据流改动后，要再发布一次才能更新数据。",
+      "can": [
+        "已发布的可以继续编辑，再次发布即生效",
+        "列表上可以「复制」「删除数据流」"
+      ],
+      "cannot": [
+        "有未发布的修改时不能更新数据",
+        "正在更新数据时不能发布，等它跑完再试",
+        "复制出来的数据流要重新发布才有结果表"
+      ],
+      "steps": [
+        "在列表点「编辑画布」打开数据流",
+        "改完点「流程校验」，按提示处理",
+        "点「发布」",
+        "回列表点「更新数据」，或点输出表名查看结果"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "保存和发布有什么区别",
+        "改完数据流为什么更新不了",
+        "提示存在未发布修改怎么办",
+        "流程校验不通过怎么改",
+        "复制数据流后为什么没数据",
+        "发布后还能改吗"
+      ],
+      "keywords": [
+        "保存",
+        "发布",
+        "草稿",
+        "流程校验",
+        "未发布修改",
+        "复制",
+        "删除数据流"
+      ],
+      "related": [
+        "datafactory.output-table",
+        "datafactory.logs"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/FlowPublishService.php",
+          "note": "发布时校验并生成结果表"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/composables/useDesignerPersist.ts",
+          "note": "保存与发布"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowListPage.vue",
+          "note": "复制、删除、更新数据"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.schedule",
+      "title": "设置自动更新的时间",
+      "support": "yes",
+      "summary": "在「更新规则和日志」里打开自动运行，可选每几分钟、每小时、每天、每周或自定义时间。",
+      "can": [
+        "每 5、10、30 分钟，每小时，每天，每周一，或自定义 Cron"
+      ],
+      "cannot": [
+        "间隔不能短于套餐允许的最短时间",
+        "「每天凌晨 1 点 / 2 点」「每周一凌晨 1 点」这几个预设目前可能晚 8 小时（约上午 9～10 点）才跑，要准点请用自定义 Cron"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，找到已发布的数据流",
+        "点「更新规则和日志」→「更新规则」",
+        "打开自动运行，选择频率",
+        "要每天凌晨 2 点准点更新：选自定义 Cron，填「0 2 * * *」",
+        "保存，第二天到「更新日志」确认跑过"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "最短间隔：基础版 30 分钟、专业版 10 分钟、旗舰版 5 分钟，以「费用中心」显示为准。",
+      "questions": [
+        "数据多久更新一次",
+        "怎么设每天凌晨自动更新",
+        "能不能每 5 分钟跑一次",
+        "设了凌晨 1 点为什么上午才更新",
+        "自定义 Cron 怎么写",
+        "每周一自动更新怎么设"
+      ],
+      "keywords": [
+        "定时",
+        "自动更新",
+        "更新规则",
+        "Cron",
+        "凌晨",
+        "频率",
+        "每小时",
+        "每天"
+      ],
+      "related": [
+        "datafactory.realtime",
+        "datafactory.quota"
+      ],
+      "shot": {
+        "path": "/basic-settings/data-factory",
+        "what": "「更新规则」设置面板"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/FlowScheduleForm.vue:24-31",
+          "note": "预设频率"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:53",
+          "note": "各套餐最短间隔"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/FlowScheduleService.php",
+          "note": "预设每天时间的计算"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Support/Jdy2DataFactoryLimits.php",
+          "note": "自定义时间按北京时间"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "d-datafactory.png",
+          "caption": "数据工厂的处理顺序"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.realtime",
+      "title": "数据要实时更新",
+      "support": "no",
+      "summary": "数据工厂按设定的时间整批重算，不是实时的；表单刚提交的数据要等下次更新才会进结果表。",
+      "can": [],
+      "cannot": [
+        "表单提交不会触发数据流更新",
+        "最快也只能每 5 分钟更新一次，且受套餐限制",
+        "每次都是全部重算，没有只算新增数据的方式"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "急着看时，在数据工厂列表点「更新数据」手动跑一次",
+        "只统计一张表单的，仪表盘数据源直接选「表单」，不经过数据工厂，刷新就是最新数据"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "数据工厂是实时的吗",
+        "刚录的单报表里怎么没有",
+        "能不能一提交就更新",
+        "数据有延迟怎么办",
+        "看板数据和表单对不上"
+      ],
+      "keywords": [
+        "实时",
+        "延迟",
+        "刷新",
+        "不一致",
+        "马上更新",
+        "整批重算"
+      ],
+      "related": [
+        "datafactory.schedule",
+        "report.auto-refresh"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/FlowScheduleService.php",
+          "note": "按计划时间运行"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Support/Jdy2DataFactoryLimits.php",
+          "note": "最小间隔 5 分钟"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.output-table",
+      "title": "查看结果表，导出结果",
+      "support": "partial",
+      "summary": "点列表上的输出表名就能翻看结果、看最后更新时间；但结果表没有导出按钮。",
+      "can": [
+        "分页查看全部结果",
+        "显示最后更新时间，可以点刷新"
+      ],
+      "cannot": [
+        "没有导出 Excel、CSV 的按钮",
+        "每次更新会覆盖上一次的结果，不保留历史版本"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」",
+        "在数据流卡片上点输出表的名字",
+        "翻页查看结果，核对「最后更新」时间",
+        "数据旧了就点「更新数据」后再看"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "原始数据要导出，到表单列表用导出功能",
+        "用「AI 问数」查询表单数据，结果表格可以导出 Excel（仅限 AI 生成的系统，只能问表单，不能问结果表）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "加工完的数据在哪看",
+        "数据工厂的结果能导出 Excel 吗",
+        "输出表怎么打开",
+        "结果表能下载吗",
+        "怎么知道数据是什么时候更新的"
+      ],
+      "keywords": [
+        "输出表",
+        "结果表",
+        "导出",
+        "Excel",
+        "下载",
+        "最后更新",
+        "查看结果"
+      ],
+      "related": [
+        "datafactory.publish",
+        "report.ai-insight"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/FlowOutputDataDialog.vue",
+          "note": "只有查看、分页、刷新"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/FlowOutputDataService.php:33",
+          "note": "分页读取"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.use-in-dashboard",
+      "title": "把加工结果放到仪表盘里",
+      "support": "partial",
+      "summary": "仪表盘、自定义页面可以选数据工厂的结果表，但目前从菜单新建的数据流，有时在下拉里看不到。",
+      "can": [
+        "在仪表盘组件的数据源里选「数据工厂」，再选数据流",
+        "要求数据流已发布，并且至少成功更新过一次"
+      ],
+      "cannot": [
+        "从「基础设置」菜单建的数据流，可能不属于你正在编辑的系统，下拉里显示没有可用数据流",
+        "自己在界面上不能更改数据流归属的系统"
+      ],
+      "steps": [
+        "在数据工厂列表确认数据流是「已发布」，并点过「更新数据」且成功",
+        "打开仪表盘编辑器，选中一个图表",
+        "数据源选「数据工厂」，再选数据流和字段",
+        "如果下拉是空的，把系统名和数据流名称发给平台客服处理"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "只用到一张表单时，仪表盘数据源直接选「表单」",
+        "急用时可先在数据工厂点输出表名查看结果"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "数据工厂的结果怎么做成图表",
+        "仪表盘里选不到我建的数据流",
+        "提示当前应用没有可用数据流怎么办",
+        "加工完的数据在哪展示",
+        "自定义页面怎么用数据工厂的数据"
+      ],
+      "keywords": [
+        "仪表盘",
+        "数据源",
+        "选不到数据流",
+        "没有可用数据流",
+        "展示",
+        "图表",
+        "结果表"
+      ],
+      "related": [
+        "report.data-source",
+        "report.cross-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/backend/app/Http/Controllers/Api/V1/DashboardRuntimeQueryController.php:3687",
+          "note": "仪表盘按当前系统查数据流"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Dashboard/DashboardOutputTableResolver.php:53",
+          "note": "按系统过滤可用数据流"
+        },
+        {
+          "path": "upstream/vueweb/.env:79",
+          "note": "菜单进入时固定应用号"
+        },
+        {
+          "path": "page-service/app/Page/Platform/DataFactoryClient.php:88",
+          "note": "自定义页面同样按系统查"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "datafactory.logs",
+      "title": "更新失败了怎么查、怎么重跑",
+      "support": "partial",
+      "summary": "「更新日志」里能看到每次更新的状态和失败原因，可以手动重跑；失败后不会自动重试。",
+      "can": [
+        "按成功、失败、运行中等状态筛选日志",
+        "点「详情」看失败原因，改好后点「重跑」",
+        "卡住的任务约 15 分钟后会自动标为失败"
+      ],
+      "cannot": [
+        "「失败重试」「最大重试次数」「日志保留天数」目前只是保存设置，不会真的生效"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，点这条数据流的「更新规则和日志」",
+        "切到「更新日志」，筛选「失败」",
+        "点「详情」看原因，常见是字段被删、公式写错；表单超过 5 万行不会报错，但只会算到前 5 万行",
+        "到画布里改好并重新发布",
+        "点「重跑」或「更新数据」"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "失败后下一次定时仍会照常运行，重要报表可把频率设密一点",
+        "安排人每天上班看一眼更新日志"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "数据流更新失败怎么办",
+        "在哪看更新日志",
+        "失败会自动重试吗",
+        "失败重试次数设了怎么没用",
+        "一直显示运行中怎么处理",
+        "怎么重跑一次"
+      ],
+      "keywords": [
+        "更新失败",
+        "更新日志",
+        "重跑",
+        "失败重试",
+        "运行中",
+        "错误原因",
+        "日志保留"
+      ],
+      "related": [
+        "datafactory.notify"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/FlowRunLogTable.vue",
+          "note": "状态筛选、详情、重跑"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/FlowScheduleService.php",
+          "note": "重试次数、保留天数只保存没有使用"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "datafactory.notify",
+      "title": "更新完成或失败时通知我",
+      "support": "no",
+      "summary": "数据工厂没有消息通知：更新成功、失败或数据超标，都不会发站内信、短信或微信提醒。",
+      "can": [],
+      "cannot": [
+        "没有通知节点，也不能设置失败提醒",
+        "数据流跑完不能发起审批或其他流程"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "定期到「更新规则和日志」→「更新日志」查看",
+        "把关键数字做到仪表盘，固定时间查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "数据更新失败能通知我吗",
+        "跑完能不能发微信",
+        "数据异常自动提醒能做吗",
+        "数据工厂能发短信吗",
+        "更新完成能触发审批吗"
+      ],
+      "keywords": [
+        "通知",
+        "提醒",
+        "预警",
+        "短信",
+        "微信",
+        "失败通知",
+        "触发流程"
+      ],
+      "related": [
+        "datafactory.stock-alert",
+        "datafactory.logs"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "没有通知类节点"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Models/DfFlowNode.php:9-20",
+          "note": "节点类型里没有通知、触发"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.write-back",
+      "title": "把计算结果写回表单",
+      "support": "no",
+      "summary": "数据工厂只往自己的结果表里写，不能回填、修改或新增表单记录。",
+      "can": [],
+      "cannot": [
+        "不能更新或新增表单记录",
+        "不能根据结果自动生成单据"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "只是要看结果：放到仪表盘展示",
+        "录单时要带出或自动算数：用表单里的公式、数据联动",
+        "确实要成为表单数据的，人工整理成 Excel 再导入表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "算好的库存能写回库存表吗",
+        "数据工厂能更新表单数据吗",
+        "汇总结果能不能自动生成一条单据",
+        "能反写到原表吗",
+        "结果能不能变成表单数据"
+      ],
+      "keywords": [
+        "写回",
+        "回填",
+        "反写",
+        "更新表单",
+        "生成单据",
+        "结果表"
+      ],
+      "related": [
+        "datafactory.output-table"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Models/DfFlowNode.php:9-20",
+          "note": "输出节点只有结果表一种"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/views/FlowDesignerPage.vue:3667",
+          "note": "一条流一个输出节点"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-datafactory.png",
+          "caption": "数据工厂的处理顺序"
+        }
+      ]
+    },
+    {
+      "id": "datafactory.stock-alert",
+      "title": "库存不足自动预警",
+      "support": "partial",
+      "summary": "能算出哪些货低于安全库存并列成清单，但不会自动给人发消息。",
+      "can": [
+        "把入库、出库汇总后算出当前库存",
+        "用公式标出「是否低于安全库存」，再筛选出清单",
+        "清单可放到仪表盘明细表，或在结果表里查看"
+      ],
+      "cannot": [
+        "不能在数量低于某个值时自动发消息",
+        "不是实时的，按数据流的更新频率刷新"
+      ],
+      "steps": [
+        "新建数据流，接入产品、入库明细、出库明细",
+        "对入库、出库分别按产品「分组」求和",
+        "用「关联」把产品表和两个汇总对到一起",
+        "在「清洗」加计算字段「当前库存 = 入库 - 出库」",
+        "再加一个字段，用 IF 判断是否低于安全库存",
+        "接「筛选」只留低库存的产品，输出并发布",
+        "设置每小时或每天自动更新，再放到仪表盘"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "库存数已经在一张表单里的，直接在仪表盘放明细表，过滤条件设为「库存小于某个值」",
+        "指定专人每天查看缺货清单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "库存自动预警能做吗",
+        "低于安全库存怎么提醒",
+        "怎么列出缺货的产品",
+        "合同快到期怎么提前看到",
+        "库存不够能自动通知采购吗"
+      ],
+      "keywords": [
+        "库存预警",
+        "安全库存",
+        "缺货",
+        "到期",
+        "预警清单",
+        "提醒",
+        "采购"
+      ],
+      "related": [
+        "datafactory.notify",
+        "report.alert-color"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/constants/formulaFunctionCatalog.ts",
+          "note": "IF 等函数"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "没有通知节点"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "明细表、指标卡组件"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "datafactory.approval-status",
+      "title": "按审批状态统计",
+      "support": "no",
+      "summary": "接入审批表单时，字段里没有审批状态，分不出已通过、审批中还是已驳回。",
+      "can": [],
+      "cannot": [
+        "取数时不能按审批结果过滤",
+        "统计结果会把未通过的单子也算进去"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "在表单里加一个「状态」字段，审批后由负责人维护，再按它筛选",
+        "只看个别单据的进度，到审批中心查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "只统计审批通过的单子怎么做",
+        "数据工厂能按审批状态筛选吗",
+        "驳回的报销怎么排除",
+        "审批中的金额能单独统计吗",
+        "报销统计怎么只算通过的"
+      ],
+      "keywords": [
+        "审批状态",
+        "已通过",
+        "驳回",
+        "审批中",
+        "报销统计",
+        "流程表单"
+      ],
+      "related": [
+        "datafactory.filter-dedupe",
+        "datafactory.connect-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/CubeDatasetDialog.vue",
+          "note": "可选字段来自表单控件"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeFieldTypeMapper.php",
+          "note": "字段映射里没有审批状态"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "datafactory.quota",
+      "title": "数据工厂的用量和套餐限制",
+      "support": "partial",
+      "summary": "数据流条数、每月运行次数、最短更新间隔都按套餐限制；手动更新和定时更新都算次数。",
+      "can": [
+        "数据流数量：基础版 10 条、专业版 50 条、旗舰版不限",
+        "每月运行：基础版 3000 次、专业版 30000 次、旗舰版不限"
+      ],
+      "cannot": [
+        "免费版不能新建、修改数据流",
+        "次数用完后，手动更新会被拒绝，定时更新会记为失败"
+      ],
+      "steps": [
+        "到「费用中心」查看当前套餐和剩余次数",
+        "把不重要的数据流改成每天更新一次",
+        "删除不用的数据流",
+        "仍不够时在「费用中心」升级套餐"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "减少更新频率：每 30 分钟一次，一个月约 1440 次",
+        "只统计单张表单的，直接用仪表盘接表单，不占数据流次数"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "具体额度以「费用中心」显示为准，平台可能调整。",
+      "questions": [
+        "免费版能用数据工厂吗",
+        "最多能建几条数据流",
+        "每月运行次数用完了怎么办",
+        "提示超出额度是什么意思",
+        "想跑得更频繁要升级吗",
+        "手动更新算不算次数"
+      ],
+      "keywords": [
+        "套餐",
+        "额度",
+        "运行次数",
+        "数据流数量",
+        "升级",
+        "免费版",
+        "上限"
+      ],
+      "related": [
+        "datafactory.schedule"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:51-53",
+          "note": "数据流数、运行次数、最短间隔"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂功能开关"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Jdy2Billing/DataFactoryQuota.php:75-140",
+          "note": "超额处理"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "datafactory.permission",
+      "title": "谁能用数据工厂",
+      "support": "yes",
+      "summary": "超级管理员默认可用，管理员和员工需要被授权「数据工厂设置」菜单。能进去的人可以看到接入的全部数据。",
+      "can": [
+        "按菜单授权决定谁能进入"
+      ],
+      "cannot": [
+        "不能按某一条数据流单独授权",
+        "取数不受个人数据权限限制，工资等敏感表单请谨慎授权"
+      ],
+      "steps": [
+        "用超级管理员登录，进入「组织权限」→「系统管理」",
+        "给管理员授权：打开「管理员权限配置」，勾选数据工厂",
+        "给员工授权：打开「员工菜单授权」，勾选数据工厂",
+        "让对方重新登录后再进入"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工怎么开通数据工厂",
+        "提示没有数据工厂的操作权限",
+        "普通员工能看到数据工厂吗",
+        "数据工厂会不会看到别人的数据",
+        "怎么限制谁能改数据流"
+      ],
+      "keywords": [
+        "权限",
+        "菜单授权",
+        "没有操作权限",
+        "员工",
+        "管理员",
+        "数据权限"
+      ],
+      "related": [
+        "report.dashboard-permission"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/Jdy2DataFactoryGuard.php:74-90",
+          "note": "按菜单权限放行"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeDataSourceAdapter.php:130-260",
+          "note": "取数不按个人数据范围过滤"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

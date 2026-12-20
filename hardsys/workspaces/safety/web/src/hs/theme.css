@@ -1,0 +1,38 @@
+/* 津点云主题变量（ai-locked）：和 vueweb 默认主题一致（主色 #2f6bff），父页可通过 bridge 覆盖 */
+:root {
+  --el-color-primary: #2f6bff;
+  --el-color-primary-light-3: #6d96ff;
+  --el-color-primary-light-5: #97b5ff;
+  --el-color-primary-light-7: #c1d3ff;
+  --el-color-primary-light-8: #d5e1ff;
+  --el-color-primary-light-9: #eaf0ff;
+  --el-color-primary-dark-2: #2656cc;
+  --el-color-success: #52c41a;
+  --el-color-warning: #faad14;
+  --el-color-danger: #f5222d;
+  --el-color-error: #f5222d;
+  --el-color-info: #2080f0;
+  --el-border-radius-base: 6px;
+  --el-font-size-base: 14px;
+  --hs-bg: #f5f7fa;
+}
+
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--hs-bg);
+  color: var(--el-text-color-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html.dark { --hs-bg: #101014; color-scheme: dark; }
+
+.hs-shell { min-height: 100%; display: flex; flex-direction: column; }
+.hs-shell__nav { display: flex; align-items: center; gap: 4px; padding: 0 16px; height: 44px; background: #fff; border-bottom: 1px solid var(--el-border-color-lighter); position: sticky; top: 0; z-index: 10; }
+html.dark .hs-shell__nav { background: #18181c; }
+.hs-shell__nav a { padding: 0 12px; height: 44px; line-height: 44px; color: var(--el-text-color-regular); text-decoration: none; border-bottom: 2px solid transparent; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.hs-shell__nav a.router-link-active { color: var(--el-color-primary); border-bottom-color: var(--el-color-primary); font-weight: 500; }
+.hs-shell__spacer { flex: 1; }
+.hs-shell__user { color: var(--el-text-color-secondary); font-size: 13px; }
+.hs-shell__main { flex: 1; }
+.hs-muted { color: var(--el-text-color-secondary); }
+.hs-nowrap { white-space: nowrap; }

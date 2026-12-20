@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥 -->
+        <env name="APP_KEY" value="base64:Q3VzdG9wc1Rlc3RLZXlGb3JVbml0VGVzdHNPbmx5MTI="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="CUSTOPS_GATEWAY_TOKEN" value="test-gateway-token"/>
+        <env name="CS_CUSTOMER_STATS_TOKEN" value="tok-stats"/>
+        <env name="CS_PLATFORM_COMPANY_IDS" value="1"/>
+        <env name="CS_SRC_COMPANY_URL" value="http://company.test"/>
+        <env name="CS_SRC_COMPANY_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_USERS_URL" value="http://users.test"/>
+        <env name="CS_SRC_USERS_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_FORMS_URL" value="http://forms.test"/>
+        <env name="CS_SRC_FORMS_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_WORKFLOW_URL" value="http://workflow.test"/>
+        <env name="CS_SRC_WORKFLOW_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_PRINT_URL" value="http://print.test"/>
+        <env name="CS_SRC_PRINT_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_DATAFACTORY_URL" value="http://datafactory.test"/>
+        <env name="CS_SRC_DATAFACTORY_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_OSS_URL" value="http://oss.test"/>
+        <env name="CS_SRC_OSS_TOKEN" value="tok-internal"/>
+        <env name="CS_SRC_BILLING_URL" value="http://billing.test"/>
+        <env name="CS_SRC_PARTNER_URL" value="http://partner.test"/>
+        <env name="CS_SRC_MARKET_URL" value="http://market.test"/>
+        <env name="CS_SRC_INSTALLER_URL" value="http://installer.test"/>
+        <env name="CS_SRC_AI_URL" value="http://ai.test"/>
+        <env name="CS_SRC_AI_TOKEN" value="tok-ai"/>
+        <env name="CS_SRC_PAGE_URL" value="http://page.test"/>
+        <env name="CS_SRC_SURVEY_URL" value="http://survey.test"/>
+        <env name="CS_SRC_DOCGEN_URL" value="http://docgen.test"/>
+        <!-- weboffice 故意不配地址：测「未接入」 -->
+        <env name="CS_SRC_WEBOFFICE_URL" value=""/>
+        <env name="LOG_SERVICE_URL" value="http://log.test"/>
+        <env name="LOG_INTERNAL_TOKEN" value="tok-log"/>
+        <env name="LOG_CLIENT_SCHEDULE" value="false"/>
+        <env name="CS_REFRESH_THROTTLE" value="30"/>
+    </php>
+</phpunit>

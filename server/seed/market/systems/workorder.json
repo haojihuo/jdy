@@ -1,0 +1,138 @@
+{
+ "system": "售后工单",
+ "roles": [
+  {
+   "key": "role:dispatcher",
+   "name": "派单员"
+  },
+  {
+   "key": "role:engineer",
+   "name": "服务工程师"
+  }
+ ],
+ "columns": [
+  {
+   "key": "client",
+   "type": "form",
+   "name": "客户档案",
+   "fields": [
+    {
+     "code": "client_no",
+     "type": "serial_number",
+     "label": "客户编号"
+    },
+    {
+     "code": "client_name",
+     "type": "input_text",
+     "label": "客户名称"
+    },
+    {
+     "code": "phone_hint",
+     "type": "input_text",
+     "label": "联系方式说明"
+    }
+   ]
+  },
+  {
+   "key": "ticket",
+   "type": "flow_form",
+   "name": "服务工单",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "问题描述"
+    },
+    {
+     "code": "client",
+     "type": "select_data",
+     "label": "客户",
+     "source": "client",
+     "map": {
+      "client_name": "client_name"
+     }
+    },
+    {
+     "code": "client_name",
+     "type": "input_text",
+     "label": "客户名称"
+    },
+    {
+     "code": "priority",
+     "type": "select",
+     "label": "优先级",
+     "options": [
+      "低",
+      "中",
+      "高"
+     ]
+    },
+    {
+     "code": "fee",
+     "type": "number",
+     "label": "服务费"
+    }
+   ],
+   "approval": [
+    {
+     "name": "派单",
+     "mode": "role",
+     "role": "role:dispatcher"
+    },
+    {
+     "name": "工程师处理",
+     "mode": "role",
+     "role": "role:engineer"
+    }
+   ],
+   "print": {
+    "name": "服务确认单",
+    "fields": [
+     "title",
+     "client_name",
+     "fee"
+    ]
+   },
+   "publish": "roles",
+   "roles": [
+    "role:dispatcher",
+    "role:engineer"
+   ]
+  },
+  {
+   "key": "visit",
+   "type": "form",
+   "name": "回访记录",
+   "fields": [
+    {
+     "code": "ticket",
+     "type": "select_data",
+     "label": "工单",
+     "source": "ticket"
+    },
+    {
+     "code": "score",
+     "type": "radio",
+     "label": "满意度",
+     "options": [
+      "满意",
+      "一般",
+      "不满意"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "工单看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "ticket",
+     "field": "fee"
+    }
+   ]
+  }
+ ]
+}

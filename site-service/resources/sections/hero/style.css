@@ -1,0 +1,31 @@
+/* 区块：首屏大图 hero（轮播 / 单图 + 标语 / 视频背景） */
+.s-hero{position:relative;height:var(--hh,520px);background:linear-gradient(120deg,var(--pd),var(--p));color:#fff;overflow:hidden}
+.s-hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 22px)}
+.s-slide{position:absolute;inset:0;display:flex;align-items:center;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.s-slide.on{opacity:1;visibility:visible}
+.s-hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.s-slide.has-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,var(--ov)),rgba(0,0,0,calc(var(--ov) * .5)))}
+.s-hero .wrap{position:relative;z-index:2;width:100%}
+.s-hero-tx{max-width:820px}
+.s-hero h1,.s-hero .h1{font-family:var(--hf);font-size:44px;font-weight:700;letter-spacing:2px;line-height:1.3;margin-bottom:14px;color:#fff}
+.s-hero .sub{font-size:17px;opacity:.9;line-height:1.8;max-width:600px}
+.s-hero.align-center .sub{margin:0 auto}
+.s-hero .btn{margin-top:28px}
+.s-hero.align-center .s-hero-tx{margin:0 auto;text-align:center}
+.s-dots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:3}
+.s-dots button{width:28px;height:20px;border:0;padding:0;cursor:pointer;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.45)) center/100% 3px no-repeat}
+.s-dots button.on{background-image:linear-gradient(#fff,#fff)}
+.s-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.15);color:#fff;font-size:26px;line-height:1;cursor:pointer;opacity:0;transition:opacity .3s}
+.s-hero:hover .s-arrow,.s-arrow:focus-visible{opacity:1}
+.s-arrow.prev{left:20px}.s-arrow.next{right:20px}
+@media (prefers-reduced-motion:reduce){.v-video video{display:none}}
+@media (max-width:768px){
+  .s-hero{height:clamp(280px,calc(var(--hh,520px) * .6),420px)}
+  .s-hero h1,.s-hero .h1{font-size:26px;letter-spacing:1px}
+  .s-hero .sub{font-size:14px;line-height:1.7}
+  .s-hero .btn{margin-top:18px;padding:10px 22px;font-size:14px}
+  .s-arrow{display:none}
+}
+/* 前面是透明悬浮导航时，给文字让出导航高度 */
+.s-nav.v-transparent+.s-hero .s-slide,body:has(.s-nav.v-transparent) main>.s-hero:first-child .s-slide{padding-top:72px}
+@media (max-width:768px){.s-nav.v-transparent+.s-hero .s-slide,body:has(.s-nav.v-transparent) main>.s-hero:first-child .s-slide{padding-top:56px}}

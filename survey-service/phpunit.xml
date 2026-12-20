@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="BILLING_ENABLED" value="false"/>
+        <!-- 仅单元测试用的假 APP_KEY（审计 Z-165），不得用于任何真实环境；线上由部署脚本 key:generate -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="SURVEY_PUBLIC_BASE" value="http://s.test/s"/>
+        <env name="COMPANY_SERVICE_URL" value="http://company.test"/>
+        <env name="SURVEY_PUBLIC_RATE_PER_MINUTE" value="1000"/>
+    </php>
+</phpunit>

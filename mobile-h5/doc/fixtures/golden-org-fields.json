@@ -1,0 +1,210 @@
+{
+  "formSchema": {
+    "title": "Golden Org Fields",
+    "layoutMode": "single",
+    "buttonConfig": { "submit": true, "draft": false },
+    "fieldCodeSeq": 10
+  },
+  "fieldSchema": [
+    {
+      "id": "field_owner",
+      "parentId": null,
+      "order": 1,
+      "code": "field_1",
+      "label": "负责人",
+      "type": "member_picker",
+      "typeLabel": "成员单选",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "默认当前账号",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "all_members",
+        "allowSelf": true,
+        "defaultCurrentAccount": true
+      }
+    },
+    {
+      "id": "field_participants",
+      "parentId": null,
+      "order": 2,
+      "code": "field_2",
+      "label": "参与人",
+      "type": "member_multi",
+      "typeLabel": "成员多选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "all_members",
+        "allowSelf": true,
+        "maxCount": 10
+      }
+    },
+    {
+      "id": "field_department",
+      "parentId": null,
+      "order": 3,
+      "code": "field_3",
+      "label": "所属部门",
+      "type": "department_picker",
+      "typeLabel": "部门单选",
+      "layoutSpan": "full",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "description": "默认当前部门",
+      "specialSettings": {
+        "buttonText": "选择部门",
+        "scope": "all",
+        "allowSelectParent": true,
+        "defaultCurrentDepartment": true
+      }
+    },
+    {
+      "id": "field_departments",
+      "parentId": null,
+      "order": 4,
+      "code": "field_4",
+      "label": "协作部门",
+      "type": "department_multi",
+      "typeLabel": "部门多选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "",
+      "specialSettings": {
+        "buttonText": "选择部门",
+        "scope": "all",
+        "maxCount": 5,
+        "allowSelectParent": true
+      }
+    },
+    {
+      "id": "field_dept_member",
+      "parentId": null,
+      "order": 5,
+      "code": "field_5",
+      "label": "部门内成员",
+      "type": "member_picker",
+      "typeLabel": "成员单选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "按所属部门字段过滤",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "by_department_field",
+        "relatedDepartmentFieldId": "field_department",
+        "allowSelf": true
+      }
+    },
+    {
+      "id": "field_readonly_owner",
+      "parentId": null,
+      "order": 6,
+      "code": "field_6",
+      "label": "只读负责人",
+      "type": "member_picker",
+      "typeLabel": "成员单选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": true,
+      "visible": true,
+      "description": "只读展示默认当前账号，不进提交",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "all_members",
+        "defaultCurrentAccount": true
+      }
+    },
+    {
+      "id": "field_custom_member",
+      "parentId": null,
+      "order": 7,
+      "code": "field_7",
+      "label": "自定义成员",
+      "type": "member_picker",
+      "typeLabel": "成员单选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "custom 白名单；缺接口详情用 schema name",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "custom",
+        "customScopeMembers": [
+          { "id": "offline_user_1", "name": "离线成员A" }
+        ],
+        "allowSelf": true
+      }
+    },
+    {
+      "id": "field_no_self_default",
+      "parentId": null,
+      "order": 8,
+      "code": "field_8",
+      "label": "不可选自己+默认自己",
+      "type": "member_picker",
+      "typeLabel": "成员单选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "可编辑态默认自己会被 allowSelf=false 清掉",
+      "specialSettings": {
+        "buttonText": "选择成员",
+        "scope": "all_members",
+        "allowSelf": false,
+        "defaultCurrentAccount": true
+      }
+    },
+    {
+      "id": "field_dept_current",
+      "parentId": null,
+      "order": 9,
+      "code": "field_9",
+      "label": "本部门",
+      "type": "department_picker",
+      "typeLabel": "部门单选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "scope=current；无主部门时降级全树",
+      "specialSettings": {
+        "buttonText": "选择部门",
+        "scope": "current",
+        "allowSelectParent": true
+      }
+    },
+    {
+      "id": "field_dept_leaf_only",
+      "parentId": null,
+      "order": 10,
+      "code": "field_10",
+      "label": "仅选叶子部门",
+      "type": "department_multi",
+      "typeLabel": "部门多选",
+      "layoutSpan": "full",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "description": "allowSelectParent=false 父节点置灰",
+      "specialSettings": {
+        "buttonText": "选择部门",
+        "scope": "all",
+        "allowSelectParent": false,
+        "maxCount": 5
+      }
+    }
+  ]
+}

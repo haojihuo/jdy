@@ -1,0 +1,1662 @@
+{
+  "code": "preset_2",
+  "name": "采购入库单",
+  "category": "purchase",
+  "description": "采购到货入库凭证，关联采购单与收货明细",
+  "cover_color": "#e8eaed",
+  "sort_order": 2,
+  "data": {
+    "cells": [
+      [
+        {
+          "value": "采购入库单",
+          "style": {
+            "bold": true,
+            "fontSize": 16,
+            "align": "center",
+            "vAlign": "middle"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 8
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "打印时间：${printDate}    打印人：${printUser}",
+          "style": {
+            "fontSize": 9,
+            "align": "center",
+            "vAlign": "middle",
+            "color": "#666666"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 8
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "入库单号",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{入库单号}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": {
+            "type": "field",
+            "fieldCode": "inbound_no",
+            "fieldLabel": "入库单号",
+            "fieldType": "serial_number"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "入库日期",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{入库日期}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": {
+            "type": "field",
+            "fieldCode": "inbound_date",
+            "fieldLabel": "入库日期",
+            "fieldType": "date_time"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "仓库",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{入库仓库}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "warehouse_name",
+            "fieldLabel": "入库仓库",
+            "fieldType": "select"
+          }
+        }
+      ],
+      [
+        {
+          "value": "供应商",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{供应商名称}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 3
+          },
+          "binding": {
+            "type": "field",
+            "fieldCode": "supplier_name",
+            "fieldLabel": "供应商名称",
+            "fieldType": "input_text"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "采购单号",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{采购单号}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": {
+            "type": "field",
+            "fieldCode": "po_no",
+            "fieldLabel": "采购单号",
+            "fieldType": "serial_number"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "入库明细",
+          "style": {
+            "bold": true,
+            "fontSize": 11,
+            "vAlign": "middle"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 8
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "物料名称",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "align": "center",
+            "vAlign": "middle",
+            "fill": "#f5f5f5",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "规格型号",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "align": "center",
+            "vAlign": "middle",
+            "fill": "#f5f5f5",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "应收数量",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "align": "center",
+            "vAlign": "middle",
+            "fill": "#f5f5f5",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "实收数量",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "align": "center",
+            "vAlign": "middle",
+            "fill": "#f5f5f5",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "收货人",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "align": "center",
+            "vAlign": "middle",
+            "fill": "#f5f5f5",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "{{物料名称}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "item_name",
+            "fieldLabel": "物料名称",
+            "fieldType": "input_text",
+            "subformFieldId": "receipt_records"
+          }
+        },
+        {
+          "value": "{{规格型号}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "spec_model",
+            "fieldLabel": "规格型号",
+            "fieldType": "input_text",
+            "subformFieldId": "receipt_records"
+          }
+        },
+        {
+          "value": "{{数量}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "quantity",
+            "fieldLabel": "数量",
+            "fieldType": "number",
+            "subformFieldId": "receipt_records"
+          }
+        },
+        {
+          "value": "{{收货数量}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "receipt_qty",
+            "fieldLabel": "收货数量",
+            "fieldType": "number",
+            "subformFieldId": "receipt_records"
+          }
+        },
+        {
+          "value": "{{收货人}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "right": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": {
+            "type": "field",
+            "fieldCode": "receipt_operator",
+            "fieldLabel": "收货人",
+            "fieldType": "member_picker",
+            "subformFieldId": "receipt_records"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "备注",
+          "style": {
+            "bold": true,
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "left": true
+            }
+          },
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "{{备注}}",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle",
+            "border": {
+              "top": true,
+              "bottom": true,
+              "right": true
+            }
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 7
+          },
+          "binding": {
+            "type": "field",
+            "fieldCode": "remark",
+            "fieldLabel": "备注",
+            "fieldType": "textarea"
+          }
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "仓管：____________",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "采购：____________",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "财务：____________",
+          "style": {
+            "fontSize": 10,
+            "vAlign": "middle"
+          },
+          "merge": {
+            "rows": 1,
+            "cols": 2
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": {
+            "parent": ""
+          },
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ],
+      [
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        },
+        {
+          "value": "",
+          "style": {},
+          "merge": null,
+          "binding": null
+        }
+      ]
+    ],
+    "rowHeights": [
+      36,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "colWidths": [
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85,
+      85
+    ],
+    "merges": [
+      {
+        "r1": 0,
+        "c1": 0,
+        "r2": 0,
+        "c2": 7
+      },
+      {
+        "r1": 1,
+        "c1": 0,
+        "r2": 1,
+        "c2": 7
+      },
+      {
+        "r1": 2,
+        "c1": 1,
+        "r2": 2,
+        "c2": 2
+      },
+      {
+        "r1": 2,
+        "c1": 4,
+        "r2": 2,
+        "c2": 5
+      },
+      {
+        "r1": 3,
+        "c1": 1,
+        "r2": 3,
+        "c2": 3
+      },
+      {
+        "r1": 3,
+        "c1": 5,
+        "r2": 3,
+        "c2": 6
+      },
+      {
+        "r1": 5,
+        "c1": 0,
+        "r2": 5,
+        "c2": 7
+      },
+      {
+        "r1": 9,
+        "c1": 1,
+        "r2": 9,
+        "c2": 7
+      },
+      {
+        "r1": 12,
+        "c1": 0,
+        "r2": 12,
+        "c2": 1
+      },
+      {
+        "r1": 12,
+        "c1": 2,
+        "r2": 12,
+        "c2": 3
+      },
+      {
+        "r1": 12,
+        "c1": 4,
+        "r2": 12,
+        "c2": 5
+      }
+    ],
+    "printOptions": {
+      "backgroundEnabled": false,
+      "watermarkEnabled": false,
+      "watermarkText": "",
+      "watermarkOpacity": 0,
+      "watermarkAngle": -30,
+      "heightMode": "fixed",
+      "repeatHeader": true,
+      "printPurpose": "document"
+    },
+    "paper": {
+      "type": "A4",
+      "orientation": "portrait",
+      "margins": {
+        "top": 15,
+        "bottom": 15,
+        "left": 15,
+        "right": 15
+      },
+      "zoom": 1
+    },
+    "repeatRows": [],
+    "subformRegions": [
+      {
+        "id": "sf_1784882236712_n3apo0",
+        "mode": "single",
+        "displayDirection": "row",
+        "showHeaders": true,
+        "tables": [
+          {
+            "subformFieldId": "receipt_records",
+            "subformFieldCode": "receipt_records",
+            "subformLabel": "收货记录",
+            "isPrimary": true
+          }
+        ],
+        "cells": [
+          [
+            {
+              "value": "物料名称",
+              "style": {
+                "bold": true,
+                "fontSize": 10,
+                "align": "center",
+                "vAlign": "middle",
+                "fill": "#f5f5f5",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": null
+            },
+            {
+              "value": "规格型号",
+              "style": {
+                "bold": true,
+                "fontSize": 10,
+                "align": "center",
+                "vAlign": "middle",
+                "fill": "#f5f5f5",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": null
+            },
+            {
+              "value": "应收数量",
+              "style": {
+                "bold": true,
+                "fontSize": 10,
+                "align": "center",
+                "vAlign": "middle",
+                "fill": "#f5f5f5",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": null
+            },
+            {
+              "value": "实收数量",
+              "style": {
+                "bold": true,
+                "fontSize": 10,
+                "align": "center",
+                "vAlign": "middle",
+                "fill": "#f5f5f5",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": null
+            },
+            {
+              "value": "收货人",
+              "style": {
+                "bold": true,
+                "fontSize": 10,
+                "align": "center",
+                "vAlign": "middle",
+                "fill": "#f5f5f5",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": null
+            }
+          ],
+          [
+            {
+              "value": "{{物料名称}}",
+              "style": {
+                "fontSize": 10,
+                "vAlign": "middle",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": {
+                "type": "field",
+                "fieldCode": "item_name",
+                "fieldLabel": "物料名称",
+                "fieldType": "input_text",
+                "subformFieldId": "receipt_records"
+              }
+            },
+            {
+              "value": "{{规格型号}}",
+              "style": {
+                "fontSize": 10,
+                "vAlign": "middle",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": {
+                "type": "field",
+                "fieldCode": "spec_model",
+                "fieldLabel": "规格型号",
+                "fieldType": "input_text",
+                "subformFieldId": "receipt_records"
+              }
+            },
+            {
+              "value": "{{数量}}",
+              "style": {
+                "fontSize": 10,
+                "vAlign": "middle",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": {
+                "type": "field",
+                "fieldCode": "quantity",
+                "fieldLabel": "数量",
+                "fieldType": "number",
+                "subformFieldId": "receipt_records"
+              }
+            },
+            {
+              "value": "{{收货数量}}",
+              "style": {
+                "fontSize": 10,
+                "vAlign": "middle",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": {
+                "type": "field",
+                "fieldCode": "receipt_qty",
+                "fieldLabel": "收货数量",
+                "fieldType": "number",
+                "subformFieldId": "receipt_records"
+              }
+            },
+            {
+              "value": "{{收货人}}",
+              "style": {
+                "fontSize": 10,
+                "vAlign": "middle",
+                "border": {
+                  "top": true,
+                  "right": true,
+                  "bottom": true,
+                  "left": true
+                }
+              },
+              "merge": null,
+              "binding": {
+                "type": "field",
+                "fieldCode": "receipt_operator",
+                "fieldLabel": "收货人",
+                "fieldType": "member_picker",
+                "subformFieldId": "receipt_records"
+              }
+            }
+          ]
+        ],
+        "rowHeights": [
+          28,
+          28
+        ],
+        "colWidths": [
+          90,
+          90,
+          90,
+          90,
+          90
+        ],
+        "merges": [],
+        "anchorRow": 6,
+        "anchorCol": 0,
+        "spanRows": 2,
+        "spanCols": 5,
+        "dataRangeMode": "all",
+        "pageBreakMode": "auto",
+        "repeatHeaderOnNewPage": true,
+        "preventRowSplit": true
+      }
+    ]
+  }
+}

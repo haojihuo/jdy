@@ -1,0 +1,1175 @@
+{
+  "paths": {
+    "/api/v1/org/depts/tree": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "部门树",
+        "description": "返回当前企业租户库 org_dept 的嵌套树。根节点 parent_id 为 null。经 backend 网关调用时需 Bearer Token，网关会注入 X-Company-Id 与 X-User-Id 后转发至 company-service。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "include_member_count",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean", "default": false },
+            "description": "为 true 时各节点附带 member_count（含本部门直属成员及所有子孙部门成员，按 iam_user_id 去重）"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgDeptTreeResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "202": { "$ref": "#/components/responses/TenantDbCreating" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "422": { "$ref": "#/components/responses/MissingCompanyId" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/depts": {
+      "post": {
+        "tags": ["内部组织"],
+        "summary": "新建部门",
+        "description": "在指定父部门下创建子部门。parent_id 省略或为空时尝试创建第二棵根树（通常仅建企种子已存在根部门，会返回 409）。同级部门名称不可重复。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgDeptStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgDept" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgDeptNotFound" },
+          "409": { "$ref": "#/components/responses/OrgDeptConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/depts/{id}": {
+      "patch": {
+        "tags": ["内部组织"],
+        "summary": "更新部门",
+        "description": "修改部门名称、排序或启用状态。不移动父级；移动请调用 PATCH /org/depts/{id}/move。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "org_dept 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgDeptUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgDept" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgDeptNotFound" },
+          "409": { "$ref": "#/components/responses/OrgDeptConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "delete": {
+        "tags": ["内部组织"],
+        "summary": "删除部门",
+        "description": "软删除部门。存在子部门或 org_user_dept 关联成员时返回 409。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "org_dept 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+                "example": { "message": "Deleted" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgDeptNotFound" },
+          "409": { "$ref": "#/components/responses/OrgDeptConflict" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/depts/{id}/move": {
+      "patch": {
+        "tags": ["内部组织"],
+        "summary": "移动部门",
+        "description": "变更部门的 parent_id 和/或 sort_order，并重建 path、depth。禁止移动到自身或子孙节点下。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "被移动的 org_dept 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgDeptMoveRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgDept" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgDeptNotFound" },
+          "409": { "$ref": "#/components/responses/OrgDeptConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members/stats": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "成员 KPI 统计",
+        "description": "按与成员列表相同的 dept_id、keyword、permission_level 筛选，返回全量成员的总数、活跃/冻结、微信绑定及 permission_level 角色分布（SQL 聚合 + users-service 批量 profile）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "dept_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "按部门筛选：包含该部门及所有子孙部门下的成员"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 64 },
+            "description": "搜索关键词，语义同成员列表 keyword"
+          },
+          {
+            "name": "permission_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "admin,super_admin"
+            },
+            "description": "权限级别筛选。支持单值（super_admin / admin / employee）或逗号分隔多值（如 admin,super_admin）。不传表示不按身份过滤。"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberStatsResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "202": { "$ref": "#/components/responses/TenantDbCreating" },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "成员分页列表",
+        "description": "分页查询 iam_user，可按部门、关键词、权限级别筛选。dept_id 表示筛选该部门及其所有子孙部门下的成员（org_user_dept 关联，按 iam_user_id 去重）。列表项聚合 users-service 的手机号、微信绑定、member_status。keyword 在租户库匹配 display_name、employee_no，并通过 users-service 按手机号数字片段（至少 3 位）匹配 user_id 后合并结果。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "dept_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "按部门筛选：包含该部门及所有子孙部门下的成员"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 64 },
+            "description": "搜索关键词：按 display_name、employee_no 模糊匹配；若包含至少 3 位连续数字，则额外按手机号片段在 users-service 中检索并匹配 iam_user.user_id"
+          },
+          {
+            "name": "permission_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "admin,super_admin"
+            },
+            "description": "权限级别筛选。支持单值（super_admin / admin / employee）或逗号分隔多值（如 admin,super_admin）。不传表示不按身份过滤。"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "description": "页码，从 1 开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+            "description": "每页条数，最大 100"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "202": { "$ref": "#/components/responses/TenantDbCreating" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "post": {
+        "tags": ["内部组织"],
+        "summary": "添加成员",
+        "description": "按手机号查找平台用户；若 users-service 中不存在则自动代开户（默认密码见 DEFAULT_PROVISION_PASSWORD，须首次登录改密），写入 iam_user 与 org_user_dept，并确保 user_companies 关系。支持单部门（dept_id）或多部门（departments + primary_dept_id）。创建成功会写入转岗日志（add_dept）。写入前按当前有效订阅套餐校验人员名额（super_admin / admin / employee）；超限返回 409（code=PLAN_ROLE_QUOTA_EXCEEDED）；无法从 rules-service 读取套餐限额时返回 503。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgMemberStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgDeptNotFound" },
+          "409": { "$ref": "#/components/responses/OrgMemberWriteConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/OrgMemberPlanCatalogUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members/{iamUserId}": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "成员详情",
+        "description": "返回单条 iam_user 及 departments 数组（含 dept_name、is_primary、is_dept_head）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgMemberNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "patch": {
+        "tags": ["内部组织"],
+        "summary": "更新成员",
+        "description": "更新成员基本信息、权限级别、部门关系。部门变更时写入 org_member_transfer_log。网关会将登录用户 id 作为 X-User-Id 转发（操作人）。当 permission_level 变更为占用名额的角色时，按当前套餐校验人员名额；超限返回 409（code=PLAN_ROLE_QUOTA_EXCEEDED）；无法从 rules-service 读取套餐限额时返回 503。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgMemberUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgMemberNotFound" },
+          "409": { "$ref": "#/components/responses/OrgMemberWriteConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/OrgMemberPlanCatalogUnavailable" }
+        }
+      },
+      "delete": {
+        "tags": ["内部组织"],
+        "summary": "移除成员",
+        "description": "软删除 iam_user 并删除全部 org_user_dept 关联。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+                "example": { "message": "Deleted" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgMemberNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members/export": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "导出成员 CSV",
+        "description": "按与成员列表相同的 dept_id、keyword、permission_level 筛选，导出 UTF-8 BOM 的 CSV 文件（单次最多 5000 条）。经 backend 网关调用时需 Bearer Token；响应 Content-Disposition 为附件文件名。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "dept_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "按部门筛选：包含该部门及所有子孙部门下的成员"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 64 },
+            "description": "搜索关键词：姓名、工号、手机号片段（规则同 GET /org/members 的 keyword）"
+          },
+          {
+            "name": "permission_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "admin,super_admin"
+            },
+            "description": "权限级别筛选。支持单值（super_admin / admin / employee）或逗号分隔多值（如 admin,super_admin）。不传表示不按身份过滤。"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "CSV 文件流",
+            "content": {
+              "text/csv": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "description": "附件文件名，如 attachment; filename=org-members-20260623-120000.csv"
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members/import-template": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "下载成员导入模板",
+        "description": "返回 UTF-8 BOM 的 CSV 模板，表头：姓名、手机号、工号、邮箱、部门、是否部门负责人、角色权限。示例部门为「生产部/A车间」。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "CSV 模板文件流",
+            "content": {
+              "text/csv": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "schema": { "type": "string" },
+                "description": "attachment; filename=org-members-import-template.csv"
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/org/members/import": {
+      "post": {
+        "tags": ["内部组织"],
+        "summary": "批量导入成员",
+        "description": "逐行导入成员（最多 500 行）。手机号在 users-service 不存在时自动代开户。部门列支持：全库唯一部门名；或「父部门/子部门」路径（如 生产部/A车间，不要求从企业根写全）；或从根开始的完整路径（如 企业名/生产部/A车间）。每行创建前按套餐人员名额校验；超限或套餐配置不可用时记入 errors[].message（中文），不单独返回 409/503。经 backend 网关转发时，该接口单独使用较长超时（默认 180 秒，可配置 ATOMIC_ORG_IMPORT_TIMEOUT，范围 120～300）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrgMemberImportRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "导入完成（含部分失败行）。errors[].message 可能含成员冲突、部门无效、套餐人员名额超限等中文说明。",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgMemberImportResponse" },
+                "examples": {
+                  "partialWithQuota": {
+                    "summary": "部分失败含名额超限",
+                    "value": {
+                      "total": 2,
+                      "success": 1,
+                      "failed": 1,
+                      "errors": [
+                        {
+                          "row": 3,
+                          "mobile": "13800138000",
+                          "message": "管理员人数已达到当前套餐上限（2人），请调整现有成员角色或升级套餐"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": { "$ref": "#/components/responses/OrgMemberConflict" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "504": {
+            "description": "backend 网关转发 company-service 超时（默认 60s 以外的导入专用超时仍不足时）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+                "example": { "message": "cURL error 28: Operation timed out" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/org/members/{iamUserId}/transfers": {
+      "get": {
+        "tags": ["内部组织"],
+        "summary": "成员转岗记录",
+        "description": "分页返回指定成员的 org_member_transfer_log 及 items 明细，按 effective_at 降序。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "description": "页码，从 1 开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+            "description": "每页条数，最大 100"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OrgTransferListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/OrgMemberNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OrgDept": {
+        "type": "object",
+        "required": ["id", "company_id", "name", "sort_order", "status", "path", "depth"],
+        "properties": {
+          "id": { "type": "integer", "description": "org_dept 主键" },
+          "company_id": { "type": "integer", "description": "企业 ID" },
+          "parent_id": { "type": ["integer", "null"], "description": "父部门 ID；根为 null" },
+          "name": { "type": "string", "maxLength": 128, "description": "部门名称" },
+          "sort_order": { "type": "integer", "minimum": 0, "description": "同级排序" },
+          "status": { "type": "integer", "enum": [0, 1], "description": "0 停用，1 启用" },
+          "path": { "type": "string", "description": "物化路径，如 /1/3/" },
+          "depth": { "type": "integer", "minimum": 0, "description": "层级深度，根为 0" },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "仅 GET /org/depts/tree?include_member_count=1 时返回；含本部门及子孙部门成员数（去重）"
+          },
+          "children": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgDeptTreeNode" },
+            "description": "仅树接口返回的子节点"
+          }
+        }
+      },
+      "OrgDeptTreeNode": {
+        "allOf": [
+          { "$ref": "#/components/schemas/OrgDept" },
+          {
+            "type": "object",
+            "properties": {
+              "children": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/OrgDeptTreeNode" }
+              }
+            }
+          }
+        ]
+      },
+      "OrgDeptTreeResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgDeptTreeNode" },
+            "description": "根节点数组，通常仅一棵企业根部门树"
+          }
+        }
+      },
+      "OrgDeptStoreRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "parent_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "父部门 ID；省略表示创建根级（通常不允许）"
+          },
+          "name": { "type": "string", "maxLength": 128, "description": "部门名称" },
+          "sort_order": { "type": "integer", "minimum": 0, "default": 0, "description": "同级排序" }
+        }
+      },
+      "OrgDeptUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 128, "description": "部门名称" },
+          "sort_order": { "type": "integer", "minimum": 0, "description": "同级排序" },
+          "status": { "type": "integer", "enum": [0, 1], "description": "0 停用，1 启用" }
+        }
+      },
+      "OrgDeptMoveRequest": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "新父部门 ID；null 表示移到根级（通常不允许）"
+          },
+          "sort_order": { "type": "integer", "minimum": 0, "description": "新同级排序" }
+        }
+      },
+      "OrgMemberDepartment": {
+        "type": "object",
+        "required": ["dept_id", "dept_name", "is_primary", "is_dept_head"],
+        "properties": {
+          "dept_id": { "type": "integer", "description": "org_dept 主键" },
+          "dept_name": { "type": "string", "description": "部门名称快照" },
+          "is_primary": { "type": "boolean", "description": "是否主部门" },
+          "is_dept_head": { "type": "boolean", "description": "是否该部门负责人" }
+        }
+      },
+      "OrgMemberDetail": {
+        "type": "object",
+        "required": ["id", "user_id", "display_name", "permission_level", "departments"],
+        "properties": {
+          "id": { "type": "integer", "description": "iam_user 主键" },
+          "user_id": { "type": "integer", "description": "平台 users.id" },
+          "display_name": { "type": "string", "maxLength": 64, "description": "展示姓名" },
+          "employee_no": { "type": ["string", "null"], "maxLength": 32, "description": "工号" },
+          "email": { "type": ["string", "null"], "maxLength": 128, "description": "邮箱" },
+          "permission_level": {
+            "type": "string",
+            "enum": ["super_admin", "admin", "employee"],
+            "description": "权限级别"
+          },
+          "primary_dept_id": { "type": ["integer", "null"], "description": "主部门 ID 冗余" },
+          "primary_department_name": { "type": ["string", "null"], "description": "主部门名称" },
+          "mobile": { "type": ["string", "null"], "description": "手机号（users-service 聚合）" },
+          "wechat_bound": { "type": "boolean", "description": "是否已绑定微信（开放平台登录）" },
+          "weixin_oa_bound": {
+            "type": "boolean",
+            "description": "是否已绑定企业服务号（weixin_member_bind，与登录绑定分离）"
+          },
+          "weixin_oa_openid": {
+            "type": ["string", "null"],
+            "description": "企业服务号绑定的 openid（未绑定时为 null）"
+          },
+          "member_status": {
+            "type": ["string", "null"],
+            "enum": ["active", "invited", "frozen", "disabled", null],
+            "description": "企业内成员状态（user_companies.member_status）"
+          },
+          "departments": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgMemberDepartment" },
+            "description": "成员关联的全部部门"
+          },
+          "has_transfer_history": {
+            "type": "boolean",
+            "description": "是否存在转岗记录（不含首次入职 add_dept 日志）"
+          }
+        }
+      },
+      "OrgMemberListResponse": {
+        "type": "object",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgMemberDetail" }
+          },
+          "total": { "type": "integer", "minimum": 0, "description": "总条数" },
+          "page": { "type": "integer", "minimum": 1, "description": "当前页" },
+          "page_size": { "type": "integer", "minimum": 1, "description": "每页条数" }
+        }
+      },
+      "OrgMemberStatsResponse": {
+        "type": "object",
+        "required": ["total", "active_count", "frozen_count", "wechat_bound_count", "role_counts"],
+        "properties": {
+          "total": { "type": "integer", "minimum": 0, "description": "成员总数" },
+          "active_count": { "type": "integer", "minimum": 0, "description": "非 frozen 成员数（含 active、invited 等）" },
+          "frozen_count": { "type": "integer", "minimum": 0, "description": "member_status=frozen 的成员数" },
+          "wechat_bound_count": { "type": "integer", "minimum": 0, "description": "已绑定微信的成员数" },
+          "role_counts": {
+            "type": "object",
+            "required": ["super_admin", "admin", "employee"],
+            "properties": {
+              "super_admin": { "type": "integer", "minimum": 0, "description": "超级管理员人数" },
+              "admin": { "type": "integer", "minimum": 0, "description": "管理员人数" },
+              "employee": { "type": "integer", "minimum": 0, "description": "员工人数" }
+            }
+          }
+        }
+      },
+      "OrgMemberDepartmentInput": {
+        "type": "object",
+        "required": ["dept_id"],
+        "properties": {
+          "dept_id": { "type": "integer", "minimum": 1, "description": "部门 ID" },
+          "is_dept_head": { "type": "boolean", "default": false, "description": "是否部门负责人" }
+        }
+      },
+      "OrgMemberStoreRequest": {
+        "type": "object",
+        "required": ["mobile", "display_name", "permission_level"],
+        "properties": {
+          "mobile": { "type": "string", "maxLength": 20, "description": "手机号，用于查找平台用户" },
+          "display_name": { "type": "string", "maxLength": 64, "description": "展示姓名" },
+          "employee_no": { "type": "string", "maxLength": 32, "description": "工号，企业内唯一" },
+          "email": { "type": "string", "format": "email", "maxLength": 128, "description": "邮箱" },
+          "permission_level": {
+            "type": "string",
+            "enum": ["super_admin", "admin", "employee"],
+            "description": "权限级别"
+          },
+          "dept_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "单部门模式：部门 ID（与 departments 二选一）"
+          },
+          "is_dept_head": { "type": "boolean", "description": "单部门模式：是否负责人" },
+          "primary_dept_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "主部门 ID；多部门时必填且须包含在 departments 中"
+          },
+          "departments": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/OrgMemberDepartmentInput" },
+            "description": "多部门模式：至少一个部门"
+          },
+          "transfer_reason": { "type": "string", "maxLength": 255, "description": "转岗原因（写入转岗日志）" },
+          "transfer_remark": { "type": "string", "maxLength": 500, "description": "转岗备注" },
+          "effective_at": { "type": "string", "format": "date-time", "description": "转岗生效时间" }
+        }
+      },
+      "OrgMemberUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "mobile": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "11 位大陆手机号；写入 users-service 平台账号，列表聚合展示"
+          },
+          "display_name": { "type": "string", "maxLength": 64, "description": "展示姓名" },
+          "employee_no": { "type": ["string", "null"], "maxLength": 32, "description": "工号" },
+          "email": { "type": ["string", "null"], "format": "email", "maxLength": 128, "description": "邮箱" },
+          "permission_level": {
+            "type": "string",
+            "enum": ["super_admin", "admin", "employee"],
+            "description": "权限级别"
+          },
+          "member_status": {
+            "type": "string",
+            "enum": ["active", "frozen"],
+            "description": "企业成员状态：active=正常可登录该企业，frozen=冻结不可登录该企业（写入 users-service.user_companies）"
+          },
+          "primary_dept_id": { "type": "integer", "minimum": 1, "description": "主部门 ID" },
+          "departments": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/components/schemas/OrgMemberDepartmentInput" },
+            "description": "完整部门列表（传则做 diff 同步）"
+          },
+          "transfer_reason": { "type": "string", "maxLength": 255, "description": "转岗原因" },
+          "transfer_remark": { "type": "string", "maxLength": 500, "description": "转岗备注" },
+          "effective_at": { "type": "string", "format": "date-time", "description": "转岗生效时间" }
+        }
+      },
+      "OrgMemberImportRow": {
+        "type": "object",
+        "description": "导入行。键名支持中文表头或英文字段别名（display_name、mobile、department 等）。",
+        "properties": {
+          "姓名": { "type": "string", "maxLength": 64, "description": "展示姓名，必填" },
+          "display_name": { "type": "string", "maxLength": 64, "description": "展示姓名别名" },
+          "手机号": { "type": "string", "maxLength": 20, "description": "11 位大陆手机号，必填" },
+          "mobile": { "type": "string", "maxLength": 20, "description": "手机号别名" },
+          "工号": { "type": "string", "maxLength": 32, "description": "工号，可选" },
+          "employee_no": { "type": "string", "maxLength": 32, "description": "工号别名" },
+          "邮箱": { "type": "string", "maxLength": 128, "description": "邮箱，可选" },
+          "email": { "type": "string", "format": "email", "maxLength": 128, "description": "邮箱别名" },
+          "部门": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "部门名称或路径。唯一名可直接填；子部门填「父部门/子部门」（如 生产部/A车间）；亦支持从根完整路径"
+          },
+          "department": { "type": "string", "maxLength": 256, "description": "部门别名" },
+          "是否部门负责人": { "type": "string", "description": "是/否，默认否" },
+          "is_dept_head": { "type": "string", "description": "是否部门负责人别名" },
+          "角色权限": { "type": "string", "description": "超级管理员/管理员/员工，默认员工" },
+          "permission_level": { "type": "string", "description": "权限级别别名" }
+        },
+        "additionalProperties": true
+      },
+      "OrgMemberImportRequest": {
+        "type": "object",
+        "required": ["rows"],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": { "$ref": "#/components/schemas/OrgMemberImportRow" },
+            "description": "导入行数组，单次最多 500 行"
+          }
+        }
+      },
+      "OrgMemberImportError": {
+        "type": "object",
+        "required": ["row", "message"],
+        "properties": {
+          "row": { "type": "integer", "minimum": 1, "description": "Excel/CSV 中的行号（从 1 开始）" },
+          "mobile": { "type": ["string", "null"], "description": "该行手机号（若可解析）" },
+          "message": {
+            "type": "string",
+            "description": "失败原因（中文），如该用户已是本企业成员、部门不存在、套餐人员名额超限等"
+          }
+        }
+      },
+      "PlanRoleQuotaExceeded": {
+        "type": "object",
+        "required": ["code", "message", "role", "used", "limit"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": ["PLAN_ROLE_QUOTA_EXCEEDED"],
+            "description": "业务错误码"
+          },
+          "message": {
+            "type": "string",
+            "description": "中文说明，如「管理员人数已达到当前套餐上限（2人），请调整现有成员角色或升级套餐」"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["super_admin", "admin", "employee"],
+            "description": "超限的角色"
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前已占用名额"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前套餐该角色上限"
+          }
+        }
+      },
+      "OrgMemberImportResponse": {
+        "type": "object",
+        "required": ["total", "success", "failed", "errors"],
+        "properties": {
+          "total": { "type": "integer", "minimum": 0, "description": "提交总行数" },
+          "success": { "type": "integer", "minimum": 0, "description": "成功导入行数" },
+          "failed": { "type": "integer", "minimum": 0, "description": "失败行数" },
+          "errors": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgMemberImportError" },
+            "description": "失败行明细"
+          }
+        }
+      },
+      "OrgTransferLogItem": {
+        "type": "object",
+        "required": ["id", "action", "dept_id", "dept_name"],
+        "properties": {
+          "id": { "type": "integer", "description": "明细主键" },
+          "action": {
+            "type": "string",
+            "enum": ["add", "remove", "set_primary", "unset_primary", "set_head", "unset_head"],
+            "description": "变更动作"
+          },
+          "dept_id": { "type": "integer", "description": "部门 ID" },
+          "dept_name": { "type": "string", "description": "部门名称快照" },
+          "is_dept_head": { "type": ["boolean", "null"], "description": "变更后是否负责人" },
+          "is_primary": { "type": ["boolean", "null"], "description": "变更后是否主部门" }
+        }
+      },
+      "OrgTransferLogDisplayRow": {
+        "type": "object",
+        "required": ["display_name", "permission_level", "department_path"],
+        "properties": {
+          "display_name": { "type": "string", "description": "员工姓名（转岗前快照展示）" },
+          "mobile": { "type": ["string", "null"], "description": "手机号" },
+          "permission_level": {
+            "type": "string",
+            "enum": ["super_admin", "admin", "employee"],
+            "description": "转岗前角色权限级别"
+          },
+          "department_path": { "type": "string", "description": "转岗前所属部门全路径" },
+          "operated_at": { "type": ["string", "null"], "format": "date-time", "description": "操作时间" }
+        }
+      },
+      "OrgTransferLog": {
+        "type": "object",
+        "required": ["id", "iam_user_id", "user_id", "transfer_type", "operated_by_user_id", "items"],
+        "properties": {
+          "id": { "type": "integer", "description": "转岗主记录 ID" },
+          "iam_user_id": { "type": "integer", "description": "iam_user 主键" },
+          "user_id": { "type": "integer", "description": "平台 user_id" },
+          "transfer_type": {
+            "type": "string",
+            "enum": ["add_dept", "remove_dept", "change_primary", "set_head", "batch_adjust"],
+            "description": "转岗类型"
+          },
+          "reason": { "type": ["string", "null"], "description": "转岗原因" },
+          "remark": { "type": ["string", "null"], "description": "备注" },
+          "operated_by_user_id": { "type": "integer", "description": "操作人 platform user_id" },
+          "effective_at": { "type": "string", "format": "date-time", "description": "生效时间" },
+          "created_at": { "type": "string", "format": "date-time", "description": "记录创建时间" },
+          "snapshot_before": { "type": "object", "description": "变更前部门快照 JSON" },
+          "snapshot_after": { "type": "object", "description": "变更后部门快照 JSON" },
+          "display_row": { "$ref": "#/components/schemas/OrgTransferLogDisplayRow" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgTransferLogItem" }
+          }
+        }
+      },
+      "OrgTransferListResponse": {
+        "type": "object",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OrgTransferLog" }
+          },
+          "total": { "type": "integer", "minimum": 0 },
+          "page": { "type": "integer", "minimum": 1 },
+          "page_size": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "TenantGuardError": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string", "description": "如 TENANT_DB_CREATING、TENANT_DB_NOT_READY" },
+          "message": { "type": "string" },
+          "company_id": { "type": "integer" },
+          "data": { "type": "object", "description": "租户库名等扩展信息" }
+        }
+      }
+    },
+    "responses": {
+      "OrgDeptNotFound": {
+        "description": "部门不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "department not found" }
+          }
+        }
+      },
+      "OrgDeptConflict": {
+        "description": "部门冲突（重名、不可删、不可移动等）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      },
+      "OrgMemberNotFound": {
+        "description": "成员不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "member not found" }
+          }
+        }
+      },
+      "OrgMemberConflict": {
+        "description": "成员冲突（已存在、工号重复、部门校验失败等）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      },
+      "OrgMemberWriteConflict": {
+        "description": "成员冲突，或套餐人员名额超限（code=PLAN_ROLE_QUOTA_EXCEEDED）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/SimpleMessage" },
+                { "$ref": "#/components/schemas/PlanRoleQuotaExceeded" }
+              ]
+            },
+            "examples": {
+              "conflict": {
+                "summary": "成员已存在等冲突",
+                "value": { "message": "该用户已是本企业成员" }
+              },
+              "quota": {
+                "summary": "套餐人员名额超限",
+                "value": {
+                  "code": "PLAN_ROLE_QUOTA_EXCEEDED",
+                  "message": "管理员人数已达到当前套餐上限（2人），请调整现有成员角色或升级套餐",
+                  "role": "admin",
+                  "used": 2,
+                  "limit": 2
+                }
+              }
+            }
+          }
+        }
+      },
+      "OrgMemberPlanCatalogUnavailable": {
+        "description": "无法从 rules-service 获取套餐人员权益限额（或其它依赖不可用）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "无法获取套餐人员权益配置，请稍后重试" }
+          }
+        }
+      },
+      "CompanyNotFound": {
+        "description": "企业不存在或租户未 provision",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "Company not found" }
+          }
+        }
+      },
+      "MissingCompanyId": {
+        "description": "缺少 X-Company-Id（直连 company-service 时）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "Missing X-Company-Id header" }
+          }
+        }
+      },
+      "TenantDbNotReady": {
+        "description": "租户库未就绪（HTTP 409）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/TenantGuardError" }
+          }
+        }
+      },
+      "TenantDbCreating": {
+        "description": "租户库创建中（HTTP 202，客户端应延迟重试）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/TenantGuardError" },
+            "example": {
+              "code": "TENANT_DB_CREATING",
+              "message": "tenant db is creating, retry later",
+              "company_id": 6
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-tagGroups": [
+    {
+      "name": "内部组织",
+      "tags": ["内部组织"]
+    }
+  ]
+}

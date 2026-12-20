@@ -1,0 +1,144 @@
+// 应用市场企业端页面共用样式（MF1）。各页 `<style scoped lang="scss">@use '@/components/market/market-page.scss' as *;</style>`。
+// 风格对齐费用中心 / 伙伴中心：白底圆角卡片、浅边框；市场页面略加一点主色渐变点缀（契约 §10「略微美化」）。
+
+.mk-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+.mk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+}
+
+.mk-card {
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  &__sub {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.mk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.mk-muted {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.mk-price {
+  font-weight: 700;
+  color: var(--el-color-danger);
+}
+
+.mk-strike {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+  text-decoration: line-through;
+}
+
+.mk-empty {
+  padding: 36px 0;
+  text-align: center;
+  color: var(--el-text-color-secondary);
+}
+
+.mk-kv {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+
+  dt {
+    color: var(--el-text-color-secondary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--el-text-color-primary);
+    word-break: break-all;
+  }
+}
+
+.mk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mk-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.mk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}

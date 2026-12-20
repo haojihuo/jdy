@@ -1,0 +1,18 @@
+{
+  "title": "S1 自测区块",
+  "description": "只在 site-service 测试里用：带数据源、带详情页",
+  "type": "object",
+  "properties": {
+    "title": {"type": "string", "title": "标题", "maxLength": 60, "default": "探针"},
+    "body": {"type": "string", "title": "正文", "format": "richtext"},
+    "link": {"type": "string", "title": "链接", "format": "site-link"},
+    "image": {"type": "string", "title": "图片", "format": "image"}
+  },
+  "x-section": {
+    "type": "s1_probe", "category": "collection", "version": "1.0.0", "owner": "platform", "price_mode": "free", "status": "listed",
+    "slot": "main", "default_variant": "plain",
+    "variants": [{"key": "plain", "title": "朴素"}],
+    "source": {"supported": true, "detail": true, "collection": "news",
+      "item_fields": {"title": {"title": "标题", "type": "string", "required": true}, "date": {"type": "date"}, "image": {"type": "image"}, "summary": {"type": "string"}, "body": {"type": "richtext"}}}
+  }
+}

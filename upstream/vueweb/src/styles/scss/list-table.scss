@@ -1,0 +1,297 @@
+// 列表页通用表格 + 分页样式（ElTable）
+
+.list-table-surface {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  border: 1px solid #e4ebf3;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  overflow: hidden;
+}
+
+.list-table-surface .list-table.el-table--border::before,
+.list-table-surface .list-table.el-table--border::after,
+.list-table-surface .list-table.el-table--border .el-table__inner-wrapper::before,
+.list-table-surface .list-table.el-table--border .el-table__inner-wrapper::after,
+.list-table-surface .list-table .el-table__border-left-patch,
+.list-table-surface .list-table .el-table__border-bottom-patch,
+.list-table-surface .list-table .el-table__border-right-patch {
+  display: none;
+}
+
+.list-table {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  border-radius: 0;
+  color: #344054;
+  --el-table-border-color: #e4ebf3;
+  --el-table-header-bg-color: #f5f7fa;
+  --el-table-row-hover-bg-color: #f8fafc;
+  --el-table-text-color: #344054;
+  --el-table-header-text-color: #344054;
+  --el-table-current-row-bg-color: #eef6ff;
+  --el-table-fixed-left-column: none;
+  --el-table-fixed-right-column: none;
+}
+
+.list-table .el-table__header-wrapper,
+.list-table .el-table__fixed-header-wrapper {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.list-table .list-table__header th.el-table__cell,
+.list-table .el-table__fixed-header-wrapper th.el-table__cell {
+  overflow: hidden;
+  height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid #dce3ec !important;
+  border-radius: 0;
+  background: #f5f7fa !important;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.list-table .list-table__header th.el-table__cell .cell,
+.list-table .el-table__fixed-header-wrapper th.el-table__cell .cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: visible;
+  color: #344054;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: unset;
+}
+
+.list-table .list-table__header th.el-table__cell .caret-wrapper,
+.list-table .el-table__fixed-header-wrapper th.el-table__cell .caret-wrapper {
+  width: 14px;
+  height: 18px;
+}
+
+.list-table .list-table__header th.is-center .cell,
+.list-table .el-table__fixed-header-wrapper th.is-center .cell,
+.list-table th.el-table__cell.is-center .cell {
+  justify-content: center;
+}
+
+.list-table .list-table__header th.is-left .cell,
+.list-table .el-table__fixed-header-wrapper th.is-left .cell,
+.list-table th.el-table__cell.is-left .cell {
+  justify-content: flex-start;
+}
+
+.list-table th.el-table__cell.is-right .cell {
+  justify-content: flex-end;
+}
+
+.list-table .el-table__body-wrapper td.el-table__cell,
+.list-table .el-table__fixed-body-wrapper td.el-table__cell {
+  overflow: hidden;
+  padding: 11px 12px;
+  color: #344054;
+  font-size: 13px;
+  vertical-align: middle;
+  background: #fff;
+  transition: background-color 0.15s ease;
+}
+
+.list-table .el-table__body-wrapper td.el-table__cell.is-center .cell,
+.list-table .el-table__fixed-body-wrapper td.el-table__cell.is-center .cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.list-table .el-table__body-wrapper td.el-table__cell.is-right .cell,
+.list-table .el-table__fixed-body-wrapper td.el-table__cell.is-right .cell {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.list-table .el-table__body-wrapper td.el-table__cell .cell,
+.list-table .el-table__fixed-body-wrapper td.el-table__cell .cell {
+  white-space: nowrap;
+}
+
+.list-table .el-table__body .el-table__row .el-table__cell:first-child .cell,
+.list-table .el-table__fixed-body-wrapper .el-table__row .el-table__cell:first-child .cell {
+  color: #98a2b3;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-table--borderless .el-table__header-wrapper th.el-table__cell,
+.list-table--borderless .el-table__fixed-header-wrapper th.el-table__cell {
+  border-top: none !important;
+  border-right: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid #dce3ec !important;
+}
+
+.list-table--borderless .el-table__body-wrapper td.el-table__cell {
+  border-top: none !important;
+  border-right: none !important;
+  border-left: none !important;
+}
+
+.list-table--borderless .el-table__inner-wrapper::before,
+.list-table--borderless .el-table__inner-wrapper::after {
+  display: none;
+}
+
+.list-table:not(.list-table--borderless) {
+  border: none;
+}
+
+.list-table:not(.list-table--borderless) .list-table__header th.el-table__cell,
+.list-table:not(.list-table--borderless) .el-table__fixed-header-wrapper th.el-table__cell {
+  border-right: 1px solid #e4ebf3;
+  border-bottom: 1px solid #dce3ec !important;
+}
+
+.list-table:not(.list-table--borderless) .el-table__body-wrapper td.el-table__cell {
+  border-right: 1px solid #e4ebf3;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.list-table--borderless .el-table__body-wrapper td.el-table__cell,
+.list-table--borderless .el-table__fixed-body-wrapper td.el-table__cell {
+  border-bottom: 1px solid #f2f4f7;
+}
+
+.list-table--borderless .el-table__body tr:last-child td.el-table__cell,
+.list-table--borderless .el-table__fixed-body-wrapper tr:last-child td.el-table__cell {
+  border-bottom: none;
+}
+
+.list-table .el-table__body tr.el-table__row--striped td.el-table__cell,
+.list-table .el-table__body tr.el-table__row--striped .el-table-fixed-column--left,
+.list-table .el-table__body tr.el-table__row--striped .el-table-fixed-column--right {
+  background: #fcfcfd;
+}
+
+.list-table .el-table__body tr:hover > td.el-table__cell,
+.list-table .el-table__body tr.hover-row > td.el-table__cell,
+.list-table .el-table__fixed-body-wrapper tr:hover > td.el-table__cell,
+.list-table .el-table__body tr:hover > .el-table-fixed-column--left,
+.list-table .el-table__body tr:hover > .el-table-fixed-column--right,
+.list-table .el-table__body tr.hover-row > .el-table-fixed-column--left,
+.list-table .el-table__body tr.hover-row > .el-table-fixed-column--right {
+  background: #f8fafc !important;
+}
+
+.list-table .el-table__column-resize-proxy {
+  border-left: 2px solid #1687ff;
+}
+
+// 固定列阴影（与客户管理页 sticky 列一致）
+.list-table-surface .list-table.el-table .el-table-fixed-column--left.is-last-column.el-table__cell,
+.list-table-surface
+  .list-table.el-table
+  th.el-table-fixed-column--left.is-last-column.el-table__cell {
+  box-shadow: 6px 0 10px -6px rgb(20 30 55 / 12%);
+}
+
+.list-table-surface
+  .list-table.el-table
+  .el-table-fixed-column--right.is-first-column.el-table__cell,
+.list-table-surface
+  .list-table.el-table
+  th.el-table-fixed-column--right.is-first-column.el-table__cell {
+  box-shadow: -6px 0 10px -6px rgb(20 30 55 / 12%);
+}
+
+.list-table-surface .list-table.el-table .el-table-fixed-column--left.is-last-column::before,
+.list-table-surface .list-table.el-table .el-table-fixed-column--right.is-first-column::before {
+  box-shadow: none !important;
+}
+
+// 分页
+.list-pager {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.list-pager__total {
+  font-size: 14px;
+  color: #909399;
+}
+
+.list-pager__control.el-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.list-pager__control .el-pagination__sizes {
+  margin: 0;
+}
+
+.list-pager__control .el-pagination__sizes .el-select {
+  width: 108px;
+}
+
+.list-pager__control .el-pagination__sizes .el-select__wrapper {
+  min-height: 32px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.list-pager__control .el-pagination__sizes .el-select__wrapper:hover,
+.list-pager__control .el-pagination__sizes .el-select__wrapper.is-focused {
+  border-color: #91caff;
+}
+
+.list-pager__control .el-pager li,
+.list-pager__control .btn-prev,
+.list-pager__control .btn-next {
+  min-width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.list-pager__control .el-pager li.is-active {
+  background: #1677ff;
+  color: #fff;
+}
+
+.list-pager__control .el-pager li:hover,
+.list-pager__control .btn-prev:hover:not(:disabled),
+.list-pager__control .btn-next:hover:not(:disabled) {
+  background: #f5f7fa;
+  color: #1677ff;
+}
+
+.list-pager__control .el-pagination__jump {
+  margin-left: 0;
+  color: #606266;
+  font-size: 13px;
+}
+
+.list-pager__control .el-pagination__editor.el-input {
+  width: 48px;
+}
+
+.list-pager__control .el-pagination__editor .el-input__wrapper {
+  min-height: 32px;
+  border-radius: 8px;
+  box-shadow: none;
+}

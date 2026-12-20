@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>发票合同审核 · 津点云平台管理</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 pf- 平台通用 / iv- 发票合同）；通用组件一律来自 ds.css ===== */
+
+  .pf-scope { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border-radius: var(--r-full); background: var(--bg-1); border: 1px solid var(--line); font-size: 12px; color: var(--tx-3); box-shadow: var(--sh-1); }
+  .pf-scope b { color: var(--tx-1); font-weight: 600; }
+  .pf-scope .dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-soft); color: var(--ok); font-size: 12px; }
+
+  /* 主 Tab 行 */
+  .iv-tabs-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .iv-tabs-bar .tabs { border-bottom: 0; gap: 28px; }
+  .iv-tabs-bar .tab { padding: 14px 2px; font-size: 15px; }
+
+  /* 主从布局：队列 + 详情 */
+  .iv-split { display: grid; grid-template-columns: 352px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 1360px) { .iv-split { grid-template-columns: 304px minmax(0, 1fr); } }
+  .iv-queue { position: sticky; top: 80px; display: flex; flex-direction: column; max-height: calc(100vh - 100px); overflow: hidden; }
+  .iv-queue-hd { padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .iv-queue-list { overflow-y: auto; padding: 8px; flex: 1; }
+  .iv-q { position: relative; display: block; padding: 14px 14px 12px; border-radius: 14px; border: 1px solid transparent; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast) var(--ease); }
+  .iv-q + .iv-q { margin-top: 4px; }
+  .iv-q:hover { background: var(--bg-hover); }
+  .iv-q.active { background: linear-gradient(135deg, rgba(91,75,255,.07), rgba(76,201,255,.04)); border-color: var(--brand-line); box-shadow: 0 10px 24px -18px rgba(91,75,255,.6); }
+  .iv-q-top { display: flex; align-items: center; gap: 10px; }
+  .iv-q-name { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--tx-1); }
+  .iv-q-amt { font: 650 15px var(--font-num); color: var(--tx-1); letter-spacing: -.01em; }
+  .iv-q-meta { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--tx-3); flex-wrap: wrap; }
+  .iv-q-sla { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11.5px; color: var(--tx-3); }
+  .iv-q-sla .progress { flex: 1; height: 4px; }
+  .iv-sla { font: 600 12px var(--font-num); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+  .iv-sla.ok { color: var(--ok); } .iv-sla.warn { color: var(--warn); } .iv-sla.err { color: var(--err); }
+  .iv-sla.err::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--err); animation: pulse 1.4s infinite; }
+
+  /* 详情 */
+  .iv-detail { overflow: hidden; }
+  .iv-dhead { position: relative; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); background: radial-gradient(80% 140% at 100% 0%, rgba(91,75,255,.07), transparent 60%), radial-gradient(50% 120% at 0% 0%, rgba(76,201,255,.05), transparent 60%); }
+  .iv-dhead h2 { font-size: 20px; font-weight: 650; letter-spacing: -.015em; }
+  .iv-total { text-align: right; }
+  .iv-total b { display: block; font: 700 30px/1.1 var(--font-num); letter-spacing: -.03em; color: var(--tx-1); }
+  .iv-total span { font-size: 12px; color: var(--tx-3); }
+  .iv-facts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; margin-top: 20px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .iv-facts > div { background: var(--bg-1); padding: 10px 14px; min-width: 0; }
+  .iv-facts dt { font-size: 11.5px; color: var(--tx-3); }
+  .iv-facts dd { font-size: 13px; color: var(--tx-1); font-weight: 550; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iv-flow { display: flex; align-items: center; gap: 0; margin-top: 18px; }
+  .iv-flow span { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-3); white-space: nowrap; }
+  .iv-flow span i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font: 600 10px var(--font-num); background: var(--bg-3); color: var(--tx-3); border: 1px solid var(--line-2); font-style: normal; }
+  .iv-flow span.done { color: var(--tx-2); } .iv-flow span.done i { background: var(--brand-soft); color: var(--brand-tx); border-color: var(--brand-line); }
+  .iv-flow span.cur { color: var(--tx-1); font-weight: 600; } .iv-flow span.cur i { background: var(--grad-brand); color: #fff; border-color: transparent; box-shadow: 0 0 0 4px var(--brand-soft); }
+  .iv-flow em { flex: 1; height: 1px; min-width: 16px; margin: 0 10px; background: var(--line-2); }
+  .iv-flow em.done { background: var(--grad-brand); }
+  .iv-sec { padding: 22px 28px; border-bottom: 1px solid var(--line); }
+  .iv-sec:last-of-type { border-bottom: 0; }
+  .iv-sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .iv-sec-hd h4 { font-size: 15px; font-weight: 600; }
+  .iv-sec-hd .no { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font: 650 11px var(--font-num); background: var(--bg-3); color: var(--tx-2); }
+  .iv-sec-hd .ml-auto { font-size: 12px; color: var(--tx-3); }
+
+  /* 抬头核对 */
+  .iv-cmp { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .iv-cmp-row { display: grid; grid-template-columns: 108px minmax(0,1fr) minmax(0,1fr) 92px; align-items: center; font-size: 13px; border-bottom: 1px solid var(--line); }
+  .iv-cmp-row:last-child { border-bottom: 0; }
+  .iv-cmp-row > * { padding: 10px 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iv-cmp-row.hd { background: var(--bg-2); font-size: 11.5px; font-weight: 600; color: var(--tx-3); letter-spacing: .02em; }
+  .iv-cmp-row .k { color: var(--tx-3); }
+  .iv-cmp-row .v { color: var(--tx-1); }
+  .iv-cmp-row.bad { background: var(--err-soft); }
+  .iv-cmp-row.bad .v.diff { color: var(--err); font-weight: 600; text-decoration: underline wavy rgba(229,72,77,.5); text-underline-offset: 4px; }
+  .iv-cmp-row.warnr { background: var(--warn-soft); }
+  .iv-res { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+  .iv-res .ico { font-size: 15px; }
+  .iv-res.ok { color: var(--ok); } .iv-res.err { color: var(--err); } .iv-res.warn { color: var(--warn); }
+
+  .iv-detail .table th, .iv-detail .table td { padding-left: 12px; padding-right: 12px; }
+  .iv-detail .table td { padding-top: 11px; padding-bottom: 11px; }
+  .iv-sum { display: flex; justify-content: flex-end; gap: 28px; padding: 14px 16px; background: var(--bg-2); border-top: 1px solid var(--line); font-size: 12.5px; color: var(--tx-3); }
+  .iv-sum b { font: 600 14px var(--font-num); color: var(--tx-1); margin-left: 6px; }
+  .iv-sum .big b { font-size: 17px; color: var(--brand-tx); }
+  .iv-ex { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; background: var(--bg-3); color: var(--tx-3); text-decoration: line-through; text-decoration-color: rgba(131,137,161,.6); }
+
+  /* 上传区 */
+  .iv-dz { position: relative; display: flex; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 16px; border: 1.5px dashed var(--line-3); background: linear-gradient(135deg, rgba(91,75,255,.035), rgba(76,201,255,.03)); cursor: pointer; transition: all var(--t) var(--ease); }
+  .iv-dz:hover, .iv-dz.drag { border-color: var(--brand); background: linear-gradient(135deg, rgba(91,75,255,.08), rgba(76,201,255,.06)); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .iv-dz:hover .ico-tile { transform: translateY(-3px) rotate(-4deg); }
+  .iv-dz h5 { font-size: 14px; font-weight: 600; }
+  .iv-dz p { font-size: 12px; color: var(--tx-3); margin-top: 4px; }
+  .iv-dz .fmt { display: flex; gap: 6px; margin-left: auto; }
+  .iv-file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+  .iv-file .ext { width: 34px; height: 40px; border-radius: 7px; display: grid; place-items: center; font: 700 9.5px var(--font-num); color: #fff; letter-spacing: .04em; position: relative; flex: none; }
+  .iv-file .ext::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 10px; background: linear-gradient(225deg, var(--bg-1) 50%, rgba(255,255,255,.4) 50%); border-bottom-left-radius: 3px; }
+  .iv-file .ext.xml { background: linear-gradient(140deg, #10a36c, #34d399); } .iv-file .ext.pdf { background: linear-gradient(140deg, #e5484d, #ff8a5c); } .iv-file .ext.ofd { background: linear-gradient(140deg, #2f7cf6, #4cc9ff); }
+  .iv-file b { font-size: 12.5px; font-weight: 550; color: var(--tx-1); display: block; }
+  .iv-file small { display: block; font: 400 11px var(--font-mono); color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iv-parse { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-tx); font-size: 13px; }
+  .iv-parse .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--brand-line); border-top-color: var(--brand); animation: spin .7s linear infinite; }
+  .iv-xml-hd { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .iv-score { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px var(--font-num); }
+  .iv-score.ok { background: var(--ok-soft); color: var(--ok); } .iv-score.err { background: var(--err-soft); color: var(--err); }
+
+  /* 底部动作条 */
+  .iv-act { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-top: 1px solid var(--line); background: var(--bg-glass); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+
+  /* 驳回原因 */
+  .iv-reasons { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .iv-reasons .opt { padding: 10px 12px; font-size: 13px; border-radius: 12px; }
+
+  /* 红冲 / 台账 */
+  .iv-redno { font: 600 12.5px var(--font-mono); color: var(--tx-1); }
+  .iv-ticket { position: relative; padding: 18px 20px; border-radius: 16px; background: linear-gradient(135deg, #fff, #fbfaff); border: 1px solid var(--line-2); overflow: hidden; }
+  .iv-ticket::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #b45309, #d98a07 40%, #b45309); opacity: .55; }
+  .iv-ticket .stamp { position: absolute; right: 18px; top: 18px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(229,72,77,.55); color: rgba(229,72,77,.7); display: grid; place-items: center; font-size: 11px; font-weight: 700; transform: rotate(-14deg); text-align: center; line-height: 1.2; }
+  .iv-ticket .stamp::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid rgba(229,72,77,.4); }
+
+  /* 合同流水线 */
+  .iv-pipe { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 0; margin-bottom: 20px; padding: 6px; }
+  .iv-pipe a { position: relative; padding: 12px 14px 12px 22px; border-radius: 12px; transition: background var(--t-fast); cursor: pointer; }
+  .iv-pipe a:hover { background: var(--bg-hover); }
+  .iv-pipe a.active { background: var(--brand-soft); }
+  .iv-pipe a + a::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; border-top: 1.5px solid var(--line-3); border-right: 1.5px solid var(--line-3); transform: translate(-50%, -50%) rotate(45deg); }
+  .iv-pipe span { display: block; font-size: 12px; color: var(--tx-3); white-space: nowrap; }
+  .iv-pipe b { display: flex; align-items: baseline; gap: 4px; font: 700 22px/1.2 var(--font-num); color: var(--tx-1); margin-top: 4px; }
+  .iv-pipe b small { font: 500 11px var(--font); color: var(--tx-3); }
+  .iv-pipe a.active b { color: var(--brand-tx); }
+  .iv-pipe .hot { color: var(--warn); }
+
+  .iv-csteps { display: flex; align-items: flex-start; }
+  .iv-csteps .step-title { font-size: 12px; white-space: nowrap; }
+  .iv-csteps .step-dot { width: 26px; height: 26px; font-size: 11px; }
+  .iv-csteps .step:not(:last-child)::after { top: 12px; left: calc(50% + 18px); right: calc(-50% + 18px); }
+  .iv-csteps .step-desc { font-size: 10.5px; margin-top: -8px; }
+
+  .iv-clause { padding: 14px 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); font-size: 13px; color: var(--tx-2); line-height: 1.85; }
+  .iv-clause li { display: flex; gap: 8px; }
+  .iv-clause li b { font: 600 12px var(--font-num); color: var(--brand-tx); flex: none; padding-top: 1px; }
+
+  /* 模板预览（纸张） */
+  .iv-tplwrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+  .iv-desk { padding: 22px; border-radius: 16px; background: linear-gradient(160deg, #eef0f7, #e6e8f2); border: 1px solid var(--line); position: relative; overflow: hidden; }
+  .iv-desk::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(22,28,56,.06) 1px, transparent 1px); background-size: 14px 14px; }
+  .iv-paper { position: relative; background: #fff; border-radius: 4px; padding: 30px 32px 26px; box-shadow: 0 1px 2px rgba(22,28,56,.06), 0 18px 40px -16px rgba(22,28,56,.25); font-size: 12px; line-height: 2; color: #2a2f45; }
+  .iv-paper::after { content: "草稿 · 滨海新材料科技 · 2026-12-06"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 700; color: rgba(91,75,255,.06); transform: rotate(-24deg); pointer-events: none; white-space: nowrap; }
+  .iv-paper h5 { text-align: center; font-size: 17px; font-weight: 700; letter-spacing: .3em; margin-bottom: 4px; color: #12152b; }
+  .iv-paper .no { text-align: center; font: 500 11px var(--font-mono); color: #8389a1; margin-bottom: 14px; }
+  .iv-paper p { margin-bottom: 4px; }
+  .iv-paper .cl { font-weight: 650; color: #12152b; margin-top: 8px; }
+  .iv-paper .v { padding: 1px 5px; border-radius: 4px; background: rgba(91,75,255,.09); color: #4a3bea; font-weight: 600; box-shadow: inset 0 -1px 0 rgba(91,75,255,.35); transition: all var(--t-fast); }
+  .iv-paper .v.miss { background: rgba(229,72,77,.1); color: var(--err); box-shadow: inset 0 -1px 0 rgba(229,72,77,.5); font-family: var(--font-mono); font-weight: 500; }
+  .iv-paper .v.hl { background: var(--brand); color: #fff; box-shadow: 0 0 0 3px rgba(91,75,255,.18); }
+  .iv-paper .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed #d8dbe6; font-size: 11.5px; }
+  .iv-vars { max-height: 448px; overflow-y: auto; padding-right: 2px; }
+  .iv-vg { font-size: 11px; font-weight: 600; color: var(--tx-4); letter-spacing: .08em; padding: 10px 2px 6px; }
+  .iv-var { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 12px; cursor: default; transition: background var(--t-fast); }
+  .iv-var:hover { background: var(--brand-soft); }
+  .iv-var code { font: 500 11px var(--font-mono); color: var(--brand-tx); flex: none; }
+  .iv-var span { flex: 1; min-width: 0; text-align: right; color: var(--tx-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iv-var.miss code { color: var(--err); } .iv-var.miss span { color: var(--err); font-weight: 600; }
+
+  .iv-check { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .iv-check div { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--bg-2); font-size: 12.5px; color: var(--tx-2); }
+  .iv-check .ico { font-size: 16px; color: var(--ok); }
+  .iv-check .pend .ico { color: var(--tx-4); }
+
+  /* 模板卡 */
+  .iv-tpl { display: flex; flex-direction: column; overflow: hidden; }
+  .iv-tpl-art { position: relative; height: 150px; display: grid; place-items: end center; overflow: hidden; background: linear-gradient(160deg, var(--c1), var(--c2)); }
+  .iv-tpl-art::before { content: ""; position: absolute; inset: 0; background: radial-gradient(80% 90% at 20% 0%, rgba(255,255,255,.45), transparent 60%); }
+  .iv-tpl-doc { position: relative; width: 62%; height: 124px; border-radius: 6px 6px 0 0; background: #fff; box-shadow: 0 -10px 30px -10px rgba(22,28,56,.35); padding: 14px 14px 0; transition: transform var(--t) var(--ease); }
+  .iv-tpl:hover .iv-tpl-doc { transform: translateY(-6px); }
+  .iv-tpl-doc i { display: block; height: 5px; border-radius: 3px; background: #e6e8f0; margin-bottom: 7px; }
+  .iv-tpl-doc i.t { width: 46%; height: 7px; margin: 0 auto 10px; background: #c9cde0; }
+  .iv-tpl-doc i.v { background: rgba(91,75,255,.28); width: 38%; display: inline-block; margin-right: 6px; }
+  .iv-tpl-doc .seal { position: absolute; right: 12px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(229,72,77,.55); }
+  .iv-tpl-bd { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+  .iv-tpl-bd h4 { font-size: 14.5px; font-weight: 600; }
+  .iv-tpl-meta { display: flex; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-2); font-size: 12px; color: var(--tx-3); margin-top: auto; }
+  .iv-tpl-meta b { display: block; font: 650 15px var(--font-num); color: var(--tx-1); }
+  .iv-tpl-new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 280px; border: 1.5px dashed var(--line-3); border-radius: var(--r-xl); color: var(--tx-3); cursor: pointer; transition: all var(--t) var(--ease); background: transparent; }
+  .iv-tpl-new:hover { border-color: var(--brand); color: var(--brand-tx); background: var(--brand-soft); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">发票合同审核</h1>
+          <p class="page-desc">开票审核、登记与 XML 自动比对、红冲；合同审核、盖章归档与模板（M05.09 · M05.10）</p>
+        </div>
+        <div class="row gap-3">
+          <span class="pf-scope"><span class="dot"><i data-icon="shield-check"></i></span>数据范围 <b>平台主体</b></span>
+          <button class="btn btn-secondary" data-open="#m-cfg"><i data-icon="settings"></i>开票配置</button>
+          <button class="btn btn-secondary" data-toast="已创建导出任务，完成后在「导出中心」下载（需审批）" data-toast-type="info"><i data-icon="download"></i>导出台账</button>
+        </div>
+      </div>
+
+      <!-- KPI -->
+      <div class="grid g-4 mb-6">
+        <div class="kpi kpi-hero">
+          <div class="kpi-label"><span class="kpi-ico"><i data-icon="receipt"></i></span>本月开票净额</div>
+          <div class="kpi-value">¥<b data-count-to="1286420">0</b><small>.36</small></div>
+          <div class="kpi-foot">蓝票 318 · 红票 6 · SLA 98.6%</div>
+        </div>
+        <div class="kpi" data-spark="9,7,10,8,12,11,14,12" data-spark-color="#d98a07">
+          <div class="kpi-label"><span class="kpi-ico warn"><i data-icon="clock"></i></span>待审核</div>
+          <div class="kpi-value">12<small>单</small></div>
+          <div class="kpi-foot"><span class="tag tag-err">3 单即将超时</span>时限 1 工作日</div>
+        </div>
+        <div class="kpi" data-spark="4,6,5,7,6,8,7,8" data-spark-color="#2f7cf6">
+          <div class="kpi-label"><span class="kpi-ico info"><i data-icon="upload"></i></span>待开具 · 待登记</div>
+          <div class="kpi-value">8<small>单 · ¥62,418.00</small></div>
+          <div class="kpi-foot">开具时限 2 个工作日</div>
+        </div>
+        <div class="kpi" data-spark="2,3,2,4,3,2,3,3" data-spark-color="#e5484d">
+          <div class="kpi-label"><span class="kpi-ico err"><i data-icon="refresh"></i></span>红冲任务</div>
+          <div class="kpi-value">5<small>项</small></div>
+          <div class="kpi-foot"><span class="tag tag-warn">2 项待购方确认</span></div>
+        </div>
+      </div>
+
+      <!-- 主 Tab -->
+      <div class="iv-tabs-bar">
+        <div class="tabs" data-tabs id="main-tabs">
+          <a class="tab active" data-tab="p-inv"><i data-icon="receipt"></i>发票审核<span class="count">20</span></a>
+          <a class="tab" data-tab="p-con"><i data-icon="stamp"></i>合同审核<span class="count">17</span></a>
+          <a class="tab" data-tab="p-tpl"><i data-icon="file-text"></i>模板管理</a>
+        </div>
+        <span class="ml-auto t-xs row gap-2"><span class="status status-live">队列实时刷新</span><span class="divider-v"></span>今日已处理 26 单 · 平均审核 38 分钟</span>
+      </div>
+
+      <div>
+      <!-- ============== 发票审核 ============== -->
+      <div class="tab-pane active" id="p-inv">
+        <div class="row between mb-4">
+          <div class="tabs-pill" data-tabs id="inv-sub">
+            <a class="tab active" data-tab="s-queue">审核台 · 开票工作台<span class="count num" style="margin-left:6px">20</span></a>
+            <a class="tab" data-tab="s-red">红冲任务<span class="count num" style="margin-left:6px">5</span></a>
+            <a class="tab" data-tab="s-ledger">发票台账</a>
+          </div>
+          <div class="row gap-2 t-xs">
+            <span class="status status-ok">比对通过</span><span class="status status-err">不一致禁止提交</span><span class="status status-warn">需人工确认</span>
+          </div>
+        </div>
+
+        <div>
+        <div class="tab-pane active" id="s-queue">
+          <div class="iv-split">
+            <!-- 队列 -->
+            <div class="card iv-queue">
+              <div class="iv-queue-hd">
+                <div class="btn-group" style="width:100%;display:flex" id="q-filter">
+                  <button class="btn active f-1" data-f="audit">待审核 <b class="num" style="margin-left:2px">12</b></button>
+                  <button class="btn f-1" data-f="issue">待开具 <b class="num" style="margin-left:2px">8</b></button>
+                  <button class="btn f-1" data-f="over">即将超时</button>
+                </div>
+                <label class="search mt-3" style="width:100%;height:36px"><i data-icon="search"></i><input id="q-search" type="text" placeholder="企业名称 / 申请号 / 税号" /></label>
+              </div>
+              <div class="iv-queue-list" id="q-list"></div>
+            </div>
+            <!-- 详情 -->
+            <div class="card iv-detail" id="detail"></div>
+          </div>
+        </div>
+
+        <!-- 红冲任务 -->
+        <div class="tab-pane" id="s-red">
+          <div class="alert alert-warn mb-4"><i data-icon="alert"></i><div><b>数电票不能作废，只能红冲。</b>专票已被购方用途确认的，任务停在「待购方确认」，需企业在电子税务局确认《红字发票信息确认单》后，平台才能开具红字发票；红冲完成前，关联退款单保持「待红冲」。</div></div>
+          <div class="table-wrap">
+            <div class="table-tool">
+              <div class="tabs-pill" data-tabs><a class="tab active">全部 5</a><a class="tab">待开红字 2</a><a class="tab">待购方确认 2</a><a class="tab">已完成 1</a></div>
+              <span class="ml-auto t-xs">红冲时限：发起后 3 个工作日（购方确认时间不计入）</span>
+            </div>
+            <table class="table">
+              <thead><tr><th>红冲任务</th><th>企业</th><th>原蓝票</th><th class="r">原票金额</th><th class="r">红冲金额</th><th>触发来源</th><th>状态</th><th>SLA</th><th class="r">操作</th></tr></thead>
+              <tbody id="red-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 台账 -->
+        <div class="tab-pane" id="s-ledger">
+          <div class="table-wrap">
+            <div class="table-tool">
+              <label class="search" style="width:280px;height:36px"><i data-icon="search"></i><input type="text" placeholder="发票号码 / 企业 / 税号" /></label>
+              <div class="row gap-2" data-group><span class="chip active">全部主体</span><span class="chip">津点云（天津）科技</span><span class="chip">服务商主体 · 只读</span></div>
+              <button class="btn btn-secondary btn-sm ml-auto"><i data-icon="filter"></i>税率 / 日期</button>
+            </div>
+            <table class="table">
+              <thead><tr><th>发票号码</th><th>购方</th><th>类型</th><th>税率</th><th class="r">价税合计</th><th>开具日期</th><th>交付</th><th>状态</th><th class="r">操作</th></tr></thead>
+              <tbody id="ledger-body"></tbody>
+            </table>
+            <div class="row between" style="padding:14px 16px;border-top:1px solid var(--line)"><span class="t-xs">共 318 张 · 本页 8 张 · 文件均存 SHA-256 指纹，同一发票号码全局唯一</span>
+              <div class="pager"><button><i data-icon="chevron-left"></i></button><a class="active">1</a><a>2</a><a>3</a><span class="t-4">…</span><a>40</a><button><i data-icon="chevron-right"></i></button></div></div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- ============== 合同审核 ============== -->
+      <div class="tab-pane" id="p-con">
+        <div class="card iv-pipe" id="c-pipe"></div>
+        <div class="iv-split">
+          <div class="card iv-queue">
+            <div class="iv-queue-hd row between"><b class="t-h5" style="font-size:14px">合同申请 · 签署中</b><span class="t-xs">按 SLA 排序</span></div>
+            <div class="iv-queue-list" id="c-list"></div>
+          </div>
+          <div class="card iv-detail" id="c-detail"></div>
+        </div>
+      </div>
+
+      <!-- ============== 模板管理 ============== -->
+      <div class="tab-pane" id="p-tpl">
+        <div class="row between mb-4">
+          <div class="tabs-pill" data-tabs><a class="tab active">全部 9</a><a class="tab">已发布 6</a><a class="tab">草稿 2</a><a class="tab">已停用 1</a></div>
+          <div class="row gap-2"><span class="t-xs">占位符语法 <code class="num" style="color:var(--brand-tx)">${变量名}</code> · 已发布版本不可修改，修改即生成新版本</span>
+            <button class="btn btn-secondary btn-sm" data-open="#m-tpl"><i data-icon="plus"></i>新建模板</button></div>
+        </div>
+        <div class="grid g-4" id="tpl-grid"></div>
+
+        <div class="table-wrap mt-6">
+          <div class="table-tool"><b class="t-h5" style="font-size:14px">变量字典</b><span class="t-xs">变量来源于企业认证快照、开票主体、订单与套餐快照；必填变量缺失时不允许生成</span><button class="btn btn-ghost btn-sm ml-auto"><i data-icon="plus"></i>新增变量</button></div>
+          <table class="table">
+            <thead><tr><th>分组</th><th>变量</th><th>示例值</th><th>数据来源</th><th>必填</th><th class="r">被引用模板</th></tr></thead>
+            <tbody id="dict-body"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- 驳回弹窗 -->
+<div class="mask" id="m-reject"><div class="modal">
+  <div class="modal-hd"><h3>驳回开票申请</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <p class="t-sm">驳回后将释放锁定额度 <b class="t-1 num" id="rj-amt">¥0.00</b>，企业可修改后重新提交（生成新版本，保留历史）。</p>
+    <div class="label mt-4">驳回原因 <span class="req">*</span></div>
+    <div class="iv-reasons mt-2" data-group id="rj-list">
+      <div class="opt opt-sm">抬头与企业认证不符</div><div class="opt opt-sm">税号有误</div>
+      <div class="opt opt-sm">专票资质不足</div><div class="opt opt-sm active">存在进行中的退款</div>
+      <div class="opt opt-sm">开户行账号有误</div><div class="opt opt-sm">备注内容不合规</div>
+    </div>
+    <div class="field mt-4"><label class="label">补充说明（将展示给企业）</label><textarea class="textarea" id="rj-note">订单 JD20261201000077 存在进行中的退款（RF20261204000031），请待退款完成后按实际消费金额重新申请。</textarea></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-danger" id="rj-ok"><i data-icon="x"></i>确认驳回</button></div>
+</div></div>
+
+<!-- 红冲抽屉 -->
+<div class="mask drawer-mask" id="d-red"><div class="drawer" style="width:560px">
+  <div class="modal-hd"><div><h3>红冲处理</h3><p class="t-xs mt-1" id="rd-sub"></p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="rd-body"></div>
+  <div class="modal-ft"><button class="btn btn-secondary" data-close>稍后处理</button><button class="btn btn-primary" data-close data-toast="红字发票已登记，XML 比对通过，原票状态更新为「已全额红冲」">登记红字发票</button></div>
+</div></div>
+
+<!-- 开票配置 -->
+<div class="mask" id="m-cfg"><div class="modal modal-lg">
+  <div class="modal-hd"><h3>开票配置 · 津点云（天津）科技有限公司</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="grid g-2 gap-4">
+      <div class="card card-pad" style="padding:16px 18px"><div class="row between"><b class="t-1" style="font-size:13.5px">数电票（普通发票）</b><label class="switch"><input type="checkbox" checked /><i></i></label></div><p class="t-xs mt-1">交付 PDF + OFD + XML</p></div>
+      <div class="card card-pad" style="padding:16px 18px"><div class="row between"><b class="t-1" style="font-size:13.5px">数电票（增值税专用发票）</b><label class="switch"><input type="checkbox" checked /><i></i></label></div><p class="t-xs mt-1">需已认证企业抬头</p></div>
+      <div class="card card-pad" style="padding:16px 18px"><div class="row between"><b class="t-1" style="font-size:13.5px">纸质增值税专用发票</b><label class="switch"><input type="checkbox" /><i></i></label></div><p class="t-xs mt-1">单张 ≥ ¥500.00，需邮寄</p></div>
+      <div class="card card-pad" style="padding:16px 18px"><div class="row between"><b class="t-1" style="font-size:13.5px">XML 比对不一致禁止提交</b><label class="switch"><input type="checkbox" checked /><i></i></label></div><p class="t-xs mt-1">财务主管可强制提交并留痕</p></div>
+    </div>
+    <div class="form-grid mt-5">
+      <div class="field"><label class="label">审核时限</label><div class="input-wrap"><input class="input" value="1" /><span class="suffix">个工作日</span></div></div>
+      <div class="field"><label class="label">数电票开具时限</label><div class="input-wrap"><input class="input" value="2" /><span class="suffix">个工作日</span></div></div>
+      <div class="field"><label class="label">红冲时限</label><div class="input-wrap"><input class="input" value="3" /><span class="suffix">个工作日</span></div></div>
+      <div class="field"><label class="label">企业 24 小时申请上限</label><div class="input-wrap"><input class="input" value="20" /><span class="suffix">次</span></div></div>
+    </div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close data-toast="配置已保存，SLA 将对新申请生效">保存配置</button></div>
+</div></div>
+
+<!-- 新建模板 -->
+<div class="mask" id="m-tpl"><div class="modal">
+  <div class="modal-hd"><h3>新建合同模板</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="field"><label class="label">模板名称 <span class="req">*</span></label><input class="input" value="AI 小工具年度采购合同" /></div>
+    <div class="field mt-4"><label class="label">合同类型</label><select class="select"><option>应用 / 小工具采购合同 app_purchase</option><option>套餐采购合同 plan_purchase</option><option>硬件采购合同 hardware_purchase</option><option>补充协议 supplement</option></select></div>
+    <div class="iv-dz mt-4" style="padding:18px 20px"><span class="ico-tile ico-tile-sm"><i data-icon="upload"></i></span><div><h5>上传 docx 模板</h5><p>系统自动识别 ${变量名} 占位符，生成变量定义</p></div></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close data-toast="模板草稿已创建，识别到 18 个变量">创建草稿</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+DS.mountApp({ kind: 'platform', active: 'invoice', crumb: ['财务中心', '发票合同审核'] });
+
+
+var I = DS.icon, $ = function (id) { return document.getElementById(id); };
+function money(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function r2(n) { return Math.round(n * 100) / 100; }
+function slaTxt(s) {
+  var neg = s < 0, a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60), sec = a % 60;
+  var t = (h ? h + ':' : '') + (m < 10 && h ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  return neg ? '已超时 ' + t : '剩 ' + t;
+}
+function slaCls(s) { return s < 0 ? 'err' : s < 3 * 3600 ? 'warn' : 'ok'; }
+
+/* ---------- 发票申请数据 ---------- */
+var CERT = {
+  '滨海新材料科技有限公司': { tax: '91120116MA06X8KD3R', addr: '天津市滨海新区临港经济区渤海十路 88 号 022-25891266', bank: '招商银行天津滨海分行 1229 1088 6610 802' },
+  '天津港联物流有限公司': { tax: '91120118MA06P2LQ4W', addr: '天津自贸试验区（东疆）呼伦贝尔路 416 号 022-59826301', bank: '中国银行天津东疆支行 2756 6801 2318' },
+  '华北重工装备集团有限公司': { tax: '91130200MA0CQ18H7E', addr: '河北省唐山市路北区建设北路 210 号 0315-2869120', bank: '工商银行唐山路北支行 0403 0215 0920 0186 543' },
+  '北辰精细化工有限公司': { tax: '91120113MA05W8RT6N', addr: '天津市北辰区经济技术开发区高端园永兴道 26 号', bank: '建设银行天津北辰支行 1205 0186 4300 0000 2271' },
+  '渤海湾新能源股份有限公司': { tax: '91120116MA0738FN1C', addr: '天津市滨海新区中新生态城和旭路 276 号', bank: '交通银行天津生态城支行 1206 1061 0018 1700 4419' },
+  '津南智造电子有限公司': { tax: '91120112MA06DG5K8Y', addr: '天津市津南区八里台工业园区鑫港五路 9 号', bank: '浦发银行天津津南支行 7708 0078 8012 0000 1263' },
+  '宏达建设工程有限公司': { tax: '91120104MA05R7HJ2P', addr: '天津市南开区黄河道 467 号大通大厦 18 层', bank: '民生银行天津分行营业部 6337 0126 8' },
+  '中津环保科技有限公司': { tax: '91120111MA06LK3Q9X', addr: '天津市西青区中北镇汇雅道 18 号', bank: '天津银行西青支行 1061 0120 3010 8862' }
+};
+var Q = [
+  { id: 'INV-20261206-0318', co: '滨海新材料科技有限公司', type: '数电专票', st: 'audit', sla: 2 * 3600 + 18 * 60 + 40, used: 72, who: '王海涛', at: '12-06 09:12', mail: 'finance@binhai-nm.com',
+    items: [['JD20261128000215', '隐患随手拍 · 年度订阅', '*信息技术服务*软件服务费', 6, 2980, ''], ['JD20261130000416', '设备巡检与点检 · 年度订阅', '*信息技术服务*软件服务费', 6, 3200, '赠送金 ¥400.00'], ['JD20261202000127', '作业许可 · 年度订阅', '*信息技术服务*软件服务费', 6, 4500, '平台券 ¥300.00'], ['JD20261203000088', 'AI 合同智能审查 · 500 次', '*信息技术服务*软件服务费', 6, 400, ''], ['JD20261204000302', '巡检终端 P60 × 1', '*计算机*手持数据终端', 13, 2399, '']] },
+  { id: 'INV-20261206-0306', co: '华北重工装备集团有限公司', type: '数电专票', st: 'audit', sla: -42 * 60, used: 100, who: '赵敏', at: '12-05 08:47', refund: 'RF20261204000031',
+    items: [['JD20261201000077', '化工安全生产双重预防方案 · 首年', '*信息技术服务*软件服务费', 6, 39800, '']] },
+  { id: 'INV-20261206-0311', co: '北辰精细化工有限公司', type: '数电普票', st: 'audit', sla: 1 * 3600 + 5 * 60, used: 86, who: '孙浩', at: '12-05 17:20', badTax: '91120113MA05W8TR6N',
+    items: [['JD20261129000533', '费用报销 · 年度订阅', '*信息技术服务*软件服务费', 6, 1980, '']] },
+  { id: 'INV-20261206-0321', co: '天津港联物流有限公司', type: '数电普票', st: 'audit', sla: 5 * 3600 + 32 * 60, used: 41, who: '刘佳', at: '12-06 10:02',
+    items: [['JD20261205000149', '客户 CRM · 年度订阅', '*信息技术服务*软件服务费', 6, 3980, '']] },
+  { id: 'INV-20261206-0325', co: '中津环保科技有限公司', type: '数电普票', st: 'audit', sla: 7 * 3600 + 11 * 60, used: 22, who: '吴倩', at: '12-06 11:36',
+    items: [['JD20261205000218', '数据洞察 · 3 个月', '*信息技术服务*软件服务费', 6, 597, ''], ['JD20261205000219', '会议纪要 · 20 小时', '*信息技术服务*软件服务费', 6, 198, '']] },
+  { id: 'INV-20261205-0297', co: '渤海湾新能源股份有限公司', type: '数电专票', st: 'issue', sla: 21 * 3600 + 40 * 60, used: 35, who: '郑凯', at: '12-05 14:08',
+    items: [['JD20261127000361', '采购管理 · 年度订阅', '*信息技术服务*软件服务费', 6, 3280, ''], ['JD20261127000362', '环境传感器 E20 × 5', '*仪器仪表*环境监测传感器', 13, 3400, ''], ['JD20261127000363', '工业网关 G500 × 1', '*计算机网络设备*工业网关', 13, 1980, '']] },
+  { id: 'INV-20261205-0288', co: '宏达建设工程有限公司', type: '数电专票', st: 'issue', sla: 9 * 3600 + 3 * 60, used: 58, who: '钱磊', at: '12-05 09:31', mismatch: true,
+    items: [['JD20261126000412', '合同管理 · 年度订阅', '*信息技术服务*软件服务费', 6, 2680, ''], ['JD20261126000413', '智能安全帽 H3 × 2', '*劳动防护用品*智能安全帽', 13, 2598, ''], ['JD20261126000414', 'AI 发票识别 · 5,800 张', '*信息技术服务*软件服务费', 6, 290, '']] },
+  { id: 'INV-20261204-0263', co: '津南智造电子有限公司', type: '数电普票', st: 'issue', sla: 2 * 3600 + 50 * 60, used: 81, who: '冯雪', at: '12-04 16:45',
+    items: [['JD20261123000096', '合同管理 · 年度订阅', '*信息技术服务*软件服务费', 6, 2680, '']] }
+];
+Q.forEach(function (q) {
+  var by = {}, total = 0;
+  q.items.forEach(function (it) { by[it[3]] = (by[it[3]] || 0) + it[4]; total += it[4]; });
+  var net = 0, tax = 0;
+  Object.keys(by).forEach(function (r) { var n = r2(by[r] / (1 + r / 100)); net += n; tax += r2(by[r] - n); });
+  q.total = r2(total); q.net = r2(net); q.tax = r2(tax); q.rates = Object.keys(by).map(function (r) { return r + '%'; }).join(' / ');
+});
+
+var cur = Q[0], qf = 'audit', qs = '';
+function qVisible() {
+  return Q.filter(function (q) {
+    if (qs && (q.co + q.id + (CERT[q.co] || {}).tax).indexOf(qs) < 0) return false;
+    if (qf === 'over') return q.sla < 3 * 3600;
+    return q.st === qf;
+  });
+}
+function renderQueue() {
+  var list = qVisible();
+  if (!list.length) {
+    $('q-list').innerHTML = '<div class="empty" style="padding:48px 16px"><div class="ico-tile ico-tile-sm" style="--c1:#c9cde0;--c2:#e4e7ef;margin-bottom:14px">' + I('check-circle') + '</div><h4 style="font-size:14px">没有匹配的申请</h4><p>换个关键词试试，或切换到其他队列</p></div>';
+    return;
+  }
+  $('q-list').innerHTML = list.map(function (q) {
+    var c = slaCls(q.sla);
+    return '<a class="iv-q' + (q === cur ? ' active' : '') + '" data-id="' + q.id + '">' +
+      '<div class="iv-q-top">' + DS.vlogo(q.co.replace(/有限公司|股份|集团/g, ''), 'vlogo-xs') + '<span class="iv-q-name ellipsis">' + q.co + '</span><span class="iv-q-amt">' + money(q.total) + '</span></div>' +
+      '<div class="iv-q-meta"><span class="tag ' + (q.type === '数电专票' ? 'tag-brand' : 'tag-mute') + '">' + q.type + '</span><span class="num">' + q.id.slice(4) + '</span><span>·</span><span>' + q.items.length + ' 笔订单</span>' +
+      (q.refund ? '<span class="tag tag-warn">退款中</span>' : '') + (q.mismatch ? '<span class="tag tag-err">XML 待复核</span>' : '') + '</div>' +
+      '<div class="iv-q-sla"><span class="iv-sla ' + c + '" data-sla="' + q.sla + '">' + slaTxt(q.sla) + '</span><div class="progress ' + (c === 'ok' ? 'ok' : c) + '"><i style="width:' + q.used + '%"></i></div><span>' + (q.st === 'audit' ? '审核' : '开具') + '</span></div></a>';
+  }).join('');
+}
+$('q-list').addEventListener('click', function (e) {
+  var a = e.target.closest('.iv-q'); if (!a) return;
+  cur = Q.filter(function (q) { return q.id === a.dataset.id; })[0];
+  renderQueue(); loadDetail();
+});
+$('q-filter').addEventListener('click', function (e) {
+  var b = e.target.closest('.btn'); if (!b) return; qf = b.dataset.f;
+  var l = qVisible(); if (l.length && l.indexOf(cur) < 0) cur = l[0];
+  renderQueue(); loadDetail();
+});
+$('q-search').addEventListener('input', function (e) { qs = e.target.value.trim(); renderQueue(); });
+
+function loadDetail() {
+  $('detail').innerHTML = '<div style="padding:28px"><div class="row gap-3"><div class="sk sk-avatar"></div><div class="f-1"><div class="sk sk-line" style="width:40%;margin:0 0 10px"></div><div class="sk sk-line" style="width:24%;margin:0"></div></div></div><div class="sk mt-6" style="height:64px;border-radius:14px"></div><div class="sk mt-5" style="height:180px;border-radius:14px"></div><div class="sk mt-5" style="height:140px;border-radius:14px"></div></div>';
+  setTimeout(renderDetail, 260);
+}
+
+function renderDetail() {
+  var q = cur, c = CERT[q.co], audit = q.st === 'audit';
+  var flow = [['提交申请', 1], ['平台审核', audit ? 2 : 1], ['开具登记', audit ? 0 : 2], ['交付企业', 0]];
+  var h = '<div class="iv-dhead"><div class="row-top gap-4">' + DS.vlogo(q.co.replace(/有限公司|股份|集团/g, ''), 'vlogo-lg') +
+    '<div class="f-1" style="min-width:0"><div class="row gap-2"><h2 class="ellipsis">' + q.co + '</h2><span class="tag tag-ok">' + I('shield-check') + '已认证</span></div>' +
+    '<div class="t-xs mt-2 row gap-2" style="flex-wrap:wrap"><span class="num">' + q.id + '</span><span>·</span><span>提交于 2026-' + q.at + '</span><span>·</span><span>申请人 ' + q.who + '</span><span>·</span><span class="iv-sla ' + slaCls(q.sla) + '" data-sla="' + q.sla + '">' + slaTxt(q.sla) + '</span></div></div>' +
+    '<div class="iv-total"><b>' + money(q.total) + '</b><span>价税合计 · 税额 ' + money(q.tax) + '</span></div></div>' +
+    '<dl class="iv-facts"><div><dt>发票类型</dt><dd>' + q.type + '</dd></div><div><dt>开票主体</dt><dd>津点云（天津）科技</dd></div><div><dt>税率</dt><dd class="num">' + q.rates + '</dd></div><div><dt>收票邮箱</dt><dd>' + (q.mail || 'fin@' + 'corp-mail.cn') + '</dd></div></dl>' +
+    '<div class="iv-flow">' + flow.map(function (f, i) { return (i ? '<em class="' + (f[1] ? 'done' : '') + '"></em>' : '') + '<span class="' + (f[1] === 1 ? 'done' : f[1] === 2 ? 'cur' : '') + '"><i>' + (f[1] === 1 ? '✓' : i + 1) + '</i>' + f[0] + '</span>'; }).join('') + '</div></div>';
+
+  if (q.refund) h += '<div style="padding:16px 28px 0"><div class="alert alert-warn"><i data-icon="alert"></i><div><b>存在进行中的退款</b>：订单 JD20261201000077 的退款单 ' + q.refund + '（¥12,000.00）尚未完成，按规则应先驳回本申请，退款完成后按实际消费重新申请。</div></div></div>';
+
+  /* 1 抬头核对 */
+  var taxApply = q.badTax || c.tax, badT = !!q.badTax;
+  var rows = [['购方名称', q.co, q.co, 1], ['税号', taxApply, c.tax, !badT], ['地址电话', c.addr, c.addr, 1], ['开户行及账号', c.bank, c.bank, 1]];
+  h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">1</span><h4>抬头核对</h4><span class="tag ' + (badT ? 'tag-err' : 'tag-ok') + '">' + (badT ? '1 项不一致' : '与企业认证一致') + '</span><span class="ml-auto">比对源：企业认证快照 · 2026-03-18 工商核验</span></div>' +
+    '<div class="iv-cmp"><div class="iv-cmp-row hd"><span>字段</span><span>申请抬头</span><span>企业认证（工商快照）</span><span>结果</span></div>' +
+    rows.map(function (r) { return '<div class="iv-cmp-row' + (r[3] ? '' : ' bad') + '"><span class="k">' + r[0] + '</span><span class="v' + (r[3] ? '' : ' diff') + ' num" title="' + r[1] + '">' + r[1] + '</span><span class="v num" title="' + r[2] + '">' + r[2] + '</span><span class="iv-res ' + (r[3] ? 'ok">' + I('check-circle') + '一致' : 'err">' + I('alert') + '不符') + '</span></div>'; }).join('') +
+    '<div class="iv-cmp-row' + (q.type === '数电专票' ? '' : '') + '"><span class="k">专票资格</span><span class="v">' + (q.type === '数电专票' ? '申请专票' : '申请普票') + '</span><span class="v">一般纳税人 · 企业认证已通过</span><span class="iv-res ok">' + I('check-circle') + '满足</span></div>' +
+    '<div class="iv-cmp-row' + (q.refund ? ' warnr' : '') + '"><span class="k">退款冲突</span><span class="v">' + (q.refund ? '1 笔订单退款中' : '无') + '</span><span class="v">' + (q.refund ? q.refund + ' · 审核中' : '近 30 天无退款单') + '</span><span class="iv-res ' + (q.refund ? 'warn">' + I('alert') + '冲突' : 'ok">' + I('check-circle') + '通过') + '</span></div></div></div>';
+
+  /* 2 可开票明细 */
+  h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">2</span><h4>可开票明细校验</h4><span class="tag tag-ok">' + q.items.length + ' / ' + q.items.length + ' 行已锁定</span><span class="ml-auto">只开现金实付部分 · 赠送金 / 券抵扣 / 试用不开票</span></div>' +
+    '<div class="table-wrap"><table class="table"><thead><tr><th>订单号</th><th>商品 · 开票品名</th><th>税率</th><th>已剔除</th><th class="r">可开票（含税）</th></tr></thead><tbody>' +
+    q.items.map(function (it) { return '<tr><td class="mono">' + it[0] + '</td><td><b class="t-1" style="font-weight:550;font-size:13px">' + it[1] + '</b><div class="t-xs">' + it[2] + '</div></td><td><span class="tag ' + (it[3] === 13 ? 'tag-info' : 'tag-mute') + ' num">' + it[3] + '%</span></td><td>' + (it[5] ? '<span class="iv-ex">' + it[5] + '</span>' : '<span class="t-4">—</span>') + '</td><td class="r num strong">' + money(it[4]) + '</td></tr>'; }).join('') +
+    '</tbody></table><div class="iv-sum"><span>金额（不含税）<b>' + money(q.net) + '</b></span><span>税额<b>' + money(q.tax) + '</b></span><span class="big">价税合计<b>' + money(q.total) + '</b></span></div></div></div>';
+
+  if (audit) {
+    h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">3</span><h4>开具与上传</h4><span class="tag tag-mute">审核通过后进入开票工作台</span></div>' +
+      '<div class="iv-dz" style="opacity:.55;pointer-events:none"><span class="ico-tile" style="--c1:#c9cde0;--c2:#dfe2ec">' + I('lock') + '</span><div><h5>等待审核通过</h5><p>财务在电子税务局开具后，上传 XML + PDF / OFD，系统自动解析比对</p></div></div></div>';
+    h += '<div class="iv-act"><span class="t-xs">审核员 <b class="t-1">周岚</b> · 领取于 10:41</span><button class="btn btn-ghost ml-auto" data-toast="已转交给审核组 · 王晓彤" data-toast-type="info"><i data-icon="swap"></i>转交</button><button class="btn btn-danger" data-open="#m-reject"><i data-icon="x"></i>驳回</button><button class="btn btn-primary" id="btn-pass"' + (badT || q.refund ? ' disabled' : '') + '><i data-icon="check"></i>审核通过</button></div>';
+  } else {
+    h += '<div class="iv-sec" id="up-sec"><div class="iv-sec-hd"><span class="no">3</span><h4>开票登记 · 上传发票文件</h4><span class="tag tag-info">数电票 · 人工开具</span><span class="ml-auto">文件计算 SHA-256 存档，发票号码全局唯一</span></div>' +
+      '<div class="iv-dz" id="dz"><span class="ico-tile">' + I('upload') + '</span><div><h5>拖拽或点击上传 XML、PDF、OFD</h5><p>从电子税务局下载后上传；仅传 PDF 时走 OCR 并逐项人工确认</p></div><div class="fmt"><span class="tag tag-ok">XML</span><span class="tag tag-err">PDF</span><span class="tag tag-info">OFD</span></div></div>' +
+      '<div id="xml-out"></div></div>';
+    h += '<div class="iv-act"><span class="t-xs">开票员 <b class="t-1">许静</b> · 领取于 ' + q.at.slice(6) + '</span><button class="btn btn-ghost ml-auto" data-toast="已退回待开具队列" data-toast-type="info"><i data-icon="refresh"></i>退回待开具</button><button class="btn btn-primary" id="btn-submit" disabled><i data-icon="send"></i>提交登记并交付</button></div>';
+  }
+  $('detail').innerHTML = h;
+  DS.hydrate($('detail'));
+  $('rj-amt').textContent = money(q.total);
+}
+
+$('detail').addEventListener('click', function (e) {
+  if (e.target.closest('#btn-pass')) {
+    var q = cur; q.st = 'issue'; q.sla = 2 * 24 * 3600; q.used = 4;
+    DS.toast('审核通过，「' + q.co + '」已进入开票工作台', 'ok');
+    renderQueue(); loadDetail();
+  }
+  if (e.target.closest('#dz')) simulateUpload();
+  if (e.target.closest('#btn-submit')) {
+    DS.toast('登记完成：额度由「锁定」转为「已开」，已通过站内信 + 邮件 + 短信通知企业', 'ok', 3200);
+    Q.splice(Q.indexOf(cur), 1); var l = qVisible(); cur = l[0] || Q[0]; renderQueue(); loadDetail();
+  }
+  if (e.target.closest('#btn-force')) {
+    var b = $('btn-submit'); b.disabled = false; b.innerHTML = I('send') + '强制提交（已留痕）';
+    DS.toast('需财务主管复核：已发起 L2 二次验证，原因将写入审计日志', 'warn', 3200);
+  }
+});
+
+function simulateUpload() {
+  var q = cur, out = $('xml-out'), dz = $('dz');
+  dz.classList.add('drag');
+  out.innerHTML = '<div class="iv-parse mt-4"><span class="spin"></span>正在解析 XML 结构化数据并与申请比对…</div>';
+  setTimeout(function () {
+    dz.classList.remove('drag');
+    var no = '2612' + '2000000' + (q.id.slice(-4)) + '17';
+    var amtX = q.mismatch ? r2(q.total + 18) : q.total, taxX = q.mismatch ? r2(q.tax + 2.07) : q.tax;
+    var rows = [
+      ['发票号码', '—', no, 1, '全局唯一'], ['开票日期', '—', '2026-12-06', 1, ''], ['购方名称', q.co, q.co, 1, ''], ['购方税号', CERT[q.co].tax, CERT[q.co].tax, 1, ''],
+      ['销方税号', '91120118MA05XJ8D3K', '91120118MA05XJ8D3K', 1, ''], ['发票类型', q.type, q.type === '数电专票' ? '数电票（增值税专用发票）' : '数电票（普通发票）', 1, ''],
+      ['税额', money(q.tax), money(taxX), !q.mismatch, ''], ['价税合计', money(q.total), money(amtX), !q.mismatch, '']
+    ];
+    var bad = rows.filter(function (r) { return !r[3]; }).length;
+    var files = [['xml', 'dzfp_' + no + '.xml', 'sha256 8f3a…c19e · 6.2 KB'], ['pdf', 'dzfp_' + no + '.pdf', 'sha256 41b0…7ad2 · 182 KB'], ['ofd', 'dzfp_' + no + '.ofd', 'sha256 d27c…09f4 · 96 KB']];
+    out.innerHTML = '<div class="grid g-3 gap-3 mt-4">' + files.map(function (f) { return '<div class="iv-file"><span class="ext ' + f[0] + '">' + f[0].toUpperCase() + '</span><div style="min-width:0"><b class="ellipsis">' + f[1] + '</b><small>' + f[2] + '</small></div></div>'; }).join('') + '</div>' +
+      '<div class="iv-cmp mt-4"><div class="iv-xml-hd"><b class="t-1" style="font-size:13.5px">XML 解析比对结果</b><span class="iv-score ' + (bad ? 'err' : 'ok') + '">' + I(bad ? 'alert' : 'check-circle') + (rows.length - bad) + ' / ' + rows.length + ' 项一致</span><span class="t-xs ml-auto">解析耗时 0.38s</span></div>' +
+      '<div class="iv-cmp-row hd"><span>字段</span><span>申请单</span><span>XML 解析值</span><span>结果</span></div>' +
+      rows.map(function (r) { return '<div class="iv-cmp-row' + (r[3] ? '' : ' bad') + '"><span class="k">' + r[0] + '</span><span class="v num">' + r[1] + '</span><span class="v num' + (r[3] ? '' : ' diff') + '">' + r[2] + '</span><span class="iv-res ' + (r[3] ? 'ok">' + I('check-circle') + (r[4] || '一致') : 'err">' + I('x') + '不一致') + '</span></div>'; }).join('') + '</div>' +
+      (bad ? '<div class="alert alert-err mt-4"><i data-icon="alert"></i><div><b>比对不一致，禁止提交。</b>XML 价税合计比申请多 ¥18.00，疑似将硬件运费并入开票。请在电子税务局红冲后重开，或由财务主管 <a class="btn-text" id="btn-force" style="cursor:pointer">强制提交并留痕</a>。</div></div>'
+        : '<div class="alert alert-ok mt-4"><i data-icon="check-circle"></i><div><b>全部字段比对通过。</b>提交后额度由「锁定」转为「已开」，并自动向企业推送 PDF / OFD / XML 下载链接（短时签名）。</div></div>');
+    DS.hydrate(out);
+    var b = $('btn-submit'); if (b) b.disabled = !!bad;
+    DS.toast(bad ? 'XML 比对发现 2 项不一致' : 'XML 解析完成，8 项全部一致', bad ? 'err' : 'ok');
+  }, 900);
+}
+
+$('rj-ok').addEventListener('click', function () {
+  var reason = ($('rj-list').querySelector('.opt.active') || {}).textContent || '其他';
+  DS.close('#m-reject');
+  DS.toast('已驳回（' + reason + '），释放额度 ' + money(cur.total) + '，已通知企业', 'warn', 3000);
+  Q.splice(Q.indexOf(cur), 1); var l = qVisible(); cur = l[0] || Q[0]; renderQueue(); loadDetail();
+});
+
+/* SLA 计时 */
+setInterval(function () {
+  Q.forEach(function (q) { q.sla--; });
+  document.querySelectorAll('[data-sla]').forEach(function (el) {
+    var s = parseInt(el.getAttribute('data-sla'), 10) - 1; el.setAttribute('data-sla', s);
+    el.textContent = slaTxt(s); el.className = 'iv-sla ' + slaCls(s);
+  });
+}, 1000);
+
+renderQueue(); renderDetail();
+
+/* ---------- 红冲任务 ---------- */
+var RED = [
+  ['RD-20261205-0012', '华北重工装备集团有限公司', '26122000000102', 39800, 39800, '换开 · 抬头开错', '数电专票', 'buyer', 2 * 86400 + 3 * 3600],
+  ['RD-20261205-0011', '天津港联物流有限公司', '26122000000087', 3980, 1990, '退款 · RF20261203000019', '数电普票', 'todo', 1 * 86400 + 6 * 3600],
+  ['RD-20261204-0009', '渤海湾新能源股份有限公司', '26112000000431', 6800, 1360, '退款 · 硬件退货 E20 × 2', '数电专票', 'buyer', 3 * 3600 + 20 * 60],
+  ['RD-20261204-0008', '北辰精细化工有限公司', '26112000000398', 1980, 1980, '平台主动纠错 · 税率', '数电普票', 'todo', -26 * 60],
+  ['RD-20261202-0006', '津南智造电子有限公司', '26112000000352', 2680, 2680, '换开 · 普票换专票', '数电普票', 'done', 0]
+];
+var RST = { buyer: ['tag-warn', '待购方确认'], todo: ['tag-info', '待开红字'], done: ['tag-ok', '已全额红冲'] };
+$('red-body').innerHTML = RED.map(function (r, i) {
+  return '<tr><td><span class="iv-redno">' + r[0] + '</span></td><td class="strong">' + r[1] + '</td><td class="mono">' + r[2] + '<div class="t-xs">' + r[6] + '</div></td><td class="r num">' + money(r[3]) + '</td><td class="r num" style="color:var(--err);font-weight:600">−' + money(r[4]).slice(1) + '<div class="t-xs">' + (r[3] === r[4] ? '全额' : '部分') + '</div></td><td>' + r[5] + '</td><td><span class="tag ' + RST[r[7]][0] + '">' + RST[r[7]][1] + '</span></td><td>' + (r[7] === 'done' ? '<span class="t-4">—</span>' : '<span class="iv-sla ' + slaCls(r[8]) + '" data-sla="' + r[8] + '">' + slaTxt(r[8]) + '</span>') + '</td><td class="r"><button class="btn btn-' + (r[7] === 'done' ? 'ghost' : 'outline') + ' btn-xs" data-red="' + i + '">' + (r[7] === 'done' ? '查看' : '处理') + '</button></td></tr>';
+}).join('');
+$('red-body').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-red]'); if (!b) return;
+  var r = RED[+b.dataset.red], buyer = r[7] === 'buyer';
+  $('rd-sub').textContent = r[0] + ' · ' + r[1];
+  $('rd-body').innerHTML = '<div class="iv-ticket"><div class="stamp">原蓝票<br/>' + r[6] + '</div><span class="t-over" style="color:var(--gold)">ORIGINAL INVOICE</span>' +
+    '<div class="t-h4 mt-2 num">' + r[2] + '</div><dl class="desc-list mt-4" style="grid-template-columns:repeat(2,1fr)"><div><dt>购方</dt><dd>' + r[1] + '</dd></div><div><dt>开具日期</dt><dd class="num">2026-11-' + (18 + (+b.dataset.red)) + '</dd></div><div><dt>原票价税合计</dt><dd class="num">' + money(r[3]) + '</dd></div><div><dt>本次红冲</dt><dd class="num" style="color:var(--err);font-weight:650">−' + money(r[4]).slice(1) + '</dd></div></dl></div>' +
+    '<div class="label mt-6 mb-3">处理进度</div><div class="timeline">' +
+    '<div class="tl-item done"><div class="tl-title">发起红冲 · ' + r[5] + '</div><div class="tl-time">2026-12-05 10:26 · 系统自动生成</div></div>' +
+    '<div class="tl-item ' + (buyer ? 'active' : 'done') + '"><div class="tl-title">' + (buyer ? '待购方确认《红字发票信息确认单》' : '红字确认单 · 无需购方确认') + '</div><div class="tl-desc">' + (buyer ? '已通过站内信 + 短信通知企业财务；确认时间不计入 SLA。' : '普票 / 未用途确认的专票由销方直接开具红字发票。') + '</div>' +
+    (buyer ? '<div class="field mt-3"><input class="input input-sm" placeholder="填写企业回传的确认单编号，或等待企业在控台点击「已确认」" /></div>' : '') + '</div>' +
+    '<div class="tl-item' + (buyer ? '' : ' active') + '"><div class="tl-title">开具红字发票并上传 XML</div><div class="tl-desc">校验规则同蓝票：金额为负、关联原票号码 ' + r[2] + '。</div></div>' +
+    '<div class="tl-item"><div class="tl-title">额度处理</div><div class="tl-desc">' + (r[5].indexOf('换开') === 0 ? '换开：额度恢复为「可开票」，用同一批明细重开。' : '退款：额度核销，关联退款单放行。') + '</div></div></div>' +
+    '<div class="iv-dz mt-5" style="padding:18px 20px"><span class="ico-tile ico-tile-sm" style="--c1:#e5484d;--c2:#ff8a5c">' + I('upload') + '</span><div><h5>上传红字发票 XML / PDF</h5><p>' + (buyer ? '购方确认后可上传' : '支持拖拽，自动比对负数金额') + '</p></div></div>';
+  DS.open('#d-red');
+});
+
+/* ---------- 发票台账 ---------- */
+var LED = [
+  ['26122000000318', '滨海新材料科技有限公司', '数电专票', '6% / 13%', 12560, '12-06', '已推送邮箱', 'ok', '已交付'],
+  ['26122000000316', '天津港联物流有限公司', '数电普票', '6%', 3980, '12-06', '已推送邮箱', 'ok', '已交付'],
+  ['26122000000309', '渤海湾新能源股份有限公司', '数电专票', '6% / 13%', 8660, '12-05', '已下载 2 次', 'ok', '已交付'],
+  ['26122000000301', '中津环保科技有限公司', '数电普票', '6%', 1194, '12-05', '已推送邮箱', 'ok', '已交付'],
+  ['26122000000287', '北辰精细化工有限公司', '数电普票', '6%', 1980, '12-04', '已推送邮箱', 'warn', '红冲中'],
+  ['26122000000102', '华北重工装备集团有限公司', '数电专票', '6%', 39800, '12-02', '已下载 1 次', 'warn', '待购方确认'],
+  ['26112000000431', '渤海湾新能源股份有限公司', '数电专票', '13%', 6800, '11-28', '已下载 3 次', 'info', '已部分红冲'],
+  ['26112000000352', '津南智造电子有限公司', '数电普票', '6%', 2680, '11-21', '—', 'err', '已全额红冲']
+];
+$('ledger-body').innerHTML = LED.map(function (r) {
+  return '<tr><td class="mono" style="color:var(--tx-1)">' + r[0] + '</td><td class="strong">' + r[1] + '</td><td><span class="tag ' + (r[2] === '数电专票' ? 'tag-brand' : 'tag-mute') + '">' + r[2] + '</span></td><td class="num">' + r[3] + '</td><td class="r num strong">' + money(r[4]) + '</td><td class="num">2026-' + r[5] + '</td><td>' + r[6] + '</td><td><span class="status status-' + r[7] + '">' + r[8] + '</span></td><td class="r"><div class="actions"><a class="btn-text" data-toast="已生成短时下载链接（10 分钟有效）" data-toast-type="info">下载</a>' + (r[7] === 'ok' ? '<a class="btn-text" style="color:var(--err)" data-toast="已发起红冲任务（L3 双人审批）" data-toast-type="warn">红冲</a>' : '') + '</div></td></tr>';
+}).join('');
+
+/* ---------- 合同 ---------- */
+var PIPE = [['待审核', 4, '', 1], ['起草中', 3], ['待企业确认', 2], ['待平台盖章', 2, 'hot'], ['待企业回传', 5], ['回传待核验', 1, 'hot'], ['60 天内到期', 6]];
+$('c-pipe').innerHTML = PIPE.map(function (p, i) { return '<a class="' + (i === 3 ? 'active' : '') + '"><span>' + p[0] + '</span><b>' + p[1] + '<small>份</small>' + (p[2] ? '<span class="iv-sla warn" style="font-size:11px;margin-left:auto">' + I('clock') + (i === 3 ? '1 份临期' : '今日到期') + '</span>' : '') + '</b></a>'; }).join('');
+$('c-pipe').addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; this.querySelectorAll('a').forEach(function (x) { x.classList.toggle('active', x === a); }); });
+
+var CON = [
+  { no: 'JDY-PLAN-202612-0042', t: '套餐采购合同', co: '滨海新材料科技有限公司', amt: 26800, st: 4, sla: 5 * 3600 + 12 * 60 },
+  { no: 'JDY-CUST-202612-0007', t: '定制开发合同', co: '华北重工装备集团有限公司', amt: 186000, st: 2, sla: 26 * 3600 },
+  { no: 'JDY-APP-202612-0019', t: '应用采购合同', co: '渤海湾新能源股份有限公司', amt: 8660, st: 5, sla: 3 * 3600 + 40 * 60 },
+  { no: 'JDY-HW-202612-0004', t: '硬件采购合同', co: '宏达建设工程有限公司', amt: 25980, st: 6, sla: 50 * 60 },
+  { no: '待生成', t: '框架协议', co: '天津港联物流有限公司', amt: 360000, st: 1, sla: 7 * 3600 },
+  { no: 'JDY-PLAN-202611-0038-BC01', t: '补充协议 · 增购席位', co: '中津环保科技有限公司', amt: 4800, st: 3, sla: 30 * 3600 },
+  { no: 'JDY-APP-202611-0031', t: '应用采购合同', co: '北辰精细化工有限公司', amt: 5960, st: 7, sla: 0 }
+];
+var CST = ['申请', '审核', '起草', '企业确认', '平台盖章', '企业回传', '核验', '生效归档'];
+var cCur = CON[0];
+function renderCList() {
+  $('c-list').innerHTML = CON.map(function (c) {
+    return '<a class="iv-q' + (c === cCur ? ' active' : '') + '" data-no="' + c.no + '"><div class="iv-q-top">' + DS.vlogo(c.co.replace(/有限公司|股份|集团/g, ''), 'vlogo-xs') + '<span class="iv-q-name ellipsis">' + c.co + '</span><span class="iv-q-amt">' + money(c.amt).replace('.00', '') + '</span></div>' +
+      '<div class="iv-q-meta"><span class="tag tag-mute">' + c.t + '</span><span class="tag ' + (c.st === 7 ? 'tag-ok' : c.st === 4 || c.st === 6 ? 'tag-warn' : 'tag-brand') + '">' + (c.st === 7 ? '已生效' : '待' + CST[c.st]) + '</span></div>' +
+      '<div class="iv-q-sla"><div class="progress' + (c.st === 7 ? ' ok' : '') + '"><i style="width:' + Math.round(c.st / 7 * 100) + '%"></i></div><span class="num">' + c.st + '/7</span>' + (c.sla ? '<span class="iv-sla ' + slaCls(c.sla) + '" data-sla="' + c.sla + '">' + slaTxt(c.sla) + '</span>' : '') + '</div></a>';
+  }).join('');
+}
+$('c-list').addEventListener('click', function (e) { var a = e.target.closest('.iv-q'); if (!a) return; cCur = CON.filter(function (c) { return c.no === a.dataset.no; })[0]; renderCList(); renderCDetail(); });
+
+var VARS = [
+  ['甲方（企业）', [['甲方名称', '滨海新材料科技有限公司', 1], ['甲方信用代码', '91120116MA06X8KD3R', 1], ['甲方联系人', '王海涛 138****6620', 1]]],
+  ['乙方（签约主体）', [['乙方名称', '津点云（天津）科技有限公司', 1], ['乙方开户行', '招商银行天津分行营业部', 1]]],
+  ['标的', [['套餐名称', '专业版（年付）', 1], ['账号席位', '200 个', 1], ['应用清单', '隐患随手拍、设备巡检与点检、作业许可', 1], ['服务期', '2026-12-08 至 2027-12-07', 1]]],
+  ['金额', [['合同金额小写', '¥26,800.00', 1], ['合同金额大写', '贰万陆仟捌佰元整', 1], ['税率', '6%', 1], ['付款节点', '', 0]]],
+  ['系统', [['合同编号', 'JDY-PLAN-202612-0042', 1], ['签订日期', '2026-12-06', 1]]]
+];
+function vv(k) { var r = null; VARS.forEach(function (g) { g[1].forEach(function (v) { if (v[0] === k) r = v; }); }); return r && r[2] ? '<span class="v" data-v="' + k + '">' + r[1] + '</span>' : '<span class="v miss" data-v="' + k + '">${' + k + '}</span>'; }
+
+function renderCDetail() {
+  var c = cCur, s = c.st;
+  var h = '<div class="iv-dhead"><div class="row-top gap-4">' + DS.vlogo(c.co.replace(/有限公司|股份|集团/g, ''), 'vlogo-lg') +
+    '<div class="f-1" style="min-width:0"><div class="row gap-2"><h2 class="ellipsis">' + c.t + '</h2><span class="tag tag-brand">' + (s === 7 ? '已生效' : '待' + CST[s]) + '</span></div>' +
+    '<div class="t-xs mt-2 row gap-2"><span class="num">' + c.no + '</span><span>·</span><span>' + c.co + '</span><span>·</span><span>商务 王晓彤 · 法务 韩露</span></div></div>' +
+    '<div class="iv-total"><b>' + money(c.amt) + '</b><span>合同金额（含税 6%）</span></div></div>' +
+    '<div class="steps iv-csteps mt-6">' + CST.map(function (t, i) { return '<div class="step' + (i < s ? ' done' : i === s ? ' active' : '') + '"><span class="step-dot">' + (i < s ? '✓' : i + 1) + '</span><span class="step-title">' + t + '</span></div>'; }).join('') + '</div></div>';
+
+  h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">1</span><h4>申请条款</h4><span class="ml-auto">企业于 2026-12-03 14:20 提交 · 签署顺序：平台先盖章</span></div>' +
+    '<div class="grid g-2 gap-4"><dl class="desc-list" style="grid-template-columns:repeat(2,1fr);align-content:start"><div><dt>合同类型</dt><dd>' + c.t + '</dd></div><div><dt>关联订单</dt><dd class="num">JD20261206000318</dd></div><div><dt>关联订阅</dt><dd>专业版 · 200 席位</dd></div><div><dt>签署方式</dt><dd>线下盖章 · 需纸质原件 1 份</dd></div><div><dt>企业联系人</dt><dd>王海涛 · 超级管理员</dd></div><div><dt>开票关联</dt><dd>备注自动带合同号</dd></div></dl>' +
+    '<div class="iv-clause"><div class="t-xs mb-2" style="font-weight:600;color:var(--tx-2)">企业提出的条款需求</div><ol><li><b>01</b>付款方式改为合同签订后 15 个工作日内对公转账</li><li><b>02</b>增加数据保密条款，保密期限 3 年</li><li><b>03</b>服务期内免费升级至新版本，不另收费</li></ol></div></div></div>';
+
+  h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">2</span><h4>模板变量填充预览</h4><span class="tag tag-mute">套餐采购合同 v3.2</span><span class="tag tag-err">1 个必填变量缺失</span><span class="ml-auto">悬停右侧变量可定位到正文</span></div>' +
+    '<div class="iv-tplwrap"><div class="iv-desk"><div class="iv-paper"><h5>套餐采购合同</h5><div class="no">合同编号：' + vv('合同编号') + '</div>' +
+    '<p>甲方：' + vv('甲方名称') + '（统一社会信用代码：' + vv('甲方信用代码') + '）</p><p>乙方：' + vv('乙方名称') + '</p>' +
+    '<p class="cl">第一条　服务内容</p><p>乙方向甲方提供津点云平台 ' + vv('套餐名称') + ' 服务，账号席位 ' + vv('账号席位') + '，并开通以下应用：' + vv('应用清单') + '。服务期为 ' + vv('服务期') + '。</p>' +
+    '<p class="cl">第二条　合同金额与付款</p><p>合同总金额为人民币 ' + vv('合同金额小写') + '（大写：' + vv('合同金额大写') + '），含增值税，税率 ' + vv('税率') + '。甲方应于 ' + vv('付款节点') + ' 前支付至乙方账户（' + vv('乙方开户行') + '）。</p>' +
+    '<p class="cl">第三条　保密</p><p>双方对在合作中知悉的对方商业秘密及数据负有保密义务，保密期限为本合同终止后三年。</p>' +
+    '<div class="sig"><div>甲方（盖章）：' + vv('甲方名称') + '<br/>签订日期：' + vv('签订日期') + '</div><div>乙方（盖章）：' + vv('乙方名称') + '<br/>签订日期：' + vv('签订日期') + '</div></div></div></div>' +
+    '<div><div class="iv-vars" id="vars">' + VARS.map(function (g) { return '<div class="iv-vg">' + g[0] + '</div>' + g[1].map(function (v) { return '<div class="iv-var' + (v[2] ? '' : ' miss') + '" data-k="' + v[0] + '"><code>${' + v[0] + '}</code><span>' + (v[2] ? v[1] : '未填写') + '</span></div>'; }).join(''); }).join('') + '</div>' +
+    '<div class="field mt-3"><input class="input input-sm" id="pay-node" placeholder="补全：付款节点，如 2026-12-25" /></div><button class="btn btn-secondary btn-sm btn-block mt-2" id="gen-pdf">' + I('file-text') + '补全并生成 PDF</button></div></div></div>';
+
+  h += '<div class="iv-sec"><div class="iv-sec-hd"><span class="no">3</span><h4>盖章件上传与核验</h4><span class="ml-auto">文件以短时签名链接访问，不暴露存储 ID</span></div>' +
+    '<div class="grid g-2 gap-3"><div class="iv-file"><span class="ext pdf">PDF</span><div class="f-1" style="min-width:0"><b class="ellipsis">' + c.no + '_定稿_v2.pdf</b><small>12 页 · 法务韩露 12-05 定稿</small></div><span class="tag tag-ok">已定稿</span></div>' +
+    '<div class="iv-dz" style="padding:12px 16px" data-toast="已上传平台盖章件，等待企业回传盖章扫描件" data-toast-type="ok"><span class="ico-tile ico-tile-sm" style="--c1:#e5484d;--c2:#ff8a5c">' + I('stamp') + '</span><div><h5>上传平台盖章件</h5><p>PDF · 需含骑缝章</p></div></div></div>' +
+    '<div class="iv-check mt-4"><div>' + I('check-circle') + '页数一致 12 / 12</div><div>' + I('check-circle') + '骑缝章完整</div><div class="pend">' + I('clock') + '甲方签字页 · 待回传</div><div class="pend">' + I('clock') + '纸质原件寄出 · 待登记快递单号</div></div></div>';
+
+  h += '<div class="iv-act"><span class="t-xs">L1 操作 · 全程写入审计日志</span><button class="btn btn-ghost ml-auto" data-toast="已退回企业补充材料" data-toast-type="info">退回补充</button><button class="btn btn-secondary" data-toast="已发起电子签（e签宝 · V3 预留）" data-toast-type="info">' + I('pen') + '发起电子签</button><button class="btn btn-primary" id="c-arch">' + I('check') + (s >= 6 ? '核验通过并归档' : '确认盖章并通知企业') + '</button></div>';
+  $('c-detail').innerHTML = h;
+}
+$('c-detail').addEventListener('mouseover', function (e) {
+  var v = e.target.closest('.iv-var'); document.querySelectorAll('.iv-paper .v.hl').forEach(function (x) { x.classList.remove('hl'); });
+  if (v) document.querySelectorAll('.iv-paper .v[data-v="' + v.dataset.k + '"]').forEach(function (x) { x.classList.add('hl'); });
+});
+$('c-detail').addEventListener('click', function (e) {
+  if (e.target.closest('#gen-pdf')) {
+    var val = $('pay-node').value.trim();
+    if (!val) { $('pay-node').classList.add('is-err'); DS.toast('必填变量「付款节点」缺失，不允许生成', 'err'); return; }
+    VARS[3][1][3] = ['付款节点', val, 1]; renderCDetail(); DS.toast('已生成 PDF（Gotenberg 转换 1.2s），版本 v3', 'ok');
+  }
+  if (e.target.closest('#c-arch')) {
+    cCur.st = Math.min(7, cCur.st + 1); renderCList(); renderCDetail();
+    DS.toast(cCur.st === 7 ? '合同已生效并归档，到期前 60 / 30 / 7 天将自动提醒' : '已推进至「' + CST[cCur.st] + '」，已通知企业', 'ok');
+  }
+});
+renderCList(); renderCDetail();
+
+/* ---------- 模板 ---------- */
+var TPL = [
+  ['套餐采购合同', 'plan_purchase', 'v3.2', '已发布', 24, 312, ['#7c6cff', '#4cc9ff']],
+  ['应用 / 小工具采购合同', 'app_purchase', 'v2.4', '已发布', 19, 486, ['#10a36c', '#5eead4']],
+  ['硬件采购合同', 'hardware_purchase', 'v1.3', '已发布', 22, 58, ['#2f7cf6', '#7dd3fc']],
+  ['补充协议', 'supplement', 'v2.0', '已发布', 12, 97, ['#a78bfa', '#f0abfc']],
+  ['伙伴入驻协议', 'partner · onboarding', 'v4.1', '已发布', 16, 186, ['#d98a07', '#fcd34d']],
+  ['分账结算协议', 'partner · settlement', 'v1.0', '草稿', 21, 0, ['#e5484d', '#fda4af']],
+  ['定制开发合同（框架）', 'custom_dev', 'v0.9', '草稿', 28, 0, ['#475569', '#94a3b8']],
+  ['平台服务协议', 'platform_service', 'v5.0', '已发布', 8, 12860, ['#5b4bff', '#a78bfa']]
+];
+$('tpl-grid').innerHTML = TPL.map(function (t) {
+  return '<div class="card card-hover iv-tpl"><div class="iv-tpl-art" style="--c1:' + t[6][0] + ';--c2:' + t[6][1] + '"><div class="iv-tpl-doc"><i class="t"></i><i></i><i style="width:80%"></i><i class="v"></i><i class="v" style="width:28%"></i><i style="width:90%"></i><i style="width:64%"></i><span class="seal"></span></div></div>' +
+    '<div class="iv-tpl-bd"><div class="row between"><h4>' + t[0] + '</h4><span class="tag ' + (t[3] === '已发布' ? 'tag-ok' : 'tag-mute') + '">' + t[3] + '</span></div><div class="t-xs mt-1 num">' + t[1] + ' · ' + t[2] + '</div>' +
+    '<div class="iv-tpl-meta mt-4"><div><b>' + t[4] + '</b>变量</div><div><b>' + DS.fmt(t[5]) + '</b>已生成</div><button class="btn btn-ghost btn-xs ml-auto" data-toast="已用示例企业「滨海新材料科技」试生成" data-toast-type="info">试生成</button></div></div></div>';
+}).join('') + '<button class="iv-tpl-new" data-open="#m-tpl"><span class="ico-tile ico-tile-sm">' + I('plus') + '</span><b style="font-size:14px">新建模板</b><span class="t-xs">上传 docx，自动识别变量</span></button>';
+$('tpl-grid').style.gridTemplateColumns = 'repeat(auto-fill, minmax(220px, 1fr))';
+
+var DICT = [
+  ['甲方', '${甲方名称}', '滨海新材料科技有限公司', '企业认证快照', 1, 9], ['甲方', '${甲方信用代码}', '91120116MA06X8KD3R', '企业认证快照', 1, 9],
+  ['乙方', '${乙方名称}', '津点云（天津）科技有限公司', '开票主体 issuer_entities', 1, 9], ['标的', '${服务期}', '2026-12-08 至 2027-12-07', '订阅起止（02）', 1, 4],
+  ['标的', '${应用清单}', '隐患随手拍、作业许可…', '订单快照（03）', 0, 3], ['金额', '${合同金额大写}', '贰万陆仟捌佰元整', '系统换算', 1, 7],
+  ['金额', '${付款节点}', '2026-12-25', '平台起草填写', 1, 6], ['系统', '${合同编号}', 'JDY-PLAN-202612-0042', '审核通过时生成', 1, 9]
+];
+$('dict-body').innerHTML = DICT.map(function (d) { return '<tr><td><span class="tag tag-mute">' + d[0] + '</span></td><td class="mono" style="color:var(--brand-tx)">' + d[1] + '</td><td class="strong">' + d[2] + '</td><td>' + d[3] + '</td><td>' + (d[4] ? '<span class="status status-ok">必填</span>' : '<span class="status">选填</span>') + '</td><td class="r num">' + d[5] + '</td></tr>'; }).join('');
+</script>
+</body>
+</html>

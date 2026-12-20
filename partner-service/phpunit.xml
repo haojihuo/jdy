@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <!-- 各包的模块测试放 tests/Modules/<Module>/（契约 §9） -->
+        <testsuite name="Modules">
+            <directory>tests/Modules</directory>
+        </testsuite>
+        <!-- 真并发：默认跳过，在服务器 /tmp 临时 MySQL 库上手工跑（见文件头注释） -->
+        <testsuite name="Concurrency">
+            <directory>tests/Concurrency</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥；线上的值由部署脚本单独生成 -->
+        <env name="APP_KEY" value="base64:Qm9ndXNUZXN0S2V5Rm9yUGFydG5lclNlcnZpY2UxMjM="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="PARTNER_GATEWAY_TOKEN" value="test-gateway-token"/>
+        <env name="PARTNER_INTERNAL_TOKEN" value="test-internal-token"/>
+        <env name="INTERNAL_SERVICE_TOKEN" value="test-service-token"/>
+        <env name="PARTNER_PLATFORM_COMPANY_IDS" value="1"/>
+        <env name="PARTNER_BRIDGE_COMPANY_IDS" value="77"/>
+        <env name="PARTNER_DELEGATION_ENABLED" value="false"/>
+        <env name="PARTNER_SANDBOX_ENABLED" value="false"/>
+        <env name="BILLING_URL" value="http://billing.test"/>
+        <env name="BILLING_INTERNAL_TOKEN" value="test-billing-token"/>
+        <env name="PARTNER_BILLING_CALLBACK_TOKEN" value="test-billing-callback-token"/>
+        <!-- 资金审核岗：默认测试不校验岗位成员（空 = 不校验），X1 用例里单独打开 -->
+        <env name="PARTNER_DUAL_REVIEW_POST" value=""/>
+        <env name="OSS_SERVICE_URL" value="http://oss.test"/>
+        <env name="PARTNER_NOTIFY_INBOX_URL" value=""/>
+        <env name="PARTNER_NOTIFY_SMS_URL" value=""/>
+        <env name="PARTNER_RO_DB_PASSWORD" value=""/>
+    </php>
+</phpunit>

@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "下载/法规文件",
+  "description": "提供法规标准、表格模板等文件下载。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "downloads",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "list",
+    "variants": [
+      {
+        "key": "list",
+        "title": "列表",
+        "description": "文件名 + 分类 + 日期 + 下载按钮"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "downloads",
+      "default_sort": "-date",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "title": {
+          "title": "文件名",
+          "type": "string",
+          "required": true
+        },
+        "file": {
+          "title": "附件地址",
+          "type": "link",
+          "required": false
+        },
+        "size": {
+          "title": "大小",
+          "type": "string",
+          "required": false
+        },
+        "category": {
+          "title": "分类",
+          "type": "string",
+          "required": false
+        },
+        "date": {
+          "title": "日期",
+          "type": "date",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "limit": {
+      "type": "integer",
+      "title": "显示条数",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+    },
+    "show_category": {
+      "type": "boolean",
+      "title": "显示分类",
+      "default": true
+    },
+    "show_date": {
+      "type": "boolean",
+      "title": "显示日期",
+      "default": true
+    },
+    "items": {
+      "type": "array",
+      "title": "文件（未绑定表单时使用）",
+      "minItems": 0,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "文件名",
+            "maxLength": 80
+          },
+          "file": {
+            "type": "string",
+            "title": "文件地址",
+            "maxLength": 500,
+            "description": "素材库上传的文件地址，或 http(s) 链接",
+            "format": "site-link",
+            "x-widget": "link"
+          },
+          "size": {
+            "type": "string",
+            "title": "大小",
+            "maxLength": 20
+          },
+          "category": {
+            "type": "string",
+            "title": "分类",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "title": "日期",
+            "maxLength": 10,
+            "description": "格式 2026-12-01",
+            "format": "date"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+/* 区块：留言/预约表单 lead_form（单列 / 左信息右表单） */
+.s-lead-box{background:var(--card);border-radius:var(--r);padding:26px;border:1px solid var(--line)}
+.s-lead.v-single .s-lead-box{max-width:640px;margin:0 auto}
+.s-lead-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.s-lead-form .wide{grid-column:1/-1}
+.s-lead-form .fl span{display:block;font-size:13px;color:var(--tx2);margin-bottom:4px}
+.s-lead-form .fl em{color:var(--a);font-style:normal;margin-left:2px}
+.s-lead-form input,.s-lead-form textarea{width:100%;border:1px solid color-mix(in srgb,var(--tx2) 45%,transparent);background:transparent;color:var(--tx);border-radius:var(--r);padding:10px 12px;font-size:14px}
+.s-lead-form input:focus,.s-lead-form textarea:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 18%,transparent)}
+.s-lead-form textarea{min-height:96px;resize:vertical}
+.s-lead-form .btn{width:100%;padding:12px}
+.s-lead-form .btn:disabled{opacity:.6;cursor:wait}
+.s-lead-form .note{font-size:12px;color:var(--tx2);text-align:center}
+.s-lead-form .err{color:#d4380d;font-size:13px}
+.s-lead-form .err a{color:inherit;text-decoration:underline}
+.s-lead-form .fe{display:block;color:#d4380d;font-size:12px;margin-top:4px}
+.s-lead-form [aria-invalid=true]{border-color:#d4380d}
+.s-lead-form .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.s-lead-ok{display:flex;align-items:center;gap:8px;justify-content:center;padding:30px 10px;color:var(--p);font-size:16px}
+.s-lead-ok .s-ic{font-size:26px}
+.s-lead-row{display:grid;grid-template-columns:1fr 1.2fr;gap:40px;align-items:start}
+.s-lead .info h2{font-family:var(--hf);font-size:28px;color:var(--tx);margin-bottom:12px}
+.s-lead .info .intro{color:var(--tx2);line-height:1.9}
+.s-lead .ct{margin-top:18px}
+.s-lead .ct li{display:flex;align-items:flex-start;gap:10px;color:var(--tx2);line-height:1.8;padding:4px 0}
+.s-lead .ct .s-ic{color:var(--p);font-size:18px;margin-top:4px}
+@media (max-width:768px){
+  .s-lead-row{grid-template-columns:1fr;gap:20px}
+  .s-lead-form{grid-template-columns:1fr}
+  .s-lead-box{padding:16px}
+  .s-lead .info h2{font-size:22px}
+}
+.s-lead-off{text-align:center;color:var(--tx2);padding:24px 0}

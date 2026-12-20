@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "slides": {
+      "type": "array",
+      "title": "幻灯片",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "image": {"type": "string", "format": "image", "title": "背景图", "maxLength": 500},
+          "title": {"type": "string", "title": "标题", "maxLength": 30},
+          "text": {"type": "string", "format": "textarea", "title": "说明", "maxLength": 200},
+          "button": {
+            "type": "object",
+            "title": "按钮",
+            "properties": {
+              "text": {"type": "string", "title": "按钮文字", "maxLength": 10},
+              "link": {"type": "string", "format": "link", "title": "按钮链接", "maxLength": 500}
+            }
+          }
+        },
+        "required": ["title"]
+      }
+    },
+    "overlay": {"type": "string", "format": "color", "title": "遮罩颜色", "default": "#0b1f3a", "maxLength": 7},
+    "height": {"type": "integer", "title": "高度（像素）", "minimum": 320, "maximum": 720, "default": 480},
+    "intro": {"type": "string", "format": "richtext", "title": "左文右图：正文", "maxLength": 2000}
+  },
+  "required": ["slides"]
+}

@@ -1,0 +1,33 @@
+name: jdy-cloud
+version: 1.0.0
+description: 通过网关 REST 接口操作津点云低代码平台：系统/栏目/表单/发布/审批/打印/数据/组织，以及 5174 测试环境的 AI 一键生成。
+category: 低代码平台
+author: 津点云
+language: zh-CN
+entry: SKILL.md
+runtime:
+  python: ">=3.8"
+  dependencies: []
+env:
+  - name: JDY_BASE_URL
+    required: false
+    default: https://jdy-cloud.jdyclouds.com
+    description: 网关地址；现网为 https://mp.jdyclouds.com（无 AI 生成）
+  - name: JDY_MOBILE
+    required: true
+    description: 登录手机号
+  - name: JDY_PASSWORD
+    required: true
+    secret: true
+    description: 登录密码
+  - name: JDY_COMPANY_ID
+    required: false
+    description: 企业 ID；账号只有一家企业时可省略
+  - name: JDY_TOKEN_FILE
+    required: false
+    description: token 缓存文件，默认用户缓存目录下 jdy-cloud/tokens.json（~/.cache 或 %LOCALAPPDATA%），权限 0600
+  - name: JDY_TIMEOUT
+    required: false
+    default: "60"
+    description: 单次请求超时秒数
+tags: [津点云, 低代码, 表单, 审批流, 组织, AI生成]

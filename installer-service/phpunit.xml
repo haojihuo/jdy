@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <!-- W1：应用市场（MI）的测试放 app/Market/Tests，用 vendor/bin/phpunit app/Market/Tests 单跑（沿用本文件的 bootstrap 与 env）。
+             不在这里登记 testsuite：PHPUnit 11 遇到不存在的目录会直接报错退出，而该目录由 MI 创建 -->
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥；线上的值由安装脚本单独生成 -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="INSTALLER_INTERNAL_TOKEN" value="test-installer-token"/>
+        <env name="INTERNAL_SERVICE_TOKEN" value="test-service-token"/>
+        <env name="COMPANY_SERVICE_URL" value="http://company.test"/>
+        <env name="FORMS_SERVICE_URL" value="http://forms.test"/>
+        <env name="WORKFLOW_SERVICE_URL" value="http://workflow.test"/>
+        <env name="PRINT_SERVICE_URL" value="http://print.test"/>
+        <env name="SANDBOX_GRANT_COMMAND" value=""/>
+        <env name="INSTALLER_DISPATCH_ENABLED" value="false"/>
+        <env name="OSS_SERVICE_URL" value="http://oss.test"/>
+    </php>
+</phpunit>

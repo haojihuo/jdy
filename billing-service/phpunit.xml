@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥；线上的值由安装脚本单独生成 -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="COMPANY_SERVICE_URL" value="http://127.0.0.1:9"/>
+        <env name="RULES_SERVICE_URL" value="http://127.0.0.1:9"/>
+        <env name="BILLING_GATEWAY_TOKEN" value="test-gateway-token"/>
+        <env name="BILLING_INTERNAL_TOKEN" value="test-internal-token"/>
+        <env name="BILLING_PARTNER_CALLER_TOKEN" value="test-partner-token"/>
+        <env name="BILLING_MARKET_CALLER_TOKEN" value="test-market-token"/>
+        <env name="BILLING_PARTNER_CALLBACK_TOKEN" value="test-callback-token"/>
+        <env name="BILLING_BANK_ACCOUNT_NAME" value="测试收款户"/>
+        <env name="BILLING_BANK_ACCOUNT_NO" value="000111"/>
+        <env name="BILLING_PUBLIC_BASE_URL" value="https://pay.example.test"/>
+        <env name="BILLING_ENFORCE" value="true"/>
+        <env name="BILLING_PLATFORM_COMPANY_IDS" value="1"/>
+        <env name="BILLING_BRIDGE_COMPANY_IDS" value="77"/>
+        <env name="BILLING_PLATFORM_PROBE" value="false"/>
+        <env name="BILLING_AUTO_PROVISION_CHECK_UPSTREAM" value="false"/>
+        <env name="BILLING_UPSTREAM_SYNC" value="false"/>
+        <env name="BILLING_UPSTREAM_TIMEOUT" value="1"/>
+    </php>
+</phpunit>

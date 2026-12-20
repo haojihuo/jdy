@@ -1,0 +1,210 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "服务/业务宫格",
+  "description": "展示主营业务或服务项目，每项一个图标或图片、名称和简介。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "service_grid",
+    "category": "content",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "icon4",
+    "variants": [
+      {
+        "key": "icon4",
+        "title": "图标四列",
+        "description": "圆形图标 + 名称 + 简介，居中排列"
+      },
+      {
+        "key": "side",
+        "title": "左图右文",
+        "description": "每项左边图片右边文字，两列排列"
+      },
+      {
+        "key": "card",
+        "title": "卡片",
+        "description": "图片在上的卡片，悬停浮起"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "services",
+      "default_sort": "sort",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "name": {
+          "title": "名称",
+          "type": "string",
+          "required": true
+        },
+        "desc": {
+          "title": "简介",
+          "type": "string",
+          "required": false
+        },
+        "image": {
+          "title": "图片",
+          "type": "image",
+          "required": false
+        },
+        "url": {
+          "title": "详情链接",
+          "type": "link",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "columns": {
+      "type": "integer",
+      "title": "每行几个",
+      "minimum": 2,
+      "maximum": 4,
+      "default": 4,
+      "description": "手机上固定两列（左图右文为一列）"
+    },
+    "items": {
+      "type": "array",
+      "title": "服务项",
+      "minItems": 0,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "icon": {
+            "type": "string",
+            "title": "图标",
+            "enum": [
+              "shield",
+              "flask",
+              "chart",
+              "leaf",
+              "bolt",
+              "factory",
+              "doc",
+              "users",
+              "award",
+              "clock",
+              "phone",
+              "mail",
+              "map",
+              "globe",
+              "gear",
+              "star",
+              "building",
+              "truck",
+              "heart",
+              "check",
+              "download",
+              "cpu",
+              "helmet"
+            ],
+            "x-enumNames": [
+              "盾牌",
+              "实验",
+              "数据",
+              "环保",
+              "能源",
+              "工厂",
+              "文件",
+              "团队",
+              "奖章",
+              "时间",
+              "电话",
+              "邮件",
+              "地址",
+              "全球",
+              "设备",
+              "星标",
+              "楼宇",
+              "物流",
+              "健康",
+              "合格",
+              "下载",
+              "芯片",
+              "安全帽"
+            ],
+            "x-widget": "icon"
+          },
+          "image": {
+            "type": "string",
+            "title": "图片",
+            "maxLength": 500,
+            "description": "上传或从素材库选择；留空显示主题色占位",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "image_alt": {
+            "type": "string",
+            "title": "图片说明",
+            "maxLength": 80,
+            "description": "给读屏软件和搜索引擎看的图片描述"
+          },
+          "name": {
+            "type": "string",
+            "title": "名称",
+            "maxLength": 20
+          },
+          "desc": {
+            "type": "string",
+            "title": "简介",
+            "maxLength": 120
+          },
+          "link": {
+            "type": "string",
+            "title": "链接",
+            "maxLength": 500,
+            "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+            "format": "site-link",
+            "x-widget": "link"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "link_text": {
+      "type": "string",
+      "title": "详情链接文字",
+      "maxLength": 10,
+      "description": "留空不显示「查看详情」"
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

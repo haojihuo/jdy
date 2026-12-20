@@ -1,0 +1,214 @@
+<title>帧印测试报告</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: 单栏报告，先结论后细节；数字一律等宽对齐 */
+:root{
+  --bg:#f5f6f8; --surface:#fff; --fg:#161a22; --muted:#596273; --line:#dde1e8;
+  --accent:#2b58dc; --accent-soft:#e7edfc;
+  --ok:#1d7f47; --ok-soft:#e1f3e8; --warn:#9a5d00; --warn-soft:#fcf0d9; --bad:#b9342a; --bad-soft:#fbe7e5;
+  --code:#eef1f5;
+  --f-body:"IBM Plex Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1115; --surface:#171a20; --fg:#e7eaf0; --muted:#98a1b2; --line:#2a2f39; --accent:#7a9bff; --accent-soft:#1c2540;
+  --ok:#5fcf8c; --ok-soft:#132a1e; --warn:#f0ad4e; --warn-soft:#2f2412; --bad:#ff7f73; --bad-soft:#341a18; --code:#1d2129; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --fg:#e7eaf0; --muted:#98a1b2; --line:#2a2f39; --accent:#7a9bff; --accent-soft:#1c2540;
+  --ok:#5fcf8c; --ok-soft:#132a1e; --warn:#f0ad4e; --warn-soft:#2f2412; --bad:#ff7f73; --bad-soft:#341a18; --code:#1d2129; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.65;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1040px;margin:0 auto;padding-block:40px 80px}
+.meta{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 18px}
+.meta b{color:var(--fg);font-weight:500}
+h1{font-size:32px;margin:8px 0 6px;letter-spacing:-.01em;text-wrap:balance}
+.lead{font-size:16px;max-width:70ch;margin:0 0 22px;color:var(--muted)}
+h2{font-size:20px;margin:40px 0 12px;text-wrap:balance}
+h3{font-size:15px;margin:20px 0 8px}
+p{max-width:72ch;margin:0 0 10px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--ok-soft);border:1px solid var(--ok);border-radius:12px;padding:16px 20px;margin-bottom:24px}
+.verdict .big{font-family:var(--f-mono);font-size:34px;font-weight:600;color:var(--ok);font-variant-numeric:tabular-nums}
+.verdict p{margin:0}
+.suites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.suite{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.suite .n{font-family:var(--f-mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.suite .n small{font-size:13px;color:var(--muted);font-weight:400}
+.suite .n .new{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:3px}
+.suite .l{font-size:13px;color:var(--muted)}
+.suite .bar{height:4px;background:var(--ok);border-radius:2px;margin-top:8px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:8px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+th.num{text-align:right}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.ok{background:var(--ok-soft);color:var(--ok)}.warn{background:var(--warn-soft);color:var(--warn)}.bad{background:var(--bad-soft);color:var(--bad)}.ac{background:var(--accent-soft);color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.box h4{margin:0 0 6px;font-size:14px}
+.box p,.box li{font-size:13.5px;color:var(--muted)}
+.box ul{margin:0;padding-left:18px}
+.note{background:var(--warn-soft);border:1px solid var(--warn);border-radius:10px;padding:12px 16px;margin:10px 0 14px;font-size:14px}
+.note p{margin:0 0 6px;max-width:none}.note p:last-child{margin:0}
+ul.plain{padding-left:20px;max-width:76ch}
+ul.plain li{margin-bottom:5px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-size:13.5px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){.suites{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.verdict{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}}
+</style>
+
+<main>
+  <div class="meta"><span>环境 <b>64.83.42.197:5174</b></span><span>服务器 <b>4 核 · 3.8G · Ubuntu 24.04 · 无 GPU</b></span><span>版本 <b>v2（引擎 2）</b></span><span>日期 <b>2026-11-30</b></span></div>
+  <h1>帧印 v2 测试报告</h1>
+  <p class="lead">v2 在 v0.1 的基础上新增了形状、贴纸、二维码、打码图层，循环动画和数字滚动，以及音频轨、图层音效、自动压低和响度统一，视频编码器也改成可配置（为接 GPU 预留）。全部测试都对线上部署的服务执行：真实出片、抽帧和测音量检查、真实浏览器操作、真实攻击载荷。</p>
+
+  <div class="verdict">
+    <div class="big">214 / 214</div>
+    <p><b>全部通过。</b>先完整跑了一轮 9 类测试，其中 3 项失败。修复后，失败项所在的接口、并发、界面、一致性 4 组单独重跑，全部通过。修复内容见文末。</p>
+  </div>
+
+  <div class="suites">
+    <div class="suite"><div class="n">108<small> / 108</small><span class="new">+45</span></div><div class="l">单元测试（引擎 45 · 安全模块 39 · 媒体与混音 24）</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">28<small> / 28</small><span class="new">+4</span></div><div class="l">接口测试</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">13<small> / 13</small><span class="new">+1</span></div><div class="l">功能测试（真实出片 + 抽帧比对）</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">12<small> / 12</small><span class="new">新</span></div><div class="l">新能力测试（二维码解码、打码、声音实测）</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">10<small> / 10</small></div><div class="l">并发与压测</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">1<small> / 1</small></div><div class="l">故障恢复（强杀 Worker）</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">31<small> / 31</small><span class="new">+5</span></div><div class="l">安全测试</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">9<small> / 9</small><span class="new">+2</span></div><div class="l">UI 测试（Playwright · Chromium）</div><div class="bar"></div></div>
+    <div class="suite"><div class="n">2<small> / 2</small><span class="new">+1</span></div><div class="l">预览与成片一致性（文字 · 图形）</div><div class="bar"></div></div>
+  </div>
+
+  <h2>新能力验证（真实出片后检查）</h2>
+  <div class="tbl"><table>
+    <tr><th>能力</th><th>检查方法</th><th>实测</th><th></th></tr>
+    <tr><td>二维码</td><td>成片抽帧后用 jsQR 解码</td><td>变量传入的链接、中文内容都原样扫出；内容超出容量时提交即返回 422</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>形状（渐变）、贴纸</td><td>取渐变两端的像素和贴纸所在区域</td><td>左端 RGB(237,0,18)、右端 RGB(17,0,235)；贴纸区域有内容，其他区域仍为黑色</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>打码（马赛克 / 模糊）</td><td>满屏细节的底片，比较区域内水平细节</td><td>马赛克 77.8 → 1.6，模糊 72.3 → 0.9；区域外、入点前与原片的差异等于压缩噪声</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>循环动画（闪烁）</td><td>连续 7 个时刻取贴纸区域亮度</td><td>135 / 20 / 20 / 135 / 135 / 135 / 20，明暗交替</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>数字滚动</td><td>滚动中与结束后对比数字区域</td><td>滚动中画面在变，结束后两个时刻差异为 0</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>图层音效</td><td>无声底片，贴纸第 3 秒出现时带「叮」</td><td>出现前 -91 dB（数字静音），出现时 -11.7 dB</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>响度统一</td><td>背景音乐 + 统一到 -16 LUFS，用 EBU R128 测量</td><td>-15.8 LUFS；成片时长与底片一致，不会被音乐拉长</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>自动压低</td><td>前 5 秒无声、后 5 秒有“人声”的底片，开 / 关各出一次</td><td>无人声段两者都是 -17.2 dB；有人声段关 -17.9 dB、开 -24.7 dB，音乐被压低约 6.8 dB</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>音频变量</td><td>上传的 MP3、URL 传入的 M4A、拿图片冒充音频</td><td>MP3 准确在 1~5 秒响起（前后 -91 dB）；M4A 正常出片；图片报 <code>unsupported_audio</code>；ftp 地址返回 422</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>试渲染片段里的声音</td><td>原片第 4 秒的音效，从第 3 秒起试渲染</td><td>片段第 1 秒准时响起，第 0 秒静音</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>声音段数上限</td><td>26 个带音效的贴纸（上限 24）</td><td>任务失败，错误码 <code>too_many_audio</code>，说明原因</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>旧模板兼容</td><td>保存不含音频 / 循环字段的旧结构草稿</td><td>保存、读取、出片都正常，缺少的字段自动补默认值</td><td><span class="pill ok">通过</span></td></tr>
+  </table></div>
+  <p>11 段内置音效和背景音乐（代码合成）各自做了单元测试：都是合法的 48kHz 立体声 WAV，有声音且不削波，两次合成结果逐字节相同（可以放心缓存），背景音乐首尾无缝循环。</p>
+
+  <h2>性能（4 核 CPU，单 Worker 串行）</h2>
+  <div class="note">
+    <p><b>这台 VPS 今天的性能比上午低。</b>不经过帧印、只用 FFmpeg 把同一段 1080p 30 秒视频转码一遍，现在要 23.8 秒。而上午 v0.1 测试时，帧印的整条出片流程才 19.8 秒。所以下面的数字不能和上一版报告直接比较。</p>
+    <p>1080p 这条出片路径（文字 + 图片，无音频、无打码）的代码 v2 没有改动。静止帧复用也正常：900 帧里只有 47 帧需要重画，绘制合计 1.7 秒。</p>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>场景</th><th class="num">耗时</th><th class="num">相对视频时长</th><th>说明</th></tr>
+    <tr><td>1080p · 30 秒 · 3 个图层</td><td class="num">43.5 s</td><td class="num">0.69× 实时</td><td>同一时刻：纯转码 23.8 s，转码加一层透明叠加 28.9 s</td></tr>
+    <tr><td>720p · 10 秒 · 3 个图层（含图片）</td><td class="num">7.1 s</td><td class="num">1.4× 实时</td><td>含提交、排队、下载成片前的全部时间</td></tr>
+    <tr><td>720p · 20 秒 · 片尾锚定</td><td class="num">10.0 s</td><td class="num">2.0× 实时</td><td>只有一个图层</td></tr>
+    <tr><td>720p · 6 秒 · 两个二维码</td><td class="num">3.7 s</td><td class="num">1.6× 实时</td><td></td></tr>
+    <tr><td>720p · 6 秒 · 背景音乐 + 响度统一</td><td class="num">5.8 s</td><td class="num">1.0× 实时</td><td>响度统一大约多花 2 秒</td></tr>
+    <tr><td>720p · 10 秒 · 背景音乐 + 自动压低</td><td class="num">7.9 s</td><td class="num">1.3× 实时</td><td></td></tr>
+    <tr><td>720p · 10 秒 · 两块打码（满屏细节底片）</td><td class="num">11.7 s</td><td class="num">0.85× 实时</td><td>高细节画面编码本身就慢</td></tr>
+    <tr><td>相同输入再次出片</td><td class="num">&lt; 1 s</td><td class="num">—</td><td>命中结果缓存</td></tr>
+  </table></div>
+  <p><b>还能优化的地方：</b>每一帧叠加层都是一整张 1080p 透明图，经管道送给 FFmpeg。这部分大约占 1080p 出片时间的三分之一（43.5 s 对比纯 FFmpeg 叠加 28.9 s）。可以改成只传有内容的区域，或在没有叠加层的时段直接跳过叠加。另外，接 GPU 后编码交给显卡，CPU 主要负责绘制和管道。</p>
+
+  <div class="grid2">
+    <div class="box">
+      <h4>接口读压测：3,000 次 · 并发 50</h4>
+      <div class="kv"><span>吞吐</span><span>262 req/s</span><span>p50 / p95 / p99</span><span>185 / 266 / 310 ms</span><span>错误</span><span>0</span></div>
+      <p>第一轮 p95 是 634 ms，没达到 500 ms 的标准。原因是模板列表接口的 N+1 查询，已修复，见文末。</p>
+    </div>
+    <div class="box">
+      <h4>出片提交压测：300 个任务 · 并发 50</h4>
+      <div class="kv"><span>吞吐</span><span>99 req/s</span><span>p50 / p95</span><span>451 / 806 ms</span><span>错误 / 重复任务</span><span>0 / 0</span></div>
+      <p>比上一版（p95 335 ms）慢。这一项没有设通过标准，原因还没完全查清，可能和机器今天变慢有关，列为待观察。</p>
+    </div>
+  </div>
+
+  <h2>并发与可靠性</h2>
+  <div class="tbl"><table>
+    <tr><th>用例</th><th>结果</th><th></th></tr>
+    <tr><td>幂等风暴：20 个幂等键 × 每个并发 5 次</td><td>只生成 20 个任务；同键不同内容返回 409</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>草稿乐观锁：10 个请求同时用同一 rev 保存</td><td>1 个成功，9 个 409，并返回最新 rev</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>发布竞争：5 个请求同时发布</td><td>版本号 1~5 连续，没有重复也没有跳号</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>队列公平：A 先压 8 个任务，B 后到 1 个</td><td>B 完成前 A 只完成 0 个</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>队列上限 = 3</td><td>状态码序列 202 ×4、429 ×2</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>限流：每分钟 30 次的租户 1 秒内发 60 次</td><td>30 次成功、30 次 429</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>渲染中强杀 Worker 容器（SIGKILL）</td><td>97 秒后任务自动重新排队并成功，attempts = 2，只有 1 个成片文件</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>渲染中取消</td><td>8 秒后状态仍是“已取消”，没有产生成片</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td>回调失败</td><td>第一次 500，10 秒后自动重投，投递 ID 相同便于去重</td><td><span class="pill ok">通过</span></td></tr>
+  </table></div>
+
+  <h2>安全测试（31 项）</h2>
+  <div class="grid2">
+    <div class="box"><h4>SSRF（服务端代访问的地址）</h4><ul>
+      <li>19 种内网 / 元数据 / 特殊协议地址全部拒绝：127.0.0.1、localhost、169.254.169.254、阿里云 100.100.100.200、IPv6 回环、十进制 / 十六进制 / 八进制 IP、Docker 内部主机名、file / gopher / ftp 等</li>
+      <li>底片、图片变量、<b>音频变量</b>、回调地址、推送地址都做同样的拦截</li>
+      <li>公网地址 302 跳到内网：视频和<b>音频</b>下载时都被拦截</li>
+    </ul></div>
+    <div class="box"><h4>鉴权、越权、会话</h4><ul>
+      <li>伪造、格式错误、已吊销的 API Key 返回 401</li>
+      <li>租户 B 对租户 A 的资源做 8 种读写操作，全部返回 404</li>
+      <li><b>新增：</b>B 的模板里固定引用、或通过变量引用 A 的音频素材，都返回 422；把图片素材当音频用也返回 422</li>
+      <li>编辑 Cookie 只对签发的模板有效；CSRF 防护；只读链接不能保存或发布</li>
+    </ul></div>
+    <div class="box"><h4>恶意文件</h4><ul>
+      <li>伪装成 .mp4 / <b>.mp3</b> 的 HLS 播放列表、concat 脚本、纯文本都被拒绝</li>
+      <li><b>新增：</b>超过 15 分钟的音频返回 422 <code>audio_too_long</code>；编辑器的音频上传入口拒收视频和图片</li>
+      <li>SVG、GIF、PNG 炸弹被拒绝；上传文件名里的 <code>../</code> 不影响存储路径</li>
+    </ul></div>
+    <div class="box"><h4>注入、协议与信息泄露</h4><ul>
+      <li><b>新增：</b>模板里的音频来源只能是 <code>{{变量}}</code>、<code>asset:ID</code> 或白名单内的 <code>lib:</code> 内置音频；<code>lib:../../etc/passwd</code>、本地路径、任意 URL 都在保存时被拒绝</li>
+      <li><b>新增：</b><code>/lib/</code> 内置音频接口只提供白名单文件，5 种路径穿越写法全部 404</li>
+      <li><b>新增：</b>二维码和贴纸文字里的 SQL / 命令 / 模板注入载荷按普通文本出片</li>
+      <li>签名链接篡改、XSS、超大请求体、畸形 JSON、安全响应头等原有检查全部通过</li>
+    </ul></div>
+  </div>
+
+  <h2>预览与成片一致性</h2>
+  <p>做法：同一个模板，截取浏览器编辑器画布，与服务端成片的同一帧逐像素比对。另外把编辑器截图用相同参数压缩一次，作为“只有压缩损失”的基准线。“零偏移误差比”指不平移时的误差除以最优平移时的误差，等于 1 说明两边本来就对齐。</p>
+  <div class="tbl"><table>
+    <tr><th>模板</th><th class="num">平均像素差</th><th class="num">仅压缩基准</th><th>对齐</th></tr>
+    <tr><td>文字（思源黑体 + 宋体）</td><td class="num">1.42</td><td class="num">0.19</td><td>垂直偏移 0；水平偏移 0~2 px</td></tr>
+    <tr><td>图形（渐变圆角条、椭圆、星星、爱心、二维码）</td><td class="num">0.43</td><td class="num">0.49</td><td>字幕条两端、贴纸偏移 0，二维码零偏移误差比为 1</td></tr>
+  </table></div>
+  <ul class="plain">
+    <li><b>图形图层：</b>预览与成片的差异比单纯压缩还小，可以认为逐像素一致。</li>
+    <li><b>文字图层：</b>还剩 1~2 像素横向偏差。原因是测试用的 Linux 无头 Chromium 把字宽取整到整数像素；在 Windows 版 Chromium 里，同一行字宽与服务端只差 0.004 像素。</li>
+    <li><b>打码：</b>编辑器里的打码是用画布模拟的，与出片时 FFmpeg 的效果接近，但不保证像素一致。</li>
+  </ul>
+
+  <h2>本轮发现并已修复的问题</h2>
+  <div class="tbl"><table>
+    <tr><th>问题</th><th>影响</th><th>修复</th></tr>
+    <tr><td>存储路径白名单没有音频扩展名</td><td><span class="pill bad">高</span> 上传任何音频都返回 500</td><td>白名单加入 mp3 / wav / m4a / aac / ogg / flac，并补了单元测试（播放列表、脚本扩展名和路径穿越仍然拒绝）</td></tr>
+    <tr><td>模板列表接口 N+1 查询：每列一个模板多查一次数据库</td><td><span class="pill warn">中</span> 模板一多，并发下连接池排队，读压测 p95 升到 634~692 ms</td><td>改成一条联表查询，单次请求从 34 ms 降到 16 ms，p95 回到 266 ms</td></tr>
+    <tr><td>测试：没有文字的模板也在等宋体加载</td><td><span class="pill ok">低</span> 只影响测试，图形一致性截图超时</td><td>只在含文字的模板里等字体</td></tr>
+    <tr><td>测试：在渐变内部测偏移不可靠</td><td><span class="pill ok">低</span> 只影响测试，误报 3 px 偏移</td><td>改在带描边的边缘测量，并改用零偏移误差比判定</td></tr>
+    <tr><td>测试：取样时间超出底片时长、打码阈值贴近压缩噪声</td><td><span class="pill ok">低</span> 只影响测试，可能误报或偶发失败</td><td>修正取样时间；高细节底片的阈值放宽到 10，并写明依据</td></tr>
+  </table></div>
+  <p>v0.1 阶段修复的 9 个问题（队列公平、文字基线、回调重试等），以及之后做宣传片时发现的服务端文字阴影偏移，都有回归测试，本轮全部通过。</p>
+
+  <h2>已知限制</h2>
+  <ul class="plain">
+    <li><b>打码区域是固定的</b>，不会跟踪移动的人脸或车牌。</li>
+    <li><b>编辑器试听不包含“自动压低”</b>，也不播放外部 URL 的音频（受页面安全策略限制）。要听最终效果请用试渲染。</li>
+    <li><b>还不支持多段视频拼接和转场。</b>按排期属于下一阶段。</li>
+    <li><b>GPU 编码还没在真显卡上验证。</b>服务器上的 FFmpeg 已确认带 h264_nvenc，配置和自动回退逻辑已就绪，但这台机器没有显卡，接入后需要再测一轮。</li>
+    <li><b>测试环境走 HTTP。</b>编辑会话 Cookie 没有加 Secure，正式上线前需要配域名和 HTTPS。</li>
+    <li><b>服务端没有 Emoji 字体</b>，成片里 Emoji 会缺失。HDR 视频按 SDR 输出。</li>
+    <li><b>Worker 崩溃后约 1~1.5 分钟恢复</b>（心跳超时 45 秒 + 巡检间隔 15 秒 + 重新出片）。</li>
+  </ul>
+</main>

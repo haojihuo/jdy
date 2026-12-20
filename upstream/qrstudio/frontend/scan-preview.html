@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>扫码结果页预览</title>
+  <style>
+    :root{
+      --bg:#eef1f4;--card:#fff;--text:#18212f;--muted:#5b6573;--line:#e6ebf0;
+      --accent:#1f6feb;--ok:#0f7b4c;--warn:#b54708;--bad:#c4322d;--soft:#6b7280;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;min-height:100dvh;
+      font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(120% 80% at 50% -10%,#d9e4f2 0%,transparent 55%),
+        linear-gradient(180deg,#f5f7fa 0%,var(--bg) 100%);
+      display:flex;flex-direction:column;
+    }
+    .toolbar{
+      padding:10px 12px;background:rgba(255,255,255,.9);border-bottom:1px solid var(--line);
+      display:flex;flex-wrap:wrap;gap:8px;justify-content:center;position:sticky;top:0;z-index:2
+    }
+    .toolbar a{
+      font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+      text-decoration:none;color:var(--muted);background:#fff
+    }
+    .toolbar a.active{color:#fff;background:#18212f;border-color:#18212f}
+    .note{text-align:center;font-size:12px;color:var(--muted);padding:8px 12px 0}
+    .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:20px 18px 36px}
+    .card{
+      width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+      border-radius:20px;padding:28px 22px 24px;box-shadow:0 18px 40px rgba(24,33,47,.08);text-align:center
+    }
+    .badge{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700}
+    .badge.disabled,.badge.abnormal,.badge.invalid{background:#fdecec;color:var(--bad)}
+    .badge.expired{background:#fff4e5;color:var(--warn)}
+    .badge.permission{background:#eef4ff;color:var(--accent)}
+    .badge.info{background:#eaf7f0;color:var(--ok)}
+    h1{margin:0 0 10px;font-size:22px}
+    .msg{margin:0 0 10px;font-size:15px;line-height:1.65}
+    .desc{margin:0 0 18px;font-size:13px;line-height:1.6;color:var(--muted)}
+    .hint{margin:0;padding:12px 14px;border-radius:12px;background:#f7f9fb;border:1px solid var(--line);font-size:13px;color:var(--soft);line-height:1.5}
+    .brand{margin-top:18px;font-size:12px;color:#9aa3af;letter-spacing:.08em}
+  </style>
+</head>
+<body>
+  <nav class="toolbar" id="nav"></nav>
+  <p class="note">静态预览（无需后端）。正式扫码走 <code>/q/{短码}</code>。未登录应对接后跳转登录页（不做结果页）；表单停用待对接。见 VALIDATION_RULES.md §13。</p>
+  <div class="wrap">
+    <main class="card" id="card"></main>
+  </div>
+  <script>
+    const scenes = {
+      disabled: { kind:"disabled", icon:"×", title:"配置已停用", msg:"该二维码对应的配置已停用。", desc:"管理员已停用该二维码配置，扫码暂时无法继续。", hint:"如需使用，请联系管理员重新启用" },
+      expired: { kind:"expired", icon:"!", title:"二维码已过期", msg:"该二维码已过期，请联系管理员重新生成。", desc:"该二维码已超过有效期，旧打印件不可继续使用。", hint:"请联系管理员重新生成并打印最新二维码" },
+      abnormal: { kind:"abnormal", icon:"×", title:"配置异常", msg:"该二维码对应的配置异常，暂不可用。原因：关联字段已删除", desc:"配置依赖的系统、表单或字段不可用，需管理员修复后才能扫码。", hint:"请联系管理员修复并启用配置" },
+      invalid: { kind:"invalid", icon:"×", title:"二维码已失效", msg:"该二维码已失效，请使用最新二维码。", desc:"配置已变更或旧码已作废，请使用最新打印的二维码。", hint:"请联系管理员获取最新二维码" },
+      permission: { kind:"permission", icon:"?", title:"暂无权限", msg:"无权查看该业务数据。", desc:"当前账号无权查看该业务数据，无法继续。", hint:"请更换有权限的账号后重试，或联系管理员授权" },
+      form_disabled: { kind:"disabled", icon:"×", title:"表单已停用", msg:"关联表单已停用，该二维码已失效。", desc:"关联业务表单已停用，按失效规则该二维码已失效。", hint:"请联系管理员检查表单状态或重新配置" },
+      pending: { kind:"info", icon:"i", title:"业务跳转准备中", msg:"二维码有效，业务页面尚未接入。", desc:"短码 demo123 已校验通过。请联系管理员完成手机端业务跳转配置后重试。", hint:"请稍后重试，或联系管理员" }
+    };
+    const order = ["disabled","expired","abnormal","invalid","permission","form_disabled","pending"];
+    const params = new URLSearchParams(location.search);
+    const scene = scenes[params.get("scene")] ? params.get("scene") : "disabled";
+    const nav = document.getElementById("nav");
+    order.forEach(key => {
+      const a = document.createElement("a");
+      a.href = `?scene=${key}`;
+      a.textContent = key;
+      if (key === scene) a.className = "active";
+      nav.appendChild(a);
+    });
+    const s = scenes[scene];
+    document.title = s.title + " · 扫码预览";
+    document.getElementById("card").innerHTML = `
+      <div class="badge ${s.kind}" aria-hidden="true">${s.icon}</div>
+      <h1>${s.title}</h1>
+      <p class="msg">${s.msg}</p>
+      <p class="desc">${s.desc}</p>
+      <p class="hint">${s.hint}</p>
+      <div class="brand">QRStudio</div>`;
+  </script>
+</body>
+</html>

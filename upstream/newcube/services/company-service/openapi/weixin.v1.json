@@ -1,0 +1,1238 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "company-service - 微信公众号服务",
+    "version": "1.3.0",
+    "description": "企业微信公众号配置与运营接口：微信配置、域名校验、公众号菜单、自动回复、图文消息、全员群发、定向推送、粉丝管理、成员绑定、运营统计。"
+  },
+  "servers": [{ "url": "/api" }],
+  "paths": {
+    "/api/v1/weixin/config": {
+      "get": {
+        "tags": ["微信配置"],
+        "summary": "获取微信公众号配置",
+        "description": "返回当前企业的公众号配置（company_weixin_config），包含动态生成的回调地址。新表无数据时回退到 companies 表旧字段。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinConfig" }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 X-Company-Id 或企业无效",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["微信配置"],
+        "summary": "更新微信公众号配置",
+        "description": "写入 company_weixin_config，同时双写 companies.wechat_appid/appsecret/token 以兼容旧读取逻辑。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WeixinConfigUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinConfig" }
+              }
+            }
+          },
+          "422": {
+            "description": "参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/weixin/domain-verify": {
+      "get": {
+        "tags": ["域名校验"],
+        "summary": "获取域名校验文件列表",
+        "description": "返回当前企业的所有域名校验文件记录，每条记录包含公网校验地址。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinDomainVerifyList" }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 X-Company-Id 或企业无效",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["域名校验"],
+        "summary": "保存或覆盖域名校验文件",
+        "description": "文件名须匹配 MP_verify_xxx.txt 且全局唯一；同企业同文件名重复提交时覆盖内容。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WeixinDomainVerifyInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinDomainVerify" }
+              }
+            }
+          },
+          "422": {
+            "description": "文件名或内容无效，或文件名已被其他企业占用",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/weixin/domain-verify/{id}": {
+      "delete": {
+        "tags": ["域名校验"],
+        "summary": "删除域名校验文件",
+        "description": "仅可删除本企业的记录，跨企业 id 返回 404。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "校验文件记录 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          },
+          "404": { "description": "记录不存在或不属于当前企业" },
+          "422": { "description": "缺少 X-Company-Id" }
+        }
+      }
+    },
+    "/api/v1/weixin/domain-verify/file/{filename}": {
+      "get": {
+        "tags": ["域名校验"],
+        "summary": "公开获取校验文件内容（无需鉴权）",
+        "description": "微信爬虫在添加 JS 安全域名或网页授权域名时会访问此路径。前端站点需通过 Nginx 将根路径 /MP_verify_xxx.txt 转发至此接口。返回纯文本。",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "description": "校验文件名，如 MP_verify_Ab12Cd34.txt",
+            "schema": { "type": "string", "pattern": "^MP_verify_[A-Za-z0-9]+\\.txt$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件内容（纯文本）",
+            "content": {
+              "text/plain": { "schema": { "type": "string" } }
+            }
+          },
+          "404": {
+            "description": "未找到该文件名",
+            "content": {
+              "text/plain": { "schema": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/internal/weixin-credentials": {
+      "get": {
+        "tags": ["微信内部接口"],
+        "summary": "获取企业公众号凭证（内部调用）",
+        "description": "供 users-service H5 OA 登录和微信 API 调用使用。新表无数据时回退到 companies 旧字段。",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "description": "企业 ID",
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinCredentials" }
+              }
+            }
+          },
+          "404": {
+            "description": "企业不存在",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 X-Company-Id",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/weixin/callback": {
+      "get": {
+        "tags": ["微信回调"],
+        "summary": "微信服务器回调（GET Token 验证）",
+        "description": "使用企业 Token 验签（cid 指定企业）。包含 echostr 时验签通过后原样返回纯文本。",
+        "parameters": [
+          { "name": "cid", "in": "query", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "signature", "in": "query", "required": true, "description": "微信签名", "schema": { "type": "string" } },
+          { "name": "timestamp", "in": "query", "required": true, "description": "时间戳", "schema": { "type": "string" } },
+          { "name": "nonce", "in": "query", "required": true, "description": "随机数", "schema": { "type": "string" } },
+          { "name": "echostr", "in": "query", "required": false, "description": "回声字符串", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "返回 echostr 纯文本" },
+          "403": { "description": "签名无效或未配置 Token" },
+          "404": { "description": "企业不存在" },
+          "422": { "description": "缺少 cid" }
+        }
+      },
+      "post": {
+        "tags": ["微信回调"],
+        "summary": "微信服务器回调（POST 接收消息/事件）",
+        "description": "验签后解析 XML，持久化到租户库 weixin_inbound_message，返回纯文本 success。支持自动回复。",
+        "parameters": [
+          { "name": "cid", "in": "query", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "signature", "in": "query", "required": true, "description": "微信签名", "schema": { "type": "string" } },
+          { "name": "timestamp", "in": "query", "required": true, "description": "时间戳", "schema": { "type": "string" } },
+          { "name": "nonce", "in": "query", "required": true, "description": "随机数", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "纯文本 success" },
+          "403": { "description": "签名无效" },
+          "422": { "description": "缺少 cid 或校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/inbound-messages": {
+      "get": {
+        "tags": ["接收消息"],
+        "summary": "接收消息列表",
+        "description": "分页查询公众号接收到的用户消息与事件。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "keyword", "in": "query", "description": "关键字搜索", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "description": "页码", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "description": "每页条数", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 15 } },
+          { "name": "sort_by", "in": "query", "description": "排序字段", "schema": { "type": "string", "enum": ["received_at", "openid", "nickname", "content", "msg_type", "created_at"], "default": "received_at" } },
+          { "name": "sort_order", "in": "query", "description": "排序方向", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinInboundMessageList" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/weixin/inbound-messages/{id}": {
+      "get": {
+        "tags": ["接收消息"],
+        "summary": "接收消息详情",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "消息 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WeixinInboundMessage" }
+              }
+            }
+          },
+          "404": { "description": "消息不存在" }
+        }
+      }
+    },
+    "/api/v1/weixin/menus": {
+      "get": {
+        "tags": ["公众号菜单"],
+        "summary": "获取菜单草稿树",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMenuTreeResponse" } } }
+          }
+        }
+      },
+      "put": {
+        "tags": ["公众号菜单"],
+        "summary": "保存菜单草稿树",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMenuTreeRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMenuTreeResponse" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/menus/publish": {
+      "post": {
+        "tags": ["公众号菜单"],
+        "summary": "保存草稿并发布菜单到微信",
+        "description": "保存后调用微信 menu/create 接口同步发布。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMenuTreeRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMenuPublishResponse" } } }
+          },
+          "422": { "description": "参数校验失败或微信接口报错" },
+          "502": { "description": "微信接口请求失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/auto-replies": {
+      "get": {
+        "tags": ["自动回复"],
+        "summary": "自动回复规则列表",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "keyword", "in": "query", "description": "关键字搜索", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "description": "页码", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "description": "每页条数", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 15 } },
+          { "name": "sort_by", "in": "query", "description": "排序字段", "schema": { "type": "string", "enum": ["keyword", "title", "description", "link_url", "updated_at", "created_at", "sort_no"] } },
+          { "name": "sort_order", "in": "query", "description": "排序方向", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinAutoReplyList" } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["自动回复"],
+        "summary": "新增自动回复规则",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinAutoReplyInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinAutoReply" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/auto-replies/{id}": {
+      "put": {
+        "tags": ["自动回复"],
+        "summary": "编辑自动回复规则",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "规则 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinAutoReplyInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinAutoReply" } } }
+          },
+          "404": { "description": "规则不存在" },
+          "422": { "description": "参数校验失败" }
+        }
+      },
+      "delete": {
+        "tags": ["自动回复"],
+        "summary": "删除自动回复规则",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "规则 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" } } }
+          },
+          "404": { "description": "规则不存在" }
+        }
+      }
+    },
+    "/api/v1/weixin/articles": {
+      "get": {
+        "tags": ["图文消息"],
+        "summary": "图文列表（按业务类型：微信消息 / 发布信息）",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "biz_type", "in": "query", "required": true, "description": "业务类型：message=微信消息，publish=发布信息", "schema": { "type": "string", "enum": ["message", "publish"] } },
+          { "name": "keyword", "in": "query", "description": "标题搜索", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "description": "页码", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "description": "每页条数", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 15 } },
+          { "name": "sort_by", "in": "query", "description": "排序字段", "schema": { "type": "string", "enum": ["title", "description", "link_url", "updated_at", "created_at", "sort_no"] } },
+          { "name": "sort_order", "in": "query", "description": "排序方向", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticleList" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      },
+      "post": {
+        "tags": ["图文消息"],
+        "summary": "新增图文",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticleInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticle" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/articles/{id}": {
+      "put": {
+        "tags": ["图文消息"],
+        "summary": "编辑图文",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "图文 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticleInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticle" } } }
+          },
+          "404": { "description": "图文不存在" },
+          "422": { "description": "参数校验失败" }
+        }
+      },
+      "delete": {
+        "tags": ["图文消息"],
+        "summary": "删除图文",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "图文 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "biz_type", "in": "query", "description": "业务类型", "schema": { "type": "string", "enum": ["message", "publish"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" } } }
+          },
+          "404": { "description": "图文不存在" }
+        }
+      }
+    },
+    "/api/v1/weixin/articles/{id}/broadcast": {
+      "post": {
+        "tags": ["图文消息"],
+        "summary": "全员群发图文消息",
+        "description": "仅 biz_type=message 的图文可群发。使用 uploadnews 或 draft/add 回退方案后调用 mass/sendall。面向公众号全部粉丝（含非企业成员）。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "图文 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinArticle" } } }
+          },
+          "404": { "description": "图文不存在" },
+          "422": { "description": "参数校验失败或无群发权限" }
+        }
+      }
+    },
+    "/api/v1/weixin/broadcast-capability": {
+      "get": {
+        "tags": ["图文消息"],
+        "summary": "检测群发权限",
+        "description": "读取缓存或实时探测公众号的群发 / 素材 / 草稿接口权限。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "probe", "in": "query", "description": "传 1 或 true 时实时探测微信接口并刷新缓存", "schema": { "type": "string", "enum": ["0", "1", "true", "false"], "default": "0" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinBroadcastCapability" } } }
+          },
+          "422": { "description": "配置不完整或探测校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/ops-stats": {
+      "get": {
+        "tags": ["运营统计"],
+        "summary": "运营概览统计",
+        "description": "返回粉丝总数、48 小时活跃数、成员绑定数、24 小时消息数、7 天推送失败数等快照数据。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinOpsStats" } } }
+          },
+          "404": { "description": "企业不存在" },
+          "409": { "description": "租户库未就绪" }
+        }
+      }
+    },
+    "/api/v1/weixin/member-bind/me": {
+      "get": {
+        "tags": ["成员绑定"],
+        "summary": "查询服务号绑定状态",
+        "description": "查询当前用户（或管理员指定 user_id）的企业服务号绑定状态。与平台微信登录绑定（users.wechat_*）分离。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "X-User-Id", "in": "header", "required": true, "description": "当前用户 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "user_id", "in": "query", "description": "目标成员 user_id（管理员可查看他人）", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMemberBindStatus" } } }
+          },
+          "403": { "description": "无权查看他人绑定状态" },
+          "404": { "description": "企业不存在" },
+          "409": { "description": "租户库未就绪" }
+        }
+      },
+      "delete": {
+        "tags": ["成员绑定"],
+        "summary": "解绑服务号",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "X-User-Id", "in": "header", "required": true, "description": "当前用户 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "user_id", "in": "query", "description": "目标成员（管理员可解绑他人）；也接受 JSON body 传入", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean" } } } } }
+          },
+          "403": { "description": "无权操作" },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/member-bind/ticket": {
+      "post": {
+        "tags": ["成员绑定"],
+        "summary": "生成服务号绑定 OAuth 凭证",
+        "description": "生成短时效 state ticket 和微信 OAuth 授权链接，用于扫码绑定流程。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "X-User-Id", "in": "header", "required": true, "description": "当前用户 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMemberBindTicketRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMemberBindTicket" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/member-bind/confirm": {
+      "post": {
+        "tags": ["成员绑定"],
+        "summary": "确认服务号绑定（OAuth 回调）",
+        "description": "公开接口，SPA 回调页调用。鉴权依靠短时效 state ticket，Bearer 可选。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code", "state"],
+                "properties": {
+                  "code": { "type": "string", "maxLength": 128, "description": "微信 OAuth 授权码" },
+                  "state": { "type": "string", "maxLength": 128, "description": "绑定凭证 ticket" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "绑定成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinMemberBindStatus" } } }
+          },
+          "422": { "description": "凭证过期或无效" },
+          "502": { "description": "微信 OAuth 请求失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/push-recipients": {
+      "get": {
+        "tags": ["消息推送"],
+        "summary": "获取推送目标用户列表",
+        "description": "从 weixin_follower 表获取公众号关注用户，叠加企业成员显示名。keyword 可匹配昵称、备注、openid、绑定成员名。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "limit", "in": "query", "description": "最大返回数", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 200 } },
+          { "name": "keyword", "in": "query", "description": "搜索关键字", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPushRecipientList" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/weixin/pushes": {
+      "get": {
+        "tags": ["消息推送"],
+        "summary": "推送任务列表",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "keyword", "in": "query", "description": "标题搜索", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "description": "页码", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "description": "每页条数", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 15 } },
+          { "name": "sort_by", "in": "query", "description": "排序字段", "schema": { "type": "string", "enum": ["title", "push_mode", "status", "updated_at", "created_at", "sent_at"] } },
+          { "name": "sort_order", "in": "query", "description": "排序方向", "schema": { "type": "string", "enum": ["asc", "desc"], "default": "desc" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPushList" } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["消息推送"],
+        "summary": "创建推送任务并立即派发",
+        "description": "创建推送记录后异步派发 SendWeixinPushJob 逐个发送。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPushInput" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPush" } } }
+          },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    },
+    "/api/v1/weixin/pushes/{id}": {
+      "put": {
+        "tags": ["消息推送"],
+        "summary": "编辑推送任务（不重新发送）",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "推送任务 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPushInput" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPush" } } }
+          },
+          "404": { "description": "推送任务不存在" },
+          "422": { "description": "参数校验失败" }
+        }
+      },
+      "delete": {
+        "tags": ["消息推送"],
+        "summary": "删除推送任务",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "推送任务 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinSimpleMessage" } } }
+          },
+          "404": { "description": "推送任务不存在" }
+        }
+      }
+    },
+    "/api/v1/weixin/pushes/{id}/send": {
+      "post": {
+        "tags": ["消息推送"],
+        "summary": "重新发送推送",
+        "description": "对失败或部分失败的推送重新排队派发。正在发送中的任务会被拒绝。",
+        "parameters": [
+          { "name": "X-Company-Id", "in": "header", "required": true, "description": "企业 ID", "schema": { "type": "integer", "minimum": 1 } },
+          { "name": "id", "in": "path", "required": true, "description": "推送任务 ID", "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WeixinPush" } } }
+          },
+          "404": { "description": "推送任务不存在" },
+          "422": { "description": "参数校验失败" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "WeixinSimpleMessage": {
+        "type": "object",
+        "description": "通用消息响应",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string", "description": "提示信息" }
+        }
+      },
+      "WeixinConfig": {
+        "type": "object",
+        "description": "微信公众号配置",
+        "required": ["company_id", "callback_url", "enable_visitor", "enable_cube"],
+        "properties": {
+          "company_id": { "type": "integer", "minimum": 1, "description": "企业 ID" },
+          "company_name": { "type": ["string", "null"], "description": "企业名称" },
+          "callback_url": { "type": "string", "description": "公众号回调地址（动态生成，不入库）" },
+          "appid": { "type": ["string", "null"], "maxLength": 64, "description": "公众号 AppID" },
+          "appsecret": { "type": ["string", "null"], "maxLength": 128, "description": "公众号 AppSecret" },
+          "token": { "type": ["string", "null"], "maxLength": 128, "description": "服务器验证 Token" },
+          "msg_template_id": { "type": ["string", "null"], "maxLength": 128, "description": "消息模板 ID" },
+          "enable_visitor": { "type": "boolean", "description": "是否开启访客服务" },
+          "enable_cube": { "type": "boolean", "description": "是否开启魔方服务" },
+          "address": { "type": ["string", "null"], "maxLength": 255, "description": "企业地址" },
+          "lng": { "type": ["number", "null"], "description": "经度" },
+          "lat": { "type": ["number", "null"], "description": "纬度" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time", "description": "更新时间" }
+        }
+      },
+      "WeixinConfigUpdateRequest": {
+        "type": "object",
+        "description": "更新微信配置请求体",
+        "properties": {
+          "appid": { "type": ["string", "null"], "maxLength": 64, "description": "公众号 AppID" },
+          "appsecret": { "type": ["string", "null"], "maxLength": 128, "description": "公众号 AppSecret" },
+          "token": { "type": ["string", "null"], "maxLength": 128, "description": "服务器验证 Token" },
+          "msg_template_id": { "type": ["string", "null"], "maxLength": 128, "description": "消息模板 ID" },
+          "enable_visitor": { "type": "boolean", "description": "是否开启访客服务" },
+          "enable_cube": { "type": "boolean", "description": "是否开启魔方服务" },
+          "address": { "type": ["string", "null"], "maxLength": 255, "description": "企业地址" },
+          "lng": { "type": ["number", "null"], "minimum": -180, "maximum": 180, "description": "经度" },
+          "lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90, "description": "纬度" }
+        }
+      },
+      "WeixinDomainVerify": {
+        "type": "object",
+        "description": "域名校验文件记录",
+        "required": ["id", "company_id", "filename", "content", "biz_type", "public_url"],
+        "properties": {
+          "id": { "type": "integer", "description": "记录 ID" },
+          "company_id": { "type": "integer", "description": "所属企业 ID" },
+          "filename": { "type": "string", "maxLength": 128, "description": "校验文件名，如 MP_verify_Ab12Cd34.txt" },
+          "content": { "type": "string", "maxLength": 255, "description": "文件内容（微信下发的随机串）" },
+          "biz_type": { "type": "string", "enum": ["general", "js_safe", "oauth"], "description": "用途：通用 / JS 安全域名 / 网页授权域名" },
+          "public_url": { "type": "string", "description": "公网校验地址，由 WEIXIN_DOMAIN_VERIFY_BASE_URL 拼接" },
+          "created_at": { "type": ["string", "null"], "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "description": "更新时间" }
+        }
+      },
+      "WeixinDomainVerifyInput": {
+        "type": "object",
+        "description": "保存域名校验文件请求体",
+        "required": ["filename", "content"],
+        "properties": {
+          "filename": { "type": "string", "maxLength": 128, "pattern": "^MP_verify_[A-Za-z0-9]+\\.txt$", "description": "校验文件名" },
+          "content": { "type": "string", "maxLength": 255, "description": "文件内容" },
+          "biz_type": { "type": ["string", "null"], "enum": ["general", "js_safe", "oauth", null], "description": "用途（可选，默认 general）" }
+        }
+      },
+      "WeixinDomainVerifyList": {
+        "type": "object",
+        "description": "域名校验文件列表",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinDomainVerify" }, "description": "校验文件列表" }
+        }
+      },
+      "WeixinCredentials": {
+        "type": "object",
+        "description": "公众号凭证（内部接口返回）",
+        "required": ["company_id"],
+        "properties": {
+          "company_id": { "type": "integer", "minimum": 1, "description": "企业 ID" },
+          "appid": { "type": ["string", "null"], "description": "公众号 AppID" },
+          "appsecret": { "type": ["string", "null"], "description": "公众号 AppSecret" },
+          "token": { "type": ["string", "null"], "description": "服务器验证 Token" }
+        }
+      },
+      "WeixinInboundMessage": {
+        "type": "object",
+        "description": "接收到的微信消息/事件",
+        "required": ["id", "openid", "msg_type", "replied"],
+        "properties": {
+          "id": { "type": "integer", "description": "消息 ID" },
+          "openid": { "type": "string", "description": "发送者 openid" },
+          "nickname": { "type": ["string", "null"], "description": "发送者昵称" },
+          "display_name": { "type": "string", "description": "显示名称（绑定成员名 > 备注名 > 昵称 > 微信用户·xxxx）" },
+          "avatar_url": { "type": ["string", "null"], "description": "头像地址" },
+          "msg_type": { "type": "string", "description": "消息类型（text / image / event 等）" },
+          "content": { "type": ["string", "null"], "description": "消息内容" },
+          "event_key": { "type": ["string", "null"], "description": "事件 key" },
+          "wechat_msg_id": { "type": ["string", "null"], "description": "微信消息 ID" },
+          "replied": { "type": "boolean", "description": "是否已自动回复" },
+          "received_at": { "type": ["string", "null"], "description": "接收时间" },
+          "created_at": { "type": ["string", "null"], "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "description": "更新时间" }
+        }
+      },
+      "WeixinInboundMessageList": {
+        "type": "object",
+        "description": "接收消息分页列表",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinInboundMessage" }, "description": "消息列表" },
+          "total": { "type": "integer", "description": "总数" },
+          "page": { "type": "integer", "description": "当前页码" },
+          "page_size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "WeixinMenuNode": {
+        "type": "object",
+        "description": "菜单节点",
+        "required": ["id", "name", "type", "sort", "enabled"],
+        "properties": {
+          "id": { "type": "string", "description": "节点标识" },
+          "name": { "type": "string", "maxLength": 16, "description": "菜单名称" },
+          "type": { "type": "string", "enum": ["none", "link", "click"], "description": "菜单类型：无 / 链接跳转 / 点击事件" },
+          "url": { "type": "string", "maxLength": 255, "description": "跳转链接（type=link 时使用）" },
+          "key": { "type": "string", "maxLength": 128, "description": "事件 key（type=click 时使用）" },
+          "sort": { "type": "integer", "description": "排序序号" },
+          "enabled": { "type": "boolean", "description": "是否启用" },
+          "children": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinMenuNode" }, "description": "子菜单列表" }
+        }
+      },
+      "WeixinMenuTreeRequest": {
+        "type": "object",
+        "description": "菜单树请求体",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinMenuNode" }, "description": "菜单节点列表" }
+        }
+      },
+      "WeixinMenuTreeResponse": {
+        "type": "object",
+        "description": "菜单树响应",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinMenuNode" }, "description": "菜单节点列表" }
+        }
+      },
+      "WeixinMenuPublishResponse": {
+        "type": "object",
+        "description": "菜单发布响应",
+        "required": ["items", "published_at"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinMenuNode" }, "description": "菜单节点列表" },
+          "published_at": { "type": "string", "description": "发布时间" }
+        }
+      },
+      "WeixinAutoReply": {
+        "type": "object",
+        "description": "自动回复规则",
+        "required": ["id", "keyword", "match_mode", "title", "enabled", "sort_no"],
+        "properties": {
+          "id": { "type": "integer", "description": "规则 ID" },
+          "keyword": { "type": "string", "maxLength": 64, "description": "触发关键词" },
+          "match_mode": { "type": "string", "enum": ["exact", "contain"], "description": "匹配模式：精确 / 包含" },
+          "title": { "type": "string", "maxLength": 64, "description": "回复标题" },
+          "description": { "type": ["string", "null"], "description": "回复描述" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "content": { "type": ["string", "null"], "description": "回复内容" },
+          "enabled": { "type": "boolean", "description": "是否启用" },
+          "sort_no": { "type": "integer", "description": "排序序号" },
+          "created_at": { "type": ["string", "null"], "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "description": "更新时间" }
+        }
+      },
+      "WeixinAutoReplyInput": {
+        "type": "object",
+        "description": "自动回复规则请求体",
+        "properties": {
+          "keyword": { "type": "string", "maxLength": 64, "description": "触发关键词" },
+          "reply_keyword": { "type": "string", "maxLength": 64, "description": "触发关键词（别名）" },
+          "match_mode": { "type": "string", "enum": ["exact", "contain"], "description": "匹配模式" },
+          "title": { "type": "string", "maxLength": 64, "description": "回复标题" },
+          "description": { "type": ["string", "null"], "description": "回复描述" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "linkUrl": { "type": ["string", "null"], "description": "链接地址（驼峰别名）" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "imageUrl": { "type": ["string", "null"], "description": "封面图地址（驼峰别名）" },
+          "content": { "type": ["string", "null"], "description": "回复内容" },
+          "enabled": { "type": "boolean", "description": "是否启用" },
+          "sort_no": { "type": "integer", "description": "排序序号" }
+        }
+      },
+      "WeixinAutoReplyList": {
+        "type": "object",
+        "description": "自动回复规则分页列表",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinAutoReply" }, "description": "规则列表" },
+          "total": { "type": "integer", "description": "总数" },
+          "page": { "type": "integer", "description": "当前页码" },
+          "page_size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "WeixinArticle": {
+        "type": "object",
+        "description": "图文消息",
+        "required": ["id", "biz_type", "title", "enabled", "sort_no"],
+        "properties": {
+          "id": { "type": "integer", "description": "图文 ID" },
+          "biz_type": { "type": "string", "enum": ["message", "publish"], "description": "业务类型：message=微信消息，publish=发布信息" },
+          "title": { "type": "string", "maxLength": 64, "description": "标题" },
+          "description": { "type": ["string", "null"], "description": "描述" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "content": { "type": ["string", "null"], "description": "正文内容" },
+          "enabled": { "type": "boolean", "description": "是否启用" },
+          "sort_no": { "type": "integer", "description": "排序序号" },
+          "broadcast_status": { "type": ["string", "null"], "enum": ["draft", "processing", "success", "failed", null], "description": "群发状态（仅 biz_type=message 有效）" },
+          "broadcast_msg_id": { "type": ["string", "null"], "description": "微信群发消息 ID" },
+          "broadcast_error": { "type": ["string", "null"], "description": "群发错误信息" },
+          "broadcast_at": { "type": ["string", "null"], "description": "群发时间" },
+          "created_at": { "type": ["string", "null"], "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "description": "更新时间" }
+        }
+      },
+      "WeixinArticleInput": {
+        "type": "object",
+        "description": "图文请求体",
+        "required": ["biz_type", "title"],
+        "properties": {
+          "biz_type": { "type": "string", "enum": ["message", "publish"], "description": "业务类型" },
+          "bizType": { "type": "string", "enum": ["message", "publish"], "description": "业务类型（驼峰别名）" },
+          "title": { "type": "string", "maxLength": 64, "description": "标题" },
+          "description": { "type": ["string", "null"], "description": "描述" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "linkUrl": { "type": ["string", "null"], "description": "链接地址（驼峰别名）" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "imageUrl": { "type": ["string", "null"], "description": "封面图地址（驼峰别名）" },
+          "content": { "type": ["string", "null"], "description": "正文内容" },
+          "enabled": { "type": "boolean", "description": "是否启用" },
+          "sort_no": { "type": "integer", "description": "排序序号" }
+        }
+      },
+      "WeixinArticleList": {
+        "type": "object",
+        "description": "图文分页列表",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinArticle" }, "description": "图文列表" },
+          "total": { "type": "integer", "description": "总数" },
+          "page": { "type": "integer", "description": "当前页码" },
+          "page_size": { "type": "integer", "description": "每页条数" }
+        }
+      },
+      "WeixinPushRecipient": {
+        "type": "object",
+        "description": "推送目标用户",
+        "required": ["id", "openid", "nickname", "avatar", "display_name", "within_48h"],
+        "properties": {
+          "id": { "type": "string", "description": "标识" },
+          "openid": { "type": "string", "description": "微信 openid" },
+          "nickname": { "type": "string", "description": "微信昵称" },
+          "avatar": { "type": "string", "description": "头像地址" },
+          "display_name": { "type": "string", "description": "显示名称（绑定成员名 > 备注名 > 昵称 > 微信用户·xxxx）" },
+          "last_interact_at": { "type": ["string", "null"], "description": "最后互动时间" },
+          "within_48h": { "type": "boolean", "description": "是否在 48 小时客服消息窗口内" }
+        }
+      },
+      "WeixinPushRecipientList": {
+        "type": "object",
+        "description": "推送目标用户列表",
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinPushRecipient" }, "description": "用户列表" }
+        }
+      },
+      "WeixinBroadcastCapability": {
+        "type": "object",
+        "description": "群发权限检测结果",
+        "required": ["can_broadcast", "tip", "source"],
+        "properties": {
+          "can_broadcast": { "type": ["boolean", "null"], "description": "是否可群发" },
+          "mass_send_allowed": { "type": ["boolean", "null"], "description": "群发接口权限" },
+          "uploadnews_allowed": { "type": ["boolean", "null"], "description": "图文素材上传权限" },
+          "draft_api_allowed": { "type": ["boolean", "null"], "description": "草稿箱接口权限" },
+          "reason": { "type": ["string", "null"], "description": "不可群发的原因" },
+          "tip": { "type": "string", "description": "前端展示的提示文案" },
+          "checked_at": { "type": ["string", "null"], "description": "检测时间" },
+          "source": { "type": "string", "description": "数据来源：cache=缓存 / probe=实时探测 / default=默认" }
+        }
+      },
+      "WeixinOpsStats": {
+        "type": "object",
+        "description": "运营概览统计",
+        "required": ["company_id", "follower_total", "within_48h_count", "member_bound_count", "inbound_24h_count", "push_failed_7d_count", "generated_at"],
+        "properties": {
+          "company_id": { "type": "integer", "minimum": 1, "description": "企业 ID" },
+          "follower_total": { "type": "integer", "minimum": 0, "description": "粉丝总数" },
+          "within_48h_count": { "type": "integer", "minimum": 0, "description": "48 小时内活跃粉丝数" },
+          "member_bound_count": { "type": "integer", "minimum": 0, "description": "已绑定成员数" },
+          "inbound_24h_count": { "type": "integer", "minimum": 0, "description": "24 小时内收到消息数" },
+          "push_failed_7d_count": { "type": "integer", "minimum": 0, "description": "7 天内推送失败数" },
+          "generated_at": { "type": "string", "description": "统计生成时间" }
+        }
+      },
+      "WeixinMemberBindStatus": {
+        "type": "object",
+        "description": "成员服务号绑定状态",
+        "required": ["bound", "user_id"],
+        "properties": {
+          "bound": { "type": "boolean", "description": "是否已绑定" },
+          "user_id": { "type": "integer", "description": "用户 ID" },
+          "openid": { "type": ["string", "null"], "description": "绑定的 openid" },
+          "member_name": { "type": ["string", "null"], "description": "绑定时的成员姓名" },
+          "nickname": { "type": ["string", "null"], "description": "微信昵称" },
+          "avatar_url": { "type": ["string", "null"], "description": "微信头像" },
+          "bind_source": { "type": ["string", "null"], "description": "绑定来源（self=自己 / admin=管理员）" },
+          "bound_at": { "type": ["string", "null"], "description": "绑定时间" }
+        }
+      },
+      "WeixinMemberBindTicketRequest": {
+        "type": "object",
+        "description": "生成绑定凭证请求体",
+        "required": ["redirect_uri"],
+        "properties": {
+          "redirect_uri": { "type": "string", "maxLength": 512, "description": "OAuth 回调地址" },
+          "target_user_id": { "type": ["integer", "null"], "minimum": 1, "description": "目标成员 user_id（管理员绑定他人时传入）" },
+          "scope": { "type": ["string", "null"], "enum": ["snsapi_base", "snsapi_userinfo", null], "description": "OAuth 授权范围" }
+        }
+      },
+      "WeixinMemberBindTicket": {
+        "type": "object",
+        "description": "绑定 OAuth 凭证",
+        "required": ["authorize_url", "state", "expires_in", "target_user_id", "scope", "appid"],
+        "properties": {
+          "authorize_url": { "type": "string", "description": "微信 OAuth 授权链接（前端跳转或生成二维码）" },
+          "state": { "type": "string", "description": "绑定凭证 ticket" },
+          "expires_in": { "type": "integer", "description": "凭证有效期（秒）" },
+          "target_user_id": { "type": "integer", "description": "目标绑定用户 ID" },
+          "scope": { "type": "string", "description": "OAuth 授权范围" },
+          "appid": { "type": "string", "description": "公众号 AppID" }
+        }
+      },
+      "WeixinPushResultItem": {
+        "type": "object",
+        "description": "单个推送结果明细",
+        "properties": {
+          "openid": { "type": "string", "description": "目标 openid" },
+          "display_name": { "type": "string", "description": "显示名称" },
+          "ok": { "type": "boolean", "description": "是否发送成功" },
+          "error": { "type": ["string", "null"], "description": "失败原因" },
+          "errcode": { "type": ["integer", "null"], "description": "微信错误码" }
+        }
+      },
+      "WeixinPush": {
+        "type": "object",
+        "description": "推送任务",
+        "required": ["id", "push_mode", "title", "content", "target_openids", "status"],
+        "properties": {
+          "id": { "type": "integer", "description": "推送任务 ID" },
+          "push_mode": { "type": "string", "enum": ["customer_service", "template"], "description": "推送模式：customer_service=客服消息，template=模板消息" },
+          "title": { "type": "string", "description": "推送标题" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "content": { "type": "string", "description": "推送内容" },
+          "target_openids": { "type": "array", "items": { "type": "string" }, "description": "推送目标 openid 列表" },
+          "status": { "type": "string", "enum": ["pending", "processing", "success", "partial", "failed"], "description": "推送状态：pending=待发送 / processing=发送中 / success=全部成功 / partial=部分成功 / failed=全部失败" },
+          "success_count": { "type": "integer", "description": "成功数" },
+          "fail_count": { "type": "integer", "description": "失败数" },
+          "result_detail": { "type": ["array", "null"], "items": { "$ref": "#/components/schemas/WeixinPushResultItem" }, "description": "逐条推送结果明细" },
+          "error_message": { "type": ["string", "null"], "description": "整体错误信息" },
+          "sent_at": { "type": ["string", "null"], "description": "发送时间" },
+          "created_at": { "type": ["string", "null"], "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "description": "更新时间" }
+        }
+      },
+      "WeixinPushInput": {
+        "type": "object",
+        "description": "推送任务请求体",
+        "required": ["push_mode", "title", "content"],
+        "properties": {
+          "push_mode": { "type": "string", "enum": ["customer_service", "template"], "description": "推送模式" },
+          "pushMode": { "type": "string", "enum": ["customer_service", "template"], "description": "推送模式（驼峰别名）" },
+          "title": { "type": "string", "maxLength": 64, "description": "推送标题" },
+          "content": { "type": "string", "description": "推送内容" },
+          "link_url": { "type": ["string", "null"], "description": "链接地址" },
+          "linkUrl": { "type": ["string", "null"], "description": "链接地址（驼峰别名）" },
+          "image_url": { "type": ["string", "null"], "description": "封面图地址" },
+          "imageUrl": { "type": ["string", "null"], "description": "封面图地址（驼峰别名）" },
+          "target_openids": { "type": "array", "items": { "type": "string" }, "description": "推送目标 openid 列表" },
+          "targetUserIds": { "type": "array", "items": { "type": "string" }, "description": "推送目标（驼峰别名）" }
+        }
+      },
+      "WeixinPushList": {
+        "type": "object",
+        "description": "推送任务分页列表",
+        "required": ["items", "total", "page", "page_size"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/WeixinPush" }, "description": "推送任务列表" },
+          "total": { "type": "integer", "description": "总数" },
+          "page": { "type": "integer", "description": "当前页码" },
+          "page_size": { "type": "integer", "description": "每页条数" }
+        }
+      }
+    }
+  },
+  "tags": [
+    { "name": "微信配置", "description": "公众号基础配置（AppID、Token、回调地址等）" },
+    { "name": "域名校验", "description": "微信域名校验文件管理（JS 安全域名、网页授权域名）" },
+    { "name": "微信回调", "description": "微信服务器回调（Token 验证、接收消息/事件）" },
+    { "name": "接收消息", "description": "公众号接收到的用户消息与事件" },
+    { "name": "公众号菜单", "description": "自定义菜单草稿与发布" },
+    { "name": "自动回复", "description": "关键词自动回复规则" },
+    { "name": "图文消息", "description": "微信消息与发布信息的图文 CRUD 及全员群发" },
+    { "name": "消息推送", "description": "定向推送（模板消息 / 客服消息）" },
+    { "name": "成员绑定", "description": "企业成员与公众号 openid 绑定（扫码 OAuth）" },
+    { "name": "运营统计", "description": "粉丝、消息、推送等运营概览" },
+    { "name": "微信内部接口", "description": "微服务间内部调用（不经网关鉴权代理）" }
+  ]
+}

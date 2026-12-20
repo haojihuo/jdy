@@ -1,0 +1,40 @@
+// 计划模式的颜色（和原型 product/cube-ai-design/计划模式原型.html 一致）。弹窗挂在 body 上，方案卡在对话里，各自 include 一次。
+@mixin plan-vars {
+  --plan-add: #16a34a;
+  --plan-add-soft: #ecfdf3;
+  --plan-add-line: #86efac;
+  --plan-add-text: #166534;
+  --plan-mod: #2563eb;
+  --plan-mod-soft: #eff6ff;
+  --plan-mod-line: #93c5fd;
+  --plan-mod-text: #1e40af;
+  --plan-del: #dc2626;
+  --plan-del-soft: #fef2f2;
+  --plan-del-line: #fca5a5;
+  --plan-del-text: #991b1b;
+  --plan-rel: #94a3b8;
+  --plan-rel-soft: #f8fafc;
+  --plan-rel-text: #64748b;
+  --plan-move: #7c3aed;
+  --plan-move-soft: #f5f3ff;
+  --plan-move-line: #c4b5fd;
+  --plan-pend: #ea580c;
+  --plan-pend-soft: #fff7ed;
+  --plan-pend-line: #fdba74;
+  --plan-pend-text: #c2410c;
+  --plan-pend-dark: #9a3412;
+  --plan-warn: #b45309;
+  --plan-warn-soft: #fffbeb;
+  --plan-warn-line: #fcd34d;
+}
+
+// 只闪三下（plan-model 的 FLASH_TIMES）
+@mixin plan-flash {
+  animation: plan-flash 1s ease-in-out 3;
+}
+
+@keyframes plan-flash {
+  50% {
+    box-shadow: 0 0 0 6px rgb(124 58 237 / 35%);
+  }
+}

@@ -1,0 +1,1 @@
+import{fK as e,h3 as a,hF as r,gN as u,c9 as o}from"./index-BeOBKMcP.js";const l=Symbol("org-default-initialization");function f(){const i=r(0);return{initializing:o(()=>i.value>0),begin(){i.value+=1;let n=!1;return()=>{n||(n=!0,u().then(()=>{i.value-=1}))}}}}function c(){const i=e(l,null);let n=()=>{};return a(()=>{n()}),t=>(n(),n=t&&i?i():()=>{},n)}export{l as O,f as c,c as u};

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>我的应用 · 津点云企业控制台</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 ap-）：资产总览 Hero、应用卡、升级三方合并、设备管理 ===== */
+  .app-body { position: relative; isolation: isolate; }
+  .app-body::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 420px; z-index: -1; pointer-events: none;
+    background: radial-gradient(40% 70% at 18% 0%, rgba(124,108,255,.12), transparent 70%), radial-gradient(30% 60% at 85% 0%, rgba(76,201,255,.10), transparent 70%); }
+
+  /* 资产总览 Hero（深色电影感面板） */
+  .ap-top { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-6); margin-bottom: var(--s-7); }
+  .ap-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-2xl); padding: 28px 32px; color: #fff; min-height: 248px;
+    background: #0d0f1c; box-shadow: 0 30px 60px -30px rgba(43,32,140,.65), 0 1px 0 rgba(255,255,255,.06) inset; display: flex; flex-direction: column; }
+  .ap-hero > .cover { position: absolute; inset: 0 0 0 34%; z-index: -2; border-radius: 0; aspect-ratio: auto; }
+  .ap-hero > .cover::after { display: none; }
+  .ap-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0d0f1c 0%, #0d0f1c 34%, rgba(13,15,28,.55) 60%, rgba(13,15,28,.05) 100%), linear-gradient(0deg, rgba(13,15,28,.9) 0%, transparent 45%); }
+  .ap-hero .t-over { color: #b9b0ff; }
+  .ap-hero h2 { margin-top: 10px; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; }
+  .ap-hero h2 b { font: 700 44px/1 var(--font-num); background: linear-gradient(120deg, #fff, #c7bfff 60%, #8fe3ff); -webkit-background-clip: text; background-clip: text; color: transparent; margin-right: 6px; }
+  .ap-hero-chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .ap-hero-chips span { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; color: rgba(255,255,255,.82);
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .ap-hero-chips span .ico { font-size: 14px; color: #8fe3ff; }
+  .ap-hero-stats { margin-top: auto; padding-top: 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 640px; }
+  .ap-hero-stats > div { padding-right: 16px; }
+  .ap-hero-stats > div + div { padding-left: 18px; border-left: 1px solid rgba(255,255,255,.12); }
+  .ap-hero-stats dt { font-size: 12px; color: rgba(255,255,255,.55); }
+  .ap-hero-stats dd { margin-top: 4px; font: 650 20px/1.2 var(--font-num); letter-spacing: -.02em; white-space: nowrap; }
+  .ap-hero-stats dd small { font: 500 12px var(--font); color: rgba(255,255,255,.55); margin-left: 3px; }
+
+  /* 续费汇总卡 */
+  .ap-renew { position: relative; overflow: hidden; border-radius: var(--r-2xl); padding: 22px 22px 20px; display: flex; flex-direction: column;
+    background: linear-gradient(160deg, rgba(242,200,121,.16), rgba(255,255,255,0) 46%), var(--bg-1); border: 1px solid rgba(185,129,42,.22); box-shadow: var(--sh-2); }
+  .ap-renew::before { content: ""; position: absolute; right: -60px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(rgba(242,200,121,.35), transparent 65%); pointer-events: none; }
+  .ap-renew h3 { position: relative; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; }
+  .ap-renew h3 .ico { color: var(--gold); font-size: 18px; }
+  .ap-renew-list { position: relative; margin-top: 12px; }
+  .ap-renew-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line-2); font-size: 13px; }
+  .ap-renew-row:last-child { border-bottom: 0; }
+  .ap-renew-row .cover { width: 28px; border-radius: 8px; flex: none; }
+  .ap-renew-row b { font-weight: 550; color: var(--tx-1); }
+  .ap-renew-row .num { margin-left: auto; color: var(--tx-2); }
+  .ap-days { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+  .ap-days.err { background: var(--err-soft); color: var(--err); }
+  .ap-renew-foot { position: relative; margin-top: auto; padding-top: 14px; display: flex; align-items: center; gap: 12px; }
+  .ap-renew-foot .t-xs { line-height: 1.4; }
+  .ap-renew-foot b.num { display: block; font-size: 22px; font-weight: 700; color: var(--tx-1); letter-spacing: -.02em; }
+
+  /* 工具条 */
+  .ap-bar { display: flex; align-items: center; gap: var(--s-4); border-bottom: 1px solid var(--line); margin-bottom: var(--s-6); }
+  .ap-bar .tabs { border-bottom: 0; }
+  .ap-bar-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
+  .ap-bar-tools .search { width: 220px; height: 36px; } .ap-bar-tools .search:focus-within { width: 260px; }
+  .ap-filter { display: flex; align-items: center; gap: 8px; margin-bottom: var(--s-5); flex-wrap: wrap; }
+  .ap-filter .chip { height: 30px; font-size: 12.5px; }
+  .ap-filter .chip b { font: 600 11px var(--font-num); opacity: .6; }
+
+  /* 应用卡 */
+  .ap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .ap-card { position: relative; display: flex; flex-direction: column; padding: 20px; border-radius: var(--r-xl); overflow: visible;
+    transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease), border-color var(--t); }
+  .ap-card:hover { transform: translateY(-3px); box-shadow: var(--sh-3); border-color: var(--line-2); }
+  .ap-card::before { content: ""; position: absolute; left: 20px; right: 20px; top: -1px; height: 2px; border-radius: 0 0 2px 2px; background: transparent; }
+  .ap-card.s-upgrade::before { background: var(--grad-brand); }
+  .ap-card.s-expiring::before, .ap-card.s-grace::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .ap-card.s-installing::before { background: linear-gradient(90deg, #10a36c, #34d399); }
+  .ap-card.s-stopped { background: var(--bg-2); }
+  .ap-card.s-stopped .ap-ico { filter: grayscale(1) opacity(.7); }
+  .ap-head { display: flex; align-items: flex-start; gap: 14px; }
+  .ap-ico { width: 52px; border-radius: 15px; flex: none; box-shadow: 0 10px 22px -12px rgba(22,28,56,.5); }
+  .ap-name { font-size: 15px; font-weight: 650; color: var(--tx-1); letter-spacing: -.01em; line-height: 1.35; }
+  .ap-sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--tx-3); white-space: nowrap; }
+  .ap-sub .vlogo { border-radius: 5px; }
+  .ap-pill { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .ap-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .ap-pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .ap-pill.brand { background: var(--brand-soft); color: var(--brand-tx); }
+  .ap-pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .ap-pill.err { background: var(--err-soft); color: var(--err); }
+  .ap-pill.mute { background: var(--bg-3); color: var(--tx-3); }
+  .ap-pill.live::before { animation: pulse 1.6s infinite; }
+  .ap-ver { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12.5px; color: var(--tx-2); min-height: 26px; }
+  .ap-ver code { font: 600 12px var(--font-mono); color: var(--tx-1); padding: 3px 8px; border-radius: 7px; background: var(--bg-3); }
+  .ap-ver .up { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-tx); font-weight: 600; cursor: pointer; transition: all var(--t-fast); }
+  .ap-ver .up:hover { background: var(--brand); color: #fff; }
+  .ap-ver .up i { width: 6px; height: 6px; border-radius: 50%; background: var(--price); box-shadow: 0 0 0 3px rgba(240,80,46,.15); }
+  .ap-ver .mode { margin-left: auto; font-size: 11.5px; color: var(--tx-3); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .ap-meta { display: grid; grid-template-columns: 1.15fr 1fr .8fr; margin-top: 14px; padding: 12px 0; border-block: 1px solid var(--line); }
+  .ap-meta > div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+  .ap-meta > div { min-width: 0; }
+  .ap-meta dt { font-size: 11.5px; color: var(--tx-3); }
+  .ap-meta dd { margin-top: 3px; font: 600 13.5px var(--font-num); color: var(--tx-1); white-space: nowrap; }
+  .ap-meta dd small { font: 500 11.5px var(--font); color: var(--tx-3); margin-left: 2px; }
+  .ap-meta dd.warn { color: var(--warn); } .ap-meta dd.err { color: var(--err); }
+  .ap-meta .progress { margin-top: 6px; height: 4px; }
+  .ap-note { margin-top: 12px; font-size: 12px; color: var(--tx-3); display: flex; align-items: center; gap: 6px; min-height: 18px; }
+  .ap-note .ico { font-size: 14px; flex: none; }
+  .ap-note.warn { color: var(--warn); } .ap-note.ok { color: var(--ok); }
+  .ap-inst { margin-top: 12px; }
+  .ap-inst .row { font-size: 12px; color: var(--tx-2); margin-bottom: 6px; }
+  .ap-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px; }
+  .ap-foot .btn-sm { --h: 32px; }
+  .ap-more-wrap { position: relative; margin-left: auto; }
+  .ap-menu { right: 0; top: calc(100% + 6px); display: none; min-width: 168px; animation: fadeUp .22s var(--ease-out); }
+  .ap-more-wrap.open .ap-menu { display: block; }
+  .ap-menu .dropdown-item .ico { font-size: 16px; color: var(--tx-3); }
+  .ap-menu .dropdown-item.danger, .ap-menu .dropdown-item.danger .ico { color: var(--err); }
+  .ap-menu hr { border: 0; height: 1px; background: var(--line); margin: 4px 6px; }
+  .ap-add { border: 1.5px dashed var(--line-2); background: transparent; box-shadow: none; align-items: center; justify-content: center; text-align: center; min-height: 260px; gap: 10px; color: var(--tx-3); cursor: pointer; }
+  #sys-grid .ap-add { grid-column: 1 / -1; min-height: 0; flex-direction: row; padding: 18px 24px; gap: 16px; justify-content: flex-start; text-align: left; }
+  #sys-grid .ap-add .ico-tile { margin: 0; }
+  #sys-grid .ap-add::after { content: "浏览系统包 →"; margin-left: auto; font-size: 13px; font-weight: 600; color: var(--brand-tx); }
+  .ap-add:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-tx); }
+  .ap-add .ico-tile { margin-bottom: 4px; }
+  .ap-add b { color: var(--tx-1); font-size: 15px; }
+
+  /* AI 工具卡 */
+  .ap-ai .ap-usage { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .ap-ai .ap-usage .row { font-size: 12px; color: var(--tx-3); }
+  .ap-ai .ap-usage b.num { font-size: 20px; font-weight: 700; color: var(--tx-1); letter-spacing: -.02em; }
+  .ap-ai .ap-usage .progress { margin-top: 10px; height: 6px; }
+  .ap-ai .unit-price { font: 600 12px var(--font-num); color: var(--tx-2); }
+
+  /* 硬件 */
+  .ap-hw-models { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: var(--s-6); }
+  .ap-hw { display: flex; gap: 14px; padding: 14px; border-radius: var(--r-xl); align-items: center; transition: all var(--t) var(--ease); cursor: pointer; }
+  .ap-hw:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: var(--line-2); }
+  .ap-hw .cover { width: 92px; flex: none; border-radius: 12px; }
+  .ap-hw b { display: block; font-size: 13.5px; font-weight: 600; color: var(--tx-1); }
+  .ap-hw .big { font: 700 22px/1.2 var(--font-num); color: var(--tx-1); letter-spacing: -.02em; margin-top: 4px; }
+  .ap-hw .big small { font: 500 12px var(--font); color: var(--tx-3); }
+  .ap-hw .t-xs { margin-top: 2px; }
+  .ap-hw.pending { background: linear-gradient(135deg, var(--brand-soft), transparent 70%), var(--bg-1); border-style: dashed; border-color: var(--brand-line); }
+  .ap-sn { font: 600 12px var(--font-mono); color: var(--tx-1); white-space: nowrap; }
+  #hw-body td:nth-child(2), #hw-body td:nth-child(6) { white-space: nowrap; }
+  @media (max-width: 1360px) { .ap-fw { display: none; } #hw-body td, .ap-hw-table th { padding-inline: 12px; } }
+  .ap-bind { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 4px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line); font-size: 12px; color: var(--tx-2); white-space: nowrap; }
+  .ap-bind .cover { width: 18px; border-radius: 5px; }
+  .ap-sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+  .ap-sig i { width: 3px; border-radius: 1px; background: var(--line-3); }
+  .ap-sig i:nth-child(1) { height: 4px; } .ap-sig i:nth-child(2) { height: 7px; } .ap-sig i:nth-child(3) { height: 10px; } .ap-sig i:nth-child(4) { height: 12px; }
+  .ap-sig.s4 i, .ap-sig.s3 i:nth-child(-n+3), .ap-sig.s2 i:nth-child(-n+2) { background: var(--ok); }
+
+  /* 升级弹窗：三方合并 */
+  .ap-up { width: 980px; }
+  .ap-up .modal-bd { padding-top: 6px; }
+  .ap-up-head { display: flex; align-items: center; gap: 14px; }
+  .ap-up-head .cover { width: 48px; border-radius: 14px; flex: none; }
+  .ap-up-head h3 { font-size: 18px; font-weight: 650; }
+  .ap-vchip { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font: 600 12px var(--font-mono); color: var(--tx-3); }
+  .ap-vchip b { color: var(--brand-tx); padding: 2px 8px; border-radius: 6px; background: var(--brand-soft); }
+  .ap-up-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; }
+  .ap-log { padding: 18px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); align-self: start; }
+  .ap-log h5 { font-size: 13px; font-weight: 650; color: var(--tx-1); display: flex; align-items: center; gap: 6px; }
+  .ap-log h6 { margin: 16px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--tx-3); }
+  .ap-log li { position: relative; padding: 4px 0 4px 16px; font-size: 12.5px; line-height: 1.6; color: var(--tx-2); }
+  .ap-log li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 5px; height: 5px; border-radius: 50%; background: var(--tx-4); }
+  .ap-log .add li::before { background: var(--ok); } .ap-log .opt-l li::before { background: var(--brand); } .ap-log .fix li::before { background: var(--warn); }
+  .ap-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ap-sum > div { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-1); }
+  .ap-sum b { display: block; font: 700 24px/1.1 var(--font-num); letter-spacing: -.02em; }
+  .ap-sum span { font-size: 12px; color: var(--tx-3); }
+  .ap-sum .ok b { color: var(--ok); } .ap-sum .br b { color: var(--brand-tx); } .ap-sum .wn { border-color: rgba(217,138,7,.35); background: var(--warn-soft); } .ap-sum .wn b { color: var(--warn); }
+  .ap-merge { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .ap-merge-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr 1.15fr; align-items: stretch; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+  .ap-merge-row:last-child { border-bottom: 0; }
+  .ap-merge-row > div { padding: 11px 12px; color: var(--tx-2); min-width: 0; }
+  .ap-merge-row > div + div { border-left: 1px solid var(--line); }
+  .ap-merge-row.hd > div { background: var(--bg-2); font-size: 11.5px; font-weight: 650; color: var(--tx-3); padding-block: 9px; }
+  .ap-merge-row.hd .ours { color: var(--brand-tx); } .ap-merge-row.hd .theirs { color: var(--ok); }
+  .ap-obj b { display: block; color: var(--tx-1); font-weight: 600; }
+  .ap-obj small { display: block; font-size: 11.5px; color: var(--tx-3); margin-top: 1px; }
+  .ap-merge .none { color: var(--tx-4); }
+  .ap-merge .mine { color: var(--brand-tx); background: var(--brand-soft); }
+  .ap-merge .new { color: var(--ok); background: var(--ok-soft); }
+  .ap-res { display: flex; flex-direction: column; gap: 4px; }
+  .ap-res .tag { align-self: flex-start; }
+  .ap-merge-row.conflict { background: linear-gradient(90deg, var(--warn-soft), transparent 60%); }
+  .ap-merge-row.conflict .ap-obj b::after { content: "需决定"; margin-left: 6px; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: var(--warn); color: #fff; vertical-align: 1px; }
+  .ap-choose { display: flex; flex-direction: column; gap: 4px; }
+  .ap-choose label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; color: var(--tx-2); }
+  .ap-choose label input { accent-color: var(--brand); margin: 0; }
+  .ap-fold { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 12.5px; color: var(--tx-3); background: var(--bg-2); cursor: pointer; }
+  .ap-fold:hover { color: var(--tx-1); }
+  .ap-fold .ico { transition: transform var(--t); } .ap-fold.open .ico { transform: rotate(180deg); }
+  .ap-fold-list { display: none; } .ap-fold-list.open { display: block; }
+  .ap-up .modal-ft { align-items: center; border-top: 1px solid var(--line); padding-top: 16px; }
+  .ap-up-run { padding: 32px 8px 8px; }
+  .ap-up-run .steps { margin-top: 12px; }
+  .ap-done { text-align: center; padding: 28px 0 8px; }
+  .ap-done .ok-ring { width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #fff; background: linear-gradient(135deg, #10a36c, #34d399); box-shadow: 0 0 0 10px var(--ok-soft), 0 18px 36px -12px rgba(16,163,108,.6); }
+
+  /* 成员授权 / 卸载 */
+  .ap-mem { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; margin-top: 12px; }
+  .ap-mem label { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background var(--t-fast); }
+  .ap-mem label:last-child { border-bottom: 0; }
+  .ap-mem label:hover { background: var(--bg-hover); }
+  .ap-mem .f-1 b { display: block; font-size: 13px; font-weight: 550; color: var(--tx-1); } .ap-mem .f-1 small { font-size: 12px; color: var(--tx-3); }
+  .ap-seat { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .ap-seat .ring { --sz: 52px; --w: 5px; font-size: 12px; }
+  .ap-un-opts { display: grid; gap: 10px; }
+  .ap-un-opts .opt { align-items: flex-start; }
+  .ap-un-opts .opt b { display: block; font-size: 14px; color: var(--tx-1); }
+  .ap-un-opts .opt p { font-size: 12.5px; color: var(--tx-3); margin-top: 2px; line-height: 1.6; }
+  .ap-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .ap-data > div { padding: 12px 14px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+  .ap-data b { display: block; font: 650 17px var(--font-num); color: var(--tx-1); } .ap-data span { font-size: 12px; color: var(--tx-3); }
+
+  /* 设备详情抽屉 */
+  .ap-dev-hero { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); }
+  .ap-dev-hero .cover { width: 120px; border-radius: 12px; flex: none; }
+  .ap-tele { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .ap-tele > div { position: relative; overflow: hidden; padding: 12px 14px 22px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-1); }
+  .ap-tele b { display: block; font: 700 20px var(--font-num); color: var(--tx-1); margin-top: 2px; }
+  .ap-tele span { font-size: 12px; color: var(--tx-3); }
+  .ap-tele .kpi-spark { height: 30px; width: 70%; }
+  .ap-sec-t { margin: 22px 0 12px; font-size: 13px; font-weight: 650; color: var(--tx-1); }
+
+  @media (max-width: 1360px) {
+    .ap-top { grid-template-columns: minmax(0, 1fr) 320px; }
+    .ap-hero h2 { font-size: 26px; } .ap-hero h2 b { font-size: 38px; }
+    .ap-grid { gap: 16px; }
+    .ap-card { padding: 18px; }
+    .ap-hw .cover { width: 72px; }
+    .ap-up-body { grid-template-columns: 240px minmax(0, 1fr); }
+    .ap-card.s-upgrade .ap-ver .mode { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div><h1 class="page-title">我的应用</h1><p class="page-desc">已购系统包、AI 工具与物联网设备的授权、版本、席位与到期，一处统一管理</p></div>
+        <div class="row gap-3">
+          <button class="btn btn-secondary" data-toast="采购台账已导出（共 23 条记录），请在下载中心查看" data-toast-type="info"><i data-icon="download"></i>采购台账</button>
+          <a class="btn btn-primary" href="../market/index.html"><i data-icon="store"></i>去应用市场选购</a>
+        </div>
+      </div>
+
+      <!-- 资产总览 + 到期续费 -->
+      <section class="ap-top">
+        <div class="ap-hero reveal">
+          <div class="cover" data-cover="solution" data-hue="indigo" data-icons="grid,sparkles,cpu" data-wide></div>
+          <span class="t-over">Application Assets · 滨海新材料科技</span>
+          <h2><b data-count-to="13">13</b>个应用正在为你工作</h2>
+          <div class="ap-hero-chips">
+            <span><i data-icon="layers"></i>系统包 8</span><span><i data-icon="sparkles"></i>AI 工具 5</span><span><i data-icon="cpu"></i>物联网设备 37 台</span>
+          </div>
+          <dl class="ap-hero-stats">
+            <div><dt>应用名额</dt><dd>13<small>/ 20 个</small></dd></div>
+            <div><dt>已分配席位</dt><dd>253<small>/ 340</small></dd></div>
+            <div><dt>近 7 天活跃成员</dt><dd>186<small>人</small></dd></div>
+            <div><dt>本月 AI 用量</dt><dd>¥1,149.40</dd></div>
+          </dl>
+        </div>
+
+        <div class="ap-renew reveal" style="--d:.08s">
+          <h3><i data-icon="clock"></i>3 个应用将在 30 天内到期</h3>
+          <p class="t-xs mt-1" style="position:relative">到期后进入 7 天宽限期 → 30 天只读期，任何阶段续费即恢复</p>
+          <div class="ap-renew-list" id="renew-list"></div>
+          <div class="ap-renew-foot">
+            <div><span class="t-xs">合并续费 · 1 年</span><b class="num">¥8,640.00</b></div>
+            <a class="btn btn-gold btn-round ml-auto" href="../market/cashier.html?scene=renew&amp;apps=contract,crm,expense"><i data-icon="refresh"></i>一键续费</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab + 工具条 -->
+      <div class="ap-bar">
+        <div class="tabs" data-tabs id="main-tabs">
+          <a class="tab active" data-tab="pane-sys"><i data-icon="layers"></i>系统包<span class="count">9</span></a>
+          <a class="tab" data-tab="pane-ai"><i data-icon="sparkles"></i>AI 工具<span class="count">5</span></a>
+          <a class="tab" data-tab="pane-hw"><i data-icon="cpu"></i>硬件设备<span class="count">37</span></a>
+        </div>
+        <div class="ap-bar-tools">
+          <label class="search"><i data-icon="search"></i><input type="text" id="app-q" placeholder="搜索应用名称" /></label>
+          <div class="btn-group"><button class="btn active" title="卡片视图"><i data-icon="grid"></i></button><button class="btn" title="列表视图" data-toast="列表视图将在正式版提供" data-toast-type="info"><i data-icon="menu"></i></button></div>
+        </div>
+      </div>
+
+      <div>
+        <!-- 系统包 -->
+        <div class="tab-pane active" id="pane-sys">
+          <div class="ap-filter" data-group id="sys-filter">
+            <span class="chip active" data-f="all">全部 <b>9</b></span>
+            <span class="chip" data-f="ok">运行中 <b>1</b></span>
+            <span class="chip" data-f="upgrade">待升级 <b>2</b></span>
+            <span class="chip" data-f="expiring">即将到期 <b>3</b></span>
+            <span class="chip" data-f="trial">试用 / 安装中 <b>2</b></span>
+            <span class="chip" data-f="stopped">已停用 <b>1</b></span>
+          </div>
+          <div class="ap-grid" id="sys-grid"></div>
+          <div class="empty hide" id="sys-empty">
+            <div class="empty-art"><svg viewBox="0 0 140 110"><defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs><rect x="22" y="22" width="96" height="66" rx="14" fill="none" stroke="url(#eg)" stroke-width="2" stroke-dasharray="5 6"/><circle cx="70" cy="55" r="16" fill="url(#eg)" opacity=".18"/><path d="m63 55 5 5 9-10" fill="none" stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h4>没有符合条件的应用</h4><p>换个筛选条件试试，或去应用市场发现更多系统包</p><a class="btn btn-secondary btn-round" href="../market/index.html">逛逛应用市场</a>
+          </div>
+        </div>
+
+        <!-- AI 工具 -->
+        <div class="tab-pane" id="pane-ai">
+          <div class="alert mb-6"><i data-icon="info"></i><div><b>AI 工具按量计费，从企业钱包实时扣减。</b>为每个工具设置月度预算上限，达到 80% 时提醒管理员，达到 100% 自动暂停调用，避免超支。</div></div>
+          <div class="ap-grid" id="ai-grid"></div>
+        </div>
+
+        <!-- 硬件设备 -->
+        <div class="tab-pane" id="pane-hw">
+          <div class="ap-hw-models" id="hw-models"></div>
+          <div class="table-wrap">
+            <div class="table-tool">
+              <b class="t-h5">设备清单</b><span class="t-xs">在线 27 · 离线 3 · 待激活 3 · 售后退回中 4</span>
+              <div class="tabs-pill ml-auto" data-tabs id="hw-tabs"><a class="tab active" data-st="all">全部</a><a class="tab" data-st="on">在线</a><a class="tab" data-st="off">离线 / 告警</a><a class="tab" data-st="new">待激活</a></div>
+              <button class="btn btn-secondary btn-sm" data-open="#m-bind"><i data-icon="qrcode"></i>扫码激活设备</button>
+            </div>
+            <table class="table ap-hw-table">
+              <thead><tr><th>序列号 SN</th><th>型号</th><th>在线状态</th><th>绑定的系统</th><th>安装位置</th><th>最近上报</th><th class="ap-fw">固件</th><th class="r">操作</th></tr></thead>
+              <tbody id="hw-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- ============ 升级弹窗（三方合并预览） ============ -->
+<div class="mask" id="m-upgrade"><div class="modal ap-up">
+  <div class="modal-hd">
+    <div class="ap-up-head" id="up-head"></div>
+    <button class="x-btn" data-close><i data-icon="x"></i></button>
+  </div>
+  <div class="modal-bd" id="up-body"></div>
+  <div class="modal-ft" id="up-ft"></div>
+</div></div>
+
+<!-- ============ 成员授权 ============ -->
+<div class="mask" id="m-member"><div class="modal">
+  <div class="modal-hd"><h3 id="mem-title">成员授权</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="ap-seat"><div class="ring" id="mem-ring" style="--p:80"><span id="mem-pct">80%</span></div>
+      <div class="f-1"><b class="t-1" style="font-size:14px">已授权 <span class="num" id="mem-used">48</span> / <span class="num" id="mem-total">60</span> 个席位</b><div class="t-xs mt-1">席位 = 可访问该系统的成员；取消授权后对方菜单中不再显示该应用</div></div>
+      <a class="btn btn-outline btn-sm" href="../market/cashier.html?scene=seats">加购席位</a></div>
+    <div class="row gap-3 mt-4">
+      <label class="search f-1" style="width:auto;height:36px"><i data-icon="search"></i><input type="text" placeholder="搜索姓名、部门" /></label>
+    </div>
+    <div class="row gap-2 mt-3 wrap-f" data-group><span class="chip active">全部</span><span class="chip">设备科</span><span class="chip">安环部</span><span class="chip">生产一车间</span><span class="chip">生产二车间</span></div>
+    <div class="ap-mem" id="mem-list"></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" id="mem-save">保存授权</button></div>
+</div></div>
+
+<!-- ============ 卸载 ============ -->
+<div class="mask" id="m-uninstall"><div class="modal" style="width:580px">
+  <div class="modal-hd"><h3 id="un-title">卸载应用</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="alert alert-warn"><i data-icon="alert"></i><div><b>卸载不等于退款。</b>卸载后应用名额立即释放；授权有效期内重新安装同一应用，可「接回」原有数据。如需退款请前往 <a class="btn-text btn" href="orders.html">订单与售后</a>。</div></div>
+    <div class="ap-data" id="un-data"></div>
+    <div class="ap-un-opts" data-group id="un-opts">
+      <div class="opt active" data-mode="keep"><span class="ico-soft"><i data-icon="lock"></i></span><div><b>停用并保留数据<span class="tag tag-ok" style="margin-left:6px">推荐</span></b><p>栏目对成员隐藏，数据完整保留 180 天（至 2027-06-04），期间重装可一键接回。</p></div></div>
+      <div class="opt" data-mode="export"><span class="ico-soft"><i data-icon="download"></i></span><div><b>导出后删除</b><p>先生成数据导出包（每表单一个 xlsx + 附件 + 审批记录 + 配置快照），下载链接 7 天有效，随后彻底清除。</p></div></div>
+      <div class="opt" data-mode="purge"><span class="ico-soft" style="background:var(--err-soft);color:var(--err)"><i data-icon="trash"></i></span><div><b>立即彻底删除</b><p>表单数据、附件、审批记录、打印模板与数据流将被永久删除，<b class="t-err">不可恢复</b>。</p></div></div>
+    </div>
+    <div class="field mt-4 hide" id="un-confirm"><label class="label">请输入应用名称「<span id="un-name"></span>」以确认</label><input class="input" id="un-input" placeholder="输入应用名称" /></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-danger" id="un-go">确认停用</button></div>
+</div></div>
+
+<!-- ============ 设备详情 ============ -->
+<div class="mask drawer-mask" id="d-device"><div class="drawer" style="width:560px">
+  <div class="modal-hd"><h3>设备详情</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="dev-body"></div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-toast="已向设备下发重启指令" data-toast-type="info"><i data-icon="refresh"></i>远程重启</button><button class="btn btn-secondary" data-close data-open="#m-bind"><i data-icon="swap"></i>换绑系统</button><button class="btn btn-primary" data-close data-toast="已在「设备巡检与点检」中定位该设备台账">在系统中查看</button></div>
+</div></div>
+
+<!-- ============ 扫码激活 / 换绑 ============ -->
+<div class="mask" id="m-bind"><div class="modal">
+  <div class="modal-hd"><h3>激活并绑定设备</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <p class="t-sm">扫描设备机身或包装上的激活码，或手动输入序列号。激活后设备自动写入所选系统的「设备台账」，告警事件按规则生成表单记录。</p>
+    <div class="form-grid mt-5" style="grid-template-columns:1fr">
+      <div class="field"><label class="label">设备序列号<span class="req">*</span></label><div class="input-wrap"><i data-icon="scan"></i><input class="input" value="HT-P60-2612-00418" /></div><span class="help">已识别：智能巡检终端 P60 · 订单 JD20261205000291</span></div>
+      <div class="field"><label class="label">绑定到系统<span class="req">*</span></label><select class="select"><option>设备巡检与点检（v2.4.1）</option><option>隐患随手拍 · 排查治理（安装中）</option></select></div>
+      <div class="field"><label class="label">安装位置</label><input class="input" value="二车间 · 反应釜区 R-203" /></div>
+    </div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close data-toast="设备 HT-P60-2612-00418 已激活并绑定到「设备巡检与点检」">激活并绑定</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountApp({ kind: 'console', active: 'apps', crumb: ['我的应用'] });
+
+  var ic = DS.icon;
+  function cov(hue, icon, cls, style) { return '<div class="cover cover-sq ' + (cls || '') + '" data-cover="aiico" data-hue="' + hue + '" data-icon="' + icon + '"' + (style ? ' style="' + style + '"' : '') + '></div>'; }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------------- 系统包数据 ---------------- */
+  var APPS = [
+    { id: 'hazard', name: '隐患随手拍 · 排查治理', vendor: '津点云官方', hue: 'rose', icon: 'camera', st: 'installing', ver: '1.3.0', mode: '托管 · 可定制', exp: '2027-12-06', left: 365, seats: [0, 80], act: '—', order: 'JD20261206000318', inst: 4 },
+    { id: 'inspect', name: '设备巡检与点检', vendor: '津点云官方', hue: 'cyan', icon: 'wrench', st: 'upgrade', ver: '2.4.1', to: '2.5.0', mode: '托管 · 可定制', exp: '2027-08-21', left: 258, seats: [48, 60], act: 46, order: 'JD20250821000126' },
+    { id: 'permit', name: '作业许可', vendor: '安盾数科', hue: 'amber', icon: 'key', st: 'upgrade', ver: '1.6.2', to: '1.7.0', mode: '托管 · 设计保护', exp: '2027-12-01', left: 360, seats: [36, 50], act: 33, order: 'JD20261201000188' },
+    { id: 'contract', name: '合同管理', vendor: '明策软件', hue: 'indigo', icon: 'pen', st: 'expiring', ver: '3.1.0', mode: '托管 · 可定制', exp: '2026-12-28', left: 22, seats: [12, 20], act: 11, order: 'JD20251228000009', price: '2,680.00' },
+    { id: 'crm', name: '客户 CRM', vendor: '明策软件', hue: 'blue', icon: 'users', st: 'expiring', ver: '2.0.4', mode: '托管 · 可定制', exp: '2027-01-02', left: 27, seats: [18, 30], act: 17, order: 'JD20260102000017', price: '3,980.00' },
+    { id: 'expense', name: '费用报销', vendor: '明策软件', hue: 'emerald', icon: 'receipt', st: 'grace', ver: '2.2.1', mode: '托管 · 可定制', exp: '2026-12-03', left: -3, grace: 4, seats: [74, 100], act: 68, order: 'JD20251203000044', price: '1,980.00' },
+    { id: 'purchase', name: '采购管理', vendor: '明策软件', hue: 'teal', icon: 'cart', st: 'ok', ver: '1.8.0', mode: '托管 · 可定制', exp: '2027-11-15', left: 344, seats: [15, 20], act: 14, order: 'JD20261115000071' },
+    { id: 'edu', name: '安全教育培训', vendor: '安盾数科', hue: 'violet', icon: 'book', st: 'trial', ver: '1.0.3', mode: '托管 · 试用', exp: '2026-12-15', left: 9, seats: [20, 20], act: 20, order: '—' },
+    { id: 'energy', name: '能耗监测看板', vendor: '津点云官方', hue: 'slate', icon: 'chart', st: 'stopped', ver: '1.4.0', mode: '托管 · 已停用', exp: '2026-11-29', left: 0, seats: [0, 30], act: 0, order: 'JD20251129000031' }
+  ];
+  var ST = {
+    ok: ['运行中', 'ok'], upgrade: ['待升级', 'brand'], expiring: ['即将到期', 'warn'], grace: ['宽限期', 'err'],
+    trial: ['试用中', 'brand'], installing: ['安装中', 'ok live'], stopped: ['已停用', 'mute']
+  };
+  var FILTER = { ok: ['ok'], upgrade: ['upgrade'], expiring: ['expiring', 'grace'], trial: ['trial', 'installing'], stopped: ['stopped'] };
+
+  function menu(a) {
+    return '<div class="ap-more-wrap"><button class="btn btn-ghost btn-sm btn-icon" data-more title="更多">' + ic('more') + '</button>' +
+      '<div class="dropdown ap-menu">' +
+      '<a class="dropdown-item" data-act="member" data-id="' + a.id + '">' + ic('users') + '成员授权</a>' +
+      '<a class="dropdown-item" href="orders.html?order=' + a.order + '">' + ic('receipt') + '查看订单</a>' +
+      '<a class="dropdown-item" href="../market/cashier.html?scene=renew&amp;apps=' + a.id + '">' + ic('refresh') + '续费 / 升档</a>' +
+      '<a class="dropdown-item" href="orders.html?aftersale=' + a.order + '">' + ic('headset') + '申请售后</a>' +
+      '<hr /><a class="dropdown-item danger" data-act="uninstall" data-id="' + a.id + '">' + ic('trash') + '卸载</a></div></div>';
+  }
+  function sysCard(a) {
+    var s = ST[a.st], seatPct = Math.round(a.seats[0] / a.seats[1] * 100);
+    var expCls = a.st === 'grace' ? 'err' : (a.left <= 30 && a.st !== 'stopped' ? 'warn' : '');
+    var expTxt = a.st === 'grace' ? '已到期' : a.st === 'stopped' ? '已停用' : a.st === 'trial' ? '剩 ' + a.left + ' 天' : '剩 ' + a.left + ' 天';
+    var ver = '<code>v' + a.ver + '</code>' + (a.to ? '<span class="up" data-act="upgrade" data-id="' + a.id + '"><i></i>可升级到 v' + a.to + '</span>' : '') +
+      '<span class="mode">' + ic(a.mode.indexOf('设计保护') > -1 ? 'lock' : 'layers') + a.mode + '</span>';
+    var note = '', foot = '';
+    var enter = '<a class="btn btn-secondary btn-sm" href="#" data-toast="正在进入「' + a.name + '」…" data-toast-type="info">' + ic('arrow-up-right') + '进入</a>';
+    if (a.st === 'installing') {
+      note = '<div class="ap-inst"><div class="row between"><span>正在安装栏目与表单（' + a.inst + '/6）</span><span class="num t-ok">67%</span></div><div class="progress ok progress-sm"><i style="width:67%"></i></div></div>';
+      foot = '<a class="btn btn-secondary btn-sm" href="orders.html?order=' + a.order + '">' + ic('eye') + '查看安装进度</a><span class="t-xs">预计 40 秒后可用</span>';
+    } else if (a.st === 'upgrade') {
+      note = '<div class="ap-note">' + ic('sparkles') + '新版本 12-04 发布 · ' + (a.id === 'inspect' ? '你改过 4 处，将智能合并' : '设计保护包，直接覆盖') + '</div>';
+      foot = enter + '<button class="btn btn-outline btn-sm" data-act="upgrade" data-id="' + a.id + '">' + ic('rocket') + '升级</button>' + menu(a);
+    } else if (a.st === 'expiring') {
+      note = '<div class="ap-note warn">' + ic('clock') + a.exp + ' 到期，续费 ¥' + a.price + '/年 可无缝延续</div>';
+      foot = enter + '<a class="btn btn-outline btn-sm" href="../market/cashier.html?scene=renew&amp;apps=' + a.id + '">' + ic('refresh') + '续费</a>' + menu(a);
+    } else if (a.st === 'grace') {
+      note = '<div class="ap-note warn" style="color:var(--err)">' + ic('alert') + '宽限期剩 ' + a.grace + ' 天，12-10 起转为只读</div>';
+      foot = enter + '<a class="btn btn-outline btn-sm" href="../market/cashier.html?scene=renew&amp;apps=' + a.id + '">' + ic('refresh') + '立即续费</a>' + menu(a);
+    } else if (a.st === 'trial') {
+      note = '<div class="ap-note">' + ic('gift') + '试用期内数据全保留，转正后无缝延续</div>';
+      foot = enter + '<a class="btn btn-outline btn-sm" href="../market/cashier.html?scene=trial&amp;apps=' + a.id + '">' + ic('crown') + '转正购买</a>' + menu(a);
+    } else if (a.st === 'stopped') {
+      note = '<div class="ap-note">' + ic('database') + '数据保留至 2027-05-28 · 2,184 条记录可导出</div>';
+      foot = '<a class="btn btn-secondary btn-sm" href="../market/cashier.html?scene=renew&amp;apps=' + a.id + '">' + ic('refresh') + '续费恢复</a><button class="btn btn-ghost btn-sm" data-toast="数据导出任务已创建，完成后将通知你下载" data-toast-type="info">' + ic('download') + '导出数据</button>';
+    } else {
+      note = '<div class="ap-note ok">' + ic('check-circle') + '运行良好 · 近 30 天无异常</div>';
+      foot = enter + '<button class="btn btn-ghost btn-sm" data-act="member" data-id="' + a.id + '">' + ic('users') + '成员授权</button>' + menu(a);
+    }
+    return '<div class="card ap-card s-' + a.st + '" data-st="' + a.st + '" data-name="' + a.name + '">' +
+      '<div class="ap-head">' + cov(a.hue, a.icon, 'ap-ico') + '<div class="f-1" style="min-width:0"><div class="ap-name ellipsis">' + a.name + '</div><div class="ap-sub">' + DS.vlogo(a.vendor, 'vlogo-xs') + a.vendor + '</div></div>' +
+      '<span class="ap-pill ' + s[1] + '">' + s[0] + '</span></div>' +
+      '<div class="ap-ver">' + ver + '</div>' +
+      '<dl class="ap-meta"><div><dt>' + (a.st === 'trial' ? '试用截止' : '授权到期') + '</dt><dd class="' + expCls + '">' + a.exp.slice(2).replace(/-/g, '.') + '<small>' + (a.st === 'stopped' ? '' : expTxt) + '</small></dd></div>' +
+      '<div><dt>席位</dt><dd>' + a.seats[0] + '<small>/ ' + a.seats[1] + '</small></dd><div class="progress progress-sm' + (seatPct >= 100 ? ' warn' : '') + '"><i style="width:' + seatPct + '%"></i></div></div>' +
+      '<div><dt>近 7 天活跃</dt><dd>' + a.act + (a.act !== '—' ? '<small>人</small>' : '') + '</dd></div></dl>' +
+      note + '<div class="ap-foot">' + foot + '</div></div>';
+  }
+  function renderSys(f, q) {
+    var list = APPS.filter(function (a) { return (f === 'all' || FILTER[f].indexOf(a.st) > -1) && (!q || a.name.indexOf(q) > -1); });
+    var html = list.map(sysCard).join('');
+    if (f === 'all' && !q) html += '<a class="card ap-card ap-add" href="../market/category.html?type=system"><span class="ico-tile ico-tile-sm"><i data-icon="plus"></i></span><span><b>安装更多系统包</b><span class="t-xs" style="display:block">同行业 87% 企业还安装了「危化品管理」「承包商管理」 · 还可安装 7 个应用</span></span></a>';
+    $('sys-grid').innerHTML = html;
+    $('sys-empty').classList.toggle('hide', list.length > 0);
+    DS.hydrate($('sys-grid'));
+  }
+  renderSys('all');
+  $('sys-filter').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) renderSys(c.getAttribute('data-f'), $('app-q').value.trim()); });
+  $('app-q').addEventListener('input', function () { var c = document.querySelector('#sys-filter .chip.active'); renderSys(c ? c.getAttribute('data-f') : 'all', this.value.trim()); });
+
+  /* 续费汇总 */
+  $('renew-list').innerHTML = APPS.filter(function (a) { return a.st === 'expiring' || a.st === 'grace'; }).map(function (a) {
+    return '<div class="ap-renew-row">' + cov(a.hue, a.icon) + '<b class="ellipsis">' + a.name + '</b><span class="ap-days' + (a.st === 'grace' ? ' err' : '') + '">' + (a.st === 'grace' ? '宽限 ' + a.grace + ' 天' : a.left + ' 天') + '</span><span class="num">¥' + a.price + '</span></div>';
+  }).join('');
+  DS.hydrate($('renew-list'));
+
+  /* ---------------- AI 工具 ---------------- */
+  var AIS = [
+    { name: '合同智能审查', hue: 'violet', icon: 'pen', price: '¥0.80 / 次', used: '312 次', amt: '249.60', budget: 500, vendor: '津点云官方', on: true, seats: '合同管理 · 12 人' },
+    { name: '发票识别', hue: 'emerald', icon: 'receipt', price: '¥0.05 / 张', used: '2,846 张', amt: '142.30', budget: 300, vendor: '津点云官方', on: true, seats: '费用报销 · 74 人', pre: '预购余量 7,154 张' },
+    { name: '会议纪要', hue: 'blue', icon: 'mic', price: '¥9.90 / 小时', used: '18.5 小时', amt: '183.15', budget: 200, vendor: '津点云官方', on: true, seats: '全员 · 82 人' },
+    { name: '数据洞察', hue: 'indigo', icon: 'chart', price: '¥199 / 月', used: '订阅至 2027-11-28', amt: '199.00', budget: 199, vendor: '津点云官方', on: true, seats: '管理层 · 9 人', sub: true },
+    { name: '隐患图像识别', hue: 'rose', icon: 'eye', price: '¥0.12 / 张', used: '3,128 张', amt: '375.35', budget: 400, vendor: '安盾数科', on: true, seats: '隐患随手拍 · 64 人' }
+  ];
+  $('ai-grid').innerHTML = AIS.map(function (t) {
+    var pct = Math.min(100, Math.round(parseFloat(t.amt.replace(',', '')) / t.budget * 100)), cls = t.sub ? 'ok' : pct >= 90 ? 'warn' : '';
+    return '<div class="card ap-card ap-ai"><div class="ap-head">' + cov(t.hue, t.icon, 'ap-ico') + '<div class="f-1" style="min-width:0"><div class="ap-name">' + t.name + ' <span class="tag tag-ai" style="vertical-align:2px">AI</span></div><div class="ap-sub">' + DS.vlogo(t.vendor, 'vlogo-xs') + t.vendor + ' · <span class="unit-price">' + t.price + '</span></div></div>' +
+      '<label class="switch" title="启用 / 暂停"><input type="checkbox" ' + (t.on ? 'checked' : '') + ' data-ai="' + t.name + '" /><i></i></label></div>' +
+      '<div class="ap-usage"><div class="row between"><span>' + (t.sub ? '本月费用' : '本月用量 · ' + t.used) + '</span><span>' + (t.sub ? t.used : '预算 ¥' + DS.fmt(t.budget)) + '</span></div>' +
+      '<div class="row between mt-1"><b class="num">¥' + t.amt + '</b><span class="t-xs num">' + (t.sub ? '按月自动扣费' : pct + '%') + '</span></div>' +
+      '<div class="progress ' + cls + '"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="ap-note">' + ic('users') + '已授权：' + t.seats + (t.pre ? ' · ' + t.pre : '') + '</div>' +
+      '<div class="ap-foot"><a class="btn btn-secondary btn-sm" href="#" data-toast="正在打开「' + t.name + '」…" data-toast-type="info">' + ic('arrow-up-right') + '使用</a><button class="btn btn-ghost btn-sm" data-toast="已导出 ' + t.name + ' 11 月用量明细" data-toast-type="info">' + ic('chart') + '用量明细</button><button class="btn btn-ghost btn-sm ml-auto" data-toast="预算设置已保存" >' + ic('settings') + '预算</button></div></div>';
+  }).join('') + '<a class="card ap-card ap-add" href="../market/category.html?type=ai" style="min-height:0"><span class="ico-tile" style="--c1:#8b3dff;--c2:#4cc9ff"><i data-icon="sparkles"></i></span><b>发现更多 AI 工具</b><span class="t-xs">86 个 AI 工具 · 按量计费 · 即开即用</span></a>';
+  DS.hydrate($('ai-grid'));
+  $('ai-grid').addEventListener('change', function (e) { var c = e.target.closest('[data-ai]'); if (c) DS.toast('「' + c.getAttribute('data-ai') + '」已' + (c.checked ? '恢复调用' : '暂停调用，已授权成员将无法使用'), c.checked ? 'ok' : 'warn'); });
+
+  /* ---------------- 硬件设备 ---------------- */
+  var MODELS = [
+    { n: '智能巡检终端 P60', d: 'terminal', hue: 'cyan', on: 5, total: 6, extra: '+3 台待激活' },
+    { n: '环境传感器 E20', d: 'sensor', hue: 'emerald', on: 18, total: 20, extra: '4 台售后退回中' },
+    { n: '工业网关 G500', d: 'gateway', hue: 'indigo', on: 4, total: 4, extra: '承载 20 路传感器' }
+  ];
+  $('hw-models').innerHTML = MODELS.map(function (m) {
+    return '<div class="card ap-hw"><div class="cover cover-43" data-cover="hardware" data-hue="' + m.hue + '" data-device="' + m.d + '"></div><div class="f-1" style="min-width:0"><b class="ellipsis">' + m.n + '</b><div class="big">' + m.on + '<small> / ' + m.total + ' 在线</small></div><div class="t-xs">' + m.extra + '</div></div></div>';
+  }).join('') + '<a class="card ap-hw pending" href="orders.html?order=JD20261206000301"><div class="cover cover-43" data-cover="hardware" data-hue="amber" data-device="helmet"></div><div class="f-1" style="min-width:0"><b class="ellipsis">智能安全帽 H3 × 12</b><div class="t-xs mt-1">订单待支付 · 支付后发货</div><span class="btn-text btn mt-1" style="font-size:12px">去支付 ' + ic('chevron-right') + '</span></div></a>';
+  DS.hydrate($('hw-models'));
+
+  var DEVS = [
+    ['HT-P60-2509-00127', '智能巡检终端 P60', 'on', 4, '设备巡检与点检', 'cyan', 'wrench', '一车间 · 巡检 1 号线', '刚刚', 'v3.2.1'],
+    ['HT-P60-2509-00131', '智能巡检终端 P60', 'on', 3, '设备巡检与点检', 'cyan', 'wrench', '二车间 · 巡检 2 号线', '2 分钟前', 'v3.2.1'],
+    ['HT-E20-2510-01842', '环境传感器 E20', 'alarm', 4, '隐患随手拍', 'rose', 'camera', '罐区 T-02 · 可燃气体', '18 秒前', 'v1.8.0'],
+    ['HT-E20-2510-01843', '环境传感器 E20', 'on', 4, '隐患随手拍', 'rose', 'camera', '罐区 T-03 · 可燃气体', '21 秒前', 'v1.8.0'],
+    ['HT-E20-2510-01857', '环境传感器 E20', 'on', 2, '能耗监测看板', 'slate', 'chart', '配电室 · 温湿度', '1 分钟前', 'v1.8.0'],
+    ['HT-G500-2511-00063', '工业网关 G500', 'on', 4, '设备巡检与点检', 'cyan', 'wrench', '中控室 · 机柜 A2', '刚刚', 'v2.0.6'],
+    ['HT-G500-2511-00064', '工业网关 G500', 'on', 3, '隐患随手拍', 'rose', 'camera', '罐区值班室', '刚刚', 'v2.0.6'],
+    ['HT-E20-2510-01861', '环境传感器 E20', 'off', 0, '隐患随手拍', 'rose', 'camera', '仓库 W-1 · 烟感', '12-05 22:41', 'v1.7.4'],
+    ['HT-P60-2509-00140', '智能巡检终端 P60', 'off', 0, '设备巡检与点检', 'cyan', 'wrench', '三车间 · 巡检 3 号线', '12-06 07:12', 'v3.1.9'],
+    ['HT-P60-2612-00418', '智能巡检终端 P60', 'new', 0, '', '', '', '运输中 · 预计 12-08 签收', '—', '—'],
+    ['HT-P60-2612-00419', '智能巡检终端 P60', 'new', 0, '', '', '', '运输中 · 预计 12-08 签收', '—', '—']
+  ];
+  var DST = { on: '<span class="status status-live">在线</span>', alarm: '<span class="status status-err">告警 · 22.6%LEL</span>', off: '<span class="status">离线</span>', 'new': '<span class="status status-info">待激活</span>' };
+  function renderHw(f) {
+    $('hw-body').innerHTML = DEVS.filter(function (d) { return f === 'all' || (f === 'on' && d[2] === 'on') || (f === 'off' && (d[2] === 'off' || d[2] === 'alarm')) || (f === 'new' && d[2] === 'new'); }).map(function (d, i) {
+      return '<tr><td><span class="ap-sn">' + d[0] + '</span></td><td class="strong">' + d[1].replace('智能', '') + '</td><td>' + (d[2] === 'on' ? '<span class="ap-sig s' + d[3] + '"><i></i><i></i><i></i><i></i></span>' : '') + DST[d[2]] + '</td>' +
+        '<td>' + (d[4] ? '<span class="ap-bind">' + cov(d[5], d[6]) + d[4] + '</span>' : '<span class="t-4">未绑定</span>') + '</td><td>' + d[7] + '</td><td class="num">' + d[8] + '</td><td class="mono ap-fw">' + d[9] + '</td>' +
+        '<td><div class="actions">' + (d[2] === 'new' ? '<a class="btn btn-text" data-open="#m-bind">激活绑定</a>' : '<a class="btn btn-text" data-dev="' + d[0] + '">详情</a><a class="btn btn-text" data-open="#m-bind">换绑</a>') + '</div></td></tr>';
+    }).join('');
+    DS.hydrate($('hw-body'));
+  }
+  renderHw('all');
+  $('hw-tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) renderHw(t.getAttribute('data-st')); });
+  $('hw-body').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-dev]'); if (!t) return;
+    var d = DEVS.filter(function (x) { return x[0] === t.getAttribute('data-dev'); })[0];
+    var dev = d[1].indexOf('P60') > -1 ? 'terminal' : d[1].indexOf('G500') > -1 ? 'gateway' : 'sensor';
+    $('dev-body').innerHTML = '<div class="ap-dev-hero"><div class="cover cover-43" data-cover="hardware" data-hue="' + (dev === 'sensor' ? 'emerald' : dev === 'gateway' ? 'indigo' : 'cyan') + '" data-device="' + dev + '"></div><div class="f-1"><b class="t-1" style="font-size:16px">' + d[1] + '</b><div class="ap-sn mt-1">' + d[0] + '</div><div class="mt-2">' + DST[d[2]] + '</div></div></div>' +
+      (d[2] === 'alarm' ? '<div class="alert alert-err mt-4"><i data-icon="alert"></i><div><b>可燃气体浓度超限 22.6%LEL（阈值 20%）</b>，已自动生成隐患单 YH-20261206-0087 并通知安环部 孙浩。</div></div>' : '') +
+      '<div class="ap-tele"><div><span>' + (dev === 'sensor' ? '实时读数' : '电量') + '</span><b>' + (dev === 'sensor' ? (d[2] === 'alarm' ? '22.6%' : '3.1%') : '86%') + '</b>' + DS.spark([3, 4, 3, 5, 4, 6, 5, d[2] === 'alarm' ? 12 : 5], d[2] === 'alarm' ? '#e5484d' : '#10a36c') + '</div><div><span>今日上报</span><b>1,284</b>' + DS.spark([4, 6, 5, 7, 6, 8, 7, 9], '#5b4bff') + '</div><div><span>在线时长</span><b>99.6%</b>' + DS.spark([9, 9, 8, 9, 9, 9, 8, 9], '#2f7cf6') + '</div></div>' +
+      '<div class="ap-sec-t">基本信息</div><dl class="desc-list" style="grid-template-columns:repeat(2,1fr)"><div><dt>绑定系统</dt><dd>' + (d[4] || '—') + '</dd></div><div><dt>安装位置</dt><dd>' + d[7] + '</dd></div><div><dt>固件版本</dt><dd class="num">' + d[9] + '</dd></div><div><dt>来源订单</dt><dd><a class="btn-text btn" href="orders.html">JD20251010000207</a></dd></div><div><dt>保修截止</dt><dd>2027-10-10</dd></div><div><dt>物联卡</dt><dd>已激活 · 本月 46.2MB</dd></div></dl>' +
+      '<div class="ap-sec-t">绑定记录</div><div class="timeline"><div class="tl-item done"><div class="tl-title">绑定到「' + (d[4] || '—') + '」</div><div class="tl-time">2025-10-14 15:08 · 王海涛</div><div class="tl-desc">已写入设备台账，告警事件映射到「隐患上报」表单</div></div><div class="tl-item done"><div class="tl-title">扫码激活</div><div class="tl-time">2025-10-14 15:06 · 安装位置：' + d[7] + '</div></div><div class="tl-item done"><div class="tl-title">签收入库</div><div class="tl-time">2025-10-12 10:30 · 海拓物联发货</div></div></div>';
+    DS.hydrate($('dev-body'));
+    DS.open('#d-device');
+  });
+
+  /* ---------------- 更多菜单 ---------------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-more]');
+    document.querySelectorAll('.ap-more-wrap.open').forEach(function (w) { if (!b || w !== b.parentNode) w.classList.remove('open'); });
+    if (b) { e.preventDefault(); b.parentNode.classList.toggle('open'); }
+    var a = e.target.closest('[data-act]');
+    if (a) {
+      e.preventDefault();
+      var app = APPS.filter(function (x) { return x.id === a.getAttribute('data-id'); })[0];
+      var act = a.getAttribute('data-act');
+      if (act === 'upgrade') openUpgrade(app);
+      if (act === 'member') openMember(app);
+      if (act === 'uninstall') openUninstall(app);
+    }
+  });
+
+  /* ---------------- 升级（三方合并） ---------------- */
+  var MERGE = [
+    { o: '表单「点检记录」', f: '字段 · 点检结果', b: '单选：正常 / 异常', m: '新增选项「待复检」', n: '新增选项「停机待修」', r: '<span class="tag tag-ok">自动合并</span><span class="t-xs">选项取并集，4 个选项</span>' },
+    { o: '表单「设备台账」', f: '字段 · 责任人', b: '选填', m: '改为必填，改名「设备责任人」', n: '', r: '<span class="tag tag-brand">保留你的修改</span><span class="t-xs">新版未改动此字段</span>' },
+    { o: '表单「设备台账」', f: '新字段 · IoT 序列号', b: '', m: '', n: '新增，关联物联网设备', r: '<span class="tag tag-ok">自动添加</span><span class="t-xs">历史记录该字段为空</span>' },
+    { o: '表单「故障报修」', f: '你新增 · 停机时长 field_10003', b: '', m: '新增数字字段', n: '', r: '<span class="tag tag-brand">保留</span><span class="t-xs">自建字段永不覆盖</span>' },
+    { o: '审批流「故障报修审批」', f: '整流程', b: '班组长 → 设备科', m: '加签 EHS 经理会签', n: '新增「金额 > 5,000 分管副总」', conflict: true },
+    { o: '打印模板「点检记录单」', f: '整模板', b: 'A4 竖版', m: '改为横版 + 企业 Logo', n: '新增二维码追溯', r: '<span class="tag tag-brand">保留你的版本</span><span class="t-xs">新版另存为「点检记录单（v2.5）」</span>' }
+  ];
+  function cell(v, cls) { return v ? '<div class="' + cls + '">' + v + '</div>' : '<div class="none">— 未改动</div>'; }
+  function openUpgrade(a) {
+    var custom = a.id === 'inspect';
+    $('up-head').innerHTML = cov(a.hue, a.icon) + '<div><h3>升级「' + a.name + '」</h3><div class="ap-vchip">v' + a.ver + ' ' + ic('arrow-right') + ' <b>v' + a.to + '</b><span>· ' + a.vendor + ' · 2026-12-04 发布</span></div></div>';
+    var log = '<div class="ap-log"><h5>' + ic('file-text') + '更新说明</h5>' +
+      (custom ? '<h6>新增</h6><ul class="add"><li>设备台账支持绑定 IoT 序列号，P60 / G500 数据自动回写</li><li>点检结果新增「停机待修」，自动派生故障报修单</li><li>故障报修审批支持按金额分级</li></ul><h6>优化</h6><ul class="opt-l"><li>OEE 看板加载速度提升 3 倍</li><li>巡检路线支持 NFC 打卡防作弊</li></ul><h6>修复</h6><ul class="fix"><li>跨月点检计划偶发重复生成</li></ul>'
+        : '<h6>新增</h6><ul class="add"><li>动火作业支持气体检测仪数据自动带入</li><li>受限空间作业新增「监护人到岗」拍照</li></ul><h6>优化</h6><ul class="opt-l"><li>作业票打印适配 GB 30871-2022 新版式</li></ul><h6>修复</h6><ul class="fix"><li>夜间作业时间段校验错误</li></ul>') + '</div>';
+    var right;
+    if (custom) {
+      right = '<div class="ap-sum"><div class="ok"><b>14</b><span>项自动应用</span></div><div class="br"><b>3</b><span>项保留你的修改</span></div><div class="wn"><b>1</b><span>项需要你决定</span></div></div>' +
+        '<div class="ap-merge"><div class="ap-merge-row hd"><div>对象</div><div>基线 v' + a.ver + '</div><div class="ours">你改过的</div><div class="theirs">新版 v' + a.to + '</div><div>合并结果</div></div>' +
+        MERGE.map(function (m) {
+          return '<div class="ap-merge-row' + (m.conflict ? ' conflict' : '') + '"><div class="ap-obj"><b>' + m.o + '</b><small>' + m.f + '</small></div>' + cell(m.b, '') + cell(m.m, 'mine') + cell(m.n, 'new') +
+            '<div class="ap-res">' + (m.conflict ? '<div class="ap-choose"><label><input type="radio" name="cf" checked />并存：新版存为未启用版本</label><label><input type="radio" name="cf" />保留我的流程</label><label><input type="radio" name="cf" />采用新版流程</label></div>' : m.r) + '</div></div>';
+        }).join('') +
+        '<div class="ap-fold" id="fold">' + ic('chevron-down') + '其余 10 项无冲突，将自动应用（看板 3 · 数据流 2 · 消息 4 · 栏目 1）</div>' +
+        '<div class="ap-fold-list" id="fold-list">' + ['看板「设备综合效率 OEE」', '看板「点检完成率」', '数据流「点检汇总」'].map(function (x) { return '<div class="ap-merge-row"><div class="ap-obj"><b>' + x + '</b><small>整体</small></div><div>v' + a.ver + '</div><div class="none">— 未改动</div><div class="new">已更新</div><div class="ap-res"><span class="tag tag-ok">自动更新</span></div></div>'; }).join('') + '</div></div>' +
+        '<div class="grid g-2 gap-3 mt-4"><div class="alert" style="padding:12px 14px"><i data-icon="database"></i><div><b>数据迁移</b>：3,426 条历史点检记录中「异常」映射为「异常待处理」，可回退</div></div><div class="alert alert-ok" style="padding:12px 14px"><i data-icon="shield-check"></i><div><b>升级前自动快照</b>，7 天内可一键回退（只回配置，不丢新数据）</div></div></div>';
+    } else {
+      right = '<div class="ap-sum"><div class="ok"><b>9</b><span>项自动应用</span></div><div class="br"><b>0</b><span>项保留你的修改</span></div><div class="ok"><b>0</b><span>项冲突</span></div></div>' +
+        '<div class="alert mt-4"><i data-icon="lock"></i><div><b>设计保护包</b>：服务商「安盾数科」保护了该应用的表单与流程设计，你未做结构修改，升级将直接覆盖为新版，<b>发布范围、人员权限与业务数据不受影响</b>。</div></div>' +
+        '<div class="alert alert-ok mt-3"><i data-icon="shield-check"></i><div><b>升级前自动快照</b>，7 天内可一键回退；进行中的 3 张作业票将按原流程办结。</div></div>';
+    }
+    $('up-body').innerHTML = '<div class="ap-up-body">' + log + '<div>' + right + '</div></div>';
+    $('up-ft').innerHTML = '<label class="row gap-2 t-sm" style="margin-right:auto"><span class="switch"><input type="checkbox" checked /><i></i></span>以后自动升级补丁版本（x.x.N）</label><button class="btn btn-ghost" data-close data-toast="将在明天 09:00 再次提醒" data-toast-type="info">稍后提醒</button><button class="btn btn-primary" id="up-go">' + ic('rocket') + '开始升级</button>';
+    DS.hydrate($('m-upgrade'));
+    var fold = $('fold'); if (fold) fold.onclick = function () { fold.classList.toggle('open'); $('fold-list').classList.toggle('open'); };
+    $('up-go').onclick = function () { runUpgrade(a); };
+    DS.open('#m-upgrade');
+  }
+  function runUpgrade(a) {
+    var steps = ['创建快照', '合并配置', '迁移数据', '发布新版'];
+    $('up-ft').innerHTML = '';
+    var i = 0;
+    function draw() {
+      $('up-body').innerHTML = '<div class="ap-up-run"><p class="t-h4 t-1" style="text-align:center">正在升级到 v' + a.to + '…</p><p class="t-sm" style="text-align:center;margin-top:6px">升级期间应用可正常使用，请勿关闭窗口</p><div class="steps">' +
+        steps.map(function (s, k) { return '<div class="step ' + (k < i ? 'done' : k === i ? 'active' : '') + '"><span class="step-dot">' + (k < i ? ic('check') : k + 1) + '</span><span class="step-title">' + s + '</span></div>'; }).join('') + '</div></div>';
+    }
+    draw();
+    var t = setInterval(function () {
+      i++;
+      if (i >= steps.length) {
+        clearInterval(t);
+        $('up-body').innerHTML = '<div class="ap-done"><div class="ok-ring">' + ic('check') + '</div><h3 class="t-h4">已升级到 v' + a.to + '</h3><p class="t-sm mt-2">自动应用 14 项 · 保留你的修改 3 项 · 1 项按「并存」处理<br/>快照 SNAP-20261206-0219 已保存，7 天内可在应用设置中回退</p></div>';
+        $('up-ft').innerHTML = '<button class="btn btn-secondary" data-close>完成</button>';
+        a.st = 'ok'; a.ver = a.to; a.to = null;
+        var c = document.querySelector('#sys-filter .chip.active'); renderSys(c ? c.getAttribute('data-f') : 'all');
+        DS.toast('「' + a.name + '」升级成功', 'ok');
+      } else draw();
+    }, 700);
+  }
+
+  /* ---------------- 成员授权 ---------------- */
+  var PEOPLE = [['王海涛', '总经办 · 超级管理员', 1], ['孙浩', '安环部 · 经理', 1], ['刘思雨', '设备科 · 科长', 1], ['王建军', '生产一车间 · 班组长', 1], ['赵敏', '生产二车间 · 班组长', 1], ['周凯', '设备科 · 点检员', 1], ['李婷', '设备科 · 点检员', 1], ['张磊', '生产一车间 · 操作工', 0], ['何佳', '生产二车间 · 操作工', 0], ['吴昊', '仓储部 · 主管', 0], ['郑晓', '质检部 · 质检员', 0]];
+  var memApp;
+  function memSync() {
+    var n = memApp.seats[0] - 7 + document.querySelectorAll('#mem-list input:checked').length, t = memApp.seats[1], p = Math.round(n / t * 100);
+    $('mem-used').textContent = n; $('mem-total').textContent = t; $('mem-pct').textContent = p + '%'; $('mem-ring').style.setProperty('--p', p);
+    $('mem-save').disabled = n > t;
+    if (n > t) DS.toast('席位不足，请先加购席位', 'warn');
+  }
+  function openMember(a) {
+    memApp = a.seats[1] ? a : APPS[1];
+    $('mem-title').textContent = '成员授权 · ' + memApp.name;
+    $('mem-list').innerHTML = PEOPLE.map(function (p) { return '<label><span class="check"><input type="checkbox" ' + (p[2] ? 'checked' : '') + ' /><i></i></span><span class="avatar avatar-sm">' + p[0].charAt(0) + '</span><span class="f-1"><b>' + p[0] + '</b><small>' + p[1] + '</small></span>' + (p[2] ? '<span class="t-xs">12-01 授权</span>' : '') + '</label>'; }).join('');
+    memSync();
+    DS.open('#m-member');
+  }
+  $('mem-list').addEventListener('change', memSync);
+  $('mem-save').onclick = function () { DS.close('#m-member'); DS.toast('已更新「' + memApp.name + '」成员授权', 'ok'); };
+
+  /* ---------------- 卸载 ---------------- */
+  var unApp;
+  function openUninstall(a) {
+    unApp = a;
+    $('un-title').textContent = '卸载「' + a.name + '」';
+    $('un-name').textContent = a.name;
+    $('un-data').innerHTML = '<div><b>3,426</b><span>业务记录</span></div><div><b>2.8 GB</b><span>附件</span></div><div><b>12</b><span>进行中审批</span></div>';
+    document.querySelectorAll('#un-opts .opt').forEach(function (o, i) { o.classList.toggle('active', i === 0); });
+    unMode('keep');
+    DS.open('#m-uninstall');
+  }
+  function unMode(m) {
+    $('un-confirm').classList.toggle('hide', m !== 'purge');
+    $('un-go').textContent = m === 'keep' ? '确认停用' : m === 'export' ? '导出并删除' : '永久删除';
+    $('un-go').disabled = m === 'purge' && $('un-input').value.trim() !== unApp.name;
+    $('un-go').setAttribute('data-mode', m);
+  }
+  $('un-opts').addEventListener('click', function (e) { var o = e.target.closest('.opt'); if (o) unMode(o.getAttribute('data-mode')); });
+  $('un-input').addEventListener('input', function () { $('un-go').disabled = this.value.trim() !== unApp.name; });
+  $('un-go').onclick = function () {
+    var m = this.getAttribute('data-mode');
+    DS.close('#m-uninstall'); $('un-input').value = '';
+    DS.toast(m === 'keep' ? '「' + unApp.name + '」已停用，数据保留至 2027-06-04' : m === 'export' ? '导出任务已创建，完成后将发送下载链接并清除数据' : '「' + unApp.name + '」已永久删除', m === 'purge' ? 'warn' : 'ok');
+    if (m) { unApp.st = 'stopped'; var c = document.querySelector('#sys-filter .chip.active'); renderSys(c ? c.getAttribute('data-f') : 'all'); }
+  };
+
+  /* URL 参数：?tab=hw */
+  var qs = location.search;
+  if (/tab=hw/.test(qs)) document.querySelector('[data-tab="pane-hw"]').click();
+  if (/tab=ai/.test(qs)) document.querySelector('[data-tab="pane-ai"]').click();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+// 卖家侧（伙伴端 + 平台端）页面补充样式：在 components/partner/partner-page.scss 之上加统计卡、工具条、双栏。
+// 用法：@use '@/components/partner/partner-page.scss' as *; @use '@/components/market-seller/seller.scss' as *;
+
+.ms-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.ms-stat {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+
+  &__label {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__value {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--el-text-color-primary);
+  }
+
+  &__hint {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  &.is-warn &__value {
+    color: var(--el-color-warning);
+  }
+
+  &.is-bad &__value {
+    color: var(--el-color-danger);
+  }
+
+  &.is-good &__value {
+    color: var(--el-color-success);
+  }
+}
+
+.ms-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  .el-input,
+  .el-select {
+    width: 180px;
+  }
+
+  &__grow {
+    flex: 1;
+  }
+}
+
+.ms-pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.ms-two {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ms-sub {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.ms-mono {
+  font-family: var(--el-font-family-monospace, monospace);
+  font-size: 12px;
+}
+
+.ms-section-title {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}

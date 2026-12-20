@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能巡检终端 P60 · 物联网硬件详情 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 hw-）。候选沉淀：.hw-stage 硬件渲染台 / .hw-ship 发货方选择 / .hw-link 数据链路 ===== */
+  .hw-head { display: grid; grid-template-columns: minmax(0, 5.4fr) minmax(0, 6fr); gap: 44px; align-items: start; margin-top: 20px; }
+  .hw-gal { position: sticky; top: calc(var(--nav-h) + 20px); }
+  .hw-stage { --b1: #3a3f4d; --b2: #14161d; --acc: #ff7a1a; --glow: rgba(34,211,238,.5); position: relative; aspect-ratio: 1 / .92; border-radius: var(--r-2xl); overflow: hidden; border: 1px solid var(--line-2); isolation: isolate;
+    background: radial-gradient(50% 42% at 50% 46%, rgba(34,211,238,.2), transparent 70%), radial-gradient(80% 50% at 50% 108%, rgba(124,108,255,.3), transparent 70%), linear-gradient(180deg, #10131c, #07080c); box-shadow: var(--sh-3), 0 60px 120px -60px var(--glow); }
+  .hw-stage::before { content: ""; position: absolute; left: -20%; right: -20%; bottom: -34%; height: 70%; z-index: -1; transform: perspective(600px) rotateX(64deg); background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 44px), repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 44px); -webkit-mask: radial-gradient(60% 70% at 50% 40%, #000, transparent 75%); mask: radial-gradient(60% 70% at 50% 40%, #000, transparent 75%); }
+  .hw-stage[data-c="orange"] { --b1: #ff9a3d; --b2: #c2500a; --acc: #1c1e26; } .hw-stage[data-c="gray"] { --b1: #c9ced8; --b2: #7b8494; --acc: #ff7a1a; }
+  .hw-view { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; visibility: hidden; transform: scale(.94) translateY(10px); transition: all .6s var(--ease-out); }
+  .hw-view.active { opacity: 1; visibility: visible; transform: none; }
+  .hw-view svg { height: 92%; width: auto; filter: drop-shadow(0 40px 40px rgba(0,0,0,.6)); animation: float 7s ease-in-out infinite; }
+  .hw-call { position: absolute; display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,.8); white-space: nowrap; opacity: 0; transition: opacity .6s .3s; }
+  .hw-view.active .hw-call { opacity: 1; }
+  .hw-call::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 0 4px rgba(34,211,238,.2); flex: none; }
+  .hw-call i { width: 44px; height: 1px; background: linear-gradient(90deg, #22d3ee, transparent); flex: none; } .hw-call.r { flex-direction: row-reverse; } .hw-call.r i { background: linear-gradient(270deg, #22d3ee, transparent); }
+  .hw-call b { display: block; font-size: 13px; color: #fff; font-weight: 600; }
+  .hw-badges { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; z-index: 3; }
+  .hw-360 { position: absolute; right: 20px; bottom: 20px; z-index: 3; }
+  .hw-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+  .hw-thumb { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--line-2); background: radial-gradient(60% 60% at 50% 50%, rgba(34,211,238,.12), transparent 70%), var(--bg-1); display: grid; place-items: center; cursor: pointer; opacity: .6; transition: all var(--t) var(--ease); position: relative; overflow: hidden; }
+  .hw-thumb svg { height: 76%; width: auto; } .hw-thumb span { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 10.5px; color: var(--tx-3); }
+  .hw-thumb:hover { opacity: 1; transform: translateY(-2px); } .hw-thumb.active { opacity: 1; border-color: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.14), 0 12px 24px -12px rgba(34,211,238,.7); }
+  .hw-thumb.vid { color: #fff; } .hw-thumb.vid svg { width: 22px; height: 22px; margin-bottom: 12px; }
+
+  .hw-title { font-size: 34px; line-height: 1.2; font-weight: 700; letter-spacing: -.025em; margin-top: 14px; }
+  .hw-sub { margin-top: 10px; font-size: 15px; line-height: 1.75; color: var(--tx-2); }
+  .hw-meta { display: flex; align-items: center; gap: 16px; margin-top: 16px; font-size: 13px; color: var(--tx-3); flex-wrap: wrap; } .hw-meta b { color: var(--tx-1); font-family: var(--font-num); font-weight: 650; }
+  .hw-pricebox { position: relative; margin-top: 20px; padding: 20px 24px; border-radius: var(--r-xl); overflow: hidden; border: 1px solid rgba(34,211,238,.22); background: linear-gradient(100deg, rgba(34,211,238,.1), rgba(124,108,255,.05) 50%, transparent 80%), var(--bg-1); }
+  .hw-tiers { display: flex; gap: 8px; margin-top: 14px; }
+  .hw-tiers div { flex: 1; padding: 8px 12px; border-radius: 10px; background: var(--bg-hover); border: 1px solid var(--line); font-size: 12px; color: var(--tx-3); transition: all var(--t-fast); }
+  .hw-tiers div b { display: block; font: 650 15px var(--font-num); color: var(--tx-1); margin-top: 2px; } .hw-tiers div.on { border-color: rgba(34,211,238,.5); background: rgba(34,211,238,.1); } .hw-tiers div.on b { color: #22d3ee; }
+  .hw-spec { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 14px 12px; align-items: start; margin-top: 22px; }
+  .hw-spec > label { font-size: 13px; color: var(--tx-3); line-height: 38px; }
+  .hw-opts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hw-opts .opt { min-height: 38px; padding: 6px 16px; border-radius: 10px; font-size: 13px; gap: 8px; white-space: nowrap; }
+  .hw-opts .opt.active::after { width: 18px; height: 15px; background-size: 9px; border-radius: 9px 0 9px 0; }
+  .hw-opts .opt small { font-size: 11.5px; color: var(--tx-3); } .hw-opts .opt em { font-style: normal; font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(34,211,238,.14); color: #22d3ee; font-weight: 600; }
+  .hw-opts .opt.off { opacity: .4; pointer-events: none; text-decoration: line-through; }
+  .hw-sw { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 6px rgba(0,0,0,.5); flex: none; }
+  .hw-ship { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hw-ship .opt { align-items: flex-start; padding: 14px 16px; gap: 12px; } .hw-ship .opt b { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; } .hw-ship .opt p { font-size: 12px; color: var(--tx-3); margin-top: 3px; line-height: 1.55; } .hw-ship .opt p u { text-decoration: none; color: var(--ok); }
+  .hw-deliv { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 13px; color: var(--tx-2); flex-wrap: wrap; } .hw-deliv b { color: var(--tx-1); font-weight: 600; }
+  .hw-deliv .addr { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line-2); cursor: pointer; }
+  .hw-stock { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ok); }
+  .hw-soft { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px solid var(--brand-line); background: radial-gradient(80% 160% at 0 0, rgba(124,108,255,.2), transparent 60%), var(--bg-1); }
+  .hw-soft .cover { width: 64px; aspect-ratio: 16/11; border-radius: 10px; flex: none; } .hw-soft b { font-size: 14px; font-weight: 600; } .hw-soft p { font-size: 12.5px; color: var(--tx-3); margin-top: 2px; }
+  .hw-cta { display: flex; gap: 12px; margin-top: 20px; align-items: center; } .hw-cta .btn-primary { flex: 1.4; } .hw-cta .btn-secondary { flex: 1; }
+  .hw-prom { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .hw-prom div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-2); } .hw-prom .ico { color: var(--ok); font-size: 15px; }
+
+  /* 软硬一体 */
+  .hw-combo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: center; padding: 44px 48px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; border: 1px solid rgba(34,211,238,.22);
+    background: radial-gradient(50% 120% at 0 0, rgba(34,211,238,.16), transparent 60%), radial-gradient(40% 100% at 100% 100%, rgba(124,108,255,.18), transparent 60%), var(--bg-1); }
+  .hw-combo li { display: flex; gap: 12px; padding: 8px 0; font-size: 14px; color: var(--tx-2); line-height: 1.6; } .hw-combo li .ico { color: #22d3ee; font-size: 18px; margin-top: 2px; } .hw-combo li b { color: var(--tx-1); }
+  .hw-link { display: flex; align-items: stretch; gap: 0; }
+  .hw-link > div { flex: 1; padding: 16px 12px; border-radius: 16px; background: rgba(10,11,18,.7); border: 1px solid var(--line-2); text-align: center; min-width: 0; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .hw-link > div .ico-tile { margin: 0 auto 10px; } .hw-link > div b { display: block; font-size: 13px; font-weight: 600; } .hw-link > div span { display: block; font-size: 11.5px; color: var(--tx-3); margin-top: 3px; line-height: 1.5; }
+  .hw-link > div em { display: inline-block; margin-top: 8px; font-style: normal; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; background: var(--bg-3); color: var(--tx-3); }
+  .hw-link > i { flex: none; width: 28px; align-self: center; height: 2px; background: linear-gradient(90deg, #22d3ee 50%, transparent 50%) 0 0 / 8px 2px; animation: hwDash .8s linear infinite; } @keyframes hwDash { to { background-position: 8px 0; } }
+
+  /* 详情 Tab */
+  .hw-tabs { position: sticky; top: var(--nav-h); z-index: 50; background: var(--bg-glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); margin-top: 56px; border-block: 1px solid var(--line); }
+  .hw-tabs .tabs { border: 0; gap: 36px; } .hw-tabs .tab { padding: 17px 2px; font-size: 15px; }
+  .hw-feat { padding: 24px; height: 100%; } .hw-feat h4 { font-size: 17px; font-weight: 600; margin-top: 18px; } .hw-feat p { font-size: 13.5px; color: var(--tx-3); margin-top: 8px; line-height: 1.75; }
+  .hw-feat .big { font: 700 34px/1 var(--font-num); letter-spacing: -.03em; margin-top: 18px; display: block; } .hw-feat .big small { font-size: 14px; font-weight: 500; color: var(--tx-3); margin-left: 4px; letter-spacing: 0; }
+  .hw-param { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .hw-param h5 { font-size: 13px; font-weight: 600; color: var(--tx-2); padding: 14px 20px; background: var(--bg-2); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; } .hw-param h5 .ico { color: #22d3ee; font-size: 16px; }
+  .hw-param dl { display: grid; grid-template-columns: 120px minmax(0,1fr); font-size: 13.5px; } .hw-param dt, .hw-param dd { padding: 12px 20px; border-bottom: 1px solid var(--line); } .hw-param dt { color: var(--tx-3); } .hw-param dd { color: var(--tx-1); }
+  .hw-param dl > :nth-last-child(-n+2) { border: 0; }
+  .hw-cert { display: flex; gap: 12px; flex-wrap: wrap; } .hw-cert span { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line-2); font-size: 13px; color: var(--tx-2); } .hw-cert span b { color: var(--gold); font-family: var(--font-num); }
+  .hw-steps { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 16px; counter-reset: s; }
+  .hw-step { position: relative; padding: 20px; border-radius: var(--r-xl); background: var(--card-grad), var(--bg-1); border: 1px solid var(--line); counter-increment: s; transition: all var(--t) var(--ease); }
+  .hw-step:hover { transform: translateY(-4px); border-color: rgba(34,211,238,.4); box-shadow: 0 20px 40px -20px rgba(34,211,238,.4); }
+  .hw-step::before { content: "0" counter(s); font: 700 34px/1 var(--font-num); background: linear-gradient(180deg, #22d3ee, rgba(34,211,238,.1)); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -.03em; }
+  .hw-step h5 { font-size: 15px; font-weight: 600; margin-top: 14px; } .hw-step p { font-size: 12.5px; color: var(--tx-3); margin-top: 6px; line-height: 1.7; } .hw-step em { display: inline-block; margin-top: 10px; font-style: normal; font-size: 11.5px; color: #22d3ee; }
+  .hw-box li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; } .hw-box li:last-child { border: 0; } .hw-box li em { margin-left: auto; font-style: normal; font-family: var(--font-num); color: var(--tx-3); }
+  .hw-rv { padding: 20px 0; border-bottom: 1px solid var(--line); } .hw-rv:last-child { border: 0; } .hw-rv p { font-size: 14px; line-height: 1.8; color: var(--tx-2); margin-top: 10px; }
+  @media (max-width: 1360px) { .hw-head { gap: 32px; } .hw-title { font-size: 30px; } .hw-combo { padding: 36px; gap: 28px; } .hw-prom { grid-template-columns: repeat(2, 1fr); } .hw-opts .opt { padding: 6px 12px; } .hw-call { display: none; } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><a href="category.html?type=hardware">物联网硬件</a><i data-icon="chevron-right"></i><a href="category.html?type=hardware&cat=terminal">手持终端</a><i data-icon="chevron-right"></i><span>智能巡检终端 P60</span></nav>
+
+    <div class="hw-head">
+      <!-- 渲染台 -->
+      <div class="hw-gal">
+        <div class="hw-stage" id="stage">
+          <div class="hw-badges"><span class="tag tag-solid tag-hw tag-lg"><i data-icon="cpu"></i>软硬一体</span><span class="tag tag-glass tag-lg">Ex ib IIC T4 Gb</span><span class="tag tag-glass tag-lg">IP68</span></div>
+          <div class="hw-view active" id="v0"></div><div class="hw-view" id="v1"></div><div class="hw-view" id="v2"></div><div class="hw-view" id="v3"></div>
+          <button class="btn btn-glass btn-sm btn-round hw-360" type="button" id="spin"><i data-icon="refresh"></i>自动旋转</button>
+        </div>
+        <div class="hw-thumbs" id="thumbs"></div>
+      </div>
+
+      <!-- 购买区 -->
+      <div>
+        <div class="row gap-2 wrap-f"><span class="tag tag-hw tag-lg"><i data-icon="cpu"></i>物联网硬件</span><span class="tag tag-vendor tag-lg"><i data-icon="store"></i>海拓物联 · 硬件伙伴</span><span class="tag tag-hot tag-lg"><i data-icon="fire"></i>硬件热销 TOP 1</span><span class="tag tag-brand tag-lg"><i data-icon="medal"></i>官方认证</span></div>
+        <h1 class="hw-title">智能巡检终端 P60</h1>
+        <p class="hw-sub">为化工与制造现场而生的防爆级手持终端。出厂预装津点云，开机扫码即绑定企业；NFC 到位打卡、离线巡检、隐患拍照水印直传，与「设备巡检与点检」「隐患随手拍」零配置对接。</p>
+        <div class="hw-meta"><span class="row gap-2"><span data-stars="4.8"></span><b class="t-gold">4.8</b>（268 条评价）</span><i class="divider-v"></i><span>累计售出 <b>5,860</b> 台</span><i class="divider-v"></i><span>复购率 <b>41%</b></span><i class="divider-v"></i><span>退货率 <b>0.6%</b></span></div>
+
+        <div class="hw-pricebox">
+          <div class="row between" style="align-items:flex-end">
+            <div><div class="row" style="align-items:baseline"><span id="price"></span><span class="t-xs" style="margin-left:12px" id="price-sub"></span></div></div>
+            <div class="row gap-2"><span class="tag tag-hw"><i data-icon="ticket"></i>硬件专区 8.5 折券</span><a class="btn btn-text" href="promo.html" style="font-size:12px">去领券<i data-icon="chevron-right"></i></a></div>
+          </div>
+          <div class="hw-tiers" id="tiers"></div>
+        </div>
+
+        <div class="hw-spec">
+          <label>型号</label>
+          <div class="hw-opts" data-group id="sp-model">
+            <div class="opt active" data-v="std">标准版<small>Wi-Fi + 4G</small></div><div class="opt" data-v="ex">防爆版<em>Ex ib</em></div><div class="opt" data-v="uhf">防爆 + UHF 版<small>超高频 RFID</small></div>
+          </div>
+          <label>颜色</label>
+          <div class="hw-opts" data-group id="sp-color">
+            <div class="opt active" data-v="black"><i class="hw-sw" style="background:linear-gradient(135deg,#3a3f4d,#14161d)"></i>曜石黑</div><div class="opt" data-v="orange"><i class="hw-sw" style="background:linear-gradient(135deg,#ff9a3d,#c2500a)"></i>警示橙</div><div class="opt" data-v="gray"><i class="hw-sw" style="background:linear-gradient(135deg,#c9ced8,#7b8494)"></i>极地灰</div>
+          </div>
+          <label>套餐</label>
+          <div class="hw-opts" data-group id="sp-kit">
+            <div class="opt active" data-v="0">单机标配</div><div class="opt" data-v="199">含充电座<small>+¥199</small></div><div class="opt" data-v="358">全能套装<small>充电座 + 备用电池 + 腕带 +¥358</small></div>
+          </div>
+          <label>数量</label>
+          <div class="row gap-4" style="min-height:38px"><span class="stepper"><button type="button"><i data-icon="minus"></i></button><input value="3" id="qty" /><button type="button" data-inc><i data-icon="plus"></i></button></span><span class="hw-stock" id="stock"></span></div>
+          <label>发货方</label>
+          <div class="hw-ship" data-group id="sp-ship">
+            <div class="opt active" data-v="wh"><span class="ico-soft" style="background:rgba(124,108,255,.16)"><i data-icon="box"></i></span><div><b>平台仓发货<span class="tag tag-official">推荐</span></b><p>天津武清仓 · 现货<br /><u>今日 16:00 前下单，当日发出</u></p></div></div>
+            <div class="opt" data-v="vd"><span class="ico-soft" style="background:rgba(34,211,238,.14);color:#22d3ee"><i data-icon="factory"></i></span><div><b>厂商直发</b><p>海拓物联 · 深圳宝安工厂<br /><u>48 小时内发货</u> · 支持定制丝印</p></div></div>
+          </div>
+          <label>配送至</label>
+          <div class="hw-deliv"><span class="addr"><i data-icon="map-pin"></i>天津市滨海新区临港经济区渤海十路 188 号<i data-icon="chevron-down"></i></span><span id="eta"></span></div>
+          <label>安装服务</label>
+          <div class="hw-opts" data-group id="sp-svc">
+            <div class="opt active" data-v="0">自行开箱<small>扫码即用</small></div><div class="opt" data-v="0r">远程指导<small>免费 · 海拓物联</small></div><div class="opt" data-v="800"><span data-vlogo="安盾数科" class="vlogo-xs"></span>上门部署与培训<small>安盾数科 · +¥800 / 次</small></div>
+          </div>
+        </div>
+
+        <div class="hw-soft">
+          <div class="cover" data-cover="system" data-hue="cyan" data-icon="scan"></div>
+          <div class="f-1"><b>配套系统自动安装：设备巡检与点检</b><p>下单即为企业安装 90 天完整版（价值 ¥900），到货扫码后设备自动出现在《设备台账》</p></div>
+          <label class="switch"><input type="checkbox" checked id="soft" /><i></i></label>
+        </div>
+
+        <div class="hw-cta">
+          <a class="btn btn-primary btn-xl" href="checkout.html" id="buy">立即购买<i data-icon="arrow-right" class="arrow"></i></a>
+          <button class="btn btn-secondary btn-xl" type="button" id="cart"><i data-icon="cart"></i>加入购物车</button>
+          <button class="btn btn-ghost btn-xl btn-icon tooltip" data-tip="批量采购询价" type="button" data-open="#m-bulk"><i data-icon="headset"></i></button>
+        </div>
+        <div class="hw-prom">
+          <div class="tooltip" data-tip="超时未发货，赔付 ¥50 无门槛券"><i data-icon="truck"></i>48 小时发货</div>
+          <div class="tooltip" data-tip="签收 7 天内，未激活绑定且包装配件齐全"><i data-icon="refresh"></i>7 天无理由</div>
+          <div class="tooltip" data-tip="整机 1 年，电池与配件 6 个月"><i data-icon="shield-check"></i>一年质保</div>
+          <div class="tooltip" data-tip="售后纠纷经仲裁成立，平台先行退款"><i data-icon="check-circle"></i>平台先行赔付</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 软硬一体 ============ -->
+  <section class="wrap section reveal">
+    <div class="hw-combo">
+      <div>
+        <span class="t-over" style="color:#22d3ee">Plug &amp; Play</span>
+        <h2 class="t-h1 mt-3">开机即连<br /><span class="t-grad">你的业务系统</span></h2>
+        <ul class="mt-5">
+          <li><i data-icon="check-circle"></i><span><b>零配置绑定</b>：开机扫描企业二维码，10 秒完成设备入网与人员登录</span></li>
+          <li><i data-icon="check-circle"></i><span><b>数据直达表单</b>：NFC 打卡、扫码、拍照、测温读数自动写入巡检记录</span></li>
+          <li><i data-icon="check-circle"></i><span><b>离线也能巡</b>：无信号区域本地缓存 5,000 条，回到网络自动补传</span></li>
+          <li><i data-icon="check-circle"></i><span><b>设备可管可控</b>：电量、位置、在线状态进入《设备台账》与看板</span></li>
+        </ul>
+      </div>
+      <div>
+        <div class="hw-link">
+          <div><span class="ico-tile ico-tile-sm" style="--c1:#0891b2;--c2:#a7f3d0"><i data-icon="phone"></i></span><b>终端 P60</b><span>NFC / 扫码 / 拍照</span><em>本商品</em></div><i></i>
+          <div><span class="ico-tile ico-tile-sm" style="--c1:#2563eb;--c2:#a5f3fc"><i data-icon="wifi"></i></span><b>4G / Wi-Fi</b><span>TLS 加密上行</span><em>含 1 年流量</em></div><i></i>
+          <div><span class="ico-tile ico-tile-sm"><i data-icon="router"></i></span><b>平台设备接入</b><span>鉴权 · 设备影子</span><em>平台提供</em></div><i></i>
+          <div><span class="ico-tile ico-tile-sm" style="--c1:#8b3dff;--c2:#f0abfc"><i data-icon="form"></i></span><b>巡检表单</b><span>记录 · 异常转工单</span><em>配套系统</em></div><i></i>
+          <div><span class="ico-tile ico-tile-sm" style="--c1:#059669;--c2:#d9f99d"><i data-icon="dashboard"></i></span><b>巡检看板</b><span>到位率 · 漏检预警</span><em>配套系统</em></div>
+        </div>
+        <div class="grid g-3 gap-4 mt-5" id="soft-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 详情 Tab ============ -->
+  <div class="hw-tabs"><div class="wrap"><div class="tabs" data-tabs>
+    <a class="tab active" data-tab="p-feat">商品详情</a><a class="tab" data-tab="p-param">规格参数</a><a class="tab" data-tab="p-conn">设备接入</a><a class="tab" data-tab="p-after">包装与售后</a><a class="tab" data-tab="p-rate">评价<span class="count">268</span></a>
+  </div></div></div>
+
+  <section class="wrap" style="padding-top:40px;min-height:560px">
+    <!-- 商品详情 -->
+    <div class="tab-pane active" id="p-feat">
+      <div class="grid g-3" id="feats"></div>
+      <div class="banner mt-6 row between" style="padding:48px 56px;border-color:rgba(34,211,238,.25)">
+        <div class="banner-bg cover cover-fill" data-cover="hardware" data-device="terminal" data-hue="cyan" data-wide></div>
+        <div style="max-width:520px"><span class="tag tag-solid tag-hw tag-lg">巡检一体化套装</span><h3 class="t-h1 mt-4">终端 × 3 + 系统 + 上门实施</h3><p class="mt-3" style="color:rgba(255,255,255,.7);font-size:15px">工程师上门部署点位与 NFC 标签，培训到岗；一次下单，整套到位，比单买省 ¥3,597。</p>
+          <div class="row gap-4 mt-5"><span data-price="9800" data-orig="13397" data-size="lg" data-coupon="套装价"></span><a class="btn btn-white btn-round" href="solution.html">查看套装<i data-icon="arrow-right" class="arrow"></i></a></div></div>
+      </div>
+    </div>
+    <!-- 规格参数 -->
+    <div class="tab-pane" id="p-param">
+      <div class="hw-cert mb-6"><span><i data-icon="shield-check" class="t-gold"></i>防爆合格证 <b>CNEx26.3187X</b></span><span><i data-icon="check-circle" class="t-ok"></i>3C 认证</span><span><i data-icon="wifi" style="color:#22d3ee"></i>进网许可 <b>02-D916-263318</b></span><span><i data-icon="check-circle" class="t-ok"></i>IP68 / 1.5 m 跌落</span><span><i data-icon="check-circle" class="t-ok"></i>MIL-STD-810H</span></div>
+      <div class="hw-param" id="params"></div>
+    </div>
+    <!-- 设备接入 -->
+    <div class="tab-pane" id="p-conn">
+      <div class="hw-steps">
+        <div class="hw-step"><h5>收货开箱</h5><p>核对序列号与装箱清单，长按电源键 3 秒开机。</p><em>约 1 分钟</em></div>
+        <div class="hw-step"><h5>扫码绑定企业</h5><p>在控制台「设备管理」生成企业二维码，终端扫码完成入网。</p><em>约 10 秒 / 台</em></div>
+        <div class="hw-step"><h5>自动进入台账</h5><p>设备自动出现在《设备台账》，可指派使用人与所属班组。</p><em>自动完成</em></div>
+        <div class="hw-step"><h5>下发巡检路线</h5><p>在巡检系统中选择路线与点位，一键同步到终端，支持离线包。</p><em>约 2 分钟</em></div>
+        <div class="hw-step"><h5>开始巡检</h5><p>靠近 NFC 标签自动弹出检查项，数据实时上屏，异常转隐患单。</p><em>数据延迟 &lt; 3 秒</em></div>
+      </div>
+      <div class="grid g-2 mt-6">
+        <div class="card card-pad"><h3 class="card-title row gap-2"><i data-icon="wifi" style="color:#22d3ee"></i>通讯与接入要求</h3>
+          <dl class="desc-list mt-4" style="grid-template-columns:1fr 1fr"><div><dt>通讯方式</dt><dd>4G 全网通 / Wi-Fi 6 双频</dd></div><div><dt>物联卡</dt><dd>内置，含首年 12 GB / 年</dd></div><div><dt>接入协议</dt><dd>MQTT over TLS 1.3</dd></div><div><dt>占用配额</dt><dd>1 个设备接入点 / 台</dd></div><div><dt>平台版本</dt><dd>津点云 3.2 及以上</dd></div><div><dt>私有化部署</dt><dd>支持，需开放 8883 端口</dd></div></dl></div>
+        <div class="card card-pad"><h3 class="card-title row gap-2"><i data-icon="layers" class="t-brand"></i>当前企业接入预检</h3>
+          <ul class="col gap-3 mt-4 t-sm"><li class="row gap-3"><i data-icon="check-circle" class="t-ok" style="font-size:17px"></i><span class="f-1">设备接入点配额：已用 12 / 50，本次 + 3</span><span class="tag tag-ok">充足</span></li><li class="row gap-3"><i data-icon="check-circle" class="t-ok" style="font-size:17px"></i><span class="f-1">「设备巡检与点检」：未安装，将自动安装 90 天版</span><span class="tag tag-info">自动</span></li><li class="row gap-3"><i data-icon="check-circle" class="t-ok" style="font-size:17px"></i><span class="f-1">「隐患随手拍」：已安装 v2.4.0，可直接对接</span><span class="tag tag-ok">已就绪</span></li><li class="row gap-3"><i data-icon="info" class="t-warn" style="font-size:17px"></i><span class="f-1">NFC 巡检标签：未购买，建议按点位数加购</span><a class="btn btn-text" href="category.html?type=hardware" style="font-size:13px">去选购</a></li></ul></div>
+      </div>
+    </div>
+    <!-- 包装与售后 -->
+    <div class="tab-pane" id="p-after">
+      <div class="grid g-3">
+        <div class="card card-pad"><h3 class="card-title row gap-2"><i data-icon="box" style="color:#22d3ee"></i>装箱清单</h3><ul class="hw-box mt-2" id="box"></ul></div>
+        <div class="card card-pad"><h3 class="card-title row gap-2"><i data-icon="refresh" class="t-ok"></i>7 天无理由退货</h3>
+          <ul class="col gap-3 mt-4 t-sm" style="line-height:1.7"><li class="row-top gap-3"><i data-icon="check" class="t-ok" style="margin-top:4px"></i>自签收次日起 7 天内可申请，无需说明原因</li><li class="row-top gap-3"><i data-icon="check" class="t-ok" style="margin-top:4px"></i>条件：设备未激活绑定、无划痕、包装与配件齐全</li><li class="row-top gap-3"><i data-icon="check" class="t-ok" style="margin-top:4px"></i>退回运费由买家承担；质量问题由发货方承担</li><li class="row-top gap-3"><i data-icon="x" class="t-err" style="margin-top:4px"></i>已激活绑定、定制丝印的设备不支持无理由退货</li><li class="row-top gap-3"><i data-icon="info" class="t-warn" style="margin-top:4px"></i>退货后，自动安装的配套系统试用授权同步收回</li></ul></div>
+        <div class="card card-pad"><h3 class="card-title row gap-2"><i data-icon="shield-check" class="t-gold"></i>质保与维修</h3>
+          <div class="timeline mt-4"><div class="tl-item done"><div class="tl-title">15 天内 · 质量问题包换</div><div class="tl-desc">性能故障直接换新，往返运费由海拓物联承担</div></div><div class="tl-item done"><div class="tl-title">1 年内 · 整机免费保修</div><div class="tl-desc">电池、充电器等配件保修 6 个月；人为损坏收取成本费</div></div><div class="tl-item"><div class="tl-title">保外 · 终身维修</div><div class="tl-desc">天津、深圳设维修中心，寄修 5 个工作日返回；可加购延保 ¥199 / 年</div></div></div></div>
+      </div>
+      <div class="alert mt-6"><i data-icon="headset"></i><div><b>售后责任方：</b>发货、退换与维修由 <b>海拓物联</b> 负责；上门部署由你选择的服务商（如 <b>安盾数科</b>）负责；配套系统由其服务商负责。任何一方超 48 小时未响应，可申请 <b>平台介入</b>。</div></div>
+    </div>
+    <!-- 评价 -->
+    <div class="tab-pane" id="p-rate">
+      <div class="grid g-12">
+        <div class="card card-pad col-4" style="align-self:start"><div style="text-align:center"><b style="font:700 60px/1 var(--font-num);letter-spacing:-.04em" class="t-grad-gold">4.8</b><div style="display:flex;justify-content:center;margin-top:10px;font-size:18px"><span data-stars="4.8"></span></div><p class="t-xs mt-2">268 条评价 · 好评率 96.6%</p></div>
+          <hr class="divider" /><div class="col gap-3 t-sm" id="dims"></div>
+          <div class="row gap-2 wrap-f mt-5"><span class="tag tag-lg">续航给力 96</span><span class="tag tag-lg">皮实耐摔 88</span><span class="tag tag-lg">绑定简单 74</span><span class="tag tag-lg">NFC 灵敏 61</span><span class="tag tag-lg">发货快 53</span></div></div>
+        <div class="card col-8" style="padding:8px 28px" id="reviews"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 推荐 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title cyan">常一起购买</h2><p class="sec-sub">同为海拓物联出品，与 P60 即插即用</p></div><a class="sec-more" href="category.html?type=hardware">全部硬件<i data-icon="chevron-right"></i></a></div>
+    <div class="grid g-4" id="rel"></div>
+  </section>
+</main>
+
+<div class="mask" id="m-bulk"><div class="modal">
+  <div class="modal-hd"><h3>批量采购询价</h3><button class="x-btn" data-close type="button"><i data-icon="x"></i></button></div>
+  <div class="modal-bd"><p class="t-body">50 台以上可申请专属报价、定制丝印与分批交付，海拓物联将在 2 小时内联系你。</p>
+    <div class="form-grid mt-4" style="gap:16px"><div class="field"><label class="label">预计采购数量 <span class="req">*</span></label><div class="input-wrap"><input class="input" value="80" /><span class="suffix">台</span></div></div><div class="field"><label class="label">期望交付时间</label><input class="input" value="2026-12-25" /></div>
+    <div class="field"><label class="label">联系人</label><input class="input" value="王海涛" /></div><div class="field"><label class="label">手机号</label><input class="input" value="138****6620" /></div></div>
+    <div class="field mt-4"><label class="label">补充说明</label><textarea class="textarea" placeholder="如：需防爆版 60 台 + 标准版 20 台，机身丝印公司 LOGO"></textarea></div></div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close type="button">取消</button><button class="btn btn-primary" type="button" data-close data-toast="询价已提交，海拓物联将在 2 小时内联系你">提交询价</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'hardware', solid: true });
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon, fmt = DS.fmt;
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+
+  /* ================= 硬件渲染（SVG，随颜色 SKU 变色） ================= */
+  var uid = 0;
+  function defs(u) {
+    return '<defs><linearGradient id="hb' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--b1)"/><stop offset="1" style="stop-color:var(--b2)"/></linearGradient>' +
+      '<linearGradient id="hs' + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1b2e"/><stop offset="1" stop-color="#070b14"/></linearGradient>' +
+      '<linearGradient id="hg' + u + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="hc' + u + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#7c6cff"/></linearGradient></defs>';
+  }
+  function bumpers(u) { /* 四角防撞胶套 */
+    return ['M60 44a34 34 0 0 1 34-34h26v14H96a20 20 0 0 0-20 20v30H60z', 'M240 44a34 34 0 0 0-34-34h-26v14h24a20 20 0 0 1 20 20v30h16z', 'M60 476a34 34 0 0 0 34 34h26v-14H96a20 20 0 0 1-20-20v-30H60z', 'M240 476a34 34 0 0 1-34 34h-26v-14h24a20 20 0 0 0 20-20v-30h16z']
+      .map(function (d) { return '<path d="' + d + '" style="fill:var(--acc)"/>'; }).join('');
+  }
+  function front() {
+    var u = ++uid;
+    return '<svg viewBox="0 0 300 520" xmlns="http://www.w3.org/2000/svg">' + defs(u) +
+      '<rect x="52" y="150" width="8" height="54" rx="3" style="fill:var(--acc)"/><rect x="240" y="130" width="8" height="34" rx="3" fill="#2a2d38"/><rect x="240" y="176" width="8" height="58" rx="3" fill="#2a2d38"/>' +
+      '<rect x="60" y="10" width="180" height="500" rx="34" fill="url(#hb' + u + ')"/>' + bumpers(u) +
+      '<rect x="60" y="10" width="180" height="500" rx="34" fill="url(#hg' + u + ')"/><rect x="60.500" y="10.500" width="179" height="499" rx="33.500" fill="none" stroke="#fff" stroke-opacity=".16"/>' +
+      '<rect x="110" y="6" width="80" height="12" rx="4" fill="#0a0c12"/><rect x="118" y="9" width="64" height="5" rx="2" fill="#ff3b4e" opacity=".85"/>' +
+      '<rect x="128" y="32" width="44" height="5" rx="2.500" fill="#0a0c12"/><circle cx="196" cy="34.500" r="4" fill="#0a0c12"/><circle cx="196" cy="34.500" r="1.600" fill="#2b6cff"/>' +
+      '<rect x="74" y="50" width="152" height="330" rx="12" fill="#05070c"/><rect x="78" y="54" width="144" height="322" rx="9" fill="url(#hs' + u + ')"/>' +
+      /* 屏幕 UI */
+      '<g font-family="-apple-system,PingFang SC,sans-serif"><text x="88" y="70" font-size="8" fill="#9aa3b8">09:42</text><rect x="196" y="63" width="16" height="8" rx="2" fill="none" stroke="#9aa3b8" stroke-width=".8"/><rect x="197.500" y="64.500" width="10" height="5" rx="1" fill="#34d399"/>' +
+      '<text x="88" y="92" font-size="12" font-weight="700" fill="#fff">罐区 A · 早班巡检</text><text x="88" y="106" font-size="7.500" fill="#7d8aa3">路线 12 个点位 · 已完成 7</text>' +
+      '<rect x="88" y="114" width="124" height="5" rx="2.500" fill="#1b2638"/><rect x="88" y="114" width="72" height="5" rx="2.500" fill="url(#hc' + u + ')"/>' +
+      '<rect x="88" y="130" width="124" height="96" rx="10" fill="#0f2233" stroke="#22d3ee" stroke-opacity=".5"/><circle cx="150" cy="166" r="20" fill="none" stroke="#22d3ee" stroke-opacity=".35"/><circle cx="150" cy="166" r="12" fill="none" stroke="#22d3ee" stroke-opacity=".7"/><circle cx="150" cy="166" r="4" fill="#22d3ee"/>' +
+      '<text x="150" y="204" font-size="9" font-weight="600" fill="#fff" text-anchor="middle">请靠近 NFC 点位标签</text><text x="150" y="216" font-size="7" fill="#7d8aa3" text-anchor="middle">下一点位：T-203 储罐</text>' +
+      [['T-201 储罐液位', '正常', '#34d399'], ['P-102 泵体振动', '正常', '#34d399'], ['V-07 法兰密封', '异常', '#fb7185']].map(function (r, i) { var y = 236 + i * 30; return '<rect x="88" y="' + y + '" width="124" height="24" rx="7" fill="#101a2a"/><circle cx="99" cy="' + (y + 12) + '" r="3" fill="' + r[2] + '"/><text x="108" y="' + (y + 15) + '" font-size="8" fill="#d5dbe8">' + r[0] + '</text><text x="206" y="' + (y + 15) + '" font-size="7.500" fill="' + r[2] + '" text-anchor="end">' + r[1] + '</text>'; }).join('') +
+      '<rect x="88" y="332" width="58" height="26" rx="8" fill="#16223a"/><text x="117" y="348.500" font-size="8.500" fill="#d5dbe8" text-anchor="middle">拍照上报</text><rect x="154" y="332" width="58" height="26" rx="8" fill="url(#hc' + u + ')"/><text x="183" y="348.500" font-size="8.500" font-weight="700" fill="#fff" text-anchor="middle">扫码</text></g>' +
+      '<path d="M78 54h144v120L78 320z" fill="#fff" opacity=".035"/>' +
+      /* 按键区 */
+      '<rect x="118" y="394" width="64" height="30" rx="15" style="fill:var(--acc)"/><rect x="118" y="394" width="64" height="15" rx="7.500" fill="#fff" opacity=".18"/><path d="M142 404v10M147 404v10M152 404v10M157 404v10" stroke="#0a0c12" stroke-width="1.800" stroke-linecap="round" opacity=".7"/>' +
+      '<rect x="80" y="398" width="28" height="22" rx="8" fill="#0d0f16" stroke="#fff" stroke-opacity=".1"/><rect x="192" y="398" width="28" height="22" rx="8" fill="#0d0f16" stroke="#fff" stroke-opacity=".1"/><path d="M90 409h8M94 405v8" stroke="#8b93a8" stroke-width="1.400" stroke-linecap="round"/><path d="M202 409h8" stroke="#8b93a8" stroke-width="1.400" stroke-linecap="round"/>' +
+      '<g fill="#0d0f16" stroke="#fff" stroke-opacity=".08">' + [0, 1, 2, 3].map(function (i) { return '<rect x="' + (82 + i * 35) + '" y="434" width="30" height="18" rx="6"/><rect x="' + (82 + i * 35) + '" y="458" width="30" height="18" rx="6"/>'; }).join('') + '</g>' +
+      '<text x="150" y="497" font-size="8" font-weight="700" fill="#fff" opacity=".5" text-anchor="middle" font-family="-apple-system,sans-serif" letter-spacing="3">HAITO P60</text></svg>';
+  }
+  function back() {
+    var u = ++uid;
+    return '<svg viewBox="0 0 300 520" xmlns="http://www.w3.org/2000/svg">' + defs(u) +
+      '<rect x="240" y="150" width="8" height="54" rx="3" style="fill:var(--acc)"/><rect x="52" y="130" width="8" height="34" rx="3" fill="#2a2d38"/>' +
+      '<rect x="60" y="10" width="180" height="500" rx="34" fill="url(#hb' + u + ')"/>' + bumpers(u) + '<rect x="60" y="10" width="180" height="500" rx="34" fill="url(#hg' + u + ')"/>' +
+      '<rect x="92" y="34" width="116" height="74" rx="18" fill="#0a0c12" stroke="#fff" stroke-opacity=".12"/><circle cx="124" cy="71" r="20" fill="#11141d" stroke="#3a4052" stroke-width="2"/><circle cx="124" cy="71" r="11" fill="#0b1a33"/><circle cx="120" cy="67" r="3" fill="#5ea1ff" opacity=".8"/>' +
+      '<circle cx="172" cy="58" r="8" fill="#fff7d6"/><circle cx="172" cy="58" r="8" fill="none" stroke="#3a4052"/><rect x="160" y="78" width="26" height="14" rx="4" fill="#1a0d10"/><rect x="163" y="81" width="20" height="8" rx="2" fill="#ff3b4e" opacity=".7"/>' +
+      '<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><path d="M138 150a16 16 0 0 1 0 24M146 143a26 26 0 0 1 0 38M154 136a36 36 0 0 1 0 52"/></g><text x="150" y="208" font-size="9" fill="#fff" opacity=".5" text-anchor="middle" font-family="-apple-system,sans-serif" letter-spacing="2">NFC</text>' +
+      '<rect x="80" y="232" width="140" height="200" rx="16" fill="#000" opacity=".22"/><rect x="80.500" y="232.500" width="139" height="199" rx="15.500" fill="none" stroke="#fff" stroke-opacity=".12"/>' +
+      '<g stroke="#fff" stroke-opacity=".07">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<path d="M92 ' + (262 + i * 22) + 'h116"/>'; }).join('') + '</g>' +
+      '<rect x="128" y="408" width="44" height="14" rx="7" style="fill:var(--acc)"/><text x="150" y="250" font-size="7.500" fill="#fff" opacity=".45" text-anchor="middle" font-family="-apple-system,sans-serif">5000 mAh · 可热插拔</text>' +
+      '<rect x="98" y="446" width="104" height="34" rx="6" fill="#f2c879" opacity=".9"/><text x="150" y="460" font-size="8" font-weight="700" fill="#3a2706" text-anchor="middle" font-family="-apple-system,sans-serif">Ex ib IIC T4 Gb</text><text x="150" y="472" font-size="6.500" fill="#3a2706" text-anchor="middle" font-family="-apple-system,sans-serif">CNEx26.3187X · IP68</text>' +
+      '<g fill="#0a0c12">' + [0, 1, 2, 3, 4, 5].map(function (i) { return '<rect x="' + (120 + i * 11) + '" y="490" width="5" height="10" rx="2.500"/>'; }).join('') + '</g></svg>';
+  }
+  function side() {
+    var u = ++uid;
+    return '<svg viewBox="0 0 300 520" xmlns="http://www.w3.org/2000/svg">' + defs(u) +
+      '<path d="M128 18h30a16 16 0 0 1 16 16v20l10 8v60l-10 8v356a16 16 0 0 1-16 16h-30a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="url(#hb' + u + ')"/>' +
+      '<path d="M128 18h30a16 16 0 0 1 16 16v20l10 8v60l-10 8v356a16 16 0 0 1-16 16h-30a12 12 0 0 1-12-12V30a12 12 0 0 1 12-12z" fill="url(#hg' + u + ')"/>' +
+      '<rect x="116" y="18" width="58" height="26" rx="12" style="fill:var(--acc)"/><rect x="116" y="476" width="58" height="26" rx="12" style="fill:var(--acc)"/>' +
+      '<rect x="112" y="60" width="6" height="320" rx="2" fill="#05070c"/><rect x="170" y="150" width="9" height="56" rx="4" style="fill:var(--acc)"/><rect x="170" y="230" width="8" height="30" rx="3" fill="#2a2d38"/><rect x="170" y="270" width="8" height="30" rx="3" fill="#2a2d38"/>' +
+      '<rect x="176" y="70" width="6" height="44" rx="2" fill="#1a0d10"/><rect x="177.500" y="76" width="3" height="32" rx="1.500" fill="#ff3b4e" opacity=".8"/>' +
+      '<g stroke="#fff" stroke-opacity=".1">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return '<path d="M124 ' + (330 + i * 14) + 'h40"/>'; }).join('') + '</g>' +
+      '<rect x="134" y="500" width="22" height="6" rx="3" fill="#05070c"/><text x="146" y="320" font-size="8" fill="#fff" opacity=".4" text-anchor="middle" font-family="-apple-system,sans-serif" transform="rotate(-90 146 320)" letter-spacing="2">22.5 mm</text></svg>';
+  }
+  function dock() {
+    var u = ++uid;
+    return '<svg viewBox="0 0 300 520" xmlns="http://www.w3.org/2000/svg">' + defs(u) +
+      '<g transform="translate(40 10) scale(.74)">' + front().replace(/^<svg[^>]*>/, '').replace('</svg>', '') + '</g>' +
+      '<path d="M50 372h200l24 96a18 18 0 0 1-18 22H44a18 18 0 0 1-18-22z" fill="#1a1d27"/><path d="M50 372h200l6 24H44z" fill="#2a2e3c"/><path d="M50 372h200l24 96a18 18 0 0 1-18 22H44a18 18 0 0 1-18-22z" fill="url(#hg' + u + ')" opacity=".6"/>' +
+      '<rect x="200" y="424" width="44" height="40" rx="8" fill="#0d0f16" stroke="#fff" stroke-opacity=".1"/><rect x="208" y="432" width="28" height="24" rx="4" fill="#20242f"/><text x="222" y="477" font-size="7" fill="#8b93a8" text-anchor="middle" font-family="-apple-system,sans-serif">备用电池</text>' +
+      '<circle cx="64" cy="446" r="5" fill="#34d399"/><circle cx="64" cy="446" r="9" fill="none" stroke="#34d399" stroke-opacity=".4"/><text x="80" y="449" font-size="8" fill="#8b93a8" font-family="-apple-system,sans-serif">充电中 86%</text>' +
+      '<text x="64" y="472" font-size="7" fill="#5d6478" font-family="-apple-system,sans-serif">18W 快充 · 2.5 小时充满</text></svg>';
+  }
+  var VIEWS = [[front, '正面', [['l', 16, 16, '6.0″ 强光可视屏', '戴手套 / 湿手可操作'], ['r', 8, 30, '红光扫描引擎', '0.2 秒读码'], ['r', 12, 76, '一键扫描 / 对讲', '可自定义快捷键']]],
+    [back, '背面', [['l', 14, 14, '4800 万主摄', '水印相机 + 补光'], ['r', 10, 33, 'NFC 感应区', '读距 0–5 cm'], ['l', 10, 62, '热插拔电池', '5000 mAh · 换电不关机']]],
+    [side, '侧面', [['r', 14, 34, '实体 PTT 键', '4G 集群对讲'], ['l', 14, 52, '22.5 mm 机身', '约 268 g']]],
+    [dock, '充电座', [['r', 10, 82, '双充底座', '整机 + 备用电池同时充']]]];
+  VIEWS.forEach(function (v, i) {
+    $('v' + i).innerHTML = v[0]() + v[2].map(function (c) { return '<div class="hw-call ' + c[0] + '" style="' + (c[0] === 'l' ? 'right' : 'left') + ':' + (c[0] === 'l' ? 67 : 66) + '%;top:' + c[2] + '%"><div style="text-align:' + (c[0] === 'l' ? 'right' : 'left') + '"><b>' + c[3] + '</b>' + c[4] + '</div><i></i></div>'; }).join('');
+  });
+  $('thumbs').innerHTML = VIEWS.map(function (v, i) { return '<div class="hw-thumb' + (i ? '' : ' active') + '" data-i="' + i + '">' + v[0]() + '</div>'; }).join('') + '<div class="hw-thumb vid" data-toast="演示视频加载中：1.5 米跌落与浸水实测" data-toast-type="info">' + ic('play') + '<span>实测视频</span></div>';
+  var vi = 0, spin = null;
+  function view(i) { vi = i % 4; each('.hw-view', function (v, j) { v.classList.toggle('active', j === vi); }); each('.hw-thumb[data-i]', function (t, j) { t.classList.toggle('active', j === vi); }); }
+  $('thumbs').addEventListener('click', function (e) { var t = e.target.closest('[data-i]'); if (t) { clearInterval(spin); spin = null; $('spin').classList.remove('active'); view(+t.getAttribute('data-i')); } });
+  $('spin').addEventListener('click', function () { if (spin) { clearInterval(spin); spin = null; this.innerHTML = ic('refresh') + '自动旋转'; } else { spin = setInterval(function () { view(vi + 1); }, 1800); view(vi + 1); this.innerHTML = ic('x') + '停止旋转'; } });
+
+  /* ================= SKU 联动 ================= */
+  var MODEL = { std: ['标准版', 2399, 286], ex: ['防爆版', 3299, 124], uhf: ['防爆 + UHF 版', 3899, 18] };
+  var COLOR = { black: '曜石黑', orange: '警示橙', gray: '极地灰' };
+  var sel = { model: 'std', color: 'black', kit: 0, ship: 'wh', svc: 0 }, cart = DS.org.cart;
+  function tier(q) { return q >= 50 ? .9 : q >= 10 ? .95 : 1; }
+  function calc() {
+    var q = Math.max(1, parseInt($('qty').value, 10) || 1), m = MODEL[sel.model], unit = Math.round(m[1] * tier(q)) + sel.kit, total = unit * q + sel.svc;
+    $('price').innerHTML = DS.price(unit, { size: 'xl', unit: '/台', orig: tier(q) < 1 ? m[1] + sel.kit : 0 });
+    $('price-sub').innerHTML = '合计 <b class="t-1 num">¥' + fmt(total) + '</b>' + (sel.svc ? '（含上门部署 ¥800）' : '') + ' · 包邮 · 可开 13% 增值税专票';
+    $('tiers').innerHTML = [[1, '1–9 台', 1], [10, '10–49 台 · 95 折', .95], [50, '50 台以上 · 9 折', .9]].map(function (t) { return '<div class="' + (tier(q) === t[2] ? 'on' : '') + '">' + t[1] + '<b>¥' + fmt(Math.round(m[1] * t[2])) + '</b></div>'; }).join('');
+    var stock = sel.ship === 'wh' ? m[2] : m[2] * 6 + 120;
+    $('stock').innerHTML = stock < 30 ? '<span class="t-warn">' + ic('alert') + ' 库存紧张，仅剩 ' + stock + ' 台</span>' : ic('check-circle') + ' 现货 ' + fmt(stock) + ' 台 · ' + (sel.ship === 'wh' ? '天津武清仓' : '深圳宝安工厂');
+    $('eta').innerHTML = sel.ship === 'wh' ? ic('truck', 't-ok') + ' <b>次日达</b> · 现在下单预计 12 月 7 日（周一）送达 · 顺丰' : ic('truck', 't-ok') + ' 预计 <b>12 月 10 日</b>前送达 · 48 小时内发货 · 德邦';
+    $('buy').firstChild.textContent = '立即购买 ¥' + fmt(total);
+    $('stage').setAttribute('data-c', sel.color);
+    /* 防爆 UHF 版无警示橙 */
+    var o = document.querySelector('#sp-color [data-v="orange"]'); o.classList.toggle('off', sel.model === 'uhf');
+    if (sel.model === 'uhf' && sel.color === 'orange') { document.querySelector('#sp-color [data-v="black"]').click(); }
+    return { q: q, total: total };
+  }
+  [['sp-model', 'model'], ['sp-color', 'color'], ['sp-kit', 'kit'], ['sp-ship', 'ship'], ['sp-svc', 'svc']].forEach(function (p) {
+    $(p[0]).addEventListener('click', function (e) { var o = e.target.closest('.opt'); if (!o) return; var v = o.getAttribute('data-v'); sel[p[1]] = (p[1] === 'kit' || p[1] === 'svc') ? (parseInt(v, 10) || 0) : v; calc(); });
+  });
+  $('qty').addEventListener('change', calc); $('qty').addEventListener('input', calc);
+  calc();
+  $('cart').addEventListener('click', function () {
+    var r = calc(); cart += 1; var b = $('ds-cart-num'); if (b) { b.textContent = cart; b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 450 }); }
+    DS.toast('已加入购物车 · P60 ' + MODEL[sel.model][0] + ' / ' + COLOR[sel.color] + ' × ' + r.q + ($('soft').checked ? ' · 含配套系统' : ''));
+  });
+  $('soft').addEventListener('change', function () { DS.toast(this.checked ? '已勾选：下单后自动安装「设备巡检与点检」90 天版' : '已取消自动安装，可稍后在应用市场单独安装', this.checked ? 'ok' : 'info'); });
+  document.querySelector('.hw-deliv .addr').addEventListener('click', function () { DS.toast('收货地址在确认订单页可修改', 'info'); });
+
+  /* ================= 内容区 ================= */
+  $('soft-grid').innerHTML = [['设备巡检与点检', '自动安装 · 90 天完整版', 'cyan', 'scan', '安盾数科'], ['隐患随手拍', '已安装 · 异常一键转隐患', 'rose', 'camera', '津点云官方'], ['设备台账', '免费 · 设备自动入账', 'indigo', 'database', '津点云官方']].map(function (s) {
+    return '<a class="card card-hover" href="system.html" style="padding:10px;display:block"><div class="cover" data-cover="system" data-hue="' + s[2] + '" data-icon="' + s[3] + '" style="aspect-ratio:16/8.5;border-radius:12px"></div><div style="padding:12px 6px 4px"><b style="font-size:13.5px;font-weight:600;display:block">' + s[0] + '</b><span class="t-xs">' + s[1] + '</span></div></a>'; }).join('');
+  DS.hydrate($('soft-grid'));
+
+  $('feats').innerHTML = [
+    ['shield-check', '#f2c879', 'Ex ib IIC T4 Gb', '', '本安防爆，放心进罐区', '通过国家防爆电气产品质量检验中心认证，可在 1 区、2 区爆炸性气体环境使用，覆盖甲醇、氢气等 IIC 类介质。'],
+    ['thermometer', '#22d3ee', 'IP68', '· 1.5 m 跌落', '粉尘、暴雨、摔打都不怕', '整机密封，1.5 米水深浸泡 30 分钟无损；六面四角 1.5 米水泥地跌落 26 次；-20 ℃ ~ 60 ℃ 正常工作。'],
+    ['bolt', '#34d399', '5000', 'mAh', '一个班次不断电', '单块电池连续巡检 14 小时；支持热插拔，换电不关机不丢数据；18W 快充 2.5 小时充满。'],
+    ['scan', '#a78bfa', '0.2', '秒', 'NFC + 扫码 + UHF 三合一', '到位打卡靠一下，条码二维码红光秒读；UHF 版 3 米内批量盘点气瓶、工器具与安全帽。'],
+    ['map-pin', '#60a5fa', '1', '米级', '北斗 + GPS 双频定位', '巡检轨迹实时回传，支持厂区电子围栏；室内可接入蓝牙信标，定位精度 1–3 米。'],
+    ['camera', '#fb7185', '4800', '万像素', '拍照即上报，自带水印', '照片自动叠加时间、地点、人员水印，不可相册导入，杜绝补拍造假；弱光环境自动补光。']
+  ].map(function (f) { return '<div class="card card-hover hw-feat"><span class="ico-soft" style="width:48px;height:48px;font-size:24px;border-radius:14px;background:' + f[1] + '22;color:' + f[1] + '">' + ic(f[0]) + '</span><span class="big">' + f[2] + '<small>' + f[3] + '</small></span><h4>' + f[4] + '</h4><p>' + f[5] + '</p></div>'; }).join('');
+
+  $('params').innerHTML = [
+    ['cpu', '性能与系统', [['处理器', '八核 2.2 GHz'], ['内存 / 存储', '6 GB + 128 GB，支持 TF 卡扩展 512 GB'], ['操作系统', 'Android 13（预装津点云 3.2）'], ['屏幕', '6.0 英寸 2160 × 1080，700 nit，康宁大猩猩玻璃'], ['电池', '5000 mAh 可拆卸，热插拔，18W 快充']]],
+    ['scan', '数据采集', [['扫描引擎', '红光二维引擎，支持 DPM / 屏幕码'], ['NFC', '13.56 MHz，ISO 14443A/B、15693'], ['UHF RFID', '920–925 MHz，读距 0–3 m（UHF 版）'], ['相机', '后置 4800 万 + 前置 800 万，双闪光灯'], ['定位', '北斗 / GPS / GLONASS 双频']]],
+    ['wifi', '通讯', [['蜂窝网络', '4G 全网通，双卡双待，内置物联卡'], ['Wi-Fi', 'Wi-Fi 6，2.4 G / 5 G 双频，快速漫游'], ['蓝牙', 'Bluetooth 5.2，支持信标定位'], ['对讲', '4G 公网集群对讲，实体 PTT 键'], ['接口', 'USB Type-C（防水）、底部 Pogo Pin']]],
+    ['shield', '可靠性', [['防护等级', 'IP68'], ['防爆等级', 'Ex ib IIC T4 Gb（防爆版）'], ['跌落', '1.5 m 水泥地面，六面四角'], ['工作温度', '-20 ℃ ~ 60 ℃'], ['尺寸 / 重量', '166 × 78 × 22.5 mm，约 268 g（含电池）']]]
+  ].map(function (g) { return '<div class="table-wrap"><h5>' + ic(g[0]) + g[1] + '</h5><dl>' + g[2].map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl></div>'; }).join('');
+
+  $('box').innerHTML = [['phone', '终端 P60 主机'], ['bolt', '5000 mAh 电池'], ['link', 'Type-C 数据线 + 18W 充电器'], ['shield', '出厂已贴防爆膜'], ['qrcode', 'NFC 巡检标签（试用装）', '× 5'], ['file-text', '合格证 / 防爆证书 / 快速指南']].map(function (b) { return '<li><span class="ico-soft" style="width:32px;height:32px;font-size:16px;background:rgba(34,211,238,.12);color:#22d3ee">' + ic(b[0]) + '</span>' + b[1] + '<em>' + (b[2] || '× 1') + '</em></li>'; }).join('');
+
+  $('dims').innerHTML = [['做工质量', 4.9], ['续航表现', 4.8], ['系统对接', 4.9], ['物流速度', 4.7], ['售后服务', 4.6]].map(function (d) { return '<div class="row gap-3"><span style="width:64px">' + d[0] + '</span><div class="progress progress-sm gold f-1"><i style="width:' + (d[1] / 5 * 100) + '%"></i></div><b class="num t-1">' + d[1] + '</b></div>'; }).join('');
+  $('reviews').innerHTML = [
+    ['华', '华*化工', '防爆版 / 曜石黑 × 12', 5, '2026-11-26', '罐区和装置区全换成 P60 了。<b>开机扫个码就绑到我们企业</b>，巡检路线自动下来，老师傅十分钟学会。之前用的工业 PDA 要专门请人做对接，这个完全不用。摔过好几次，屏没事。', '#fb7185,#e11d48'],
+    ['鲁', '鲁*新能源材料', '标准版 / 警示橙 × 30', 5, '2026-11-12', '平台仓发货，下午下单第二天上午就到了。电池能撑一个整班，换电不关机这点很实用。橙色在现场很显眼，不容易丢。', '#60a5fa,#2563eb'],
+    ['津', '津*港储运', '防爆 + UHF 版 / 极地灰 × 6', 4, '2026-10-30', 'UHF 盘点气瓶很快，3 米内一扫一片。扣一星是 UHF 版当时缺货等了 5 天，客服主动补了张 50 元券。安盾数科上门把点位标签都贴好了，省心。', '#34d399,#059669'],
+    ['恒', '恒*涂料', '标准版 / 曜石黑 × 3', 5, '2026-10-18', '小厂只买了 3 台，配套的巡检系统自动装好了 90 天版，用下来不错就续了年费。拍照自带水印，检查组认可。', '#fbbf24,#d97706']
+  ].map(function (r) { return '<div class="hw-rv"><div class="row gap-3"><span class="avatar" style="background:linear-gradient(135deg,' + r[6] + ')">' + r[0] + '</span><div><b style="font-size:14px">' + r[1] + '</b><div class="row gap-2">' + DS.stars(r[3]) + '<span class="t-xs num">' + r[4] + '</span></div></div><span class="tag tag-mute ml-auto">' + r[2] + '</span></div><p>' + r[5] + '</p></div>'; }).join('');
+
+  $('rel').innerHTML = [
+    { type: 'hardware', title: 'NFC 巡检标签 · 抗金属', desc: '耐高温耐腐蚀，背胶 / 螺丝双固定，支持贴在金属设备表面。', price: 6.8, unit: '/枚', rating: 4.8, installs: '已售 18.6 万枚', vendor: '海拓物联', tags: ['hw'], hue: 'teal', device: 'badge', reason: '82% 的 P60 买家同时购买' },
+    { type: 'hardware', title: '环境传感器 E20', desc: '温湿度 + 可燃气体 + VOC 四合一，LoRa 无线，电池续航 3 年。', price: 680, rating: 4.7, installs: '已售 9,240 只', vendor: '海拓物联', tags: ['hw'], hue: 'emerald', device: 'sensor' },
+    { type: 'hardware', title: '工业网关 G500', desc: '4G / 以太网 / LoRa 多协议接入，边缘计算，断网续传。', price: 1980, rating: 4.8, installs: '已售 3,180 台', vendor: '海拓物联', tags: ['hw'], hue: 'blue', device: 'gateway' },
+    { type: 'hardware', title: '智能安全帽 H3', desc: '4G 对讲 + 一键 SOS + 脱帽检测，拍照直传隐患随手拍。', price: 1299, rating: 4.7, installs: '已售 3,420 顶', vendor: '海拓物联', tags: ['hw', 'new'], hue: 'orange', device: 'helmet' }
+  ].map(DS.card).join('');
+  DS.hydrate($('rel'));
+</script>
+</body>
+</html>

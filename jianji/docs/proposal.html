@@ -1,0 +1,925 @@
+<title>帧印模板引擎方案</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: 文档单栏 + 宽屏左侧粘性目录；原型区放宽，编辑器在窄屏横向滚动 */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --fg:#161a22; --muted:#596273; --line:#dde1e8;
+  --accent:#2b58dc; --accent-soft:#e7edfc;
+  --amber:#a86400; --amber-soft:#fcf0d9;
+  --red:#b9342a; --red-soft:#fbe7e5;
+  --green:#1d7f47; --green-soft:#e1f3e8;
+  --code-bg:#eef1f5;
+  --f-body:"IBM Plex Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  /* 编辑器固定为深色（剪辑软件惯例），两种主题下一致 */
+  --ed-bg:#13151a; --ed-panel:#1a1d24; --ed-panel2:#20242d; --ed-line:#2b303b; --ed-fg:#e5e8ee; --ed-muted:#8b94a6;
+  --ed-accent:#5d86ff; --ed-amber:#f0a63a; --ed-input:#252a35; --ed-red:#ff6b5e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1115; --surface:#171a20; --fg:#e7eaf0; --muted:#98a1b2; --line:#2a2f39;
+    --accent:#7a9bff; --accent-soft:#1c2540;
+    --amber:#f0ad4e; --amber-soft:#2f2412;
+    --red:#ff7f73; --red-soft:#341a18;
+    --green:#5fcf8c; --green-soft:#132a1e;
+    --code-bg:#1d2129; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1115; --surface:#171a20; --fg:#e7eaf0; --muted:#98a1b2; --line:#2a2f39;
+  --accent:#7a9bff; --accent-soft:#1c2540;
+  --amber:#f0ad4e; --amber-soft:#2f2412;
+  --red:#ff7f73; --red-soft:#341a18;
+  --green:#5fcf8c; --green-soft:#132a1e;
+  --code-bg:#1d2129; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:48px;padding-block:40px 80px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:13px}
+nav.toc .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--fg);border-left-color:var(--accent)}
+main{min-width:0}
+header.doc{display:grid;gap:10px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.meta{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
+.meta b{color:var(--fg);font-weight:500}
+h1{font-size:34px;line-height:1.25;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-size:16px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:8px}
+section{padding-top:44px;scroll-margin-top:16px}
+h2{font-size:22px;margin:0 0 14px;display:flex;align-items:baseline;gap:12px;text-wrap:balance}
+h2 .no{font-family:var(--f-mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:16.5px;max-width:68ch}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre.code{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:12.5px;line-height:1.6;margin:0}
+pre.code .c{color:var(--muted)}
+pre.code .s{color:var(--green)}
+pre.code .k{color:var(--accent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:10px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:12px;color:var(--muted);letter-spacing:.04em;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td:first-child{white-space:nowrap;font-weight:500}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.p-hi{background:var(--red-soft);color:var(--red)}
+.p-md{background:var(--amber-soft);color:var(--amber)}
+.p-lo{background:var(--green-soft);color:var(--green)}
+.p-ac{background:var(--accent-soft);color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
+.box h4{margin:0 0 6px;font-size:14.5px}
+.box p,.box li{font-size:13.5px;color:var(--muted)}
+.box ul{margin:0;padding-left:18px}
+.box .tag{font-family:var(--f-mono);font-size:11px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.decision{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:14px 18px;margin:14px 0}
+.decision b{color:var(--accent)}
+.decision p{margin:0}
+ul.plain{padding-left:20px;margin:0 0 12px;max-width:74ch}
+ul.plain li{margin-bottom:4px}
+.term{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);margin:12px 0}
+.term>div{padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.term>div:nth-last-child(-n+2){border-bottom:0}
+.term .t{font-weight:600;background:var(--bg)}
+.term .t span{display:block;font-family:var(--f-mono);font-size:11px;color:var(--muted);font-weight:400}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 18px;font-size:13px}
+.flow .st{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.flow .st b{font-family:var(--f-mono);color:var(--accent);margin-right:6px}
+.flow .ar{color:var(--muted)}
+pre.mermaid{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;margin:10px 0 16px}
+.q{counter-reset:q;display:grid;gap:10px;padding:0;margin:0;list-style:none}
+.q li{counter-increment:q;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative;font-size:14px}
+.q li::before{content:counter(q);position:absolute;left:16px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--f-mono);font-size:12px;display:grid;place-items:center}
+.q li em{display:block;font-style:normal;color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ============ 编辑器原型 ============ */
+.proto-note{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin:6px 0 12px}
+.proto-note kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface);color:var(--fg)}
+.ed-scroll{overflow-x:auto;border-radius:12px;border:1px solid var(--ed-line)}
+.editor{min-width:1080px;background:var(--ed-bg);color:var(--ed-fg);font-size:12.5px;line-height:1.45;display:grid;
+  grid-template-columns:232px minmax(0,1fr) 272px;grid-template-rows:46px minmax(0,1fr) 210px;height:760px;user-select:none}
+.editor input,.editor select,.editor textarea,.editor button{font-family:inherit;font-size:12.5px;color:var(--ed-fg)}
+.ed-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--ed-panel);border-bottom:1px solid var(--ed-line)}
+.ed-logo{font-family:var(--f-mono);font-weight:600;font-size:12px;color:var(--ed-accent);letter-spacing:.06em}
+.ed-name{background:transparent;border:1px solid transparent;border-radius:5px;padding:4px 6px;font-weight:600;width:200px}
+.ed-name:hover,.ed-name:focus{border-color:var(--ed-line);background:var(--ed-input);outline:none}
+.ed-status{font-size:11.5px;color:var(--ed-muted);display:flex;align-items:center;gap:6px}
+.ed-status i{width:7px;height:7px;border-radius:50%;background:#3ccf7a;display:inline-block}
+.ed-status.dirty i{background:var(--ed-amber)}
+.ed-sp{flex:1}
+.ebtn{background:var(--ed-input);border:1px solid var(--ed-line);border-radius:6px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.ebtn:hover{border-color:#3e4554}
+.ebtn.pri{background:var(--ed-accent);border-color:var(--ed-accent);color:#fff;font-weight:600}
+.ebtn.ghost{background:transparent}
+.seg{display:flex;background:var(--ed-input);border:1px solid var(--ed-line);border-radius:6px;padding:2px}
+.seg button{background:transparent;border:0;border-radius:4px;padding:3px 9px;cursor:pointer;color:var(--ed-muted)}
+.seg button.on{background:var(--ed-panel2);color:var(--ed-fg)}
+.ed-ver{font-family:var(--f-mono);font-size:11px;color:var(--ed-muted);border:1px solid var(--ed-line);padding:2px 7px;border-radius:4px}
+
+.ed-left,.ed-right{background:var(--ed-panel);overflow-y:auto;min-height:0}
+.ed-left{border-right:1px solid var(--ed-line)}
+.ed-right{border-left:1px solid var(--ed-line)}
+.pnl{padding:12px;border-bottom:1px solid var(--ed-line)}
+.pnl-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ed-muted);font-weight:600}
+.addrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.addbtn{background:var(--ed-input);border:1px dashed #3b4250;border-radius:7px;padding:10px 6px;cursor:pointer;text-align:center}
+.addbtn:hover{border-color:var(--ed-accent)}
+.addbtn b{display:block;font-size:15px;font-family:var(--f-mono)}
+.var{background:var(--ed-panel2);border:1px solid var(--ed-line);border-radius:7px;padding:8px;margin-bottom:7px}
+.var-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px}
+.vchip{font-family:var(--f-mono);font-size:11px;color:var(--ed-amber);background:#2c2416;border-radius:4px;padding:1px 6px}
+.vtype{font-size:10.5px;color:var(--ed-muted)}
+.var input,.var select{width:100%;background:var(--ed-input);border:1px solid var(--ed-line);border-radius:5px;padding:5px 7px}
+.var .cnt{font-family:var(--f-mono);font-size:10.5px;color:var(--ed-muted);text-align:right;margin-top:3px}
+.var .cnt.over{color:var(--ed-red)}
+.layer-list .li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.layer-list .li:hover{background:var(--ed-panel2)}
+.layer-list .li.on{background:#22304f}
+.layer-list .ic{width:20px;height:20px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-family:var(--f-mono);background:var(--ed-input);color:var(--ed-muted)}
+
+.ed-stage{display:flex;flex-direction:column;min-width:0;min-height:0;background:#0d0f13}
+.stage-in{flex:1;min-height:0;display:grid;place-items:center;padding:14px;position:relative}
+.cv-wrap{position:relative;aspect-ratio:16/9;width:100%;max-height:100%;max-width:100%}
+#cv{width:100%;height:100%;display:block;border-radius:3px;background:#000;cursor:default;box-shadow:0 0 0 1px #262a33}
+.ctrl{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--ed-line);background:var(--ed-panel)}
+.tc{font-family:var(--f-mono);font-size:13px;letter-spacing:.02em;white-space:nowrap}
+.ctrl .chk{white-space:nowrap}
+.tc small{color:var(--ed-muted);font-size:11px}
+.ibtn{width:30px;height:28px;display:grid;place-items:center;background:var(--ed-input);border:1px solid var(--ed-line);border-radius:6px;cursor:pointer;padding:0}
+.ibtn svg{width:14px;height:14px;fill:var(--ed-fg)}
+.chk{display:flex;align-items:center;gap:5px;color:var(--ed-muted);cursor:pointer}
+
+.fld{display:grid;gap:4px;margin-bottom:10px}
+.fld label{font-size:11px;color:var(--ed-muted)}
+.fld input,.fld select,.fld textarea{background:var(--ed-input);border:1px solid var(--ed-line);border-radius:5px;padding:5px 7px;width:100%}
+.fld textarea{resize:vertical;min-height:52px;font-family:var(--f-mono);font-size:12px}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.var input:focus{outline:none;border-color:var(--ed-accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button{background:#2c2416;border:0;color:var(--ed-amber);font-family:var(--f-mono);font-size:11px;padding:2px 6px;border-radius:4px;cursor:pointer}
+.hint{font-size:11px;color:var(--ed-muted);margin-top:2px}
+.warn{font-size:11.5px;color:var(--ed-amber);background:#2c2416;border-radius:5px;padding:5px 8px;margin-bottom:10px}
+.anim-box{background:var(--ed-panel2);border:1px solid var(--ed-line);border-radius:7px;padding:9px;margin-bottom:8px}
+.anim-box .t{font-size:11px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.anim-box .t i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.colorin{display:flex;gap:6px;align-items:center}
+.colorin input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--ed-line);background:none;border-radius:4px}
+
+.ed-tl{grid-column:1/-1;background:var(--ed-panel);border-top:1px solid var(--ed-line);display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0}
+.tl-names{border-right:1px solid var(--ed-line);padding-top:26px;overflow:hidden}
+.tl-name{height:34px;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid #20242c;cursor:pointer;white-space:nowrap;overflow:hidden}
+.tl-name.on{background:#1e2738}
+.tl-name .ic{font-family:var(--f-mono);font-size:10px;color:var(--ed-muted);width:16px}
+.tl-main{position:relative;overflow:hidden;min-width:0}
+.ruler{height:26px;position:relative;border-bottom:1px solid var(--ed-line);cursor:ew-resize;background:#171a20}
+.ruler .tk{position:absolute;bottom:0;width:1px;background:#3a404c;height:6px}
+.ruler .tk.maj{height:11px}
+.ruler .lb{position:absolute;top:3px;font-family:var(--f-mono);font-size:10px;color:var(--ed-muted);transform:translateX(3px)}
+.tracks{position:relative}
+.track{height:34px;border-bottom:1px solid #20242c;position:relative}
+.bar{position:absolute;top:6px;height:22px;border-radius:5px;background:#2d4a8f;border:1px solid #476bc4;cursor:grab;overflow:hidden;display:flex;align-items:center}
+.bar.img{background:#2f6656;border-color:#3f8d76}
+.bar.on{box-shadow:0 0 0 2px #fff}
+.bar .lbl{position:relative;z-index:1;padding:0 10px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.bar .en,.bar .ex{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(240,166,58,.55) 0 4px,rgba(240,166,58,.25) 4px 8px);pointer-events:none}
+.bar .en{left:0}.bar .ex{right:0}
+.bar .h{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:2}
+.bar .h.l{left:0}.bar .h.r{right:0}
+.bar .h:hover{background:rgba(255,255,255,.25)}
+.playhead{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--ed-red);pointer-events:none;z-index:5}
+.playhead::before{content:"";position:absolute;top:0;left:-6px;border:6px solid transparent;border-top:8px solid var(--ed-red)}
+.tl-tip{position:absolute;z-index:6;background:#000;color:#fff;font-family:var(--f-mono);font-size:10.5px;padding:2px 6px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.toast{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#22304f;border:1px solid var(--ed-accent);color:#fff;padding:7px 14px;border-radius:7px;font-size:12.5px;z-index:20;transition:opacity .25s}
+.ed-shell{position:relative}
+
+@media (max-width:1100px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  nav.toc{display:none}
+}
+@media (max-width:760px){
+  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+  .term{grid-template-columns:minmax(0,1fr)}
+  .term>div:nth-last-child(2){border-bottom:1px solid var(--line)}
+  h1{font-size:27px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="目录">
+  <div class="k">目录</div>
+  <a href="#s-scope">1 定位与范围</a>
+  <a href="#s-proto">2 编辑器原型</a>
+  <a href="#s-api">3 流程与 API</a>
+  <a href="#s-arch">4 技术架构</a>
+  <a href="#s-conc">5 并发与性能</a>
+  <a href="#s-sec">6 安全漏洞</a>
+  <a href="#s-edge">7 边界规则</a>
+  <a href="#s-plan">8 里程碑</a>
+  <a href="#s-ask">9 待你确认</a>
+</nav>
+
+<main>
+<header class="doc">
+  <div class="meta"><span>文档 <b>方案 v0.1</b></span><span>状态 <b>待评审</b></span><span>日期 <b>2026-11-30</b></span><span>视角 <b>产品 + 研发</b></span></div>
+  <h1>帧印：视频叠加模板引擎<small>可视化编辑一次，API 换字换图批量出片</small></h1>
+  <p class="lead">调用方通过 API 创建模板，拿到一个编辑器链接；设计者在编辑器里把文字、图片放到视频的指定时间段和位置，配好进入、退出动画，并把会变的内容声明成变量。模板发布后，调用方只需传 <code>template_id</code> 和变量值，就能异步拿到成片。</p>
+</header>
+
+<!-- ============ 1 ============ -->
+<section id="s-scope">
+  <h2><span class="no">01</span>定位与范围</h2>
+  <p>这不是一个剪辑软件，而是一个<b>“叠加层模板 + 渲染服务”</b>。底片视频不剪不拼，我们只在它上面按时间轴叠加图层。把能力收窄，换来的是渲染快、结果稳定、模板可复用。</p>
+
+  <div class="term">
+    <div class="t">模板<span>Template</span></div><div>一份叠加方案：画布比例、图层列表、变量定义。有草稿和已发布版本之分。</div>
+    <div class="t">版本<span>Version</span></div><div>每次“发布”生成一个不可修改的快照 v1、v2…。渲染永远基于某个已发布版本，编辑草稿不影响线上出片。</div>
+    <div class="t">图层<span>Layer</span></div><div>文字或图片。属性包括位置、尺寸、样式、出现区间（入点、出点，精确到帧）、进入动画、退出动画。</div>
+    <div class="t">变量<span>Variable</span></div><div>模板里可替换的槽位，如 <code>{{title}}</code>。有类型（文本、图片）、默认值、长度上限、溢出策略。文字图层可以混排：<code>¥{{price}} 起</code>。</div>
+    <div class="t">渲染任务<span>Render</span></div><div>一次出片请求：模板版本 + 底片视频 + 变量值，异步执行，完成后回调。</div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <div class="tag">v1 要做</div>
+      <ul>
+        <li>文字图层：字体（白名单）、字号、颜色、描边、底色块、对齐、自动缩字</li>
+        <li>图片图层：PNG / JPG / WebP，可设为变量，按框等比适配</li>
+        <li>时间区间：入点、出点，可锚定“片头”或“片尾”，逐帧微调</li>
+        <li>动画：进入 6 种、退出 5 种，可调时长，统一缓动曲线</li>
+        <li>草稿自动保存、发布版本、版本回看</li>
+        <li>API：模板 CRUD、编辑链接、渲染、批量渲染、回调、查询</li>
+      </ul>
+    </div>
+    <div class="box">
+      <div class="tag">v1 不做（刻意砍掉）</div>
+      <ul>
+        <li>剪切、拼接、转场、多段视频轨</li>
+        <li>音频编辑、配乐、字幕识别</li>
+        <li>自定义关键帧曲线（只给预设动画）</li>
+        <li>滤镜、调色、蒙版、混合模式</li>
+        <li>上传自定义字体（版权风险，放到 v2 带授权声明）</li>
+        <li>多人实时协同编辑（v1 用乐观锁防覆盖）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s-proto">
+  <h2><span class="no">02</span>编辑器原型（可操作）</h2>
+  <p>下面是可交互的高保真原型，示例模板是一条电商促销片。左侧<b>测试数据</b>里改变量值，画面实时变化；拖动画面里的图层改位置；拖动时间轴色条改出现区间，拖两端改入点、出点；斜纹区域是进入、退出动画的时长。</p>
+  <div class="proto-note">
+    <span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>←</kbd><kbd>→</kbd> 逐帧</span><span><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 跳 1 秒</span><span>把主标题改得很长，看自动缩字与截断提示</span>
+  </div>
+
+  <div class="ed-scroll">
+  <div class="ed-shell">
+  <div class="editor" id="editor" tabindex="0" aria-label="模板编辑器原型">
+    <div class="ed-top">
+      <span class="ed-logo">帧印</span>
+      <input class="ed-name" id="tplName" value="双十一促销 · 横版 16:9" aria-label="模板名称">
+      <span class="ed-ver" id="verTag">已发布 v3 · 草稿 rev 12</span>
+      <span class="ed-status" id="saveStatus"><i></i><span>已自动保存</span></span>
+      <span class="ed-sp"></span>
+      <div class="seg" role="group" aria-label="预览内容">
+        <button id="mData" class="on">测试数据</button><button id="mVar">变量名</button>
+      </div>
+      <button class="ebtn ghost" id="btnUndo" title="撤销 Ctrl+Z">撤销</button>
+      <button class="ebtn" id="btnRender">试渲染</button>
+      <button class="ebtn pri" id="btnPublish">发布 v4</button>
+    </div>
+
+    <aside class="ed-left">
+      <div class="pnl">
+        <div class="pnl-h">添加图层</div>
+        <div class="addrow">
+          <button class="addbtn" id="addText"><b>T</b>文字</button>
+          <button class="addbtn" id="addImg"><b>▣</b>图片</button>
+        </div>
+      </div>
+      <div class="pnl">
+        <div class="pnl-h"><span>变量与测试数据</span><span style="text-transform:none;letter-spacing:0;color:var(--ed-accent);cursor:pointer" id="addVar">+ 新建</span></div>
+        <div id="varList"></div>
+      </div>
+      <div class="pnl">
+        <div class="pnl-h">图层</div>
+        <div class="layer-list" id="layerList"></div>
+      </div>
+    </aside>
+
+    <div class="ed-stage">
+      <div class="stage-in" id="stageIn">
+        <div class="cv-wrap" id="cvWrap"><canvas id="cv" width="1280" height="720" aria-label="视频预览画布"></canvas></div>
+      </div>
+      <div class="ctrl">
+        <button class="ibtn" id="btnPrev" title="上一帧"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+        <button class="ibtn" id="btnPlay" title="播放"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2l10 6-10 6z"/></svg></button>
+        <button class="ibtn" id="btnNext" title="下一帧"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+        <span class="tc" id="tc">00:00:00:00</span>
+        <span class="tc"><small id="tcFrame">帧 0 / 300 · 25fps</small></span>
+        <span class="ed-sp"></span>
+        <label class="chk"><input type="checkbox" id="safeArea" checked> 安全区</label>
+        <span class="tc"><small>底片 sample_1280x720.mp4 · 12.00s</small></span>
+      </div>
+    </div>
+
+    <aside class="ed-right" id="inspector"></aside>
+
+    <div class="ed-tl">
+      <div class="tl-names" id="tlNames"></div>
+      <div class="tl-main" id="tlMain">
+        <div class="ruler" id="ruler"></div>
+        <div class="tracks" id="tracks"></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" style="opacity:0"></div>
+  </div>
+  </div>
+
+  <h3>UI 设计取舍</h3>
+  <ul class="plain">
+    <li><b>四区布局沿用 Premiere 心智</b>：顶栏、左资源、中画面、右属性、底时间轴，但每条轨只放一个图层，不做嵌套轨道和关键帧面板。</li>
+    <li><b>变量是一等公民</b>：变量面板常驻左侧，同时承担“测试数据”输入，设计者随时用最长、最极端的值检查版式。顶栏可切到“变量名”模式，直接看哪些地方会被替换。</li>
+    <li><b>动画只给预设</b>：进入、退出各选一种 + 一个时长。时间轴用斜纹显示动画占用时长，比关键帧好理解得多。</li>
+    <li><b>帧级精度</b>：时间码按 <code>时:分:秒:帧</code> 显示，方向键逐帧，拖动自动吸附到帧。</li>
+    <li><b>溢出可见</b>：文字超出框时，属性面板明确告诉你“已缩小到 72%”或“已截断”，不让问题等到出片后才暴露。</li>
+    <li><b>安全区参考线</b>：标出 90% 动作安全区，避免平台裁切遮挡。</li>
+    <li><b>“试渲染”按钮</b>：用当前测试数据走一遍真实服务端渲染出 3 秒片段，验证预览与成片一致。</li>
+  </ul>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s-api">
+  <h2><span class="no">03</span>端到端流程与 API</h2>
+  <div class="flow">
+    <span class="st"><b>1</b>POST 建模板</span><span class="ar">→</span>
+    <span class="st"><b>2</b>返回 editor_url</span><span class="ar">→</span>
+    <span class="st"><b>3</b>编辑 · 自动保存</span><span class="ar">→</span>
+    <span class="st"><b>4</b>发布 v1</span><span class="ar">→</span>
+    <span class="st"><b>5</b>POST 渲染 + 变量</span><span class="ar">→</span>
+    <span class="st"><b>6</b>回调 / 轮询取成片</span>
+  </div>
+
+<pre class="mermaid">
+sequenceDiagram
+  participant C as 调用方系统
+  participant A as 帧印 API
+  participant E as 编辑器(浏览器)
+  participant Q as 任务队列
+  participant W as 渲染 Worker
+  C->>A: POST /v1/templates
+  A-->>C: template_id + editor_url(短期令牌)
+  C->>E: 把链接给设计者 / iframe 嵌入
+  E->>A: 令牌换会话, 加载草稿
+  E->>A: PATCH 草稿(带 rev, 乐观锁)
+  E->>A: POST publish → v1 不可变快照
+  C->>A: POST /v1/renders (Idempotency-Key)
+  A->>A: 校验变量 / 配额 / 命中缓存?
+  A->>Q: 入队
+  A-->>C: 202 render_id, queued
+  Q->>W: 领取任务
+  W->>W: 下载底片, 探测, 渲染叠加层, FFmpeg 合成
+  W->>A: 上传成片, 更新状态
+  A-->>C: Webhook render.succeeded (HMAC 签名)
+</pre>
+
+  <h3>接口清单</h3>
+  <div class="tbl"><table>
+    <tr><th>方法</th><th>路径</th><th>说明</th></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/templates</code></td><td>新建模板，可带名称、画布比例、示例底片 URL。返回 <code>id</code>、<code>editor_url</code>、<code>editor_url_expires_at</code></td></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/templates/{id}/editor-sessions</code></td><td>重新签发编辑链接（旧链接过期后用），可设只读模式</td></tr>
+    <tr><td><span class="pill p-lo">GET</span></td><td><code>/v1/templates/{id}</code></td><td>模板信息、最新已发布版本号、<b>变量 Schema</b>（调用方据此生成表单或校验）</td></tr>
+    <tr><td><span class="pill p-lo">GET</span></td><td><code>/v1/templates/{id}/versions</code></td><td>版本列表，含每版变量 Schema 与发布时间</td></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/templates/{id}/duplicate</code></td><td>复制模板（改横竖版等场景常用）</td></tr>
+    <tr><td><span class="pill p-hi">DELETE</span></td><td><code>/v1/templates/{id}</code></td><td>软删除；进行中的渲染不受影响</td></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/renders</code></td><td>创建渲染。Header 带 <code>Idempotency-Key</code>，重复提交返回同一个任务</td></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/renders/batch</code></td><td>批量渲染，单次最多 100 条，返回 batch_id</td></tr>
+    <tr><td><span class="pill p-lo">GET</span></td><td><code>/v1/renders/{id}</code></td><td>状态 <code>queued → running → succeeded / failed / canceled</code>、进度、成片签名 URL</td></tr>
+    <tr><td><span class="pill p-ac">POST</span></td><td><code>/v1/renders/{id}/cancel</code></td><td>取消排队中或运行中的任务</td></tr>
+  </table></div>
+
+  <div class="grid2">
+    <div style="min-width:0">
+      <h3 style="margin-top:6px">渲染请求</h3>
+<pre class="code"><span class="c">POST /v1/renders
+Authorization: Bearer sk_live_…
+Idempotency-Key: order-88231-v1</span>
+{
+  <span class="k">"template_id"</span>: <span class="s">"tpl_01JD8X3K…"</span>,
+  <span class="k">"version"</span>: 3,        <span class="c">// 省略=最新发布版</span>
+  <span class="k">"source"</span>: {
+    <span class="k">"video_url"</span>: <span class="s">"https://cdn.x.com/a.mp4"</span>
+  },
+  <span class="k">"variables"</span>: {
+    <span class="k">"title"</span>: <span class="s">"双十一 限时首发"</span>,
+    <span class="k">"price"</span>: <span class="s">"199"</span>,
+    <span class="k">"logo"</span>:  <span class="s">"https://cdn.x.com/logo.png"</span>
+  },
+  <span class="k">"output"</span>: { <span class="k">"format"</span>: <span class="s">"mp4"</span>, <span class="k">"quality"</span>: <span class="s">"high"</span> },
+  <span class="k">"callback_url"</span>: <span class="s">"https://x.com/hooks/render"</span>
+}</pre>
+    </div>
+    <div style="min-width:0">
+      <h3 style="margin-top:6px">模板内的图层描述（节选）</h3>
+<pre class="code">{
+  <span class="k">"canvas"</span>: { <span class="k">"aspect"</span>: <span class="s">"16:9"</span>, <span class="k">"fit"</span>: <span class="s">"cover"</span> },
+  <span class="k">"variables"</span>: [{
+    <span class="k">"key"</span>: <span class="s">"title"</span>, <span class="k">"type"</span>: <span class="s">"text"</span>,
+    <span class="k">"required"</span>: true, <span class="k">"max_len"</span>: 24,
+    <span class="k">"overflow"</span>: <span class="s">"shrink_then_ellipsis"</span>
+  }],
+  <span class="k">"layers"</span>: [{
+    <span class="k">"type"</span>: <span class="s">"text"</span>, <span class="k">"text"</span>: <span class="s">"{{title}}"</span>,
+    <span class="k">"box"</span>: { <span class="k">"x"</span>: 0.5, <span class="k">"y"</span>: 0.8, <span class="k">"w"</span>: 0.78 },  <span class="c">// 归一化坐标</span>
+    <span class="k">"font"</span>: { <span class="k">"family"</span>: <span class="s">"SourceHanSans"</span>, <span class="k">"size"</span>: 0.075 },
+    <span class="k">"time"</span>: { <span class="k">"in"</span>: 1.0, <span class="k">"out"</span>: 9.0, <span class="k">"anchor"</span>: <span class="s">"start"</span> },
+    <span class="k">"enter"</span>: { <span class="k">"type"</span>: <span class="s">"slide_up"</span>, <span class="k">"dur"</span>: 0.6 },
+    <span class="k">"exit"</span>:  { <span class="k">"type"</span>: <span class="s">"fade"</span>, <span class="k">"dur"</span>: 0.5 }
+  }]
+}</pre>
+    </div>
+  </div>
+  <p style="margin-top:12px">坐标和字号都用<b>相对画布的比例</b>存储，同一模板可以给 720p、1080p、4K 底片出片。<code>source.video_url</code> 可以每次不同，这让“一个模板给一千条不同视频打水印”成为常规用法。</p>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s-arch">
+  <h2><span class="no">04</span>技术架构</h2>
+
+  <div class="decision">
+    <p><b>关键决策：预览与成片必须一致。</b> 这是这类产品最常见的翻车点：浏览器里看着好好的，导出来字体变了、位置偏了、动画节奏不对。解决办法是写一个<b>共享场景引擎</b>（TypeScript 纯函数：模板 + 变量 + 时间 t → 绘制指令），浏览器用 Canvas2D 执行，服务端用 Skia（和 Chrome 同一个图形库）执行，两端加载同一份字体文件。</p>
+  </div>
+
+  <div class="tbl"><table>
+    <tr><th>方案</th><th>做法</th><th>一致性</th><th>速度</th><th>结论</th></tr>
+    <tr><td>FFmpeg drawtext</td><td>服务端直接用 FFmpeg 滤镜画字</td><td>差：排版、换行、描边与浏览器不同，动画要写表达式</td><td>快</td><td><span class="pill p-hi">否</span></td></tr>
+    <tr><td>无头浏览器逐帧截图</td><td>Puppeteer 打开预览页，逐帧截屏再合成</td><td>最好</td><td>慢，内存大，并发难</td><td><span class="pill p-md">兜底</span></td></tr>
+    <tr><td>共享引擎 + Skia</td><td>同一份 TS 引擎在 Node 里用 skia-canvas 出透明帧，FFmpeg overlay 合成</td><td>很好（同字体、同测量）</td><td>快，只渲染图层出现的片段</td><td><span class="pill p-lo">采用</span></td></tr>
+  </table></div>
+
+<pre class="mermaid">
+flowchart LR
+  subgraph Client[调用方]
+    SYS[业务系统]
+  end
+  subgraph FE[前端]
+    ED["编辑器 React + Canvas"]
+  end
+  subgraph Core[帧印服务]
+    API["API 服务 Node/TS"]
+    ENG[["共享场景引擎 TS 包"]]
+    Q[("Redis 队列 BullMQ")]
+    WK["渲染 Worker 集群<br/>skia-canvas + FFmpeg<br/>沙箱容器"]
+    PG[("PostgreSQL")]
+    S3[("对象存储 S3 / MinIO")]
+  end
+  SYS -- API Key --> API
+  SYS -. editor_url .-> ED
+  ED -- 编辑会话 --> API
+  ED --- ENG
+  WK --- ENG
+  API --> PG
+  API --> Q
+  Q --> WK
+  WK --> S3
+  WK --> PG
+  API -- Webhook --> SYS
+  S3 -- 签名URL/CDN --> SYS
+</pre>
+
+  <h3>渲染管线（单个任务）</h3>
+  <ul class="plain">
+    <li><b>探测</b>：ffprobe 读取时长、分辨率、帧率、旋转元数据、色彩空间；不合规立即失败并返回明确错误码。</li>
+    <li><b>解析时间</b>：把“锚定片尾”的图层换算成绝对时间，裁掉超出视频时长的部分。</li>
+    <li><b>分段绘制</b>：每个图层分为进入动画段、静止段、退出动画段。静止段只画 <b>1 张</b> 透明 PNG；动画段才逐帧绘制。一个 10 秒标题通常只需要约 30 帧而不是 250 帧。</li>
+    <li><b>合成</b>：FFmpeg 一次 <code>filter_complex</code>，用 <code>overlay=enable='between(t,a,b)'</code> 叠加所有片段；视频重编码（H.264，可选 NVENC），音频直接拷贝不重编。</li>
+    <li><b>交付</b>：上传对象存储，写回状态，签名回调；成片 URL 带过期时间。</li>
+  </ul>
+
+  <h3>数据模型</h3>
+  <div class="tbl"><table>
+    <tr><th>表</th><th>关键字段</th><th>备注</th></tr>
+    <tr><td>templates</td><td>id, tenant_id, name, draft_doc (jsonb), draft_rev, latest_version, deleted_at</td><td>draft_rev 用于乐观锁</td></tr>
+    <tr><td>template_versions</td><td>template_id, version, doc (jsonb), var_schema, engine_version, published_at</td><td>只增不改；记录引擎版本，保证老模板升级后仍按原逻辑出片</td></tr>
+    <tr><td>renders</td><td>id, tenant_id, template_id, version, input_hash, status, progress, output_key, error_code, attempts</td><td>(tenant_id, idempotency_key) 唯一索引</td></tr>
+    <tr><td>assets</td><td>id, tenant_id, kind, storage_key, sha256, width, height</td><td>上传的图片与示例底片，按 sha256 去重</td></tr>
+    <tr><td>editor_sessions</td><td>token_hash, template_id, mode, expires_at, revoked_at</td><td>只存令牌哈希</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s-conc">
+  <h2><span class="no">05</span>并发与性能</h2>
+  <div class="tbl"><table>
+    <tr><th>场景</th><th>风险</th><th>方案</th></tr>
+    <tr><td>同一模板两个标签页同时编辑</td><td>后保存的覆盖先保存的</td><td>草稿带 <code>rev</code> 乐观锁，冲突返回 409，编辑器提示“他处有更新”并给出重新加载 / 强制覆盖；打开时显示“另有 1 个会话正在编辑”</td></tr>
+    <tr><td>编辑中途有人调用渲染</td><td>渲染到半成品</td><td>渲染只读已发布的不可变版本，草稿永不参与出片</td></tr>
+    <tr><td>调用方超时重试</td><td>同一订单生成两次视频、重复扣费</td><td><code>Idempotency-Key</code> 24 小时内去重，返回同一个 render_id</td></tr>
+    <tr><td>相同输入反复渲染</td><td>浪费算力</td><td><code>input_hash = hash(版本 + 变量 + 底片 ETag/sha256 + 输出参数)</code> 命中则秒回已有成片</td></tr>
+    <tr><td>流量突发（批量 1 万条）</td><td>队列被单个租户占满</td><td>按租户的并发上限 + 加权公平调度；API 令牌桶限流，队列超阈值返回 429 + <code>Retry-After</code></td></tr>
+    <tr><td>Worker 崩溃 / 超时</td><td>任务卡死</td><td>任务心跳 + 可见性超时，自动重投；最多 3 次指数退避，之后进入死信队列；输出按 render_id 固定路径写入，重跑幂等</td></tr>
+    <tr><td>同一底片被并发多次下载</td><td>带宽浪费</td><td>按 URL + ETag 做本地与对象存储双层缓存，加单飞锁（同一资源只下载一次）</td></tr>
+    <tr><td>Webhook 投递失败</td><td>调用方漏单</td><td>最多重试 8 次（约 24 小时），带事件 ID 让调用方去重；提供查询接口兜底</td></tr>
+    <tr><td>长视频大文件</td><td>内存爆掉</td><td>全程流式处理，叠加帧经管道送入 FFmpeg，不落成千张 PNG；Worker 设 CPU / 内存 cgroup 上限</td></tr>
+  </table></div>
+  <p><b>容量估算（需压测确认）：</b>1080p、30 秒、H.264 veryfast，8 核机器单任务约 10 到 20 秒。每台机器同时跑 2 到 3 个任务，FFmpeg 线程数按核数分配。Worker 无状态，按队列深度水平扩缩。</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s-sec">
+  <h2><span class="no">06</span>安全漏洞与对策</h2>
+  <div class="tbl"><table>
+    <tr><th>漏洞</th><th>级别</th><th>攻击方式</th><th>对策</th></tr>
+    <tr><td>SSRF</td><td><span class="pill p-hi">高</span></td><td>video_url、图片变量、callback_url 填内网地址（如 169.254.169.254 云元数据）</td><td>只允许 https；解析 DNS 后拒绝内网和保留网段，<b>每次重定向都重新校验</b>，防 DNS 重绑定；下载走独立出口代理</td></tr>
+    <tr><td>FFmpeg 恶意文件</td><td><span class="pill p-hi">高</span></td><td>伪装成 mp4 的 HLS / concat 播放列表读取服务器本地文件；畸形文件触发解码器漏洞</td><td>先校验文件魔数，只收 mp4 / mov / webm；FFmpeg 设 <code>-protocol_whitelist file</code> 只读本地已下载文件；Worker 跑在无网络、只读根目录、seccomp 限制的容器里；FFmpeg 跟进安全版本</td></tr>
+    <tr><td>编辑链接泄露</td><td><span class="pill p-hi">高</span></td><td>链接被转发、出现在日志或 Referer 中</td><td>链接内令牌短期有效（默认 2 小时）、仅限单个模板、可吊销；首次打开即换成 HttpOnly 会话 Cookie，并从地址栏抹掉令牌；设 <code>Referrer-Policy: no-referrer</code>；绝不把 API Key 放进链接</td></tr>
+    <tr><td>越权访问 IDOR</td><td><span class="pill p-hi">高</span></td><td>改 URL 里的 template_id 访问他人模板</td><td>ID 用不可猜的 ULID；所有查询强制带 tenant_id；集成测试覆盖越权用例</td></tr>
+    <tr><td>命令注入</td><td><span class="pill p-md">中</span></td><td>变量里塞 <code>; rm -rf</code> 或 FFmpeg 滤镜转义字符</td><td>文字由场景引擎画在画布上，不进 FFmpeg 命令；FFmpeg 用参数数组调用，从不拼接 shell 字符串</td></tr>
+    <tr><td>图片炸弹</td><td><span class="pill p-md">中</span></td><td>10 KB 文件解压成 5 万×5 万像素</td><td>先读文件头拿尺寸，超过 4096×4096 或 20 MB 拒绝；禁 SVG（可内嵌脚本和外链）</td></tr>
+    <tr><td>资源滥用</td><td><span class="pill p-md">中</span></td><td>提交 3 小时 8K 视频或 1000 个图层</td><td>按套餐限制时长、分辨率、图层数、动画帧数；渲染前估算成本，超额直接拒绝</td></tr>
+    <tr><td>XSS</td><td><span class="pill p-md">中</span></td><td>模板名、变量值含 <code>&lt;script&gt;</code></td><td>编辑器只用 textContent 和 canvas 绘制，不用 innerHTML；严格 CSP；iframe 嵌入用 <code>frame-ancestors</code> 白名单</td></tr>
+    <tr><td>Unicode 欺骗</td><td><span class="pill p-lo">低</span></td><td>RTL 覆盖符、零宽字符让成片文字与传入值显示不同</td><td>清洗双向控制字符；缺字形自动回退到兜底字体，回调中报告被替换的字符</td></tr>
+    <tr><td>Webhook 伪造</td><td><span class="pill p-lo">低</span></td><td>第三方冒充我们回调调用方</td><td>HMAC-SHA256 签名 + 时间戳，提供校验示例代码</td></tr>
+    <tr><td>字体版权</td><td><span class="pill p-lo">低</span></td><td>使用商用字体出片被追责</td><td>v1 只内置可商用免费字体（思源黑体、思源宋体、阿里巴巴普惠体、站酷系列等）</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s-edge">
+  <h2><span class="no">07</span>产品边界规则</h2>
+  <p>模板设计时的视频和实际出片的视频往往不是同一个，下面这些规则必须在 v1 定好，否则出片结果不可预期。</p>
+  <div class="grid2">
+    <div class="box"><h4>底片时长不同</h4><p>图层时间可锚定“片头”或“片尾”（如片尾前 3 秒出现 Logo）。超出底片时长的图层被裁掉；完全落在时长之外的图层跳过，并在结果里给出 warning。</p></div>
+    <div class="box"><h4>底片比例不同</h4><p>模板声明比例（16:9、9:16、1:1）。比例不符时按模板设置：<code>cover</code> 裁切底片、<code>contain</code> 加黑边、<code>reject</code> 直接报错。默认 reject，避免悄悄出错。</p></div>
+    <div class="box"><h4>文字太长</h4><p>每个变量设长度上限。超出框宽时先缩字号，最小到 60%，仍放不下就末尾省略号；也可选自动换行。超过 max_len 直接返回 422，不默默截断。</p></div>
+    <div class="box"><h4>变量缺失或多余</h4><p>必填缺失返回 422 并列出字段；可选缺失用默认值；传了模板没有的变量忽略并在响应里提示，方便调用方发现拼写错误。</p></div>
+    <div class="box"><h4>修改已发布的变量</h4><p>新版本删除或重命名变量属于不兼容变更，发布时编辑器提醒；调用方锁定 version 就不受影响，不锁定则自动跟随最新版。</p></div>
+    <div class="box"><h4>手机拍摄的视频</h4><p>可变帧率统一转为恒定帧率；有旋转元数据的先摆正再叠加；HDR 视频 v1 转为 SDR 输出并标注。</p></div>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s-plan">
+  <h2><span class="no">08</span>里程碑</h2>
+  <p>按“先能出片，再能调用，最后好用”的顺序推进，每个阶段都有可验收的产物。工期为单人全栈粗估。</p>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>内容</th><th>验收标准</th><th>粗估</th></tr>
+    <tr><td>M1 引擎</td><td>场景引擎 TS 包、模板 JSON Schema、Node 端 skia 渲染 + FFmpeg 合成、命令行出片</td><td>同一模板在浏览器截图与成片对应帧逐像素对比差异小于 1%</td><td>1.5 周</td></tr>
+    <tr><td>M2 服务</td><td>API、PostgreSQL、Redis 队列、Worker、对象存储、Webhook、幂等与缓存</td><td>Postman 全流程跑通；并发 50 个任务无丢失、无重复</td><td>1.5 周</td></tr>
+    <tr><td>M3 编辑器</td><td>即本页原型的完整实现：画布拖拽、时间轴、属性面板、变量、自动保存、发布、试渲染</td><td>非技术人员 10 分钟内独立做出一个模板</td><td>2 周</td></tr>
+    <tr><td>M4 加固</td><td>SSRF 与沙箱、限流配额、监控告警、压测、部署脚本、API 文档</td><td>安全用例全部通过；压测报告</td><td>1 周</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s-ask">
+  <h2><span class="no">09</span>开工前需要你确认</h2>
+  <ol class="q">
+    <li>技术栈用 <b>Node.js + TypeScript</b>（前后端共用场景引擎）、React、PostgreSQL、Redis、MinIO / S3、FFmpeg，是否可以？<em>如果团队主力是 Java 或 Go，API 层可以换，但渲染 Worker 建议保持 Node，以共享引擎。</em></li>
+    <li>部署在哪里：自有服务器、阿里云 / 腾讯云，还是先本机 Docker Compose 跑起来？有没有 GPU？<em>决定是否用 NVENC 硬件编码。</em></li>
+    <li>预期规模：每天大约多少条渲染？底片最长多少秒、最高什么分辨率？<em>决定 Worker 数量和套餐上限。</em></li>
+    <li>是对外开放的多租户 SaaS，还是公司内部系统调用？<em>内部使用可以先简化计费与配额。</em></li>
+    <li>编辑器是独立页面打开，还是要 iframe 嵌入你们自己的后台？</li>
+    <li>成片存在我们的对象存储并给签名链接，还是需要直接推送到你们的 OSS / S3 桶？</li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+const FPS=25, DUR=12, CW=1280, CH=720;
+const $=id=>document.getElementById(id);
+const cv=$('cv'), ctx=cv.getContext('2d');
+
+const ENTER={none:'无',fade:'淡入',slideUp:'上滑进入',fromLeft:'左侧滑入',zoom:'缩放弹出',typewriter:'打字机'};
+const EXIT={none:'无',fade:'淡出',slideDown:'下滑退出',toLeft:'向左滑出',zoom:'缩小消失'};
+const FONTS=['思源黑体 Bold','思源黑体 Medium','思源宋体','阿里巴巴普惠体'];
+
+const vars=[
+  {key:'title',label:'主标题',type:'text',val:'夏季新品 限时首发',max:24},
+  {key:'price',label:'价格',type:'text',val:'199',max:8},
+  {key:'brand',label:'品牌名',type:'text',val:'LUMEN',max:16},
+  {key:'logo',label:'Logo',type:'image',val:'a'}
+];
+let layers=[
+  {id:'l1',type:'text',name:'主标题',text:'{{title}}',x:.5,y:.79,w:.78,size:.078,color:'#ffffff',weight:700,bg:'',stroke:true,font:0,start:1,end:9,enter:{type:'slideUp',dur:.6},exit:{type:'fade',dur:.5}},
+  {id:'l2',type:'text',name:'价格角标',text:'¥{{price}} 起',x:.17,y:.17,w:.24,size:.058,color:'#161616',weight:700,bg:'#ffd23f',stroke:false,font:0,start:2.5,end:11,enter:{type:'zoom',dur:.4},exit:{type:'toLeft',dur:.5}},
+  {id:'l3',type:'image',name:'Logo',src:'{{logo}}',x:.9,y:.13,w:.1,start:0,end:12,enter:{type:'fade',dur:.8},exit:{type:'none',dur:0}},
+  {id:'l4',type:'text',name:'品牌字幕',text:'{{brand}} · 官方旗舰店',x:.5,y:.92,w:.6,size:.032,color:'#e8ecf2',weight:500,bg:'',stroke:true,font:1,start:4,end:12,enter:{type:'typewriter',dur:1.2},exit:{type:'none',dur:0}}
+];
+const st={t:0,playing:false,sel:'l1',mode:'data',safe:true,rev:12,boxes:{},fit:{}};
+let idSeq=5;
+
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=p=>1-Math.pow(1-p,3);
+const snap=t=>Math.round(t*FPS)/FPS;
+function tc(t){const f=Math.round(t*FPS),s=Math.floor(f/FPS),fr=f%FPS;const p=n=>String(n).padStart(2,'0');return `00:${p(Math.floor(s/60))}:${p(s%60)}:${p(fr)}`}
+const sel=()=>layers.find(l=>l.id===st.sel);
+function resolve(s){return s.replace(/\{\{(\w+)\}\}/g,(m,k)=>{if(st.mode==='var')return m;const v=vars.find(x=>x.key===k);return v?v.val:''})}
+
+/* ---------- 底片（程序生成的示例画面） ---------- */
+function drawVideo(t){
+  const g=ctx.createLinearGradient(0,0,0,CH);
+  const h=200+t*6;
+  g.addColorStop(0,`hsl(${h},55%,${30+t*1.5}%)`);g.addColorStop(.62,`hsl(${h+150},60%,${62}%)`);g.addColorStop(1,`hsl(${h+170},40%,30%)`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+  ctx.fillStyle='rgba(255,228,170,.9)';ctx.beginPath();ctx.arc(250+t*55,CH*.48-t*8,70,0,7);ctx.fill();
+  const hills=[[.66,'#1d3b4f',.25,30],[.74,'#173041',.5,22],[.83,'#10222f',.9,16]];
+  hills.forEach(([base,col,sp,amp],i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,CH);
+    for(let x=0;x<=CW;x+=16){const y=CH*base+Math.sin((x+t*120*sp)/(140+i*40))*amp+Math.sin((x+t*60*sp)/53)*amp*.4;ctx.lineTo(x,y)}
+    ctx.lineTo(CW,CH);ctx.fill()});
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  for(let i=0;i<4;i++){const x=((i*380+t*40*(1+i*.3))%(CW+300))-150,y=90+i*45;ctx.beginPath();ctx.ellipse(x,y,90,18,0,0,7);ctx.ellipse(x+40,y-10,50,16,0,0,7);ctx.fill()}
+}
+
+/* ---------- 场景引擎（与服务端共用的同一套逻辑） ---------- */
+function animState(l,t){
+  if(t<l.start||t>l.end+1e-6)return null;
+  const s={a:1,dx:0,dy:0,sc:1,reveal:1};
+  const pe=l.enter.dur?clamp((t-l.start)/l.enter.dur):1;
+  const px=l.exit.dur?clamp((l.end-t)/l.exit.dur):1;
+  fx(l.enter.type,ease(pe),s);fx(l.exit.type,ease(px),s);
+  return s;
+}
+function fx(type,p,s){
+  switch(type){
+    case 'fade':s.a*=p;break;
+    case 'slideUp':case 'slideDown':s.dy+=(1-p)*CH*.07;s.a*=p;break;
+    case 'fromLeft':case 'toLeft':s.dx-=(1-p)*CW*.12;s.a*=p;break;
+    case 'zoom':s.sc*=.5+.5*p;s.a*=p;break;
+    case 'typewriter':s.reveal=p;break;
+  }
+}
+function fontStr(l,px){const fam=l.font===2?'"Noto Serif SC",serif':'"Noto Sans SC","IBM Plex Sans",sans-serif';return `${l.weight} ${px}px ${fam}`}
+function layoutText(l){
+  const txt=resolve(l.text), maxW=l.w*CW, base=l.size*CH;
+  let px=base;ctx.font=fontStr(l,px);let w=ctx.measureText(txt).width;
+  while(w>maxW&&px>base*.6){px*=.96;ctx.font=fontStr(l,px);w=ctx.measureText(txt).width}
+  let out=txt,trunc=false;
+  if(w>maxW){trunc=true;while(out.length>1&&ctx.measureText(out+'…').width>maxW)out=out.slice(0,-1);out+='…';w=ctx.measureText(out).width}
+  st.fit[l.id]={scale:px/base,trunc};
+  return {txt:out,px,w};
+}
+function drawLogo(v,cx,cy,size){
+  if(st.mode==='var'){ctx.strokeStyle='#f0a63a';ctx.setLineDash([8,6]);ctx.lineWidth=3;ctx.strokeRect(cx-size/2,cy-size/2,size,size);ctx.setLineDash([]);ctx.fillStyle='#f0a63a';ctx.font='600 18px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('{{logo}}',cx,cy);return}
+  if(v==='a'){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(cx,cy,size/2,0,7);ctx.fill();ctx.fillStyle='#2b58dc';ctx.font=`700 ${size*.55}px "IBM Plex Sans",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('L',cx,cy+2)}
+  else{ctx.fillStyle='#ff7a1a';ctx.beginPath();ctx.roundRect(cx-size/2,cy-size/2,size,size,size*.22);ctx.fill();ctx.fillStyle='#fff';ctx.font=`700 ${size*.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',cx,cy+2)}
+}
+function drawLayer(l,t){
+  const s=animState(l,t);if(!s){delete st.boxes[l.id];return}
+  const cx=l.x*CW+s.dx, cy=l.y*CH+s.dy;
+  ctx.save();ctx.globalAlpha=s.a;ctx.translate(cx,cy);ctx.scale(s.sc,s.sc);ctx.translate(-cx,-cy);
+  let bw,bh;
+  if(l.type==='text'){
+    const {txt,px,w}=layoutText(l);ctx.font=fontStr(l,px);
+    const shown=s.reveal<1?txt.slice(0,Math.ceil(txt.length*s.reveal)):txt;
+    bw=Math.max(w,20);bh=px*1.3;
+    if(l.bg){ctx.fillStyle=l.bg;ctx.beginPath();ctx.roundRect(cx-bw/2-px*.35,cy-bh/2-px*.1,bw+px*.7,bh+px*.2,px*.2);ctx.fill()}
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(l.stroke){ctx.lineWidth=Math.max(2,px*.09);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineJoin='round';ctx.strokeText(shown,cx,cy)}
+    ctx.fillStyle=st.mode==='var'&&/\{\{/.test(l.text)?'#f0a63a':l.color;ctx.fillText(shown,cx,cy);
+    if(l.bg){bw+=px*.7;bh+=px*.2}
+  }else{
+    const v=vars.find(x=>'{{'+x.key+'}}'===l.src);const size=l.w*CW;drawLogo(v?v.val:'a',cx,cy,size);bw=bh=size;
+  }
+  ctx.restore();
+  st.boxes[l.id]={x:cx-bw*s.sc/2,y:cy-bh*s.sc/2,w:bw*s.sc,h:bh*s.sc};
+}
+function render(){
+  drawVideo(st.t);
+  layers.forEach(l=>drawLayer(l,st.t));
+  if(st.safe){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([6,6]);ctx.lineWidth=1.5;ctx.strokeRect(CW*.05,CH*.05,CW*.9,CH*.9);ctx.setLineDash([])}
+  const b=st.boxes[st.sel];
+  if(b){ctx.strokeStyle='#5d86ff';ctx.lineWidth=2;ctx.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);ctx.fillStyle='#5d86ff';
+    [[b.x-4,b.y-4],[b.x+b.w+4,b.y-4],[b.x-4,b.y+b.h+4],[b.x+b.w+4,b.y+b.h+4]].forEach(([x,y])=>ctx.fillRect(x-4,y-4,8,8))}
+  $('tc').textContent=tc(st.t);
+  $('tcFrame').textContent=`帧 ${Math.round(st.t*FPS)} / ${DUR*FPS} · ${FPS}fps`;
+  $('playhead').style.left=(st.t/DUR*100)+'%';
+}
+
+/* ---------- 播放 ---------- */
+let last=0;
+function loop(ts){
+  if(st.playing){const dt=last?(ts-last)/1000:0;st.t+=dt;if(st.t>=DUR)st.t=0}
+  last=ts;render();updateFitWarn();requestAnimationFrame(loop);
+}
+function setPlay(p){st.playing=p;$('playIcon').innerHTML=p?'<path d="M3 2h4v12H3zM9 2h4v12H9z"/>':'<path d="M4 2l10 6-10 6z"/>'}
+$('btnPlay').onclick=()=>setPlay(!st.playing);
+$('btnPrev').onclick=()=>{setPlay(false);st.t=Math.max(0,snap(st.t)-1/FPS)};
+$('btnNext').onclick=()=>{setPlay(false);st.t=Math.min(DUR,snap(st.t)+1/FPS)};
+$('safeArea').onchange=e=>st.safe=e.target.checked;
+$('editor').addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();setPlay(!st.playing)}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setPlay(false);const d=(e.shiftKey?1:1/FPS)*(e.key==='ArrowLeft'?-1:1);st.t=clamp(snap(st.t+d),0,DUR)}
+});
+
+/* ---------- 画布拖拽 ---------- */
+function cvPt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*CW,y:(e.clientY-r.top)/r.height*CH}}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{
+  const p=cvPt(e);let hit=null;
+  for(const l of [...layers].reverse()){const b=st.boxes[l.id];if(b&&p.x>=b.x-6&&p.x<=b.x+b.w+6&&p.y>=b.y-6&&p.y<=b.y+b.h+6){hit=l;break}}
+  if(hit){select(hit.id);drag={l:hit,ox:p.x-hit.x*CW,oy:p.y-hit.y*CH};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=cvPt(e);
+  if(drag){drag.l.x=clamp((p.x-drag.ox)/CW);drag.l.y=clamp((p.y-drag.oy)/CH);dirty();syncPos();return}
+  let over=false;for(const l of layers){const b=st.boxes[l.id];if(b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)over=true}
+  cv.style.cursor=over?'move':'default';
+});
+cv.addEventListener('pointerup',()=>{drag=null;cv.style.cursor='default'});
+
+/* ---------- 左侧：变量 & 图层 ---------- */
+function renderVars(){
+  const box=$('varList');box.textContent='';
+  vars.forEach((v,i)=>{
+    const d=document.createElement('div');d.className='var';
+    const top=document.createElement('div');top.className='var-top';
+    const chip=document.createElement('span');chip.className='vchip';chip.textContent='{{'+v.key+'}}';
+    const ty=document.createElement('span');ty.className='vtype';ty.textContent=v.label+' · '+(v.type==='text'?'文本':'图片');
+    top.append(chip,ty);d.append(top);
+    if(v.type==='text'){
+      const inp=document.createElement('input');inp.id='var-'+v.key;inp.value=v.val;inp.setAttribute('aria-label',v.label+' 测试值');
+      const cnt=document.createElement('div');cnt.className='cnt';
+      const upd=()=>{const n=[...v.val].length;cnt.textContent=`${n} / ${v.max}`+(n>v.max?' 超出上限，API 将返回 422':'');cnt.classList.toggle('over',n>v.max)};
+      inp.oninput=()=>{v.val=inp.value;upd();renderInspector(true)};upd();d.append(inp,cnt);
+    }else{
+      const s=document.createElement('select');s.id='var-'+v.key;s.setAttribute('aria-label',v.label+' 测试图片');
+      [['a','示例 Logo A（圆形）'],['b','示例 Logo B（方形）']].forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t;s.append(o)});
+      s.value=v.val;s.onchange=()=>v.val=s.value;d.append(s);
+    }
+    box.append(d);
+  });
+}
+function renderLayerList(){
+  const box=$('layerList');box.textContent='';
+  [...layers].reverse().forEach(l=>{
+    const d=document.createElement('div');d.className='li'+(l.id===st.sel?' on':'');
+    const ic=document.createElement('span');ic.className='ic';ic.textContent=l.type==='text'?'T':'▣';
+    const n=document.createElement('span');n.textContent=l.name;
+    d.append(ic,n);d.onclick=()=>select(l.id);box.append(d);
+  });
+}
+function select(id){st.sel=id;renderLayerList();renderInspector();renderTimeline()}
+
+/* ---------- 右侧：属性面板 ---------- */
+function opt(sel,map,val){Object.entries(map).forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t;sel.append(o)});sel.value=val}
+function fld(label,el,hint){const d=document.createElement('div');d.className='fld';const lb=document.createElement('label');lb.textContent=label;if(el.id)lb.htmlFor=el.id;d.append(lb,el);if(hint){const h=document.createElement('div');h.className='hint';h.textContent=hint;d.append(h)}return d}
+function mk(tag,props){const e=document.createElement(tag);Object.assign(e,props||{});return e}
+function pnl(title){const p=mk('div',{className:'pnl'});const h=mk('div',{className:'pnl-h'});h.textContent=title;p.append(h);return p}
+function renderInspector(onlyWarn){
+  if(onlyWarn)return;
+  const l=sel(),box=$('inspector');box.textContent='';if(!l)return;
+  const p1=pnl(l.type==='text'?'文字图层':'图片图层');
+  const nm=mk('input',{id:'i-name',value:l.name});nm.oninput=()=>{l.name=nm.value;renderLayerList();renderTimeline();dirty()};
+  p1.append(fld('图层名称',nm));
+  if(l.type==='text'){
+    const ta=mk('textarea',{id:'i-text',value:l.text});ta.oninput=()=>{l.text=ta.value;dirty()};
+    p1.append(fld('内容（可混排变量）',ta));
+    const chips=mk('div',{className:'chips'});
+    vars.filter(v=>v.type==='text').forEach(v=>{const b=mk('button');b.textContent='+{{'+v.key+'}}';b.onclick=()=>{l.text+='{{'+v.key+'}}';ta.value=l.text;dirty()};chips.append(b)});
+    p1.append(chips);
+    const w=mk('div',{className:'warn',id:'fitWarn'});w.hidden=true;w.style.marginTop='10px';p1.append(w);
+  }else{
+    const s=mk('select',{id:'i-src'});opt(s,Object.fromEntries(vars.filter(v=>v.type==='image').map(v=>['{{'+v.key+'}}','{{'+v.key+'}} '+v.label])),l.src);
+    s.onchange=()=>{l.src=s.value;dirty()};p1.append(fld('图片来源',s,'绑定图片变量，或上传固定图片'));
+  }
+  box.append(p1);
+
+  const p2=pnl('位置与样式');
+  const r=mk('div',{className:'row3'});
+  const ix=mk('input',{id:'i-x',type:'number',step:'0.5',value:(l.x*100).toFixed(1)}),iy=mk('input',{id:'i-y',type:'number',step:'0.5',value:(l.y*100).toFixed(1)}),iw=mk('input',{id:'i-w',type:'number',step:'1',value:(l.w*100).toFixed(0)});
+  ix.oninput=()=>{l.x=clamp(+ix.value/100);dirty()};iy.oninput=()=>{l.y=clamp(+iy.value/100);dirty()};iw.oninput=()=>{l.w=clamp(+iw.value/100,.02,1);dirty()};
+  r.append(fld('X %',ix),fld('Y %',iy),fld('框宽 %',iw));p2.append(r);
+  if(l.type==='text'){
+    const r2=mk('div',{className:'row2'});
+    const f=mk('select',{id:'i-font'});opt(f,Object.fromEntries(FONTS.map((x,i)=>[i,x])),l.font);f.onchange=()=>{l.font=+f.value;l.weight=l.font===1?500:700;dirty()};
+    const sz=mk('input',{id:'i-size',type:'number',step:'0.1',value:(l.size*100).toFixed(1)});sz.oninput=()=>{l.size=clamp(+sz.value/100,.01,.3);dirty()};
+    r2.append(fld('字体',f),fld('字号 %高',sz));p2.append(r2);
+    const r3=mk('div',{className:'row2'});
+    const cw=mk('div',{className:'colorin'});const c=mk('input',{id:'i-color',type:'color',value:l.color.slice(0,7)});c.oninput=()=>{l.color=c.value;dirty()};
+    const ct=mk('span',{className:'mono'});ct.textContent=l.color.slice(0,7);c.addEventListener('input',()=>ct.textContent=c.value);cw.append(c,ct);
+    const sk=mk('label',{className:'chk'});const skc=mk('input',{id:'i-stroke',type:'checkbox',checked:l.stroke});skc.onchange=()=>{l.stroke=skc.checked;dirty()};sk.append(skc,document.createTextNode(' 描边'));
+    const cwF=fld('颜色',cw);const skF=mk('div',{className:'fld'});const lb=mk('label');lb.textContent='效果';skF.append(lb,sk);
+    r3.append(cwF,skF);p2.append(r3);
+  }
+  box.append(p2);
+
+  const p3=pnl('时间与动画');
+  const r4=mk('div',{className:'row2'});
+  const s1=mk('input',{id:'i-start',type:'number',step:(1/FPS).toFixed(2),value:l.start.toFixed(2)}),s2=mk('input',{id:'i-end',type:'number',step:(1/FPS).toFixed(2),value:l.end.toFixed(2)});
+  s1.onchange=()=>{l.start=clamp(snap(+s1.value),0,l.end-.2);s1.value=l.start.toFixed(2);dirty();renderTimeline();tcHint()};
+  s2.onchange=()=>{l.end=clamp(snap(+s2.value),l.start+.2,DUR);s2.value=l.end.toFixed(2);dirty();renderTimeline();tcHint()};
+  r4.append(fld('入点 秒',s1),fld('出点 秒',s2));p3.append(r4);
+  const tch=mk('div',{className:'hint',id:'tcHint'});tch.style.margin='-4px 0 10px';p3.append(tch);
+  const anc=mk('select',{id:'i-anchor'});opt(anc,{start:'相对片头',end:'相对片尾（适配不同时长）'},l.anchor||'start');anc.onchange=()=>{l.anchor=anc.value;dirty()};p3.append(fld('时间锚点',anc));
+  [['enter','进入动画',ENTER,'#f0a63a'],['exit','退出动画',EXIT,'#f0a63a']].forEach(([k,t,map,col])=>{
+    const b=mk('div',{className:'anim-box'});const tt=mk('div',{className:'t'});const ii=mk('i');ii.style.background=col;tt.append(ii,document.createTextNode(t));b.append(tt);
+    const rr=mk('div',{className:'row2'});
+    const s=mk('select',{id:'i-'+k+'-type'});opt(s,map,l[k].type);
+    const d=mk('input',{id:'i-'+k+'-dur',type:'number',step:'0.1',min:'0',value:l[k].dur.toFixed(1)});
+    s.onchange=()=>{l[k].type=s.value;if(s.value==='none')l[k].dur=0;else if(!l[k].dur)l[k].dur=.5;d.value=l[k].dur.toFixed(1);dirty();renderTimeline();previewAnim(k)};
+    d.onchange=()=>{const max=(l.end-l.start)/2;l[k].dur=clamp(+d.value,0,max);d.value=l[k].dur.toFixed(1);dirty();renderTimeline()};
+    rr.append(s,d);b.append(rr);p3.append(b);
+  });
+  const del=mk('button',{className:'ebtn',id:'i-del'});del.textContent='删除图层';del.style.width='100%';del.onclick=()=>{layers=layers.filter(x=>x!==l);st.sel=layers.length?layers[layers.length-1].id:null;dirty();renderAll()};
+  p3.append(del);
+  box.append(p3);tcHint();
+}
+function tcHint(){const l=sel(),h=$('tcHint');if(l&&h)h.textContent=`${tc(l.start)} → ${tc(l.end)} · 共 ${Math.round((l.end-l.start)*FPS)} 帧`}
+function syncPos(){const l=sel();if(!l)return;const x=$('i-x'),y=$('i-y');if(x)x.value=(l.x*100).toFixed(1);if(y)y.value=(l.y*100).toFixed(1)}
+function previewAnim(k){const l=sel();setPlay(false);st.t=k==='enter'?l.start:Math.max(l.start,l.end-l[k].dur-.3);setPlay(true)}
+function updateFitWarn(){
+  const w=$('fitWarn'),l=sel();if(!w||!l||l.type!=='text')return;const f=st.fit[l.id];
+  if(!f||st.mode==='var'){w.hidden=true;return}
+  if(f.trunc){w.hidden=false;w.textContent='当前测试值过长：已缩到最小字号 60% 仍放不下，末尾已截断'}
+  else if(f.scale<.995){w.hidden=false;w.textContent=`当前测试值较长：已自动缩小到 ${Math.round(f.scale*100)}%`}
+  else w.hidden=true;
+}
+
+/* ---------- 时间轴 ---------- */
+function renderRuler(){
+  const r=$('ruler');r.textContent='';
+  for(let i=0;i<=DUR*2;i++){const s=i/2;const tk=mk('div',{className:'tk'+(i%2?'':' maj')});tk.style.left=(s/DUR*100)+'%';r.append(tk);
+    if(i%2===0&&s<DUR){const lb=mk('div',{className:'lb'});lb.textContent=`00:${String(s).padStart(2,'0')}`;lb.style.left=(s/DUR*100)+'%';r.append(lb)}}
+}
+function renderTimeline(){
+  const names=$('tlNames'),tr=$('tracks');names.textContent='';tr.textContent='';
+  [...layers].reverse().forEach(l=>{
+    const n=mk('div',{className:'tl-name'+(l.id===st.sel?' on':'')});const ic=mk('span',{className:'ic'});ic.textContent=l.type==='text'?'T':'▣';const tx=mk('span');tx.textContent=l.name;n.append(ic,tx);n.onclick=()=>select(l.id);names.append(n);
+    const t=mk('div',{className:'track'});
+    const b=mk('div',{className:'bar'+(l.type==='image'?' img':'')+(l.id===st.sel?' on':'')});
+    const len=l.end-l.start;b.style.left=(l.start/DUR*100)+'%';b.style.width=(len/DUR*100)+'%';
+    if(l.enter.dur){const en=mk('div',{className:'en'});en.style.width=(l.enter.dur/len*100)+'%';b.append(en)}
+    if(l.exit.dur){const ex=mk('div',{className:'ex'});ex.style.width=(l.exit.dur/len*100)+'%';b.append(ex)}
+    const lb=mk('span',{className:'lbl'});lb.textContent=l.name;b.append(lb);
+    const hl=mk('div',{className:'h l'}),hr=mk('div',{className:'h r'});b.append(hl,hr);
+    b.addEventListener('pointerdown',e=>barDown(e,l,e.target===hl?'l':e.target===hr?'r':'m'));
+    t.append(b);tr.append(t);
+  });
+}
+let bd=null,tip=null;
+function showTip(x,txt){if(!tip){tip=mk('div',{className:'tl-tip'});$('tlMain').append(tip)}tip.style.left=x+'px';tip.style.top='30px';tip.textContent=txt}
+function barDown(e,l,mode){
+  e.stopPropagation();e.preventDefault();if(st.sel!==l.id){st.sel=l.id;renderLayerList();renderInspector()}
+  bd={l,mode,x0:e.clientX,s0:l.start,e0:l.end,w:$('tracks').getBoundingClientRect().width};
+  window.addEventListener('pointermove',barMove);window.addEventListener('pointerup',barUp,{once:true});
+}
+function barMove(e){
+  if(!bd)return;const dt=(e.clientX-bd.x0)/bd.w*DUR,l=bd.l,len=bd.e0-bd.s0,minLen=Math.max(.2,l.enter.dur+l.exit.dur);
+  if(bd.mode==='m'){const s=clamp(snap(bd.s0+dt),0,DUR-len);l.start=s;l.end=snap(s+len)}
+  else if(bd.mode==='l'){l.start=clamp(snap(bd.s0+dt),0,l.end-minLen)}
+  else{l.end=clamp(snap(bd.e0+dt),l.start+minLen,DUR)}
+  st.t=bd.mode==='r'?l.end:l.start;setPlay(false);
+  renderTimeline();const r=$('tlMain').getBoundingClientRect();showTip(e.clientX-r.left+10,`${tc(l.start)} → ${tc(l.end)}`);
+  const a=$('i-start'),b=$('i-end');if(a)a.value=l.start.toFixed(2);if(b)b.value=l.end.toFixed(2);tcHint();dirty();
+}
+function barUp(){bd=null;window.removeEventListener('pointermove',barMove);if(tip){tip.remove();tip=null}}
+function seekFrom(e){const r=$('tracks').getBoundingClientRect();st.t=clamp(snap((e.clientX-r.left)/r.width*DUR),0,DUR)}
+$('tlMain').addEventListener('pointerdown',e=>{if(e.target.closest('.bar'))return;setPlay(false);seekFrom(e);
+  const mv=ev=>seekFrom(ev);window.addEventListener('pointermove',mv);window.addEventListener('pointerup',()=>window.removeEventListener('pointermove',mv),{once:true})});
+
+/* ---------- 顶栏：保存 / 发布 ---------- */
+let saveTimer=null,ver=3;
+function dirty(){const s=$('saveStatus');s.classList.add('dirty');s.lastChild.textContent='有未保存的更改';clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{st.rev++;s.classList.remove('dirty');s.lastChild.textContent='已自动保存';$('verTag').textContent=`已发布 v${ver} · 草稿 rev ${st.rev}`},1200)}
+let toastT=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2600)}
+$('btnPublish').onclick=()=>{
+  const over=vars.find(v=>v.type==='text'&&[...v.val].length>v.max);
+  if(over){toast(`无法发布：变量 {{${over.key}}} 的测试值超过长度上限 ${over.max}`);return}
+  ver++;$('btnPublish').textContent=`发布 v${ver+1}`;$('verTag').textContent=`已发布 v${ver} · 草稿 rev ${st.rev}`;
+  toast(`已发布 v${ver}。未锁定版本的 API 调用将从现在起使用 v${ver}`);
+};
+$('btnRender').onclick=()=>toast('已提交试渲染：当前测试数据，片段 00:00 至 00:03，约 8 秒后可预览');
+$('btnUndo').onclick=()=>toast('原型未实现撤销；正式版保留 100 步历史');
+$('tplName').oninput=dirty;
+$('mData').onclick=()=>{st.mode='data';$('mData').classList.add('on');$('mVar').classList.remove('on')};
+$('mVar').onclick=()=>{st.mode='var';$('mVar').classList.add('on');$('mData').classList.remove('on')};
+$('addText').onclick=()=>{const l={id:'l'+(idSeq++),type:'text',name:'文字 '+(idSeq-1),text:'新文字',x:.5,y:.5,w:.5,size:.05,color:'#ffffff',weight:700,bg:'',stroke:true,font:0,start:snap(Math.min(st.t,DUR-3)),end:snap(Math.min(st.t,DUR-3)+3),enter:{type:'fade',dur:.4},exit:{type:'fade',dur:.4}};layers.push(l);st.sel=l.id;dirty();renderAll()};
+$('addImg').onclick=()=>{const l={id:'l'+(idSeq++),type:'image',name:'图片 '+(idSeq-1),src:'{{logo}}',x:.5,y:.45,w:.12,start:snap(Math.min(st.t,DUR-3)),end:snap(Math.min(st.t,DUR-3)+3),enter:{type:'zoom',dur:.4},exit:{type:'fade',dur:.4}};layers.push(l);st.sel=l.id;dirty();renderAll()};
+$('addVar').onclick=()=>{const n=vars.filter(v=>v.key.startsWith('text')).length+1;vars.push({key:'text'+n,label:'自定义文本 '+n,type:'text',val:'示例文本',max:20});renderVars();renderInspector();toast(`已新建变量 {{text${n}}}，可在文字内容中插入`)};
+
+function fitStage(){const s=$('stageIn').getBoundingClientRect(),w=$('cvWrap');const aw=s.width-28,ah=s.height-28;const W=Math.min(aw,ah*16/9);w.style.width=W+'px';w.style.height=(W*9/16)+'px'}
+function renderAll(){renderVars();renderLayerList();renderInspector();renderTimeline()}
+renderRuler();renderAll();fitStage();window.addEventListener('resize',fitStage);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{});
+st.t=3.2;requestAnimationFrame(loop);
+})();
+</script>

@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "数据亮点",
+  "description": "用几个数字展示实力，例如服务客户数、从业年限。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "stats",
+    "category": "content",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "inline",
+    "variants": [
+      {
+        "key": "inline",
+        "title": "横排数字",
+        "description": "数字横排，简洁有力"
+      },
+      {
+        "key": "icon",
+        "title": "带图标",
+        "description": "每项带一个线条图标"
+      }
+    ]
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "items": {
+      "type": "array",
+      "title": "数据项",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "数字",
+            "maxLength": 12
+          },
+          "unit": {
+            "type": "string",
+            "title": "单位",
+            "maxLength": 8,
+            "description": "如 + 、年、项"
+          },
+          "label": {
+            "type": "string",
+            "title": "说明",
+            "maxLength": 20
+          },
+          "icon": {
+            "type": "string",
+            "title": "图标",
+            "enum": [
+              "shield",
+              "flask",
+              "chart",
+              "leaf",
+              "bolt",
+              "factory",
+              "doc",
+              "users",
+              "award",
+              "clock",
+              "phone",
+              "mail",
+              "map",
+              "globe",
+              "gear",
+              "star",
+              "building",
+              "truck",
+              "heart",
+              "check",
+              "download",
+              "cpu",
+              "helmet"
+            ],
+            "x-enumNames": [
+              "盾牌",
+              "实验",
+              "数据",
+              "环保",
+              "能源",
+              "工厂",
+              "文件",
+              "团队",
+              "奖章",
+              "时间",
+              "电话",
+              "邮件",
+              "地址",
+              "全球",
+              "设备",
+              "星标",
+              "楼宇",
+              "物流",
+              "健康",
+              "合格",
+              "下载",
+              "芯片",
+              "安全帽"
+            ],
+            "x-widget": "icon"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  },
+  "required": [
+    "items"
+  ]
+}

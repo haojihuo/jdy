@@ -1,0 +1,58 @@
+{
+ "ops": [
+  {
+   "op": "add_condition_branch",
+   "name": "所需资金超过一万元",
+   "steps": [
+    {
+     "name": "老板审批",
+     "approver": {
+      "mode": "deptLeader",
+      "deptLeaderLevel": 3
+     }
+    }
+   ],
+   "value": "10000",
+   "fieldId": "fld_16",
+   "formKey": "frm_hazard_rectify_notice",
+   "operator": "gt",
+   "afterNodeId": "appr_2"
+  },
+  {
+   "op": "update_print",
+   "set": {
+    "signatureLabels": [
+     "受领人签字"
+    ]
+   },
+   "formKey": "frm_hazard_rectify_notice"
+  }
+ ],
+ "plan": {
+  "items": [
+   {
+    "title": "所需资金超过一万元加老板审批",
+    "detail": "通知单审批走到安全管理员审核之后，如果「所需资金（元）」超过一万元，再加一道老板审批；不超过一万元的照原流程走完，不多走这一步。"
+   },
+   {
+    "title": "打印底部加受领人签字栏",
+    "detail": "打印出来的隐患整改通知单最下面留出「受领人签字」的位置，打出来由受领部门现场手签。"
+   }
+  ],
+  "summary": "隐患整改通知单所需资金超过一万元时，在审批最后加一道老板审批；打印模板底部加受领人签字栏。"
+ },
+ "said": "隐患整改通知单这个，要是所需资金超过一万块就得老板批一下，放在最后。还有打印出来的通知单，底下加个受领人签字的地方",
+ "answers": null,
+ "questions": [
+  {
+   "id": "q1",
+   "text": "超过一万元的老板审批，由谁来批？",
+   "options": [
+    "发起人的第 3 级上级（企业主要负责人）",
+    "发起人的第 2 级上级（分管副总）",
+    "单据上另填一位审批人"
+   ],
+   "recommended": "发起人的第 3 级上级（企业主要负责人）"
+  }
+ ]
+}

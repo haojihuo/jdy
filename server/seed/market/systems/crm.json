@@ -1,0 +1,145 @@
+{
+ "system": "客户管理",
+ "roles": [
+  {
+   "key": "role:sales_manager",
+   "name": "销售经理"
+  }
+ ],
+ "columns": [
+  {
+   "key": "customer",
+   "type": "form",
+   "name": "客户档案",
+   "fields": [
+    {
+     "code": "cust_no",
+     "type": "serial_number",
+     "label": "客户编号"
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称"
+    },
+    {
+     "code": "level",
+     "type": "select",
+     "label": "客户等级",
+     "options": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    {
+     "code": "owner",
+     "type": "member_picker",
+     "label": "负责人"
+    }
+   ]
+  },
+  {
+   "key": "followup",
+   "type": "form",
+   "name": "跟进记录",
+   "fields": [
+    {
+     "code": "customer",
+     "type": "select_data",
+     "label": "客户",
+     "source": "customer",
+     "map": {
+      "cust_name": "cust_name"
+     }
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称"
+    },
+    {
+     "code": "way",
+     "type": "radio",
+     "label": "跟进方式",
+     "options": [
+      "电话",
+      "拜访",
+      "微信"
+     ]
+    },
+    {
+     "code": "next_date",
+     "type": "date",
+     "label": "下次跟进"
+    }
+   ]
+  },
+  {
+   "key": "opportunity",
+   "type": "flow_form",
+   "name": "商机",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "商机名称"
+    },
+    {
+     "code": "customer",
+     "type": "select_data",
+     "label": "客户",
+     "source": "customer"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "预计金额"
+    },
+    {
+     "code": "stage",
+     "type": "select",
+     "label": "阶段",
+     "options": [
+      "初步接触",
+      "方案报价",
+      "谈判",
+      "赢单",
+      "输单"
+     ]
+    }
+   ],
+   "approval": [
+    {
+     "name": "销售经理确认",
+     "mode": "role",
+     "role": "role:sales_manager"
+    }
+   ],
+   "print": {
+    "name": "商机报备单",
+    "fields": [
+     "title",
+     "amount",
+     "stage"
+    ]
+   },
+   "publish": "roles",
+   "roles": [
+    "role:sales_manager"
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "销售看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "opportunity",
+     "field": "amount"
+    }
+   ]
+  }
+ ]
+}

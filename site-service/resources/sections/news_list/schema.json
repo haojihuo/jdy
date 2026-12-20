@@ -1,0 +1,206 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "新闻列表",
+  "description": "公司动态、行业资讯，数据来自「新闻」表单。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "news_list",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "feature",
+    "variants": [
+      {
+        "key": "list",
+        "title": "图文列表",
+        "description": "左图右文的列表"
+      },
+      {
+        "key": "card",
+        "title": "卡片",
+        "description": "三列卡片"
+      },
+      {
+        "key": "feature",
+        "title": "左大右小",
+        "description": "左边一条大图头条，右边列表（日期块）"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "news",
+      "default_sort": "-date",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items；开启后发布时为每条生成详情页（site-pages/detail），条目的 url 由渲染器填",
+      "item_fields": {
+        "title": {
+          "title": "标题",
+          "type": "string",
+          "required": true
+        },
+        "summary": {
+          "title": "摘要",
+          "type": "string",
+          "required": false
+        },
+        "date": {
+          "title": "日期",
+          "type": "date",
+          "required": false
+        },
+        "image": {
+          "title": "配图",
+          "type": "image",
+          "required": false
+        },
+        "category": {
+          "title": "分类",
+          "type": "string",
+          "required": false
+        },
+        "url": {
+          "title": "详情链接",
+          "type": "link",
+          "required": false
+        },
+        "body": {
+          "title": "正文",
+          "type": "richtext",
+          "required": false
+        }
+      },
+      "detail": true
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "limit": {
+      "type": "integer",
+      "title": "显示条数",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 4
+    },
+    "show_date": {
+      "type": "boolean",
+      "title": "显示日期",
+      "default": true
+    },
+    "show_summary": {
+      "type": "boolean",
+      "title": "显示摘要",
+      "default": true
+    },
+    "show_image": {
+      "type": "boolean",
+      "title": "显示配图",
+      "default": true
+    },
+    "more": {
+      "type": "object",
+      "title": "查看更多按钮",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "按钮文字",
+          "maxLength": 12
+        },
+        "link": {
+          "type": "string",
+          "title": "链接",
+          "maxLength": 500,
+          "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+          "format": "site-link",
+          "x-widget": "link"
+        }
+      },
+      "description": "留空不显示"
+    },
+    "items": {
+      "type": "array",
+      "title": "新闻（未绑定表单时使用）",
+      "minItems": 0,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "标题",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "title": "摘要",
+            "maxLength": 200
+          },
+          "date": {
+            "type": "string",
+            "title": "日期",
+            "maxLength": 10,
+            "description": "格式 2026-12-01",
+            "format": "date"
+          },
+          "image": {
+            "type": "string",
+            "title": "配图",
+            "maxLength": 500,
+            "description": "上传或从素材库选择；留空显示主题色占位",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "category": {
+            "type": "string",
+            "title": "分类",
+            "maxLength": 12
+          },
+          "link": {
+            "type": "string",
+            "title": "链接",
+            "maxLength": 500,
+            "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+            "format": "site-link",
+            "x-widget": "link"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

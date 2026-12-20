@@ -1,0 +1,1 @@
+import{_ as o}from"./look-forward.vue_vue_type_script_setup_true_lang-BR_t8cVz.js";import{cR as r,h8 as n,cg as t,j9 as a,$ as s}from"./index-BeOBKMcP.js";const l=r({name:"org-permission_external-org",__name:"index",setup(_){return(c,i)=>{const e=o;return n(),t(e,{title:a(s)("route.org-permission_external-org")},null,8,["title"])}}});export{l as default};

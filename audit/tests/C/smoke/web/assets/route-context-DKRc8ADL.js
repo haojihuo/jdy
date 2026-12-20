@@ -1,0 +1,1 @@
+function r(n,t){const e=n[t],o=Array.isArray(e)?e[0]:e;return typeof o=="string"?o:""}function d(n,t){const e=Number(r(n,t));return Number.isFinite(e)&&e>0?Math.trunc(e):0}function s(n){return{systemAppId:d(n,"systemAppId"),columnId:d(n,"columnId"),nodeId:r(n,"nodeId"),nodeName:r(n,"nodeName")}}function a(n){return n.systemAppId>0&&n.columnId>0}export{a as i,s as r};

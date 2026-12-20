@@ -1,0 +1,163 @@
+{
+ "system": "OA 审批",
+ "roles": [
+  {
+   "key": "role:hr",
+   "name": "人事专员"
+  },
+  {
+   "key": "role:admin",
+   "name": "行政专员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "leave",
+   "type": "flow_form",
+   "name": "请假申请",
+   "fields": [
+    {
+     "code": "leave_type",
+     "type": "select",
+     "label": "请假类型",
+     "options": [
+      "事假",
+      "病假",
+      "年假",
+      "调休"
+     ]
+    },
+    {
+     "code": "start",
+     "type": "date",
+     "label": "开始日期"
+    },
+    {
+     "code": "end",
+     "type": "date",
+     "label": "结束日期"
+    },
+    {
+     "code": "days",
+     "type": "number",
+     "label": "天数"
+    },
+    {
+     "code": "reason",
+     "type": "input_text",
+     "label": "事由"
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事备案",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ],
+   "print": {
+    "name": "请假单",
+    "fields": [
+     "leave_type",
+     "days",
+     "reason"
+    ]
+   }
+  },
+  {
+   "key": "trip",
+   "type": "flow_form",
+   "name": "出差申请",
+   "fields": [
+    {
+     "code": "dest",
+     "type": "input_text",
+     "label": "目的地"
+    },
+    {
+     "code": "start",
+     "type": "date",
+     "label": "出发日期"
+    },
+    {
+     "code": "days",
+     "type": "number",
+     "label": "天数"
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "预算"
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "出差单",
+    "fields": [
+     "dest",
+     "days",
+     "budget"
+    ]
+   }
+  },
+  {
+   "key": "seal",
+   "type": "flow_form",
+   "name": "用印申请",
+   "fields": [
+    {
+     "code": "doc",
+     "type": "input_text",
+     "label": "文件名称"
+    },
+    {
+     "code": "seal_type",
+     "type": "select",
+     "label": "印章类型",
+     "options": [
+      "公章",
+      "合同章",
+      "财务章"
+     ]
+    },
+    {
+     "code": "copies",
+     "type": "number",
+     "label": "份数"
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "行政用印",
+     "mode": "role",
+     "role": "role:admin"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "审批概览",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "leave",
+     "field": "days"
+    }
+   ]
+  }
+ ]
+}

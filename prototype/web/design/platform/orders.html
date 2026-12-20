@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>订单与售后 · 津点云平台管理</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+/* ===== pf-* 平台后台公共片段（platform/ 下 5 个页面保持一致；侧栏菜单已统一到 ds.js MENUS.platform；ds.css 暂缺的后台组件：SVG 图表、敏感操作弹窗、键值表，待设计系统负责人合并） ===== */
+.app-body { background: radial-gradient(1100px 360px at 78% -140px, rgba(91,75,255,.075), transparent 70%), radial-gradient(700px 300px at 8% -120px, rgba(14,155,216,.05), transparent 70%); }
+.pf-env { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-1); font-size: 12px; color: var(--tx-2); white-space: nowrap; }
+.pf-env::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.app-top .search { width: 220px !important; } .app-top .search:focus-within { width: 280px !important; }
+.pf-hd { display: flex; align-items: center; gap: 12px; padding: 20px 24px 0; min-height: 52px; }
+.pf-hd h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.pf-hd .sub { font-size: 12px; color: var(--tx-3); }
+.pf-bd { padding: 16px 24px 24px; }
+.pf-q { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 10px var(--font-num); color: var(--tx-3); border: 1px solid var(--line-2); cursor: help; flex: none; }
+.pf-link { color: var(--brand-tx); font-size: 12px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; } .pf-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pf-mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: -.01em; }
+.pf-chart { position: relative; width: 100%; }
+.pf-chart svg { display: block; width: 100%; overflow: visible; }
+.pf-chart text { font: 500 11px var(--font-num); fill: var(--tx-3); }
+.pf-chart .g { stroke: var(--line); stroke-width: 1; } .pf-chart .g0 { stroke: var(--line-2); }
+.pf-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 148px; padding: 10px 12px; border-radius: 12px; background: #14172b; color: #fff; font-size: 12px; line-height: 1.5; box-shadow: 0 16px 40px -12px rgba(18,21,43,.55); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+.pf-tip.on { opacity: 1; transform: none; }
+.pf-tip h6 { margin: 0 0 6px; font: 500 11px var(--font-num); color: rgba(255,255,255,.55); }
+.pf-tip p { display: flex; align-items: center; gap: 8px; margin: 3px 0; white-space: nowrap; }
+.pf-tip p i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.pf-tip p b { margin-left: auto; padding-left: 18px; font: 600 12px var(--font-num); }
+.pf-tip p.sum { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.7); }
+.pf-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--tx-2); }
+.pf-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pf-legend i { width: 8px; height: 8px; border-radius: 3px; flex: none; } .pf-legend i.ln { width: 14px; height: 0; border-top: 2px dashed; border-radius: 0; background: none !important; }
+.pf-donut { position: relative; flex: none; } .pf-donut circle { transition: stroke-width .2s, opacity .2s; cursor: pointer; }
+.pf-donut-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.pf-donut-c b { font: 700 22px/1.15 var(--font-num); letter-spacing: -.02em; } .pf-donut-c span { font-size: 12px; color: var(--tx-3); }
+.pf-kv { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px 20px; font-size: 13px; }
+.pf-kv dt { color: var(--tx-3); white-space: nowrap; } .pf-kv dd { color: var(--tx-1); text-align: right; min-width: 0; }
+.pf-lv { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 700 11px var(--font-num); letter-spacing: .02em; }
+.pf-lv.l1 { background: var(--bg-3); color: var(--tx-3); } .pf-lv.l2 { background: var(--info-soft); color: var(--info); }
+.pf-lv.l3 { background: var(--warn-soft); color: var(--warn); } .pf-lv.l4 { background: var(--err-soft); color: var(--err); }
+.pf-dual { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 4px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--warn); background: var(--warn-soft); white-space: nowrap; }
+.pf-dual .avatar { --sz: 16px; font-size: 9px; } .pf-dual .avatar + .avatar { margin-left: -7px; box-shadow: 0 0 0 1.5px #fff; background: linear-gradient(135deg,#f59e0b,#e0589b); }
+.pf-sens-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; flex: none; color: var(--warn); background: var(--warn-soft); }
+.pf-sens-ico.l4 { color: var(--err); background: var(--err-soft); } .pf-sens-ico.l2 { color: var(--info); background: var(--info-soft); }
+.pf-sens-sum { padding: 14px 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+.pf-flow { display: flex; align-items: stretch; gap: 8px; margin: 16px 0; }
+.pf-flow > div { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-2); font-size: 12px; color: var(--tx-3); position: relative; }
+.pf-flow > div b { display: block; font-size: 13px; color: var(--tx-1); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-flow > div.on { border-style: solid; border-color: var(--brand-line); background: var(--brand-soft); }
+.pf-flow > div + div::before { content: ""; position: absolute; left: -9px; top: 50%; width: 10px; border-top: 1px solid var(--line-3); }
+.pf-otp { display: flex; gap: 8px; } .pf-otp input { width: 44px; height: 48px; text-align: center; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg-2); font: 600 20px var(--font-num); transition: all .16s; }
+.pf-otp input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); background: #fff; }
+.pf-seg-tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--bg-3); border: 1px solid var(--line); }
+.pf-seg-tabs .tab { padding: 6px 14px; border-radius: 9px; font-size: 13px; } .pf-seg-tabs .tab::after { display: none; }
+.pf-seg-tabs .tab.active { background: #fff; box-shadow: var(--sh-1), 0 0 0 1px var(--line); }
+.table td .tag + .tag { margin-left: 4px; }
+.table tr.is-click { cursor: pointer; }
+.pf-drawer-wide { width: 720px; }
+.pf-sec-t { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--tx-1); margin: 24px 0 12px; }
+.pf-sec-t:first-child { margin-top: 4px; } .pf-sec-t .ico { font-size: 16px; color: var(--brand-tx); } .pf-sec-t .ml-auto { font-weight: 400; }
+
+/* ===== 本页私有：od- 订单与售后 ===== */
+.od-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-bottom: 20px; }
+.od-stats .kpi { padding: 16px 20px; } .od-stats .kpi-value { font-size: 26px; margin-top: 8px; white-space: nowrap; } .od-stats .kpi-foot { white-space: nowrap; }
+.od-filter { padding: 16px 20px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(200px,1.4fr) repeat(4, minmax(0,1fr)) auto; gap: 12px; align-items: center; }
+.od-filter .search { width: auto !important; height: 36px; }
+.od-filter .select, .od-filter .input { height: 36px; font-size: 13px; border-radius: 10px; }
+.od-more { display: none; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; } .od-filter.open .od-more { display: grid; }
+.od-chips { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; min-height: 49px; }
+.od-chips .chip { height: 28px; font-size: 12px; padding: 0 12px; }
+.od-fc { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px 0 10px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-tx); font-size: 12px; } .od-fc button { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 5px; color: inherit; font-size: 11px; } .od-fc button:hover { background: var(--brand-line); }
+.od-table td { padding: 12px 14px; } .od-table th { padding: 11px 14px; }
+.od-table .car { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--tx-3); font-size: 13px; transition: all .2s; } .od-table .car:hover { background: var(--bg-3); color: var(--tx-1); }
+.od-table tr.open .car { transform: rotate(90deg); color: var(--brand-tx); }
+.od-table tr.open > td { background: rgba(91,75,255,.03); border-bottom-color: transparent; }
+.od-child > td { padding: 0 14px 12px 52px !important; background: rgba(91,75,255,.03); } .od-child:hover { background: none !important; }
+.od-sub { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+.od-sub > div { display: grid; grid-template-columns: 190px 130px minmax(0,1fr) 150px 110px 150px; gap: 12px; align-items: center; padding: 10px 14px; font-size: 12.5px; color: var(--tx-2); } .od-sub > div + div { border-top: 1px solid var(--line); }
+.od-co { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--tx-1); font-weight: 550; } .od-co .avatar { --sz: 24px; border-radius: 8px; }
+.od-co a:hover { color: var(--brand-tx); }
+/* 抽屉 */
+.od-hero { padding: 16px 20px; border-radius: 16px; background: linear-gradient(120deg, rgba(91,75,255,.08), rgba(14,155,216,.04)); border: 1px solid var(--line); }
+.od-hero h4 { font: 650 18px var(--font-num); letter-spacing: -.01em; }
+.od-item { display: flex; gap: 12px; align-items: center; padding: 12px 0; } .od-item + .od-item { border-top: 1px dashed var(--line-2); }
+.od-item .cover { width: 60px; aspect-ratio: 16/11; border-radius: 9px; flex: none; }
+.od-box { border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
+.od-paybar { display: flex; height: 10px; border-radius: 10px; overflow: hidden; gap: 2px; margin: 4px 0 12px; } .od-paybar i { display: block; height: 100%; border-radius: 3px; min-width: 4px; }
+.od-pay { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.od-pay > div { padding: 10px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); min-width: 0; } .od-pay span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-3); white-space: nowrap; } .od-pay span i { width: 8px; height: 8px; border-radius: 3px; flex: none; } .od-pay b { font: 650 16px var(--font-num); letter-spacing: -.01em; } .od-pay small { display: block; font-size: 11px; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.od-snap { width: 100%; font-size: 12.5px; } .od-snap th { text-align: left; font-weight: 600; font-size: 11px; color: var(--tx-3); padding: 8px 10px; background: var(--bg-2); white-space: nowrap; } .od-snap td { padding: 10px; border-top: 1px solid var(--line); color: var(--tx-2); white-space: nowrap; } .od-snap .r { text-align: right; } .od-snap td.r { font-family: var(--font-num); color: var(--tx-1); }
+.od-ff { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; margin-top: 8px; }
+.od-ff .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; flex: none; background: var(--ok-soft); color: var(--ok); } .od-ff .ic.run { background: var(--brand-soft); color: var(--brand-tx); } .od-ff .ic.ship { background: var(--info-soft); color: var(--info); } .od-ff .ic.wait { background: var(--bg-3); color: var(--tx-3); }
+.od-ff b { font-size: 13px; color: var(--tx-1); } .od-ff p { font-size: 12px; color: var(--tx-3); margin-top: 2px; }
+.od-track { margin-top: 10px; padding-left: 2px; } .od-track .tl-item { padding-bottom: 12px; } .od-track .tl-title { font-size: 12.5px; font-weight: 500; } 
+/* 售后计算 */
+.od-calc { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.od-calc-hd { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.od-amt { position: relative; width: 190px; } .od-amt input { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; padding: 0 14px 0 32px; font: 700 22px var(--font-num); letter-spacing: -.02em; transition: all .16s; } .od-amt input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); } .od-amt::before { content: "¥"; position: absolute; left: 14px; top: 11px; font: 600 16px var(--font-num); color: var(--tx-3); }
+.od-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--brand) var(--p,100%), var(--bg-4) var(--p,100%)); margin-top: 10px; }
+.od-range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--brand); box-shadow: 0 2px 8px rgba(91,75,255,.4); cursor: pointer; }
+.od-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--brand); cursor: pointer; }
+.od-lines { padding: 8px 20px 16px; } .od-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 13px; } .od-line + .od-line { border-top: 1px dashed var(--line-2); }
+.od-line .ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; flex: none; }
+.od-line .t { flex: 1; min-width: 0; } .od-line .t b { display: block; color: var(--tx-1); font-weight: 550; } .od-line .t span { font-size: 12px; color: var(--tx-3); }
+.od-line .v { font: 650 15px var(--font-num); white-space: nowrap; } .od-line .v.neg { color: var(--err); }
+.od-entry { margin-top: 12px; border-radius: 12px; background: #14172b; color: #c9cee6; font: 12px/1.8 var(--font-mono); padding: 12px 14px; overflow-x: auto; white-space: pre; } .od-entry .c { color: #6b7397; } .od-entry b { color: #fff; font-weight: 500; } .od-entry .dr { color: #8fa5ff; } .od-entry .cr { color: #5fd4b0; }
+.od-flow { display: flex; margin: 16px 0 4px; } .od-flow > div { flex: 1; text-align: center; font-size: 11.5px; color: var(--tx-3); position: relative; padding-top: 26px; }
+.od-flow > div::before { content: attr(data-n); position: absolute; left: 50%; top: 0; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--bg-3); border: 1px solid var(--line-2); font: 600 11px/18px var(--font-num); color: var(--tx-3); z-index: 1; }
+.od-flow > div + div::after { content: ""; position: absolute; right: 50%; left: -50%; top: 10px; height: 1px; background: var(--line-2); }
+.od-flow > div.on { color: var(--tx-1); font-weight: 600; } .od-flow > div.on::before { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 0 0 4px var(--brand-soft); } .od-flow > div.done::before { background: var(--brand-soft); border-color: var(--brand-line); color: var(--brand-tx); } .od-flow > div.done + div::after { background: var(--brand-line); }
+@media (max-width: 1360px) { .od-hide-sm { display: none; } .od-stats .kpi-value { font-size: 22px; } .od-sub > div { grid-template-columns: 170px 110px minmax(0,1fr) 110px 100px 130px; } .od-filter { grid-template-columns: minmax(160px,1.2fr) repeat(4, minmax(0,1fr)) auto; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div><h1 class="page-title">订单与售后</h1><p class="page-desc">交易单按「卖家 × 履约方式」拆为子单；退款、手工开通等敏感操作走双人审批并全程留痕</p></div>
+        <div class="row gap-3"><button class="btn btn-secondary" type="button" id="od-export"><i data-icon="download"></i>导出</button><button class="btn btn-primary" type="button" data-toast="代客下单：销售为客户创建线下订单，财务确认收款后开通" data-toast-type="info"><i data-icon="plus"></i>代客下单</button></div>
+      </div>
+
+      <div class="od-stats">
+        <div class="kpi" data-spark="38,44,41,52,49,58,55,61,57,66,62,68" data-spark-color="#5b4bff"><div class="kpi-label"><span class="kpi-ico"><i data-icon="receipt"></i></span>今日交易单</div><div class="kpi-value num">68<small>笔</small></div><div class="kpi-foot"><span class="trend up">↑ 9.2%</span>成交 ¥14.86 万</div></div>
+        <div class="kpi"><div class="kpi-label"><span class="kpi-ico info"><i data-icon="clock"></i></span>待支付</div><div class="kpi-value num">23<small>笔</small></div><div class="kpi-foot">¥18.42 万 · 5 笔将在 2 小时内关单</div></div>
+        <div class="kpi"><div class="kpi-label"><span class="kpi-ico warn"><i data-icon="alert"></i></span>履约异常</div><div class="kpi-value num">3<small>笔</small></div><div class="kpi-foot">支付成功未开通 1 · 安装失败 2</div></div>
+        <div class="kpi"><div class="kpi-label"><span class="kpi-ico err"><i data-icon="headset"></i></span>售后处理中</div><div class="kpi-value num"><span id="od-as-n">7</span><small>单</small></div><div class="kpi-foot">本月退款 ¥7.34 万 · 退款率 1.9%</div></div>
+      </div>
+
+      <div class="tabs mb-4" data-tabs>
+        <a class="tab active" data-tab="od-p1"><i data-icon="receipt"></i>交易单<span class="count">4,826</span></a>
+        <a class="tab" data-tab="od-p2"><i data-icon="headset"></i>售后工单<span class="count" style="background:var(--err-soft);color:var(--err)" id="od-as-c">7</span></a>
+        <a class="tab" data-tab="od-p3"><i data-icon="alert"></i>异常订单<span class="count">3</span></a>
+      </div>
+
+      <div>
+        <div class="tab-pane active" id="od-p1">
+          <div class="table-wrap">
+            <div class="od-filter" id="od-filter">
+              <label class="search"><i data-icon="search"></i><input type="text" id="od-q" placeholder="订单号 / 企业名称 / 商品" /></label>
+              <select class="select" id="od-ty"><option value="">全部类型</option><option value="plan">套餐订单</option><option value="app">应用订单</option><option value="hw">硬件订单</option><option value="recharge">充值订单</option></select>
+              <select class="select" id="od-pay"><option value="">全部支付方式</option><option>钱包余额</option><option>对公转账</option><option>微信支付</option></select>
+              <select class="select" id="od-seller"><option value="">全部卖家</option><option>津点云官方</option><option>安盾数科</option><option>明策软件</option><option>海拓物联</option></select>
+              <div class="input-wrap"><i data-icon="calendar"></i><input class="input" value="2026-12-01 ~ 2026-12-06" readonly /></div>
+              <button class="btn btn-ghost btn-sm" type="button" id="od-more-btn"><i data-icon="filter"></i>更多筛选</button>
+              <div class="od-more">
+                <div class="input-wrap"><input class="input" placeholder="实付金额 ≥" /><span class="suffix">元</span></div>
+                <div class="input-wrap"><input class="input" placeholder="实付金额 ≤" /><span class="suffix">元</span></div>
+                <select class="select"><option>履约方式：全部</option><option>INSTALL 一键安装</option><option>ENTITLE 授权开通</option><option>LOGISTICS 物流发货</option><option>SERVICE 人工服务</option></select>
+                <select class="select"><option>开票状态：全部</option><option>未开票</option><option>已开票</option><option>已红冲</option></select>
+                <select class="select"><option>归属销售：全部</option><option>赵启明</option><option>孙可欣</option><option>伙伴报备</option></select>
+              </div>
+            </div>
+            <div class="od-chips"><span class="t-xs">状态</span>
+              <span class="row gap-2" id="od-st" data-group><span class="chip active" data-s="">全部</span><span class="chip" data-s="待支付">待支付</span><span class="chip" data-s="履约中">履约中</span><span class="chip" data-s="已完成">已完成</span><span class="chip" data-s="售后中">售后中</span><span class="chip" data-s="已关闭">已关闭</span></span>
+              <span class="row gap-2 ml-auto" id="od-active"></span>
+            </div>
+            <table class="table od-table"><thead><tr><th style="width:40px"></th><th>交易单号</th><th>企业</th><th>商品</th><th class="r">实付金额</th><th class="od-hide-sm">支付方式</th><th>状态</th><th>下单时间</th><th class="r">操作</th></tr></thead><tbody id="od-rows"></tbody></table>
+            <div class="row between" style="padding:12px 20px;border-top:1px solid var(--line)"><span class="t-xs" id="od-total"></span><div class="pager"><button type="button"><i data-icon="chevron-left"></i></button><button type="button" class="active">1</button><button type="button">2</button><button type="button">3</button><span>…</span><button type="button">483</button><button type="button"><i data-icon="chevron-right"></i></button></div></div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="od-p2">
+          <div class="alert alert-warn mb-4"><i data-icon="alert"></i><div><b>退款顺序（总方案 C13 / C14）：</b>售后通过 → 红冲检查 → 撤销授权（立即停用，可逆）→ 退款（不可逆）→ 卸载并生成数据导出包（保留 30 天）。已开票的现金部分<b>先红冲后退款</b>，赠送金部分立即退回原批次。</div></div>
+          <div class="table-wrap">
+            <table class="table od-table"><thead><tr><th>售后单号</th><th>企业</th><th>商品 / 原订单</th><th>类型</th><th class="r">申请金额</th><th>状态</th><th>SLA</th><th class="od-hide-sm">审批</th><th class="r">操作</th></tr></thead><tbody id="od-as"></tbody></table>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="od-p3">
+          <div class="table-wrap">
+            <table class="table od-table"><thead><tr><th>订单号</th><th>企业</th><th>异常类型</th><th>详情</th><th class="r">金额</th><th>发现时间</th><th class="r">操作</th></tr></thead><tbody>
+              <tr><td class="pf-mono t-1">JD20261206000301-01</td><td class="strong">津南智造机电</td><td><span class="tag tag-err">支付成功未开通</span></td><td>设备巡检与点检 · 权益回调超时 3 次（market → company）</td><td class="r num strong">¥3,600.00</td><td class="num t-3">12-06 13:08</td><td><div class="actions"><a class="btn btn-outline btn-xs" data-fix="重试履约">重试履约</a></div></td></tr>
+              <tr><td class="pf-mono t-1">JD20261205000288-02</td><td class="strong">渤海石化</td><td><span class="tag tag-warn">安装失败</span></td><td>作业许可 v2.3.0 · 目标租户 CUBE 系统名额已满（10/10）</td><td class="r num strong">¥4,800.00</td><td class="num t-3">12-05 19:44</td><td><div class="actions"><a class="btn btn-outline btn-xs" data-fix="人工交付">转人工交付</a></div></td></tr>
+              <tr><td class="pf-mono t-1">JD20261205000243-01</td><td class="strong">临港精密铸造</td><td><span class="tag tag-warn">安装失败</span></td><td>客户 CRM v4.1.2 · 字段映射冲突，已回滚，待客户确认覆盖策略</td><td class="r num strong">¥3,980.00</td><td class="num t-3">12-05 16:20</td><td><div class="actions"><a class="btn btn-outline btn-xs" data-fix="重试安装">重试安装</a></div></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- 订单详情 -->
+<div class="mask drawer-mask" id="od-drawer"><div class="drawer pf-drawer-wide">
+  <div class="modal-hd"><h3>订单详情</h3><button class="x-btn" data-close type="button"><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="od-d-bd"></div>
+  <div class="modal-ft"><span class="t-xs" style="margin-right:auto;align-self:center" id="od-d-ft"></span><button class="btn btn-ghost" type="button" data-toast="已复制订单号与支付流水号" >复制单号</button><button class="btn btn-secondary" type="button" id="od-manual"><i data-icon="key"></i>手工开通</button><button class="btn btn-outline" type="button" id="od-to-as"><i data-icon="headset"></i>代客发起售后</button></div>
+</div></div>
+
+<!-- 售后处理 -->
+<div class="mask drawer-mask" id="od-as-drawer"><div class="drawer pf-drawer-wide">
+  <div class="modal-hd"><h3>售后工单处理</h3><div class="row gap-2"><span class="pf-dual"><span class="avatar">周</span><span class="avatar">何</span>双人审批</span><button class="x-btn" data-close type="button"><i data-icon="x"></i></button></div></div>
+  <div class="modal-bd" id="od-as-bd"></div>
+  <div class="modal-ft"><span class="t-xs" style="margin-right:auto;align-self:center"><span class="pf-lv l3">L3</span>　退款 1,000–50,000 元：财务主管 + 运营经理审批</span><button class="btn btn-danger" type="button" id="od-as-reject">驳回申请</button><button class="btn btn-primary" type="button" id="od-as-ok"><i data-icon="check"></i>同意退款并提交审批</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+/* ===== PF：平台后台公共脚本片段（侧栏 15 个一级菜单、SVG 图表、敏感操作二次确认） ===== */
+var PF = (function () {
+  var PF = {}, ic = DS.icon;
+  PF.C = { brand: '#5b4bff', sky: '#0e9bd8', pink: '#e0589b', amber: '#d98a07', teal: '#12a594', slate: '#9aa0b6' };
+  PF.money = function (n, d) { d = d == null ? 2 : d; return (n < 0 ? '-' : '') + '¥' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  PF.wan = function (n) { return n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 万' : DS.fmt(Math.round(n)); };
+  PF.$ = function (s) { return typeof s === 'string' ? document.querySelector(s) : s; };
+
+  PF.mount = function (active, crumb) {
+    DS.mountApp({ kind: 'platform', active: active, crumb: crumb });
+    var top = document.getElementById('ds-top'), s = top.querySelector('.search');
+    if (s) { s.querySelector('input').placeholder = '搜索企业、订单号、员工…'; s.insertAdjacentHTML('beforebegin', '<span class="pf-env">生产环境 · 全平台数据 · 2FA 已验证</span>'); }
+  };
+
+  /* ---------- 图表 ---------- */
+  function nice(max) { if (max <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 8 ? 8 : 10) * p; }
+  function place(el, t, x, y) { var w = el.clientWidth, tw = t.offsetWidth, l = x + 14; if (l + tw > w) l = x - tw - 14; t.style.left = Math.max(0, l) + 'px'; t.style.top = Math.max(0, y) + 'px'; t.classList.add('on'); }
+  function onResize(fn) { var tm; window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(fn, 120); }); }
+  function axis(o, W, H, pl, pr, pt, pb, max, fmt) {
+    var ih = H - pt - pb, s = '', k, y;
+    for (k = 0; k <= 4; k++) { y = pt + ih * k / 4; s += '<line class="g' + (k === 4 ? ' g0' : '') + '" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(max * (1 - k / 4)) + '</text>'; }
+    return s;
+  }
+  /** 折线 / 面积图：PF.line(el, { labels, series:[{name,color,data,area,dash}], h, fmt, tipFmt }) */
+  PF.line = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-chart');
+    var id = 'pfl' + Math.random().toString(36).slice(2, 7);
+    function draw() {
+      var W = el.clientWidth || 640, H = o.h || 260, pl = o.pl || 46, pr = 12, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb, n = o.labels.length, max = 0;
+      o.series.forEach(function (s) { s.data.forEach(function (v) { if (v > max) max = v; }); });
+      max = nice(max * 1.04);
+      var fmt = o.fmt || String, tf = o.tipFmt || fmt;
+      function X(i) { return pl + iw * i / (n - 1); } function Y(v) { return pt + ih * (1 - v / max); }
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '"><defs>';
+      o.series.forEach(function (se, k) { if (se.area) s += '<linearGradient id="' + id + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + se.color + '" stop-opacity=".22"/><stop offset="1" stop-color="' + se.color + '" stop-opacity="0"/></linearGradient>'; });
+      s += '</defs>' + axis(o, W, H, pl, pr, pt, pb, max, fmt);
+      var step = Math.ceil(n / (W < 560 ? 5 : 8));
+      o.labels.forEach(function (l, i) { if (i % step === 0 || i === n - 1) { if (i === n - 1 && (n - 1) % step && (n - 1) % step < step / 2) return; s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + l + '</text>'; } });
+      o.series.forEach(function (se, k) {
+        var d = '';
+        se.data.forEach(function (v, i) { var x = X(i), y = Y(v); if (!i) d += 'M' + x.toFixed(1) + ' ' + y.toFixed(1); else { var x0 = X(i - 1), y0 = Y(se.data[i - 1]), mx = ((x0 + x) / 2).toFixed(1); d += 'C' + mx + ' ' + y0.toFixed(1) + ' ' + mx + ' ' + y.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1); } });
+        if (se.area) s += '<path d="' + d + 'L' + X(n - 1) + ' ' + (pt + ih) + 'L' + pl + ' ' + (pt + ih) + 'Z" fill="url(#' + id + k + ')"/>';
+        s += '<path d="' + d + '" fill="none" stroke="' + se.color + '" stroke-width="' + (se.dash ? 1.5 : 2) + '" stroke-linecap="round"' + (se.dash ? ' stroke-dasharray="4 4"' : '') + '/>';
+      });
+      s += '<line class="cx" y1="' + pt + '" y2="' + (pt + ih) + '" stroke="' + 'rgba(22,28,56,.22)' + '" stroke-dasharray="3 3" visibility="hidden"/>';
+      o.series.forEach(function (se) { s += '<circle class="pt" r="4.5" fill="' + se.color + '" stroke="#fff" stroke-width="2" visibility="hidden"/>'; });
+      s += '<rect class="hit" x="' + pl + '" y="' + pt + '" width="' + iw + '" height="' + ih + '" fill="transparent"/></svg><div class="pf-tip"></div>';
+      el.innerHTML = s;
+      var svg = el.querySelector('svg'), tip = el.querySelector('.pf-tip'), cx = svg.querySelector('.cx'), pts = svg.querySelectorAll('.pt'), hit = svg.querySelector('.hit');
+      hit.addEventListener('mousemove', function (e) {
+        var r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round((mx - pl) / iw * (n - 1)))), x = X(i);
+        cx.setAttribute('x1', x); cx.setAttribute('x2', x); cx.setAttribute('visibility', 'visible');
+        var h = '<h6>' + (o.tipTitle ? o.tipTitle(o.labels[i], i) : o.labels[i]) + '</h6>';
+        o.series.forEach(function (se, k) { pts[k].setAttribute('cx', x); pts[k].setAttribute('cy', Y(se.data[i])); pts[k].setAttribute('visibility', 'visible'); h += '<p><i style="background:' + se.color + '"></i>' + se.name + '<b>' + tf(se.data[i]) + '</b></p>'; });
+        tip.innerHTML = h; place(el, tip, x * r.width / W, 8);
+      });
+      hit.addEventListener('mouseleave', function () { tip.classList.remove('on'); cx.setAttribute('visibility', 'hidden'); pts.forEach(function (p) { p.setAttribute('visibility', 'hidden'); }); });
+    }
+    draw(); onResize(draw); return { redraw: draw, set: function (n) { for (var k in n) o[k] = n[k]; draw(); } };
+  };
+  /** 堆叠柱图：PF.bars(el, { labels, series:[{name,color,data}], h, fmt, tipFmt, total }) */
+  PF.bars = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-chart');
+    function draw() {
+      var W = el.clientWidth || 640, H = o.h || 240, pl = o.pl || 46, pr = 8, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb, n = o.labels.length, max = 0, i;
+      for (i = 0; i < n; i++) { var t = 0; o.series.forEach(function (s) { t += s.data[i]; }); if (t > max) max = t; }
+      max = nice(max * 1.04);
+      var fmt = o.fmt || String, tf = o.tipFmt || fmt, band = iw / n, bw = Math.min(26, band * .56);
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + axis(o, W, H, pl, pr, pt, pb, max, fmt);
+      var step = Math.ceil(n / (W < 560 ? 6 : 12));
+      for (i = 0; i < n; i++) {
+        var x = pl + band * i + (band - bw) / 2, y = pt + ih;
+        s += '<rect class="bd" data-i="' + i + '" x="' + (pl + band * i) + '" y="' + pt + '" width="' + band + '" height="' + ih + '" fill="transparent" rx="6"/>';
+        o.series.forEach(function (se, k) { var h = ih * se.data[i] / max; if (h < .5) return; y -= h; var last = k === o.series.length - 1; s += '<rect x="' + x.toFixed(1) + '" y="' + (y + (last ? 0 : 2)).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h - (last ? 0 : 2)).toFixed(1) + '" rx="' + (last ? 4 : 2) + '" fill="' + se.color + '" pointer-events="none"/>'; });
+        if (i % step === 0) s += '<text x="' + (pl + band * i + band / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + o.labels[i] + '</text>';
+      }
+      el.innerHTML = s + '</svg><div class="pf-tip"></div>';
+      var svg = el.querySelector('svg'), tip = el.querySelector('.pf-tip');
+      svg.querySelectorAll('.bd').forEach(function (b) {
+        b.addEventListener('mouseenter', function () {
+          var i = +b.getAttribute('data-i'), r = svg.getBoundingClientRect(), h = '<h6>' + o.labels[i] + '</h6>', t = 0;
+          b.setAttribute('fill', 'rgba(22,28,56,.045)');
+          o.series.slice().reverse().forEach(function (se) { t += se.data[i]; h += '<p><i style="background:' + se.color + '"></i>' + se.name + '<b>' + tf(se.data[i]) + '</b></p>'; });
+          if (o.series.length > 1) h += '<p class="sum">合计<b>' + tf(t) + '</b></p>';
+          tip.innerHTML = h; place(el, tip, (pl + band * i + band / 2 + bw / 2) * r.width / W, 8);
+        });
+        b.addEventListener('mouseleave', function () { b.setAttribute('fill', 'transparent'); tip.classList.remove('on'); });
+      });
+    }
+    draw(); onResize(draw); return { redraw: draw, set: function (n) { for (var k in n) o[k] = n[k]; draw(); } };
+  };
+  /** 环图：PF.donut(el, { items:[{name,value,color}], size, w, label, fmt }) */
+  PF.donut = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-donut');
+    var sz = o.size || 176, w = o.w || 20, r = (sz - w - 6) / 2, c = 2 * Math.PI * r, tot = 0, acc = 0, fmt = o.fmt || DS.fmt;
+    o.items.forEach(function (it) { tot += it.value; });
+    var s = '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '"><g transform="rotate(-90 ' + sz / 2 + ' ' + sz / 2 + ')">';
+    o.items.forEach(function (it, i) { var len = it.value / tot * c; s += '<circle data-i="' + i + '" cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="' + w + '" stroke-dasharray="' + Math.max(1, len - 2).toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '"/>'; acc += len; });
+    el.style.width = sz + 'px'; el.style.height = sz + 'px';
+    el.innerHTML = s + '</g></svg><div class="pf-donut-c"><b></b><span></span></div>';
+    var cb = el.querySelector('.pf-donut-c b'), cs = el.querySelector('.pf-donut-c span'), cs_ = el.querySelectorAll('circle');
+    function reset() { cb.textContent = o.total || fmt(tot); cs.textContent = o.label || '合计'; cs_.forEach(function (x) { x.setAttribute('stroke-width', w); x.style.opacity = 1; }); if (o.onHover) o.onHover(-1); }
+    function focus(i) { var it = o.items[i]; cb.textContent = (it.value / tot * 100).toFixed(1) + '%'; cs.textContent = it.name; cs_.forEach(function (x, k) { x.setAttribute('stroke-width', k === i ? w + 6 : w); x.style.opacity = k === i ? 1 : .35; }); if (o.onHover) o.onHover(i); }
+    cs_.forEach(function (x, i) { x.addEventListener('mouseenter', function () { focus(i); }); x.addEventListener('mouseleave', reset); });
+    reset(); return { focus: focus, reset: reset };
+  };
+
+  /* ---------- 敏感操作二次确认 ---------- */
+  var LV = { L2: ['二次验证', '本人验证后立即执行'], L3: ['双人审批', '发起后冻结参数快照，审批通过由系统幂等执行'], L4: ['双人审批 + 冷静期', '审批通过后延迟执行，期间可撤回并通知客户'] };
+  /** PF.sensitive({ title, level:'L3', rows:[[k,v]], approver:'财务主管 · 何敏', okText, warn, onOk }) */
+  PF.sensitive = function (o) {
+    var m = document.getElementById('pf-sens'); if (m) m.remove();
+    var lv = o.level || 'L3', L = LV[lv], flow;
+    if (lv === 'L2') flow = [['发起人', '周岚 · 超级管理员', 1], ['身份验证', 'TOTP 动态码', 1], ['执行', '验证通过立即生效', 0]];
+    else flow = [['① 发起（Maker）', '周岚 · 超级管理员', 1], ['② 审批（Checker）', o.approver || '财务主管 · 何敏', 0]].concat(lv === 'L4' ? [['③ 冷静期', (o.cool || '24 小时') + ' · 可撤回', 0]] : []).concat([[lv === 'L4' ? '④ 执行' : '③ 执行', '系统幂等执行', 0]]);
+    var h = '<div class="mask" id="pf-sens"><div class="modal" style="width:' + (lv === 'L4' ? 640 : 560) + 'px"><div class="modal-hd"><div class="row gap-3"><span class="pf-sens-ico ' + lv.toLowerCase() + '">' + ic(lv === 'L2' ? 'key' : 'lock') + '</span><div><h3>' + o.title + '</h3><p class="t-xs mt-1"><span class="pf-lv ' + lv.toLowerCase() + '">' + lv + '</span>　' + L[0] + ' · ' + L[1] + '</p></div></div><button class="x-btn" data-close type="button">' + ic('x') + '</button></div><div class="modal-bd">' +
+      (o.rows ? '<dl class="pf-kv pf-sens-sum">' + o.rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' : '') +
+      (o.warn ? '<div class="alert alert-warn mt-3">' + ic('alert') + '<div>' + o.warn + '</div></div>' : '') +
+      '<div class="pf-flow">' + flow.map(function (f) { return '<div class="' + (f[2] ? 'on' : '') + '">' + f[0] + '<b>' + f[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="field"><label class="label">操作原因<span class="req">*</span><span class="t-xs ml-auto" style="font-weight:400">将写入不可篡改审计日志，客户侧可见</span></label><textarea class="textarea" id="pf-sens-reason" style="min-height:72px" placeholder="请填写可追溯的原因，如工单号、客户书面申请、对账差异单号…">' + (o.reason || '') + '</textarea></div>' +
+      '<div class="field mt-4"><label class="label">动态验证码（TOTP）<span class="req">*</span></label><div class="row between"><div class="pf-otp">' + '<input maxlength="1" inputmode="numeric" />'.repeat(6) + '</div><span class="t-xs">周岚 · 尾号 6621 的验证器</span></div></div>' +
+      '</div><div class="modal-ft"><span class="t-xs" style="margin-right:auto;align-self:center">' + ic('shield-check') + ' 操作人、IP 221.238.*.17 与参数快照将被记录</span><button class="btn btn-secondary" data-close type="button">取消</button><button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" id="pf-sens-ok" type="button">' + (o.okText || (lv === 'L2' ? '验证并执行' : '提交审批')) + '</button></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    m = document.getElementById('pf-sens');
+    var ins = m.querySelectorAll('.pf-otp input'), reason = m.querySelector('#pf-sens-reason');
+    ins.forEach(function (inp, i) {
+      inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); if (inp.value && ins[i + 1]) ins[i + 1].focus(); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
+      inp.addEventListener('paste', function (e) { var t = (e.clipboardData.getData('text') || '').replace(/\D/g, ''); if (t.length > 1) { e.preventDefault(); ins.forEach(function (x, k) { x.value = t[k] || ''; }); } });
+    });
+    m.querySelector('#pf-sens-ok').addEventListener('click', function () {
+      var btn = this, code = ''; ins.forEach(function (x) { code += x.value; });
+      reason.classList.toggle('is-err', reason.value.trim().length < 4);
+      if (reason.value.trim().length < 4) { reason.style.borderColor = 'var(--err)'; reason.focus(); return DS.toast('请填写操作原因（不少于 4 个字）', 'warn'); }
+      reason.style.borderColor = '';
+      if (code.length < 6) { ins[code.length].focus(); return DS.toast('请输入 6 位动态验证码', 'warn'); }
+      btn.classList.add('is-loading');
+      setTimeout(function () {
+        DS.close(m); var no = 'APR' + '20261206' + String(Math.floor(Math.random() * 900) + 100);
+        DS.toast(lv === 'L2' ? '验证通过，操作已执行并记入审计' : '已提交审批 ' + no + '，等待' + (o.approver || '财务主管 · 何敏').split(' · ')[0] + '处理', 'ok', 3200);
+        if (o.onOk) o.onOk(no);
+      }, 700);
+    });
+    setTimeout(function () { DS.open(m); }, 10);
+  };
+  return PF;
+})();
+
+PF.mount('orders', ['订单与售后']);
+(function () {
+  var ic = DS.icon, M = PF.money, $ = function (s) { return document.querySelector(s); };
+  var RATE = { '津点云官方': 0, '安盾数科': .2, '明策软件': .2, '海拓物联': .12, '智衡咨询': .15 };
+  var FF = { INSTALL: '一键安装', ENTITLE: '授权开通', LOGISTICS: '物流发货', RECHARGE: '钱包入账' };
+  var STC = { '待支付': 'status-info', '履约中': 'status-warn', '已完成': 'status-ok', '售后中': 'status-err', '已关闭': '', '待确认到账': 'status-info' };
+  /* c: [卖家, 商品, 数量, 金额, 履约方式, 履约状态, cover, hue, icon/device] */
+  var O = [
+    { no: 'JD20261206000312', co: '鲁南精细化工', ty: 'app', amt: 51376, pay: '钱包余额', st: '履约中', at: '12-06 14:20', split: [['优惠券', 1000, '#e0589b', '新客满减券 · 平台承担'], ['赠送金', 500, '#d98a07', '批次 GB20261120-03 · 仅抵自营'], ['现金余额', 50876, '#5b4bff', '可开票金额']],
+      c: [['津点云官方', '隐患随手拍', 1, 2980, 'INSTALL', '已安装', 'system', 'rose', 'camera'], ['安盾数科', '化工安全生产双重预防', 1, 39800, 'INSTALL', '安装中 3/5', 'solution', 'violet', 'shield'], ['海拓物联', '巡检终端 P60', 4, 9596, 'LOGISTICS', '已发货', 'hardware', 'cyan', 'terminal']] },
+    { no: 'JD20261206000311', co: '华北重工装备集团', ty: 'plan', amt: 68000, pay: '对公转账', st: '已完成', at: '12-06 11:42', split: [['对公转账', 68000, '#5b4bff', '银行流水 2026120611420087']], c: [['津点云官方', '旗舰版套餐 · 续费 1 年（500 席位）', 1, 68000, 'ENTITLE', '权益已生效', 'plain', 'gold', 'crown']] },
+    { no: 'JD20261206000305', co: '滨海新材料科技', ty: 'app', amt: 2388, pay: '钱包余额', st: '已完成', at: '12-06 10:15', split: [['现金余额', 2388, '#5b4bff', '可开票金额']], c: [['明策软件', '数据洞察 · 12 个月', 12, 2388, 'ENTITLE', '授权已开通', 'aiico', 'violet', 'chart']] },
+    { no: 'JD20261206000298', co: '津南智造机电', ty: 'recharge', amt: 50000, pay: '对公转账', st: '待确认到账', at: '12-06 09:36', split: [['对公转账', 50000, '#0e9bd8', '识别码 R4T8WZ · 待财务复核']], c: [['津点云官方', '钱包充值', 1, 50000, 'RECHARGE', '待复核入账', 'plain', 'blue', 'wallet']] },
+    { no: 'JD20261205000276', co: '渤海石化', ty: 'hw', amt: 31160, pay: '钱包余额', st: '履约中', at: '12-05 16:58', split: [['现金余额', 31160, '#5b4bff', '可开票金额']], c: [['海拓物联', '环境传感器 E20', 40, 27200, 'LOGISTICS', '已发货', 'hardware', 'teal', 'sensor'], ['海拓物联', '工业网关 G500', 2, 3960, 'LOGISTICS', '待发货', 'hardware', 'slate', 'gateway']] },
+    { no: 'JD20261205000262', co: '东疆港物流', ty: 'hw', amt: 4798, pay: '微信支付', st: '售后中', at: '12-05 14:07', split: [['微信支付', 4798, '#12a594', '渠道流水 4200002518202612051407']], c: [['海拓物联', '巡检终端 P60', 2, 4798, 'LOGISTICS', '已签收 · 换货中', 'hardware', 'cyan', 'terminal']] },
+    { no: 'JD20261205000251', co: '冀中能源装备', ty: 'plan', amt: 12600, pay: '钱包余额', st: '已完成', at: '12-05 11:30', split: [['现金余额', 12600, '#5b4bff', '可开票金额']], c: [['津点云官方', '专业版 → 旗舰版 · 升级补差价', 1, 12600, 'ENTITLE', '权益已生效', 'plain', 'gold', 'crown']] },
+    { no: 'JD20261204000219', co: '临港精密铸造', ty: 'app', amt: 6660, pay: '—', st: '待支付', at: '12-04 17:46', split: [['待支付', 6660, '#c5c9d8', '剩余 22:14 自动关单']], c: [['明策软件', '客户 CRM', 1, 3980, 'INSTALL', '待支付', 'system', 'blue', 'users'], ['明策软件', '合同管理', 1, 2680, 'INSTALL', '待支付', 'system', 'indigo', 'pen']] },
+    { no: 'JD20261203000127', co: '滨海新材料科技', ty: 'app', amt: 4800, pay: '钱包余额', st: '售后中', at: '12-03 09:22', split: [['赠送金', 480, '#d98a07', '双 12 活动赠送金 · 可抵经销商品'], ['现金余额', 4320, '#5b4bff', '已开专票']], c: [['安盾数科', '作业许可', 1, 4800, 'INSTALL', '已安装 · 退款申请中', 'system', 'amber', 'clipboard']] },
+    { no: 'JD20261202000094', co: '蓟州绿源食品', ty: 'app', amt: 1980, pay: '—', st: '已关闭', at: '12-02 15:10', split: [['未支付', 1980, '#c5c9d8', '超时 24 小时自动关单']], c: [['津点云官方', '费用报销', 1, 1980, 'INSTALL', '已关闭', 'system', 'orange', 'receipt']] }
+  ];
+  function cover(c) { return '<div class="cover" data-cover="' + c[6] + '" data-hue="' + c[7] + '"' + (c[6] === 'hardware' ? ' data-device="' : ' data-icon="') + c[8] + '"></div>'; }
+  function co(n) { return '<span class="od-co"><span class="avatar">' + n.charAt(0) + '</span><a class="ellipsis" href="customer.html" title="打开客户 360" onclick="event.stopPropagation()">' + n + '</a></span>'; }
+  var F = { q: '', ty: '', pay: '', seller: '', st: '' }, NAME = { ty: { plan: '套餐订单', app: '应用订单', hw: '硬件订单', recharge: '充值订单' } };
+  function rows() {
+    var a = O.filter(function (o) { return (!F.ty || o.ty === F.ty) && (!F.pay || o.pay === F.pay) && (!F.st || o.st === F.st) && (!F.seller || o.c.some(function (c) { return c[0] === F.seller; })) && (!F.q || (o.no + o.co + o.c.map(function (c) { return c[1]; }).join()).toLowerCase().indexOf(F.q.toLowerCase()) > -1); });
+    var el = $('#od-rows');
+    el.innerHTML = a.map(function (o) {
+      var i = O.indexOf(o);
+      return '<tr class="is-click" data-i="' + i + '"><td><span class="car" data-ex>' + ic('chevron-right') + '</span></td><td><span class="pf-mono t-1" style="font-weight:600">' + o.no + '</span><div class="t-xs">' + o.c.length + ' 个子单</div></td><td>' + co(o.co) + '</td><td><div class="ellipsis" style="max-width:240px;color:var(--tx-1)">' + o.c[0][1] + (o.c.length > 1 ? ' <span class="t-3">等 ' + o.c.length + ' 件</span>' : '') + '</div></td><td class="r num strong">' + M(o.amt) + '</td><td class="od-hide-sm">' + o.pay + '</td><td><span class="status ' + STC[o.st] + '">' + o.st + '</span></td><td class="num t-3" style="white-space:nowrap">' + o.at + '</td><td><div class="actions"><a class="btn btn-text">详情</a></div></td></tr>' +
+        '<tr class="od-child hide" data-c="' + i + '"><td colspan="9"><div class="od-sub">' + o.c.map(function (c, k) { return '<div><span class="pf-mono">' + o.no + '-0' + (k + 1) + '</span><span class="row gap-2" style="color:var(--tx-1)">' + DS.vlogo(c[0], 'vlogo-xs') + c[0] + '</span><span class="ellipsis">' + c[1] + ' × ' + c[2] + '</span><span><span class="tag tag-mute">' + c[4] + '</span> ' + FF[c[4]] + '</span><span class="num t-1" style="text-align:right;font-weight:600">' + M(c[3]) + '</span><span>' + c[5] + '</span></div>'; }).join('') + '</div></td></tr>';
+    }).join('') || '<tr><td colspan="9"><div class="empty"><h4>没有符合条件的订单</h4><p>试试放宽时间范围或清除部分筛选条件</p></div></td></tr>';
+    DS.hydrate(el);
+    var act = []; ['ty', 'pay', 'seller'].forEach(function (k) { if (F[k]) act.push('<span class="od-fc">' + (NAME[k] ? NAME[k][F[k]] : F[k]) + '<button type="button" data-clr="' + k + '">' + ic('x') + '</button></span>'); });
+    if (F.q) act.push('<span class="od-fc">“' + F.q + '”<button type="button" data-clr="q">' + ic('x') + '</button></span>');
+    $('#od-active').innerHTML = act.join('') + (act.length ? '<a class="pf-link" data-clr="all">清空</a>' : '');
+    $('#od-total').textContent = (act.length || F.st) ? '筛选结果 ' + a.length + ' 笔（演示数据）' : '12 月 1 日至今共 4,826 笔 · 本页展示 ' + a.length + ' 笔';
+  }
+  rows();
+  $('#od-q').addEventListener('input', function () { F.q = this.value.trim(); rows(); });
+  [['#od-ty', 'ty'], ['#od-pay', 'pay'], ['#od-seller', 'seller']].forEach(function (p) { $(p[0]).addEventListener('change', function () { F[p[1]] = this.value; rows(); }); });
+  $('#od-st').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { F.st = c.getAttribute('data-s'); rows(); } });
+  $('#od-more-btn').addEventListener('click', function () { $('#od-filter').classList.toggle('open'); });
+  $('#od-active').addEventListener('click', function (e) { var b = e.target.closest('[data-clr]'); if (!b) return; var k = b.getAttribute('data-clr'); if (k === 'all') { F.q = F.ty = F.pay = F.seller = ''; } else F[k] = ''; $('#od-q').value = F.q; $('#od-ty').value = F.ty; $('#od-pay').value = F.pay; $('#od-seller').value = F.seller; rows(); });
+  $('#od-rows').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-i]'); if (!tr) return; var i = tr.getAttribute('data-i');
+    if (e.target.closest('[data-ex]')) { tr.classList.toggle('open'); this.querySelector('[data-c="' + i + '"]').classList.toggle('hide'); return; }
+    detail(+i);
+  });
+  $('#od-export').addEventListener('click', function () { PF.sensitive({ title: '导出订单明细', level: 'L3', approver: '运营经理 · 沈一帆', rows: [['导出范围', '2026-12-01 ~ 2026-12-06 · 全部类型'], ['预计行数', '4,826 笔交易单 / 7,912 行子单'], ['包含字段', '企业名称、联系人手机号（PII）、金额、分账'], ['交付方式', '导出中心 · 带水印 · 24 小时有效链接']], warn: '导出内容含 PII，按规则需审批；文件带「周岚 · 2026-12-06」水印。' }); });
+
+  /* ---------- 订单详情 ---------- */
+  var curO = 0;
+  function detail(i) {
+    curO = i; var o = O[i], paid = ['待支付', '已关闭'].indexOf(o.st) < 0, orig = 0; o.c.forEach(function (c) { orig += c[3]; });
+    var stepIdx = paid && o.st !== '待确认到账' ? 3 : 2;
+    var h = '<div class="od-hero"><div class="row between"><div><div class="row gap-3"><h4>' + o.no + '</h4><span class="status ' + STC[o.st] + '">' + o.st + '</span></div><div class="row gap-3 mt-2 t-sm">' + co(o.co) + '<span class="t-3">下单 2026-' + o.at + ' · 下单人 ' + (o.co === '滨海新材料科技' ? '王海涛' : '企业管理员') + '</span></div></div><div style="text-align:right"><div class="t-xs">实付金额</div><div class="num" style="font:700 24px var(--font-num);letter-spacing:-.02em">' + M(o.amt) + '</div></div></div>' +
+      '<div class="steps mt-5">' + [['提交订单', o.at], ['支付', paid ? '已支付' : o.st === '已关闭' ? '超时关闭' : '等待支付'], ['履约', paid ? (o.st === '已完成' ? '全部完成' : '进行中') : '—'], ['完成', o.st === '已完成' ? '可开票' : '—']].map(function (s, k) { var cls = k + 1 < stepIdx ? 'done' : k + 1 === stepIdx ? 'active' : ''; if (o.st === '已完成') cls = 'done'; return '<div class="step ' + cls + '"><span class="step-dot">' + (cls === 'done' ? ic('check') : k + 1) + '</span><span class="step-title">' + s[0] + '</span><span class="step-desc">' + s[1] + '</span></div>'; }).join('') + '</div></div>';
+    h += '<div class="pf-sec-t">' + ic('box') + '商品与子单<span class="t-xs ml-auto">按「卖家 × 履约方式」拆为 ' + o.c.length + ' 个子单</span></div><div class="od-box">' + o.c.map(function (c, k) { return '<div class="od-item">' + cover(c) + '<div class="f-1" style="min-width:0"><b class="t-1 ellipsis" style="display:block;font-size:13px">' + c[1] + ' <span class="t-3" style="font-weight:400">× ' + c[2] + '</span></b><div class="row gap-2 mt-1 t-xs">' + DS.vlogo(c[0], 'vlogo-xs') + c[0] + '<span class="pf-mono">· ' + o.no + '-0' + (k + 1) + '</span></div></div><span class="tag tag-mute">' + c[4] + '</span><b class="num" style="width:104px;text-align:right">' + M(c[3]) + '</b></div>'; }).join('') + '</div>';
+    /* 支付拆分 */
+    var disc = 0; o.split.forEach(function (s) { if (s[0] === '优惠券') disc += s[1]; });
+    h += '<div class="pf-sec-t">' + ic('wallet') + '支付拆分<span class="t-xs ml-auto">商品原价 ' + M(orig) + (disc ? ' − 优惠 ' + M(disc) : '') + ' = 应付 ' + M(orig - disc) + '</span></div><div class="od-paybar">' + o.split.map(function (s) { return '<i style="flex:' + s[1] + ';background:' + s[2] + '" title="' + s[0] + ' ' + M(s[1]) + '"></i>'; }).join('') + '</div><div class="od-pay">' + o.split.map(function (s) { return '<div><span><i style="background:' + s[2] + '"></i>' + s[0] + '</span><b>' + (s[0] === '优惠券' ? '-' : '') + M(s[1]) + '</b><small title="' + s[3] + '">' + s[3] + '</small></div>'; }).join('') + '</div>';
+    /* 分账快照 */
+    h += '<div class="pf-sec-t">' + ic('pie') + '分账快照<span class="t-xs ml-auto">' + (paid && o.ty !== 'recharge' ? '规则 SR-v3 · 冻结于支付时刻，后续改规则不影响本单' : '') + '</span></div>';
+    if (o.ty === 'recharge') h += '<div class="alert">' + ic('info') + '<div>充值订单不产生分账，到账复核通过后记 <b>借 1001 银行存款 / 贷 2001 客户现金余额</b>。<a class="pf-link" href="finance.html#recharge">去对公充值确认' + ic('chevron-right') + '</a></div></div>';
+    else if (!paid) h += '<div class="alert">' + ic('info') + '<div>订单尚未支付，分账快照将在支付成功时按当时生效的规则冻结。</div></div>';
+    else { var tp = 0, ts = 0; h += '<div class="od-box" style="padding:0;overflow:hidden"><table class="od-snap"><tr><th>子单 / 卖家</th><th>销售模式</th><th class="r">销售额</th><th class="r">佣金率</th><th class="r">平台所得</th><th class="r">卖家应得</th><th>结算状态</th></tr>' + o.c.map(function (c, k) { var r = RATE[c[0]], self = c[0] === '津点云官方', p = self ? c[3] : +(c[3] * r).toFixed(2), s = self ? 0 : +(c[3] - p).toFixed(2); tp += p; ts += s; return '<tr><td>-0' + (k + 1) + ' · ' + c[0] + '</td><td>' + (self ? '自营' : '经销 · 平台收款') + '</td><td class="r">' + M(c[3]) + '</td><td class="r">' + (self ? '—' : (r * 100) + '%') + '</td><td class="r">' + M(p) + '</td><td class="r">' + (self ? '—' : M(s)) + '</td><td>' + (self ? '<span class="tag tag-ok">已确认收入</span>' : o.st === '售后中' ? '<span class="tag tag-warn">冻结 · 售后中</span>' : '<span class="tag tag-info">待结算 T+15</span>') + '</td></tr>'; }).join('') + '<tr><td colspan="4" style="color:var(--tx-1);font-weight:600">合计' + (disc ? '<span class="t-3" style="font-weight:400">（优惠券 ' + M(disc) + ' 由平台承担，不影响卖家应得）</span>' : '') + '</td><td class="r" style="font-weight:700">' + M(tp - disc) + '</td><td class="r" style="font-weight:700">' + M(ts) + '</td><td></td></tr></table></div>'; }
+    /* 履约 */
+    if (paid) {
+      h += '<div class="pf-sec-t">' + ic('rocket') + '履约进度</div>';
+      o.c.forEach(function (c) {
+        if (c[4] === 'LOGISTICS') {
+          var shipped = c[5].indexOf('待发货') < 0;
+          h += '<div class="od-ff"><span class="ic ' + (shipped ? 'ship' : 'wait') + '">' + ic('truck') + '</span><div class="f-1"><div class="row between"><b>' + c[1] + ' × ' + c[2] + '</b><span class="tag ' + (shipped ? 'tag-info' : 'tag-mute') + '">' + c[5] + '</span></div>' + (shipped ? '<p>顺丰速运 <span class="pf-mono">SF1482605531077</span> · 海拓物联天津仓发出 · 序列号 ' + c[2] + ' 个已登记待激活</p><div class="timeline od-track"><div class="tl-item active"><div class="tl-title">运输中 · 已到达【济南转运中心】</div><div class="tl-time">12-06 08:42</div></div><div class="tl-item done"><div class="tl-title">已揽收 · 天津西青营业部</div><div class="tl-time">12-05 19:15</div></div><div class="tl-item done"><div class="tl-title">卖家已发货，等待揽收</div><div class="tl-time">12-05 17:30</div></div></div>' : '<p>卖家承诺 48 小时内发货 · 剩余 21 小时 · 库存已锁定</p>') + '</div></div>';
+        } else if (c[4] === 'INSTALL') {
+          var run = c[5].indexOf('安装中') > -1;
+          h += '<div class="od-ff"><span class="ic ' + (run ? 'run' : '') + '">' + ic(run ? 'refresh' : 'check-circle') + '</span><div class="f-1"><div class="row between"><b>' + c[1] + '</b><span class="tag ' + (run ? 'tag-brand' : 'tag-ok') + '">' + c[5] + '</span></div>' + (run ? '<p>方案含 5 个系统：双重预防台账 ✓ · 风险分级管控 ✓ · 隐患排查治理 ✓ · 作业许可（安装中）· 应急管理（排队）</p><div class="progress progress-sm mt-2"><i style="width:64%"></i></div>' : '<p>安装到租户 <span class="pf-mono">tenant_' + (4100 + i * 13) + '</span> · v3.2.1 · 用时 42 秒 · 授权至 2027-12-' + o.at.slice(3, 5) + '</p>') + '</div></div>';
+        } else h += '<div class="od-ff"><span class="ic ' + (c[4] === 'RECHARGE' ? 'wait' : '') + '">' + ic(c[4] === 'RECHARGE' ? 'clock' : 'check-circle') + '</span><div class="f-1"><div class="row between"><b>' + c[1] + '</b><span class="tag ' + (c[4] === 'RECHARGE' ? 'tag-warn' : 'tag-ok') + '">' + c[5] + '</span></div><p>' + (c[4] === 'RECHARGE' ? '银行流水已按识别码匹配，等待第二名财务复核后入账' : '支付成功后 1.8 秒生效 · order.fulfilled 已发出 · 已计入可开票额度') + '</p></div></div>';
+      });
+    }
+    h += '<div class="pf-sec-t">' + ic('clock') + '操作日志</div><div class="timeline">' + (paid ? '<div class="tl-item done"><div class="tl-title">支付成功 · ' + o.pay + '</div><div class="tl-time">2026-' + o.at + ':18 · 凭证 V20261206' + (4000 + i * 17) + '</div></div>' : '') + '<div class="tl-item done"><div class="tl-title">企业提交订单' + (disc ? '，使用新客满减券' : '') + '</div><div class="tl-time">2026-' + o.at + ':02 · IP 60.28.*.114</div></div></div>';
+    var bd = $('#od-d-bd'); bd.innerHTML = h; DS.hydrate(bd); bd.scrollTop = 0;
+    $('#od-d-ft').innerHTML = '销售方 / 收款方 / 开票方：' + (o.c.every(function (c) { return c[0] === '津点云官方'; }) ? '津点云（自营）' : '津点云（平台为销售方）');
+    $('#od-manual').style.display = paid ? 'none' : ''; $('#od-to-as').style.display = paid && o.ty !== 'recharge' ? '' : 'none';
+    DS.open('#od-drawer');
+  }
+  $('#od-manual').addEventListener('click', function () { var o = O[curO]; PF.sensitive({ title: '手工开通付费应用', level: 'L3', approver: '运营经理 · 沈一帆', rows: [['订单', o.no], ['企业', o.co], ['开通内容', o.c.map(function (c) { return c[1]; }).join('、')], ['应收金额', '<b class="num">' + M(o.amt) + '</b>（未收款，形成应收）']], warn: '未付款先开通将形成应收账款，需附线下合同或特批单号。' }); });
+  $('#od-to-as').addEventListener('click', function () { DS.close('#od-drawer'); document.querySelector('[data-tab="od-p2"]').click(); DS.toast('已切换到售后工单，可在此代客户发起', 'info'); });
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-fix]'); if (!b) return; var tr = b.closest('tr'); PF.sensitive({ title: b.getAttribute('data-fix'), level: 'L2', rows: [['订单', tr.cells[0].textContent], ['企业', tr.cells[1].textContent], ['异常', tr.cells[3].textContent]], onOk: function () { tr.cells[2].innerHTML = '<span class="tag tag-ok">已处理</span>'; b.outerHTML = '<span class="t-xs">周岚 · 刚刚</span>'; } }); });
+
+  /* ---------- 售后工单 ---------- */
+  var AS = [
+    { no: 'AS20261206000041', co: '滨海新材料科技', g: '作业许可', ord: 'JD20261203000127', kind: '仅退款', amt: 4800, st: ['待平台处理', 'tag-err'], sla: ['剩 3 小时', 'tag-warn'], full: 1 },
+    { no: 'AS20261206000039', co: '东疆港物流', g: '巡检终端 P60 × 2', ord: 'JD20261205000262', kind: '换货', amt: 0, st: ['待卖家收货', 'tag-info'], sla: ['剩 2 天', 'tag-ok'] },
+    { no: 'AS20261205000035', co: '渤海石化', g: '合同管理', ord: 'JD20261128000412', kind: '仅退款', amt: 2680, st: ['待红冲', 'tag-warn'], sla: ['剩 1 天', 'tag-ok'], ap: '已通过' },
+    { no: 'AS20261205000033', co: '津南智造机电', g: '智能安全帽 H3 × 10', ord: 'JD20261126000377', kind: '退货退款', amt: 12990, st: ['平台仲裁中', 'tag-err'], sla: ['剩 5 小时', 'tag-warn'] },
+    { no: 'AS20261204000030', co: '蓟州绿源食品', g: '数据洞察 · 3 个月', ord: 'JD20261115000208', kind: '仅退款', amt: 398, st: ['退款中', 'tag-info'], sla: ['—', 'tag-mute'], ap: '已通过' },
+    { no: 'AS20261204000028', co: '临港精密铸造', g: '环境传感器 E20 × 6', ord: 'JD20261122000301', kind: '退货退款', amt: 4080, st: ['待买家退货', 'tag-info'], sla: ['剩 4 天', 'tag-ok'] },
+    { no: 'AS20261203000024', co: '冀中能源装备', g: '采购管理', ord: 'JD20261119000266', kind: '仅退款', amt: 3280, st: ['待卖家处理', 'tag-warn'], sla: ['剩 9 小时', 'tag-warn'] }
+  ];
+  function asRows() {
+    $('#od-as').innerHTML = AS.map(function (a, i) { return '<tr class="is-click" data-a="' + i + '"><td><span class="pf-mono t-1" style="font-weight:600">' + a.no + '</span></td><td>' + co(a.co) + '</td><td><div class="t-1 ellipsis" style="max-width:200px">' + a.g + '</div><div class="pf-mono t-3">' + a.ord + '</div></td><td>' + a.kind + '</td><td class="r num strong">' + (a.amt ? M(a.amt) : '—') + '</td><td><span class="tag ' + a.st[1] + '">' + a.st[0] + '</span></td><td><span class="tag tag-round ' + a.sla[1] + '">' + a.sla[0] + '</span></td><td class="od-hide-sm">' + (a.ap ? '<span class="pf-dual" style="background:var(--ok-soft);color:var(--ok)"><span class="avatar">周</span><span class="avatar">何</span>' + a.ap + '</span>' : a.kind === '换货' ? '<span class="t-xs">无需审批</span>' : '<span class="pf-dual"><span class="avatar">周</span><span class="avatar">何</span>待发起</span>') + '</td><td><div class="actions"><a class="btn btn-outline btn-xs">' + (a.full ? '处理' : '查看') + '</a></div></td></tr>'; }).join('');
+    $('#od-as-c').textContent = AS.length; $('#od-as-n').textContent = AS.length;
+  }
+  asRows();
+  /* 退款计算：原单 4,800 = 赠送金 480 + 现金 4,320；佣金 20% */
+  var MAX = 4800, redDone = false;
+  function calc(x) {
+    x = Math.max(0, Math.min(MAX, Math.round(x * 100) / 100)); var gift = +(x * .1).toFixed(2), cash = +(x - gift).toFixed(2), comm = +(x * .2).toFixed(2), sell = +(x - comm).toFixed(2);
+    $('#od-c-gift').textContent = M(gift); $('#od-c-cash').textContent = M(cash); $('#od-c-sell').textContent = '-' + M(sell); $('#od-c-comm').textContent = '-' + M(comm); $('#od-c-inv').textContent = M(cash);
+    $('#od-range').style.setProperty('--p', (x / MAX * 100) + '%');
+    $('#od-entry').innerHTML = '<span class="c">// 退款凭证预览（审批通过后由 fin-service 幂等记账，Idempotency-Key = 审批单号）</span>\n<span class="dr">借</span> 2201 伙伴待结算货款-安盾数科   <b>' + sell.toFixed(2).padStart(10) + '</b>\n<span class="dr">借</span> 5002 平台佣金收入              <b>' + comm.toFixed(2).padStart(10) + '</b>\n   <span class="cr">贷</span> 2101 交易中转                 <b>' + x.toFixed(2).padStart(10) + '</b>\n<span class="dr">借</span> 2101 交易中转                  <b>' + x.toFixed(2).padStart(10) + '</b>\n   <span class="cr">贷</span> 2001 客户现金余额-滨海新材料  <b>' + cash.toFixed(2).padStart(10) + '</b>\n   <span class="cr">贷</span> 2002 客户赠送金-滨海新材料    <b>' + gift.toFixed(2).padStart(10) + '</b>';
+    return x;
+  }
+  $('#od-as').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-a]'); if (!tr) return; var a = AS[+tr.getAttribute('data-a')];
+    if (!a.full) return DS.toast('「' + a.no + '」当前状态：' + a.st[0] + '，暂无需平台处理', 'info');
+    redDone = false;
+    var h = '<div class="od-hero"><div class="row between"><div><div class="row gap-3"><h4>' + a.no + '</h4><span class="tag tag-err">待平台处理</span><span class="tag tag-round tag-warn">' + ic('clock') + 'SLA 剩 3 小时</span></div><div class="row gap-3 mt-2 t-sm">' + co(a.co) + '<span class="t-3">申请人 王海涛 · 12-06 10:48</span></div></div></div>' +
+      '<div class="od-item" style="margin-top:12px;padding:12px 0 0;border-top:1px dashed var(--line-2)"><div class="cover" data-cover="system" data-hue="amber" data-icon="clipboard"></div><div class="f-1"><b class="t-1" style="font-size:13px">作业许可 · 1 年授权</b><div class="row gap-2 mt-1 t-xs">' + DS.vlogo('安盾数科', 'vlogo-xs') + '安盾数科 · 原订单 <a class="pf-link pf-mono" data-back>JD20261203000127</a></div></div><div style="text-align:right"><div class="t-xs">原实付</div><b class="num">¥4,800.00</b></div></div></div>' +
+      '<dl class="desc-list mt-5"><div><dt>售后类型</dt><dd>仅退款（软件）</dd></div><div><dt>申请原因</dt><dd>功能与现有 EHS 系统重复</dd></div><div><dt>已使用</dt><dd>3 天 / 365 天 · 业务数据 0 条</dd></div><div><dt>规则判定</dt><dd><span class="tag tag-ok">7 天内未产生业务数据 · 可全额退</span></dd></div><div><dt>卖家意见</dt><dd>安盾数科 · 同意（12-06 11:30）</dd></div><div><dt>责任方</dt><dd>买家原因 · 无赔付</dd></div></dl>' +
+      '<div class="od-flow"><div class="done" data-n="✓">售后通过</div><div class="on" data-n="2">红冲检查</div><div data-n="3">撤销授权</div><div data-n="4">退款</div><div data-n="5">卸载并导出数据</div></div>' +
+      '<div class="pf-sec-t">' + ic('coins') + '退款金额计算<span class="t-xs ml-auto">按原支付各资金来源比例原路退回</span></div><div class="od-calc"><div class="od-calc-hd"><div class="od-amt"><input id="od-amt" value="4800.00" inputmode="decimal" /></div><div class="f-1"><div class="row between t-xs"><span>本次退款金额（可部分退）</span><span>最多可退 <b class="t-1 num">¥4,800.00</b></span></div><input type="range" class="od-range" id="od-range" min="0" max="4800" step="10" value="4800" /></div></div><div class="od-lines">' +
+      '<div class="od-line"><span class="ic" style="background:rgba(217,138,7,.12);color:var(--warn)">' + ic('gift') + '</span><div class="t"><b>赠送金退回原批次</b><span>批次 GB20261201-12 · 原到期 2026-12-31，退回后顺延 30 天 · 不可开票，立即退</span></div><span class="v" id="od-c-gift"></span></div>' +
+      '<div class="od-line"><span class="ic" style="background:var(--brand-soft);color:var(--brand-tx)">' + ic('wallet') + '</span><div class="t"><b>现金退回企业钱包</b><span>退回「滨海新材料科技」现金余额 · 红冲完成后放行</span></div><span class="v" id="od-c-cash"></span></div>' +
+      '<div class="od-line"><span class="ic" style="background:var(--info-soft);color:var(--info)">' + ic('swap') + '</span><div class="t"><b>分账冲回 · 卖家</b><span>安盾数科 待结算货款（未过 T+15 结算期，余额充足，无需形成应收欠款）</span></div><span class="v neg" id="od-c-sell"></span></div>' +
+      '<div class="od-line"><span class="ic" style="background:var(--bg-3);color:var(--tx-2)">' + ic('percent') + '</span><div class="t"><b>分账冲回 · 平台佣金</b><span>冲减 5002 平台佣金收入（佣金率 20%，按快照 SR-v3）</span></div><span class="v neg" id="od-c-comm"></span></div></div></div>' +
+      '<div class="alert alert-warn mt-4" id="od-red">' + ic('stamp') + '<div class="f-1"><b>该订单已开票，需先红冲再退现金部分</b><br>增值税专用发票 <span class="pf-mono">26122000000041873326</span> · 开票金额 <b class="num" id="od-c-inv"></b> · 购方已勾选认证。审批通过后工单进入「待红冲」，购方 15 天内未确认将转人工。</div><button class="btn btn-secondary btn-sm" type="button" id="od-red-btn" style="align-self:center">' + ic('stamp') + '生成红冲任务</button></div>' +
+      '<div class="od-entry" id="od-entry"></div>';
+    var bd = $('#od-as-bd'); bd.innerHTML = h; DS.hydrate(bd); bd.scrollTop = 0; calc(MAX); DS.open('#od-as-drawer');
+    $('#od-amt').addEventListener('input', function () { var v = parseFloat(this.value) || 0; if (v > MAX) { v = MAX; this.value = MAX.toFixed(2); DS.toast('不能超过可退金额 ¥4,800.00', 'warn'); } $('#od-range').value = v; calc(v); });
+    $('#od-amt').addEventListener('blur', function () { this.value = calc(parseFloat(this.value) || 0).toFixed(2); });
+    $('#od-range').addEventListener('input', function () { $('#od-amt').value = (+this.value).toFixed(2); calc(+this.value); });
+    $('#od-red-btn').addEventListener('click', function () { redDone = true; $('#od-red').className = 'alert alert-ok mt-4'; this.outerHTML = '<span class="tag tag-ok" style="align-self:center">红冲任务 RI20261206-014 已生成</span>'; DS.toast('已向发票合同组推送红冲任务', 'ok'); });
+    bd.querySelector('[data-back]').addEventListener('click', function () { DS.close('#od-as-drawer'); setTimeout(function () { detail(8); }, 200); });
+  });
+  $('#od-as-ok').addEventListener('click', function () {
+    var x = parseFloat($('#od-amt').value) || 0; if (x <= 0) return DS.toast('退款金额需大于 0', 'warn');
+    var gift = +(x * .1).toFixed(2);
+    PF.sensitive({ title: '退款 ' + M(x), level: 'L3', approver: '财务主管 · 何敏', rows: [['售后单', 'AS20261206000041 · 滨海新材料科技'], ['赠送金退回', '<b class="num">' + M(gift) + '</b> · 立即退回原批次'], ['现金退回钱包', '<b class="num">' + M(x - gift) + '</b> · ' + (redDone ? '红冲任务已生成，完成后放行' : '待红冲')], ['分账冲回', '安盾数科 -' + M(x * .8) + ' · 平台佣金 -' + M(x * .2)], ['授权处理', '审批通过即撤销授权，退款成功后卸载并保留数据包 30 天']], warn: redDone ? '' : '尚未生成红冲任务：审批通过后工单将停在「待红冲」，现金部分不会退出。', reason: '工单 AS20261206000041，7 天内无业务数据，卖家已同意',
+      onOk: function (no) { DS.close('#od-as-drawer'); AS[0].st = ['审批中', 'tag-brand']; AS[0].ap = '审批中'; AS[0].full = 0; asRows(); } });
+  });
+  $('#od-as-reject').addEventListener('click', function () { PF.sensitive({ title: '驳回售后申请', level: 'L2', danger: 1, okText: '验证并驳回', rows: [['售后单', 'AS20261206000041'], ['结果', '驳回后客户可在 7 天内申请平台仲裁']], onOk: function () { DS.close('#od-as-drawer'); AS[0].st = ['已驳回', 'tag-mute']; AS[0].full = 0; asRows(); } }); });
+
+  if (location.hash === '#after') document.querySelector('[data-tab="od-p2"]').click();
+})();
+</script>
+</body>
+</html>

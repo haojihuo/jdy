@@ -1,0 +1,89 @@
+server:
+  port: 18080
+
+spring:
+  application:
+    name: qrstudio
+  config:
+    # IDEA 工作目录常是仓库根；命令行多在 backend/。两处都尝试，避免读不到本地密码。
+    import: optional:file:./application-local.yml,optional:file:./backend/application-local.yml
+  datasource:
+    url: ${QR_DB_URL:jdbc:mysql://127.0.0.1:3306/qrstudio_registry?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${QR_DB_USERNAME:root}
+    password: ${QR_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/registry
+    validate-on-migrate: true
+    baseline-on-migrate: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      # 与 qr_config.deleted_at 对齐：未删除为 NULL，删除时写入当前时间
+      logic-delete-field: deletedAt
+      logic-delete-value: now()
+      logic-not-delete-value: "null"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+qrstudio:
+  database:
+    # 租户库固定复用津点云已创建的 company_{companyId}，QRStudio 不建库。
+    # %s 为库名占位；模板中禁止出现 createDatabaseIfNotExist=true。
+    tenant-jdbc-url-template: ${QR_TENANT_DB_URL_TEMPLATE:jdbc:mysql://127.0.0.1:3306/%s?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    # 租户库账号与主库账号独立：线上租户库在津点云 MySQL 上
+    tenant-username: ${QR_TENANT_DB_USERNAME:root}
+    tenant-password: ${QR_TENANT_DB_PASSWORD:}
+  cors:
+    # 正式环境在部署配置中填写宿主域名；本地联调写在 application-local.yml，勿在此堆端口。
+    allowed-origins: []
+  scan:
+    # 二维码内容里的短链域名，例如 http://127.0.0.1:18080/q/{shortCode}
+    public-base-url: ${QR_PUBLIC_BASE_URL:http://127.0.0.1:18080}
+  mobile-h5:
+    # 入口码扫码成功后 302 到移动 H5；与 public-base-url 分开，不要混用
+    origin: ${QR_MOBILE_H5_ORIGIN:}
+    deploy-path: ${QR_MOBILE_H5_DEPLOY_PATH:}
+  cube:
+    # 默认关闭；本地在 application-local.yml 打开并填写网关地址 / Token
+    enabled: false
+    base-url: ${QR_CUBE_BASE_URL:}
+    local-bearer-token: ${QR_CUBE_BEARER_TOKEN:}
+    connect-timeout-ms: 3000
+    read-timeout-ms: 10000
+  auth:
+    # 默认关闭；本地联调时在 application-local.yml 打开
+    # 直接复用津点云 Bearer Token，通过统一外部认证接口校验入口权限；不建 Session/Cookie。
+    enabled: false
+    # 津点云统一外部认证中的应用编码；二维码项目固定使用 qrstudio。
+    app-code: qrstudio
+    # 以下两项供旧权限客户端兼容保留；统一外部认证主链路不再读取。
+    required-permission: qrCodeSettings
+    required-menu-route-key: basic-settings_qr-code
+    # 统一外部认证结果短时缓存，避免每请求打上游
+    identity-cache-ttl-seconds: 30
+    identity-cache-max-entries: 1000
+  # 页面打开时由管理端按当前页主动复检；后台定时复检保持关闭
+  dependency-revalidation:
+    enabled: false
+    fixed-delay-ms: 300000
+    initial-delay-ms: 60000
+    page-size: 100
+    pause-between-pages-ms: 0
+
+
+logging:
+  level:
+    root: INFO
+    com.qrstudio: DEBUG

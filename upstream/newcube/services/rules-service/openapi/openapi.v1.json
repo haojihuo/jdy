@@ -1,0 +1,928 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Rules Service API",
+    "version": "1.0.0",
+    "description": "规则评估与平台套餐配置接口。对外经 backend 网关调用；网关校验 Bearer Token 后转发至 rules-service。套餐属于平台级配置，数据存储于 newcube_rules，不按租户拆分。"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "网关路径前缀"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "管理设置",
+      "tags": ["套餐配置"]
+    },
+    {
+      "name": "规则能力",
+      "tags": ["规则评估"]
+    }
+  ],
+  "paths": {
+    "/api/v1/plans": {
+      "get": {
+        "tags": ["套餐配置"],
+        "summary": "套餐列表",
+        "description": "按排序值和主键升序返回套餐。compact=true 时不返回 quotas 和 features。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "启用状态",
+            "schema": {
+              "type": "integer",
+              "enum": [0, 1]
+            }
+          },
+          {
+            "name": "confirmed",
+            "in": "query",
+            "required": false,
+            "description": "生效状态",
+            "schema": {
+              "type": "integer",
+              "enum": [0, 1]
+            }
+          },
+          {
+            "name": "compact",
+            "in": "query",
+            "required": false,
+            "description": "是否省略限额和模块开关",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "返回条数；服务端将数值限制在 1 至 200",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlanListItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "501": {
+            "$ref": "#/components/responses/RemoteModeRequired"
+          }
+        }
+      },
+      "post": {
+        "tags": ["套餐配置"],
+        "summary": "创建套餐",
+        "description": "创建套餐主数据，并在同一数据库事务中写入限额和模块开关。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SubscriptionWriteForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "501": {
+            "$ref": "#/components/responses/RemoteModeRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/plans/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/PlanId"
+        }
+      ],
+      "get": {
+        "tags": ["套餐配置"],
+        "summary": "套餐详情",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/PlanNotFound"
+          },
+          "501": {
+            "$ref": "#/components/responses/RemoteModeRequired"
+          }
+        }
+      },
+      "put": {
+        "tags": ["套餐配置"],
+        "summary": "更新套餐",
+        "description": "仅更新传入字段。quotas 和 features 按各自 key 合并写入，不删除未传入的项目。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SubscriptionWriteForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/PlanNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "501": {
+            "$ref": "#/components/responses/RemoteModeRequired"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["套餐配置"],
+        "summary": "删除待生效套餐",
+        "description": "仅允许软删除非内置且未确认生效的套餐；其限额和模块开关同时删除。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                },
+                "example": {
+                  "message": "Deleted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SubscriptionWriteForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/PlanNotFound"
+          },
+          "422": {
+            "description": "内置套餐或已确认生效套餐禁止删除",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                },
+                "examples": {
+                  "defaultPlan": {
+                    "summary": "系统内置套餐",
+                    "value": {
+                      "message": "系统内置套餐不可删除"
+                    }
+                  },
+                  "confirmedPlan": {
+                    "summary": "已确认生效套餐",
+                    "value": {
+                      "message": "已确认生效的套餐不可删除，请使用停用"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "501": {
+            "$ref": "#/components/responses/RemoteModeRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/rules/evaluate": {
+      "post": {
+        "tags": ["规则评估"],
+        "summary": "批量评估规则",
+        "description": "使用 context 中的字段依次评估规则，返回通过和失败的规则下标。当前支持 eq、gt、gte；不支持的操作符按失败处理。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/HeaderAuthorizationBearer"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleEvaluationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "评估完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleEvaluationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/SubscriptionWriteForbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Token"
+      }
+    },
+    "parameters": {
+      "HeaderAuthorizationBearer": {
+        "name": "Authorization",
+        "in": "header",
+        "required": true,
+        "description": "登录凭证",
+        "schema": {
+          "type": "string",
+          "example": "Bearer 1|xxxxxxxx"
+        }
+      },
+      "PlanId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "套餐主键",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        }
+      }
+    },
+    "schemas": {
+      "PlanWritableFields": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "套餐编码"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "套餐名称"
+          },
+          "plan_type": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "套餐类型，如 account 或 product"
+          },
+          "charge_mode": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "计费性质，如 free 或 paid"
+          },
+          "price_type": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "价格类型"
+          },
+          "price": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "description": "标准价格"
+          },
+          "discount_price": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "description": "折扣价格"
+          },
+          "default_days": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "默认使用天数"
+          },
+          "grace_days": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "宽限天数"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [0, 1],
+            "description": "是否启用"
+          },
+          "confirmed": {
+            "type": "integer",
+            "enum": [0, 1],
+            "description": "是否确认生效"
+          },
+          "default_plan": {
+            "type": "integer",
+            "enum": [0, 1],
+            "description": "是否系统内置套餐"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999,
+            "description": "升序排序值"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "description": "运营备注"
+          },
+          "extra_json": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "扩展配置"
+          },
+          "created_by": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "创建人用户 ID"
+          },
+          "updated_by": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "更新人用户 ID"
+          },
+          "quotas": {
+            "type": "array",
+            "description": "套餐限额；更新时按 quota_key 合并",
+            "items": {
+              "$ref": "#/components/schemas/PlanQuotaInput"
+            }
+          },
+          "features": {
+            "type": "array",
+            "description": "模块开关；更新时按 feature_key 合并",
+            "items": {
+              "$ref": "#/components/schemas/PlanFeatureInput"
+            }
+          }
+        }
+      },
+      "PlanCreateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanWritableFields"
+          },
+          {
+            "type": "object",
+            "required": ["code", "name"]
+          }
+        ]
+      },
+      "PlanUpdateRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanWritableFields"
+          }
+        ]
+      },
+      "PlanQuotaInput": {
+        "type": "object",
+        "required": ["quota_key", "quota_value"],
+        "properties": {
+          "quota_key": {
+            "type": "string",
+            "enum": [
+              "max_super_admins",
+              "max_admins",
+              "max_employees",
+              "max_cube_systems",
+              "max_records",
+              "attachment_storage_mb",
+              "single_file_mb",
+              "data_factory_cards",
+              "max_install_products",
+              "ai_traffic_quota"
+            ]
+          },
+          "quota_value": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "PlanFeatureInput": {
+        "type": "object",
+        "required": ["feature_key"],
+        "properties": {
+          "feature_key": {
+            "type": "string",
+            "enum": [
+              "permissionConfig",
+              "formDesigner",
+              "formPublish",
+              "approvalFlow",
+              "messagePush",
+              "qrSettings",
+              "productCenterAccess",
+              "operationLog",
+              "apiAccess",
+              "dedicatedSupport"
+            ]
+          },
+          "enabled": {
+            "type": "integer",
+            "enum": [0, 1],
+            "default": 0
+          },
+          "config_json": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          }
+        }
+      },
+      "PlanBase": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "plan_type",
+          "charge_mode",
+          "price_type",
+          "price",
+          "discount_price",
+          "default_days",
+          "grace_days",
+          "status",
+          "confirmed",
+          "default_plan",
+          "sort_order",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plan_type": {
+            "type": "string"
+          },
+          "charge_mode": {
+            "type": "string"
+          },
+          "price_type": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d{2})$",
+            "description": "两位小数字符串"
+          },
+          "discount_price": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d{2})$",
+            "description": "两位小数字符串"
+          },
+          "default_days": {
+            "type": "integer"
+          },
+          "grace_days": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [0, 1]
+          },
+          "confirmed": {
+            "type": "integer",
+            "enum": [0, 1]
+          },
+          "default_plan": {
+            "type": "integer",
+            "enum": [0, 1]
+          },
+          "sort_order": {
+            "type": "integer"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "extra_json": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "created_by": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "updated_by": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "Plan": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanBase"
+          },
+          {
+            "type": "object",
+            "required": ["quotas", "features"],
+            "properties": {
+              "quotas": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanQuota"
+                }
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlanFeature"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "PlanListItem": {
+        "description": "默认返回完整套餐；compact=true 时仅返回 PlanBase 字段",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Plan"
+          },
+          {
+            "$ref": "#/components/schemas/PlanBase"
+          }
+        ]
+      },
+      "PlanQuota": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanQuotaInput"
+          },
+          {
+            "type": "object",
+            "required": ["id", "plan_id", "created_at", "updated_at"],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "plan_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "PlanFeature": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanFeatureInput"
+          },
+          {
+            "type": "object",
+            "required": ["id", "plan_id", "enabled", "created_at", "updated_at"],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "plan_id": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "RuleEvaluationRequest": {
+        "type": "object",
+        "required": ["context", "rules"],
+        "properties": {
+          "context": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "待评估业务数据"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvaluationRule"
+            }
+          }
+        }
+      },
+      "EvaluationRule": {
+        "type": "object",
+        "required": ["field", "op"],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "context 中的字段名"
+          },
+          "op": {
+            "type": "string",
+            "description": "比较操作符；当前支持 eq、gt、gte"
+          },
+          "value": {
+            "nullable": true,
+            "description": "期望值"
+          }
+        }
+      },
+      "RuleEvaluationResult": {
+        "type": "object",
+        "required": ["passed", "failed", "result"],
+        "properties": {
+          "passed": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "通过的规则下标"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "失败的规则下标"
+          },
+          "result": {
+            "type": "boolean",
+            "description": "是否全部通过"
+          }
+        }
+      },
+      "SimpleMessage": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["message", "errors"],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未登录或登录凭证无效",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SimpleMessage"
+            }
+          }
+        }
+      },
+      "SubscriptionWriteForbidden": {
+        "description": "当前企业订阅状态不允许写入",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SimpleMessage"
+            }
+          }
+        }
+      },
+      "PlanNotFound": {
+        "description": "套餐不存在",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SimpleMessage"
+            },
+            "example": {
+              "message": "Plan not found"
+            }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "请求参数校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "RemoteModeRequired": {
+        "description": "套餐接口仅在远程原子服务模式下可用",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SimpleMessage"
+            },
+            "example": {
+              "message": "Plans API requires atomic.mode=remote."
+            }
+          }
+        }
+      }
+    }
+  }
+}

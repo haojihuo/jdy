@@ -1,0 +1,695 @@
+# /opt/jdy2/jdy2.conf 的样子（正式环境）。这个文件 600、属主 root。
+#
+# 写法（脚本既会 source 它，也会按行截取，所以比一般的 shell 文件严）：
+#   - 一行一个 键=值，等号两边不能有空格；
+#   - 注释只能单独占一行，值的后面不能跟注释；
+#   - 值里有空格、引号、花括号、$ 的要用单引号整个包起来；值里不能有竖线 |；
+#   - 没列在这里的键（JDY2_DB_PASS、各种内部口令、端口）由脚本自己生成、自己追加，不用管，也不要删；
+#     文件最后一节列了这些键的名字，方便核对一台旧机器的 jdy2.conf 缺什么；
+#   - 值为空的键可以整行不写，效果相同（脚本用默认值）；
+#   - 改了哪一项，要重跑注释里写的那个脚本才生效。
+# 复制到服务器后按实际情况填，真实的值不要提交回仓库。
+
+# ===== 跑 01 之前必须写好 =====
+# 正式环境写 production；测试环境写 test（或不写）。两种环境都关调试、都没有固定验证码；
+# 区别只有：test 可以用 06-account.sh 建测试账号、07 默认装每天自动更新。（全部脚本都看它）
+JDY2_ENV=production
+# 这台应用机自己的内网 IP（不带域名时的入口 http://<它>:5174）。不写时脚本取本机的第一个地址。（全部脚本都看它）
+# 消息中心登记定时任务用的服务器 IP 是另一个键 JDY2_CRONTAB_SERVER_IP（14 首次运行时自己写进来，沿用已装的值），不跟这个值走。
+JDY2_PUBLIC_HOST=10.0.0.2
+# 不部署写死系统：菜单里不出现它的入口。（apply-overlay.sh backend）
+JDY2_HS_MENU_INJECT=false
+
+# ===== 三台机器的部署 =====
+# 公网入口机（A）的内网 IP：只信它带来的真实来源地址。（04-fpm-nginx.sh）
+JDY2_TRUSTED_PROXY=10.0.0.1
+# 每晚备份送到哪（C）；整行删掉就只留在本机。（backup.sh）
+JDY2_BACKUP_TARGET=root@10.0.0.3:/data/jdy2-backup
+# 本机留几天
+JDY2_BACKUP_KEEP_DAYS=7
+# 每天 0 点自动跟上游 master 更新。正式环境默认不开；要开，把下一行开头的 # 去掉再跑 07-cron.sh
+#JDY2_AUTO_UPDATE=1
+
+# 备份里「配置和密钥」那一包用哪把 gpg 公钥加密（指纹或邮箱；公钥先导入本机 root 的钥匙圈，私钥不要放在这台机器和备份机上）。
+# 不写就是明文包。（backup.sh）
+JDY2_BACKUP_GPG_RECIPIENT=
+
+# ===== 多机部署（按角色拆机器；product/25）。下面的键一个都不写 = 单机，和以前完全一样 =====
+# 每台机器的 jdy2.conf 都要写这一节：JDY2_ROLES、JDY2_BIND_ADDR 各写各的，其余几行各台写成一样。全部脚本都看它（lib.sh）。
+# 这台机器的角色，逗号分隔：edge 入口 / app 应用 / db 数据库 / worker 任务。
+#   三台：入口机 edge；应用机 app,worker；数据库机 db。   五台：edge；app；app；db；worker。
+#JDY2_ROLES=app,worker
+# 这台机器的内网 IPv4。写了以后各服务除 127.0.0.1 外再监听它（别的机器才调得到）；不接受 0.0.0.0。不是单机就必须写。
+#JDY2_BIND_ADDR=10.0.0.2
+# 应用机的内网 IP，逗号分隔。第一台是主应用机：上传的文件（oss-service）只放在它上面。
+#JDY2_APP_HOSTS=10.0.0.2,10.0.0.5
+# 别的机器调应用机上的服务时用的地址；不写 = 主应用机。
+#JDY2_APP_VIP=
+# 任务机（定时任务、队列、消息中心、二维码、单据生成、自定义页面、帧印）的内网 IP。
+#JDY2_WORKER_HOST=10.0.0.4
+# 数据库机的内网 IP（MySQL）。MongoDB / PostgreSQL / Redis 不在同一台时再写下面三个，不写就跟它走。
+#JDY2_DB_HOST=10.0.0.3
+#JDY2_MONGO_HOST=
+#JDY2_PG_HOST=
+#JDY2_REDIS_HOST=
+# 入口机的内网 IP（应用机上的 JDY2_TRUSTED_PROXY 一般也写它）。
+#JDY2_EDGE_HOST=10.0.0.1
+# 单独指定某个服务在哪台机器，优先于角色。键名 JDY2_SVC_HOST_<服务名大写>，例：帧印单拆一台。
+#JDY2_SVC_HOST_ZHENYIN=10.0.0.9
+# MySQL 账号在 localhost / 127.0.0.1 之外放行哪些来源（IP，或 10.0.0.% 这样的写法），逗号分隔。
+# 不写 = 应用机 + 任务机 + 本机的内网 IP。
+#JDY2_DB_CLIENT_HOSTS=
+#
+# ---- 多机：用 server/cluster.sh 装的话，上面那几行和 JDY2_DOMAIN / JDY2_PUBLIC_BASE / JDY2_ENV / JDY2_TIMEZONE 由它按 cluster.conf 写进每台，不用手填 ----
+# 系统时区（00-os.sh 设）。MySQL 跟系统时区走：所有机器必须同一个，而且要和数据来源那台一样（开发服务器是 America/New_York），
+# 不然搬过来的时间整体错位。不写就不动系统时区。
+#JDY2_TIMEZONE=America/New_York
+# 机器之间那一段 HTTPS（入口机 → 应用机 → 任务机，用任务机上生成的内网证书）听哪个端口。默认 443，各机写成一样。（04-fpm-nginx.sh、firewall.sh）
+#JDY2_INNER_PORT=443
+# 共享盘的挂载点（NFS / 云文件存储，各台放代码的机器挂在同一个路径）。写了以后会在本地盘留文件的那些服务（AI 附件、在线文档、问卷、
+# 安装包、推广素材）每台应用机都提供；不写 = 这些服务只在任务机上，上传的文件只在第一台应用机上。写了要跑 39-shared-storage.sh。
+#JDY2_SHARED_DIR=/data/jdy2-shared
+# 防火墙（firewall.sh，harden.sh 末尾会调）：多机默认按角色写规则并启用，写 0 关掉（机房另有安全组时）；单机默认不动，写 1 才用。
+#JDY2_FIREWALL=1
+# 入口机的 SSH 只对这些来源开放（管理员的出口 IP 或网段，逗号分隔）。不写 = 对所有来源开放并在加固时给警告。只在入口机上写。
+#JDY2_ADMIN_CIDRS=203.0.113.7,198.51.100.0/24
+# SSH 端口。不写时取 sshd 现在听的端口。脚本不替你改 sshd 的端口：先自己改好 sshd 并确认新端口能登录，再写这一行重跑 firewall.sh。
+#JDY2_SSH_PORT=22
+# 数据库机平时不许往外连（只放行内网各机、DNS、NTP，配了异地备份再加 443）。要临时装包、打补丁时写 open 重跑 firewall.sh，做完去掉再重跑。
+#JDY2_FW_DB_OUT=
+# 异地备份：rclone 的远端（远端名:桶/前缀）。每台机器各写各的（数据库机送库的备份，任务机 / 应用机送配置和密钥那一包）。
+# 访问密钥不写在这个文件里，由人在那台机器上写 /opt/jdy2/rclone.conf（root 600）。腾讯云对象存储的样子（值换成自己的，文件不进仓库）：
+#   [cos]
+#   type = s3
+#   provider = TencentCOS
+#   access_key_id = <SecretId>
+#   secret_access_key = <SecretKey>
+#   endpoint = cos.<地域，如 ap-tokyo>.myqcloud.com
+#   acl = private
+# 建议给这把密钥单独建一个子账号，只给这个桶「上传 + 列出」的权限，不给删除；桶上开版本控制和生命周期（保留多少天）。
+#JDY2_BACKUP_REMOTE=cos:jdy2-backup-1250000000/prod
+# 00-os.sh 装系统软件要用的第三方源，机房访问不了原地址时写镜像（都只在 00-os.sh 用）：
+#   JDY2_APT_PHP    ondrej/php 源（默认 https://ppa.launchpadcontent.net/ondrej/php/ubuntu）
+#   JDY2_APT_MONGO  MongoDB 8.0 源（默认 https://repo.mongodb.org/apt/ubuntu）
+#   JDY2_APT_NODE   Node 22 源（默认 https://deb.nodesource.com/node_22.x）
+#   JDY2_NPM_REGISTRY  npm 镜像
+#JDY2_APT_PHP=
+#JDY2_APT_MONGO=
+#JDY2_APT_NODE=
+#JDY2_NPM_REGISTRY=
+# 下面几个由脚本生成，不用手填、不要删（数据库机上 38-db-host.sh 生成，cluster-secrets.sh 带到放代码的机器）：
+#   JDY2_DB_ADMIN_USER / JDY2_DB_ADMIN_PASS   放代码的机器远程建库、建账号用的 MySQL 管理账号（多机里不用数据库机的 root）
+#   JDY2_REDIS_PASS / JDY2_REDIS_PORT         各机共用的缓存（放代码的机器不止一台时才用到）
+
+# ===== nginx 安全（2026-12 审计后新增）。改了重跑 04-fpm-nginx.sh =====
+# 5174 明文入口监听哪里：public 对外 / local 只本机 / 一个 IPv4 地址。
+# 不写时：配了域名（HTTPS 入口）就只监听本机，没配域名就对外。
+JDY2_FRONT_LISTEN=
+# 允许哪些外站把本站放进 iframe（空格分隔的 origin，整个值用单引号包起来）。写 none 表示只允许同源。
+# 不写时：装了身份桥就放行对接约定里普惠智巡的控台域名，没装就只允许同源。
+JDY2_FRAME_ANCESTORS=
+# 限速总开关 on / off（默认 on）。前面有 CDN 或入口机而没配 JDY2_TRUSTED_PROXY 时，所有人共用一个来源地址，要么配好 JDY2_TRUSTED_PROXY，要么先关掉。
+JDY2_RATE_LIMIT=on
+# 三档限速（每个来源地址）：登录 / 注册 / 重置密码 / 建企业；发短信验证码；其余接口。写法 数字r/m 或 数字r/s。
+JDY2_RL_AUTH=120r/m
+JDY2_RL_SMS=10r/m
+JDY2_RL_API=100r/s
+# 每个来源地址同时最多几条长连接（AI 工作台的流式输出、站内信 WebSocket）
+JDY2_STREAM_PER_IP=20
+# 上传大小上限（nginx 和 php 一起改）
+JDY2_MAX_BODY=50m
+# HSTS 的秒数（默认 180 天）
+JDY2_HSTS_MAX_AGE=15552000
+# CSP（只报告、不拦截）的整条策略；不写用脚本里的默认值（放行微信扫码、高德地图、WPS）。值里不能有双引号和 $，整个值用单引号包不了（里面有单引号），所以一般不要写这一项。
+#JDY2_CSP_REPORT_ONLY=
+
+# ===== php-fpm / MySQL 参数（2026-12 审计后新增）=====
+# 普通网关池一个请求最长多少秒（默认 600：写死系统的计划书回填要几分钟）。（04-fpm-nginx.sh）
+JDY2_GW_TERMINATE=600
+# 长连接专用网关池（只接 AI 工作台）：本机端口、进程数。（04-fpm-nginx.sh）
+JDY2_GW_LONG_PORT=8082
+JDY2_GW_LONG_WORKERS=24
+# 各 php-fpm 池的隔离（open_basedir、禁用执行系统命令的函数）：on 启用，默认 off。启用前先在测试环境走一遍上传、打印、导出。（04-fpm-nginx.sh）
+JDY2_FPM_SANDBOX=off
+# MySQL：连接数上限、buffer pool（MB；不写取内存的四分之一，最多 8192）。（01-prepare.sh）
+JDY2_MYSQL_MAX_CONNECTIONS=600
+JDY2_MYSQL_BUFFER_POOL_MB=
+
+# ===== 账号与登录（2026-12 审计后新增）。（03-backend.sh）=====
+# 上游公开注册、找回密码（/auth/register、/auth/reset-password）的开关 on / off。**保持 off**；不写也是 off（填了短信宝也不会自动打开）。
+# 上游找回密码会回「手机号未注册」（可批量枚举）、改完不吊销旧 token。短信登录 / 短信找回密码走新接口，由下面 JDY2_SMS_* 管，与它无关。
+# 写成 on 时 03 / apply-overlay 会告警。
+JDY2_PUBLIC_SMS_FLOWS=off
+# 登录 token 多少分钟后失效；不写保持上游默认（30 天）。
+JDY2_TOKEN_TTL_MINUTES=
+# 登录 token 多少分钟没用就失效（空闲超时）；不写就不启用。
+JDY2_TOKEN_IDLE_MINUTES=
+# 跨域白名单（逗号分隔的 origin）；写了才收紧，不写不限制。小程序不受影响。（03-backend.sh、apply-overlay.sh）
+JDY2_CORS_ORIGINS=
+# 表单提交后推送消息中心最多等几秒（默认 5）
+JDY2_FORMS_PUSH_TIMEOUT=5
+# 业务时区：流水号的日期段和按日重置（表单）、数据工厂公式里的 NOW() 和自定义定时，都按它算。两处用的是这同一个键。（apply-overlay.sh）
+JDY2_BUSINESS_TIMEZONE=Asia/Shanghai
+# 表单对账（每天一次）是否实际处理：0 只出报告（logs/forms-reconcile.log），1 实际处理。先看几天报告再改成 1。（07-cron.sh）
+JDY2_FORMS_RECONCILE_APPLY=0
+
+# ===== 审计修复的可选开关（2026-12 审计后新增）。都有默认值，一般不用写；要改时去掉 # 再跑 apply-overlay.sh backend =====
+# 写法里的 enforce / log / off：enforce 拦截，log 只记日志不拦（想先观察有没有误伤时用），off 关闭。
+# —— 网关守卫（JDY2_GW_ 开头的键会原名写进网关 .env；完整清单和默认值见 overlay/newcube/backend/config/jdy2_guard.php）
+#JDY2_GW_PLATFORM_GUARD=enforce
+#JDY2_GW_USERS_API=deny
+#JDY2_GW_LEGACY_ROUTES=deny
+#JDY2_GW_MUST_CHANGE_PASSWORD=enforce
+#JDY2_GW_THROTTLE=enforce
+#JDY2_GW_ME_CACHE_TTL=15
+# 同一来源拿很多账号试登录（XG）：一小时内用初始密码试过的不同账号，单个 IP / 同一网段最多几个。几百人的公司开通当天集中登录不够用就调大；0 = 不限
+#JDY2_GW_SPRAY_INITIAL_IP_PER_HOUR=150
+#JDY2_GW_SPRAY_INITIAL_NET_PER_HOUR=300
+# 代开账号超过 N 天没登录过，不能再用初始密码登录，要用短信登录或请管理员重置密码。会改变使用方式，缺省关
+#JDY2_STALE_INITIAL_PASSWORD_LOCK=false
+#JDY2_STALE_INITIAL_PASSWORD_DAYS=7
+#JDY2_GW_AI_SSE_MAX_PER_USER=4
+# 平台企业的人是否也下发「套餐中心」菜单（平台企业不参与套餐，缺省不下发）
+#JDY2_PLAN_CENTER_MENU_FOR_PLATFORM=false
+# —— 表单数据权限的网关守卫。off = 整个关闭栏目权限守卫（回到修复前：改个栏目参数就能读写别的栏目的数据）。
+#    只能应急时短暂用，问题处理完立刻去掉；apply-overlay.sh 看到 off 每次都会告警。
+#JDY2_FORMS_SCOPE_GUARD=on
+# —— 文件：归属检查、物理删除只给超管、上传白名单（先只记录）、单文件上限（KB，0 不另设）、企业总容量（MB，0 不查）
+#JDY2_OSS_OWNERSHIP_GUARD=enforce
+#JDY2_OSS_PURGE_ADMIN_ONLY=true
+# 平台方审核企业认证时读客户企业上传的认证材料：总开关、算作认证材料的业务域、哪些菜单的人可以读（逗号分隔，不写用代码里的缺省值）
+#JDY2_OSS_PLATFORM_CERT_READ=true
+#JDY2_OSS_PLATFORM_RECEIPT_READ=true      # 平台财务只读查看客户转账回单，每次记日志；false = 关
+#JDY2_OSS_PLATFORM_CERT_DOMAINS=company-cert
+#JDY2_OSS_PLATFORM_CERT_MENU_KEYS=
+#JDY2_OSS_UPLOAD_ALLOWED_EXTENSIONS=
+#JDY2_OSS_UPLOAD_ALLOWLIST_ENFORCE=false
+#JDY2_OSS_UPLOAD_MAX_KB=0
+#JDY2_OSS_ENTERPRISE_QUOTA_MB=0
+#JDY2_OSS_QUOTA_ENFORCE=false
+# 附件权限（product/fix-handoff/XD-附件.md；上线步骤和什么时候切档看那里）。改完跑 apply-overlay.sh backend
+#   FILE_ACCESS  按编号看 / 下载附件：enforce = 只给上传人、企业超管和在单据里看到过它的人；log = 只记日志；off = 不查
+#   FILE_REFS    提交的内容里带了自己没见过的附件地址：log = 只记日志（默认）；enforce = 拒绝
+#   LINK_MODE    附件地址没有签名或过期：log = 照给，只记日志（默认）；enforce = 403。先发代码、nginx、官网和 CDN 设置，观察一到两天再切
+#   LINK_TTL     附件地址有效时间（秒）
+#JDY2_GW_FILE_ACCESS=enforce
+#JDY2_GW_FILE_REFS=log
+#JDY2_OSS_LINK_MODE=log
+#JDY2_GW_FILE_LINK_TTL=14400
+# —— 打印：写接口要设计权限、读和导出要栏目读权限（都已是 enforce；怀疑误伤时把读的那个临时改成 log）、不认识的模板字段先只记录
+#JDY2_PRINT_WRITE_GUARD=enforce
+#JDY2_PRINT_READ_GUARD=enforce
+#JDY2_PRINT_TEMPLATE_STRICT_KEYS=false
+# —— 数据工厂：入口要有数据工厂菜单、外部数据源不许指向内网（确有内网数据源时把主机写进白名单，逗号分隔）、
+#    定时刷新最小间隔（分钟）、运行多久没有心跳算已死（秒，0 不自愈）
+#JDY2_DATAFACTORY_MENU_GUARD=enforce
+# 聚合页用到的两个数据工厂只读接口，是否对「没有数据工厂菜单的成员」放行。缺省 false（不放行）：
+# 这类成员打开「数据源是数据工厂输出表」的聚合页会取不到数据。要让他们能看：给他们数据工厂菜单，或在这里写 true。
+#JDY2_DATAFACTORY_MEMBER_READ_EXEMPT=false
+# 数据工厂的调试接口，线上保持 false
+#JDY2_DF_DEBUG_ROUTES_ENABLED=false
+#JDY2_DF_EXTERNAL_HOST_GUARD=enforce
+#JDY2_DF_EXTERNAL_HOST_ALLOWLIST=
+#JDY2_DF_SCHEDULE_MIN_MINUTES=5
+#JDY2_DF_RUN_STALE_SECONDS=900
+
+# ===== 前端依赖升级 =====
+# 1 = 叠 overlay 时顺带把前端几个有已知漏洞的依赖升到修复版（改 package.json，随后要重新构建）。缺省 0。
+# 必须和安全修复分开、单独一次上线：先在 0 的状态下把这次修复上完并稳定，再改成 1，跑 apply-overlay.sh frontend 和 05-frontend.sh，走一遍回归。
+# 改回 0 不会自动把 package.json 还原，要先把前端目录 git reset 再重新叠（update.sh --force 会做这件事）。
+JDY2_FRONTEND_DEP_UPGRADES=0
+
+# ===== 服务间口令的强制开关（2026-12 审计后新增）=====
+# 都先保持 false：这时缺口令的调用只记一条告警日志、照常处理。全部代码部署完、观察日志里没有「缺口令」告警之后，
+# 再改成 true（缺口令的调用直接拒绝）。打开的顺序、每个开关打开前要确认哪些调用方、怎么看日志，见 audit/上线手册.md 第 5 节。
+# 网关 → AI / 在线文档 / 问卷。改完重跑 08、09、11：
+JDY2_GATEWAY_TOKEN_ENFORCE=false
+# 上游各服务之间。改完重跑 apply-overlay.sh backend。
+# 注意：身份桥、问卷、写死系统、打印服务直接调企业服务时现在还不带这个口令，补上之前不能改成 true（清单见上线手册）。
+JDY2_INTERNAL_TOKEN_ENFORCE=false
+# 上一项还不能全开时，可以先对一部分服务打开（逗号分隔：gateway users company rules forms workflow oss datafactory print）。
+# 例：JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES=workflow,rules
+JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES=
+# 12 个服务的入站口令检查（S19 M2）：oss datafactory print ai billing market page site installer survey docgen weboffice。
+# 不带口令、口令不对、本服务没配口令：off 不管；log 只记一条告警（缺省）；enforce 一律 403。改完重跑：41-internal-guard.sh apply。
+# 什么时候能切、怎么看日志、怎么回退：product/security-round/S19-开关打开方案.md；命令 41-internal-guard.sh status / report / ready。
+#JDY2_INTERNAL_GUARD_MODE=log
+# 单独给某几个服务定档（优先于上一行），一个一个切的时候用：
+#JDY2_INTERNAL_GUARD_MODES=oss:enforce,print:enforce
+# 网关 → 单据服务只认新的入站口令（false 时旧的共用口令仍放行并记告警）。改完重跑 21：
+JDY2_DOCGEN_GATEWAY_TOKEN_STRICT=false
+
+# ===== 套餐 / 钱包 / 支付：计费服务。（23-billing-service.sh）=====
+# 端口：127.0.0.1 上，只给网关和本机各服务用。
+JDY2_BILLING_PORT=9225
+# 总开关：true = 额度不足时按各计量项的 enforce 设置拦；false = 一律只记不拦（出问题时的回退）。改完重跑 23。
+JDY2_BILLING_ENFORCE=true
+# 升级后本期剩余时间里的月度额度（算力点、短信等）：full = 立刻给新版本整月（默认）；prorated = 剩余不足 30 天时差额按剩余天数 / 30 给
+#JDY2_BILLING_UPGRADE_QUOTA_MODE=full
+# 宽限期内重新购买从哪天起算：from_now = 付款当天（默认）；from_expiry = 同版本或更低版本从原到期日接着算
+#JDY2_BILLING_GRACE_NEW_MODE=from_now
+# 1 = 每次跑 23 时执行存量企业迁移（UNLIMITED → 内部无限版，命令本身幂等）；0 = 跳过（想先在测试机上看结果时）。
+JDY2_BILLING_MIGRATE_EXISTING=1
+# 下面三个由 23 自动生成（不用填，留着注释即可；旧机器缺了要先从 billing-service/.env 抄回来，见文件末尾的说明）：
+#JDY2_BILLING_DB_PASS=
+#JDY2_BILLING_INTERNAL_TOKEN=
+#JDY2_BILLING_GATEWAY_TOKEN=
+#JDY2_BILLING_PARTNER_TOKEN=
+# 对公转账的收款账户（企业充值时页面上显示）。23 把 JDY2_BILLING_BANK_* 去掉 JDY2_ 前缀写进计费服务的 .env；
+# 键名以计费服务的 .env.example 为准，下面是约定的三个。值里有空格时整体加双引号。
+JDY2_BILLING_BANK_ACCOUNT_NAME=
+JDY2_BILLING_BANK_NAME=
+JDY2_BILLING_BANK_ACCOUNT_NO=
+# 上面三项只在平台管理端「系统设置 → 上线准备」没填过时使用；在页面上填写并核对后以页面为准。
+# 微信支付 / 支付宝：只在「上线准备」页填写（密钥加密存库，测试通过才对客户显示），这里不再认。
+
+# ===== 合作伙伴体系：partner-service（24-partner-service.sh）+ installer-service（25-installer-service.sh）=====
+# 端口：都只在 127.0.0.1 上。partner 给网关、billing、crontab 用；installer 只给 partner 用。
+JDY2_PARTNER_PORT=9229
+JDY2_INSTALLER_PORT=9227
+# 代运营（委托）总开关。true 还要求审计强制项都开着（服务间口令强制覆盖 users/company/forms/workflow、
+# JDY2_FORMS_SCOPE_GUARD 不是 off、JDY2_AUTH_MEMBER_RECHECK 不是 false），否则 24 / apply-overlay 一律按 false 写并告警。
+# 改完重跑 24，再 apply-overlay.sh backend。
+JDY2_PARTNER_DELEGATION_ENABLED=false
+# 沙箱（克隆客户企业做演示 / 交付）开关。第一批上线不开（契约 Z11）。改完重跑 24。
+JDY2_PARTNER_SANDBOX_ENABLED=false
+# 伙伴资金类双人审核（保证金 / 钱包退回、平台原因退出）的审核岗编码（pf_review_posts.code）：发起人和审核人都必须是岗内成员，且不能是同一人。
+# 部署后先在「审核岗」里给这个岗配好至少两位平台管理员，否则这类审核会被拒（REVIEWER_NOT_IN_POST）。
+JDY2_PARTNER_DUAL_REVIEW_POST=PARTNER_REVIEW
+# 平台「系统操作人」的用户 id：退出结算、保证金退回等系统发起的 billing 钱包操作记在它名下（billing 要求 ≥1）。填平台企业里一个真实的系统账号。
+JDY2_PARTNER_SYSTEM_OPERATOR_ID=1
+# 平台管理员能否读任意企业的伙伴文件。false = 只能读审核关联文件和已登记（pt_files）的证据（总控：上线就关）
+JDY2_PARTNER_FILES_ADMIN_ANY=false
+# 沙箱可选超时（秒，不写用代码默认 120 / 15 / 90）：建沙箱企业、调 installer、审核快照
+#JDY2_SANDBOX_COMPANY_TIMEOUT=120
+#JDY2_SANDBOX_INSTALLER_TIMEOUT=15
+#JDY2_SANDBOX_SNAPSHOT_TIMEOUT=90
+# —— 委托与沙箱第二批（28-partner-batch2.sh，契约 product/16）。28 只改上面两个委托开关和三个审计强制项
+#    （JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES 加 users,company,forms,workflow；JDY2_FORMS_SCOPE_GUARD=on；JDY2_AUTH_MEMBER_RECHECK=true），改前备份。
+# Z-016 每次鉴权复查成员状态。缺省 true；只有应急才写 false（委托会随之失效）。
+#JDY2_AUTH_MEMBER_RECHECK=true
+# 28 打开强制项前看最近多少小时的「缺口令」告警（上线手册 5.3：至少 3 个工作日）
+#JDY2_B2_LOG_HOURS=72
+# 28 读交接单（第 1 节第 2、3 条的证据）的目录
+#JDY2_B2_HANDOFF_DIR=/opt/jdy2/src/product/partner-handoff
+# 总控书面确认后跳过的 28 检查编号（空格分隔，如 "S5.REVIEW"）；跳过的项照样打印
+#JDY2_B2_SKIP=
+# 演练用测试企业 id（W5-演练手册第 1 步建好后填；28 open 要求有值）。也可以在「上线准备」页选，这里留空
+#JDY2_B2_TEST_COMPANY_ID=
+# partner 只读账号 jdy2_partner_ro 除了企业中心库和全部租户库之外还要读的库（空格分隔、整体加双引号，库名要以 jdy2_ 开头；users 库不许加）：
+#JDY2_PARTNER_RO_EXTRA_DBS=
+# 合作伙伴通知邮件（申请审核、合同到期等）。推荐在「上线准备」页填写；这里是部署时的旧写法，页面没填过时才用。都不填 = 邮件只记日志、不发（契约 Z16）：
+#JDY2_SMTP_HOST=
+#JDY2_SMTP_PORT=465
+#JDY2_SMTP_USER=
+#JDY2_SMTP_PASS=
+#JDY2_SMTP_FROM=
+# 下面这些由 24 / 25 自动生成（不用填）：
+#JDY2_PARTNER_GATEWAY_TOKEN=
+#JDY2_PARTNER_INTERNAL_TOKEN=
+#JDY2_PARTNER_NOTIFY_TOKEN=
+#JDY2_PARTNER_BILLING_CALLBACK_TOKEN=
+#JDY2_PARTNER_DB_PASS=
+#JDY2_PARTNER_RO_DB_PASS=
+#JDY2_PARTNER_SIGNAL_SALT=
+#JDY2_INSTALLER_INTERNAL_TOKEN=
+#JDY2_INSTALLER_UNDO_TOKEN=
+#JDY2_INSTALLER_DB_PASS=
+#JDY2_INSTALLER_RW_DB_PASS=
+
+# ===== 短信（验证码登录、找回密码、改密码的验证码），短信宝。（03-backend.sh）=====
+JDY2_SMS_BAO_USER=
+# 短信宝登录密码的 32 位小写 MD5，不是明文密码
+JDY2_SMS_BAO_PASSWORD=
+# 短信签名。要填：不填用的是上游写死的别家签名
+JDY2_SMS_BAO_SIGNATURE=
+# 短信验证码登录、短信找回密码（users-service，见 product/mobile-handoff/SL.md、XS.md）：true / false。
+# 不写 = 不改 users-service .env 现有值（代码默认 false）。短信宝填好、自测通过之后再改 true。（03-backend.sh、apply-overlay.sh）
+JDY2_SMS_LOGIN=
+JDY2_SMS_RESET_PASSWORD=
+# 以下几项直接写 users-service/.env（不经 jdy2.conf），默认值见 SL.md / XS.md：
+#   JDY2_SMS_MOBILE_VERIFY_DAILY_MAX=10       同一手机号 24 小时验错总数上限，到了冻结该号短信登录 / 找回 24 小时
+#   JDY2_SMS_LOGIN_EXCLUDE_COMPANIES=1        不允许只凭短信进入的企业（平台企业），其成员也不能短信找回密码
+
+# ===== 在线文档（WPS 开放平台）。（09-weboffice-service.sh）=====
+JDY2_WPS_APP_ID=
+JDY2_WPS_APP_SECRET=
+
+# ===== 微信小程序。（apply-overlay.sh backend）=====
+JDY2_MP_APPID=
+JDY2_MP_APPSECRET=
+# PC 端生成的小程序码打开哪个版本：小程序审核发布之前 trial，发布之后改成 release
+JDY2_MP_ENV_VERSION=trial
+# 订阅消息模板，JSON，形如 '{"survey_result":"模板id","message":"模板id"}'
+JDY2_MP_SUBSCRIBE_TEMPLATES='{}'
+
+# ===== 微信开放平台 · 网站应用（登录页扫码登录、个人中心绑定微信）。（03-backend.sh、05-frontend.sh）=====
+# AppID / AppSecret 与网站应用一致；与其他平台共用同一个网站应用时不要在开放平台重置 AppSecret。
+JDY2_WECHAT_OPEN_APP_ID=
+JDY2_WECHAT_OPEN_APP_SECRET=
+# 扫码后微信跳回的 origin（可带路径前缀），必须落在开放平台「授权回调域」下；空着就用本站 JDY2_PUBLIC_BASE。
+# 回调域登记的是别的域名时，在那个域名上做中转（如 https://cloud.jdyclouds.com/jdy-relay → 302 回本站同路径）。
+JDY2_WECHAT_OPEN_REDIRECT_ORIGIN=
+
+# ===== 公众号绑定向导（个人中心 → 微信服务 → 手机端入口）。（03-backend.sh、apply-overlay.sh 写进 company-service .env 的 WEIXIN_EGRESS_IPS）=====
+# 本站服务器访问微信时用的公网 IP，多个用逗号分隔。向导让用户把它抄进公众号后台的「IP 白名单」，填错了所有企业都绑不上。
+# 正式站填 110.42.0.133，开发站填 64.83.33.218；换机房、换出口 IP 时要改，并通知已绑定的企业重新加白名单。
+# 空着向导不显示 IP（用户仍能从微信的报错里看到）。集群里每台 company-service 都要一样。
+JDY2_WEIXIN_EGRESS_IPS=
+
+# ===== 证照识别（腾讯云 OCR），可不填。（08-ai-service.sh）=====
+JDY2_TENCENT_OCR_SECRET_ID=
+JDY2_TENCENT_OCR_SECRET_KEY=
+
+# ===== 语音转文字（表单输入框的「语音输入」，腾讯云语音识别 · 一句话识别），可不填。（08-ai-service.sh）=====
+# 不填就用上面证照识别那一对密钥（那个腾讯云账号要开通「语音识别」）；两处都没有时语音输入用不了，别的不受影响。
+# 用量按录音时长记在套餐的「语音转文字」（asr_minutes，分钟）上。
+JDY2_TENCENT_ASR_SECRET_ID=
+JDY2_TENCENT_ASR_SECRET_KEY=
+
+# ===== 对接普惠智巡。（12-bridge-service.sh）=====
+# 这两个地址行要在跑 12 之前就有（可以先空着）；整行没有的话脚本会补成普惠智巡测试环境的地址。
+# 津点云调普惠智巡接口的地址（服务器对服务器，可以是内网地址）
+JDY2_BRIDGE_PEER_BASE=
+# 从津点云跳去普惠智巡时浏览器打开的地址（必须是用户浏览器能打开的）
+JDY2_BRIDGE_PEER_LANDING=
+# 两把对接密钥，和普惠智巡各填对方的，两把不能一样（openssl rand -hex 32）
+JDY2_BRIDGE_INBOUND_SECRET=
+JDY2_BRIDGE_OUTBOUND_SECRET=
+# 纯数字的租户号自动绑定到同编号的企业：必须是 false（开着的话对方随便报一个编号就能绑走别人的企业）。
+JDY2_BRIDGE_AUTO_LINK_TENANT=false
+# 即使上一项打开，也只认这里列的企业 id（逗号分隔）。
+JDY2_BRIDGE_AUTO_LINK_COMPANY_IDS=
+# 平台企业的 id（不许被绑定、不许 SSO 进入）；要和上游的平台企业 id 一致。
+JDY2_BRIDGE_PLATFORM_COMPANY_IDS=1
+# 单点登录只放行「有成员映射」的人；一般不要改。
+JDY2_BRIDGE_SSO_REQUIRE_MAPPING=true
+# 企业的超级管理员 / 创建者能不能从对方单点登录进来。默认不能。
+# 注意：对方「一键开通」建出来的企业，负责人就是创建者，默认值会把他挡在外面——上线前要定下来。
+JDY2_BRIDGE_SSO_ALLOW_PRIVILEGED=false
+# 对方「一键开通」建企业时用哪个套餐 id；不写用上游默认的试用套餐。
+# 12 每次重跑都按这里覆盖：服务器 .env 里原先手工填的那个值（无限套餐）不写在这里就会被清掉。
+JDY2_BRIDGE_PROVISION_PLAN_ID=
+# 除了上一项之外还允许身份桥代建企业使用的套餐 id（逗号分隔），一般不用写。（apply-overlay.sh 写进 users-service）
+JDY2_BRIDGE_ALLOWED_PLAN_IDS=
+# 已绑定的企业连续几天收不到套餐快照就按锁定处理；0 关闭。
+JDY2_BRIDGE_PLAN_MISSING_LOCK_DAYS=3
+# 下面两项要和对方约定好之后两边同时改，单方面打开对方的推送会全部 401。
+JDY2_BRIDGE_HMAC_REQUIRE_NONCE=false
+JDY2_BRIDGE_HMAC_NONCE_IN_CANONICAL=false
+# 断言密钥、签名密钥单独设；不写时都用入站密钥（和现在一样）。
+#JDY2_BRIDGE_ASSERTION_SECRET=
+#JDY2_BRIDGE_HMAC_SECRET=
+
+# ===== 问卷。（11-survey-service.sh）=====
+# 考试类问卷必须先取题拿到开考凭证才能交卷（服务端算用时）
+JDY2_SURVEY_EXAM_REQUIRE_ATTEMPT=true
+# 附件上传：每分钟几次、每份问卷和每家企业的容量上限（MB）、没人引用的附件留几小时后清理
+JDY2_SURVEY_UPLOAD_RATE_PER_MINUTE=10
+JDY2_SURVEY_MAX_STORAGE_MB_PER_SURVEY=1024
+JDY2_SURVEY_MAX_STORAGE_MB_PER_COMPANY=10240
+JDY2_SURVEY_ORPHAN_FILE_HOURS=24
+
+# ===== AI / 写死系统 =====
+# AI 服务另有两个只能直接写在 /opt/jdy2/ai-service/.env 里的可选项（脚本不写，有默认值）：
+#   AI_SSE_MAX_TOTAL（全平台同时在线的实时输出条数，默认 12，要小于 AI 池的进程数）、AI_QUOTA_RESERVE_MAX_PER_USER（每人同时挂着的额度预占，默认 3）。
+# AI 生成任务的 worker 个数、写死系统流水线的 worker 个数（都是 1~4，默认 2）。（08 / 18、10）
+JDY2_AI_WORKERS=2
+JDY2_HS_WORKERS=2
+# AI 生成增强（契约 17）：Kimi 密钥。空 = 08 依次从 JDY2_PAGE_MOONSHOT_API_KEY、page-service/.env 的 MOONSHOT_API_KEY 取；
+# 只有取自 page-service/.env 时才回填本文件的 JDY2_PAGE_MOONSHOT_API_KEY（同一把；为空时才写）。这里写了 = ai-service 单独用这一把，
+# 08 不会拿它回填 JDY2_PAGE_MOONSHOT_API_KEY，页面服务现用的 MOONSHOT_API_KEY 不受影响。都没有 = 不启用 Kimi，一切照旧。（08）
+JDY2_AI_KIMI_API_KEY=
+# 生成主链路 / 轻量判断 / 看图的缺省主模型：deepseek（首次部署缺省：原模型主、Kimi 备；看图智谱主、Kimi 备）或 kimi（Kimi 主）。
+# 切到 kimi 的步骤：平台管理 →「AI 模型主备」点「探测全部提供方」，Kimi 都通过后把这里改成 kimi 重跑 08（或在该页把用途「固定用 Kimi」）。
+# 切回：改回 deepseek 重跑 08，或在该页选「自动」。（08 写 ai-service/.env 的 AI_MODELS_PRIMARY）
+JDY2_AI_PRIMARY=deepseek
+# 附件保留天数（超过的附件文件与记录由每天 03:20 的 ai:attachments-prune 清掉，会话已删的附件一并清）、每企业附件总量上限（MB）。（08）
+#JDY2_AI_ATTACH_RETENTION_DAYS=90
+#JDY2_AI_ATTACH_MAX_COMPANY_MB=2048
+# 22：页面服务 .env 里已有的 MOONSHOT / DASHSCOPE / ZHIPU 密钥默认不覆盖；确实要轮换时临时写 1 再跑 22，换完删掉。
+#JDY2_PAGE_AI_KEYS_OVERWRITE=0
+# 可选：Kimi 型号（缺省取页面服务模型链里的第一个 kimi-*，再缺省 kimi-k3.1-pro）、看图型号、接口地址（缺省 https://api.moonshot.cn/v1）。（08）
+#JDY2_AI_KIMI_CHAT_MODEL=kimi-k3.1-pro
+#JDY2_AI_KIMI_VISION_MODEL=kimi-k3.1-pro
+#JDY2_AI_KIMI_BASE_URL=https://api.moonshot.cn/v1
+# 附件分析 / 联网调研：默认对所有企业开启。true = 企业超管在「外部 AI 授权」里明确关闭时禁止（没有授权记录 = 允许）；
+# false = 不看外部 AI 授权，只看 AI 系统设置里的「附件与联网」开关。（08）
+#JDY2_AI_CONTEXT_REQUIRE_CONSENT=true
+# 写死系统的 AI 额度门禁：必须是 true。（10-hardsys.sh）
+JDY2_HS_QUOTA_ENFORCE=true
+# 是否在服务器本机直接跑 AI 生成代码的自检工具。必须是 false（开着等于让 AI 写的代码在服务器上执行）；关着时生成质量的自检会弱一些。
+JDY2_HS_HOST_TOOLCHAIN=false
+# 流水线自检通过后先停在「待确认发布」，管理员点了才部署。
+JDY2_HS_PUBLISH_CONFIRM=true
+# 平台企业的 id（只有它的超管能改模型设置）；要和上游的平台企业 id 一致。
+JDY2_HS_PLATFORM_COMPANY_IDS=1
+# 给生成出来的系统加浏览器沙箱。现在只能是 off：打开后已部署的系统全部打不开（要等这些系统改造后才能开，见上线手册）。
+JDY2_HS_CSP_SANDBOX=off
+# 网关 socket 目录的权限；连不上时用 0755 回退。
+JDY2_HS_GW_DIR_MODE=0750
+
+# ===== 消息中心。（14-crontab.sh）=====
+# 平台企业的 id：只有它的成员能操作平台端消息。
+JDY2_PLATFORM_COMPANY_ID=1
+# 鉴权守卫：enforce 拒绝 / log 只记日志（回退用）。
+JDY2_CRONTAB_GUARD_MODE=enforce
+# 数据工厂定时任务允许回调的地址前缀（逗号分隔，以 / 结尾）；不写就是本机网关的数据工厂接口。
+#JDY2_CRONTAB_FACTORY_URL_PREFIXES=
+# 消息中心登记定时任务用的「服务器键」（IP 形式）。不用填：14 第一次运行时把已装代码里现有的值写到这里，以后不随 JDY2_PUBLIC_HOST 变。
+# 确实要换，改这一项再跑 14，它会连同库里的登记和任务文件一起迁移。
+#JDY2_CRONTAB_SERVER_IP=
+
+# 域名和证书不用手写：放好证书后跑 13-domain.sh <域名>，它会写 JDY2_DOMAIN / JDY2_SSL_CERT / JDY2_SSL_KEY / JDY2_PUBLIC_BASE。
+# 模型密钥不在这个文件里：直接填 /opt/jdy2/ai-service/.env（见部署文档）。
+
+# ===== 脚本自己生成的键（不用填，列在这里只为核对；值都是随机的，不要抄别的机器的）=====
+# 旧机器的 jdy2.conf 如果缺下面某一项，而对应的服务已经在跑：先从那个服务的 .env 里把现在的值抄回来再重跑脚本，
+# 否则脚本会生成一个新值，和正在用的对不上。
+#   JDY2_DB_PASS                  01   jdy2 库账号的口令
+#   JDY2_INTERNAL_SERVICE_TOKEN   03   上游各服务之间的口令
+#   JDY2_OSS_RAW_TOKEN            03   网关向文件服务取原文件（合同附件）的口令
+#   JDY2_PROVISION_PASSWORD       03   代开账号的初始密码
+#   JDY2_GATEWAY_INTERNAL_TOKEN   apply-overlay / 08 / 09 / 11   网关调 AI、在线文档、问卷时带的口令
+#   JDY2_DOCGEN_GATEWAY_TOKEN     21   网关调单据服务时带的入站口令
+#   JDY2_AI_INTERNAL_TOKEN        08   网关 ↔ AI
+#   JDY2_PAGE_INTERNAL_AI_TOKEN   08 / 22   ai-service → 页面服务「按需求书生成页面」内部接口专用（只写这两个服务的 .env）
+#   JDY2_BRIDGE_INTERNAL_TOKEN    12   身份桥 ↔ users / company / 网关
+#   JDY2_DOCGEN_INTERNAL_TOKEN、JDY2_DOCGEN_DB_PASS   21   单据生成
+#   JDY2_BILLING_INTERNAL_TOKEN   23   各服务 → 计费服务
+#   JDY2_BILLING_GATEWAY_TOKEN    23   网关 → 计费服务（和上一把分开）
+#   JDY2_BILLING_DB_PASS          23   计费库账号 jdy2_billing 的口令
+#   JDY2_BILLING_PARTNER_TOKEN    23/24 合作伙伴服务 → 计费服务专用（伙伴资金 / 权益接口只认这一把）
+#   JDY2_PARTNER_GATEWAY_TOKEN    24   网关 → 合作伙伴服务
+#   JDY2_PARTNER_INTERNAL_TOKEN   24   网关 / billing → 合作伙伴服务（菜单上下文、活跃上报）
+#   JDY2_PARTNER_BILLING_CALLBACK_TOKEN 24 billing → 合作伙伴服务支付回调专用
+#   JDY2_PARTNER_NOTIFY_TOKEN     24   合作伙伴 → crontab 单人站内信、users-service 通知短信
+#   JDY2_PARTNER_DB_PASS、JDY2_PARTNER_RO_DB_PASS     24   jdy2_partner / jdy2_partner_ro（只读）库账号
+#   JDY2_PARTNER_SIGNAL_SALT      24   关联识别信号哈希的盐（网关打点 ip/ua 哈希、partner 夜间手机号 / 法人哈希；不是口令但同样不外传）
+#   JDY2_INSTALLER_INTERNAL_TOKEN 24 / 25   合作伙伴 → 安装器
+#   JDY2_INSTALLER_UNDO_TOKEN 25 / apply-overlay   安装器 → company / forms / print 沙箱撤销口（XB2：四方专用，不用公共口令）
+#   JDY2_INSTALLER_DB_PASS、JDY2_INSTALLER_RW_DB_PASS 25   jdy2_installer / jdy2_installer_rw（租户库只读 + 沙箱库逐个授权）
+#   JDY2_HS_BRIDGE_TOKEN、JDY2_HS_DB_ADMIN_PASS       10   写死系统
+#   JDY2_MQTT_PUB_USER、JDY2_MQTT_PUB_PASS            14   站内信发布账号（没有订阅账号：JDY2_MQTT_USER / JDY2_MQTT_PASS 是旧脚本留下的，应删掉）
+#   JDY2_DEMO_MOBILE、JDY2_DEMO_PASS、JDY2_DEMO_COMPANY   06   测试账号（只有测试环境有）
+#   各 JDY2_*_PORT                各自的脚本   本机端口
+
+# ===== 应用市场（jdy2-market: MD；26-market-service.sh、27-market-installer.sh、apply-overlay.sh backend；契约 product/15 §0.2、§1）=====
+# 只列键名。功能开关不写就是 false（26 会追加默认值）；首次部署除基础能力外全部保持 false，按 M3 §9.4 的顺序由总控逐个打开。
+# 改完开关：重跑 26（market .env）；网关的闸门 / 菜单开关再跑 apply-overlay.sh backend；二批对象开关再跑 27（installer 也读它）。
+#JDY2_MARKET_PORT=
+#JDY2_MARKET_ENABLED=
+#JDY2_MARKET_PARTNER_LISTING_ENABLED=
+#JDY2_MARKET_LICENSE_ENFORCE=
+#JDY2_MARKET_SUBSCRIPTION_ENABLED=
+#JDY2_MARKET_UPGRADE_MERGE_ENABLED=
+#JDY2_MARKET_AUTO_RENEW_ENABLED=
+#JDY2_MARKET_SERVICE_PRODUCTS_ENABLED=
+#JDY2_MARKET_SERVICE_STANDALONE_ENABLED=
+#JDY2_MARKET_SOLUTION_BUNDLE_ENABLED=
+#JDY2_MARKET_JOINT_BUNDLE_ENABLED=
+#JDY2_MARKET_ADDON_BUNDLE_ENABLED=
+#JDY2_MARKET_CURATED_SUBSIDY_ENABLED=
+#JDY2_MARKET_CART_ENABLED=
+#JDY2_MARKET_FLASH_SALE_ENABLED=
+#JDY2_MARKET_PAID_PROMOTION_ENABLED=
+#JDY2_MARKET_SELF_APPLY_ENABLED=
+#JDY2_MARKET_QA_ENABLED=
+#JDY2_MARKET_OBJECTS_BATCH2_ENABLED=
+#JDY2_MARKET_COUPON_ENABLED=
+#JDY2_MARKET_QUOTE_ENABLED=
+#JDY2_MARKET_REGIONAL_PRICING_ENABLED=
+#JDY2_MARKET_MARKETPLACE_ENABLED=
+#JDY2_MARKET_EDITION_GIFT_PARTNER_ENABLED=
+#JDY2_MARKET_REVIEW_ENTER_SANDBOX=
+#JDY2_MARKET_DEMO_TRIAL_ENABLED=
+#JDY2_MARKET_MENU_INJECT=
+#JDY2_MARKET_BUNDLE_DISCOUNT_MAX_PCT=
+#JDY2_MARKET_PLATFORM_COMPANY_IDS=
+#JDY2_MARKET_SYSTEM_OPERATOR_ID=
+# ↑ 不写时 27 自动取平台企业在职超管的平台用户 id（审核沙箱试装的写入身份）
+#JDY2_MARKET_SNAPSHOT_TTL=
+#JDY2_MARKET_SNAPSHOT_STALE_TTL=
+#JDY2_MARKET_SNAPSHOT_EMPTY_TTL=
+#JDY2_MARKET_READONLY_ACT_DAYS=
+#JDY2_MARKET_PLATFORM_VERSION=
+#JDY2_MARKET_SCHEMA_VERSION=
+# billing 侧（26 写进 billing .env）：撮合制要和 JDY2_MARKET_MARKETPLACE_ENABLED 同时 true 才生效
+#JDY2_BILLING_MARKETPLACE_ENABLED=
+#JDY2_BILLING_SETTLEMENT_CYCLE_MODE=
+#JDY2_BILLING_SETTLEMENT_MIN_PAYOUT_CENTS=
+#JDY2_BILLING_SETTLEMENT_CONFIRM_WORKDAYS=
+#JDY2_BILLING_SETTLEMENT_DEBT_NETTING_CYCLES=
+#JDY2_BILLING_SETTLEMENT_DEBT_DEPOSIT_AFTER_DAYS=
+#JDY2_BILLING_SETTLEMENT_RECEIVABLE_GRACE_DAYS=
+#JDY2_BILLING_SETTLEMENT_DEPOSIT_WALLET=
+#JDY2_BILLING_SETTLEMENT_OFFSET_WALLETS=
+#JDY2_BILLING_MARKET_TIMEOUT=
+#JDY2_BILLING_MARKET_ORDER_TTL_MINUTES=
+#JDY2_BILLING_TRANSFER_TTL_DAYS=7          # 对公转账充值单 / 市场订单的保留天数，26 同时写 billing 和 market
+#JDY2_MARKET_INSTALL_WATCH_MINUTES=10      # 「安装中」多少分钟没动静就去问 installer
+#JDY2_MARKET_INSTALL_WATCH_DAYS=3          # 只自动处理最近几天的安装
+# installer 侧（27 写进 installer .env）：签名私钥 / 包加密密钥只写**路径**，文件由 27 生成或 --import-sign-key 导入，已有的不覆盖
+#JDY2_MARKET_SIGN_KEY_ID=
+#JDY2_MARKET_SIGN_KEY_PATH=
+#JDY2_MARKET_SIGN_EXTRA_PUBLIC_KEYS=
+#JDY2_MARKET_PKG_ENC_KEY_PATH=
+#JDY2_INSTALLER_LANES=
+#JDY2_MARKET_PLATFORM_DOMAINS=
+#JDY2_MARKET_REVIEW_ORIGIN_COMPANY_ID=
+#JDY2_MARKET_REVIEW_DELEGATION_FLOOR=
+# K1：常驻审核沙箱企业 id（在 billing 设成 SANDBOX 版）。配了试装就用它、不自建（自建的按 FREE 版额度，装不下 >10 张表单的系统）
+#JDY2_MARKET_REVIEW_SANDBOX_COMPANY_ID=
+#JDY2_MARKET_EXPORT_KEEP_DAYS=
+#JDY2_MARKET_UPGRADE_ROLLBACK_DAYS=
+#JDY2_MARKET_DF_MIN_SCHEDULE_MINUTES=
+#JDY2_MARKET_AI_RUN_MAX_POINTS=
+#JDY2_MARKET_UPSTREAM_TIMEOUT=
+#JDY2_DATA_FACTORY_APP_ID=
+# 脚本自己生成的口令（不用填；两边同值的配对见 product/market-handoff/MD.md §1）：
+#   JDY2_MARKET_GATEWAY_TOKEN          26   网关 → market
+#   JDY2_MARKET_INTERNAL_TOKEN         26   各服务 → market（= billing BILLING_MARKET_INTERNAL_TOKEN）
+#   JDY2_MARKET_BILLING_CALLBACK_TOKEN 26   billing → market 回调 / 赠品投递专用（= billing BILLING_MARKET_CALLBACK_TOKEN）
+#   JDY2_BILLING_MARKET_CALLER_TOKEN   26   market → billing 市场资金接口专用（两边 BILLING_MARKET_CALLER_TOKEN）
+#   JDY2_INSTALLER_MARKET_TOKEN        26 / 27   market → installer 市场口专用
+#   JDY2_MARKET_DB_PASS、JDY2_MARKET_RO_DB_PASS   26   jdy2_market / jdy2_market_ro（只读中心库）
+#   JDY2_AI_MARKET_TOKEN、JDY2_DOCGEN_MARKET_TOKEN、JDY2_DATAFACTORY_MARKET_TOKEN、JDY2_FORMS_MARKET_TOKEN、
+#   JDY2_CRONTAB_MARKET_TOKEN、JDY2_QRSTUDIO_MARKET_TOKEN   27   installer → 各服务市场口（每个服务一把）
+
+# ======================== 服务商推广（30-partner-promo.sh；契约 product/19，交接单 product/promo-handoff/） ========================
+# 只写键名；默认全关（30 第一次跑会追加 false / closed 等默认值）。上线顺序见 product/18 §4：
+#   部署（全关）→ 帧印生产化 → 开 JDY2_PARTNER_REFERRAL（扫码可记点击）→ 开 JDY2_PARTNER_PROMO_VIDEO_ENABLED → 短信通道通了以后 JDY2_REGISTER_MODE=invite_only。
+# 改完重跑 30（三处注册模式、partner .env、nginx 一起刷新）。
+#JDY2_PARTNER_PROMO_VIDEO_ENABLED=
+#JDY2_PARTNER_REFERRAL=
+# closed | invite_only | open：网关、users-service、partner 三处同值（30 写）；invite_only 只放行带有效邀请票据的注册
+#JDY2_REGISTER_MODE=
+# 帧印（推广视频渲染服务）：地址 + 平台租户 Key / 回调密钥（密钥；可用 30 --zy-secrets=<platform-tenant.json> 导入，不打印值）
+#JDY2_PROMO_ZHENYIN_BASE_URL=
+#JDY2_PROMO_ZHENYIN_API_KEY=
+#JDY2_PROMO_ZHENYIN_WEBHOOK_SECRET=
+# 对外地址：不写时有 JDY2_DOMAIN 就用 https://<域名> 拼；IP:5174 的测试机不拼（短链拿不到、回调只靠轮询）
+#JDY2_REFERRAL_PUBLIC_BASE=
+#JDY2_PROMO_CALLBACK_BASE=
+#JDY2_PROMO_EDITOR_RETURN_URL=
+#JDY2_PROMO_DAILY_RENDER_LIMIT=
+#JDY2_PROMO_STORAGE=
+#JDY2_PROMO_RETENTION_DAYS=
+#JDY2_PROMO_UPLOAD_MB=
+#JDY2_PROMO_MAX_INFLIGHT=
+#JDY2_PROMO_BATCH_PER_RUN=
+#JDY2_PROMO_LOCAL_ROOT=
+#JDY2_PROMO_DOWNLOAD_TTL=
+#JDY2_PROMO_RENDER_QUALITY=
+#JDY2_PROMO_STUCK_HOURS=
+#JDY2_PROMO_MAX_OUTPUT_MB=
+#JDY2_PROMO_EDITOR_TTL=
+#JDY2_PROMO_POLL_AFTER=
+#JDY2_PROMO_WEBHOOK_TOLERANCE=
+# PROMO_STORAGE=oss 时必填（KEY_SECRET 是密钥）
+#JDY2_PROMO_OSS_ENDPOINT=
+#JDY2_PROMO_OSS_BUCKET=
+#JDY2_PROMO_OSS_ACCESS_KEY_ID=
+#JDY2_PROMO_OSS_ACCESS_KEY_SECRET=
+#JDY2_PROMO_OSS_PREFIX=
+#JDY2_REFERRAL_TICKET_DAYS=
+#JDY2_REFERRAL_COMPANY_WITHIN_DAYS=
+#JDY2_REFERRAL_EFFECTIVE_ACTIVE_DAYS=
+#JDY2_REFERRAL_EFFECTIVE_PAID=
+#JDY2_REFERRAL_RATE_IP_PER_MIN=
+#JDY2_REFERRAL_RATE_CODE_PER_MIN=
+#JDY2_REFERRAL_RATE_LANDING_PER_MIN=
+#JDY2_REFERRAL_PLATFORM_NAME=
+#JDY2_REFERRAL_PLATFORM_INTRO=
+# 网关推广链路的可选参数（JDY2_GW_ 前缀，apply-overlay.sh 原名透传进网关 .env）
+#JDY2_GW_REFERRAL_CAPTURE=
+#JDY2_GW_REFERRAL_SPOOL_DIR=
+#JDY2_GW_REFERRAL_SPOOL_MAX_AGE_DAYS=
+
+# 平台后台 M1：「平台管理」分组显示（true=10 个分组；false=平铺，回滚用）
+JDY2_PLATFORM_MENU_GROUPED=true
+
+# 平台后台第一波 W1：日志中心 log-service（31-log-service.sh）。口令 / 库口令由 31 第一次跑时生成，不要手填。
+#JDY2_LOG_PORT=9231
+#JDY2_LOG_CENTER_ENABLED=true            # 网关采集开关（false = 不采集；已有 spool 照样投递）
+#JDY2_LOG_INTERNAL_TOKEN=                # 写入口令（31 生成；32 等各服务部署脚本只读不生成）
+#JDY2_LOG_GATEWAY_TOKEN=                 # 查询口令（31 生成）
+#JDY2_LOG_HASH_KEY=                      # 账号摘要密钥（31 生成）
+#JDY2_LOG_DB_PASS=                       # 库账号 jdy2_log（只追加）口令（31 生成）
+
+# 平台后台第一波 W2：客户中心 custops-service（32-custops-service.sh，在 31 之后跑）。口令由 32 生成，数据源口令复用各服务已有的内部口令。
+#JDY2_CUSTOPS_PORT=9232
+#JDY2_CUSTOMER_CENTER_ENABLED=true       # false = 网关不下发菜单、转发 404
+#JDY2_CUSTOPS_GATEWAY_TOKEN=             # 网关 → custops 口令（32 生成）
+#JDY2_CUSTOPS_DB_PASS=                   # 库账号 jdy2_custops 口令（32 生成）
+
+# 平台后台第二波（契约 23；FD4 登记）。只写键名和安全默认值；口令 / 库口令全部由脚本生成，不要手填。
+# X1 日志汇聚 / 系统日志 / E4 口令与来源绑定（31-log-service.sh、34-log-digest.sh）
+#JDY2_LOG_DDL_DB_PASS=                   # DDL 账号 jdy2_log_ddl 口令（31 生成；只 root 跑 31 / 34 时用，不进任何 .env）
+#JDY2_LOG_READER_DB_PASS=                # 汇聚只读账号 jdy2_log_reader 口令（31 生成；逐列 SELECT）
+#JDY2_LOG_TOKEN_GATEWAY=                 # 网关专属写口令（31 生成）
+#JDY2_LOG_TOKEN_LOG_DIGEST=              # root 系统日志摘要专属写口令（31 生成）
+#JDY2_LOG_TOKEN_CUSTOPS=                 # 各来源专属写口令：bash 31-log-service.sh issue-token <来源> 生成，
+#JDY2_LOG_TOKEN_AI=                      #   再重跑该服务脚本（32 / 08 / 22 / 11）；没有时退回共享口令
+#JDY2_LOG_TOKEN_PAGE=
+#JDY2_LOG_TOKEN_SURVEY=
+#JDY2_LOG_SHARED_TOKEN_MODE=compat       # 共享写口令 JDY2_LOG_INTERNAL_TOKEN：compat=过渡期有效；全部来源换成专属口令后设 off 再重跑 31
+#JDY2_LOG_SYNC_ENABLED=true              # log:sync 汇聚器（各服务审计 / 业务表 → 日志库）
+#JDY2_LOG_DIGEST_SLOW_MS=3000            # nginx 慢请求阈值（200–600000）
+#JDY2_LOG_PARTITION_MONTHS_AHEAD=3       # 预建月分区（1–24）
+#JDY2_LOG_RETAIN_LOGIN_MONTHS=12         # 保留期（有下限保护：登录 / 审计 ≥6 月，事件 ≥1 月）；到期分区先导出归档、核对后才 DROP
+#JDY2_LOG_RETAIN_AUDIT_MONTHS=12
+#JDY2_LOG_RETAIN_EVENT_MONTHS=6
+#JDY2_LOG_RETAIN_DIGEST_DAYS=90
+#JDY2_LOG_RETAIN_JOB_DAYS=90
+#JDY2_LOG_RETAIN_HEALTH_DAYS=30
+#JDY2_LOG_RETAIN_INGEST_KEY_DAYS=45
+#JDY2_LOG_RETAIN_SECURITY_DAYS=730
+#JDY2_LOG_RETAIN_ACCESS_DAYS=1095
+# X2 日志中心（网关 .env 可选键，缺省即可；31 会把 JDY2_LOG_GATEWAY_TOKEN 写成网关 .env 的 LOG_GATEWAY_TOKEN）：
+#   LOG_CENTER_UI_ENABLED=true、LOG_CENTER_TENANT_ENABLED=true、LOG_CENTER_FULL_EDITIONS=BASIC,PRO,FLAGSHIP,INTERNAL、JDY2_LOG_EXPORT_MAX_ROWS=10000
+# X3 客户画像评分 / customer-stats 独立统计口令（apply-overlay.sh backend 或各服务脚本第一次跑时生成；网关绝不持有）
+#JDY2_CUSTOMER_STATS_TOKEN=              # 16 个源服务 .env 的 JDY2_CUSTOMER_STATS_TOKEN、custops 的 CS_CUSTOMER_STATS_TOKEN 都是它
+# X4 AI 内容库：若显式设置菜单白名单，要含 3 个新页（不设 = 用网关缺省，已含）
+#JDY2_GW_MENU_PLATFORM_AI=platform-manage_ai-models,platform-manage_ai-rules,platform-manage_sys-ai-prompts,platform-manage_sys-ai-patterns,platform-manage_sys-ai-experts,platform-manage_sys-ai-quota,platform-manage_sys-ai-tools,platform-manage_guide-chat,platform-manage_sys-guide
+# X5 自定义页面配置 / 平台模板（网关 .env 可选 JDY2_PAGE_ADMIN_MENU=true；页面助手开放范围改在后台 pg_settings，JDY2_PAGE_AI_COMPANIES 仍是缺省 / 回退值）
+
+# 平台后台第三波（契约 24；FD5 登记）。只写键名和安全默认值；口令 / 库口令全部由脚本生成，不要手填。
+# Y1 平台员工与权限（36-ops-service.sh：127.0.0.1:9222，库 jdy2_ops）
+#JDY2_OPS_PORT=9222
+#JDY2_OPS_RBAC_ENFORCE=shadow            # off = 照旧按平台管理员；shadow = 按权限点判定只记日志；on = 按权限点拦（总控验证 shadow 日志无误判后再切）
+#JDY2_OPS_STEPUP_ENFORCE=shadow          # L3 写操作的二次验证：shadow 只记日志；on = 428。stepup=always 的复核 / 提交任何档位都要凭证
+#JDY2_OPS_GATEWAY_TOKEN=                 # 网关 → ops（36 生成）
+#JDY2_OPS_INTERNAL_TOKEN=                # 业务服务 → ops：custops 的 CS_OPS_SERVICE_TOKEN、网关的 OPS_INTERNAL_TOKEN（36 生成）
+#JDY2_OPS_VERIFY_SECRET=                 # 2FA 短期凭证签名密钥，ops 与网关同一把（36 生成）
+#JDY2_OPS_IDENTITY_KEY=                  # 员工证件摘要密钥，只在 ops；多机同一把；丢了要全部重新登记（36 生成）
+#JDY2_OPS_AUTO_ENROLL_SUPER=false        # 平台超管是否自动登记成员工（R18 起缺省 false；没有在职超管时例外）
+#JDY2_OPS_DB_PASS=                       # 库账号 jdy2_ops 口令（36 生成）
+#JDY2_LOG_TOKEN_OPS=                     # 可选：bash 31-log-service.sh issue-token ops 后重跑 36
+# Y2 客户运维动作（32 生成口令；23 / 24 / apply-overlay.sh 写到 billing / partner / company-service；网关绝不持有）
+#JDY2_CUSTOPS_OPS_TOKEN=                 # custops 的 CS_OPS_TOKEN = billing / partner / company 的 JDY2_CUSTOPS_OPS_TOKEN
+# Y3 只读代查看（custops 与网关 .env 的 CUSTOMER_SUPPORT_VIEW_ENABLED；安全复核通过前保持 false）
+#JDY2_CUSTOMER_SUPPORT_VIEW_ENABLED=false
+# Y5 配置变更单执行器（37-config-executor.sh install 补默认；执行器每分钟同步到网关 .env 的 OPS_CONFIG_EXECUTOR_ENABLED）
+#JDY2_OPS_CONFIG_EXECUTOR_ENABLED=false
+# Y4 AI 额度 / 小工具模板：不新增 jdy2.conf 键（库值覆盖 env 缺省）；JDY2_GW_MENU_PLATFORM_AI 若显式设置要含 sys-ai-quota、sys-ai-tools（见上）

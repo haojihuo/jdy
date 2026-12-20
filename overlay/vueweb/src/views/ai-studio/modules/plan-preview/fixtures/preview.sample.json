@@ -1,0 +1,671 @@
+{
+  "data": {
+    "plan": {
+      "id": 31,
+      "proposal_id": 207,
+      "session_id": 88,
+      "version": 2,
+      "status": "draft",
+      "expired_reason": null,
+      "preview_version": 1,
+      "preview_hash": "9f1c0b7e2a4d6c8b1a3f5e7d9c0b2a4f6e8d1c3b",
+      "base_blueprint_id": 812,
+      "stale": false,
+      "published": true,
+      "can_accept": false,
+      "blocked_by": [
+        "invalid"
+      ],
+      "notice": "只是预览，系统还没改",
+      "sync_note": "点「就这样做」改的是工作台里的新版本，正在用的系统要点「同步到系统」才变。"
+    },
+    "headline": "这次会动 4 张：巡检单、整改单、新建的复查单、巡检统计；门店档案只被引用，不改。",
+    "counts": {
+      "forms": 4,
+      "items": 10,
+      "add": 3,
+      "change": 4,
+      "delete": 2,
+      "invalid": 1
+    },
+    "since_previous": {
+      "previous_version": 1,
+      "summary": "比上一版：只动了整改单：「巡检备注」不删，改成整改时手写，已有的 37 条保留。",
+      "forms": [
+        "col_fix"
+      ],
+      "items": [
+        "col_fix:fld_fix_remark"
+      ]
+    },
+    "invalid": [
+      {
+        "id": "inv_e_3f9a1c",
+        "form": "col_fix",
+        "item": "col_fix:fld_fix_remark",
+        "label": "巡检备注",
+        "edge_kind": "carry",
+        "cause": {
+          "form": "col_inspect",
+          "item": "col_inspect:fld_ins_remark",
+          "text": "因为巡检单的「备注」删了"
+        },
+        "text": "巡检单的「备注」删了以后，整改单的「巡检备注」会失效：它是从巡检单的备注带过来的，新整改单会带不出东西。",
+        "options": [
+          {
+            "key": "drop",
+            "label": "一起删掉",
+            "recommended": true,
+            "effect": "整改单的「巡检备注」也删掉，已带过来的内容不再显示"
+          },
+          {
+            "key": "manual",
+            "label": "留着，改成手填",
+            "recommended": false,
+            "effect": "不再从巡检单带，改成整改时手写，已有内容保留"
+          },
+          {
+            "key": "keep_source",
+            "label": "巡检单的备注不删了",
+            "recommended": false,
+            "effect": "巡检单的「备注」保留，两边都不变"
+          }
+        ],
+        "resolved": null
+      }
+    ],
+    "cards": [
+      {
+        "form": "col_inspect",
+        "name": "巡检单",
+        "group": "巡检管理",
+        "kind": "flow_form",
+        "state": "changed",
+        "is_new": false,
+        "is_removed": false,
+        "related_only": false,
+        "counts": {
+          "add": 0,
+          "change": 1,
+          "delete": 2,
+          "invalid": 0
+        },
+        "lines": [
+          "「店名」：手写一行字 → 从「门店档案」里选",
+          "「整改期限」挪到整改单",
+          "删掉「备注」"
+        ],
+        "badges": [
+          "3 处"
+        ],
+        "changed_since_previous": false,
+        "changed_since_view": false
+      },
+      {
+        "form": "col_fix",
+        "name": "整改单",
+        "group": "巡检管理",
+        "kind": "flow_form",
+        "state": "changed",
+        "is_new": false,
+        "is_removed": false,
+        "related_only": false,
+        "counts": {
+          "add": 1,
+          "change": 2,
+          "delete": 0,
+          "invalid": 1
+        },
+        "lines": [
+          "加「整改期限」（从巡检单挪来）",
+          "「店名」跟着巡检单变",
+          "「巡检备注」会失效，要你定"
+        ],
+        "badges": [
+          "4 处",
+          "要你定",
+          "这版有变化"
+        ],
+        "changed_since_previous": true,
+        "changed_since_view": false
+      },
+      {
+        "form": "col_recheck",
+        "name": "复查单",
+        "group": "巡检管理",
+        "kind": "form",
+        "state": "new",
+        "is_new": true,
+        "is_removed": false,
+        "related_only": false,
+        "counts": {
+          "add": 6,
+          "change": 0,
+          "delete": 0,
+          "invalid": 0
+        },
+        "lines": [
+          "整张新单据：对应整改单、店名、复查日期……（预计）"
+        ],
+        "badges": [
+          "新的"
+        ],
+        "changed_since_previous": false,
+        "changed_since_view": false
+      },
+      {
+        "form": "df:inspect_stats",
+        "name": "巡检统计",
+        "group": "报表",
+        "kind": "report",
+        "state": "follows",
+        "is_new": false,
+        "is_removed": false,
+        "related_only": false,
+        "counts": {
+          "add": 0,
+          "change": 1,
+          "delete": 0,
+          "invalid": 0
+        },
+        "lines": [
+          "「各门店问题数」改按门店档案归类"
+        ],
+        "badges": [
+          "报表 · 跟着变"
+        ],
+        "changed_since_previous": false,
+        "changed_since_view": false
+      },
+      {
+        "form": "col_store",
+        "name": "门店档案",
+        "group": "门店管理",
+        "kind": "form",
+        "state": "related",
+        "is_new": false,
+        "is_removed": false,
+        "related_only": true,
+        "counts": {
+          "add": 0,
+          "change": 0,
+          "delete": 0,
+          "invalid": 0
+        },
+        "lines": [],
+        "badges": [
+          "关联 · 不改"
+        ],
+        "changed_since_previous": false,
+        "changed_since_view": false
+      }
+    ],
+    "folded_related": 0,
+    "links": [
+      {
+        "id": "l_store_inspect_select",
+        "from": "col_store",
+        "to": "col_inspect",
+        "kind": "select_data",
+        "label": "店名从这里选",
+        "status": "added",
+        "fields": [
+          {
+            "from": null,
+            "to": "fld_ins_store"
+          }
+        ]
+      },
+      {
+        "id": "l_inspect_fix_carry",
+        "from": "col_inspect",
+        "to": "col_fix",
+        "kind": "carry",
+        "label": "带出店名；带入备注断开",
+        "status": "changed",
+        "fields": [
+          {
+            "from": "fld_ins_store",
+            "to": "fld_fix_store",
+            "status": "changed"
+          },
+          {
+            "from": "fld_ins_remark",
+            "to": "fld_fix_remark",
+            "status": "removed"
+          }
+        ]
+      },
+      {
+        "id": "l_inspect_fix_move",
+        "from": "col_inspect",
+        "to": "col_fix",
+        "kind": "move",
+        "label": "「整改期限」挪过去",
+        "status": "moved",
+        "fields": [
+          {
+            "from": "fld_ins_due",
+            "to": "fld_fix_due"
+          }
+        ]
+      },
+      {
+        "id": "l_inspect_stats_source",
+        "from": "col_inspect",
+        "to": "df:inspect_stats",
+        "kind": "data_flow_source",
+        "label": "按巡检单统计",
+        "status": "changed",
+        "fields": [
+          {
+            "from": "fld_ins_store",
+            "to": null,
+            "status": "changed"
+          }
+        ]
+      },
+      {
+        "id": "l_fix_recheck_select",
+        "from": "col_fix",
+        "to": "col_recheck",
+        "kind": "select_data",
+        "label": "复查单从整改单里选",
+        "status": "added",
+        "fields": []
+      },
+      {
+        "id": "l_fix_recheck_docrule",
+        "from": "col_fix",
+        "to": "col_recheck",
+        "kind": "doc_rule",
+        "label": "复核通过后自动生成 ★",
+        "status": "added",
+        "fields": []
+      }
+    ],
+    "forms": {
+      "col_inspect": {
+        "name": "巡检单",
+        "kind": "flow_form",
+        "state": "changed",
+        "header_note": null,
+        "estimated": false,
+        "records": {
+          "status": "pending"
+        },
+        "fields": [
+          {
+            "id": "col_inspect:fld_ins_no",
+            "ref": "fld_ins_no",
+            "label": "巡检单号",
+            "status": "same",
+            "type": {
+              "plain": "自动编号",
+              "tech": "流水号"
+            },
+            "required": false,
+            "full_row": false,
+            "parent": null
+          },
+          {
+            "id": "col_inspect:fld_ins_store",
+            "ref": "fld_ins_store",
+            "label": "店名",
+            "status": "change",
+            "type": {
+              "plain": "从「门店档案」里选",
+              "tech": "选择数据"
+            },
+            "before": {
+              "plain": "手写一行字",
+              "tech": "单行文本"
+            },
+            "changes": [
+              {
+                "what": "type",
+                "before": "手写一行字",
+                "after": "从「门店档案」里选"
+              }
+            ],
+            "text": "「店名」：手写一行字 → 从「门店档案」里选",
+            "warn": "老单子上手打的店名怎么显示，以开发服实测为准（见风险 4）",
+            "cause": null,
+            "impact": {
+              "status": "pending"
+            },
+            "required": true,
+            "full_row": false,
+            "parent": null,
+            "changed_since_previous": false,
+            "changed_since_view": false
+          },
+          {
+            "id": "col_inspect:fld_ins_due",
+            "ref": "fld_ins_due",
+            "label": "整改期限",
+            "status": "moved_out",
+            "type": {
+              "plain": "选日期",
+              "tech": "日期时间"
+            },
+            "move": {
+              "to_form": "col_fix",
+              "to_item": "col_fix:fld_fix_due",
+              "text": "挪到整改单 →",
+              "data": {
+                "auto": false,
+                "text": "老数据不会自动搬过去，留在巡检单的老记录里只能查看"
+              }
+            },
+            "impact": {
+              "status": "pending"
+            },
+            "required": false,
+            "full_row": false,
+            "parent": null
+          },
+          {
+            "id": "col_inspect:fld_ins_remark",
+            "ref": "fld_ins_remark",
+            "label": "备注",
+            "status": "delete",
+            "type": {
+              "plain": "写一段话",
+              "tech": "多行文本"
+            },
+            "text": "删掉「备注」",
+            "impact": {
+              "status": "pending"
+            },
+            "required": false,
+            "full_row": true,
+            "parent": null
+          },
+          {
+            "id": "col_inspect:fld_ins_items",
+            "ref": "fld_ins_items",
+            "label": "巡检项目",
+            "status": "same",
+            "type": {
+              "plain": "一行一行填的明细",
+              "tech": "子表单"
+            },
+            "full_row": true,
+            "parent": null,
+            "children": [
+              {
+                "id": "col_inspect:fld_ins_item_name",
+                "ref": "fld_ins_item_name",
+                "label": "检查项",
+                "status": "same",
+                "type": {
+                  "plain": "手写一行字",
+                  "tech": "单行文本"
+                },
+                "parent": "fld_ins_items"
+              }
+            ]
+          }
+        ],
+        "flow": {
+          "state": "same",
+          "nodes": [
+            {
+              "id": "node_1",
+              "name": "发起",
+              "who": "发起人",
+              "status": "same",
+              "field_perms": []
+            }
+          ],
+          "running": {
+            "status": "unknown",
+            "text": "在流程里的单子有多少张没查到"
+          },
+          "after": [
+            {
+              "kind": "doc_rule",
+              "status": "same",
+              "text": "总体结论选「需整改」时 → 自动生成整改单 ★",
+              "target": "col_fix",
+              "source": "platform"
+            }
+          ]
+        },
+        "prints": [
+          {
+            "name": "巡检单打印",
+            "status": "affected",
+            "cause": "因为「备注」删了，打印样式里这一格会空着"
+          }
+        ]
+      },
+      "col_fix": {
+        "name": "整改单",
+        "kind": "flow_form",
+        "state": "changed",
+        "header_note": null,
+        "estimated": false,
+        "records": {
+          "status": "pending"
+        },
+        "fields": [
+          {
+            "id": "col_fix:fld_fix_store",
+            "ref": "fld_fix_store",
+            "label": "店名",
+            "status": "affected",
+            "type": {
+              "plain": "自动带出巡检单上的门店，不用填",
+              "tech": "选择数据·带入"
+            },
+            "before": {
+              "plain": "从巡检单自动带出，不用填",
+              "tech": "选择数据·带入"
+            },
+            "cause": {
+              "form": "col_inspect",
+              "item": "col_inspect:fld_ins_store",
+              "text": "因为巡检单的「店名」改了"
+            },
+            "text": "带过来的不再是手打的字，而是门店档案里的那家门店",
+            "impact": {
+              "status": "pending"
+            }
+          },
+          {
+            "id": "col_fix:fld_fix_remark",
+            "ref": "fld_fix_remark",
+            "label": "巡检备注",
+            "status": "invalid",
+            "type": {
+              "plain": "从巡检单自动带出，不用填",
+              "tech": "选择数据·带入"
+            },
+            "cause": {
+              "form": "col_inspect",
+              "item": "col_inspect:fld_ins_remark",
+              "text": "因为巡检单的「备注」删了"
+            },
+            "invalid_id": "inv_e_3f9a1c",
+            "impact": {
+              "status": "pending"
+            },
+            "changed_since_previous": true
+          },
+          {
+            "id": "col_fix:fld_fix_due",
+            "ref": "fld_fix_due",
+            "label": "整改期限",
+            "status": "moved_in",
+            "type": {
+              "plain": "选日期",
+              "tech": "日期时间"
+            },
+            "move": {
+              "from_form": "col_inspect",
+              "from_item": "col_inspect:fld_ins_due",
+              "text": "← 从巡检单挪来",
+              "data": {
+                "auto": false,
+                "text": "老数据不会自动搬过来，新整改单从现在起填"
+              }
+            },
+            "required": true
+          }
+        ],
+        "flow": {
+          "state": "same",
+          "nodes": [
+            {
+              "id": "node_a",
+              "name": "店长整改",
+              "who": "店长",
+              "status": "same",
+              "field_perms": []
+            },
+            {
+              "id": "node_b",
+              "name": "区域经理复核",
+              "who": "区域经理",
+              "status": "same",
+              "field_perms": [
+                {
+                  "item": "col_fix:fld_fix_due",
+                  "label": "整改期限",
+                  "visibility": "readonly",
+                  "status": "add"
+                }
+              ]
+            }
+          ],
+          "running": {
+            "status": "known",
+            "count": 4,
+            "text": "现在有 4 张在流程里，按老流程走完，新单子按新流程走"
+          },
+          "after": [
+            {
+              "kind": "doc_rule",
+              "status": "add",
+              "text": "复核通过 → 自动生成复查单 ★",
+              "target": "col_recheck",
+              "carry": [
+                "对应整改单",
+                "店名"
+              ],
+              "source": "blueprint"
+            }
+          ]
+        },
+        "prints": []
+      },
+      "col_recheck": {
+        "name": "复查单",
+        "kind": "form",
+        "state": "new",
+        "header_note": "新的单据。下面的填写项是预计的，搭好后可能多几项或少几项。",
+        "estimated": true,
+        "records": {
+          "status": "none",
+          "text": "新单据，还没有数据"
+        },
+        "fields": [
+          {
+            "id": "col_recheck:fld_rc_fix",
+            "ref": "fld_rc_fix",
+            "label": "对应整改单",
+            "status": "add",
+            "type": {
+              "plain": "从「整改单」里选",
+              "tech": "选择数据"
+            },
+            "required": true,
+            "estimated": true
+          }
+        ],
+        "flow": null,
+        "prints": []
+      },
+      "df:inspect_stats": {
+        "name": "巡检统计",
+        "kind": "report",
+        "state": "follows",
+        "header_note": null,
+        "estimated": false,
+        "records": {
+          "status": "not_applicable"
+        },
+        "fields": [
+          {
+            "id": "df:inspect_stats:by_store",
+            "ref": "by_store",
+            "label": "各门店问题数",
+            "status": "affected",
+            "type": {
+              "plain": "统计数字",
+              "tech": "数据工厂报表"
+            },
+            "cause": {
+              "form": "col_inspect",
+              "item": "col_inspect:fld_ins_store",
+              "text": "因为巡检单的「店名」改了"
+            },
+            "text": "改按门店档案里的门店归类"
+          }
+        ],
+        "flow": null,
+        "prints": []
+      },
+      "col_store": {
+        "name": "门店档案",
+        "kind": "form",
+        "state": "related",
+        "header_note": "这张表不改。改完以后，巡检单的「店名」从这里选；整改单、复查单的店名跟着带过去。",
+        "estimated": false,
+        "records": {
+          "status": "pending"
+        },
+        "fields": [
+          {
+            "id": "col_store:fld_st_name",
+            "ref": "fld_st_name",
+            "label": "门店名称",
+            "status": "same",
+            "type": {
+              "plain": "手写一行字",
+              "tech": "单行文本"
+            },
+            "required": true
+          }
+        ],
+        "flow": null,
+        "prints": []
+      }
+    },
+    "order": [
+      "col_inspect",
+      "col_fix",
+      "col_recheck",
+      "df:inspect_stats",
+      "col_store"
+    ],
+    "coverage": {
+      "blueprint": "read",
+      "platform_forms": "pending",
+      "doc_rules": "not_checked",
+      "manual_data_flows": "not_checked",
+      "manual_prints": "not_checked",
+      "manual_flows": "not_checked",
+      "unresolved": [],
+      "note": "可能还有平台里手工设置的关联未列出（流程结束自动生成的单据、手工加的报表、打印模板、审批设置），改完请到平台里看一眼。"
+    },
+    "losses": [
+      "巡检单的「备注」：删掉后已填的内容不再显示"
+    ],
+    "unmet": [
+      "「复核通过后自动生成复查单」这一步要在平台的『生成规则』里配，这版方案做不到"
+    ]
+  }
+}

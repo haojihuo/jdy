@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>合同智能审查 · AI 小工具详情 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 ait-）。候选沉淀：.ait-lab 在线试用台 / .ait-doc 文档扫描 / .ait-embed 嵌入位示意 ===== */
+  .ait-head { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; align-items: start; margin-top: 24px; }
+  .ait-id { display: flex; gap: 24px; align-items: flex-start; }
+  .ait-ico { position: relative; width: 112px; height: 112px; border-radius: 30px; overflow: hidden; flex: none; box-shadow: 0 30px 60px -20px rgba(139,61,255,.9), 0 0 0 1px rgba(255,255,255,.14) inset; }
+  .ait-ico svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ait-title { font-size: 38px; line-height: 1.18; font-weight: 700; letter-spacing: -.025em; margin-top: 12px; }
+  .ait-sub { margin-top: 12px; font-size: 15px; line-height: 1.8; color: var(--tx-2); max-width: 640px; }
+  .ait-stats { display: grid; grid-template-columns: repeat(5, auto); justify-content: start; gap: 0; margin-top: 32px; }
+  .ait-stats > div { padding: 0 28px; border-left: 1px solid var(--line-2); } .ait-stats > div:first-child { padding-left: 0; border: 0; }
+  .ait-stats b { display: block; font: 700 26px/1.1 var(--font-num); letter-spacing: -.02em; } .ait-stats b small { font-size: 13px; font-weight: 500; color: var(--tx-3); margin-left: 2px; }
+  .ait-stats > div > span { display: block; margin-top: 6px; font-size: 12.5px; color: var(--tx-3); }
+  .ait-how { display: flex; align-items: stretch; gap: 0; margin-top: 32px; }
+  .ait-how > div { flex: 1; padding: 16px 18px; border-radius: var(--r-lg); background: var(--card-grad), var(--bg-1); border: 1px solid var(--line); }
+  .ait-how > i { flex: none; width: 36px; display: grid; place-items: center; color: var(--tx-4); font-size: 16px; font-style: normal; }
+  .ait-how h6 { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; color: var(--brand-tx); }
+  .ait-how p { font-size: 13px; color: var(--tx-2); line-height: 1.65; }
+  .ait-how .mid { border-color: var(--brand-line); background: radial-gradient(100% 120% at 0 0, rgba(139,61,255,.18), transparent 60%), var(--bg-1); }
+  .ait-buy { padding: 24px; position: sticky; top: calc(var(--nav-h) + 20px); }
+  .ait-pk { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .ait-pk .opt { flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; }
+  .ait-pk .opt b { font-size: 14px; font-weight: 600; } .ait-pk .opt .num { font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .ait-pk .opt small { font-size: 12px; color: var(--tx-3); }
+  .ait-pk .opt em { position: absolute; right: 10px; top: 10px; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--grad-hot); color: #fff; }
+  .ait-pk .opt .sv { color: var(--ok); }
+  .ait-est { margin-top: 16px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); font-size: 13px; color: var(--tx-2); }
+  .ait-est input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--brand) var(--p, 25%), var(--bg-4) 0); margin: 14px 0 8px; outline: none; }
+  .ait-est input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--brand-soft), 0 4px 10px rgba(0,0,0,.5); cursor: pointer; }
+  .ait-est input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+
+  /* 在线试用台 */
+  .ait-lab { display: grid; grid-template-columns: 300px minmax(0, 1fr) 380px; min-height: 640px; }
+  .ait-lab > div { padding: 24px; min-width: 0; } .ait-lab > div + div { border-left: 1px solid var(--line); }
+  .ait-lab h5 { font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--tx-3); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .ait-lab h5 b { width: 18px; height: 18px; border-radius: 6px; background: var(--brand-soft); color: var(--brand-tx); font: 700 11px var(--font-num); display: grid; place-items: center; }
+  .ait-drop { border: 1.5px dashed var(--line-3); border-radius: var(--r-lg); padding: 24px 16px; text-align: center; cursor: pointer; transition: all var(--t) var(--ease); background: var(--bg-hover); }
+  .ait-drop:hover { border-color: var(--brand); background: var(--brand-soft); transform: translateY(-2px); }
+  .ait-drop .ico { font-size: 28px; color: var(--brand-tx); } .ait-drop b { display: block; margin-top: 8px; font-size: 14px; font-weight: 600; } .ait-drop small { font-size: 12px; color: var(--tx-3); }
+  .ait-samples { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .ait-samples .opt { padding: 10px 12px; gap: 10px; border-radius: 12px; }
+  .ait-samples .fi { width: 28px; height: 34px; border-radius: 5px; background: linear-gradient(135deg, #60a5fa, #2563eb); color: #fff; font: 700 8px var(--font-num); display: grid; place-items: end center; padding-bottom: 5px; flex: none; }
+  .ait-samples .fi.pdf { background: linear-gradient(135deg, #fb7185, #e11d48); }
+  .ait-samples b { display: block; font-size: 13px; font-weight: 550; } .ait-samples small { font-size: 11.5px; color: var(--tx-3); }
+  .ait-stage { background: radial-gradient(70% 60% at 50% 0, rgba(139,61,255,.14), transparent 70%), #0a0b12; display: flex; flex-direction: column; }
+  .ait-prog { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .ait-prog span { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 12px; color: var(--tx-4); background: var(--bg-hover); border: 1px solid var(--line); transition: all .4s var(--ease); white-space: nowrap; }
+  .ait-prog span.on { color: var(--brand-tx); border-color: var(--brand-line); background: var(--brand-soft); } .ait-prog span.on::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--brand-tx); border-top-color: transparent; animation: spin .7s linear infinite; }
+  .ait-prog span.ok { color: var(--ok); border-color: rgba(52,211,153,.3); background: var(--ok-soft); } .ait-prog span.ok::before { content: "✓"; font-weight: 700; }
+  .ait-prog i { flex: 1; height: 1px; background: var(--line-2); min-width: 6px; }
+  .ait-doc { position: relative; flex: 1; margin: 0 auto; width: min(100%, 520px); background: #fbfbf9; color: #23262e; border-radius: 6px; padding: 30px 36px; font: 400 11.5px/1.85 "Songti SC", "STSong", "SimSun", serif; box-shadow: 0 30px 60px -20px rgba(0,0,0,.9); overflow: hidden; min-height: 520px; }
+  .ait-doc h4 { text-align: center; font-size: 17px; letter-spacing: .3em; margin: 0 0 4px; } .ait-doc .no { text-align: center; font-size: 10.5px; color: #777; margin-bottom: 12px; }
+  .ait-doc p { margin: 0 0 7px; text-align: justify; } .ait-doc p b { font-weight: 700; }
+  .ait-doc mark { background: transparent; color: inherit; border-radius: 3px; padding: 1px 0; transition: background .5s, box-shadow .5s; cursor: pointer; }
+  .ait-doc.done mark.h { background: rgba(251,113,133,.24); box-shadow: 0 1.5px 0 #e11d48; } .ait-doc.done mark.m { background: rgba(251,191,36,.28); box-shadow: 0 1.5px 0 #d97706; } .ait-doc.done mark.l { background: rgba(96,165,250,.22); box-shadow: 0 1.5px 0 #2563eb; }
+  .ait-doc mark.flash { animation: aitFlash 1s 2; } @keyframes aitFlash { 50% { background: rgba(124,108,255,.5); } }
+  .ait-doc mark sup { display: none; font: 700 9px var(--font-num); color: #fff; background: #e11d48; border-radius: 6px; padding: 0 4px; margin-left: 2px; vertical-align: 4px; } .ait-doc.done mark sup { display: inline; } .ait-doc mark.m sup { background: #d97706; } .ait-doc mark.l sup { background: #2563eb; }
+  .ait-scan { position: absolute; left: 0; right: 0; top: -80px; height: 80px; pointer-events: none; opacity: 0; background: linear-gradient(180deg, transparent, rgba(124,108,255,.28)); border-bottom: 2px solid #8f7bff; box-shadow: 0 8px 28px rgba(124,108,255,.8); }
+  .ait-doc.scanning .ait-scan { opacity: 1; animation: aitScan 1.6s ease-in-out infinite; } @keyframes aitScan { from { top: -80px; } to { top: 100%; } }
+  .ait-doc .seal { position: absolute; right: 54px; bottom: 34px; width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(214,0,28,.7); color: rgba(214,0,28,.75); display: grid; place-items: center; font: 700 9px/1.3 serif; text-align: center; transform: rotate(-12deg); }
+  .ait-res { display: flex; flex-direction: column; }
+  .ait-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--tx-3); font-size: 13px; gap: 12px; }
+  .ait-idle .orb { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #fff; background: radial-gradient(circle at 30% 30%, #c084fc, #5b4bff 70%); box-shadow: 0 0 0 10px rgba(124,108,255,.1), 0 0 0 22px rgba(124,108,255,.05), 0 20px 50px -10px rgba(124,108,255,.9); animation: float 5s ease-in-out infinite; }
+  .ait-score { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); }
+  .ait-score .ring { --sz: 76px; --w: 7px; background: conic-gradient(#fb7185 calc(var(--p) * 1%), var(--bg-4) 0); } .ait-score .ring b { font: 700 22px var(--font-num); }
+  .ait-risk { padding: 14px 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); margin-top: 10px; cursor: pointer; opacity: 0; transform: translateY(12px); transition: all .5s var(--ease-out); border-left: 3px solid var(--c); }
+  .ait-risk.in { opacity: 1; transform: none; } .ait-risk:hover { border-color: var(--line-3); border-left-color: var(--c); background: var(--bg-3); }
+  .ait-risk h6 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; } .ait-risk h6 i { font-style: normal; font: 700 10.5px var(--font); height: 18px; padding: 0 6px; border-radius: 5px; color: #fff; background: var(--c); display: inline-flex; align-items: center; }
+  .ait-risk h6 em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 11.5px; color: var(--tx-3); }
+  .ait-risk p { font-size: 12.5px; color: var(--tx-2); line-height: 1.65; margin-top: 6px; } .ait-risk p b { color: var(--ok); font-weight: 500; }
+  .ait-cost { margin-top: auto; padding-top: 16px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--tx-3); }
+
+  /* 嵌入位 */
+  .ait-embed { padding: 20px; display: flex; flex-direction: column; height: 100%; }
+  .ait-mock { height: 196px; border-radius: var(--r-lg); background: #0a0b12; border: 1px solid var(--line); padding: 16px; font-size: 12px; color: var(--tx-2); position: relative; overflow: hidden; }
+  .ait-mock .lb { font-size: 11px; color: var(--tx-3); margin-bottom: 5px; } .ait-mock .in { height: 30px; border-radius: 8px; background: var(--bg-2); border: 1px solid var(--line-2); display: flex; align-items: center; padding: 0 10px; gap: 8px; margin-bottom: 10px; font-size: 12px; }
+  .ait-mock .aibtn { margin-left: auto; height: 22px; padding: 0 8px; border-radius: 6px; background: linear-gradient(135deg, #8b5cf6, #4cc9ff); color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 6px 16px -6px rgba(139,92,246,.9); animation: pulse 2s infinite; }
+  .ait-mock .fill { border-color: rgba(167,139,250,.5); background: rgba(167,139,250,.1); color: #c4b5fd; }
+  .ait-mock .nodes { display: flex; align-items: center; gap: 6px; margin-top: 26px; } .ait-mock .nodes span { flex: 1; height: 44px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 11.5px; text-align: center; line-height: 1.3; }
+  .ait-mock .nodes span.ai { border-color: rgba(167,139,250,.6); background: linear-gradient(135deg, rgba(139,92,246,.3), rgba(76,201,255,.16)); color: #fff; font-weight: 600; box-shadow: 0 10px 24px -10px rgba(139,92,246,.9); }
+  .ait-mock .nodes i { width: 10px; height: 1px; background: var(--line-3); flex: none; }
+  .ait-mock .branch { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; gap: 8px; font-size: 11px; } .ait-mock .branch span { flex: 1; padding: 6px 8px; border-radius: 8px; background: var(--bg-2); border: 1px dashed var(--line-2); }
+  .ait-mock .row2 { display: grid; grid-template-columns: 1fr 60px 54px; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); align-items: center; } .ait-mock .row2:last-child { border: 0; }
+  .ait-embed h4 { font-size: 16px; font-weight: 600; margin-top: 18px; display: flex; align-items: center; gap: 8px; } .ait-embed p { font-size: 13px; color: var(--tx-3); margin-top: 6px; line-height: 1.7; flex: 1; }
+
+  .ait-decl li { display: flex; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); } .ait-decl li:last-child { border: 0; padding-bottom: 0; } .ait-decl li:first-child { padding-top: 0; }
+  .ait-decl b { display: block; font-size: 14px; font-weight: 600; } .ait-decl p { font-size: 13px; color: var(--tx-3); margin-top: 3px; line-height: 1.7; }
+  .ait-chart { display: flex; align-items: flex-end; gap: 6px; height: 180px; padding-top: 20px; }
+  .ait-chart i { flex: 1; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #a78bfa, rgba(124,108,255,.18)); position: relative; transition: all var(--t-fast); min-width: 0; }
+  .ait-chart i:hover { filter: brightness(1.3); } .ait-chart i:hover::after { content: attr(data-v) " 次"; position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font: 600 11px var(--font-num); white-space: nowrap; background: var(--bg-4); padding: 2px 6px; border-radius: 5px; font-style: normal; color: var(--tx-1); z-index: 2; }
+  .ait-chart i.we { background: linear-gradient(180deg, var(--bg-4), rgba(255,255,255,.03)); } .ait-chart i.today { background: linear-gradient(180deg, #5eead4, rgba(94,234,212,.18)); box-shadow: 0 0 18px rgba(94,234,212,.5); }
+  .ait-axis { display: flex; justify-content: space-between; font: 400 11px var(--font-num); color: var(--tx-4); margin-top: 8px; }
+  @media (max-width: 1360px) { .ait-head { grid-template-columns: minmax(0,1fr) 400px; gap: 32px; } .ait-title { font-size: 32px; } .ait-stats > div { padding: 0 18px; } .ait-stats b { font-size: 22px; } .ait-lab { grid-template-columns: 260px minmax(0,1fr) 330px; } .ait-lab > div { padding: 20px; } .ait-prog span { padding: 0 8px; font-size: 11.5px; } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><a href="category.html?type=ai">AI 小工具</a><i data-icon="chevron-right"></i><a href="category.html?type=ai&scene=legal">合同与法务</a><i data-icon="chevron-right"></i><span>合同智能审查</span></nav>
+
+    <!-- ============ 商品头 ============ -->
+    <div class="ait-head">
+      <div>
+        <div class="ait-id">
+          <div class="ait-ico" id="ico"></div>
+          <div>
+            <div class="row gap-2 wrap-f"><span class="tag tag-ai tag-lg"><i data-icon="sparkles"></i>AI 小工具</span><span class="tag tag-official tag-lg"><i data-icon="shield-check"></i>官方自营</span><span class="tag tag-hot tag-lg"><i data-icon="fire"></i>AI 工具榜 TOP 1</span><span class="tag tag-lg"><i data-icon="bolt"></i>即开即用 · 按量计费</span></div>
+            <h1 class="ait-title">合同智能审查</h1>
+            <p class="ait-sub">上传合同，8 秒给出逐条风险与修改建议。覆盖采购、销售、技术服务等 26 类合同，按你选择的立场（甲方 / 乙方）审查付款、违约、知识产权、争议解决等 180+ 风险点，结果可一键回填到表单并带入法务审批。</p>
+          </div>
+        </div>
+        <div class="ait-stats">
+          <div><b class="t-grad"><span data-count-to="286">0</span><small>万次</small></b><span>累计调用</span></div>
+          <div><b>1,942<small>家</small></b><span>企业已启用</span></div>
+          <div><b>8.4<small>秒</small></b><span>平均耗时</span></div>
+          <div><b>96.2<small>%</small></b><span>风险点召回率</span></div>
+          <div><b class="row gap-2" style="display:flex">4.8<span data-stars="4.8" style="font-size:13px"></span></b><span>312 条评价</span></div>
+        </div>
+        <div class="ait-how">
+          <div><h6>INPUT · 入参</h6><p>合同文件（PDF / Word / 扫描件）<br />审查立场 · 审查重点</p></div><i>→</i>
+          <div class="mid"><h6>PROCESS · 处理</h6><p>OCR 解析 → 条款拆分 → 风险规则库 + 合同大模型比对 → 生成建议</p></div><i>→</i>
+          <div><h6>OUTPUT · 出参</h6><p>风险评分 · 风险条款清单<br />修改建议 · 审查报告 PDF</p></div>
+        </div>
+      </div>
+
+      <!-- 购买卡 -->
+      <div class="card card-glow ait-buy">
+        <div class="row between"><span class="t-sm">按量计费</span><span class="tag tag-ok"><i data-icon="gift"></i>新开通赠 20 次</span></div>
+        <div class="row mt-3" style="align-items:baseline;gap:12px"><span data-price="0.80" data-unit="/次" data-size="xl"></span><span class="t-xs">= 8 点 / 次 · 1 点 = ¥0.10</span></div>
+        <p class="t-xs mt-2">失败不扣费 · 余额从企业钱包实时扣减 · 无最低消费</p>
+        <div class="ait-pk" data-group id="packs">
+          <div class="opt active" data-n="0" data-p="0"><b>按量付费</b><span class="num">¥0.80<small> /次</small></span><small>用多少付多少</small></div>
+          <div class="opt" data-n="500" data-p="360"><b>500 次额度包</b><span class="num">¥360</span><small>¥0.72 / 次 · <span class="sv">省 10%</span></small></div>
+          <div class="opt" data-n="2000" data-p="1280"><em>最受欢迎</em><b>2,000 次额度包</b><span class="num">¥1,280</span><small>¥0.64 / 次 · <span class="sv">省 20%</span></small></div>
+          <div class="opt" data-n="10000" data-p="5600"><b>10,000 次额度包</b><span class="num">¥5,600</span><small>¥0.56 / 次 · <span class="sv">省 30%</span></small></div>
+        </div>
+        <div class="ait-est">
+          <div class="row between"><span>预计每月审查</span><b class="t-1 num" id="est-n">300 份</b></div>
+          <input type="range" min="20" max="1200" step="20" value="300" id="est" />
+          <div class="row between t-xs"><span id="est-tip"></span><span>约 <b class="t-price num" id="est-cost"></b> / 月</span></div>
+        </div>
+        <a class="btn btn-primary btn-xl btn-block mt-5" href="checkout.html" id="buy">立即开通<i data-icon="arrow-right" class="arrow"></i></a>
+        <div class="row gap-3 mt-3"><button class="btn btn-secondary f-1" type="button" id="cart"><i data-icon="cart"></i>加入购物车</button><a class="btn btn-outline f-1" href="#lab"><i data-icon="play"></i>在线试用</a></div>
+        <ul class="col gap-2 t-sm mt-5" style="padding-top:16px;border-top:1px solid var(--line)">
+          <li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>额度包 12 个月有效，可随时补购叠加</li>
+          <li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>未使用额度 7 天内可全额退</li>
+          <li class="row gap-2"><i data-icon="check-circle" class="t-ok"></i>企业数据隔离，不用于模型训练</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 在线试用 ============ -->
+  <section class="wrap section reveal" id="lab" style="scroll-margin-top:90px">
+    <div class="sec-head">
+      <div><h2 class="sec-title">在线试用 <span class="tag tag-ai tag-lg"><i data-icon="sparkles"></i>真实模型 · 每日免费 3 次</span></h2><p class="sec-sub">选一份示例合同，或上传你自己的（脱敏后），亲眼看看它能找出什么</p></div>
+      <span class="t-sm">今日剩余试用 <b class="t-1 num" id="left">3</b> / 3 次</span>
+    </div>
+    <div class="card card-glow">
+      <div class="ait-lab">
+        <div>
+          <h5><b>1</b>选择合同</h5>
+          <div class="ait-drop" id="drop"><i data-icon="upload"></i><b>点击或拖拽上传合同</b><small>PDF / Word / 图片，≤ 50 页</small></div>
+          <div class="ait-samples" data-group id="samples">
+            <div class="opt active"><span class="fi pdf">PDF</span><div><b>设备采购合同</b><small>12 页 · 我方为甲方（买方）</small></div></div>
+            <div class="opt"><span class="fi">DOC</span><div><b>技术服务合同</b><small>8 页 · 我方为乙方</small></div></div>
+            <div class="opt"><span class="fi pdf">PDF</span><div><b>危化品运输合同</b><small>15 页 · 扫描件</small></div></div>
+          </div>
+          <h5 class="mt-6"><b>2</b>审查设置</h5>
+          <div class="btn-group" style="width:100%"><button class="btn btn-sm active f-1" type="button">我方为甲方</button><button class="btn btn-sm f-1" type="button">我方为乙方</button></div>
+          <div class="col gap-3 mt-4">
+            <label class="check"><input type="checkbox" checked /><i></i>付款与结算</label>
+            <label class="check"><input type="checkbox" checked /><i></i>违约责任与赔偿上限</label>
+            <label class="check"><input type="checkbox" checked /><i></i>质保与验收</label>
+            <label class="check"><input type="checkbox" /><i></i>知识产权与保密</label>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block mt-6" type="button" id="run"><i data-icon="sparkles"></i>开始审查</button>
+        </div>
+
+        <div class="ait-stage">
+          <div class="ait-prog" id="prog"><span>上传</span><i></i><span>OCR 解析</span><i></i><span>条款拆分</span><i></i><span>风险比对</span><i></i><span>生成建议</span></div>
+          <div class="ait-doc" id="doc">
+            <h4>设备采购合同</h4><div class="no">合同编号：BH-CG-2026-1187　　签订地点：天津市滨海新区</div>
+            <p><b>甲方（买方）：</b>滨海新材料科技有限公司　　<b>乙方（卖方）：</b>华东恒流泵业有限公司</p>
+            <p><b>第一条 标的物</b>　乙方向甲方提供 HL-80 型磁力驱动泵 6 台及配套备件，合同总价人民币 <b>￥486,000.00</b>（含 13% 增值税）。</p>
+            <p><b>第二条 付款方式</b>　<mark class="h" data-r="0">合同签订后 5 个工作日内，甲方支付合同总价的 90% 作为预付款；剩余 10% 于到货后支付。<sup>1</sup></mark></p>
+            <p><b>第三条 交货</b>　乙方应于收到预付款后 45 日内交货至甲方厂区。<mark class="m" data-r="1">如遇特殊情况，乙方可顺延交货，无需承担责任。<sup>2</sup></mark></p>
+            <p><b>第四条 验收</b>　货到后甲方应在 3 日内完成验收，<mark class="m" data-r="2">逾期未提出书面异议的，视为验收合格。<sup>3</sup></mark></p>
+            <p><b>第五条 质量保证</b>　质保期为设备验收合格之日起 6 个月。<mark class="l" data-r="4">质保期内的易损件更换费用由甲方承担。<sup>5</sup></mark></p>
+            <p><b>第六条 违约责任</b>　甲方逾期付款的，每日按未付款项的 0.5% 支付违约金。<mark class="h" data-r="3">乙方逾期交货的，累计违约金不超过合同总价的 1%。<sup>4</sup></mark></p>
+            <p><b>第七条 争议解决</b>　因本合同引起的争议，双方协商解决；协商不成的，<mark class="l" data-r="5">提交乙方所在地人民法院诉讼解决。<sup>6</sup></mark></p>
+            <p><b>第八条 其他</b>　本合同一式肆份，双方各执贰份，自双方盖章之日起生效。</p>
+            <span class="seal">华东恒流泵业<br />合同专用章</span>
+            <div class="ait-scan"></div>
+          </div>
+        </div>
+
+        <div class="ait-res" id="res"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 可嵌入位置 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title">可以嵌入到哪里</h2><p class="sec-sub">不只是一个独立工具——把它放进你已有的表单和审批流里，结果自动回填</p></div><button class="btn btn-secondary btn-round" type="button" data-open="#m-embed"><i data-icon="link"></i>配置嵌入</button></div>
+    <div class="grid g-3">
+      <div class="card card-hover ait-embed">
+        <div class="ait-mock"><div class="lb">合同附件</div><div class="in"><i data-icon="file-text"></i>设备采购合同.pdf<span class="aibtn"><i data-icon="sparkles"></i>AI 审查</span></div><div class="lb">风险等级 <span style="color:#c4b5fd">· AI 回填</span></div><div class="in fill">高风险（62 分）</div><div class="lb">审查意见 <span style="color:#c4b5fd">· AI 回填</span></div><div class="in fill">预付款比例过高；乙方违约金上限过低…</div></div>
+        <h4><span class="ico-soft" style="width:32px;height:32px;font-size:16px"><i data-icon="form"></i></span>表单字段</h4>
+        <p>绑定到任意「附件」字段，旁边出现「AI 审查」按钮；评分、风险等级、审查意见回填到你指定的字段，报告 PDF 存入附件。</p>
+        <div class="row gap-2 mt-3 wrap-f"><span class="tag tag-mute">附件字段</span><span class="tag tag-mute">图片字段</span><span class="tag tag-mute">回填：单选 / 数字 / 多行文本</span></div>
+      </div>
+      <div class="card card-hover ait-embed">
+        <div class="ait-mock"><div class="nodes"><span>业务<br />发起</span><i></i><span class="ai">✦ AI 预审</span><i></i><span>法务<br />审批</span><i></i><span>总经理</span></div><div class="branch"><span><b style="color:var(--ok)">低风险</b> → 跳过法务，直达总经理</span><span><b style="color:var(--err)">高风险</b> → 法务 + 财务加签</span></div></div>
+        <h4><span class="ico-soft" style="width:32px;height:32px;font-size:16px"><i data-icon="flow"></i></span>审批节点</h4>
+        <p>作为审批流中的「自动节点」运行，按风险评分分支：低风险免审提速，高风险自动加签，审批人打开即见风险摘要。</p>
+        <div class="row gap-2 mt-3 wrap-f"><span class="tag tag-mute">自动节点</span><span class="tag tag-mute">条件分支</span><span class="tag tag-mute">审批意见引用</span></div>
+      </div>
+      <div class="card card-hover ait-embed">
+        <div class="ait-mock"><div class="row2 t-xs"><span>合同名称</span><span>评分</span><span>状态</span></div><div class="row2"><span class="ellipsis">2027 年度蒸汽供应协议</span><b class="t-ok num">88</b><span class="tag tag-ok">通过</span></div><div class="row2"><span class="ellipsis">催化剂框架采购合同</span><b class="t-warn num">71</b><span class="tag tag-warn">关注</span></div><div class="row2"><span class="ellipsis">储罐清洗外包合同</span><b class="t-err num">54</b><span class="tag tag-err">高风险</span></div><div class="row2"><span class="ellipsis">厂区安保服务合同</span><b class="t-ok num">92</b><span class="tag tag-ok">通过</span></div></div>
+        <h4><span class="ico-soft" style="width:32px;height:32px;font-size:16px"><i data-icon="database"></i></span>批量与定时</h4>
+        <p>对「合同管理」系统中的存量合同批量体检，或每晚定时审查当日新增合同，结果进入看板，到期与高风险自动提醒。</p>
+        <div class="row gap-2 mt-3 wrap-f"><span class="tag tag-mute">列表批量操作</span><span class="tag tag-mute">定时任务</span><span class="tag tag-mute">开放 API</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 权限与数据声明 + 计费说明 ============ -->
+  <section class="wrap section reveal">
+    <div class="grid g-12">
+      <div class="col-7">
+        <div class="sec-head"><div><h2 class="sec-title cyan">权限与数据声明</h2><p class="sec-sub">开通前请知悉：它能读什么、写什么、数据去了哪</p></div></div>
+        <div class="card card-pad">
+          <ul class="ait-decl">
+            <li><span class="ico-soft" style="background:var(--info-soft);color:var(--info)"><i data-icon="eye"></i></span><div><b>读取范围：仅你选择的那一份文件</b><p>只读取触发审查的附件字段内容与你指定的立场 / 重点设置，不读取表单其它字段，不访问通讯录与其它系统数据。</p></div><span class="tag tag-info ml-auto">最小权限</span></li>
+            <li><span class="ico-soft" style="background:var(--warn-soft);color:var(--warn)"><i data-icon="pen"></i></span><div><b>写入范围：仅你配置的回填字段</b><p>回填评分、风险等级、审查意见与报告附件；写入动作记入表单操作日志，可追溯、可撤销。</p></div><span class="tag tag-warn ml-auto">需管理员授权</span></li>
+            <li><span class="ico-soft" style="background:var(--ok-soft);color:var(--ok)"><i data-icon="lock"></i></span><div><b>数据不出境、不用于训练</b><p>合同原文仅在境内（天津 / 北京节点）处理，传输与存储全程加密；企业数据与模型训练完全隔离。</p></div><span class="tag tag-ok ml-auto">等保三级</span></li>
+            <li><span class="ico-soft"><i data-icon="clock"></i></span><div><b>保留策略：原文不留存，日志 30 天</b><p>审查完成后原文即从处理节点清除；仅保留调用日志（时间、调用人、页数、扣点）30 天用于对账，可在控制台关闭。</p></div><span class="tag tag-brand ml-auto">可配置</span></li>
+            <li><span class="ico-soft" style="background:rgba(242,200,121,.14);color:var(--gold)"><i data-icon="info"></i></span><div><b>结果定位：辅助审查，不替代法律意见</b><p>输出为 AI 生成的风险提示与修改建议，重大合同请由法务或律师最终确认。</p></div></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-5">
+        <div class="sec-head"><div><h2 class="sec-title gold">计费规则</h2><p class="sec-sub">点数透明，失败不扣</p></div><a class="sec-more" href="../console/wallet.html">去充值<i data-icon="chevron-right"></i></a></div>
+        <div class="table-wrap">
+          <table class="table"><thead><tr><th>场景</th><th class="r">点数</th><th class="r">折合</th></tr></thead><tbody>
+            <tr><td class="strong">标准审查（≤ 20 页）</td><td class="r num">8 点</td><td class="r num t-price">¥0.80</td></tr>
+            <tr><td class="strong">长合同（21–50 页）</td><td class="r num">16 点</td><td class="r num t-price">¥1.60</td></tr>
+            <tr><td>扫描件 / 图片 OCR 附加</td><td class="r num">+ 2 点</td><td class="r num">¥0.20</td></tr>
+            <tr><td>生成审查报告 PDF</td><td class="r num">免费</td><td class="r num t-ok">¥0.00</td></tr>
+            <tr><td>同一文件 24 小时内重审</td><td class="r num">免费</td><td class="r num t-ok">¥0.00</td></tr>
+            <tr><td>解析失败 / 超时</td><td class="r num">不扣点</td><td class="r num t-ok">¥0.00</td></tr>
+          </tbody></table>
+        </div>
+        <div class="alert mt-4"><i data-icon="wallet"></i><div>扣费顺序：<b>额度包 → 赠送点数 → 钱包余额</b>。余额不足时工具暂停并提醒管理员，不产生欠费。当前钱包余额 <b>¥28,460.00</b>。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 调用统计 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title">调用统计 <span class="tag tag-lg">示例 · 开通后在此查看你的数据</span></h2><p class="sec-sub">谁在用、用了多少、发现了什么，一目了然；账单与钱包流水逐笔对应</p></div>
+      <div class="tabs-pill" data-tabs><a class="tab active">近 30 天</a><a class="tab">本月</a><a class="tab">本季度</a></div>
+    </div>
+    <div class="grid g-4">
+      <div class="kpi kpi-hero" data-spark="28,36,31,44,52,41,58,49,62,57"  data-spark-color="#ffffff"><div class="kpi-label"><span class="kpi-ico"><i data-icon="bolt"></i></span>调用次数</div><div class="kpi-value">1,248<small>次</small></div><div class="kpi-foot"><span class="trend up">↑ 18.6%</span>较上期</div></div>
+      <div class="kpi" data-spark="22,29,25,35,42,33,46,39,50,46" data-spark-color="#ff8261"><div class="kpi-label"><span class="kpi-ico gold"><i data-icon="coins"></i></span>消耗金额</div><div class="kpi-value">¥1,022.40</div><div class="kpi-foot">平均 ¥0.82 / 次（含 OCR 附加）</div></div>
+      <div class="kpi"><div class="kpi-label"><span class="kpi-ico err"><i data-icon="alert"></i></span>发现高风险条款</div><div class="kpi-value">386<small>处</small></div><div class="kpi-foot">涉及 214 份合同 · 采纳修改 71%</div></div>
+      <div class="kpi"><div class="kpi-label"><span class="kpi-ico ok"><i data-icon="clock"></i></span>节省法务工时</div><div class="kpi-value">312<small>小时</small></div><div class="kpi-foot">按人工初审 15 分钟 / 份估算</div></div>
+    </div>
+    <div class="grid g-12 mt-6">
+      <div class="card card-pad col-7">
+        <div class="row between"><h3 class="card-title">每日调用趋势</h3><div class="row gap-4 t-xs"><span class="row gap-2"><i style="width:8px;height:8px;border-radius:3px;background:#a78bfa;display:block"></i>工作日</span><span class="row gap-2"><i style="width:8px;height:8px;border-radius:3px;background:var(--bg-4);display:block"></i>周末</span><span class="row gap-2"><i style="width:8px;height:8px;border-radius:3px;background:#5eead4;display:block"></i>今天</span></div></div>
+        <div class="ait-chart" id="chart"></div><div class="ait-axis"><span>11-07</span><span>11-14</span><span>11-21</span><span>11-28</span><span>12-06</span></div>
+      </div>
+      <div class="card col-5" style="overflow:hidden">
+        <div class="card-hd"><h3>调用来源</h3><a class="btn btn-text" href="../console/wallet.html" style="font-size:13px">查看账单<i data-icon="chevron-right"></i></a></div>
+        <table class="table"><thead><tr><th>来源</th><th>嵌入位置</th><th class="r">次数</th><th class="r">金额</th></tr></thead><tbody id="src"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 评价 + 推荐 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title gold">他们怎么说</h2><p class="sec-sub">4.8 分 · 312 条评价 · 好评率 97%</p></div><a class="sec-more" href="#">全部评价<i data-icon="chevron-right"></i></a></div>
+    <div class="grid g-3" id="quotes"></div>
+  </section>
+  <section class="wrap section reveal">
+    <div class="sec-head"><div><h2 class="sec-title">搭配使用效果更好</h2><p class="sec-sub">同样按量计费、可嵌入表单与审批</p></div><a class="sec-more" href="category.html?type=ai">全部 86 个 AI 工具<i data-icon="chevron-right"></i></a></div>
+    <div class="grid g-2" id="rel"></div>
+  </section>
+</main>
+
+<!-- 嵌入配置弹窗 -->
+<div class="mask" id="m-embed"><div class="modal">
+  <div class="modal-hd"><h3>配置嵌入到表单</h3><button class="x-btn" data-close type="button"><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="col gap-4">
+      <div class="field"><label class="label">目标表单 <span class="req">*</span></label><select class="select"><option>合同管理 / 合同评审单</option><option>采购管理 / 采购合同</option><option>客户 CRM / 销售合同</option></select></div>
+      <div class="field"><label class="label">读取的附件字段 <span class="req">*</span></label><select class="select"><option>合同附件</option><option>补充协议</option></select></div>
+      <div class="form-grid" style="gap:16px">
+        <div class="field"><label class="label">风险评分 → 回填到</label><select class="select"><option>AI 评分（数字）</option><option>不回填</option></select></div>
+        <div class="field"><label class="label">风险等级 → 回填到</label><select class="select"><option>风险等级（单选）</option><option>不回填</option></select></div>
+      </div>
+      <div class="field"><label class="label">审查意见 → 回填到</label><select class="select"><option>法务预审意见（多行文本）</option><option>不回填</option></select></div>
+      <label class="check"><input type="checkbox" checked /><i></i>提交表单时自动审查（否则需手动点击「AI 审查」）</label>
+      <div class="alert alert-warn"><i data-icon="info"></i><div>嵌入后，表单成员每次触发将消耗 <b>8–18 点</b>。可在控制台为该表单设置每月点数上限。</div></div>
+    </div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close type="button">取消</button><button class="btn btn-primary" type="button" data-close data-toast="嵌入成功：已在「合同评审单」的合同附件旁添加 AI 审查按钮">保存并启用</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'ai', solid: true });
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon, fmt = DS.fmt;
+  var each = function (sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); };
+  $('ico').innerHTML = DS.cover({ type: 'aiico', hue: 'violet', icon: 'file-text' });
+
+  /* ---------- 额度包 + 用量估算 ---------- */
+  var pack = { n: 0, p: 0 }, cart = DS.org.cart;
+  function est() {
+    var n = +$('est').value, pay = n * .8, best = [0, pay * 12, '按量付费'];
+    [[500, 360], [2000, 1280], [10000, 5600]].forEach(function (k) { var need = Math.ceil(n * 12 / k[0]); if (need * k[1] < best[1]) best = [k[0], need * k[1], fmt(k[0]) + ' 次额度包']; });
+    var unit = pack.n ? pack.p / pack.n : .8;
+    $('est').style.setProperty('--p', (n - 20) / 1180 * 100 + '%');
+    $('est-n').textContent = fmt(n) + ' 份'; $('est-cost').textContent = '¥' + fmt((n * unit).toFixed(2));
+    $('est-tip').innerHTML = ic('sparkles', 't-brand') + ' 推荐：<b class="t-1">' + best[2] + '</b>' + (best[0] ? '，全年省 ¥' + fmt(Math.round(pay * 12 - best[1])) : '');
+    $('buy').firstChild.textContent = pack.n ? '购买额度包 ¥' + fmt(pack.p) : '立即开通 · 赠 20 次';
+  }
+  $('est').addEventListener('input', est);
+  $('packs').addEventListener('click', function (e) { var o = e.target.closest('.opt'); if (!o) return; pack = { n: +o.getAttribute('data-n'), p: +o.getAttribute('data-p') }; est(); });
+  est();
+  $('cart').addEventListener('click', function () {
+    cart++; var b = $('ds-cart-num'); if (b) { b.textContent = cart; b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 450 }); }
+    DS.toast('已加入购物车 · 合同智能审查 · ' + (pack.n ? fmt(pack.n) + ' 次额度包 ¥' + fmt(pack.p) : '按量付费（开通免费）'));
+  });
+
+  /* ---------- 在线试用：扫描动画 → 结果逐条出现 ---------- */
+  var RISK = [
+    ['高', '#fb7185', '预付款比例过高', '第二条', '预付 90% 远超行业惯例（通常 ≤ 30%），乙方履约风险全部由我方承担。', '建议改为 3-3-3-1：预付 30%、到货 30%、验收 30%、质保金 10%。'],
+    ['中', '#fbbf24', '交货顺延条件不明', '第三条', '「特殊情况」未定义，乙方可任意延期且免责。', '建议限定为不可抗力，并约定通知时限与最长顺延期。'],
+    ['中', '#fbbf24', '验收期过短且默示合格', '第四条', '3 日难以完成泵类设备的安装调试验收。', '建议改为到货后 15 个工作日，并以书面验收单为准。'],
+    ['高', '#fb7185', '双方违约责任显著不对等', '第六条', '我方日 0.5%（年化 182%），乙方累计上限仅 1%。', '建议双方均为日 0.05%，累计上限均为合同总价 10%。'],
+    ['低', '#60a5fa', '质保期偏短', '第五条', '6 个月低于同类设备通行的 12 个月；易损件范围未列明。', '建议质保 12 个月，并以附件列明易损件清单。'],
+    ['低', '#60a5fa', '争议管辖对我方不利', '第七条', '约定乙方所在地法院，增加我方维权成本。', '建议改为甲方所在地（天津市滨海新区）人民法院。']
+  ];
+  function idle() { $('res').innerHTML = '<h5><b>3</b>审查结果</h5><div class="ait-idle"><div class="orb">' + ic('sparkles') + '</div><div><b class="t-1" style="font-size:15px">等待开始</b><br />点击左侧「开始审查」<br />约 8 秒后在这里看到逐条风险</div></div>'; }
+  idle();
+  var left = 3, busy = false;
+  $('run').addEventListener('click', function () {
+    if (busy) return;
+    if (left <= 0) { DS.toast('今日免费试用已用完，开通后可继续使用', 'warn'); return; }
+    busy = true; var btn = this, doc = $('doc'), steps = $('prog').querySelectorAll('span'), i = 0;
+    btn.classList.add('is-loading'); doc.classList.remove('done'); doc.classList.add('scanning');
+    each('#prog span', function (s) { s.className = ''; });
+    $('res').innerHTML = '<h5><b>3</b>审查结果</h5><div class="ait-idle"><div class="orb">' + ic('sparkles') + '</div><div><b class="t-1" style="font-size:15px" id="thinking">正在上传…</b><br />已比对 <b class="num t-brand" id="cnt">0</b> / 184 个风险点</div></div>';
+    var words = ['正在上传…', 'OCR 解析 12 页…', '拆分为 8 条 23 款…', '比对风险规则库…', '生成修改建议…'], c = 0;
+    var cnt = setInterval(function () { c = Math.min(184, c + 7); var el = $('cnt'); if (el) el.textContent = c; }, 110);
+    (function next() {
+      if (i > 0) steps[i - 1].className = 'ok';
+      if (i < steps.length) { steps[i].className = 'on'; var t = $('thinking'); if (t) t.textContent = words[i]; i++; setTimeout(next, 640); }
+      else { clearInterval(cnt); finish(); }
+    })();
+    function finish() {
+      doc.classList.remove('scanning'); doc.classList.add('done'); btn.classList.remove('is-loading'); busy = false; left--; $('left').textContent = left;
+      $('res').innerHTML = '<h5><b>3</b>审查结果<span class="tag tag-ok ml-auto">用时 7.9 秒</span></h5>' +
+        '<div class="ait-score"><div class="ring" style="--p:62"><b>62</b></div><div class="f-1"><b class="t-h5">综合评分 62 · <span class="t-err">高风险</span></b><p class="t-xs mt-1">发现 <b class="t-err">2</b> 处高风险、<b class="t-warn">2</b> 处中风险、<b style="color:var(--info)">2</b> 处低风险<br />建议修改后再签署</p></div></div>' +
+        '<div id="risks" style="overflow-y:auto;max-height:392px;margin:0 -8px;padding:0 8px 4px">' + RISK.map(function (r, j) { return '<div class="ait-risk" data-r="' + j + '" style="--c:' + r[1] + '"><h6><i>' + r[0] + '</i>' + r[2] + '<em>' + r[3] + '</em></h6><p>' + r[4] + '<br /><b>' + ic('wand') + ' ' + r[5] + '</b></p></div>'; }).join('') + '</div>' +
+        '<div class="ait-cost"><span>本次消耗 <b class="t-1 num">8 点</b>（试用免费）</span><button class="btn btn-secondary btn-sm" type="button" data-toast="审查报告 PDF 已开始下载">' + ic('download') + '下载报告</button></div>';
+      each('#risks .ait-risk', function (el, j) { setTimeout(function () { el.classList.add('in'); }, 120 + j * 160); });
+      DS.toast('审查完成：发现 6 处风险，其中 2 处高风险', 'ok');
+    }
+  });
+  function focusRisk(j, from) {
+    var m = document.querySelector('#doc mark[data-r="' + j + '"]'), r = document.querySelector('#risks .ait-risk[data-r="' + j + '"]');
+    if (m) { m.classList.remove('flash'); m.offsetWidth; m.classList.add('flash'); }
+    if (r && from === 'doc') { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); r.animate([{ background: 'rgba(124,108,255,.3)' }, { background: 'transparent' }], { duration: 900 }); }
+  }
+  document.addEventListener('click', function (e) {
+    var el;
+    if ((el = e.target.closest('#risks .ait-risk'))) focusRisk(el.getAttribute('data-r'), 'list');
+    if ((el = e.target.closest('#doc.done mark'))) focusRisk(el.getAttribute('data-r'), 'doc');
+  });
+  $('drop').addEventListener('click', function () { DS.toast('演示环境请选择下方示例合同；开通后可上传自己的文件', 'info'); });
+  $('samples').addEventListener('click', function (e) { var o = e.target.closest('.opt'); if (o && !o.classList.contains('active') && o !== this.firstElementChild) DS.toast('已切换示例（演示以「设备采购合同」为例展示结果）', 'info'); });
+
+  /* ---------- 调用统计 ---------- */
+  var D = [46, 52, 0, 0, 38, 44, 57, 49, 61, 6, 0, 42, 55, 48, 63, 58, 4, 0, 51, 47, 66, 59, 72, 8, 0, 54, 62, 69, 57, 34];
+  $('chart').innerHTML = D.map(function (v, i) { return '<i class="' + (i === D.length - 1 ? 'today' : v < 10 ? 'we' : '') + '" data-v="' + v + '" style="height:' + Math.max(v / 72 * 100, 3) + '%"></i>'; }).join('');
+  $('src').innerHTML = [['合同评审单', '审批节点 · AI 预审', 612, '501.84'], ['采购合同', '表单字段 · 附件', 348, '285.36'], ['销售合同', '表单字段 · 附件', 186, '152.52'], ['存量合同体检', '定时批量', 84, '68.88'], ['独立使用', '工具页', 18, '13.80']].map(function (r) {
+    return '<tr><td class="strong">' + r[0] + '</td><td>' + r[1] + '</td><td class="r num">' + fmt(r[2]) + '</td><td class="r num">¥' + r[3] + '</td></tr>'; }).join('');
+
+  $('quotes').innerHTML = [
+    ['以前一份采购合同法务初审要排两天队，现在业务提交时 AI 先过一遍，<b>低风险的直接放行</b>，法务只盯高风险的，平均审批时长从 2.6 天降到 0.7 天。', '宋', '宋雅琴', '明*化学 · 法务经理', '#a78bfa,#6d28d9'],
+    ['嵌在采购合同表单里特别顺，点一下按钮，<b>评分和意见自动填好</b>。0.8 元一份，比我们之前买的年费审查软件便宜一个数量级。', '郭', '郭振宇', '鲁*新能源材料 · 采购总监', '#60a5fa,#2563eb'],
+    ['最看重数据声明写得清楚：原文不留存、不出境、不训练。给信息安全部过会一次就通过了。扫描件识别偶尔有错字，<b>但风险点基本都能抓到</b>。', '林', '林晓峰', '津*港储运 · 信息主管', '#34d399,#059669']
+  ].map(function (q) { return '<div class="card quote">' + DS.stars(5) + '<p>' + q[0] + '</p><div class="row gap-3" style="margin-top:auto"><span class="avatar" style="background:linear-gradient(135deg,' + q[4] + ')">' + q[1] + '</span><div><b>' + q[2] + '</b><p class="t-xs" style="font-size:12px;line-height:1.5">' + q[3] + '</p></div><span class="tag tag-ok ml-auto">已购验证</span></div></div>'; }).join('');
+
+  $('rel').innerHTML = [
+    { type: 'ai', title: '发票识别验真', desc: '增值税发票 OCR + 税局验真，自动查重，结果回填报销单。', price: '0.05', unit: '/张', rating: 4.9, installs: '累计 1,460 万次', tags: ['hot'], hue: 'emerald', icon: 'receipt' },
+    { type: 'ai', title: '会议纪要生成', desc: '上传录音或接入会议，输出纪要、待办与责任人，同步到任务表单。', price: '9.90', unit: '/小时', rating: 4.7, installs: '累计 38 万小时', tags: ['new'], hue: 'blue', icon: 'mic' },
+    { type: 'ai', title: '数据洞察助手', desc: '用自然语言向你的表单数据提问，自动生成图表与结论。', price: 199, unit: '/月', rating: 4.8, installs: '2,318 家企业启用', tags: ['official'], hue: 'indigo', icon: 'chart' },
+    { type: 'ai', title: '合同关键信息抽取', desc: '自动抽取金额、期限、付款节点、对方主体，生成合同台账。', price: '0.30', unit: '/份', rating: 4.8, installs: '累计 92 万次', tags: [], hue: 'pink', icon: 'scan', reason: '与合同审查同时调用立减 20%' }
+  ].map(DS.card).join('');
+  DS.hydrate($('rel'));
+</script>
+</body>
+</html>

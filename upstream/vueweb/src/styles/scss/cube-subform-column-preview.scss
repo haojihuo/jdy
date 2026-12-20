@@ -1,0 +1,621 @@
+// 子表统一样式：cube-system 栏目预览 / 表单设计器预览抽屉(runtime-bare) / CUBE 行编辑弹框
+// 根节点请加 class：cube-subform-column-preview（与 cube-subform-root 二选一；现统一用前者承载 CSS 变量）
+
+@mixin cube-subform-css-vars {
+  --subform-accent: var(--el-color-primary);
+  --subform-accent-hover: var(--el-color-primary-dark-2);
+  --subform-border: #e8ecf0;
+  --subform-grid: #e5e7eb;
+  --subform-header-bg: #f8fafc;
+  --subform-index-bg: #f1f5f9;
+  --subform-index-hover: #e8eef4;
+  --subform-row-hover: #f1f5f9;
+  --subform-danger: #ea580c;
+}
+
+.cube-subform-column-preview {
+  @include cube-subform-css-vars;
+
+  width: 100%;
+  min-width: 0;
+}
+
+/* 嵌在「多标签」预览（cube-form-preview-tabs）内时，与根子表一致可收缩并由 tab 内容区承接横向滚动 */
+.cube-form-preview-tabs .cube-subform-column-preview {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ----- 白底外壳 + 横向滚动槽 ----- */
+.cube-subform-surface {
+  margin: 0;
+  padding: 14px 16px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--subform-border);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+.cube-subform-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c0d1 #eef2f8;
+}
+
+.cube-subform-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.cube-subform-scroll::-webkit-scrollbar-track {
+  background: #eef2f8;
+  border-radius: 99px;
+}
+
+.cube-subform-scroll::-webkit-scrollbar-thumb {
+  background: #b7c0d1;
+  border-radius: 99px;
+}
+
+.cube-subform-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 10px;
+  padding: 0;
+}
+
+.cube-subform-add-fake {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--subform-accent);
+  user-select: none;
+  cursor: default;
+}
+
+.cube-subform-add-fake::before {
+  content: '+';
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: -1px;
+  color: var(--subform-accent);
+}
+
+.cube-subform-add-fake--text-has-plus::before {
+  content: none;
+  display: none;
+  margin-right: 0;
+}
+
+.cube-subform-layout-runtime {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.cube-subform-surface--flex {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cube-subform-surface--flex > .cube-subform-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ----- CUBE ElTable 子表 ----- */
+.cube-subform-column-preview .cube-subform-table.cube-subform-table--fill {
+  width: max-content;
+  max-width: none;
+}
+
+.cube-subform-column-preview .cube-subform-table {
+  min-width: 0;
+  --el-table-border-color: var(--subform-grid);
+  --el-table-header-bg-color: var(--subform-header-bg);
+  --el-table-row-hover-bg-color: var(--subform-row-hover);
+  --el-table-bg-color: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__inner-wrapper::before {
+  background-color: var(--subform-grid);
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__header-wrapper th.el-table__cell {
+  padding: 14px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  letter-spacing: 0.01em;
+  background: var(--subform-header-bg) !important;
+  border-bottom: 1px solid var(--subform-grid) !important;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__header-wrapper th.el-table__cell .cell,
+.cube-subform-column-preview .cube-subform-table .el-table__body-wrapper td.el-table__cell .cell {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__body-wrapper td.el-table__cell {
+  padding: 14px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--subform-border);
+  transition: background-color 0.15s ease;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__body tr:last-child > td.el-table__cell {
+  border-bottom: 1px solid var(--subform-grid);
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__body tr:hover > td.el-table__cell {
+  background-color: var(--subform-row-hover) !important;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  .el-table__body
+  tr:hover
+  > td.cube-subform-table__index-cell {
+  background-color: var(--subform-index-hover) !important;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__empty-block {
+  min-height: 120px;
+}
+
+.cube-subform-column-preview .cube-subform-table .el-table__empty-text {
+  font-size: 13px;
+  color: #97a0b5;
+}
+
+.cube-subform-column-preview .cube-subform-table th.cube-subform-table__index-head,
+.cube-subform-column-preview .cube-subform-table td.cube-subform-table__index-cell {
+  background: var(--subform-index-bg) !important;
+}
+
+.cube-subform-column-preview .cube-subform-table td.cube-subform-table__index-cell .cell {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .row-edit-field-wrap {
+  min-height: 40px;
+}
+
+.cube-subform-column-preview .cube-subform-cell-placeholder {
+  min-height: 38px;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-input__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-select__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-date-editor.el-input {
+  min-height: 38px;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-date-editor.el-input__wrapper {
+  width: 100%;
+  max-width: 100%;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-input__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-select__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-textarea__inner {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #e5e7eb inset;
+  background: #fff;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-input__wrapper:hover,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-select__wrapper:hover,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px #d1d5db inset;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .is-focus
+  .el-input__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .is-focus.el-select__wrapper,
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__data-cell
+  .el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--subform-accent) inset;
+}
+
+.cube-subform-column-preview
+  .cube-subform-table
+  td.cube-subform-table__action-cell
+  .el-button.is-link {
+  font-size: 13px;
+}
+
+.cube-subform-column-preview .cube-subform-table td.cube-subform-table__action-cell {
+  vertical-align: middle;
+}
+
+/* ----- 底部「+ 新增」链接（ElButton link） ----- */
+.cube-subform-column-preview .cube-subform-add-btn {
+  padding: 2px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  height: auto;
+  color: var(--subform-accent);
+}
+
+.cube-subform-column-preview .cube-subform-add-btn::before {
+  content: '+';
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: -1px;
+  color: var(--subform-accent);
+}
+
+.cube-subform-column-preview .cube-subform-add-btn--no-plus-prefix::before {
+  content: none;
+  display: none;
+  margin-right: 0;
+}
+
+.cube-subform-column-preview .cube-subform-add-btn:not(:disabled):hover,
+.cube-subform-column-preview .cube-subform-add-btn:not(:disabled):hover::before {
+  color: var(--subform-accent-hover);
+}
+
+.cube-subform-column-preview .cube-subform-del-btn:not(:disabled) {
+  color: var(--subform-danger) !important;
+}
+
+.cube-subform-column-preview .cube-subform-del-btn {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cube-subform-column-preview .cube-subform-del-btn:not(:disabled):hover {
+  color: #c2410c !important;
+  opacity: 1;
+}
+
+/* ----- 设计器 runtime-bare 子表（flex 模拟表 + 表头行） ----- */
+.cube-subform-column-preview .subform-table {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  box-sizing: border-box;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--subform-grid);
+  border-radius: 6px;
+  overflow: visible;
+  background: #fff;
+}
+
+.cube-subform-column-preview .subform-runtime-head-row {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: max-content;
+  border-bottom: 1px solid var(--subform-grid);
+}
+
+.cube-subform-column-preview .subform-runtime-head-row__index {
+  width: 52px;
+  min-width: 52px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--subform-grid);
+  background: var(--subform-header-bg);
+}
+
+.cube-subform-column-preview .subform-table .subform-runtime-head-row__cell {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+  background: var(--subform-header-bg);
+  border-left: 1px solid var(--subform-grid);
+}
+
+.cube-subform-column-preview .subform-runtime-head-row__index + .subform-runtime-head-row__cell {
+  border-left: none;
+}
+
+.cube-subform-column-preview .subform-runtime-head-row__op {
+  width: 88px;
+  min-width: 88px;
+  flex-shrink: 0;
+  padding: 14px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+  background: var(--subform-header-bg);
+  border-left: 1px solid var(--subform-grid);
+}
+
+.cube-subform-column-preview .subform-runtime-body-row {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: stretch;
+  box-sizing: border-box;
+  width: max-content;
+  min-height: 0;
+  transition: background-color 0.15s ease;
+}
+
+.cube-subform-column-preview .subform-runtime-body-row:hover .subform-index-body {
+  background: var(--subform-index-hover);
+}
+
+.cube-subform-column-preview .subform-runtime-body-row:hover .subform-cell,
+.cube-subform-column-preview .subform-runtime-body-row:hover .subform-runtime-op-body,
+.cube-subform-column-preview .subform-runtime-body-row:hover .subform-placeholder-cell {
+  background: var(--subform-row-hover);
+}
+
+.cube-subform-column-preview .subform-table .subform-runtime-track {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: stretch;
+  min-width: min-content;
+}
+
+/* 数据行按 subw-* 固定列宽排布，与表头对齐；横向不足时由 .cube-subform-scroll 滚动 */
+.cube-subform-column-preview .subform-table .subform-runtime-track .subform-row {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min-content;
+  gap: 0;
+}
+
+.cube-subform-column-preview .subform-index-col {
+  display: flex;
+  flex-direction: column;
+  width: 52px;
+  min-width: 52px;
+  flex-shrink: 0;
+  border: none;
+  border-right: 1px solid var(--subform-grid);
+  border-radius: 0;
+  background: transparent;
+}
+
+.cube-subform-column-preview .subform-index-head {
+  display: none;
+}
+
+.cube-subform-column-preview .subform-index-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 14px 6px;
+  background: var(--subform-index-bg);
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.cube-subform-column-preview .subform-runtime-op-body {
+  display: flex;
+  flex: 0 0 88px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  min-width: 88px;
+  padding: 14px 8px;
+  border-left: 1px solid var(--subform-grid);
+  background: #fff;
+}
+
+.cube-subform-column-preview .subform-runtime-op-body__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--subform-danger);
+}
+
+.cube-subform-column-preview .subform-table .subform-cell {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  min-height: 0;
+  border: none;
+  border-left: 1px solid var(--subform-grid);
+  border-radius: 0;
+  background: #fff;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: visible;
+}
+
+.cube-subform-column-preview .subform-table .subw-half {
+  width: 74px;
+  min-width: 74px;
+  max-width: 74px;
+  flex-basis: 74px;
+}
+
+.cube-subform-column-preview .subform-table .subw-standard {
+  width: 148px;
+  min-width: 148px;
+  max-width: 148px;
+  flex-basis: 148px;
+}
+
+.cube-subform-column-preview .subform-table .subw-double {
+  width: 296px;
+  min-width: 296px;
+  max-width: 296px;
+  flex-basis: 296px;
+}
+
+.cube-subform-column-preview .subform-table .subform-row > .subform-cell:first-child {
+  border-left: none;
+}
+
+.cube-subform-column-preview .subform-cell::after {
+  display: none;
+}
+
+.cube-subform-column-preview .subform-placeholder-cell {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 200px;
+  min-height: 72px;
+  margin: 0;
+  padding: 14px;
+  border: none;
+  border-left: 1px solid var(--subform-grid);
+  border-radius: 0;
+  background: #fff;
+}
+
+.cube-subform-column-preview .subform-row > .subform-placeholder-cell:first-child {
+  border-left: none;
+}
+
+.cube-subform-column-preview .subform-index-body,
+.cube-subform-column-preview .subform-runtime-op-body,
+.cube-subform-column-preview .subform-row .subform-cell,
+.cube-subform-column-preview .subform-row .subform-placeholder-cell {
+  border-bottom: 1px solid var(--subform-border);
+}
+
+.cube-subform-column-preview
+  .subform-cell
+  .canvas-field.canvas-field--runtime-bare
+  .canvas-field__head {
+  display: none;
+}
+
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare {
+  width: 100%;
+  max-width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cube-subform-column-preview
+  .subform-cell
+  .canvas-field.canvas-field--runtime-bare
+  .canvas-field__body {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare .preview-limit {
+  position: static;
+  margin: 8px 0 0;
+  padding: 0;
+  text-align: left;
+  font-size: 12px;
+}
+
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare .preview-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #e5e7eb inset;
+  border: none;
+  background: #fff;
+}
+
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare .preview-input,
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare .preview-select,
+.cube-subform-column-preview .subform-cell .canvas-field.canvas-field--runtime-bare .preview-picker,
+.cube-subform-column-preview
+  .subform-cell
+  .canvas-field.canvas-field--runtime-bare
+  .preview-textarea {
+  min-height: 38px;
+  height: auto;
+  font-size: 13px;
+}
+
+/* 设计态非 runtime-bare：unwrap 包装层 */
+.subform-runtime-body-row--legacy {
+  display: contents;
+}
+
+.subform-runtime-track--legacy {
+  display: contents;
+}

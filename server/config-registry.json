@@ -1,0 +1,866 @@
+{
+  "_comment": [
+    "功能配置总览（A4 C1）的登记表。由 server/33-config-status.sh 装到 /opt/jdy2/bin/config-registry.json，/opt/jdy2/bin/config-status.sh（root cron）按它生成 /opt/jdy2/run/config-status.json。",
+    "规则：只输出每个键的 SET / EMPTY / MISSING；只有写了 type 的非密钥键才输出值，值还必须符合 type 的格式（不符合只报 value_invalid，不输出）。",
+    "键名含 PASS / SECRET / TOKEN / KEY / SALT / PRIVATE / CREDENTIAL 的一律当密钥（不看 secret 字段），只输出状态。半敏感值（AppID、户名、外部地址）用 type=mask4（前 4 位 + ***）。",
+    "改这张表要两人复核（A4 §3 C1 风险）：新加带值的键先想清楚它会不会是密钥。hardsys / jdy2-hs 不在这里读任何东西（A4 §1：本篇不碰）。",
+    "判定（rules）：level=red|yellow，when 是条件；条件写法见 33-config-status.sh 头部注释。模块状态：deployed 不满足 → absent；有 red → red；有 yellow → yellow；enabled 不满足 → off；否则 green。",
+    "change（Y5 配置变更单）：{values, script, why}。只在 conf:* 非密钥键上有效；网关 ConfigChangeCatalog 与 root 的 37-config-executor.sh 各自再按写死的首批名单（5 个键、固定脚本、值的上限集合）过滤，写在别的键上不生效。加键要改两处代码并两人复核。"
+  ],
+  "version": "2026-12-10.2",
+  "sources": {
+    "conf": { "label": "jdy2.conf", "path": "/opt/jdy2/jdy2.conf" },
+    "gw": { "label": "网关 .env", "path": "/opt/jdy2/newcube/backend/.env" },
+    "users": { "label": "users-service .env", "path": "/opt/jdy2/newcube/services/users-service/.env" },
+    "print": { "label": "print-service .env", "path": "/opt/jdy2/newcube/services/print-service/.env" },
+    "oss": { "label": "oss-service .env", "path": "/opt/jdy2/newcube/services/oss-service/.env" },
+    "ai": { "label": "ai-service .env", "path": "/opt/jdy2/ai-service/.env" },
+    "page": { "label": "page-service .env", "path": "/opt/jdy2/page-service/.env" },
+    "partner": { "label": "partner-service .env", "path": "/opt/jdy2/partner-service/.env" },
+    "billing": { "label": "billing-service .env", "path": "/opt/jdy2/billing-service/.env" },
+    "market": { "label": "market-service .env", "path": "/opt/jdy2/market-service/.env" },
+    "weboffice": { "label": "weboffice-service .env", "path": "/opt/jdy2/weboffice-service/.env" },
+    "docgen": { "label": "docgen-service .env", "path": "/opt/jdy2/docgen-service/.env" },
+    "survey": { "label": "survey-service .env", "path": "/opt/jdy2/survey-service/.env" },
+    "qr": { "label": "qrstudio.env", "path": "/opt/jdy2/qrstudio/conf/qrstudio.env" },
+    "log": { "label": "log-service .env", "path": "/opt/jdy2/log-service/.env" },
+    "custops": { "label": "custops-service .env", "path": "/opt/jdy2/custops-service/.env" },
+    "ops": { "label": "ops-service .env", "path": "/opt/jdy2/ops-service/.env" },
+    "company": { "label": "company-service .env", "path": "/opt/jdy2/newcube/services/company-service/.env" },
+    "zhenyin": { "label": "帧印 .env（35-jianji.sh 渲染）", "path": "/opt/jdy2/jianji/.env" }
+  },
+  "groups": [
+    { "id": "ai", "title": "AI 生成与小工具" },
+    { "id": "build", "title": "搭建能力" },
+    { "id": "channel", "title": "消息与通道" },
+    { "id": "growth", "title": "注册与推广" },
+    { "id": "commerce", "title": "计费、市场与伙伴" },
+    { "id": "infra", "title": "存储、域名与安全" }
+  ],
+  "pages": {
+    "sys-overview": "功能开关与接入状态",
+    "sys-channels": "消息与通道",
+    "sys-docs": "文档与打印",
+    "sys-qr-h5": "二维码与移动 H5",
+    "sys-storage": "存储与备份",
+    "sys-domain": "域名与证书",
+    "sys-guards": "安全强制开关",
+    "sys-growth": "注册与推广"
+  },
+  "modules": [
+    {
+      "id": "ai-models", "title": "AI 生成 · 模型", "group": "ai", "kind": "env",
+      "keys": [
+        { "k": "ai:DEEPSEEK_API_KEY", "label": "DeepSeek 密钥", "secret": true },
+        { "k": "ai:KIMI_API_KEY", "label": "Kimi 密钥", "secret": true },
+        { "k": "ai:ZHIPU_API_KEY", "label": "智谱密钥", "secret": true },
+        { "k": "ai:AI_PROVIDER", "label": "默认提供方", "type": "name" },
+        { "k": "ai:AI_MODELS_PRIMARY", "label": "主模型", "type": "name" },
+        { "k": "conf:JDY2_AI_PRIMARY", "label": "主模型（jdy2.conf）", "type": "name", "change": { "values": ["deepseek", "kimi"], "script": "08-ai-service.sh", "why": "主备模型互换，另一家仍在回落链里；08 只认这两个值" } }
+      ],
+      "probes": [ { "id": "ai-up", "label": "ai-service :9213", "type": "http", "url": "http://127.0.0.1:9213/up", "expect": [200] } ],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "ai-up", "ok": false }, "msg": "ai-service 不通，AI 生成全部不可用" },
+        { "level": "red", "when": { "all": [ { "k": "ai:DEEPSEEK_API_KEY", "state": "UNSET" }, { "k": "ai:KIMI_API_KEY", "state": "UNSET" }, { "k": "ai:ZHIPU_API_KEY", "state": "UNSET" } ] }, "msg": "三家模型都没有密钥" },
+        { "level": "yellow", "when": { "not": { "any": [
+          { "all": [ { "k": "ai:DEEPSEEK_API_KEY", "state": "SET" }, { "k": "ai:KIMI_API_KEY", "state": "SET" } ] },
+          { "all": [ { "k": "ai:DEEPSEEK_API_KEY", "state": "SET" }, { "k": "ai:ZHIPU_API_KEY", "state": "SET" } ] },
+          { "all": [ { "k": "ai:KIMI_API_KEY", "state": "SET" }, { "k": "ai:ZHIPU_API_KEY", "state": "SET" } ] } ] } }, "msg": "只有一家模型有密钥，没有备用" }
+      ],
+      "configure": { "how": "主备切换、熔断、探测在页面上操作；换密钥走 SSH 改 ai-service/.env 后重跑 08-ai-service.sh", "script": "08-ai-service.sh", "link": "/platform-manage/ai-models" }
+    },
+    {
+      "id": "ai-quota", "title": "AI · 额度与限流", "group": "ai", "kind": "env",
+      "keys": [
+        { "k": "ai:AI_QUOTA_ENFORCE", "label": "点数扣减强制", "type": "bool" },
+        { "k": "ai:AI_SESSION_TOKEN_BUDGET", "label": "单会话 token 预算", "type": "int" },
+        { "k": "ai:AI_FIELDS_CONCURRENCY", "label": "字段生成并发", "type": "int" },
+        { "k": "conf:JDY2_AI_WORKERS", "label": "生成 worker 数", "type": "int", "change": { "values": ["1", "2", "3", "4"], "script": "08-ai-service.sh", "why": "只改队列并发，08 自己限 1～4" } }
+      ],
+      "probes": [ { "id": "cron-ai-worker", "label": "生成 worker 定时任务", "type": "file", "path": "/etc/cron.d/jdy2-ai-worker" } ],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [ { "level": "red", "when": { "p": "cron-ai-worker", "ok": false }, "msg": "AI 生成 worker 的定时任务没装，生成任务会一直排队" } ],
+      "configure": { "how": "SSH 改 ai-service/.env 或 jdy2.conf 后重跑 08-ai-service.sh（并 queue:restart）；第二波搬进库后可在线改", "script": "08-ai-service.sh", "link": null }
+    },
+    {
+      "id": "ai-rules", "title": "AI · 生成规则", "group": "ai", "kind": "db",
+      "keys": [],
+      "probes": [],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [ { "level": "red", "when": { "p": "ai-up", "ok": false }, "msg": "ai-service 不通" } ],
+      "configure": { "how": "库配置，在线修改即时生效", "script": null, "link": "/platform-manage/ai-rules" }
+    },
+    {
+      "id": "ai-prompts", "title": "AI · 提示词", "group": "ai", "kind": "code",
+      "keys": [
+        { "k": "conf:JDY2_LOG_TOKEN_AI", "label": "ai 日志专属口令", "secret": true },
+        { "k": "ai:LOG_INTERNAL_TOKEN", "label": "审计投递口令", "secret": true },
+        { "k": "ai:LOG_SERVICE_NAME", "label": "审计来源名", "type": "name" }
+      ],
+      "probes": [ { "id": "cron-ai-log-flush", "label": "ai 审计投递定时任务", "type": "file", "path": "/etc/cron.d/jdy2-ai-log-flush" } ],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "ai-up", "ok": false }, "msg": "ai-service 不通" },
+        { "level": "yellow", "when": { "any": [ { "k": "ai:LOG_INTERNAL_TOKEN", "state": "UNSET" }, { "p": "cron-ai-log-flush", "ok": false } ] }, "msg": "提示词 / 模式库的平台审计只进本地 outbox（日志口令或投递定时任务没配）" }
+      ],
+      "note": "内置版在代码里；库版本（sys-ai-prompts）优先、按企业名单灰度，设为生效需双审（X4）",
+      "configure": { "how": "平台后台「AI 提示词库」；审计投递口令由 08-ai-service.sh 写", "script": "08-ai-service.sh", "link": "/platform-manage/sys-ai-prompts" }
+    },
+    {
+      "id": "ai-experts", "title": "AI · 行业专家与知识包", "group": "ai", "kind": "db",
+      "keys": [],
+      "probes": [],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [ { "level": "red", "when": { "p": "ai-up", "ok": false }, "msg": "ai-service 不通" } ],
+      "configure": { "how": "在 AI 系统的专家库里维护（平台企业可写内置专家）", "script": null, "link": "/ai-system" }
+    },
+    {
+      "id": "ai-patterns", "title": "AI · 模式库（审批 / 打印骨架）", "group": "ai", "kind": "db",
+      "keys": [],
+      "probes": [],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [ { "level": "red", "when": { "p": "ai-up", "ok": false }, "msg": "ai-service 不通" } ],
+      "note": "种子数据 AiPatternSeeder，暂无管理界面（第二波 sys-ai-patterns）",
+      "configure": { "how": "暂只能跑 seeder", "script": null, "link": null }
+    },
+    {
+      "id": "ai-context", "title": "AI · 附件与联网调研", "group": "ai", "kind": "env",
+      "keys": [
+        { "k": "ai:AI_ATTACH_RETENTION_DAYS", "label": "附件保留天数", "type": "int" },
+        { "k": "ai:AI_ATTACH_MAX_COMPANY_MB", "label": "每企业附件上限 MB", "type": "int" },
+        { "k": "ai:AI_CONTEXT_REQUIRE_CONSENT", "label": "要求企业授权", "type": "bool" }
+      ],
+      "probes": [ { "id": "cron-ai-attach-prune", "label": "附件清理定时任务", "type": "file", "path": "/etc/cron.d/jdy2-ai-attachments-prune" } ],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [ { "level": "yellow", "when": { "p": "cron-ai-attach-prune", "ok": false }, "msg": "附件清理定时任务没装，附件不会过期删除" } ],
+      "configure": { "how": "企业级在企业侧 AI 系统里设置；平台级 SSH 改后重跑 08-ai-service.sh", "script": "08-ai-service.sh", "link": null }
+    },
+    {
+      "id": "ai-tools", "title": "AI 小工具", "group": "ai", "kind": "env",
+      "keys": [
+        { "k": "ai:TENCENT_OCR_SECRET_ID", "label": "腾讯 OCR SecretId", "secret": true },
+        { "k": "ai:TENCENT_OCR_SECRET_KEY", "label": "腾讯 OCR SecretKey", "secret": true },
+        { "k": "ai:TENCENT_OCR_REGION", "label": "OCR 地域", "type": "name" },
+        { "k": "ai:HAZARD_API_KEY", "label": "隐患接口密钥", "secret": true },
+        { "k": "ai:AI_TOOL_OCR_POINTS", "label": "OCR 每次点数", "type": "num" },
+        { "k": "conf:JDY2_AI_TOOL_WORKERS", "label": "小工具 worker 数", "type": "int", "change": { "values": ["1", "2", "3", "4"], "script": "18-ai-tool-worker.sh", "why": "只改队列并发，18 自己限 1～4" } }
+      ],
+      "probes": [ { "id": "cron-ai-tool-worker", "label": "小工具 worker 定时任务", "type": "file", "path": "/etc/cron.d/jdy2-ai-tool-worker" } ],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "cron-ai-tool-worker", "ok": false }, "msg": "小工具 worker 定时任务没装，小工具任务不会执行" },
+        { "level": "yellow", "when": { "any": [ { "k": "ai:TENCENT_OCR_SECRET_ID", "state": "UNSET" }, { "k": "ai:TENCENT_OCR_SECRET_KEY", "state": "UNSET" } ] }, "msg": "腾讯 OCR 未配置：证照类小工具只能回落到模型看图" }
+      ],
+      "note": "19 个内置模板在代码里（app/Tools/Templates），企业侧有 ai-tools",
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_TENCENT_OCR_SECRET_ID / _KEY 后重跑 08-ai-service.sh", "script": "08-ai-service.sh", "link": null }
+    },
+    {
+      "id": "voice-input", "title": "语音转文字（表单语音输入）", "group": "ai", "kind": "env",
+      "keys": [
+        { "k": "ai:TENCENT_ASR_SECRET_ID", "label": "腾讯语音识别 SecretId", "secret": true },
+        { "k": "ai:TENCENT_ASR_SECRET_KEY", "label": "腾讯语音识别 SecretKey", "secret": true },
+        { "k": "ai:TENCENT_ASR_ENGINE", "label": "识别引擎", "type": "name" },
+        { "k": "ai:SPEECH_REQUIRE_CONSENT", "label": "要求企业授权", "type": "bool" }
+      ],
+      "probes": [],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [],
+      "note": "单行文本 / 多行文本的属性里开「语音转文字」；用量按录音时长记在套餐的 asr_minutes（分钟）。没填 TENCENT_ASR_* 时用腾讯 OCR 那一对密钥，两处都没有就用不了",
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_TENCENT_ASR_SECRET_ID / _KEY（或沿用 OCR 的密钥）后重跑 08-ai-service.sh", "script": "08-ai-service.sh", "link": null }
+    },
+    {
+      "id": "ai-tool-bind", "title": "AI 小工具 · 自动绑定规则", "group": "ai", "kind": "code",
+      "keys": [], "probes": [],
+      "deployed": { "src": "ai", "exists": true },
+      "rules": [],
+      "note": "ToolAutoBinder::RULES 常量（8 条），改动要发版（第二波入库）",
+      "configure": { "how": "发版", "script": null, "link": null }
+    },
+    {
+      "id": "custom-page", "title": "自定义页面", "group": "build", "kind": "env",
+      "keys": [
+        { "k": "page:MOONSHOT_API_KEY", "label": "Moonshot 密钥", "secret": true },
+        { "k": "page:DASHSCOPE_API_KEY", "label": "通义密钥", "secret": true },
+        { "k": "page:ZHIPU_API_KEY", "label": "智谱密钥", "secret": true },
+        { "k": "page:PAGE_AI_COMPANIES", "label": "AI 助手开放企业", "type": "csv_int" },
+        { "k": "page:PAGE_BUILD_DRIVER", "label": "构建方式", "type": "name" },
+        { "k": "page:PAGE_SHOT_DRIVER", "label": "截图方式", "type": "name" },
+        { "k": "page:BILLING_ENABLED", "label": "套餐权益校验", "type": "bool" },
+        { "k": "page:PAGE_PLATFORM_COMPANY_IDS", "label": "平台企业号（页面后台）", "type": "csv_int", "default": "1" },
+        { "k": "page:PAGE_SETTINGS_CACHE", "label": "开放范围读库缓存秒", "type": "int", "default": "15" },
+        { "k": "conf:JDY2_LOG_TOKEN_PAGE", "label": "page 日志专属口令", "secret": true },
+        { "k": "page:LOG_INTERNAL_TOKEN", "label": "审计投递口令", "secret": true }
+      ],
+      "probes": [
+        { "id": "page-up", "label": "page-service :9224", "type": "http", "url": "http://127.0.0.1:9224/up", "expect": [200] },
+        { "id": "cron-page-worker", "label": "页面 worker 定时任务", "type": "file", "path": "/etc/cron.d/jdy2-page-worker" },
+        { "id": "cron-page-log-flush", "label": "页面审计投递定时任务", "type": "file", "path": "/etc/cron.d/jdy2-page-log-flush" }
+      ],
+      "deployed": { "src": "page", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "page-up", "ok": false }, "msg": "page-service 不通" },
+        { "level": "red", "when": { "all": [ { "k": "page:MOONSHOT_API_KEY", "state": "UNSET" }, { "k": "page:DASHSCOPE_API_KEY", "state": "UNSET" }, { "k": "page:ZHIPU_API_KEY", "state": "UNSET" } ] }, "msg": "页面 AI 助手的模型都没有密钥" },
+        { "level": "yellow", "when": { "k": "page:PAGE_AI_COMPANIES", "in": ["1", ""] }, "msg": "AI 助手白名单只覆盖平台企业（后台「自定义页面」可改为按套餐 / 全开，见 pg_settings）" },
+        { "level": "yellow", "when": { "any": [ { "k": "page:LOG_INTERNAL_TOKEN", "state": "UNSET" }, { "p": "cron-page-log-flush", "ok": false } ] }, "msg": "页面后台的平台审计只进本地 outbox（日志口令或投递定时任务没配）" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_PAGE_* 后重跑 22-page-service.sh；套餐权益在套餐页", "script": "22-page-service.sh", "link": "/platform-manage/billing-plans" }
+    },
+    {
+      "id": "forms", "title": "表单 / 流程", "group": "build", "kind": "env",
+      "keys": [
+        { "k": "conf:JDY2_FORMS_SCOPE_GUARD", "label": "数据范围守卫", "type": "enum", "values": ["on", "off", "log", "enforce"], "default": "on" },
+        { "k": "conf:JDY2_BUSINESS_TIMEZONE", "label": "业务时区", "type": "name" }
+      ],
+      "probes": [
+        { "id": "forms-up", "label": "forms :9202", "type": "http", "url": "http://127.0.0.1:9202/health", "expect": [200] },
+        { "id": "workflow-up", "label": "workflow :9203", "type": "http", "url": "http://127.0.0.1:9203/health", "expect": [200] },
+        { "id": "rules-up", "label": "rules :9204", "type": "http", "url": "http://127.0.0.1:9204/health", "expect": [200] }
+      ],
+      "rules": [ { "level": "red", "when": { "any": [ { "p": "forms-up", "ok": false }, { "p": "workflow-up", "ok": false }, { "p": "rules-up", "ok": false } ] }, "msg": "表单 / 流程 / 规则服务有不通的" } ],
+      "configure": { "how": "SSH 改 jdy2.conf 后重跑 apply-overlay.sh backend", "script": "apply-overlay.sh", "link": null }
+    },
+    {
+      "id": "print", "title": "打印（Gotenberg）", "group": "build", "kind": "env", "page": "sys-docs",
+      "keys": [
+        { "k": "print:GOTENBERG_URL", "label": "Gotenberg 地址", "type": "url" },
+        { "k": "conf:JDY2_PRINT_READ_GUARD", "label": "打印读守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_PRINT_WRITE_GUARD", "label": "打印写守卫", "type": "enum", "values": ["enforce", "log", "off"] }
+      ],
+      "probes": [
+        { "id": "print-up", "label": "print :9212", "type": "http", "url": "http://127.0.0.1:9212/health", "expect": [200] },
+        { "id": "gotenberg", "label": "Gotenberg /health", "type": "http", "url_from": "print:GOTENBERG_URL", "suffix": "/health", "expect": [200] }
+      ],
+      "rules": [
+        { "level": "red", "when": { "p": "print-up", "ok": false }, "msg": "print-service 不通" },
+        { "level": "red", "when": { "k": "print:GOTENBERG_URL", "state": "UNSET" }, "msg": "没配 Gotenberg 地址，打印出不了 PDF" },
+        { "level": "red", "when": { "p": "gotenberg", "ok": false }, "msg": "Gotenberg 连不上，打印出不了 PDF" }
+      ],
+      "configure": { "how": "SSH 部署 / 修好 Gotenberg，改 print-service/.env 的 GOTENBERG_URL 后重跑 03-backend.sh", "script": "03-backend.sh", "link": null }
+    },
+    {
+      "id": "weboffice", "title": "在线文档 WPS", "group": "build", "kind": "env", "page": "sys-docs",
+      "keys": [
+        { "k": "conf:JDY2_WPS_APP_ID", "label": "WPS AppID", "type": "mask4" },
+        { "k": "conf:JDY2_WPS_APP_SECRET", "label": "WPS AppSecret", "secret": true },
+        { "k": "weboffice:WPS_ENDPOINT", "label": "WPS 接口地址", "type": "url" },
+        { "k": "weboffice:WEBOFFICE_MAX_FILE_MB", "label": "单文件上限 MB", "type": "int" }
+      ],
+      "probes": [ { "id": "weboffice-up", "label": "weboffice :9214", "type": "http", "url": "http://127.0.0.1:9214/up", "expect": [200] } ],
+      "deployed": { "src": "weboffice", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "weboffice-up", "ok": false }, "msg": "weboffice-service 不通" },
+        { "level": "red", "when": { "any": [ { "k": "conf:JDY2_WPS_APP_ID", "state": "UNSET" }, { "k": "conf:JDY2_WPS_APP_SECRET", "state": "UNSET" } ] }, "msg": "WPS AppID / AppSecret 未配置" }
+      ],
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_WPS_APP_ID / SECRET 后重跑 09-weboffice-service.sh", "script": "09-weboffice-service.sh", "link": null }
+    },
+    {
+      "id": "docgen", "title": "单据生成 docgen", "group": "build", "kind": "env", "page": "sys-docs",
+      "keys": [
+        { "k": "conf:JDY2_DOCGEN_INTERNAL_TOKEN", "label": "内部口令", "secret": true },
+        { "k": "docgen:DOCGEN_TRIGGER_RATE", "label": "触发限速", "type": "int" }
+      ],
+      "probes": [
+        { "id": "docgen-up", "label": "docgen :9223", "type": "http", "url": "http://127.0.0.1:9223/up", "expect": [200] },
+        { "id": "cron-docgen-worker", "label": "docgen worker 定时任务", "type": "file", "path": "/etc/cron.d/jdy2-docgen-worker" }
+      ],
+      "deployed": { "src": "docgen", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "docgen-up", "ok": false }, "msg": "docgen-service 不通" },
+        { "level": "red", "when": { "p": "cron-docgen-worker", "ok": false }, "msg": "docgen worker 定时任务没装" }
+      ],
+      "configure": { "how": "企业侧 docgen 配规则；服务参数 SSH 改后重跑 21-docgen-service.sh", "script": "21-docgen-service.sh", "link": null }
+    },
+    {
+      "id": "datafactory", "title": "数据工厂", "group": "build", "kind": "env",
+      "keys": [
+        { "k": "conf:JDY2_DF_EXTERNAL_HOST_GUARD", "label": "外部地址守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_DF_SCHEDULE_MIN_MINUTES", "label": "最短调度间隔（分钟）", "type": "int" }
+      ],
+      "probes": [
+        { "id": "df-up", "label": "datafactory :9210", "type": "http", "url": "http://127.0.0.1:9210/health", "expect": [200] },
+        { "id": "cron-df", "label": "调度定时任务", "type": "file", "path": "/etc/cron.d/jdy2-df-schedule" },
+        { "id": "log-df", "label": "调度日志更新", "type": "age", "path": "/opt/jdy2/logs/df-schedule.log", "unit": "min" }
+      ],
+      "rules": [
+        { "level": "red", "when": { "p": "df-up", "ok": false }, "msg": "datafactory-service 不通" },
+        { "level": "red", "when": { "p": "cron-df", "ok": false }, "msg": "数据工厂调度定时任务没装" },
+        { "level": "yellow", "when": { "p": "log-df", "gt": 5 }, "msg": "调度日志超过 5 分钟没更新" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 后重跑 apply-overlay.sh / 20-df-schedule.sh", "script": "20-df-schedule.sh", "link": null }
+    },
+    {
+      "id": "survey", "title": "问卷", "group": "build", "kind": "env",
+      "keys": [
+        { "k": "survey:SURVEY_MAX_FILE_MB", "label": "单文件上限 MB", "type": "int" },
+        { "k": "survey:SURVEY_MAX_STORAGE_MB_PER_COMPANY", "label": "每企业存储上限 MB", "type": "int" },
+        { "k": "survey:SURVEY_EXAM_REQUIRE_ATTEMPT", "label": "考试限次", "type": "bool" },
+        { "k": "survey:SURVEY_PLATFORM_COMPANY_IDS", "label": "平台企业号（问卷平台模板）", "type": "csv_int", "default": "1" },
+        { "k": "conf:JDY2_LOG_TOKEN_SURVEY", "label": "survey 日志专属口令", "secret": true },
+        { "k": "survey:LOG_INTERNAL_TOKEN", "label": "审计投递口令", "secret": true }
+      ],
+      "probes": [
+        { "id": "survey-up", "label": "survey :9215", "type": "http", "url": "http://127.0.0.1:9215/up", "expect": [200] },
+        { "id": "cron-survey-log-flush", "label": "问卷审计投递定时任务", "type": "file", "path": "/etc/cron.d/jdy2-survey-log-flush" }
+      ],
+      "deployed": { "src": "survey", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "survey-up", "ok": false }, "msg": "survey-service 不通" },
+        { "level": "yellow", "when": { "any": [ { "k": "survey:LOG_INTERNAL_TOKEN", "state": "UNSET" }, { "p": "cron-survey-log-flush", "ok": false } ] }, "msg": "问卷平台模板的审计只进本地 outbox（日志口令或投递定时任务没配）" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_SURVEY_* 后重跑 11-survey-service.sh", "script": "11-survey-service.sh", "link": null }
+    },
+    {
+      "id": "message-center", "title": "消息中心 / MQTT", "group": "channel", "kind": "env", "page": "sys-channels",
+      "keys": [
+        { "k": "conf:JDY2_CRONTAB_GUARD_MODE", "label": "定时任务守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_PLATFORM_COMPANY_ID", "label": "平台企业 ID", "type": "int" },
+        { "k": "conf:JDY2_MQTT_PUB_USER", "label": "MQTT 发布账号", "secret": true },
+        { "k": "conf:JDY2_MQTT_PUB_PASS", "label": "MQTT 发布口令", "secret": true }
+      ],
+      "probes": [
+        { "id": "crontab-up", "label": "消息中心 :9217", "type": "http", "url": "http://127.0.0.1:9217/", "expect": [200] },
+        { "id": "mqtt", "label": "MQTT :9219", "type": "tcp", "host": "127.0.0.1", "port": 9219 },
+        { "id": "mosquitto", "label": "jdy2-mosquitto 服务", "type": "systemd", "unit": "jdy2-mosquitto" },
+        { "id": "cron-crontab-sync", "label": "定时同步任务", "type": "file", "path": "/etc/cron.d/jdy2-crontab-sync" }
+      ],
+      "rules": [
+        { "level": "red", "when": { "any": [ { "p": "crontab-up", "ok": false }, { "p": "mqtt", "ok": false } ] }, "msg": "消息中心或 MQTT 不通" },
+        { "level": "red", "when": { "p": "cron-crontab-sync", "ok": false }, "msg": "消息中心的定时同步任务没装，定时消息不会发" }
+      ],
+      "configure": { "how": "SSH 改后重跑 14-crontab.sh；平台推送消息在推送消息管理页", "script": "14-crontab.sh", "link": "/platform-manage/push-message-manage" }
+    },
+    {
+      "id": "sms", "title": "短信", "group": "channel", "kind": "env", "page": "sys-channels",
+      "keys": [
+        { "k": "users:SMS_DRIVER", "label": "短信驱动", "type": "enum", "values": ["log", "smsbao"], "default": "log" },
+        { "k": "conf:JDY2_SMS_BAO_USER", "label": "短信宝账号", "secret": true },
+        { "k": "conf:JDY2_SMS_BAO_PASSWORD", "label": "短信宝口令", "secret": true },
+        { "k": "conf:JDY2_SMS_BAO_SIGNATURE", "label": "短信签名", "secret": true },
+        { "k": "conf:JDY2_SMS_LOGIN", "label": "短信验证码登录", "type": "bool" },
+        { "k": "conf:JDY2_SMS_RESET_PASSWORD", "label": "短信找回密码", "type": "bool" },
+        { "k": "conf:JDY2_PUBLIC_SMS_FLOWS", "label": "上游公开短信流程", "type": "enum", "values": ["on", "off", "true", "false"], "default": "off" },
+        { "k": "conf:JDY2_RL_SMS", "label": "短信接口限速", "type": "rate" }
+      ],
+      "probes": [],
+      "rules": [
+        { "level": "red", "when": { "any": [ { "k": "users:SMS_DRIVER", "eq": "log" }, { "k": "conf:JDY2_SMS_BAO_USER", "state": "UNSET" }, { "k": "conf:JDY2_SMS_BAO_PASSWORD", "state": "UNSET" } ] }, "msg": "短信通道未配置（驱动是 log 或短信宝账号缺失）：注册、短信登录、找回密码都收不到短信" }
+      ],
+      "actions": [ { "id": "sms-test", "label": "测试发送（只发平台员工本人）", "available": false, "reason": "短信通道未配置，本期不提供测试发送" } ],
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_SMS_BAO_USER / PASSWORD（/ SIGNATURE）后重跑 03-backend.sh 与 30-partner-promo.sh", "script": "03-backend.sh", "link": null }
+    },
+    {
+      "id": "smtp", "title": "邮件 SMTP", "group": "channel", "kind": "env", "page": "sys-channels",
+      "keys": [
+        { "k": "conf:JDY2_SMTP_HOST", "label": "SMTP 服务器", "type": "mask4" },
+        { "k": "conf:JDY2_SMTP_PORT", "label": "SMTP 端口", "type": "int" },
+        { "k": "conf:JDY2_SMTP_USER", "label": "SMTP 账号", "secret": true },
+        { "k": "conf:JDY2_SMTP_PASS", "label": "SMTP 口令", "secret": true },
+        { "k": "partner:MAIL_HOST", "label": "伙伴服务邮件服务器", "type": "mask4" }
+      ],
+      "probes": [ { "id": "mail-ready", "label": "发信邮箱已填好并测试通过", "type": "http", "url": "http://127.0.0.1:9229/ready/mail", "expect": [200] } ],
+      "rules": [ { "level": "yellow", "when": { "p": "mail-ready", "ok": false }, "msg": "发信邮箱还没配好：伙伴通知等邮件发不出去" } ],
+      "configure": { "how": "在「上线准备」页填写发信邮箱并点测试，通过后立即生效，不用重跑脚本（下面几项是部署时的旧写法，页面没填过时才用）", "script": "24-partner-service.sh", "link": "/platform-manage/sys-launch" }
+    },
+    {
+      "id": "wechat", "title": "微信小程序 / 开放平台", "group": "channel", "kind": "env", "page": "sys-channels",
+      "keys": [
+        { "k": "conf:JDY2_MP_APPID", "label": "小程序 AppID", "type": "mask4" },
+        { "k": "conf:JDY2_MP_APPSECRET", "label": "小程序 AppSecret", "secret": true },
+        { "k": "conf:JDY2_MP_ENV_VERSION", "label": "小程序版本", "type": "enum", "values": ["release", "trial", "develop"] },
+        { "k": "conf:JDY2_WECHAT_OPEN_APP_ID", "label": "开放平台 AppID", "type": "mask4" },
+        { "k": "conf:JDY2_WECHAT_OPEN_APP_SECRET", "label": "开放平台 AppSecret", "secret": true }
+      ],
+      "probes": [],
+      "rules": [
+        { "level": "yellow", "when": { "any": [ { "k": "conf:JDY2_MP_APPID", "state": "UNSET" }, { "k": "conf:JDY2_MP_APPSECRET", "state": "UNSET" } ] }, "msg": "小程序未配置：小程序码、订阅消息不可用" },
+        { "level": "yellow", "when": { "k": "conf:JDY2_MP_ENV_VERSION", "in": ["trial", "develop"] }, "msg": "小程序还是体验版 / 开发版" },
+        { "level": "yellow", "when": { "any": [ { "k": "conf:JDY2_WECHAT_OPEN_APP_ID", "state": "UNSET" }, { "k": "conf:JDY2_WECHAT_OPEN_APP_SECRET", "state": "UNSET" } ] }, "msg": "微信开放平台未配置：微信扫码登录不可用" }
+      ],
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_MP_* / JDY2_WECHAT_OPEN_* 后重跑 03-backend.sh 与 apply-overlay.sh backend", "script": "03-backend.sh", "link": null }
+    },
+    {
+      "id": "qrstudio", "title": "二维码 qrstudio", "group": "channel", "kind": "env", "page": "sys-qr-h5",
+      "keys": [
+        { "k": "qr:QR_MOBILE_H5_ORIGIN", "label": "移动 H5 地址", "type": "url" },
+        { "k": "qr:QR_MOBILE_H5_DEPLOY_PATH", "label": "移动 H5 路径", "type": "urlpath" },
+        { "k": "qr:QR_PUBLIC_BASE_URL", "label": "二维码公网地址", "type": "url" },
+        { "k": "qr:QR_CUBE_BEARER_TOKEN", "label": "回调平台口令", "secret": true },
+        { "k": "conf:JDY2_QR_H5_ORIGIN", "label": "移动 H5 地址（jdy2.conf）", "type": "url" }
+      ],
+      "probes": [
+        { "id": "qrstudio-svc", "label": "jdy2-qrstudio 服务", "type": "systemd", "unit": "jdy2-qrstudio" },
+        { "id": "qrstudio-up", "label": "qrstudio :9218", "type": "http", "url": "http://127.0.0.1:9218/", "expect": [200, 302, 401, 403, 404] },
+        { "id": "qr-h5", "label": "移动 H5 首页", "type": "http", "url_from": "qr:QR_MOBILE_H5_ORIGIN", "suffix_from": "qr:QR_MOBILE_H5_DEPLOY_PATH", "expect": [200] }
+      ],
+      "deployed": { "src": "qr", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "any": [ { "p": "qrstudio-svc", "ok": false }, { "p": "qrstudio-up", "ok": false } ] }, "msg": "qrstudio 没在运行" },
+        { "level": "red", "when": { "k": "qr:QR_MOBILE_H5_ORIGIN", "state": "UNSET" }, "msg": "移动 H5 地址为空：扫码进不了移动 H5" },
+        { "level": "red", "when": { "p": "qr-h5", "ok": false }, "msg": "移动 H5 首页打不开" }
+      ],
+      "configure": { "how": "配了域名时自动取 <域名>/m（重跑 16-qrstudio.sh 生效，会重启 systemd 服务）；H5 不在本域名 /m/ 时才需在 jdy2.conf 填 JDY2_QR_H5_ORIGIN / JDY2_QR_H5_PATH", "script": "16-qrstudio.sh", "link": null }
+    },
+    {
+      "id": "mobile-h5", "title": "移动 H5", "group": "channel", "kind": "env", "page": "sys-qr-h5",
+      "keys": [],
+      "probes": [
+        { "id": "h5-dist", "label": "H5 构建产物", "type": "file", "path": "/opt/jdy2/mobile-h5/dist/index.html" },
+        { "id": "h5-front", "label": "5174 /m/", "type": "http", "url": "http://127.0.0.1:5174/m/", "expect": [200] }
+      ],
+      "deployed": { "p": "h5-dist", "ok": true },
+      "rules": [
+        { "level": "red", "when": { "p": "h5-front", "ok": false }, "msg": "/m/ 打不开" },
+        { "level": "yellow", "when": { "k": "qr:QR_MOBILE_H5_ORIGIN", "state": "UNSET" }, "msg": "已部署，但还没接到二维码（QR_MOBILE_H5_ORIGIN 为空）" }
+      ],
+      "configure": { "how": "重跑 29-mobile-h5.sh 构建；接入二维码见「二维码 qrstudio」", "script": "29-mobile-h5.sh", "link": null }
+    },
+    {
+      "id": "billing", "title": "计费套餐 / 钱包 / 支付", "group": "commerce", "kind": "env",
+      "keys": [
+        { "k": "conf:JDY2_BILLING_ENFORCE", "label": "计费强制", "type": "bool" },
+        { "k": "billing:BILLING_UPGRADE_QUOTA_MODE", "label": "升级当期月度额度", "type": "enum", "values": ["full", "prorated"], "default": "full" },
+        { "k": "billing:BILLING_GRACE_NEW_MODE", "label": "宽限期内重新购买起算日", "type": "enum", "values": ["from_now", "from_expiry"], "default": "from_now" },
+        { "k": "billing:BILLING_BANK_ACCOUNT_NAME", "label": "对公户名", "type": "mask4" },
+        { "k": "billing:BILLING_BANK_ACCOUNT_NO", "label": "对公账号", "secret": true },
+        { "k": "billing:BILLING_BANK_NAME", "label": "开户行", "type": "mask4" },
+        { "k": "conf:JDY2_BILLING_SETTLEMENT_CYCLE_MODE", "label": "结算周期", "type": "name" }
+      ],
+      "probes": [
+        { "id": "billing-up", "label": "billing :9225", "type": "http", "url": "http://127.0.0.1:9225/up", "expect": [200] },
+        { "id": "pay-ready", "label": "至少一种付款方式可用", "type": "http", "url": "http://127.0.0.1:9225/ready/pay", "expect": [200] },
+        { "id": "pay-online-ready", "label": "微信或支付宝可用", "type": "http", "url": "http://127.0.0.1:9225/ready/pay-online", "expect": [200] },
+        { "id": "cron-billing", "label": "计费定时任务", "type": "file", "path": "/etc/cron.d/jdy2-billing" },
+        { "id": "log-billing", "label": "结算日志更新", "type": "age", "path": "/opt/jdy2/logs/billing-cron.log", "unit": "min" }
+      ],
+      "deployed": { "src": "billing", "exists": true },
+      "enabled": { "k": "conf:JDY2_BILLING_ENFORCE", "eq": "true" },
+      "rules": [
+        { "level": "red", "when": { "p": "billing-up", "ok": false }, "msg": "billing-service 不通" },
+        { "level": "red", "when": { "p": "cron-billing", "ok": false }, "msg": "计费定时任务没装" },
+        { "level": "red", "when": { "all": [
+          { "k": "conf:JDY2_BILLING_ENFORCE", "eq": "true" },
+          { "p": "pay-ready", "ok": false } ] }, "msg": "计费强制开着，但微信、支付宝、对公账户都没配：企业没法付款" },
+        { "level": "yellow", "when": { "p": "pay-online-ready", "ok": false }, "msg": "还没开通微信支付或支付宝：客户只能对公转账" },
+        { "level": "yellow", "when": { "p": "log-billing", "gt": 5 }, "msg": "每分钟结算超过 5 分钟没动" }
+      ],
+      "configure": { "how": "套餐、计量项、企业费用在线改；收款账户、微信支付、支付宝在「上线准备」页填写并测试，通过后立即生效", "script": "23-billing-service.sh", "link": "/platform-manage/billing-plans" }
+    },
+    {
+      "id": "market", "title": "应用市场", "group": "commerce", "kind": "env",
+      "keys": [
+        { "k": "market:MARKET_ENABLED", "label": "市场总开关", "type": "bool" },
+        { "k": "gw:MARKET_LICENSE_ENFORCE", "label": "授权闸门", "type": "bool" },
+        { "k": "market:MARKET_PARTNER_LISTING_ENABLED", "label": "伙伴上架", "type": "bool" },
+        { "k": "market:MARKET_SUBSCRIPTION_ENABLED", "label": "订阅", "type": "bool" },
+        { "k": "market:MARKET_UPGRADE_MERGE_ENABLED", "label": "升级合并", "type": "bool" },
+        { "k": "market:MARKET_AUTO_RENEW_ENABLED", "label": "自动续费", "type": "bool" },
+        { "k": "market:MARKET_SERVICE_PRODUCTS_ENABLED", "label": "服务商品", "type": "bool" },
+        { "k": "market:MARKET_SERVICE_STANDALONE_ENABLED", "label": "独立服务", "type": "bool" },
+        { "k": "market:MARKET_SOLUTION_BUNDLE_ENABLED", "label": "方案组合", "type": "bool" },
+        { "k": "market:MARKET_JOINT_BUNDLE_ENABLED", "label": "联合组合", "type": "bool" },
+        { "k": "market:MARKET_ADDON_BUNDLE_ENABLED", "label": "加购组合", "type": "bool" },
+        { "k": "market:MARKET_CURATED_SUBSIDY_ENABLED", "label": "精选补贴", "type": "bool" },
+        { "k": "market:MARKET_CART_ENABLED", "label": "购物车", "type": "bool" },
+        { "k": "market:MARKET_FLASH_SALE_ENABLED", "label": "限时特价", "type": "bool" },
+        { "k": "market:MARKET_PAID_PROMOTION_ENABLED", "label": "付费推广", "type": "bool" },
+        { "k": "market:MARKET_SELF_APPLY_ENABLED", "label": "自助申请", "type": "bool" },
+        { "k": "market:MARKET_QA_ENABLED", "label": "问答", "type": "bool" },
+        { "k": "market:MARKET_OBJECTS_BATCH2_ENABLED", "label": "第二批对象", "type": "bool" },
+        { "k": "market:MARKET_COUPON_ENABLED", "label": "优惠券", "type": "bool" },
+        { "k": "market:MARKET_QUOTE_ENABLED", "label": "询价", "type": "bool" },
+        { "k": "market:MARKET_REGIONAL_PRICING_ENABLED", "label": "区域定价", "type": "bool" },
+        { "k": "market:MARKET_MARKETPLACE_ENABLED", "label": "需求撮合", "type": "bool" },
+        { "k": "market:MARKET_EDITION_GIFT_PARTNER_ENABLED", "label": "伙伴赠送版本", "type": "bool" },
+        { "k": "market:MARKET_DEMO_TRIAL_ENABLED", "label": "演示试用", "type": "bool" },
+        { "k": "market:MARKET_REVIEW_ENTER_SANDBOX", "label": "审核进沙箱", "type": "bool" }
+      ],
+      "switch": { "label": "功能开关", "keys": [
+        "market:MARKET_PARTNER_LISTING_ENABLED", "market:MARKET_SUBSCRIPTION_ENABLED", "market:MARKET_UPGRADE_MERGE_ENABLED", "market:MARKET_AUTO_RENEW_ENABLED",
+        "market:MARKET_SERVICE_PRODUCTS_ENABLED", "market:MARKET_SERVICE_STANDALONE_ENABLED", "market:MARKET_SOLUTION_BUNDLE_ENABLED", "market:MARKET_JOINT_BUNDLE_ENABLED",
+        "market:MARKET_ADDON_BUNDLE_ENABLED", "market:MARKET_CURATED_SUBSIDY_ENABLED", "market:MARKET_CART_ENABLED", "market:MARKET_FLASH_SALE_ENABLED",
+        "market:MARKET_PAID_PROMOTION_ENABLED", "market:MARKET_SELF_APPLY_ENABLED", "market:MARKET_QA_ENABLED", "market:MARKET_OBJECTS_BATCH2_ENABLED",
+        "market:MARKET_COUPON_ENABLED", "market:MARKET_QUOTE_ENABLED", "market:MARKET_REGIONAL_PRICING_ENABLED", "market:MARKET_MARKETPLACE_ENABLED",
+        "market:MARKET_EDITION_GIFT_PARTNER_ENABLED", "market:MARKET_DEMO_TRIAL_ENABLED", "market:MARKET_REVIEW_ENTER_SANDBOX" ] },
+      "probes": [
+        { "id": "market-up", "label": "market :9226", "type": "http", "url": "http://127.0.0.1:9226/up", "expect": [200] },
+        { "id": "cron-market", "label": "市场定时任务", "type": "file", "path": "/etc/cron.d/jdy2-market" },
+        { "id": "cron-market-installer", "label": "市场安装定时任务", "type": "file", "path": "/etc/cron.d/jdy2-market-installer" }
+      ],
+      "deployed": { "src": "market", "exists": true },
+      "enabled": { "k": "market:MARKET_ENABLED", "eq": "true" },
+      "rules": [
+        { "level": "red", "when": { "all": [ { "k": "market:MARKET_ENABLED", "eq": "true" }, { "any": [ { "p": "market-up", "ok": false }, { "p": "cron-market", "ok": false } ] } ] }, "msg": "市场开着，但服务或定时任务不在" }
+      ],
+      "configure": { "how": "类目、商品、规则等在线改；功能开关 SSH 改 jdy2.conf 的 JDY2_MARKET_*_ENABLED 后重跑 26-market-service.sh", "script": "26-market-service.sh", "link": "/platform-manage/market-products" }
+    },
+    {
+      "id": "partner", "title": "合作伙伴", "group": "commerce", "kind": "env",
+      "keys": [
+        { "k": "partner:PARTNER_DELEGATION_ENABLED", "label": "代运营", "type": "bool" },
+        { "k": "partner:PARTNER_SANDBOX_ENABLED", "label": "沙箱", "type": "bool" },
+        { "k": "conf:JDY2_PARTNER_DUAL_REVIEW_POST", "label": "双审帖", "type": "name" },
+        { "k": "partner:PARTNER_FILE_MAX_MB", "label": "资料单文件上限 MB", "type": "int" }
+      ],
+      "probes": [
+        { "id": "partner-up", "label": "partner :9229", "type": "http", "url": "http://127.0.0.1:9229/up", "expect": [200] },
+        { "id": "cron-partner", "label": "伙伴定时任务", "type": "file", "path": "/etc/cron.d/jdy2-partner" }
+      ],
+      "deployed": { "src": "partner", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "partner-up", "ok": false }, "msg": "partner-service 不通" },
+        { "level": "red", "when": { "p": "cron-partner", "ok": false }, "msg": "伙伴定时任务没装" }
+      ],
+      "configure": { "how": "伙伴配置在线改；开关 SSH 改 jdy2.conf 后重跑 24-partner-service.sh / 28-partner-batch2.sh", "script": "24-partner-service.sh", "link": "/platform-manage/partner-list" }
+    },
+    {
+      "id": "custops", "title": "客户中心", "group": "commerce", "kind": "env",
+      "keys": [
+        { "k": "conf:JDY2_CUSTOMER_CENTER_ENABLED", "label": "客户中心开关", "type": "bool", "default": "true", "change": { "values": ["true", "false"], "script": "32-custops-service.sh", "why": "平台内部页面开关，关掉只是菜单不下发、转发 404，数据不动" } },
+        { "k": "gw:CUSTOMER_CENTER_ENABLED", "label": "网关 .env 开关", "type": "bool" },
+        { "k": "conf:JDY2_CUSTOPS_PORT", "label": "端口", "type": "int", "default": "9232" },
+        { "k": "conf:JDY2_CUSTOPS_GATEWAY_TOKEN", "label": "网关口令", "secret": true },
+        { "k": "conf:JDY2_CUSTOPS_DB_PASS", "label": "库口令", "secret": true },
+        { "k": "custops:LOG_INTERNAL_TOKEN", "label": "审计投递口令", "secret": true },
+        { "k": "conf:JDY2_LOG_TOKEN_CUSTOPS", "label": "custops 日志专属口令", "secret": true },
+        { "k": "conf:JDY2_CUSTOMER_STATS_TOKEN", "label": "customer-stats 独立统计口令", "secret": true },
+        { "k": "custops:CS_CUSTOMER_STATS_TOKEN", "label": "custops 调用统计口令", "secret": true },
+        { "k": "gw:JDY2_CUSTOMER_STATS_TOKEN", "label": "网关 .env 不应持有统计口令", "secret": true },
+        { "k": "custops:CS_RESCORE_LIMIT", "label": "规则生效当场重算上限（家）", "type": "int", "default": "5000" },
+        { "k": "custops:CS_HEALTH_KEEP_DAYS", "label": "健康分日快照保留天数", "type": "int", "default": "400" },
+        { "k": "conf:JDY2_CUSTOPS_OPS_TOKEN", "label": "客户运维内部接口口令（Y2）", "secret": true },
+        { "k": "custops:CS_OPS_TOKEN", "label": "custops 调用客户运维接口口令", "secret": true },
+        { "k": "billing:JDY2_CUSTOPS_OPS_TOKEN", "label": "billing 客户运维接口口令", "secret": true },
+        { "k": "partner:JDY2_CUSTOPS_OPS_TOKEN", "label": "partner 客户运维接口口令", "secret": true },
+        { "k": "company:JDY2_CUSTOPS_OPS_TOKEN", "label": "company-service 客户运维接口口令", "secret": true },
+        { "k": "gw:JDY2_CUSTOPS_OPS_TOKEN", "label": "网关 .env 不应持有客户运维口令", "secret": true },
+        { "k": "custops:CS_OPS_SERVICE_TOKEN", "label": "custops 调 ops-service 口令（36 写）", "secret": true },
+        { "k": "custops:CS_NOTIFY_INBOX_URL", "label": "运维通知站内信地址", "type": "url" },
+        { "k": "custops:CS_NOTIFY_TOKEN", "label": "运维通知站内信口令", "secret": true },
+        { "k": "custops:CS_OPS_REQUIRE_2FA", "label": "运维动作要求二次验证", "type": "bool", "default": "true" },
+        { "k": "conf:JDY2_CUSTOMER_SUPPORT_VIEW_ENABLED", "label": "只读代查看开关（Y3）", "type": "bool", "default": "false" },
+        { "k": "gw:CUSTOMER_SUPPORT_VIEW_ENABLED", "label": "网关 .env 代查看开关", "type": "bool", "default": "false" },
+        { "k": "custops:CUSTOMER_SUPPORT_VIEW_ENABLED", "label": "custops .env 代查看开关", "type": "bool", "default": "false" }
+      ],
+      "probes": [
+        { "id": "custops-up", "label": "custops :9232", "type": "http", "url": "http://127.0.0.1:9232/health", "expect": [200] },
+        { "id": "cron-custops", "label": "客户中心定时任务（夜间快照 / 审计补投）", "type": "file", "path": "/etc/cron.d/jdy2-custops" }
+      ],
+      "deployed": { "src": "custops", "exists": true },
+      "enabled": { "not": { "k": "conf:JDY2_CUSTOMER_CENTER_ENABLED", "eq": "false" } },
+      "rules": [
+        { "level": "red", "when": { "all": [ { "not": { "k": "conf:JDY2_CUSTOMER_CENTER_ENABLED", "eq": "false" } }, { "any": [ { "p": "custops-up", "ok": false }, { "p": "cron-custops", "ok": false } ] } ] }, "msg": "客户中心开着，但服务或定时任务不在" },
+        { "level": "yellow", "when": { "k": "custops:LOG_INTERNAL_TOKEN", "state": "UNSET" }, "msg": "审计只进本地 outbox（log-service 口令没配）" },
+        { "level": "red", "when": { "k": "gw:JDY2_CUSTOMER_STATS_TOKEN", "state": "SET" }, "msg": "网关 .env 持有 customer-stats 统计口令（E4：网关绝不能持有；重跑 apply-overlay.sh backend 会删掉）" },
+        { "level": "yellow", "when": { "k": "custops:CS_CUSTOMER_STATS_TOKEN", "state": "UNSET" }, "msg": "custops 没有统计口令：各数据源一律 403，详情区块「暂不可用」（apply-overlay.sh backend 后重跑 32）" },
+        { "level": "red", "when": { "k": "gw:JDY2_CUSTOPS_OPS_TOKEN", "state": "SET" }, "msg": "网关 .env 持有客户运维口令（只有 custops 与 billing / partner / company 能持有）" },
+        { "level": "yellow", "when": { "k": "custops:CS_OPS_TOKEN", "state": "UNSET" }, "msg": "custops 没有客户运维口令：运维单执行一律失败（重跑 32）" },
+        { "level": "yellow", "when": { "k": "custops:CS_OPS_REQUIRE_2FA", "eq": "false" }, "msg": "客户运维动作的二次验证被关掉了（只应在 ops-service 故障时临时用）" },
+        { "level": "yellow", "when": { "not": { "k": "gw:CUSTOMER_SUPPORT_VIEW_ENABLED", "same": "custops:CUSTOMER_SUPPORT_VIEW_ENABLED" } }, "msg": "网关与 custops 的代查看开关不一致（重跑 32）" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_CUSTOPS_* / JDY2_CUSTOMER_CENTER_ENABLED 后重跑 32-custops-service.sh", "script": "32-custops-service.sh", "link": "/platform-manage/customer-center" }
+    },
+    {
+      "id": "promo-video", "title": "推广 · 帧印视频", "group": "growth", "kind": "env", "page": "sys-growth",
+      "keys": [
+        { "k": "conf:JDY2_PARTNER_PROMO_VIDEO_ENABLED", "label": "推广视频开关", "type": "bool" },
+        { "k": "partner:PROMO_ZHENYIN_BASE_URL", "label": "帧印地址", "type": "mask4" },
+        { "k": "partner:PROMO_ZHENYIN_API_KEY", "label": "帧印 API Key", "secret": true },
+        { "k": "partner:PROMO_ZHENYIN_WEBHOOK_SECRET", "label": "帧印回调密钥", "secret": true },
+        { "k": "conf:JDY2_PROMO_DAILY_RENDER_LIMIT", "label": "每日渲染上限", "type": "int" },
+        { "k": "conf:JDY2_PROMO_STORAGE", "label": "成片存储", "type": "enum", "values": ["local", "oss"] },
+        { "k": "conf:JDY2_PROMO_RETENTION_DAYS", "label": "成片保留天数", "type": "int" },
+        { "k": "zhenyin:PUBLIC_BASE_URL", "label": "帧印对外地址（编辑器）", "type": "mask4" },
+        { "k": "zhenyin:WORKER_CONCURRENCY", "label": "帧印渲染并发", "type": "int" },
+        { "k": "zhenyin:DATABASE_URL", "label": "帧印库连接", "secret": true },
+        { "k": "zhenyin:FILE_SIGNING_SECRET", "label": "帧印文件签名密钥", "secret": true }
+      ],
+      "probes": [ { "id": "zhenyin", "label": "帧印 /health", "type": "http", "url_from": "partner:PROMO_ZHENYIN_BASE_URL", "suffix": "/health", "expect": [200] },
+        { "id": "zhenyin-api", "label": "jdy2-zhenyin-api 服务", "type": "systemd", "unit": "jdy2-zhenyin-api" },
+        { "id": "zhenyin-worker", "label": "jdy2-zhenyin-worker 渲染服务", "type": "systemd", "unit": "jdy2-zhenyin-worker" } ],
+      "deployed": { "src": "partner", "exists": true },
+      "enabled": { "k": "conf:JDY2_PARTNER_PROMO_VIDEO_ENABLED", "eq": "true" },
+      "rules": [
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_PARTNER_PROMO_VIDEO_ENABLED", "eq": "true" }, { "any": [ { "k": "partner:PROMO_ZHENYIN_BASE_URL", "state": "UNSET" }, { "k": "partner:PROMO_ZHENYIN_API_KEY", "state": "UNSET" }, { "k": "partner:PROMO_ZHENYIN_WEBHOOK_SECRET", "state": "UNSET" } ] } ] }, "msg": "推广视频开着，但帧印三项有缺" },
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_PARTNER_PROMO_VIDEO_ENABLED", "eq": "true" }, { "p": "zhenyin", "ok": false } ] }, "msg": "推广视频开着，但帧印连不上" },
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_PARTNER_PROMO_VIDEO_ENABLED", "eq": "true" }, { "src": "zhenyin", "exists": true }, { "any": [ { "p": "zhenyin-api", "ok": false }, { "p": "zhenyin-worker", "ok": false } ] } ] }, "msg": "推广视频开着，本机帧印 api / 渲染 worker 没在运行（35-jianji.sh）" },
+        { "level": "yellow", "when": { "any": [ { "k": "partner:PROMO_ZHENYIN_BASE_URL", "state": "UNSET" }, { "k": "partner:PROMO_ZHENYIN_API_KEY", "state": "UNSET" }, { "k": "partner:PROMO_ZHENYIN_WEBHOOK_SECRET", "state": "UNSET" } ] }, "msg": "帧印未配置：推广视频打开前要先配" }
+      ],
+      "configure": { "how": "模板在推广视频模板页；帧印密钥用 30-partner-promo.sh --zy-secrets=<文件> 导入，开关改 jdy2.conf 后重跑 30", "script": "30-partner-promo.sh", "link": "/platform-manage/partner-promo-templates" }
+    },
+    {
+      "id": "register", "title": "注册模式 / 邀请", "group": "growth", "kind": "env", "page": "sys-growth",
+      "keys": [
+        { "k": "conf:JDY2_REGISTER_MODE", "label": "注册模式", "type": "enum", "values": ["closed", "invite_only", "open"], "default": "closed" },
+        { "k": "gw:JDY2_REGISTER_MODE", "label": "注册模式（网关）", "type": "enum", "values": ["closed", "invite_only", "open"] },
+        { "k": "users:JDY2_REGISTER_MODE", "label": "注册模式（users）", "type": "enum", "values": ["closed", "invite_only", "open"] },
+        { "k": "partner:REFERRAL_REGISTER_MODE", "label": "注册模式（伙伴）", "type": "enum", "values": ["closed", "invite_only", "open"] },
+        { "k": "conf:JDY2_PARTNER_REFERRAL", "label": "邀请码 / 推荐绑定", "type": "bool" },
+        { "k": "conf:JDY2_REFERRAL_TICKET_DAYS", "label": "推荐票有效天数", "type": "int" },
+        { "k": "conf:JDY2_REFERRAL_EFFECTIVE_ACTIVE_DAYS", "label": "有效推荐活跃天数", "type": "int" }
+      ],
+      "probes": [],
+      "enabled": { "k": "conf:JDY2_REGISTER_MODE", "in": ["invite_only", "open"] },
+      "rules": [
+        { "level": "red", "when": { "any": [
+          { "not": { "k": "gw:JDY2_REGISTER_MODE", "same": "conf:JDY2_REGISTER_MODE" } },
+          { "not": { "k": "users:JDY2_REGISTER_MODE", "same": "conf:JDY2_REGISTER_MODE" } },
+          { "not": { "k": "partner:REFERRAL_REGISTER_MODE", "same": "conf:JDY2_REGISTER_MODE" } } ] }, "msg": "网关、users、伙伴三处注册模式不一致（重跑 30-partner-promo.sh）" },
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_REGISTER_MODE", "in": ["invite_only", "open"] }, { "any": [ { "k": "users:SMS_DRIVER", "eq": "log" }, { "k": "conf:JDY2_SMS_BAO_USER", "state": "UNSET" } ] } ] }, "msg": "注册开着，但短信不可用：谁都注册不了" },
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_REGISTER_MODE", "eq": "invite_only" }, { "not": { "k": "conf:JDY2_PARTNER_REFERRAL", "eq": "true" } } ] }, "msg": "仅邀请注册，但邀请码没开" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_REGISTER_MODE / JDY2_PARTNER_REFERRAL 后重跑 30-partner-promo.sh（第二波改为变更单）", "script": "30-partner-promo.sh", "link": "/platform-manage/partner-referral" }
+    },
+    {
+      "id": "storage", "title": "存储与上传 OSS", "group": "infra", "kind": "env", "page": "sys-storage",
+      "keys": [
+        { "k": "conf:JDY2_OSS_OWNERSHIP_GUARD", "label": "文件归属守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_GW_FILE_ACCESS", "label": "附件查看权限", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
+        { "k": "conf:JDY2_GW_FILE_REFS", "label": "附件引用核对", "type": "enum", "values": ["enforce", "log", "off"], "default": "log" },
+        { "k": "conf:JDY2_OSS_LINK_MODE", "label": "附件地址签名", "type": "enum", "values": ["enforce", "log"], "default": "log" },
+        { "k": "conf:JDY2_OSS_UPLOAD_ALLOWLIST_ENFORCE", "label": "扩展名白名单强制", "type": "bool" },
+        { "k": "conf:JDY2_OSS_UPLOAD_ALLOWED_EXTENSIONS", "label": "允许的扩展名", "type": "csv_word" },
+        { "k": "conf:JDY2_OSS_UPLOAD_MAX_KB", "label": "单文件上限 KB", "type": "int" },
+        { "k": "conf:JDY2_OSS_QUOTA_ENFORCE", "label": "企业配额强制", "type": "bool" },
+        { "k": "conf:JDY2_OSS_ENTERPRISE_QUOTA_MB", "label": "企业配额 MB", "type": "int" },
+        { "k": "conf:JDY2_MAX_BODY", "label": "请求体上限", "type": "rate" },
+        { "k": "oss:OSS_DEFAULT_DRIVER", "label": "存储驱动", "type": "name" },
+        { "k": "conf:JDY2_PROMO_OSS_ACCESS_KEY_SECRET", "label": "推广成片 OSS 密钥", "secret": true }
+      ],
+      "probes": [
+        { "id": "oss-up", "label": "oss :9209", "type": "http", "url": "http://127.0.0.1:9209/health", "expect": [200] },
+        { "id": "disk", "label": "/opt/jdy2 磁盘剩余", "type": "disk", "path": "/opt/jdy2" }
+      ],
+      "rules": [
+        { "level": "red", "when": { "p": "oss-up", "ok": false }, "msg": "oss-service 不通，上传不可用" },
+        { "level": "red", "when": { "p": "disk", "lt": 5 }, "msg": "磁盘剩余不到 5%" },
+        { "level": "yellow", "when": { "p": "disk", "lt": 15 }, "msg": "磁盘剩余不到 15%" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_OSS_* / JDY2_MAX_BODY 后重跑 apply-overlay.sh backend 或 04-fpm-nginx.sh", "script": "04-fpm-nginx.sh", "link": null }
+    },
+    {
+      "id": "backup", "title": "备份 / 自动更新", "group": "infra", "kind": "env", "page": "sys-storage",
+      "keys": [
+        { "k": "conf:JDY2_BACKUP_TARGET", "label": "异地备份目标", "secret": true },
+        { "k": "conf:JDY2_BACKUP_REMOTE", "label": "对象存储备份远端", "secret": true },
+        { "k": "conf:JDY2_BACKUP_KEEP_DAYS", "label": "本地保留天数", "type": "int" },
+        { "k": "conf:JDY2_BACKUP_GPG_RECIPIENT", "label": "备份加密收件人", "secret": true },
+        { "k": "conf:JDY2_AUTO_UPDATE", "label": "每日自动更新", "type": "enum", "values": ["0", "1"] }
+      ],
+      "probes": [
+        { "id": "cron-backup", "label": "每晚备份定时任务", "type": "file", "path": "/etc/cron.d/jdy2-backup" },
+        { "id": "backup-age", "label": "最近一份备份", "type": "newest", "path": "/opt/jdy2/backup-daily", "unit": "hour" }
+      ],
+      "rules": [
+        { "level": "red", "when": { "p": "cron-backup", "ok": false }, "msg": "每晚备份没装" },
+        { "level": "red", "when": { "p": "backup-age", "gt": 26 }, "msg": "最近一次备份超过 26 小时" },
+        { "level": "yellow", "when": { "all": [ { "k": "conf:JDY2_BACKUP_TARGET", "state": "UNSET" }, { "k": "conf:JDY2_BACKUP_REMOTE", "state": "UNSET" } ] }, "msg": "没有异地备份目标：机器坏了备份一起丢" }
+      ],
+      "configure": { "how": "SSH 在 jdy2.conf 填 JDY2_BACKUP_TARGET（另一台机器）或 JDY2_BACKUP_REMOTE（对象存储，访问密钥另放 rclone.conf）后跑 backup.sh --install", "script": "backup.sh", "link": null }
+    },
+    {
+      "id": "domain", "title": "域名 / 证书 / 入口", "group": "infra", "kind": "env", "page": "sys-domain",
+      "keys": [
+        { "k": "conf:JDY2_DOMAIN", "label": "域名", "type": "host" },
+        { "k": "conf:JDY2_PUBLIC_BASE", "label": "公网入口", "type": "url" },
+        { "k": "conf:JDY2_SSL_CERT", "label": "证书文件", "secret": true },
+        { "k": "conf:JDY2_SSL_KEY", "label": "证书私钥文件", "secret": true },
+        { "k": "conf:JDY2_FRONT_LISTEN", "label": "5174 监听", "type": "name" },
+        { "k": "conf:JDY2_FRAME_ANCESTORS", "label": "允许嵌入的来源", "type": "mask4" },
+        { "k": "conf:JDY2_HSTS_MAX_AGE", "label": "HSTS 秒数", "type": "int" },
+        { "k": "conf:JDY2_RL_AUTH", "label": "登录接口限速", "type": "rate" },
+        { "k": "conf:JDY2_RL_API", "label": "API 限速", "type": "rate" },
+        { "k": "conf:JDY2_TRUSTED_PROXY", "label": "可信代理", "type": "mask4" }
+      ],
+      "probes": [
+        { "id": "front", "label": "5174 首页", "type": "http", "url": "http://127.0.0.1:5174/", "expect": [200] },
+        { "id": "gw-up", "label": "网关 :8081", "type": "http", "url": "http://127.0.0.1:8081/up", "expect": [200] },
+        { "id": "cert", "label": "证书剩余天数", "type": "cert", "path_from": "conf:JDY2_SSL_CERT" }
+      ],
+      "enabled": { "k": "conf:JDY2_DOMAIN", "state": "SET" },
+      "rules": [
+        { "level": "red", "when": { "any": [ { "p": "front", "ok": false }, { "p": "gw-up", "ok": false } ] }, "msg": "前端或网关不通" },
+        { "level": "red", "when": { "all": [ { "k": "conf:JDY2_DOMAIN", "state": "SET" }, { "p": "cert", "ok": false } ] }, "msg": "配了域名，但证书读不到" },
+        { "level": "red", "when": { "p": "cert", "lt": 30 }, "msg": "证书 30 天内到期" },
+        { "level": "yellow", "when": { "p": "cert", "lt": 60 }, "msg": "证书 60 天内到期" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 后重跑 13-domain.sh / 04-fpm-nginx.sh；证书由 certbot 自动续期", "script": "13-domain.sh", "link": null }
+    },
+    {
+      "id": "topology", "title": "多机拓扑（角色与内网地址）", "group": "infra", "kind": "env", "page": "sys-domain",
+      "keys": [
+        { "k": "conf:JDY2_ROLES", "label": "本机角色", "type": "csv_word" },
+        { "k": "conf:JDY2_BIND_ADDR", "label": "本机内网地址" },
+        { "k": "conf:JDY2_APP_HOSTS", "label": "应用机" },
+        { "k": "conf:JDY2_APP_VIP", "label": "应用机统一地址" },
+        { "k": "conf:JDY2_WORKER_HOST", "label": "任务机" },
+        { "k": "conf:JDY2_DB_HOST", "label": "数据库机" },
+        { "k": "conf:JDY2_MONGO_HOST", "label": "MongoDB 机" },
+        { "k": "conf:JDY2_PG_HOST", "label": "PostgreSQL 机" },
+        { "k": "conf:JDY2_REDIS_HOST", "label": "Redis 机" },
+        { "k": "conf:JDY2_EDGE_HOST", "label": "入口机" },
+        { "k": "conf:JDY2_DB_CLIENT_HOSTS", "label": "数据库放行来源" },
+        { "k": "conf:JDY2_SHARED_DIR", "label": "共享盘挂载点" },
+        { "k": "conf:JDY2_INNER_PORT", "label": "机器之间的 HTTPS 端口", "type": "int" },
+        { "k": "conf:JDY2_TIMEZONE", "label": "系统时区" },
+        { "k": "conf:JDY2_FIREWALL", "label": "防火墙由脚本管", "type": "enum", "values": ["0", "1"] },
+        { "k": "conf:JDY2_ADMIN_CIDRS", "label": "SSH 放行来源", "type": "mask4" },
+        { "k": "conf:JDY2_SSH_PORT", "label": "SSH 端口", "type": "int" },
+        { "k": "conf:JDY2_FW_DB_OUT", "label": "数据库机临时放开出网" },
+        { "k": "conf:JDY2_DB_ADMIN_PASS", "label": "远程建库的管理口令", "secret": true },
+        { "k": "conf:JDY2_REDIS_PASS", "label": "共用缓存口令", "secret": true },
+        { "k": "conf:JDY2_REDIS_PORT", "label": "共用缓存端口", "type": "int" }
+      ],
+      "enabled": { "k": "conf:JDY2_ROLES", "state": "SET" },
+      "configure": { "how": "多机用 server/cluster.sh 按 cluster.conf 写各机的拓扑键并按顺序装（product/release 的多机部署说明）；手工改时 SSH 改 jdy2.conf 再按角色重跑安装脚本，写法见 jdy2.conf.example「多机部署」一节。一个都不写就是单机", "script": null, "link": null }
+    },
+    {
+      "id": "guards", "title": "安全强制开关", "group": "infra", "kind": "env", "page": "sys-guards",
+      "keys": [
+        { "k": "conf:JDY2_GATEWAY_TOKEN_ENFORCE", "label": "网关口令强制", "type": "bool", "default": "false" },
+        { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE", "label": "服务间口令强制", "type": "bool", "default": "false" },
+        { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES", "label": "分批强制的服务", "type": "csv_word" },
+        { "k": "gw:INTERNAL_TOKEN_ENFORCE", "label": "网关 .env 服务间口令强制", "type": "bool" },
+        { "k": "conf:JDY2_INTERNAL_GUARD_MODE", "label": "12 个服务的入站口令检查", "type": "enum", "values": ["log", "enforce", "off"], "default": "log" },
+        { "k": "conf:JDY2_INTERNAL_GUARD_MODES", "label": "入站口令检查（单独定档的服务）" },
+        { "k": "conf:JDY2_GW_PLATFORM_GUARD", "label": "平台路由守卫", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
+        { "k": "conf:JDY2_GW_THROTTLE", "label": "登录 / 短信限流", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
+        { "k": "conf:JDY2_GW_MUST_CHANGE_PASSWORD", "label": "强制改初始密码", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
+        { "k": "conf:JDY2_FORMS_SCOPE_GUARD", "label": "表单数据范围守卫", "type": "enum", "values": ["on", "off", "log", "enforce"], "default": "on" },
+        { "k": "conf:JDY2_AUTH_MEMBER_RECHECK", "label": "成员身份复核", "type": "bool", "default": "true" },
+        { "k": "conf:JDY2_OSS_OWNERSHIP_GUARD", "label": "文件归属守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_PRINT_READ_GUARD", "label": "打印读守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_PRINT_WRITE_GUARD", "label": "打印写守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_DATAFACTORY_MENU_GUARD", "label": "数据工厂菜单守卫", "type": "enum", "values": ["enforce", "log", "off"] },
+        { "k": "conf:JDY2_BRIDGE_PLAN_LOCK_ENFORCE", "label": "身份桥套餐锁", "type": "bool" },
+        { "k": "conf:JDY2_BILLING_ENFORCE", "label": "计费强制", "type": "bool" },
+        { "k": "gw:MARKET_LICENSE_ENFORCE", "label": "市场授权闸门", "type": "bool" },
+        { "k": "ai:AI_QUOTA_ENFORCE", "label": "AI 点数强制", "type": "bool" }
+      ],
+      "switch": { "label": "已强制", "keys": [ "conf:JDY2_GATEWAY_TOKEN_ENFORCE", "conf:JDY2_INTERNAL_TOKEN_ENFORCE", "gw:INTERNAL_TOKEN_ENFORCE", "conf:JDY2_BILLING_ENFORCE", "gw:MARKET_LICENSE_ENFORCE", "ai:AI_QUOTA_ENFORCE", "conf:JDY2_AUTH_MEMBER_RECHECK" ] },
+      "probes": [],
+      "rules": [
+        { "level": "red", "when": { "k": "conf:JDY2_GW_PLATFORM_GUARD", "eq": "off" }, "msg": "平台路由守卫关着" },
+        { "level": "yellow", "when": { "not": { "k": "conf:JDY2_GATEWAY_TOKEN_ENFORCE", "eq": "true" } }, "msg": "网关口令强制没开" },
+        { "level": "yellow", "when": { "all": [ { "not": { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE", "eq": "true" } }, { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES", "state": "UNSET" } ] }, "msg": "服务间口令强制没开" },
+        { "level": "yellow", "when": { "not": { "k": "conf:JDY2_INTERNAL_GUARD_MODE", "eq": "enforce" } }, "msg": "12 个服务的入站口令检查还没切到拦截" },
+        { "level": "yellow", "when": { "k": "conf:JDY2_FORMS_SCOPE_GUARD", "eq": "off" }, "msg": "表单数据范围守卫关着" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 后重跑 apply-overlay.sh backend（开强制前先看三天日志，见上线手册 §5）；第二波改为变更单", "script": "apply-overlay.sh", "link": null }
+    },
+    {
+      "id": "log-center", "title": "日志中心（采集）", "group": "infra", "kind": "env", "page": "sys-storage",
+      "keys": [
+        { "k": "conf:JDY2_LOG_CENTER_ENABLED", "label": "网关采集开关", "type": "bool", "default": "true" },
+        { "k": "gw:LOG_CENTER_ENABLED", "label": "网关 .env 采集开关", "type": "bool" },
+        { "k": "conf:JDY2_LOG_PORT", "label": "端口", "type": "int", "default": "9231" },
+        { "k": "conf:JDY2_LOG_INTERNAL_TOKEN", "label": "写入口令", "secret": true },
+        { "k": "conf:JDY2_LOG_GATEWAY_TOKEN", "label": "查询口令", "secret": true },
+        { "k": "conf:JDY2_LOG_HASH_KEY", "label": "账号摘要密钥", "secret": true },
+        { "k": "conf:JDY2_LOG_DB_PASS", "label": "库口令", "secret": true },
+        { "k": "conf:JDY2_LOG_DDL_DB_PASS", "label": "DDL 账号口令（只 root 用）", "secret": true },
+        { "k": "conf:JDY2_LOG_READER_DB_PASS", "label": "汇聚只读账号口令", "secret": true },
+        { "k": "conf:JDY2_LOG_TOKEN_GATEWAY", "label": "网关日志专属口令", "secret": true },
+        { "k": "conf:JDY2_LOG_TOKEN_LOG_DIGEST", "label": "系统日志摘要专属口令", "secret": true },
+        { "k": "conf:JDY2_LOG_SHARED_TOKEN_MODE", "label": "共享写口令模式（键名含 TOKEN，只报是否设置；取值见 jdy2.conf.example）" },
+        { "k": "conf:JDY2_LOG_SYNC_ENABLED", "label": "汇聚器开关", "type": "bool", "default": "true", "change": { "values": ["true", "false"], "script": "31-log-service.sh", "why": "暂停 / 恢复业务日志汇聚，游标保留，恢复后接着拉，不丢数据" } },
+        { "k": "conf:JDY2_LOG_DIGEST_SLOW_MS", "label": "慢请求阈值 ms", "type": "int", "default": "3000" },
+        { "k": "conf:JDY2_LOG_PARTITION_MONTHS_AHEAD", "label": "预建月分区数", "type": "int", "default": "3" },
+        { "k": "conf:JDY2_LOG_RETAIN_LOGIN_MONTHS", "label": "登录日志保留月", "type": "int", "default": "12" },
+        { "k": "conf:JDY2_LOG_RETAIN_AUDIT_MONTHS", "label": "审计保留月", "type": "int", "default": "12" },
+        { "k": "conf:JDY2_LOG_RETAIN_EVENT_MONTHS", "label": "业务事件保留月", "type": "int", "default": "6" },
+        { "k": "conf:JDY2_LOG_RETAIN_DIGEST_DAYS", "label": "系统摘要保留天", "type": "int", "default": "90" },
+        { "k": "conf:JDY2_LOG_RETAIN_JOB_DAYS", "label": "任务记录保留天", "type": "int", "default": "90" },
+        { "k": "conf:JDY2_LOG_RETAIN_HEALTH_DAYS", "label": "健康记录保留天", "type": "int", "default": "30" },
+        { "k": "conf:JDY2_LOG_RETAIN_INGEST_KEY_DAYS", "label": "幂等键保留天", "type": "int", "default": "45" },
+        { "k": "conf:JDY2_LOG_RETAIN_SECURITY_DAYS", "label": "安全事件保留天", "type": "int", "default": "730" },
+        { "k": "conf:JDY2_LOG_RETAIN_ACCESS_DAYS", "label": "谁看过日志保留天", "type": "int", "default": "1095" },
+        { "k": "gw:LOG_GATEWAY_TOKEN", "label": "网关日志中心查询口令", "secret": true },
+        { "k": "gw:LOG_CENTER_UI_ENABLED", "label": "日志中心页面开关", "type": "bool", "default": "true" },
+        { "k": "gw:LOG_CENTER_TENANT_ENABLED", "label": "企业端日志页开关", "type": "bool", "default": "true" },
+        { "k": "gw:LOG_CENTER_FULL_EDITIONS", "label": "完整版日志的套餐版本", "type": "csv_word", "default": "BASIC,PRO,FLAGSHIP,INTERNAL" },
+        { "k": "gw:JDY2_LOG_EXPORT_MAX_ROWS", "label": "导出单次上限行", "type": "int", "default": "10000" }
+      ],
+      "probes": [
+        { "id": "log-up", "label": "log :9231", "type": "http", "url": "http://127.0.0.1:9231/health", "expect": [200] },
+        { "id": "cron-log", "label": "日志定时任务（投递 / 补分区）", "type": "file", "path": "/etc/cron.d/jdy2-log" },
+        { "id": "cron-log-digest", "label": "系统日志摘要 / 分区 / 归档定时任务（root）", "type": "file", "path": "/etc/cron.d/jdy2-log-digest" }
+      ],
+      "deployed": { "src": "log", "exists": true },
+      "enabled": { "not": { "k": "conf:JDY2_LOG_CENTER_ENABLED", "eq": "false" } },
+      "rules": [
+        { "level": "red", "when": { "p": "log-up", "ok": false }, "msg": "log-service 不通（网关审计只能积压在本地 spool）" },
+        { "level": "red", "when": { "p": "cron-log", "ok": false }, "msg": "日志定时任务没装：网关 spool 不投递、分区不补建" },
+        { "level": "yellow", "when": { "k": "conf:JDY2_LOG_INTERNAL_TOKEN", "state": "UNSET" }, "msg": "没有写入口令：各服务审计投不进来" },
+        { "level": "yellow", "when": { "p": "cron-log-digest", "ok": false }, "msg": "34-log-digest 没装：系统运行 / 任务看板 / 最近日志没有数据，分区不补建、不归档" },
+        { "level": "yellow", "when": { "k": "gw:LOG_GATEWAY_TOKEN", "state": "UNSET" }, "msg": "网关没有日志查询口令：日志中心菜单不下发（重跑 31-log-service.sh）" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_LOG_* 后重跑 31-log-service.sh（再 apply-overlay.sh backend）", "script": "31-log-service.sh", "link": null }
+    },
+    {
+      "id": "ops-staff", "title": "平台员工、权限与配置变更单", "group": "infra", "kind": "env", "page": "sys-guards",
+      "keys": [
+        { "k": "conf:JDY2_OPS_PORT", "label": "端口", "type": "int", "default": "9222" },
+        { "k": "conf:JDY2_OPS_RBAC_ENFORCE", "label": "权限点判定档位", "type": "enum", "values": ["off", "shadow", "on"], "default": "shadow" },
+        { "k": "gw:JDY2_OPS_RBAC_ENFORCE", "label": "网关 .env 权限点档位", "type": "enum", "values": ["off", "shadow", "on"], "default": "shadow" },
+        { "k": "conf:JDY2_OPS_STEPUP_ENFORCE", "label": "L3 二次验证档位", "type": "enum", "values": ["off", "shadow", "on"], "default": "shadow" },
+        { "k": "gw:JDY2_OPS_STEPUP_ENFORCE", "label": "网关 .env 二次验证档位", "type": "enum", "values": ["off", "shadow", "on"], "default": "shadow" },
+        { "k": "conf:JDY2_OPS_GATEWAY_TOKEN", "label": "网关 → ops 口令", "secret": true },
+        { "k": "conf:JDY2_OPS_INTERNAL_TOKEN", "label": "业务服务 → ops 口令", "secret": true },
+        { "k": "conf:JDY2_OPS_VERIFY_SECRET", "label": "二次验证凭证签名密钥", "secret": true },
+        { "k": "conf:JDY2_OPS_DB_PASS", "label": "库口令", "secret": true },
+        { "k": "conf:JDY2_LOG_TOKEN_OPS", "label": "ops 日志专属口令", "secret": true },
+        { "k": "gw:OPS_GATEWAY_TOKEN", "label": "网关 .env ops 口令", "secret": true },
+        { "k": "gw:OPS_VERIFY_SECRET", "label": "网关 .env 凭证签名密钥", "secret": true },
+        { "k": "gw:OPS_INTERNAL_TOKEN", "label": "网关 .env 代查看 2FA 兜底口令", "secret": true },
+        { "k": "ops:OPS_AUTO_ENROLL_SUPER", "label": "平台超管首次访问自动登记", "type": "bool", "default": "true" },
+        { "k": "ops:OPS_STEPUP_ENFORCE", "label": "ops-service 自身 L3 接口要凭证", "type": "enum", "values": ["off", "shadow", "on"], "default": "on" },
+        { "k": "conf:JDY2_OPS_CONFIG_EXECUTOR_ENABLED", "label": "配置变更执行器开关（Y5）", "type": "bool", "default": "false" },
+        { "k": "gw:OPS_CONFIG_EXECUTOR_ENABLED", "label": "网关 .env 执行器开关", "type": "bool", "default": "false" }
+      ],
+      "probes": [
+        { "id": "ops-up", "label": "ops :9222", "type": "http", "url": "http://127.0.0.1:9222/health", "expect": [200] },
+        { "id": "cron-ops", "label": "员工映射定时任务", "type": "file", "path": "/etc/cron.d/jdy2-ops" },
+        { "id": "ops-staff-map", "label": "员工映射文件更新", "type": "age", "path": "/opt/jdy2/run/ops/staff-map.json", "unit": "min" },
+        { "id": "cron-config-executor", "label": "配置变更执行器定时任务（root）", "type": "file", "path": "/etc/cron.d/jdy2-config-executor" },
+        { "id": "log-chain-anchor", "label": "日志哈希链最近锚点", "type": "newest", "path": "/opt/jdy2/log-chain/anchors", "unit": "hour" }
+      ],
+      "deployed": { "src": "ops", "exists": true },
+      "rules": [
+        { "level": "red", "when": { "p": "ops-up", "ok": false }, "msg": "ops-service 不通（shadow 下只记日志；on 下平台接口全 503）" },
+        { "level": "red", "when": { "p": "cron-ops", "ok": false }, "msg": "员工映射定时任务没装（重跑 36）" },
+        { "level": "yellow", "when": { "p": "ops-staff-map", "gt": 10 }, "msg": "员工映射超过 10 分钟没刷新（正常每分钟一次；满 30 分钟后所有双人审核都会被拒绝，请查 /etc/cron.d/jdy2-ops 和 ops 库）" },
+        { "level": "yellow", "when": { "not": { "k": "gw:JDY2_OPS_RBAC_ENFORCE", "same": "conf:JDY2_OPS_RBAC_ENFORCE" } }, "msg": "网关的权限点档位与 jdy2.conf 不一致（重跑 36）" },
+        { "level": "yellow", "when": { "k": "gw:OPS_VERIFY_SECRET", "state": "UNSET" }, "msg": "网关没有二次验证签名密钥（重跑 36）" },
+        { "level": "yellow", "when": { "p": "cron-config-executor", "ok": false }, "msg": "配置变更执行器没装（37-config-executor.sh install）" },
+        { "level": "yellow", "when": { "p": "log-chain-anchor", "gt": 30 }, "msg": "日志哈希链超过 30 小时没写锚点" }
+      ],
+      "configure": { "how": "SSH 改 jdy2.conf 的 JDY2_OPS_* 后重跑 36-ops-service.sh；执行器开关改 JDY2_OPS_CONFIG_EXECUTOR_ENABLED（执行器下一分钟同步）", "script": "36-ops-service.sh", "link": "/platform-manage/sys-staff" }
+    },
+    {
+      "id": "workers", "title": "定时任务 / worker", "group": "infra", "kind": "env",
+      "keys": [],
+      "probes": [
+        { "id": "cron-maintenance", "label": "每日维护", "type": "file", "path": "/etc/cron.d/jdy2-maintenance" },
+        { "id": "log-maintenance", "label": "维护日志更新", "type": "age", "path": "/opt/jdy2/logs/maintenance.log", "unit": "min" },
+        { "id": "log-market", "label": "市场定时日志更新", "type": "age", "path": "/opt/jdy2/logs/market-cron.log", "unit": "min" },
+        { "id": "cron-installer", "label": "安装器定时任务", "type": "file", "path": "/etc/cron.d/jdy2-installer" },
+        { "id": "cron-survey-purge", "label": "问卷清理", "type": "file", "path": "/etc/cron.d/jdy2-survey-purge" },
+        { "id": "cron-weboffice-purge", "label": "在线文档清理", "type": "file", "path": "/etc/cron.d/jdy2-weboffice-purge" },
+        { "id": "installer-up", "label": "installer :9227", "type": "http", "url": "http://127.0.0.1:9227/up", "expect": [200] }
+      ],
+      "rules": [
+        { "level": "red", "when": { "any": [ { "p": "cron-maintenance", "ok": false }, { "p": "cron-installer", "ok": false } ] }, "msg": "有定时任务文件缺失" },
+        { "level": "yellow", "when": { "any": [ { "p": "log-maintenance", "gt": 1500 }, { "p": "log-market", "gt": 5 } ] }, "msg": "有定时任务日志太久没更新" },
+        { "level": "red", "when": { "p": "installer-up", "ok": false }, "msg": "installer-service 不通" }
+      ],
+      "configure": { "how": "重跑对应编号脚本或 07-cron.sh", "script": "07-cron.sh", "link": null }
+    },
+    {
+      "id": "hardsys", "title": "写死系统 hardsys", "group": "infra", "kind": "excluded",
+      "keys": [], "probes": [], "rules": [],
+      "note": "本页不涉及：写死系统由 10-hardsys.sh 和企业侧 hardsys-settings 管",
+      "configure": { "how": "10-hardsys.sh", "script": "10-hardsys.sh", "link": null }
+    }
+  ]
+}

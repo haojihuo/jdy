@@ -1,0 +1,13 @@
+{
+  "$comment": "系统声明模板。业务（样板 / AI 流水线）覆盖此文件；控制面部署时校验 name / slug / permissions[].key。",
+  "name": "示例系统",
+  "slug": "demo",
+  "version": "0.1.0",
+  "resources": { "cpus": 1, "memory_mb": 2048, "pids_limit": 512 },
+  "permissions": [
+    { "key": "demo.view", "label": "查看", "default": { "levels": ["super_admin", "admin", "employee"], "data_scope": { "employee": "self", "admin": "all" } } }
+  ],
+  "menus": [
+    { "key": "home", "title": "首页", "path": "/", "icon": "House" }
+  ]
+}

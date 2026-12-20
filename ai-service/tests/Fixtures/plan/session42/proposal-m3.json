@@ -1,0 +1,70 @@
+{
+ "said": "动火作业许可证的审批改一下：先车间主任批，再安全科批，最后分管安全的副总批",
+ "plan": {
+  "items": [
+   {
+    "title": "安全管理员审核这一步改名为安全科审核",
+    "detail": "这一步的审批人仍是票上填的安全管理员，名称改成「安全科审核」，和您说的叫法对上，也方便检查时对号。"
+   },
+   {
+    "title": "车间主任审批挪到最前面",
+    "detail": "车间主任审批从第三位提到第一位，作业负责人确认之后紧接着就是车间主任批，符合您说的「先车间主任批」。"
+   },
+   {
+    "title": "去掉分厂长审批，换成分管安全副总",
+    "detail": "原来最后一级是分厂长，改成分管安全的副总审批，作为整张票的最后一道关。"
+   },
+   {
+    "title": "安全科审核时能补填安全措施确认和完工验收",
+    "detail": "现在每一级审批人都不能填任何内容，安全措施确认表、完工验收确认在审批过程中没人能补。让安全科这一步可以填写这两项，票批完时措施是逐条确认过的，检查时拿得出手。"
+   }
+  ],
+  "summary": "把动火作业许可证的审批改成车间主任 → 安全科 → 分管安全副总三级，并让安全科那一步能补填安全措施确认和完工验收。"
+ },
+ "ops": [
+  {
+   "op": "rename_node",
+   "name": "安全科审核",
+   "nodeId": "appr_2",
+   "formKey": "frm_hot_work_permit"
+  },
+  {
+   "op": "move_node",
+   "nodeId": "appr_3",
+   "formKey": "frm_hot_work_permit",
+   "afterNodeId": "appr_1"
+  },
+  {
+   "op": "update_node_approver",
+   "nodeId": "appr_4",
+   "formKey": "frm_hot_work_permit",
+   "approver": {
+    "mode": "deptLeader",
+    "strategy": "all",
+    "deptLeaderLevel": 2,
+    "memberFieldCode": null
+   }
+  },
+  {
+   "op": "rename_node",
+   "name": "分管安全副总审批",
+   "nodeId": "appr_4",
+   "formKey": "frm_hot_work_permit"
+  },
+  {
+   "op": "set_node_fields",
+   "fields": [
+    {
+     "fieldId": "fld_27",
+     "visibility": "editable"
+    },
+    {
+     "fieldId": "fld_34",
+     "visibility": "editable"
+    }
+   ],
+   "nodeId": "appr_2",
+   "formKey": "frm_hot_work_permit"
+  }
+ ]
+}

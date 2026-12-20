@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "团队/组织架构",
+  "description": "展示核心团队成员，或上传一张组织架构图。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "team",
+    "category": "content",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "cards",
+    "variants": [
+      {
+        "key": "cards",
+        "title": "人员卡片",
+        "description": "头像 + 姓名 + 职务 + 简介"
+      },
+      {
+        "key": "chart",
+        "title": "架构图片",
+        "description": "上传一张组织架构图"
+      }
+    ]
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "per_row": {
+      "type": "integer",
+      "title": "每行几个",
+      "minimum": 2,
+      "maximum": 5,
+      "default": 4
+    },
+    "items": {
+      "type": "array",
+      "title": "成员",
+      "minItems": 0,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "姓名",
+            "maxLength": 20
+          },
+          "role": {
+            "type": "string",
+            "title": "职务",
+            "maxLength": 30
+          },
+          "photo": {
+            "type": "string",
+            "title": "照片",
+            "maxLength": 500,
+            "description": "上传或从素材库选择；留空显示主题色占位",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "bio": {
+            "type": "string",
+            "title": "简介",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "chart_image": {
+      "type": "string",
+      "title": "组织架构图",
+      "maxLength": 500,
+      "description": "仅「架构图片」变体使用",
+      "format": "image",
+      "x-widget": "image"
+    },
+    "chart_alt": {
+      "type": "string",
+      "title": "图片说明",
+      "maxLength": 80,
+      "description": "给读屏软件和搜索引擎看的图片描述"
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

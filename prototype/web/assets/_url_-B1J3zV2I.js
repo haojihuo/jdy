@@ -1,0 +1,1 @@
+import{cR as s,h8 as a,cm as r,cf as c}from"./index-BeOBKMcP.js";const o={class:"h-full"},l=["src"],m=s({name:"iframe-page",__name:"[url]",props:{url:{}},setup(t){return(e,n)=>(a(),r("div",o,[c("iframe",{id:"iframePage",class:"size-full",src:e.url},null,8,l)]))}});export{m as default};

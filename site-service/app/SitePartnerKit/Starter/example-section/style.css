@@ -1,0 +1,33 @@
+/* 选择器会自动加作用域 .sec-（最终类型）；& 表示区块根 */
+& { position: relative; overflow: hidden; }
+
+.stage { position: relative; min-height: 320px; }
+.slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity .6s ease; }
+.slide:first-child, .slide.is-active { opacity: 1; }
+.slide.is-active { z-index: 1; }
+.mask { position: absolute; inset: 0; opacity: .55; animation: glow 6s ease-in-out infinite alternate; }
+.txt { position: relative; z-index: 2; max-width: 1100px; height: 100%; margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
+.txt h2 { margin: 0 0 12px; font-family: var(--hf, inherit); font-size: clamp(28px, 4vw, 44px); }
+.txt p { margin: 0; max-width: 560px; line-height: 1.7; opacity: .9; }
+.btn { display: inline-block; align-self: flex-start; margin-top: 18px; padding: 10px 26px; background: var(--a); color: #fff; border-radius: var(--r, 4px); text-decoration: none; }
+.dots { position: absolute; left: 0; right: 0; bottom: 18px; z-index: 3; display: flex; gap: 8px; justify-content: center; }
+.dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .5); cursor: pointer; }
+.dots button.is-active { background: #fff; }
+.nav { position: absolute; top: 50%; z-index: 3; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .25); color: #fff; font-size: 24px; cursor: pointer; transform: translateY(-50%); }
+.prev { left: 16px; }
+.next { right: 16px; }
+
+.split { max-width: 1100px; margin: 0 auto; padding: 64px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.split h2 { margin: 0 0 12px; color: var(--p); font-size: 32px; font-family: var(--hf, inherit); }
+.split .lead { color: var(--tx2, #5b6472); line-height: 1.8; }
+.split .btn { margin-top: 12px; }
+.pic { margin: 0; }
+.pic img { display: block; width: 100%; border-radius: var(--r, 4px); }
+
+@media (max-width: 768px) {
+  .split { grid-template-columns: 1fr; padding: 40px 16px; }
+  .nav { display: none; }
+  .txt h2 { font-size: 26px; }
+}
+
+@keyframes glow { from { opacity: .45; } to { opacity: .6; } }

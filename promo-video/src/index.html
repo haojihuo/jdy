@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>津点云平台 · 宣传片</title>
+<style>
+  html,body{margin:0;background:#000;overflow:hidden}
+  canvas{display:block;width:1920px;height:1080px}
+  body.preview canvas{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;margin:auto}
+  #hud{position:fixed;left:8px;bottom:6px;color:#6af;font:12px monospace;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="hud"></div>
+<script src="shots/shots.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const DURATION = 90;
+// =====================================================================
+// 时间线、转场、后期
+// =====================================================================
+const SCENES = [
+  [0, 6, scene1], [6, 12, scene2], [12, 20, scene3], [20, 30, scene4], [30, 38, sceneFlow], [38, 50, scene5],
+  [50, 56, scene6], [56, 66, scene8], [66, 74, scene9], [74, 80, scene10], [80, 90, scene11],
+];
+// 白闪 [时间, 强度, 衰减]
+const FLASHES = [[6, .5, 10], [12, 1, 4], [20, .6, 8], [30, .5, 8], [38, .5, 8], [41.2, .35, 10], [50, .45, 9], [56, .6, 7], [61, .3, 9], [66, .6, 7], [74, .5, 9], [78, .7, 6], [80, 1, 3.5]];
+// 镜头震动 [时间, 强度]
+const SHAKES = [[12, 26], [20, 8], [30, 8], [38, 8], [41.2, 10], [50, 8], [56, 10], [66, 10], [74, 8], [74.5, 6], [75, 6], [75.5, 6], [76, 6], [76.5, 6], [77, 6], [77.5, 6], [78, 14], [80, 22]];
+
+const grain = document.createElement('canvas'); grain.width = grain.height = 256;
+{ const g = grain.getContext('2d'); const id = g.createImageData(256, 256);
+  for (let i = 0; i < id.data.length; i += 4) { const v = rnd(i * .37) * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  g.putImageData(id, 0, 0); }
+
+function renderAt(T) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  // 镜头震动
+  let sx = 0, sy = 0, rot = 0;
+  SHAKES.forEach(([t, k]) => { const d = T - t; if (d >= 0 && d < 1) { const a = k * Math.exp(-d * 7); sx += Math.sin(d * 90) * a; sy += Math.cos(d * 73) * a; rot += Math.sin(d * 50) * a * .0006; } });
+  ctx.save();
+  ctx.translate(CX + sx, CY + sy); ctx.rotate(rot); ctx.translate(-CX, -CY);
+  for (const [a, b, fn] of SCENES) {
+    if (T >= a && T < b) {
+      ctx.save(); fn(T - a); ctx.restore();
+      // 场景入场淡入（除硬切场景）
+      const fin = prog(T, a, a + .25);
+      if (fin < 1 && a !== 74 && a !== 12) { ctx.fillStyle = `rgba(3,5,11,${1 - E.outCubic(fin)})`; ctx.fillRect(-50, -50, W + 100, H + 100); }
+    }
+  }
+  ctx.restore();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.shadowBlur = 0;
+  // 白闪
+  let fl = 0;
+  FLASHES.forEach(([t, k, d]) => { const x = T - t; if (x >= 0) fl += k * Math.exp(-x * d); });
+  if (fl > .005) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(220,240,255,${clamp(fl)})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  // 暗角
+  const vg = ctx.createRadialGradient(CX, CY, H * .35, CX, CY, H * 1.05);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.72)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  // 胶片颗粒
+  ctx.save(); ctx.globalAlpha = .055; ctx.globalCompositeOperation = 'overlay';
+  const ox = Math.floor(rnd(Math.floor(T * 30)) * 256), oy = Math.floor(rnd(Math.floor(T * 30) + 7) * 256);
+  ctx.translate(-ox, -oy);
+  ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W + 256, H + 256);
+  ctx.restore();
+  // 电影遮幅
+  const bar = 54;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+}
+window.renderAt = renderAt;
+window.DURATION = DURATION;
+
+// ---------- 实时预览 ----------
+if (!/render=1/.test(location.search)) {
+  document.body.classList.add('preview');
+  let t0 = performance.now(), paused = false, pt = 0;
+  const m = location.search.match(/t=([\d.]+)/); if (m) pt = parseFloat(m[1]);
+  t0 -= pt * 1000;
+  addEventListener('keydown', e => {
+    const now = (performance.now() - t0) / 1000;
+    if (e.code === 'Space') { paused = !paused; if (paused) pt = now; else t0 = performance.now() - pt * 1000; }
+    if (e.code === 'ArrowRight') t0 -= 5000; if (e.code === 'ArrowLeft') t0 += 5000;
+  });
+  const hud = document.getElementById('hud');
+  (function loop() {
+    let T = paused ? pt : (performance.now() - t0) / 1000;
+    if (T > DURATION) { t0 = performance.now(); T = 0; }
+    renderAt(T); hud.textContent = T.toFixed(2) + 's';
+    requestAnimationFrame(loop);
+  })();
+} else { document.getElementById('hud').remove(); }
+</script>
+</body>
+</html>

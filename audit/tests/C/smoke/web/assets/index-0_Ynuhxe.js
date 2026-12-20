@@ -1,0 +1,1 @@
+import{bl as a,du as o,cn as n,cr as p,aZ as r}from"./vendor-core-DiDbyZ75.js";const l=a({name:"approval-app",__name:"index",setup(t){const e=o();return n(()=>{e.replace("/approval-app/todo")}),(c,s)=>(p(),r("div"))}});export{l as default};

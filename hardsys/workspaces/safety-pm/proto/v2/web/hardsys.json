@@ -1,0 +1,262 @@
+{
+    "name": "安全管理系统（PM验收）",
+    "slug": "safety-pm",
+    "version": "0.1.0-proto",
+    "description": "设计级原型（第 3 批）：纯前端静态站，假数据。",
+    "resources": {
+        "cpus": 1,
+        "memory_mb": 1024,
+        "pids_limit": 256
+    },
+    "permissions": [
+        {
+            "key": "hazard.view",
+            "label": "查看隐患",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.report",
+            "label": "上报隐患",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.accept",
+            "label": "受理定级指派",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.rectify",
+            "label": "整改提交",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.review",
+            "label": "复查验收",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.void",
+            "label": "作废隐患",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.export",
+            "label": "导出台账",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.delay_apply",
+            "label": "申请延期",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.delay_approve",
+            "label": "审批延期",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.plan_approve",
+            "label": "审批治理方案",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.supervise",
+            "label": "挂牌督办",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "todo.view",
+            "label": "查看我的待办",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "dashboard.view",
+            "label": "查看统计看板",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "workticket.view",
+            "label": "查看作业票",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "workticket.apply",
+            "label": "申请作业票",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "workticket.approve",
+            "label": "审批作业票",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "risk.manage",
+            "label": "维护风险点清单",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "settings.manage",
+            "label": "系统基础设置",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        }
+    ],
+    "menus": [
+        {
+            "key": "dashboard",
+            "title": "安全工作台",
+            "path": "/dashboard",
+            "icon": "Odometer",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "hazard_report",
+            "title": "隐患上报",
+            "path": "/hazard-report",
+            "icon": "Edit",
+            "permission": "hazard.report"
+        },
+        {
+            "key": "todo",
+            "title": "我的待办",
+            "path": "/todo",
+            "icon": "Finished",
+            "permission": "todo.view"
+        },
+        {
+            "key": "hazards",
+            "title": "隐患台账",
+            "path": "/hazards",
+            "icon": "List",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "stats",
+            "title": "统计看板",
+            "path": "/stats",
+            "icon": "DataAnalysis",
+            "permission": "dashboard.view"
+        },
+        {
+            "key": "worktickets",
+            "title": "作业票管理",
+            "path": "/worktickets",
+            "icon": "Stamp",
+            "permission": "workticket.view"
+        },
+        {
+            "key": "settings",
+            "title": "基础设置",
+            "path": "/settings",
+            "icon": "Setting",
+            "permission": "settings.manage"
+        }
+    ]
+}

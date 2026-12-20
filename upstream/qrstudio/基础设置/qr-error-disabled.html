@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<title>二维码已停用</title>
+<style>
+  /* ===== 主题色：灰色系（中性灰）===== */
+  :root {
+    --theme: #6b7280;        /* 主色 gray-500 */
+    --theme-dark: #4b5563;   /* 按下态 gray-600 */
+    --theme-soft: #f3f4f6;   /* 图标浅底 gray-100 */
+    --theme-ring: #e5e7eb;   /* 外圈柔光 gray-200 */
+    --theme-text: #4b5563;   /* 强调文字 */
+    --text: #1f2937;
+    --sub: #6b7280;
+    --line: #f0f0f0;
+    --brand: #2563eb;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+    background: #f5f7fa;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+    box-shadow: 0 0 24px rgba(0,0,0,0.03);
+  }
+
+  /* ===== 顶部品牌 ===== */
+  .header {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text);
+  }
+  .brand svg { color: var(--brand); }
+
+  /* ===== 主内容区 ===== */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 32px 24px;
+    text-align: center;
+  }
+  .icon-wrap {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 36px;
+    background: var(--theme-soft);
+    position: relative;
+  }
+  .icon-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1.5px dashed var(--theme-ring);
+    opacity: .7;
+  }
+  .icon-wrap svg { width: 62px; height: 62px; color: var(--theme); }
+
+  .title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 14px;
+    letter-spacing: .5px;
+  }
+  .desc {
+    font-size: 15px;
+    color: var(--sub);
+    line-height: 1.75;
+    max-width: 300px;
+  }
+
+  /* ===== 底部按钮 ===== */
+  .footer {
+    padding: 16px 24px;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0;
+  }
+  .btn {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s ease, transform .08s ease;
+    font-family: inherit;
+    letter-spacing: 1px;
+  }
+  .btn:active { transform: scale(0.985); opacity: .9; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--theme) 0%, var(--theme-dark) 100%);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(107,114,128,0.26);
+  }
+  .btn-ghost {
+    background: #f3f4f6;
+    color: #4b5563;
+  }
+  .btn + .btn { margin-top: 12px; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <path d="M6.5 19a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 17.7 9.5 3.5 3.5 0 0 1 17 16.5H6.5z"/>
+        </svg>
+        <span>津点云平台</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="icon-wrap" aria-hidden="true">
+        <!-- 停用图标：电源关（表示已被关闭/停用） -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+          <line x1="12" y1="2.5" x2="12" y2="12" />
+        </svg>
+      </div>
+      <h1 class="title">二维码已停用</h1>
+      <p class="desc">该二维码已被管理员停用</p>
+    </main>
+
+    <footer class="footer">
+      <button class="btn btn-primary" onclick="goBack()">返回</button>
+    </footer>
+  </div>
+
+  <script>
+    function goBack() {
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.close();
+      }
+    }
+  </script>
+</body>
+</html>

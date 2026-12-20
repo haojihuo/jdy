@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>系列短片</title>
+<style>
+  html,body{margin:0;background:#000;overflow:hidden}
+  canvas{display:block}
+  body.preview canvas{max-width:100vw;max-height:100vh;width:auto;height:auto;margin:auto}
+  #hud{position:fixed;left:8px;bottom:6px;color:#6af;font:12px monospace;z-index:2}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<script>
+  // ?v=01..10 选片；09 为竖屏 1080×1920
+  window.VID = (new URLSearchParams(location.search).get('v') || '01').padStart(2, '0');
+  window.VIEW = window.VID === '09' ? { w: 1080, h: 1920 } : { w: 1920, h: 1080 };
+  document.getElementById('c').width = window.VIEW.w; document.getElementById('c').height = window.VIEW.h;
+  window.SHOT_DIR = 'shots2/';
+  window.TITLE_PREFIX = ''; window.TITLE_DEFAULT = '工作台';
+  window.BADGE_DY = window.VID === '09' ? 160 : 110;
+  window.EXTRA_SHOTS = ['form_preview_filled', 'home', 'home_typed', 'insight', 'dash0', 'dash1', 'dash1b', 'dash2', 'dash2b', 'dash3', 'print0', 'm_home', 'm_form'];
+</script>
+<script src="shots2/shots2.js"></script>
+<script>window.SHOTS = window.SHOTS2;</script>
+<script src="engine.js"></script>
+<script src="series.js"></script>
+<script>
+if (!/render=1/.test(location.search)) {
+  document.body.classList.add('preview');
+  let t0 = performance.now(), paused = false, pt = 0;
+  const m = location.search.match(/t=([\d.]+)/); if (m) pt = parseFloat(m[1]);
+  t0 -= pt * 1000;
+  addEventListener('keydown', e => {
+    const now = (performance.now() - t0) / 1000;
+    if (e.code === 'Space') { paused = !paused; if (paused) pt = now; else t0 = performance.now() - pt * 1000; }
+    if (e.code === 'ArrowRight') t0 -= 5000; if (e.code === 'ArrowLeft') t0 += 5000;
+  });
+  const hud = document.getElementById('hud');
+  window.ASSETS_READY.then(() => (function loop() {
+    let T = paused ? pt : (performance.now() - t0) / 1000;
+    if (T > DURATION) { t0 = performance.now(); T = 0; }
+    renderAt(T); hud.textContent = VID + '  ' + T.toFixed(2) + 's';
+    requestAnimationFrame(loop);
+  })());
+} else { document.getElementById('hud').remove(); }
+</script>
+</body>
+</html>

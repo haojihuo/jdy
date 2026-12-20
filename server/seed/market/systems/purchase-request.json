@@ -1,0 +1,118 @@
+{
+ "system": "采购申请",
+ "roles": [
+  {
+   "key": "role:buyer",
+   "name": "采购员"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "request",
+   "type": "flow_form",
+   "name": "采购申请",
+   "fields": [
+    {
+     "code": "req_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "item",
+     "type": "input_text",
+     "label": "采购物品"
+    },
+    {
+     "code": "qty",
+     "type": "number",
+     "label": "数量"
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "预算金额"
+    },
+    {
+     "code": "need_date",
+     "type": "date",
+     "label": "需要日期"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "采购员确认",
+     "mode": "role",
+     "role": "role:buyer"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "采购申请单",
+    "fields": [
+     "item",
+     "qty",
+     "budget"
+    ]
+   }
+  },
+  {
+   "key": "quote",
+   "type": "form",
+   "name": "比价记录",
+   "fields": [
+    {
+     "code": "request",
+     "type": "select_data",
+     "label": "采购申请",
+     "source": "request",
+     "map": {
+      "item": "item"
+     }
+    },
+    {
+     "code": "item",
+     "type": "input_text",
+     "label": "采购物品"
+    },
+    {
+     "code": "vendor",
+     "type": "input_text",
+     "label": "供应商"
+    },
+    {
+     "code": "price",
+     "type": "number",
+     "label": "报价"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:buyer"
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "采购看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "request",
+     "field": "budget"
+    }
+   ]
+  }
+ ]
+}

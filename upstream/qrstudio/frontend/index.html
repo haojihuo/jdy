@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>二维码配置</title>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261013-instance-scroll">
+  <link rel="stylesheet" href="./assets/extensions.css?v=20260821-no-purple">
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./vendor/jszip.min.js"></script>
+</head>
+<body>
+  <main class="qr-page" id="qrApp">
+    <div class="qr-mock-banner" id="mockBanner" hidden>当前为 Mock 模式（不连后端）。看完效果后把 <code>frontend/js/config.local.js</code> 里的 <code>useMock</code> 改成 <code>false</code> 即可恢复。</div>
+    <header class="qr-header">
+      <div><h1>二维码配置</h1></div>
+      <button class="qr-btn qr-primary" id="createButton" data-permission="create">+ 新建配置</button>
+    </header>
+
+    <section class="qr-stats" aria-label="配置统计">
+      <article><span>配置总数</span><strong id="statTotal">--</strong></article>
+      <article><span>启用中</span><strong id="statEnabled">--</strong></article>
+      <article><span>成功扫码</span><strong id="statSuccessScans">--</strong></article>
+      <article><span>异常扫码</span><strong id="statAbnormalScans">--</strong></article>
+      <article><span>扫码总次数</span><strong id="statTotalScans">--</strong></article>
+    </section>
+
+    <section class="qr-card">
+      <form class="qr-filters" id="filterForm">
+        <input id="keywordFilter" name="keyword" placeholder="搜索配置名称、表单、生成人">
+        <select id="systemFilter" name="systemId"><option value="">全部系统</option></select>
+        <select id="formFilter" name="formId" disabled><option value="">请先选择系统</option></select>
+        <select id="generationModeFilter" name="generationMode"><option value="">全部方式</option><option value="entry">入口码</option><option value="field">字段码</option></select>
+        <select id="purposeFilter" name="purpose"><option value="">全部用途</option><option value="system_entry">系统入口</option><option value="create">表单编辑</option><option value="view">查看</option><option value="jump">跳转</option></select>
+        <select name="status"><option value="">全部状态</option><option value="enabled">启用</option><option value="disabled">停用</option><option value="abnormal">异常</option></select>
+        <button class="qr-btn" type="reset">重置</button>
+      </form>
+      <div class="qr-table-wrap">
+        <table><thead><tr><th>配置名称</th><th>所属系统</th><th>所属表单</th><th>生成方式</th><th>用途</th><th>创建时间</th><th>成功扫码</th><th>异常扫码</th><th>扫码总次数</th><th>状态</th><th>操作</th></tr></thead><tbody id="configRows"></tbody></table>
+      </div>
+      <div class="qr-pager"><span id="pageSummary">共 0 条</span><div><button class="qr-page-btn" id="prevPage" type="button">‹</button><span class="qr-page-numbers" id="pageNumbers"></span><button class="qr-page-btn" id="nextPage" type="button">›</button><select id="pageSize"><option>10</option><option>20</option><option>50</option></select></div></div>
+    </section>
+  </main>
+
+  <!-- 新建/编辑配置弹窗（三步） -->
+  <div class="qr-mask" id="editorMask" aria-hidden="true">
+    <section class="qr-dialog qr-editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+      <header><strong id="editorTitle">新建二维码配置</strong><button class="qr-icon-btn" data-close="editorMask">×</button></header>
+      <div class="qr-abnormal-banner" id="abnormalBanner" hidden></div>
+      <div class="qr-editor-loading" id="editorLoading" hidden role="status" aria-live="polite"></div>
+      <nav class="qr-steps" id="steps">
+        <div class="qr-step-dot active" data-step="1"><span class="qr-step-num">1</span><span class="qr-step-label">基础配置</span></div>
+        <div class="qr-step-dot" data-step="2"><span class="qr-step-num">2</span><span class="qr-step-label">扫码行为</span></div>
+        <div class="qr-step-dot" data-step="3"><span class="qr-step-num">3</span><span class="qr-step-label">高级设置</span></div>
+      </nav>
+      <form id="editorForm">
+        <div class="qr-dialog-body">
+          <!-- Step 1: 基础配置 -->
+          <section class="qr-step active" data-panel="1">
+            <label>配置名称 <em>*</em><input name="name" maxlength="80" required placeholder="如：设备巡检-新增入口"></label>
+            <label class="qr-compact-label">生成方式<select name="generationMode" id="generationMode"><option value="entry">入口码</option><option value="field">字段码</option></select></label>
+            <label>关联系统 <em>*</em>
+              <input type="hidden" name="systemId" id="editorSystem">
+              <input type="hidden" name="formId" id="editorFormSelect">
+              <button class="qr-picker-trigger" type="button" id="openSystemFormPicker"><span id="systemFormDisplay">请选择系统</span><b>选择 ›</b></button>
+            </label>
+            <p class="qr-help" id="encodingHelp">入口码不需要编码字段，扫码后跳转到系统、表单、数据或外部链接。</p>
+          </section>
+          <!-- Step 2: 扫码行为 -->
+          <section class="qr-step" data-panel="2">
+            <div class="qr-section-head">
+              <h3>扫码后做什么</h3>
+              <button type="button" class="qr-tip-btn" id="fieldBehaviorHelpBtn" style="display:none" aria-label="说明" aria-expanded="false" title="查看说明" data-tip-pop="fieldBehaviorHelpPop">?</button>
+              <div class="qr-tip-pop" id="fieldBehaviorHelpPop" hidden role="note">
+                这里选的编码字段，用来和打印模板里的字段对应；打印时按该字段关联到具体业务数据，再生成对应二维码。
+              </div>
+            </div>
+            <div class="qr-behavior-list" id="entryBehaviorSection">
+              <div class="qr-behavior-item" data-purpose-item="system_entry">
+                <button type="button" class="qr-behavior active" data-purpose="system_entry"><b>系统入口</b><span>扫码跳转到该系统的表单列表页</span></button>
+              </div>
+              <div class="qr-behavior-item" data-purpose-item="create">
+                <button type="button" class="qr-behavior" data-purpose="create"><b>表单编辑</b><span>扫码进入表单新增页</span></button>
+                <div class="qr-behavior-nest" id="createSubPanel" hidden>
+                  <div class="qr-purpose-hint" id="purposeHint">表单编辑用途的访问权限随表单权限走</div>
+                </div>
+              </div>
+              <div class="qr-behavior-item" data-purpose-item="view">
+                <button type="button" class="qr-behavior" data-purpose="view"><b>查看数据</b><span>扫码查看表单数据</span></button>
+                <div class="qr-behavior-nest" id="viewSubPanel" hidden>
+                  <div class="qr-view-mode" id="viewModeSection">
+                    <div class="qr-subtitle">查看方式</div>
+                    <!-- 临时隐藏入口码「数据列表」：恢复时去掉 hidden，并把 ENTRY_VIEW_LIST_VISIBLE 改为 true -->
+                    <button type="button" class="qr-behavior" data-view-mode="list" hidden><b>数据列表</b><span>直接打开表单数据列表</span></button>
+                    <button type="button" class="qr-behavior active" data-view-mode="single"><b>单条数据</b><span>选择数据后生成独立二维码</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="qr-behavior-item" data-purpose-item="jump">
+                <button type="button" class="qr-behavior" data-purpose="jump"><b>跳转</b><span>扫码跳转外部链接</span></button>
+                <div class="qr-behavior-nest" id="jumpSubPanel" hidden>
+                  <label id="jumpUrlWrap" class="qr-jump-url-group show">跳转链接 <em>*</em><input name="jumpUrl" type="url" placeholder="https://example.com/page 或 http://192.168.1.10/page"><span class="qr-hint">请填写完整地址，支持 https:// 与内网 http://。</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="qr-behavior-form" id="behaviorFormSection" hidden>
+              <div class="qr-nest-label">关联表单 <em>*</em><span class="qr-section-hint">用于限定扫码访问范围</span></div>
+              <div class="qr-inline-tip" id="noFormHint" hidden>当前系统下没有可用表单，请改用「系统入口」或「跳转」，或返回上一步更换系统。</div>
+              <div class="qr-form-select-row">
+                <select id="behaviorFormSelect" aria-label="关联表单"></select>
+                <button type="button" class="qr-btn qr-soft qr-btn-sm" id="retryBehaviorFormsBtn" hidden>重新加载</button>
+              </div>
+            </div>
+            <label id="sourceFieldWrap" style="display:none">编码值来源字段 <em>*</em>
+              <div class="qr-form-select-row">
+                <select name="sourceFieldId" id="sourceField"></select>
+                <button type="button" class="qr-btn qr-soft qr-btn-sm" id="retrySourceFieldBtn" hidden>重新加载</button>
+              </div>
+            </label>
+          </section>
+          <!-- Step 3: 高级设置 -->
+          <section class="qr-step" data-panel="3">
+            <div class="qr-panel" id="displayFieldsSection" style="display:none">
+              <div class="qr-section-head">
+                <h3>扫码结果展示字段</h3>
+                <button type="button" class="qr-tip-btn" id="displayFieldsHelpBtn" aria-label="说明" aria-expanded="false" title="查看说明" data-tip-pop="displayFieldsHelpPop">?</button>
+                <div class="qr-tip-pop" id="displayFieldsHelpPop" hidden role="note">
+                  「字段名称」：扫码页用表单字段原名。<br>
+                  「自定义名称」：只改扫码页上的标签文案，数据仍取所选字段，不改库里的值。<br>
+                  展示字段不参与编码生成。
+                </div>
+              </div>
+              <div class="qr-field-tools">
+                <div class="qr-field-tools-head">
+                  <span class="qr-field-hint">选择要展示的表单字段，中间可选字段名称或自定义名称</span>
+                </div>
+                <div class="qr-field-list" id="fieldRows"></div>
+                <button class="qr-btn qr-soft qr-btn-sm" type="button" id="addFieldBtn">+ 添加字段</button>
+              </div>
+            </div>
+            <div class="qr-panel qr-panel-gap"><h3>什么时候失效</h3>
+              <label>失效规则<select name="expiryPolicy" id="expiryPolicy"><option value="form_disabled">表单停用时失效</option><option value="days">30天</option><option value="permanent">永久有效</option><option value="date">指定截止日期</option></select>
+                <input class="qr-inline-date" type="date" name="expiresAt" id="expiresAtInput">
+              </label>
+            </div>
+          </section>
+          <div class="qr-form-error" id="formError" role="alert"></div>
+        </div>
+        <footer>
+          <div><button class="qr-btn" type="button" id="prevStep">上一步</button></div>
+          <div class="qr-editor-actions">
+            <button class="qr-btn" type="button" data-close="editorMask">取消</button>
+            <button class="qr-btn qr-primary" type="button" id="nextStep">下一步</button>
+            <button class="qr-btn qr-primary" type="submit" id="saveButton" hidden>保存配置</button>
+          </div>
+        </footer>
+      </form>
+    </section>
+  </div>
+
+  <!-- 系统选择弹窗 -->
+  <div class="qr-mask" id="systemFormPickerMask" aria-hidden="true">
+    <section class="qr-dialog qr-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="systemFormPickerTitle">
+      <header><strong id="systemFormPickerTitle">选择系统</strong><button class="qr-icon-btn" data-close="systemFormPickerMask">×</button></header>
+      <div class="qr-picker-body">
+        <div class="qr-picker-systems" id="pickerSystemList"></div>
+        <div class="qr-picker-forms">
+          <div class="qr-picker-title" id="pickerFormTitle">选择表单</div>
+          <div id="pickerFormList"></div>
+        </div>
+      </div>
+      <footer><span></span><button class="qr-btn" data-close="systemFormPickerMask">取消</button><button class="qr-btn qr-primary" id="confirmSystemFormPicker">确定</button></footer>
+    </section>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div class="qr-mask" id="confirmMask" aria-hidden="true">
+    <section class="qr-dialog qr-confirm">
+      <header><strong id="confirmTitle">确认</strong><button class="qr-icon-btn" data-close="confirmMask" type="button" aria-label="关闭">×</button></header>
+      <div class="qr-dialog-body"><div class="qr-confirm-box"><div class="qr-confirm-icon" aria-hidden="true"></div><h3 id="confirmText"></h3></div></div>
+      <footer><button class="qr-btn" data-close="confirmMask">取消</button><button class="qr-btn qr-primary" id="confirmButton">确认</button></footer>
+    </section>
+  </div>
+
+  <!-- 二维码预览弹窗 -->
+  <div class="qr-mask" id="previewMask" aria-hidden="true">
+    <section class="qr-dialog qr-preview">
+      <header><strong id="qrPreviewTitle">二维码预览</strong><button class="qr-icon-btn" data-close="previewMask">×</button></header>
+      <div class="qr-dialog-body" id="qrPreviewBody">
+        <div id="qrCode"></div>
+        <div id="previewInfo"></div>
+      </div>
+      <footer class="qr-preview-footer">
+        <button class="qr-btn qr-primary" id="downloadButton">下载</button>
+        <button class="qr-btn" id="printButton">打印</button>
+        <button class="qr-btn" id="previewBackButton" type="button" hidden>返回</button>
+        <button class="qr-btn" data-close="previewMask">关闭</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- 配置详情弹窗 -->
+  <div class="qr-mask" id="detailMask" aria-hidden="true">
+    <section class="qr-dialog qr-detail-dialog">
+      <header><strong>配置详情</strong><button class="qr-icon-btn" data-close="detailMask">×</button></header>
+      <div class="qr-dialog-body" id="detailBody"></div>
+    </section>
+  </div>
+
+  <!-- 二维码实例二级弹窗 -->
+  <div class="qr-mask" id="qrCodeInstanceMask" aria-hidden="true">
+    <section class="qr-dialog qr-code-instance-dialog">
+      <header><strong id="qrCodeInstanceTitle">二维码实例</strong><button class="qr-icon-btn" data-close="qrCodeInstanceMask">×</button></header>
+      <div class="qr-dialog-body" id="qrCodeInstanceBody"></div>
+    </section>
+  </div>
+
+  <!-- 扫码记录弹窗 -->
+  <div class="qr-mask" id="scanLogMask" aria-hidden="true">
+    <section class="qr-dialog">
+      <header><strong id="scanLogTitle">扫码记录</strong><button class="qr-icon-btn" data-close="scanLogMask">×</button></header>
+      <div class="qr-dialog-body">
+        <div class="qr-scan-filters">
+          <input id="scanKeyword" placeholder="搜索扫码人 / 设备 / IP">
+          <select id="scanResult"><option value="">全部结果</option><option>成功</option><option>无权限</option><option>需登录</option><option>失败</option><option>二维码已过期</option><option>配置已停用</option><option>配置异常</option><option>业务数据已删除</option><option>表单已停用</option></select>
+          <input id="scanDate" type="date">
+          <button class="qr-btn" id="resetScan">重置</button>
+        </div>
+        <div class="qr-table-wrap"><table><thead><tr><th>扫码人</th><th>扫码时间</th><th>扫码结果</th><th>设备 / 来源</th><th>IP地址</th><th>说明</th></tr></thead><tbody id="scanLogRows"></tbody></table></div>
+        <div class="qr-pager"><span id="scanLogSummary"></span><div><button class="qr-page-btn" id="scanLogPrev" type="button">‹</button><span id="scanLogPageNumber"></span><button class="qr-page-btn" id="scanLogNext" type="button">›</button></div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 配置记录弹窗 -->
+  <div class="qr-mask" id="configLogMask" aria-hidden="true">
+    <section class="qr-dialog">
+      <header><strong id="configLogTitle">配置记录</strong><button class="qr-icon-btn" data-close="configLogMask">×</button></header>
+      <div class="qr-dialog-body">
+        <div class="qr-table-wrap"><table><thead><tr><th>操作时间</th><th>操作类型</th><th>操作人</th><th>操作说明</th></tr></thead><tbody id="configLogRows"></tbody></table></div>
+        <div class="qr-pager"><span id="configLogSummary"></span><div><button class="qr-page-btn" id="configLogPrev" type="button">‹</button><span id="configLogPageNumber"></span><button class="qr-page-btn" id="configLogNext" type="button">›</button></div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 字段码数据选择弹窗 -->
+  <div class="qr-mask" id="recordMask" aria-hidden="true">
+    <section class="qr-dialog">
+      <header><strong id="recordTitle">选择业务数据</strong><button class="qr-icon-btn" data-close="recordMask">×</button></header>
+      <div class="qr-dialog-body">
+        <div id="recordSelectInfo" class="qr-record-select-info"></div>
+        <div class="qr-record-search">
+          <input id="recordKeyword" placeholder="搜索业务数据">
+          <select id="recordSearchField" aria-label="搜索字段">
+            <option value="">全部展示字段</option>
+          </select>
+        </div>
+        <div class="qr-table-wrap qr-record-table"><table><thead id="recordHead"></thead><tbody id="recordRows"></tbody></table></div>
+        <div class="qr-record-summary" id="recordSummary"></div>
+      </div>
+      <footer><button class="qr-btn qr-soft" type="button" id="recordSelectAllBtn" style="display:none">一键全选</button><span></span><button class="qr-btn" data-close="recordMask">取消</button><button class="qr-btn qr-primary" id="recordConfirm">确定并预览</button></footer>
+    </section>
+  </div>
+
+  <!-- 选择数据详情弹窗（对齐 Cube 产品属性展示） -->
+  <div class="qr-mask" id="assocMask" aria-hidden="true">
+    <section class="qr-dialog qr-assoc-dialog">
+      <header><strong id="assocPopupTitle">关联数据</strong><button class="qr-icon-btn" data-close="assocMask">×</button></header>
+      <div class="qr-dialog-body" id="assocPopupBody"></div>
+    </section>
+  </div>
+
+  <div class="qr-toast" id="toast" role="status"></div>
+  <script type="module" src="./js/main.js?v=20261026-filter-cache"></script>
+</body>
+</html>

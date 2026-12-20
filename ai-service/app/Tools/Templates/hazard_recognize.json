@@ -1,0 +1,44 @@
+{
+  "key": "hazard_recognize",
+  "name": "隐患识别（带法规依据）",
+  "description": "上传现场照片（可以加一句说明），识别出照片里的每一条隐患：描述、类别、等级、法规和标准依据、整改建议，一张照片可以识别出多条，一条一行填进隐患明细表。等级和依据是 AI 给的，写入前需要人核对。",
+  "icon": "WarningFilled",
+  "category": "recognize",
+  "level": "L3",
+  "scenes": ["隐患上报", "隐患排查", "安全检查", "日常巡检"],
+  "order": 29,
+  "definition": {
+    "inputs": [
+      { "key": "photos", "label": "现场照片", "type": "images", "required": false, "description": "最多 4 张；照片和现场说明至少给一样" },
+      { "key": "description", "label": "现场说明", "type": "long_text", "required": false, "description": "拍的是什么地方、什么情况，2000 字以内" },
+      { "key": "industry", "label": "行业", "type": "text", "required": false, "description": "企业所属行业，如 机械制造；给了以后依据更贴合" },
+      { "key": "region", "label": "地区", "type": "text", "required": false, "description": "企业所在地区，如 天津市；给了以后会带上当地的规定" }
+    ],
+    "outputs": [
+      {
+        "key": "hazards",
+        "label": "隐患明细",
+        "type": "table",
+        "judgement": true,
+        "description": "一条隐患一行",
+        "item": [
+          { "key": "description", "label": "隐患描述", "type": "long_text" },
+          { "key": "category", "label": "隐患类别", "type": "text", "description": "人的因素 / 物的因素 / 环境因素 / 管理因素" },
+          { "key": "risk_level", "label": "隐患等级", "type": "text", "description": "一般事故隐患 / 疑似重大事故隐患" },
+          { "key": "legal_basis", "label": "法规依据", "type": "long_text", "description": "法律法规和标准的条号；法律法规、强制性标准带条文摘录，推荐性标准只有条号" },
+          { "key": "rectification", "label": "整改建议", "type": "long_text" },
+          { "key": "basis_status", "label": "依据情况", "type": "text", "description": "依据充分 / 依据待核实 / 依据不足" },
+          { "key": "scene", "label": "场所", "type": "text" },
+          { "key": "domain", "label": "专业领域", "type": "text" },
+          { "key": "source", "label": "登记方式", "type": "text", "description": "固定是「AI 识别」，用来和手工登记的行区分" }
+        ]
+      },
+      { "key": "hazard_count", "label": "隐患条数", "type": "number" },
+      { "key": "summary", "label": "识别小结", "type": "text", "description": "共几条、各等级几条、依据充分的几条" },
+      { "key": "analysis", "label": "现场分析", "type": "long_text", "description": "照片里看到了什么" },
+      { "key": "overall_rectification", "label": "综合整改建议", "type": "long_text" },
+      { "key": "report", "label": "识别报告", "type": "long_text", "description": "整份识别报告的文字版" }
+    ],
+    "logic": { "mode": "hazard" }
+  }
+}

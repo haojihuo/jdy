@@ -1,0 +1,24 @@
+{
+  "name": "@zhenyin/server",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/main.cjs --external:@napi-rs/canvas --external:pg-native --sourcemap"
+  },
+  "dependencies": {
+    "@fastify/cookie": "9.4.0",
+    "@fastify/multipart": "8.3.0",
+    "@fastify/rate-limit": "9.1.0",
+    "@fastify/static": "7.0.4",
+    "@napi-rs/canvas": "0.1.56",
+    "@zhenyin/engine": "*",
+    "fastify": "4.28.1",
+    "ipaddr.js": "2.2.0",
+    "pg": "8.12.0",
+    "undici": "6.19.8",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/pg": "8.11.10"
+  }
+}

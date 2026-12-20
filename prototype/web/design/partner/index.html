@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>服务商工作台 · 津点云合作伙伴控台</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 pc- 伙伴控台）；通用组件一律来自 ds.css =====
+     伙伴控台品牌：同一设计系统，辅以「青碧」强调色区别于平台后台的靛紫 */
+  :root { --pc-1: #0d9488; --pc-2: #5eead4; --pc-3: #0f2a3d; --pc-soft: rgba(13,148,136,.09); --pc-line: rgba(13,148,136,.32); }
+  .side .side-item { height: 36px; font-size: 13.5px; }
+  .side .side-group { padding: 14px 12px 6px; }
+  .side .side-item.active { background: var(--pc-soft); color: var(--pc-1); }
+  .side .side-item.active .ico { color: var(--pc-1); }
+  .side .side-item.active::before { background: linear-gradient(180deg, var(--pc-1), var(--pc-2)); }
+  .side .pf-soon { margin-left: auto; font: 500 10px var(--font-num); color: var(--tx-4); }
+  .pc-side-card { margin-top: 12px; padding: 14px; border-radius: 16px; font-size: 12px; color: var(--tx-2); background: linear-gradient(140deg, rgba(13,148,136,.12), rgba(94,234,212,.06)); border: 1px solid var(--pc-line); }
+
+  /* 预览条 */
+  .pc-ribbon { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; margin-bottom: 20px; border-radius: 14px; font-size: 12.5px; color: var(--tx-2);
+    background: repeating-linear-gradient(135deg, rgba(13,148,136,.05) 0 10px, transparent 10px 20px), var(--bg-1); border: 1px dashed var(--pc-line); }
+  .pc-ribbon .badge { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 8px; color: #fff; font-weight: 650; font-size: 12px; background: linear-gradient(135deg, var(--pc-1), #14b8a6); box-shadow: 0 6px 14px -6px rgba(13,148,136,.8); white-space: nowrap; }
+  .pc-ribbon a { color: var(--pc-1); font-weight: 600; white-space: nowrap; }
+
+  /* Hero */
+  .pc-hero { position: relative; display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; padding: 28px 28px 24px; border-radius: 28px; color: #fff; overflow: hidden; isolation: isolate;
+    background: radial-gradient(60% 120% at 100% 0%, rgba(94,234,212,.38), transparent 60%), radial-gradient(50% 100% at 0% 100%, rgba(76,201,255,.25), transparent 60%), linear-gradient(125deg, #0b1f2e 0%, #0f3b47 45%, #0d7f75 100%);
+    box-shadow: 0 30px 60px -30px rgba(13,79,90,.8); }
+  .pc-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 40px 40px; -webkit-mask-image: radial-gradient(70% 90% at 70% 10%, #000, transparent); mask-image: radial-gradient(70% 90% at 70% 10%, #000, transparent); }
+  .pc-hero::after { content: ""; position: absolute; right: 280px; top: -120px; width: 360px; height: 360px; border-radius: 50%; z-index: -1; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 0 0 40px rgba(255,255,255,.02), 0 0 0 80px rgba(255,255,255,.015); }
+  .pc-hello { font-size: 13px; color: rgba(255,255,255,.65); }
+  .pc-hero h1 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin-top: 6px; }
+  .pc-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .pc-chips span { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: rgba(255,255,255,.9); }
+  .pc-chips .ico { color: var(--pc-2); }
+  .pc-today { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; margin-top: 26px; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.1); }
+  .pc-today > div { padding: 14px 16px; background: rgba(8,28,38,.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .pc-today span { font-size: 12px; color: rgba(255,255,255,.6); }
+  .pc-today b { display: block; font: 700 22px/1.25 var(--font-num); letter-spacing: -.02em; margin-top: 4px; }
+  .pc-today em { font-style: normal; font: 600 11px var(--font-num); color: var(--pc-2); }
+  .pc-wallet { align-self: stretch; display: flex; flex-direction: column; padding: 20px; border-radius: 20px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  .pc-wallet .lb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.75); }
+  .pc-wallet .amt { font: 700 34px/1.15 var(--font-num); letter-spacing: -.03em; margin-top: 10px; }
+  .pc-wallet .amt small { font-size: 16px; opacity: .7; }
+  .pc-wallet .row2 { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,.2); font-size: 12px; color: rgba(255,255,255,.65); }
+  .pc-wallet .row2 b { display: block; font: 650 15px var(--font-num); color: #fff; margin-top: 2px; }
+
+  /* 区块标题 */
+  .pc-sec { margin-top: 32px; scroll-margin-top: 80px; }
+  .pc-sec-hd { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
+  .pc-sec-hd .ico-tile { --c1: var(--pc-1); --c2: var(--pc-2); }
+  .pc-sec-hd h2 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .pc-sec-hd p { font-size: 12.5px; color: var(--tx-3); margin-top: 2px; }
+
+  .kpi-ico.pc { background: var(--pc-soft); color: var(--pc-1); }
+  .pc-todo li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px dashed var(--line); }
+  .pc-todo li:last-child { border-bottom: 0; }
+  .pc-todo .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .pc-todo b { font-size: 13.5px; font-weight: 600; color: var(--tx-1); }
+  .pc-todo p { font-size: 12px; color: var(--tx-3); margin-top: 1px; }
+  .pc-news li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .pc-news li:last-child { border-bottom: 0; }
+  .pc-news b { font-size: 13px; font-weight: 600; color: var(--tx-1); display: flex; align-items: center; gap: 8px; }
+  .pc-news p { font-size: 12px; color: var(--tx-3); margin-top: 4px; line-height: 1.6; }
+
+  /* 上架流程 */
+  .pc-flow { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 0; padding: 22px 20px; }
+  .pc-fs { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 0 6px; }
+  .pc-fs:not(:last-child)::after { content: ""; position: absolute; top: 21px; left: calc(50% + 28px); right: calc(-50% + 28px); height: 2px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--pc-line) 0 6px, transparent 6px 10px); }
+  .pc-fs .n { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 19px; color: var(--pc-1); background: var(--pc-soft); border: 1px solid var(--pc-line); transition: all var(--t) var(--ease-spring); }
+  .pc-fs:hover .n { transform: translateY(-3px); background: linear-gradient(140deg, var(--pc-1), var(--pc-2)); color: #fff; box-shadow: 0 10px 20px -8px rgba(13,148,136,.7); }
+  .pc-fs b { font-size: 13px; font-weight: 600; }
+  .pc-fs span { font-size: 11.5px; color: var(--tx-3); line-height: 1.5; }
+  .pc-goods { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .pc-good { display: flex; gap: 14px; padding: 14px; align-items: center; }
+  .pc-good .cover { width: 84px; aspect-ratio: 1; border-radius: 14px; flex: none; }
+  .pc-good b { font-size: 13.5px; font-weight: 600; display: block; }
+  .pc-good .meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--tx-3); flex-wrap: wrap; }
+
+  .pc-settle { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 20px; align-items: start; }
+  .pc-pipe { display: grid; grid-template-columns: 1fr 36px 1fr 36px 1fr; align-items: center; padding: 20px; }
+  .pc-pipe .st { padding: 4px 6px; }
+  .pc-pipe .st span { font-size: 12px; color: var(--tx-3); display: flex; align-items: center; gap: 6px; }
+  .pc-pipe .st b { display: block; font: 700 22px/1.2 var(--font-num); letter-spacing: -.02em; margin-top: 6px; }
+  .pc-pipe .st small { font-size: 11.5px; color: var(--tx-3); }
+  .pc-pipe .ar { color: var(--tx-4); display: grid; place-items: center; font-size: 18px; }
+  .pc-stmt { margin: 0 20px 20px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, var(--pc-soft), rgba(76,201,255,.05)); border: 1px solid var(--pc-line); }
+  .pc-acc { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .pc-acc .bk { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #e5484d, #b91c1c); font-size: 17px; }
+  .pc-limits li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-2); padding: 5px 0; }
+  .pc-limits .ico { color: var(--ok); font-size: 15px; }
+
+  .pc-dz { display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: 16px; border: 1.5px dashed var(--line-3); background: linear-gradient(135deg, var(--pc-soft), rgba(76,201,255,.03)); cursor: pointer; transition: all var(--t) var(--ease); }
+  .pc-dz:hover { border-color: var(--pc-1); box-shadow: 0 0 0 4px var(--pc-soft); }
+  .pc-vlist li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: 13px; color: var(--tx-2); }
+  .pc-vlist li + li { margin-top: 4px; }
+  .pc-vlist li .ico { font-size: 16px; color: var(--tx-4); }
+  .pc-vlist li.ok { background: var(--ok-soft); color: var(--tx-1); } .pc-vlist li.ok .ico { color: var(--ok); }
+  .pc-vlist li span { margin-left: auto; font: 500 12px var(--font-num); color: var(--tx-3); }
+
+  .pc-mask { font-family: var(--font-num); letter-spacing: .02em; }
+  .pc-rel { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+  .pc-rel.deal { background: var(--pc-soft); color: var(--pc-1); } .pc-rel.ch { background: var(--warn-soft); color: var(--warn); } .pc-rel.imp { background: var(--info-soft); color: var(--info); }
+
+  .pc-key { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #0f172a; color: #cbd5e1; font: 500 12px var(--font-mono); }
+  .pc-key b { color: var(--pc-2); font-weight: 600; }
+  .pc-key button { margin-left: auto; color: #94a3b8; font-size: 15px; }
+  .pc-key button:hover { color: #fff; }
+  .pc-hook { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; color: var(--tx-2); }
+  .pc-hook:last-child { border-bottom: 0; }
+  .pc-hook code { font: 500 12px var(--font-mono); color: var(--tx-1); }
+  .pc-team .avatar { --sz: 34px; }
+  .pc-team li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .pc-team li b { font-size: 13px; font-weight: 600; }
+  .pc-team li span { font-size: 11.5px; color: var(--tx-3); display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="pc-ribbon">
+        <span class="badge"><i data-icon="eye"></i>合作伙伴控台 · P3 规划预览</span>
+        <span class="ellipsis f-1">05 篇 §6 伙伴端信息架构的视觉预留 · 同一平台账号登录独立工作区，数据范围由服务端按伙伴身份推导</span>
+        <a href="../platform/partners.html">平台侧 · 伙伴管理 →</a>
+      </div>
+
+      <!-- Hero -->
+      <section class="pc-hero">
+        <div>
+          <div class="pc-hello">2026 年 12 月 6 日 · 周日 · 下午好</div>
+          <h1>李思远，欢迎回到安盾数科工作台</h1>
+          <div class="pc-chips">
+            <span><i data-icon="medal"></i>金牌服务商</span><span><i data-icon="layers"></i>软件服务商</span><span><i data-icon="wrench"></i>实施服务商</span><span><i data-icon="truck"></i>硬件经销</span><span><i data-icon="shield-check"></i>保证金足额 ¥20,000</span>
+          </div>
+          <div class="pc-today">
+            <div><span>今日订单</span><b>23</b><em>↑ 6 较昨日</em></div>
+            <div><span>今日 GMV</span><b>¥68,420</b><em>↑ 18.2%</em></div>
+            <div><span>本月 GMV</span><b>¥412,860</b><em>目标完成 82.6%</em></div>
+            <div><span>店铺评分</span><b>4.9</b><em>开票及时率 100%</em></div>
+          </div>
+        </div>
+        <div class="pc-wallet">
+          <div class="lb"><i data-icon="wallet"></i>可提现余额<span class="ml-auto tag tag-glass">撮合制 · 持牌分账</span></div>
+          <div class="amt">¥128,640<small>.20</small></div>
+          <div class="row gap-2 mt-4"><button class="btn btn-white btn-sm f-1" data-open="#m-cash"><i data-icon="bank"></i>申请提现</button><a class="btn btn-glass btn-sm f-1" href="#settle"><i data-icon="receipt"></i>对账单</a></div>
+          <div class="row2"><div>待结算 · 售后期中<b>¥236,480.00</b></div><div style="text-align:right">下一出账日<b>2027-01-05</b></div></div>
+        </div>
+      </section>
+
+      <!-- KPI -->
+      <div class="grid g-4 mt-6">
+        <a class="kpi" href="#orders"><div class="kpi-label"><span class="kpi-ico pc"><i data-icon="truck"></i></span>待发货</div><div class="kpi-value">6<small>单</small></div><div class="kpi-foot"><span class="tag tag-warn">2 单今日需发出</span>硬件</div></a>
+        <a class="kpi" href="#orders"><div class="kpi-label"><span class="kpi-ico err"><i data-icon="headset"></i></span>待处理售后</div><div class="kpi-value">3<small>单</small></div><div class="kpi-foot">响应时限 4 小时 · 最早剩 1:12</div></a>
+        <a class="kpi" href="#invoice"><div class="kpi-label"><span class="kpi-ico warn"><i data-icon="receipt"></i></span>待开票任务</div><div class="kpi-value">4<small>张 · ¥58,140.00</small></div><div class="kpi-foot"><span class="tag tag-err">1 张剩 1 天</span>超期暂缓结算</div></a>
+        <a class="kpi" href="#settle"><div class="kpi-label"><span class="kpi-ico"><i data-icon="coins"></i></span>待确认结算单</div><div class="kpi-value">¥385,980<small>.00</small></div><div class="kpi-foot">ST202611-0021 · 剩 2 个工作日</div></a>
+      </div>
+
+      <!-- 待办 + 公告 -->
+      <div class="grid g-12 mt-6">
+        <div class="card col-7">
+          <div class="card-hd"><h3>我的待办</h3><div class="tabs-pill" data-tabs><a class="tab active">全部 12</a><a class="tab">订单 6</a><a class="tab">财务 5</a><a class="tab">资质 1</a></div></div>
+          <ul class="pc-todo" style="padding:4px 20px 8px" id="todo"></ul>
+        </div>
+        <div class="card col-5">
+          <div class="card-hd"><h3>公告与规则变更</h3><a class="sec-more" href="#">全部<i data-icon="chevron-right"></i></a></div>
+          <ul class="pc-news" style="padding:4px 24px 12px">
+            <li><b><span class="tag tag-warn">规则</span>分账规则 v2026.12 将于 2027-01-01 生效</b><p>金牌伙伴「AI 小工具」平台佣金由 20% 调整为 18%；已成交订单按下单时快照结算，不受影响。</p></li>
+            <li><b><span class="tag tag-brand">活动</span>双 12 年终采购节报名截止 12-07 18:00</b><p>「安全生产三件套」组合优惠由平台承担，不影响你的货款计算基数。</p></li>
+            <li><b><span class="tag tag-mute">资质</span>CCC 证书年度复核提醒</b><p>你代理的「智能安全帽 H3」厂商授权书将于 2027-03-31 到期，请提前上传续期文件。</p></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 商品 -->
+      <section class="pc-sec" id="goods">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="box"></i></span><div><h2>商品管理</h2><p>软件商品 9 · 服务商品 3 · 硬件销售条目 2 · 上架需通过平台审核</p></div>
+          <div class="row gap-2 ml-auto"><button class="btn btn-secondary btn-sm" data-toast="版本 v3.2.0 已提交更新审核" data-toast-type="info"><i data-icon="upload"></i>发布新版本</button><button class="btn btn-primary btn-sm" data-toast="已进入「创建商品」向导" data-toast-type="info"><i data-icon="plus"></i>上架新商品</button></div></div>
+        <div class="card pc-flow">
+          <div class="pc-fs"><span class="n"><i data-icon="pen"></i></span><b>1 · 创建商品</b><span>类目、SKU、定价方式<br/>可见范围</span></div>
+          <div class="pc-fs"><span class="n"><i data-icon="settings"></i></span><b>2 · 交付配置</b><span>安装包 / AI 工具配置<br/>交付说明</span></div>
+          <div class="pc-fs"><span class="n"><i data-icon="send"></i></span><b>3 · 提交审核</b><span>资质、内容合规<br/>演示环境</span></div>
+          <div class="pc-fs"><span class="n"><i data-icon="shield-check"></i></span><b>4 · 安全扫描</b><span>恶意逻辑、数据外传<br/>自动扫描</span></div>
+          <div class="pc-fs"><span class="n"><i data-icon="play"></i></span><b>5 · 试装验证</b><span>平台沙箱试装<br/>审核员抽检</span></div>
+          <div class="pc-fs"><span class="n"><i data-icon="rocket"></i></span><b>6 · 上架销售</b><span>进入应用市场<br/>可报名活动</span></div>
+        </div>
+        <div class="pc-goods mt-4" id="goods-list"></div>
+      </section>
+
+      <!-- 订单 -->
+      <section class="pc-sec" id="orders">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="truck"></i></span><div><h2>订单与发货</h2><p>软件商品开通后自动交付；硬件需填写物流单号与序列号，序列号将与客户企业绑定</p></div>
+          <div class="row gap-2 ml-auto"><button class="btn btn-secondary btn-sm" data-toast="已下载批量发货模板（含序列号列）" data-toast-type="info"><i data-icon="download"></i>批量发货模板</button></div></div>
+        <div class="table-wrap">
+          <div class="table-tool"><div class="tabs-pill" data-tabs><a class="tab active">全部</a><a class="tab">待发货 6</a><a class="tab">交付中 4</a><a class="tab">售后 3</a><a class="tab">已完成</a></div><label class="search ml-auto" style="width:240px;height:36px"><i data-icon="search"></i><input type="text" placeholder="订单号 / 客户" /></label></div>
+          <table class="table"><thead><tr><th>订单</th><th>客户</th><th>商品</th><th class="r">实付</th><th>交付</th><th>状态</th><th class="r">操作</th></tr></thead><tbody id="ord-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 结算 -->
+      <section class="pc-sec" id="settle">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="coins"></i></span><div><h2>结算与提现</h2><p>过了售后期才能结算 · 每条明细可追溯到订单行、规则快照与计算过程</p></div></div>
+        <div class="pc-settle">
+          <div class="card">
+            <div class="pc-pipe">
+              <div class="st"><span><i data-icon="clock"></i>待结算 · 售后期中</span><b>¥236,480.00</b><small>86 条明细 · 最早 12-08 释放</small></div><div class="ar"><i data-icon="arrow-right"></i></div>
+              <div class="st"><span><i data-icon="coins"></i>可提现</span><b style="color:var(--pc-1)">¥128,640.20</b><small>已扣冲回 ¥2,980.00</small></div><div class="ar"><i data-icon="arrow-right"></i></div>
+              <div class="st"><span><i data-icon="check-circle"></i>本年已提现</span><b>¥1,862,300.00</b><small>24 笔 · 平均 T+1 到账</small></div>
+            </div>
+            <div class="pc-stmt">
+              <div class="row between"><div><b class="t-1" style="font-size:14px">结算单 ST202611-0021 · 2026-11 期</b><div class="t-xs mt-1">126 条明细 · 成交额 ¥486,200.00 · 平台佣金 ¥97,240.00 · 冲回 −¥2,980.00</div></div><span class="tag tag-warn">待确认 · 剩 2 个工作日</span></div>
+              <div class="row gap-3 mt-4" style="align-items:flex-end"><div><div class="t-xs">本期应结</div><b class="num" style="font-size:26px;letter-spacing:-.02em">¥385,980.00</b></div>
+                <div class="row gap-2 ml-auto"><button class="btn btn-ghost btn-sm" data-toast="已下载对账单 Excel（含规则快照）" data-toast-type="info"><i data-icon="download"></i>对账单</button><button class="btn btn-secondary btn-sm" data-toast="请勾选有异议的明细行并填写原因，其余行正常结算" data-toast-type="warn">提出异议</button><button class="btn btn-outline btn-sm" data-toast="已确认结算单，进入待开票环节" data-toast-type="ok"><i data-icon="check"></i>确认无误</button></div></div>
+            </div>
+            <table class="table" style="border-top:1px solid var(--line)"><thead><tr><th>提现记录</th><th>到账账户</th><th class="r">金额</th><th>状态</th></tr></thead><tbody>
+              <tr><td class="mono">WD20261202000118</td><td>招商银行 ****8826</td><td class="r num strong">¥96,000.00</td><td><span class="status status-ok">已到账 · 12-03</span></td></tr>
+              <tr><td class="mono">WD20261118000094</td><td>招商银行 ****8826</td><td class="r num strong">¥128,500.00</td><td><span class="status status-ok">已到账 · 11-19</span></td></tr>
+              <tr><td class="mono">WD20261103000052</td><td>招商银行 ****8826</td><td class="r num strong">¥74,260.00</td><td><span class="status status-ok">已到账 · 11-04</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="card card-pad">
+            <h3 class="card-title">提现</h3>
+            <div class="pc-acc mt-4"><span class="bk"><i data-icon="bank"></i></span><div class="f-1"><b class="t-1" style="font-size:13px">招商银行天津分行</b><div class="t-xs">对公账户 ****8826 · 已验证</div></div><span class="tag tag-ok">默认</span></div>
+            <div class="label mt-5 mb-2">提现条件</div>
+            <ul class="pc-limits"><li><i data-icon="check-circle"></i>保证金足额（¥20,000.00）</li><li><i data-icon="check-circle"></i>无未结清欠款</li><li><i data-icon="check-circle"></i>无超期未开发票</li><li><i data-icon="check-circle"></i>不在处罚冻结期</li></ul>
+            <div class="alert mt-4" style="font-size:12px"><i data-icon="info"></i><div>单笔 ≥ ¥100.00，每日 3 次，手续费由平台承担，工作日 T+1 到账。</div></div>
+            <button class="btn btn-secondary btn-block mt-4" data-open="#m-cash"><i data-icon="bank"></i>申请提现 ¥128,640.20</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 开票 -->
+      <section class="pc-sec" id="invoice">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="receipt"></i></span><div><h2>开票任务</h2><p>客户在平台申请 → 你在自己的开票系统开具数电发票 → 上传文件 → 平台校验后交付客户；请在 5 个工作日内完成</p></div></div>
+        <div class="table-wrap">
+          <table class="table"><thead><tr><th>任务</th><th>购方（客户）</th><th class="r">价税合计</th><th>类型</th><th>时限</th><th>状态</th><th class="r">操作</th></tr></thead><tbody id="inv-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 客户 -->
+      <section class="pc-sec" id="customers">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="building"></i></span><div><h2>我的客户</h2><p>成交客户 128 · 归属客户 36 · 实施授权 4</p></div><button class="btn btn-secondary btn-sm ml-auto" data-toast="报备已提交，客户确认后建立 12 个月归属保护期" data-toast-type="ok"><i data-icon="plus"></i>报备客户</button></div>
+        <div class="alert mb-4"><i data-icon="lock"></i><div><b>授权可见范围：</b>你只能看到履约所必需的客户信息。成交客户可见企业名称、订单、收货与开票抬头；归属客户企业名称部分脱敏；进入客户系统实施须客户<b>显式授权</b>，到期自动收回、操作全程留痕。手机号默认脱敏，导出需审批。</div></div>
+        <div class="table-wrap">
+          <table class="table"><thead><tr><th>客户</th><th>关系</th><th>对接联系人</th><th class="r">订单</th><th class="r">累计成交</th><th>可见范围</th></tr></thead><tbody id="cus-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 团队与 API -->
+      <section class="pc-sec" id="team">
+        <div class="pc-sec-hd"><span class="ico-tile ico-tile-sm"><i data-icon="settings"></i></span><div><h2>团队与开发者设置</h2><p>伙伴团队角色独立于企业三级权限；API 与 Webhook 用于对接你的 ERP / 发货系统</p></div></div>
+        <div class="grid g-3">
+          <div class="card card-pad">
+            <div class="row between"><h3 class="card-title">团队成员 · 8</h3><button class="btn btn-ghost btn-xs" data-toast="邀请链接已复制" data-toast-type="ok"><i data-icon="plus"></i>邀请</button></div>
+            <ul class="pc-team mt-3">
+              <li><span class="avatar">李</span><div><b>李思远</b><span>负责人 · 全部权限</span></div><span class="tag tag-brand ml-auto">你</span></li>
+              <li><span class="avatar" style="background:linear-gradient(135deg,#0d9488,#5eead4)">王</span><div><b>王珂</b><span>商品运营</span></div></li>
+              <li><span class="avatar" style="background:linear-gradient(135deg,#d98a07,#f2c879)">赵</span><div><b>赵一鸣</b><span>订单发货 · 售后客服</span></div></li>
+              <li><span class="avatar" style="background:linear-gradient(135deg,#e5484d,#ff8a5c)">孙</span><div><b>孙婷</b><span>财务 · 结算与开票</span></div></li>
+              <li><span class="avatar" style="background:linear-gradient(135deg,#2f7cf6,#4cc9ff)">周</span><div><b>周楷</b><span>开发者</span></div></li>
+            </ul>
+          </div>
+          <div class="card card-pad">
+            <div class="row between"><h3 class="card-title">API 密钥</h3><span class="tag tag-ok">生产环境</span></div>
+            <div class="pc-key mt-4"><i data-icon="key"></i><span>ak_live_<b>3f9c••••••••7c2e</b></span><button data-toast="密钥 ID 已复制（Secret 仅创建时显示一次）" data-toast-type="ok"><i data-icon="copy"></i></button></div>
+            <div class="pc-key mt-2" style="background:#1e293b"><i data-icon="key"></i><span>ak_test_<b>a120••••••••d81b</b></span><button data-toast="沙箱密钥 ID 已复制" data-toast-type="ok"><i data-icon="copy"></i></button></div>
+            <dl class="desc-list mt-5" style="grid-template-columns:repeat(2,1fr)"><div><dt>近 24 小时调用</dt><dd class="num">12,486</dd></div><div><dt>成功率</dt><dd class="num t-ok">99.96%</dd></div><div><dt>IP 白名单</dt><dd class="num">2 条</dd></div><div><dt>上次轮换</dt><dd class="num">2026-10-08</dd></div></dl>
+            <button class="btn btn-secondary btn-sm btn-block mt-5" data-toast="已打开接入文档（沙箱环境可免费调试）" data-toast-type="info"><i data-icon="book"></i>接入文档与沙箱</button>
+          </div>
+          <div class="card card-pad">
+            <div class="row between"><h3 class="card-title">Webhook</h3><span class="t-xs num">https://erp.andun-tech.cn/hooks/jdy</span></div>
+            <div class="mt-3">
+              <div class="pc-hook"><code>order.paid</code><span class="t-xs">订单支付</span><label class="switch ml-auto"><input type="checkbox" checked /><i></i></label></div>
+              <div class="pc-hook"><code>order.shipped</code><span class="t-xs">发货回传</span><label class="switch ml-auto"><input type="checkbox" checked /><i></i></label></div>
+              <div class="pc-hook"><code>refund.created</code><span class="t-xs">退款申请</span><label class="switch ml-auto"><input type="checkbox" checked /><i></i></label></div>
+              <div class="pc-hook"><code>settlement.generated</code><span class="t-xs">结算单生成</span><label class="switch ml-auto"><input type="checkbox" /><i></i></label></div>
+            </div>
+            <div class="row gap-2 mt-4 t-xs"><span class="status status-ok">最近回调 200 OK · 14:32:08</span><a class="btn-text ml-auto" data-toast="已发送测试事件 order.paid" data-toast-type="ok">发送测试</a></div>
+          </div>
+        </div>
+      </section>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- 发货弹窗 -->
+<div class="mask" id="m-ship"><div class="modal">
+  <div class="modal-hd"><div><h3>填写物流信息</h3><p class="t-xs mt-1" id="ship-sub"></p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="pc-acc"><span class="bk" style="background:linear-gradient(140deg,var(--pc-1),var(--pc-2))"><i data-icon="map-pin"></i></span><div class="f-1"><b class="t-1" style="font-size:13px" id="ship-to"></b><div class="t-xs">天津市滨海新区临港经济区渤海十路 88 号 · 陈** 138****6620</div></div></div>
+    <div class="form-grid mt-4">
+      <div class="field"><label class="label">物流公司 <span class="req">*</span></label><select class="select"><option>顺丰速运</option><option>京东物流</option><option>中通快递</option><option>德邦物流（大件）</option></select></div>
+      <div class="field"><label class="label">物流单号 <span class="req">*</span></label><input class="input num" id="ship-no" placeholder="如 SF1428 6630 9921" /><span class="help err hide" id="ship-err">请填写物流单号</span></div>
+    </div>
+    <div class="field mt-4"><label class="label">设备序列号（每行一个，将与客户企业绑定）</label><textarea class="textarea num" rows="3">H3-2612-000101
+H3-2612-000102</textarea><span class="help">已识别 2 / 2 台 · 序列号重复会被拦截</span></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" id="ship-ok"><i data-icon="truck"></i>确认发货</button></div>
+</div></div>
+
+<!-- 上传发票 -->
+<div class="mask" id="m-inv"><div class="modal">
+  <div class="modal-hd"><div><h3>上传发票</h3><p class="t-xs mt-1" id="inv-sub"></p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="pc-dz" id="inv-dz"><span class="ico-tile ico-tile-sm" style="--c1:var(--pc-1);--c2:var(--pc-2)"><i data-icon="upload"></i></span><div><b class="t-1" style="font-size:14px">上传数电发票 XML + PDF</b><div class="t-xs mt-1">或填写发票号码由系统自动拉取</div></div></div>
+    <div class="label mt-5 mb-2">平台自动校验</div>
+    <ul class="pc-vlist" id="inv-v"></ul>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" id="inv-ok" disabled><i data-icon="send"></i>提交并交付客户</button></div>
+</div></div>
+
+<!-- 提现 -->
+<div class="mask" id="m-cash"><div class="modal modal-sm">
+  <div class="modal-hd"><h3>申请提现</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="field"><label class="label">提现金额</label><div class="input-wrap"><input class="input input-lg num" value="128640.20" /><span class="suffix" style="color:var(--pc-1);font-weight:600;cursor:pointer">全部</span></div><span class="help">可提现 ¥128,640.20 · 手续费 ¥0.00</span></div>
+    <div class="pc-acc mt-4"><span class="bk"><i data-icon="bank"></i></span><div class="f-1"><b class="t-1" style="font-size:13px">招商银行 ****8826</b><div class="t-xs">预计 2026-12-07（T+1）到账</div></div></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close data-toast="提现申请已提交，预计 12-07 到账，短信验证由负责人完成">确认提现</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+DS.mountApp({ kind: 'partner', active: 'index', crumb: ['服务商工作台'] });
+
+/* 伙伴控台侧栏：按 05 篇 §6.2 一级菜单完整列出 */
+(function () {
+  var side = document.getElementById('ds-side'); if (!side) return;
+  var G = [
+    ['经营', [['index', '工作台', 'dashboard', 'index.html'], ['goods', '商品管理', 'box', '#goods'], ['orders', '订单与发货', 'truck', '#orders', 6], ['dlv', '交付', 'wrench'], ['after', '售后', 'headset', '', 3]]],
+    ['收益', [['settle', '结算与提现', 'coins', '#settle'], ['invoice', '发票', 'receipt', '#invoice', 4]]],
+    ['客户与增长', [['customers', '客户', 'building', '#customers'], ['mkt', '营销', 'gift']]],
+    ['设置', [['profile', '伙伴资料', 'shield-check'], ['team', '团队账号', 'users', '#team'], ['dev', '开发者设置', 'key', '#team']]]
+  ];
+  side.querySelectorAll('.side-group, .side > .side-item').forEach(function (e) { e.remove(); });
+  side.querySelector('.side-switch').insertAdjacentHTML('afterend', G.map(function (g) {
+    return '<div class="side-group">' + g[0] + '</div>' + g[1].map(function (it) {
+      var attr = it[3] ? 'href="' + it[3] + '"' : 'href="#" data-toast="「' + it[1] + '」将在 P3 开放" data-toast-type="info"';
+      return '<a class="side-item' + (it[0] === 'index' ? ' active' : '') + '" ' + attr + '>' + DS.icon(it[2]) + '<span>' + it[1] + '</span>' + (it[4] ? '<span class="badge-num">' + it[4] + '</span>' : (it[3] ? '' : '<span class="pf-soon">P3</span>')) + '</a>';
+    }).join('');
+  }).join(''));
+  side.querySelector('.side-foot').insertAdjacentHTML('beforeend', '<div class="pc-side-card"><b class="t-1" style="font-size:13px">金牌 · 距战略级</b><div class="progress progress-sm mt-2" style="background:rgba(13,148,136,.12)"><i style="width:68%;background:linear-gradient(90deg,#0d9488,#5eead4)"></i></div><div class="mt-2">近 12 月 GMV ¥482.6 万 / 目标 ¥700 万</div></div>');
+})();
+
+var I = DS.icon, $ = function (id) { return document.getElementById(id); };
+function money(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+/* 待办 */
+var TODO = [
+  ['truck', 'var(--pc-soft)', 'var(--pc-1)', '2 单智能安全帽 H3 今日需发出', '华北重工装备集团 · JD20261205000417 · 承诺 48 小时内发货', '去发货', '#orders'],
+  ['receipt', 'var(--err-soft)', 'var(--err)', '开票任务 MT-20261204-0024 剩 1 天', '宏达建设工程 · ¥7,960.00 · 超期将暂缓对应货款结算', '去开票', '#invoice'],
+  ['coins', 'var(--brand-soft)', 'var(--brand-tx)', '结算单 ST202611-0021 待确认', '本期应结 ¥385,980.00 · 逾期自动确认「无异议」', '去确认', '#settle'],
+  ['headset', 'var(--warn-soft)', 'var(--warn)', '售后：隐患随手拍 移动端拍照上传失败', '津南智造电子 · 工单 TK20261206-0031 · 响应剩 1:12', '处理', '#orders'],
+  ['shield-check', 'var(--info-soft)', 'var(--info)', '「安全培训考试 v2.1」安全扫描已通过', '进入平台沙箱试装验证，预计 1 个工作日', '查看', '#goods']
+];
+$('todo').innerHTML = TODO.map(function (t) { return '<li><span class="ic" style="background:' + t[1] + ';color:' + t[2] + '">' + I(t[0]) + '</span><div class="f-1" style="min-width:0"><b class="ellipsis" style="display:block">' + t[3] + '</b><p class="ellipsis">' + t[4] + '</p></div><a class="btn btn-ghost btn-xs" href="' + t[6] + '">' + t[5] + I('chevron-right') + '</a></li>'; }).join('');
+
+/* 商品 */
+var GOODS = [
+  ['隐患随手拍', 'system', 'rose', 'camera', '¥2,980/年', '在售', 'ok', '3,268 家安装 · 4.9 分'],
+  ['作业许可', 'system', 'orange', 'clipboard', '¥4,800/年', '在售', 'ok', '1,126 家安装 · 4.8 分'],
+  ['化工安全生产双重预防方案', 'solution', 'emerald', 'shield', '¥39,800/年起', '在售', 'ok', '86 家 · 含硬件与实施'],
+  ['安全培训考试 v2.1', 'system', 'blue', 'book', '¥1,680/年', '试装验证中', 'info', '步骤 5 / 6 · 安全扫描已通过'],
+  ['应急演练 AI 助手', 'ai', 'violet', 'sparkles', '¥0.60/次', '审核驳回', 'err', '需补充：模型与数据去向说明'],
+  ['承包商管理', 'system', 'teal', 'users', '¥2,280/年', '草稿', 'mute', '交付配置未完成']
+];
+$('goods-list').innerHTML = GOODS.map(function (g) {
+  return '<div class="card card-hover pc-good"><div class="cover" data-cover="' + (g[1] === 'solution' ? 'solution' : g[1] === 'ai' ? 'aiico' : 'system') + '" data-hue="' + g[2] + '" data-icon="' + g[3] + '"' + (g[1] === 'solution' ? ' data-icons="shield,cpu,users"' : '') + '></div><div class="f-1" style="min-width:0"><b class="ellipsis">' + g[0] + '</b><div class="meta"><span class="num t-price" style="font-weight:650">' + g[4] + '</span><span class="tag tag-' + g[6] + '">' + g[5] + '</span></div><div class="t-xs mt-2 ellipsis">' + g[7] + '</div></div></div>';
+}).join('');
+
+/* 订单 */
+var ORD = [
+  ['JD20261205000417', '华北重工装备集团', '智能安全帽 H3 × 2', 2598, '硬件发货', 'warn', '待发货'],
+  ['JD20261206000318', '滨海新材料科技', '隐患随手拍 · 年度订阅', 2980, '自动开通', 'ok', '已交付'],
+  ['JD20261206000205', '渤海湾新能源', '化工安全生产双重预防方案', 39800, '实施 · 里程碑 1/3', 'info', '交付中'],
+  ['JD20261205000376', '天津港联物流', '智能安全帽 H3 × 10', 12990, '硬件发货', 'warn', '待发货'],
+  ['JD20261204000288', '津南智造电子', '隐患随手拍 · 年度订阅', 2980, '自动开通', 'err', '售后中'],
+  ['JD20261203000154', '中津环保科技', '作业许可 · 年度订阅', 4800, '自动开通', 'ok', '已交付']
+];
+function renderOrd() {
+  $('ord-body').innerHTML = ORD.map(function (o, i) {
+    return '<tr><td class="mono" style="color:var(--tx-1)">' + o[0] + '</td><td class="strong">' + o[1] + '</td><td>' + o[2] + '</td><td class="r num strong">' + money(o[3]) + '</td><td>' + o[4] + '</td><td><span class="status status-' + o[5] + '">' + o[6] + '</span></td><td class="r">' +
+      (o[6] === '待发货' ? '<button class="btn btn-outline btn-xs" data-ship="' + i + '">' + I('truck') + '填物流单号</button>' : o[6] === '售后中' ? '<a class="btn-text" data-toast="已打开售后工单 TK20261206-0031" data-toast-type="info">处理售后</a>' : '<a class="btn-text" data-toast="订单详情（伙伴仅见履约所需信息）" data-toast-type="info">详情</a>') + '</td></tr>';
+  }).join('');
+}
+renderOrd();
+var shipIdx = 0;
+$('ord-body').addEventListener('click', function (e) { var b = e.target.closest('[data-ship]'); if (!b) return; shipIdx = +b.dataset.ship; var o = ORD[shipIdx]; $('ship-sub').textContent = o[0] + ' · ' + o[2]; $('ship-to').textContent = '收货方：' + o[1]; $('ship-no').value = ''; $('ship-no').classList.remove('is-err'); $('ship-err').classList.add('hide'); DS.open('#m-ship'); });
+$('ship-ok').addEventListener('click', function () {
+  if (!$('ship-no').value.trim()) { $('ship-no').classList.add('is-err'); $('ship-err').classList.remove('hide'); DS.toast('请填写物流单号', 'err'); return; }
+  ORD[shipIdx][5] = 'info'; ORD[shipIdx][6] = '已发货'; renderOrd(); DS.close('#m-ship');
+  DS.toast('已发货，物流单号已同步客户与平台，序列号已绑定', 'ok');
+});
+
+/* 开票任务 */
+var INV = [
+  ['MT-20261206-0031', '滨海新材料科技有限公司', 39800, '数电专票', '剩 3 天 6 时', 'ok', '待开具'],
+  ['MT-20261205-0029', '天津港联物流有限公司', 7980, '数电普票', '剩 2 天 2 时', 'warn', '待开具'],
+  ['MT-20261204-0024', '宏达建设工程有限公司', 7960, '数电专票', '剩 1 天 4 时', 'err', '待开具'],
+  ['MT-20261204-0021', '中津环保科技有限公司', 2400, '数电普票', '剩 3 天 1 时', 'ok', '待开具'],
+  ['MT-20261201-0012', '津南智造电子有限公司', 2980, '数电普票', '—', 'ok', '已交付']
+];
+$('inv-body').innerHTML = INV.map(function (v, i) {
+  return '<tr><td class="mono" style="color:var(--tx-1)">' + v[0] + '</td><td class="strong">' + v[1] + '</td><td class="r num strong">' + money(v[2]) + '</td><td><span class="tag ' + (v[3] === '数电专票' ? 'tag-brand' : 'tag-mute') + '">' + v[3] + '</span></td><td><span class="num" style="font-weight:600;color:var(--' + v[5] + ')">' + v[4] + '</span></td><td><span class="status status-' + (v[6] === '已交付' ? 'ok' : 'warn') + '">' + v[6] + '</span></td><td class="r">' + (v[6] === '已交付' ? '<a class="btn-text" data-toast="已下载 PDF" data-toast-type="info">下载</a>' : '<button class="btn btn-outline btn-xs" data-inv="' + i + '">' + I('upload') + '上传发票</button>') + '</td></tr>';
+}).join('');
+var V = ['销售方 = 安盾数科（税号 91120116MA06X5RT2K）', '购买方 = 申请抬头', '价税合计 = 申请金额', '发票类型 = 申请类型', '发票号码未被使用'];
+function resetV() { $('inv-v').innerHTML = V.map(function (v) { return '<li>' + I('clock') + v + '<span>待上传</span></li>'; }).join(''); $('inv-ok').disabled = true; }
+$('inv-body').addEventListener('click', function (e) { var b = e.target.closest('[data-inv]'); if (!b) return; var v = INV[+b.dataset.inv]; $('inv-sub').textContent = v[0] + ' · ' + v[1] + ' · ' + money(v[2]); resetV(); DS.open('#m-inv'); });
+$('inv-dz').addEventListener('click', function () {
+  var lis = $('inv-v').querySelectorAll('li');
+  lis.forEach(function (li, i) { setTimeout(function () { li.className = 'ok'; li.innerHTML = I('check-circle') + V[i] + '<span>通过</span>'; if (i === lis.length - 1) { $('inv-ok').disabled = false; DS.toast('5 项校验全部通过', 'ok'); } }, 220 * (i + 1)); });
+});
+$('inv-ok').addEventListener('click', function () { DS.close('#m-inv'); DS.toast('发票已提交，平台将统一交付客户并登记发票台账', 'ok'); });
+
+/* 客户 */
+var CUS = [
+  ['滨海新材料科技有限公司', 'deal', '成交客户', '王** 138****6620', 6, 28640, '企业名称 · 订单 · 开票抬头'],
+  ['华北重工装备集团有限公司', 'imp', '实施授权', '赵** 139****2208', 3, 186000, '实施人员受限进入 · 授权至 2027-01-15'],
+  ['渤海湾新能源股份有限公司', 'deal', '成交客户', '郑** 136****7712', 4, 52580, '企业名称 · 订单 · 收货信息'],
+  ['天津港**物流有限公司', 'ch', '归属客户', '—', 1, 12990, '企业名称脱敏 · 是否成交 · 佣金'],
+  ['北辰**化工有限公司', 'ch', '归属客户', '—', 0, 0, '保护期剩 286 天 · 未成交'],
+  ['宏达建设工程有限公司', 'deal', '成交客户', '钱** 137****0915', 2, 10940, '企业名称 · 订单 · 开票抬头']
+];
+$('cus-body').innerHTML = CUS.map(function (c) { return '<tr><td><div class="row gap-3">' + DS.vlogo(c[0].replace(/有限公司|股份|集团|\*/g, ''), 'vlogo-sm') + '<b class="t-1" style="font-weight:600">' + c[0] + '</b></div></td><td><span class="pc-rel ' + c[1] + '">' + c[2] + '</span></td><td class="pc-mask">' + c[3] + '</td><td class="r num">' + c[4] + '</td><td class="r num strong">' + (c[5] ? money(c[5]) : '—') + '</td><td class="t-xs">' + I('eye') + ' ' + c[6] + '</td></tr>'; }).join('');
+</script>
+</body>
+</html>

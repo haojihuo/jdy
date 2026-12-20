@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <!-- 各包模块测试在 tests/Modules/<Module>/（契约 §4.1），MD 端到端在 tests/E2E/；整个 tests 目录一起跑，目录不存在也不报错 -->
+        <testsuite name="Market">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 下面的 APP_KEY 和各个口令都是仅测试用的假值，不是任何环境的真实密钥 -->
+        <env name="APP_KEY" value="base64:VGVzdE9ubHlLZXlGb3JNYXJrZXRTZXJ2aWNlMTIzNDU="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="APP_TIMEZONE" value="Asia/Shanghai"/>
+        <env name="MARKET_GATEWAY_TOKEN" value="test-gateway-token"/>
+        <env name="MARKET_INTERNAL_TOKEN" value="test-internal-token"/>
+        <env name="MARKET_BILLING_CALLBACK_TOKEN" value="test-billing-callback-token"/>
+        <env name="BILLING_MARKET_CALLER_TOKEN" value="test-billing-token"/>
+        <env name="INSTALLER_MARKET_TOKEN" value="test-installer-token"/>
+        <env name="PARTNER_INTERNAL_TOKEN" value="test-partner-token"/>
+        <env name="INTERNAL_SERVICE_TOKEN" value="test-service-token"/>
+        <env name="MARKET_PLATFORM_COMPANY_IDS" value="1"/>
+        <env name="BILLING_URL" value="http://billing.test"/>
+        <env name="PARTNER_URL" value="http://partner.test"/>
+        <env name="INSTALLER_URL" value="http://installer.test"/>
+        <env name="MARKET_GATEWAY_INTERNAL_URL" value="http://gateway.test"/>
+        <env name="MARKET_NOTIFY_INBOX_URL" value=""/>
+        <env name="MARKET_LICENSE_ENFORCE" value="off"/>
+        <!-- 开关：测试里默认打开市场，其余在用例里用 Features::override 控制 -->
+        <env name="MARKET_ENABLED" value="true"/>
+    </php>
+</phpunit>

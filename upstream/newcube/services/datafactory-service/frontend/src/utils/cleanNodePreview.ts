@@ -1,0 +1,1574 @@
+/**
+ * 清洗节点：前端预览构建（与 PHP {@see CleanNodeResultBuilder} 语义对齐）。
+ */
+import type { CleanFilters, CleanFormulaField, CleanNodeConfig, CleanSelectedField } from '../types/cleanNode'
+import { applyDerivedFormulaColumns } from './cleanDerivedColumns'
+import { filterTreeMatches, hasEffectiveFilter, normalizeFiltersInput } from './filterTree'
+import { parseNumericish } from './formulaNumericParse'
+import { pinyinHeadCharLite } from './pinyinInitialLite'
+
+function normalizeFilters(raw: unknown, legacy: unknown): CleanFilters {
+  return normalizeFiltersInput(raw, legacy)
+}
+
+/** 将任意画布 config 片段归一为清洗结构 */
+export function normalizeCleanConfig(config: Record<string, unknown>): CleanNodeConfig {
+  const clean = config.clean_rules ?? config.cleanRules
+  const merged =
+    clean && typeof clean === 'object' && !Array.isArray(clean)
+      ? { ...config, ...(clean as Record<string, unknown>) }
+      : { ...config }
+
+  const selRaw = merged.selected_fields ?? merged.selectedFields
+  const selected_fields: CleanSelectedField[] = []
+  if (Array.isArray(selRaw)) {
+    for (const row of selRaw) {
+      if (!row || typeof row !== 'object') continue
+      const o = row as Record<string, unknown>
+      let field_code = String(o.field_code ?? o.fieldCode ?? '').trim()
+      let name = String(o.name ?? o.field_name ?? o.fieldName ?? '').trim()
+      let type = String(o.type ?? o.field_type ?? o.fieldType ?? 'string').toLowerCase().trim() || 'string'
+      let enabled: boolean
+      if (typeof o.enabled === 'boolean') {
+        enabled = o.enabled
+      } else if (typeof o.is_enabled === 'boolean') {
+        enabled = o.is_enabled
+      } else {
+        enabled = true
+      }
+      let source_column = String(
+        o.source_column ?? o.sourceColumn ?? o.original_field_name ?? o.originalFieldName ?? o.original_name ?? '',
+      ).trim()
+      if (source_column === '' && name !== '') source_column = name
+      if (field_code === '' && name !== '') field_code = name
+      if (name === '' && field_code !== '') name = field_code
+      if (field_code === '' && name === '') continue
+      selected_fields.push({ field_code, name, type, enabled, source_column: source_column || name })
+    }
+  }
+
+  const formRaw = merged.formula_fields ?? merged.formulaFields
+  const formula_fields: CleanFormulaField[] = []
+  if (Array.isArray(formRaw)) {
+    for (const row of formRaw) {
+      if (!row || typeof row !== 'object') continue
+      const o = row as Record<string, unknown>
+      const name = String(o.name ?? o.field_name ?? '').trim()
+      const expression = String(o.expression ?? o.expr ?? '').trim()
+      const type = String(o.type ?? 'string').toLowerCase().trim() || 'string'
+      const remark = String(o.remark ?? o.note ?? '').trim()
+      const defaultValue = String(o.default_value ?? o.defaultValue ?? '').trim()
+      let calcKind = String(o.calc_kind ?? o.calcKind ?? 'formula').toLowerCase().trim()
+      if (calcKind !== 'rank' && calcKind !== 'cumulative') calcKind = 'formula'
+      const sourceField = String(o.source_field ?? o.sourceField ?? '').trim()
+      if (name === '') continue
+      if (calcKind === 'formula' && expression === '') continue
+      if ((calcKind === 'rank' || calcKind === 'cumulative') && sourceField === '' && expression === '') continue
+      const rowOut: CleanFormulaField = {
+        name,
+        type,
+        expression: expression !== '' ? expression : sourceField,
+        calc_kind: calcKind as CleanFormulaField['calc_kind'],
+      }
+      if (sourceField !== '') rowOut.source_field = sourceField
+      if (remark !== '') rowOut.remark = remark
+      if (defaultValue !== '') rowOut.default_value = defaultValue
+      else if (calcKind === 'formula' && type === 'string' && isPlainTextLiteral(expression)) rowOut.default_value = expression
+      formula_fields.push(rowOut)
+    }
+  }
+
+  const filters = normalizeFilters(merged.filters, merged.filter_conditions_json ?? merged.filterConditions)
+
+  return { selected_fields, formula_fields, filters }
+}
+
+export function isPassthroughCleanConfig(norm: CleanNodeConfig): boolean {
+  if (norm.formula_fields.length > 0) return false
+  if (hasEffectiveFilter(norm.filters)) return false
+  if (norm.selected_fields.length === 0) return true
+  for (const f of norm.selected_fields) {
+    if (!f.enabled) return false
+    if (f.type !== 'string') return false
+    if (f.name !== f.source_column) return false
+  }
+  return true
+}
+
+function castValue(value: unknown, type: string): unknown {
+  const t = type.toLowerCase().trim()
+  if (value === null || value === undefined) return null
+  switch (t) {
+    case 'int':
+    case 'integer': {
+      if (typeof value === 'boolean') return value ? 1 : 0
+      const n = Number(value)
+      return Number.isFinite(n) ? Math.round(n) : null
+    }
+    case 'decimal':
+    case 'float':
+    case 'double':
+    case 'number':
+    case 'numeric': {
+      const n = Number(value)
+      return Number.isFinite(n) ? n : null
+    }
+    case 'bool':
+    case 'boolean':
+      if (typeof value === 'boolean') return value
+      if (typeof value === 'number') return value !== 0
+      return ['1', 'true', 'yes', 'y', 'on'].includes(String(value).toLowerCase().trim())
+    case 'date': {
+      const s = String(value).trim()
+      if (!s) return null
+      const ts = Date.parse(s)
+      if (!Number.isNaN(ts)) {
+        const d = new Date(ts)
+        return d.toISOString().slice(0, 10)
+      }
+      return s
+    }
+    case 'datetime':
+    case 'timestamp': {
+      const s = String(value).trim()
+      if (!s) return null
+      const ts = Date.parse(s)
+      return Number.isNaN(ts) ? s : new Date(ts).toISOString().slice(0, 19).replace('T', ' ')
+    }
+    case 'array': {
+      if (Array.isArray(value)) return value
+      const s = String(value).trim()
+      if (!s) return []
+      try {
+        const j = JSON.parse(s) as unknown
+        if (Array.isArray(j)) return j
+      } catch {
+        /* ignore */
+      }
+      return s.split(',').map((x) => x.trim()).filter(Boolean)
+    }
+    case 'json':
+      if (typeof value === 'string') {
+        try {
+          JSON.parse(value)
+          return value
+        } catch {
+          return JSON.stringify(value)
+        }
+      }
+      return JSON.stringify(value)
+    default:
+      if (typeof value === 'object') return JSON.stringify(value)
+      return String(value)
+  }
+}
+
+function rowGet(row: Record<string, unknown>, field: string): unknown {
+  const f = field.trim()
+  if (f === '') return null
+  if (Object.prototype.hasOwnProperty.call(row, f)) return row[f]
+  for (const k of Object.keys(row)) {
+    if (String(k) === f) return row[k]
+  }
+  return null
+}
+
+/** 无字段引用与函数调用的纯文本公式（如「应付合同付款」），按字面量求值 */
+function isPlainTextLiteral(expr: string): boolean {
+  const t = expr.trim()
+  if (t === '') return false
+  if (t[0] === "'" || t[0] === '"') return true
+  if (/\[[^\]]+\]/.test(t)) return false
+  if (/[A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*\s*\(/u.test(t)) return false
+  if (/^[\d.+\-*\/()\s]+$/.test(t)) return false
+  return true
+}
+
+function numberToken(f: number): string {
+  if (!Number.isFinite(f)) return '0'
+  const s = f.toFixed(12).replace(/\.?0+$/, '')
+  return s === '' || s === '-' ? '0' : s
+}
+
+function parseAddSub(s: string, i: { pos: number }): number {
+  let v = parseMulDiv(s, i)
+  while (i.pos < s.length) {
+    const op = s[i.pos]
+    if (op !== '+' && op !== '-') break
+    i.pos++
+    const r = parseMulDiv(s, i)
+    v = op === '+' ? v + r : v - r
+  }
+  return v
+}
+
+function parseMulDiv(s: string, i: { pos: number }): number {
+  let v = parseUnary(s, i)
+  while (i.pos < s.length) {
+    const op = s[i.pos]
+    if (op !== '*' && op !== '/') break
+    i.pos++
+    const r = parseUnary(s, i)
+    v = op === '*' ? v * r : r !== 0 ? v / r : 0
+  }
+  return v
+}
+
+function parseUnary(s: string, i: { pos: number }): number {
+  if (i.pos < s.length && s[i.pos] === '-') {
+    i.pos++
+    return -parseUnary(s, i)
+  }
+  if (i.pos < s.length && s[i.pos] === '+') {
+    i.pos++
+    return parseUnary(s, i)
+  }
+  return parsePrimary(s, i)
+}
+
+function parsePrimary(s: string, i: { pos: number }): number {
+  if (i.pos >= s.length) return 0
+  if (s[i.pos] === '(') {
+    i.pos++
+    const v = parseAddSub(s, i)
+    if (i.pos < s.length && s[i.pos] === ')') i.pos++
+    return v
+  }
+  const start = i.pos
+  while (i.pos < s.length && /[0-9.]/.test(s[i.pos])) i.pos++
+  if (start === i.pos) return 0
+  return Number(s.slice(start, i.pos)) || 0
+}
+
+function evalNumeric(expr: string, row: Record<string, unknown>): number {
+  let e = expr.trim().replace(/\[\s*([^\]]+?)\s*\]/g, (_, name: string) =>
+    numberToken(toNumberish(rowGet(row, name.trim()))),
+  )
+  e = e.replace(/\s+/g, '')
+  if (e === '' || !/^[0-9+\-*\/().]+$/.test(e)) return 0
+  const i = { pos: 0 }
+  const v = parseAddSub(e, i)
+  return i.pos < e.length ? 0 : v
+}
+
+function balancedInner(expr: string, funcName: string): string {
+  const start = expr.toUpperCase().indexOf(funcName.toUpperCase())
+  if (start < 0) return ''
+  const open = start + funcName.length
+  if (open >= expr.length || expr[open] !== '(') return ''
+  let depth = 0
+  for (let i = open; i < expr.length; i++) {
+    const c = expr[i]
+    if (c === '(') depth++
+    else if (c === ')') {
+      depth--
+      if (depth === 0) return expr.slice(open + 1, i)
+    }
+  }
+  return ''
+}
+
+function splitTopLevelComma(inner: string): string[] {
+  const parts: string[] = []
+  let buf = ''
+  let depth = 0
+  let inQuote: string | null = null
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]
+    if (inQuote) {
+      buf += ch
+      if (ch === inQuote && (i === 0 || inner[i - 1] !== '\\')) inQuote = null
+      continue
+    }
+    if ((ch === "'" || ch === '"') && (i === 0 || inner[i - 1] !== '\\')) {
+      inQuote = ch
+      buf += ch
+      continue
+    }
+    if (ch === '(') {
+      depth++
+      buf += ch
+      continue
+    }
+    if (ch === ')') {
+      depth = Math.max(0, depth - 1)
+      buf += ch
+      continue
+    }
+    if (ch === ',' && depth === 0) {
+      parts.push(buf)
+      buf = ''
+      continue
+    }
+    buf += ch
+  }
+  if (buf !== '') parts.push(buf)
+  return parts
+}
+
+function stripQuotes(t: string): string {
+  const q = t[0]
+  if ((q === "'" || q === '"') && t.length >= 2 && t.endsWith(q)) return t.slice(1, -1)
+  return t
+}
+
+function findTopLevelOp(s: string, op: string): number | null {
+  let depth = 0
+  let inQuote: string | null = null
+  for (let i = 0; i <= s.length - op.length; i++) {
+    const ch = s[i]
+    if (inQuote) {
+      if (ch === inQuote && (i === 0 || s[i - 1] !== '\\')) inQuote = null
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      inQuote = ch
+      continue
+    }
+    if (ch === '(') {
+      depth++
+      continue
+    }
+    if (ch === ')') {
+      depth = Math.max(0, depth - 1)
+      continue
+    }
+    if (depth === 0 && s.slice(i, i + op.length) === op) return i
+  }
+  return null
+}
+
+function looseEq(a: unknown, b: unknown): boolean {
+  if (a == null && b == null) return true
+  if (a == null || b == null) return false
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9
+  if (typeof a === 'number' && !Number.isNaN(Number(b))) return Math.abs(a - Number(b)) < 1e-9
+  return String(a).trim() === String(b).trim()
+}
+
+function cmpNumPair(a: unknown, b: unknown): number {
+  const fa = typeof a === 'number' ? a : Number(String(a).trim())
+  const fb = typeof b === 'number' ? b : Number(String(b).trim())
+  if (Number.isFinite(fa) && Number.isFinite(fb)) {
+    if (fa < fb) return -1
+    if (fa > fb) return 1
+    return 0
+  }
+  return String(a).localeCompare(String(b))
+}
+
+function operandValue(expr: string, row: Record<string, unknown>): unknown {
+  const e = expr.trim()
+  if (e === '') return null
+  if (/^\[[^\]]+\]$/.test(e)) return rowGet(row, e.slice(1, -1).trim())
+  if (isFinite(Number(e)) && e !== '') return Number(e)
+  if (e[0] === "'" || e[0] === '"') return stripQuotes(e)
+  return evaluateWithArithmetic(e, row)
+}
+
+function isTruthy(v: unknown): boolean {
+  if (v == null) return false
+  if (typeof v === 'boolean') return v
+  if (typeof v === 'number') return Math.abs(v) > 1e-12
+  if (typeof v === 'string') {
+    const s = v.trim()
+    return s !== '' && s.toLowerCase() !== 'false' && s !== '0'
+  }
+  return true
+}
+
+function evalConditionOrNumeric(cond: string, row: Record<string, unknown>): boolean {
+  const c = cond.trim()
+  for (const op of ['>=', '<=', '!=', '<>', '=', '>', '<'] as const) {
+    const pos = findTopLevelOp(c, op)
+    if (pos != null) {
+      const l = c.slice(0, pos).trim()
+      const r = c.slice(pos + op.length).trim()
+      const lv = operandValue(l, row)
+      const rv = operandValue(r, row)
+      const o = op === '<>' ? '!=' : op
+      switch (o) {
+        case '=':
+          return looseEq(lv, rv)
+        case '!=':
+          return !looseEq(lv, rv)
+        case '>':
+          return cmpNumPair(lv, rv) > 0
+        case '>=':
+          return cmpNumPair(lv, rv) >= 0
+        case '<':
+          return cmpNumPair(lv, rv) < 0
+        case '<=':
+          return cmpNumPair(lv, rv) <= 0
+        default:
+          return false
+      }
+    }
+  }
+  return isTruthy(evaluateWithArithmetic(c, row))
+}
+
+function evalIfs(expr: string, row: Record<string, unknown>): unknown {
+  const inner = balancedInner(expr, 'IFS')
+  const parts = splitTopLevelComma(inner)
+  if (parts.length < 2 || parts.length % 2 !== 0) return null
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    if (evalConditionOrNumeric(parts[i].trim(), row)) return evalGeneric(parts[i + 1].trim(), row)
+  }
+  return null
+}
+
+function evalAnd(expr: string, row: Record<string, unknown>): boolean {
+  const inner = balancedInner(expr, 'AND')
+  const parts = splitTopLevelComma(inner)
+  if (parts.length === 0) return false
+  for (const p of parts) {
+    if (!evalConditionOrNumeric(p.trim(), row)) return false
+  }
+  return true
+}
+
+function evalOr(expr: string, row: Record<string, unknown>): boolean {
+  const inner = balancedInner(expr, 'OR')
+  const parts = splitTopLevelComma(inner)
+  for (const p of parts) {
+    if (evalConditionOrNumeric(p.trim(), row)) return true
+  }
+  return false
+}
+
+function evalXor(expr: string, row: Record<string, unknown>): boolean {
+  const inner = balancedInner(expr, 'XOR')
+  const parts = splitTopLevelComma(inner)
+  let n = 0
+  for (const p of parts) {
+    if (evalConditionOrNumeric(p.trim(), row)) n++
+  }
+  return n % 2 === 1
+}
+
+function evalNot(expr: string, row: Record<string, unknown>): boolean {
+  const inner = balancedInner(expr, 'NOT')
+  return !evalConditionOrNumeric(inner.trim(), row)
+}
+
+function isLogicEmptyValue(v: unknown): boolean {
+  if (v === null || v === undefined) return true
+  if (Array.isArray(v)) return v.length === 0
+  if (typeof v === 'number') return Number.isNaN(v)
+  if (typeof v === 'string') return v.trim() === ''
+  return false
+}
+
+function evalHasEmptyText(expr: string, row: Record<string, unknown>): boolean {
+  const inner = balancedInner(expr, 'HASEMPTYTEXT').trim()
+  if (!inner) return false
+  const v = evalGeneric(inner, row)
+  let arr: unknown[] | null = null
+  if (Array.isArray(v)) arr = v
+  else if (typeof v === 'string') {
+    try {
+      const j = JSON.parse(v) as unknown
+      if (Array.isArray(j)) arr = j
+    } catch {
+      return false
+    }
+  }
+  if (!arr) return false
+  return arr.some((x) => String(x ?? '').trim() === '')
+}
+
+function evalTimeCompare(expr: string, row: Record<string, unknown>): boolean {
+  const parts = splitTopLevelComma(balancedInner(expr, 'TIMECOMPARE'))
+  const a = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+  const b = parseToDate(evalStringy((parts[1] ?? '').trim(), row))
+  if (!a || !b) return false
+  return a.getTime() > b.getTime()
+}
+
+function evalNumberCompare(expr: string, row: Record<string, unknown>): boolean {
+  const parts = splitTopLevelComma(balancedInner(expr, 'NUMBERCOMPARE'))
+  const a = evalNumeric((parts[0] ?? '0').trim(), row)
+  const b = evalNumeric((parts[1] ?? '0').trim(), row)
+  return a > b
+}
+
+function evalBinaryLogicCompare(
+  expr: string,
+  row: Record<string, unknown>,
+  fn: string,
+  op: 'eq' | 'ne' | 'gt' | 'ge' | 'lt',
+): boolean {
+  const parts = splitTopLevelComma(balancedInner(expr, fn))
+  if (parts.length < 2) return false
+  const l = evalGeneric(parts[0].trim(), row)
+  const r = evalGeneric(parts[1].trim(), row)
+  const c = cmpNumPair(l, r)
+  switch (op) {
+    case 'eq':
+      return looseEq(l, r)
+    case 'ne':
+      return !looseEq(l, r)
+    case 'gt':
+      return c > 0
+    case 'ge':
+      return c >= 0
+    case 'lt':
+      return c < 0
+    default:
+      return false
+  }
+}
+
+/** IFS 须先于 IF 分支判断；AND/OR/NOT/XOR/TRUE/FALSE 与标准逻辑函数语义对齐 */
+function evalLogicLeading(expr: string, row: Record<string, unknown>): unknown | null {
+  const t = expr.trim()
+  const up = t.toUpperCase()
+  if (up.startsWith('IFS(')) return evalIfs(t, row)
+  if (up.startsWith('IF(')) return evalIf(t, row)
+  if (up.startsWith('HASEMPTYTEXT(')) return evalHasEmptyText(t, row)
+  if (up.startsWith('NUMBERCOMPARE(')) return evalNumberCompare(t, row)
+  if (up.startsWith('TIMECOMPARE(')) return evalTimeCompare(t, row)
+  if (up.startsWith('ISEMPTY(')) {
+    const inner = balancedInner(t, 'ISEMPTY').trim()
+    return isLogicEmptyValue(evalGeneric(inner, row))
+  }
+  if (up.startsWith('ISNULL(')) {
+    const inner = balancedInner(t, 'ISNULL').trim()
+    const v = evalGeneric(inner, row)
+    return v === null || v === undefined
+  }
+  if (up.startsWith('GE(')) return evalBinaryLogicCompare(t, row, 'GE', 'ge')
+  if (up.startsWith('GT(')) return evalBinaryLogicCompare(t, row, 'GT', 'gt')
+  if (up.startsWith('LT(')) return evalBinaryLogicCompare(t, row, 'LT', 'lt')
+  if (up.startsWith('NE(')) return evalBinaryLogicCompare(t, row, 'NE', 'ne')
+  if (up.startsWith('EQ(')) return evalBinaryLogicCompare(t, row, 'EQ', 'eq')
+  if (up.startsWith('AND(')) return evalAnd(t, row)
+  if (up.startsWith('OR(')) return evalOr(t, row)
+  if (up.startsWith('XOR(')) return evalXor(t, row)
+  if (up.startsWith('NOT(')) return evalNot(t, row)
+  if (up.startsWith('TRUE(')) return true
+  if (up.startsWith('FALSE(')) return false
+  return null
+}
+
+/** SPLIT 结果约定为 JSON 数组字符串，供 ARRAYGET 按序号（从 1 起）取值 */
+function evalSplitJson(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'SPLIT')
+  const parts = splitTopLevelComma(inner)
+  const text = evalStringy((parts[0] ?? '').trim(), row)
+  const delim = evalStringy((parts[1] ?? ',').trim(), row)
+  const arr = delim === '' ? [text] : text.split(delim)
+  return JSON.stringify(arr)
+}
+
+function evalArrayGetCell(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'ARRAYGET')
+  const parts = splitTopLevelComma(inner)
+  const raw = evalStringy((parts[0] ?? '').trim(), row)
+  const idx = Math.max(1, Math.round(evalNumeric((parts[1] ?? '1').trim(), row)))
+  try {
+    const j = JSON.parse(raw) as unknown
+    if (Array.isArray(j)) {
+      const i = idx - 1
+      return j[i] == null ? '' : String(j[i])
+    }
+  } catch {
+    /* 非 JSON 时按英文逗号拆分 */
+  }
+  const arr = raw.split(',')
+  return (arr[idx - 1] ?? '').trim()
+}
+
+function evalMidExpr(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'MID')
+  const parts = splitTopLevelComma(inner)
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  let start = Math.round(evalNumeric((parts[1] ?? '1').trim(), row))
+  const lenPart = parts[2]
+  if (start > 0) start -= 1
+  if (start < 0) start = 0
+  if (lenPart === undefined) return s.slice(start)
+  const len = Math.max(0, Math.round(evalNumeric(lenPart.trim(), row)))
+  return s.slice(start, start + len)
+}
+
+function evalLeftExpr(expr: string, row: Record<string, unknown>): string {
+  const parts = splitTopLevelComma(balancedInner(expr, 'LEFT'))
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  const n = Math.max(0, Math.round(evalNumeric((parts[1] ?? '0').trim(), row)))
+  const seg = Array.from(s)
+  return seg.slice(0, n).join('')
+}
+
+function evalRightExpr(expr: string, row: Record<string, unknown>): string {
+  const parts = splitTopLevelComma(balancedInner(expr, 'RIGHT'))
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  const n = Math.max(0, Math.round(evalNumeric((parts[1] ?? '0').trim(), row)))
+  const seg = Array.from(s)
+  return seg.slice(Math.max(0, seg.length - n)).join('')
+}
+
+function evalReplaceExpr(expr: string, row: Record<string, unknown>): string {
+  const parts = splitTopLevelComma(balancedInner(expr, 'REPLACE'))
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  const start1 = Math.max(1, Math.round(evalNumeric((parts[1] ?? '1').trim(), row)))
+  const n = Math.max(0, Math.round(evalNumeric((parts[2] ?? '0').trim(), row)))
+  const newText = evalStringy((parts[3] ?? '').trim(), row)
+  const seg = Array.from(s)
+  const i0 = start1 - 1
+  return [...seg.slice(0, i0), ...Array.from(newText), ...seg.slice(i0 + n)].join('')
+}
+
+function evalReptExpr(expr: string, row: Record<string, unknown>): string {
+  const parts = splitTopLevelComma(balancedInner(expr, 'REPT'))
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  let n = Math.floor(evalNumeric((parts[1] ?? '0').trim(), row))
+  n = Math.max(0, Math.min(2000, n))
+  return s.repeat(n)
+}
+
+function evalRmbFormatExpr(expr: string, row: Record<string, unknown>): string {
+  const n = evalNumeric(balancedInner(expr, 'RMBFORMAT'), row)
+  try {
+    return new Intl.NumberFormat('zh-CN', {
+      style: 'currency',
+      currency: 'CNY',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(n)
+  } catch {
+    return `¥${Number.isFinite(n) ? n.toFixed(2) : '0.00'}`
+  }
+}
+
+function evalSearchExpr(expr: string, row: Record<string, unknown>): number {
+  const parts = splitTopLevelComma(balancedInner(expr, 'SEARCH'))
+  const find = evalStringy((parts[0] ?? '').trim(), row)
+  const within = evalStringy((parts[1] ?? '').trim(), row)
+  const start1 = parts[2] !== undefined ? Math.max(1, Math.round(evalNumeric(parts[2].trim(), row))) : 1
+  const start0 = start1 - 1
+  const idx = within.toLowerCase().indexOf(find.toLowerCase(), start0)
+  return idx < 0 ? 0 : idx + 1
+}
+
+function evalTextFormat(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'TEXT')
+  const parts = splitTopLevelComma(inner)
+  const raw = evalStringy((parts[0] ?? '').trim(), row)
+  if (parts.length < 2) return raw
+  const fmt = stripQuotes((parts[1] ?? '').trim())
+  const n = Number(String(raw).replace(/,/g, '').trim())
+  if (fmt === '0' || fmt === '0.') return Number.isFinite(n) ? String(Math.round(n)) : raw
+  if (fmt === '0.00' || fmt === '0.0') return Number.isFinite(n) ? n.toFixed(2) : raw
+  if (fmt.includes('%')) return Number.isFinite(n) ? `${(n * 100).toFixed(0)}%` : raw
+  return raw
+}
+
+function evalTrimExpr(expr: string, row: Record<string, unknown>): string {
+  return evalStringy(balancedInner(expr, 'TRIM').trim(), row).replace(/^\s+|\s+$/g, '')
+}
+
+function evalUuidExpr(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
+
+function evalValueExpr(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'VALUE')
+  const s = evalStringy(inner.trim(), row).replace(/,/g, '').trim()
+  const n = Number(s)
+  return Number.isFinite(n) ? n : 0
+}
+
+// --- 日期函数（与 PHP CleanFormulaEvaluator 对齐；TIMESTAMP/DAYBEGIN/DAYEND 为 Unix 秒）---
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+function formatYmd(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+function formatYmdHms(d: Date): string {
+  return `${formatYmd(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
+}
+
+/** 解析为本地日历时刻；纯数字：>=1e12 视为毫秒，>=1e9 视为秒 */
+function parseToDate(raw: string): Date | null {
+  const s = String(raw ?? '').trim()
+  if (!s) return null
+  // 支持 Excel 常见「1995/3/20」斜杠日期（与 PHP strtotime 行为对齐）
+  if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s)) {
+    const ts = Date.parse(s.replace(/\//g, '-'))
+    if (!Number.isNaN(ts)) return new Date(ts)
+  }
+  if (/^-?\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s)
+    if (!Number.isFinite(n)) return null
+    const a = Math.abs(n)
+    if (a >= 1e12) return new Date(Math.round(n))
+    if (a >= 1e9 && a < 1e12) return new Date(Math.round(n * 1000))
+    return null
+  }
+  const normalized = s.includes('T') ? s : s.replace(/^(\d{4}-\d{2}-\d{2})\s+/, '$1T')
+  const ts = Date.parse(normalized)
+  if (Number.isNaN(ts)) return null
+  return new Date(ts)
+}
+
+function calendarDiffDays(a: Date, b: Date): number {
+  const ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())
+  const ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
+  return Math.round((ua - ub) / 86400000)
+}
+
+function capDay360(d: number): number {
+  return d === 31 ? 30 : d
+}
+
+/** Excel DAYS360（US NASD，双参；与欧洲 30E 差异见 Excel 文档） */
+function excelDays360US(d1: Date, d2: Date): number {
+  let y1 = d1.getFullYear()
+  let m1 = d1.getMonth() + 1
+  let day1 = d1.getDate()
+  let y2 = d2.getFullYear()
+  let m2 = d2.getMonth() + 1
+  let day2 = d2.getDate()
+  day1 = capDay360(day1)
+  if (day2 === 31) {
+    if (day1 === 30 || day1 === 31) day2 = 30
+  } else {
+    day2 = capDay360(day2)
+  }
+  return (y2 - y1) * 360 + (m2 - m1) * 30 + (day2 - day1)
+}
+
+function isoWeekNumber(d: Date): number {
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const dayNr = (t.getDay() + 6) % 7
+  t.setDate(t.getDate() - dayNr + 3)
+  const firstThursday = t.getTime()
+  t.setMonth(0, 1)
+  if (t.getDay() !== 4) {
+    t.setMonth(0, 1 + ((4 - t.getDay() + 7) % 7))
+  }
+  return 1 + Math.ceil((firstThursday - t.getTime()) / 604800000)
+}
+
+/** 简化周序号：含 1 月 1 日的那一周为第 1 周，每周从周日起 */
+function simpleWeekNumber(d: Date): number {
+  const jan1 = new Date(d.getFullYear(), 0, 1)
+  const diff = calendarDiffDays(d, jan1)
+  const janDow = jan1.getDay()
+  return Math.floor((diff + janDow) / 7) + 1
+}
+
+function dateKeyLocal(d: Date): number {
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
+}
+
+function parseHolidaySet(third: string, row: Record<string, unknown>): Set<number> {
+  const s = evalStringy(third.trim(), row).trim()
+  const set = new Set<number>()
+  if (!s) return set
+  try {
+    const j = JSON.parse(s) as unknown
+    if (Array.isArray(j)) {
+      for (const x of j) {
+        const dd = parseToDate(String(x ?? ''))
+        if (dd) set.add(dateKeyLocal(dd))
+      }
+      return set
+    }
+  } catch {
+    /* ignore */
+  }
+  for (const part of s.split(/[,;|]/)) {
+    const dd = parseToDate(part.trim())
+    if (dd) set.add(dateKeyLocal(dd))
+  }
+  return set
+}
+
+function isWeekend(d: Date): boolean {
+  const w = d.getDay()
+  return w === 0 || w === 6
+}
+
+function isWorkdayDate(d: Date, holidays: Set<number>): boolean {
+  return !isWeekend(d) && !holidays.has(dateKeyLocal(d))
+}
+
+function addCalendarDays(d: Date, delta: number): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds())
+  return x
+}
+
+function evalNetworkDaysExpr(expr: string, row: Record<string, unknown>): number {
+  const parts = splitTopLevelComma(balancedInner(expr, 'NETWORKDAYS'))
+  const d1 = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+  const d2 = parseToDate(evalStringy((parts[1] ?? '').trim(), row))
+  if (!d1 || !d2) return 0
+  const holidays = parts[2] !== undefined ? parseHolidaySet(parts[2], row) : new Set<number>()
+  const loD = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate())
+  const hiD = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate())
+  const [lo, hi] = loD <= hiD ? [loD, hiD] : [hiD, loD]
+  let n = 0
+  for (let cur = new Date(lo); cur <= hi; cur = addCalendarDays(cur, 1)) {
+    if (isWorkdayDate(cur, holidays)) n++
+  }
+  return n
+}
+
+function evalWorkdayExpr(expr: string, row: Record<string, unknown>): string {
+  const parts = splitTopLevelComma(balancedInner(expr, 'WORKDAY'))
+  const start = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+  const num = Math.round(evalNumeric((parts[1] ?? '0').trim(), row))
+  if (!start) return ''
+  const holidays = parts[2] !== undefined ? parseHolidaySet(parts[2], row) : new Set<number>()
+  let cur = new Date(start.getFullYear(), start.getMonth(), start.getDate(), start.getHours(), start.getMinutes(), start.getSeconds())
+  let remain = Math.abs(num)
+  const step = num >= 0 ? 1 : -1
+  if (remain === 0) return formatYmdHms(cur)
+  while (remain > 0) {
+    cur = addCalendarDays(cur, step)
+    if (isWorkdayDate(new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()), holidays)) remain--
+  }
+  return formatYmdHms(cur)
+}
+
+function cascadeIntervalDays(expr: string, row: Record<string, unknown>, fn: string): number {
+  const inner = balancedInner(expr, fn)
+  const parts = splitTopLevelComma(inner)
+  let d1: Date | null = null
+  let d2: Date | null = null
+  if (parts.length >= 2) {
+    d1 = parseToDate(evalStringy(parts[0].trim(), row))
+    d2 = parseToDate(evalStringy(parts[1].trim(), row))
+  } else if (parts.length === 1) {
+    const raw = evalStringy(parts[0].trim(), row).trim()
+    try {
+      const o = JSON.parse(raw) as Record<string, unknown>
+      const s0 = o.start ?? o.startDate ?? o.begin ?? o.Start
+      const e0 = o.end ?? o.endDate ?? o.finish ?? o.End
+      d1 = parseToDate(String(s0 ?? ''))
+      d2 = parseToDate(String(e0 ?? ''))
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!d1 || !d2) return 0
+  return Math.abs(calendarDiffDays(d1, d2))
+}
+
+/**
+ * 日期时间函数。返回 null 表示非此类调用。
+ */
+function tryEvalDate(expr: string, row: Record<string, unknown>): unknown | null {
+  const t = expr.trim()
+  const up = t.toUpperCase()
+  if (up.startsWith('CASCADEDATEINTERVALV2(')) return cascadeIntervalDays(t, row, 'CASCADEDATEINTERVALV2')
+  if (up.startsWith('CASCADEDATEINTERVAL(')) return cascadeIntervalDays(t, row, 'CASCADEDATEINTERVAL')
+  if (up.startsWith('DATE_FORMAT(')) {
+    const inner = balancedInner(t, 'DATE_FORMAT')
+    const parts = splitTopLevelComma(inner)
+    const raw = evalStringy((parts[0] ?? '').trim(), row)
+    const fmt = stripQuotes((parts[1] ?? '').trim())
+    const d = parseToDate(raw)
+    if (!d) return ''
+    const map: Record<string, string> = { '%Y': 'Y', '%m': 'm', '%d': 'd', '%H': 'H', '%i': 'M', '%s': 'S' }
+    let phpFmt = fmt
+    for (const [k, v] of Object.entries(map)) phpFmt = phpFmt.split(k).join(v)
+    return phpFmt
+      .replace(/Y/g, () => String(d.getFullYear()))
+      .replace(/m/g, () => pad2(d.getMonth() + 1))
+      .replace(/d/g, () => pad2(d.getDate()))
+      .replace(/H/g, () => pad2(d.getHours()))
+      .replace(/M/g, () => pad2(d.getMinutes()))
+      .replace(/S/g, () => pad2(d.getSeconds()))
+  }
+  if (up.startsWith('DATEDELTA(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'DATEDELTA'))
+    const d = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+    if (!d) return ''
+    const delta = Math.round(evalNumeric((parts[1] ?? '0').trim(), row))
+    const nd = new Date(d.getTime() + delta * 86400000)
+    return formatYmdHms(nd)
+  }
+  if (up.startsWith('DAYBEGIN(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'DAYBEGIN').trim(), row))
+    if (!d) return 0
+    const z = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0)
+    return Math.floor(z.getTime() / 1000)
+  }
+  if (up.startsWith('DAYEND(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'DAYEND').trim(), row))
+    if (!d) return 0
+    const z = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 0)
+    return Math.floor(z.getTime() / 1000)
+  }
+  if (up.startsWith('DAYS360(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'DAYS360'))
+    const a = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+    const b = parseToDate(evalStringy((parts[1] ?? '').trim(), row))
+    if (!a || !b) return 0
+    return excelDays360US(a, b)
+  }
+  if (up.startsWith('NETWORKDAYS(')) return evalNetworkDaysExpr(t, row)
+  if (up.startsWith('ISOWEEKNUM(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'ISOWEEKNUM').trim(), row))
+    return d ? isoWeekNumber(d) : 0
+  }
+  if (up.startsWith('YEARBEGIN(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'YEARBEGIN').trim(), row))
+    return d ? `${d.getFullYear()}-01-01` : ''
+  }
+  if (up.startsWith('YEAREND(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'YEAREND').trim(), row))
+    return d ? `${d.getFullYear()}-12-31` : ''
+  }
+  if (up.startsWith('TIMESTAMP(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'TIMESTAMP').trim(), row))
+    if (!d) return 0
+    return Math.floor(d.getTime() / 1000)
+  }
+  if (up.startsWith('SYSTIME(') || up.startsWith('NOW(') || up.startsWith('TODAY(')) {
+    const fn = up.startsWith('SYSTIME(') ? 'SYSTIME' : up.startsWith('TODAY(') ? 'TODAY' : 'NOW'
+    balancedInner(t, fn)
+    return formatYmdHms(new Date())
+  }
+  if (up.startsWith('WORKDAY(')) return evalWorkdayExpr(t, row)
+  if (up.startsWith('WEEKNUM(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'WEEKNUM').trim(), row))
+    return d ? simpleWeekNumber(d) : 0
+  }
+  if (up.startsWith('MINUTE(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'MINUTE').trim(), row))
+    return d ? d.getMinutes() : 0
+  }
+  if (up.startsWith('SECOND(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'SECOND').trim(), row))
+    return d ? d.getSeconds() : 0
+  }
+  if (up.startsWith('DATE(')) {
+    const inner = balancedInner(t, 'DATE').trim()
+    const d = parseToDate(evalStringy(inner, row))
+    return d ? formatYmd(d) : ''
+  }
+  if (up.startsWith('DAYS(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'DAYS'))
+    const a = parseToDate(evalStringy((parts[0] ?? '').trim(), row))
+    const b = parseToDate(evalStringy((parts[1] ?? '').trim(), row))
+    if (!a || !b) return 0
+    return calendarDiffDays(a, b)
+  }
+  if (up.startsWith('TIME(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'TIME'))
+    const h = Math.floor(evalNumeric((parts[0] ?? '0').trim(), row))
+    const m = Math.floor(evalNumeric((parts[1] ?? '0').trim(), row))
+    const s = Math.floor(evalNumeric((parts[2] ?? '0').trim(), row))
+    const sec = h * 3600 + m * 60 + s
+    return sec / 86400
+  }
+  if (up.startsWith('HOUR(')) {
+    const d = parseToDate(evalStringy(balancedInner(t, 'HOUR').trim(), row))
+    return d ? d.getHours() : 0
+  }
+  if (up.startsWith('MONTH(')) return extractDatePart(balancedInner(t, 'MONTH'), row, 'Month')
+  if (up.startsWith('YEAR(')) return extractDatePart(balancedInner(t, 'YEAR'), row, 'FullYear')
+  if (up.startsWith('DAY(')) return extractDatePart(balancedInner(t, 'DAY'), row, 'Date')
+  return null
+}
+
+/**
+ * 标准文本函数（与公式目录、PHP CleanFormulaEvaluator 对齐）。
+ * 返回 null 表示非此类函数，交由其它分支处理。
+ */
+function tryEvalText(expr: string, row: Record<string, unknown>): unknown | null {
+  const t = expr.trim()
+  const up = t.toUpperCase()
+  if (up.startsWith('CONCATENATE(')) {
+    const inner = balancedInner(t, 'CONCATENATE')
+    return splitTopLevelComma(inner)
+      .map((p) => evalStringy(p.trim(), row))
+      .join('')
+  }
+  if (up.startsWith('ARRAYGET(')) return evalArrayGetCell(t, row)
+  if (up.startsWith('PINYINHEADCHAR(')) return pinyinHeadCharLite(evalStringy(balancedInner(t, 'PINYINHEADCHAR').trim(), row))
+  if (up.startsWith('REPLACE(')) return evalReplaceExpr(t, row)
+  if (up.startsWith('REPT(')) return evalReptExpr(t, row)
+  if (up.startsWith('RMBFORMAT(')) return evalRmbFormatExpr(t, row)
+  if (up.startsWith('SEARCH(')) return evalSearchExpr(t, row)
+  if (up.startsWith('SPLIT(')) return evalSplitJson(t, row)
+  if (up.startsWith('MID(')) return evalMidExpr(t, row)
+  if (up.startsWith('LEFT(')) return evalLeftExpr(t, row)
+  if (up.startsWith('RIGHT(')) return evalRightExpr(t, row)
+  if (up.startsWith('TEXT(')) return evalTextFormat(t, row)
+  if (up.startsWith('TRIM(')) return evalTrimExpr(t, row)
+  if (up.startsWith('UUID(')) return evalUuidExpr()
+  if (up.startsWith('UPPER(')) return evalStringy(balancedInner(t, 'UPPER').trim(), row).toUpperCase()
+  if (up.startsWith('LOWER(')) return evalStringy(balancedInner(t, 'LOWER').trim(), row).toLowerCase()
+  if (up.startsWith('LENGTH(') || up.startsWith('LEN(')) {
+    const fn = up.startsWith('LENGTH(') ? 'LENGTH' : 'LEN'
+    const s = evalStringy(balancedInner(t, fn).trim(), row)
+    return Array.from(s).length
+  }
+  if (up.startsWith('VALUE(')) return evalValueExpr(t, row)
+  return null
+}
+
+function evalStringy(expr: string, row: Record<string, unknown>): string {
+  const t = expr.trim()
+  if (!t) return ''
+  const up = t.toUpperCase()
+  if (up.startsWith('CONCAT(')) {
+    const inner = balancedInner(t, 'CONCAT')
+    return splitTopLevelComma(inner)
+      .map((p) => evalStringy(p.trim(), row))
+      .join('')
+  }
+  {
+    const lg = evalLogicLeading(t, row)
+    if (lg !== null) {
+      if (typeof lg === 'boolean') return lg ? 'true' : 'false'
+      return String(lg)
+    }
+  }
+  {
+    const tx = tryEvalText(t, row)
+    if (tx !== null) {
+      if (typeof tx === 'boolean') return tx ? 'true' : 'false'
+      return String(tx)
+    }
+  }
+  {
+    const dt = tryEvalDate(t, row)
+    if (dt !== null) {
+      if (typeof dt === 'boolean') return dt ? 'true' : 'false'
+      return String(dt)
+    }
+  }
+  {
+    const mv = evalMathVariadicCall(t, row)
+    if (mv !== null) return String(mv)
+  }
+  if (t[0] === "'" || t[0] === '"') return stripQuotes(t)
+  if (up.startsWith('SUBSTRING(')) {
+    return evalSubstringExpr(t, row)
+  }
+  if (/^\[[^\]]+\]$/.test(t)) {
+    const v = rowGet(row, t.slice(1, -1).trim())
+    return v == null ? '' : String(v)
+  }
+  if (isFinite(Number(t)) && t.trim() !== '') return String(t)
+  return String(evaluateWithArithmetic(t, row))
+}
+
+function evalRound(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'ROUND')
+  const parts = splitTopLevelComma(inner)
+  const x = evaluateNumericExpr((parts[0] ?? '0').trim(), row)
+  const n = parts[1] !== undefined ? Math.max(0, Math.min(20, Math.round(evaluateNumericExpr(parts[1].trim(), row)))) : 0
+  const p = 10 ** n
+  return Math.round(x * p) / p
+}
+
+/** Excel 风格 MOD：符号与除数一致，避免 JS % 在负数上与表格不一致 */
+function excelMod(n: number, d: number): number {
+  if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return 0
+  return n - d * Math.floor(n / d)
+}
+
+function evalNumericVarargs(inner: string, row: Record<string, unknown>): number[] {
+  if (!inner.trim()) return []
+  return splitTopLevelComma(inner).map((p) => evaluateNumericExpr(p.trim(), row))
+}
+
+function isCountableForCount(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isFinite(v)
+  const s = String(v ?? '').trim()
+  if (s === '') return false
+  return Number.isFinite(Number(s))
+}
+
+/** COUNTIF / SUMIF 条件：支持 ">=60"、">0"、"=文本" 等；无运算符则按等于比较 */
+function criteriaMatch(cell: unknown, criteriaDisplay: string, row: Record<string, unknown>): boolean {
+  const c = criteriaDisplay.trim()
+  if (c === '') return false
+  const ops = ['>=', '<=', '<>', '!=', '=', '>', '<'] as const
+  for (const op of ops) {
+    if (c.startsWith(op)) {
+      const rhsRaw = c.slice(op.length).trim()
+      const rv = operandValue(rhsRaw, row)
+      const o = op === '<>' ? '!=' : op
+      switch (o) {
+        case '=':
+          return looseEq(cell, rv)
+        case '!=':
+          return !looseEq(cell, rv)
+        case '>':
+          return cmpNumPair(cell, rv) > 0
+        case '>=':
+          return cmpNumPair(cell, rv) >= 0
+        case '<':
+          return cmpNumPair(cell, rv) < 0
+        case '<=':
+          return cmpNumPair(cell, rv) <= 0
+        default:
+          return false
+      }
+    }
+  }
+  return looseEq(cell, operandValue(c, row))
+}
+
+function evalSum(inner: string, row: Record<string, unknown>): number {
+  return evalNumericVarargs(inner, row).reduce((a, b) => a + b, 0)
+}
+
+function evalAverage(inner: string, row: Record<string, unknown>): number {
+  const xs = evalNumericVarargs(inner, row)
+  if (xs.length === 0) return 0
+  return xs.reduce((a, b) => a + b, 0) / xs.length
+}
+
+function evalProduct(inner: string, row: Record<string, unknown>): number {
+  const xs = evalNumericVarargs(inner, row)
+  if (xs.length === 0) return 0
+  return xs.reduce((a, b) => a * b, 1)
+}
+
+function evalMaxMin(inner: string, row: Record<string, unknown>, pickMax: boolean): number {
+  const xs = evalNumericVarargs(inner, row).filter((x) => Number.isFinite(x))
+  if (xs.length === 0) return 0
+  return pickMax ? Math.max(...xs) : Math.min(...xs)
+}
+
+function evalCount(inner: string, row: Record<string, unknown>): number {
+  let n = 0
+  for (const p of splitTopLevelComma(inner)) {
+    if (isCountableForCount(operandValue(p.trim(), row))) n++
+  }
+  return n
+}
+
+function evalCountIf(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'COUNTIF')
+  const parts = splitTopLevelComma(inner)
+  if (parts.length < 2) return 0
+  const cell = operandValue((parts[0] ?? '').trim(), row)
+  const crit = evalStringy((parts[1] ?? '').trim(), row)
+  return criteriaMatch(cell, crit, row) ? 1 : 0
+}
+
+function evalSumIf(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'SUMIF')
+  const parts = splitTopLevelComma(inner)
+  if (parts.length < 3) return 0
+  const testVal = operandValue((parts[0] ?? '').trim(), row)
+  const crit = evalStringy((parts[1] ?? '').trim(), row)
+  if (!criteriaMatch(testVal, crit, row)) return 0
+  return evaluateNumericExpr((parts[2] ?? '0').trim(), row)
+}
+
+function evalLargeSmall(inner: string, row: Record<string, unknown>, largest: boolean): number {
+  const parts = splitTopLevelComma(inner)
+  if (parts.length < 2) return 0
+  const k = Math.max(1, Math.round(evaluateNumericExpr(parts[parts.length - 1].trim(), row)))
+  const vals = parts
+    .slice(0, -1)
+    .map((p) => evaluateNumericExpr(p.trim(), row))
+    .filter((x) => Number.isFinite(x))
+  if (k < 1 || k > vals.length) return 0
+  const sorted = [...vals].sort((a, b) => (largest ? b - a : a - b))
+  return sorted[k - 1] ?? 0
+}
+
+/** CEILING：单参数等价于向上取整；双参数为按 significance 向上取整（与 Excel 常见用法一致，仅处理 significance>0） */
+function evalCeiling(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'CEILING')
+  const parts = splitTopLevelComma(inner)
+  const x = evalNumeric((parts[0] ?? '0').trim(), row)
+  if (parts.length < 2) return Math.ceil(x)
+  const sig = evalNumeric((parts[1] ?? '1').trim(), row)
+  if (!Number.isFinite(sig) || sig === 0) return Math.ceil(x)
+  const m = Math.abs(sig)
+  const ax = Math.abs(x)
+  const rounded = Math.ceil(ax / m) * m
+  return x < 0 ? -rounded : rounded
+}
+
+function evalFixed(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'FIXED')
+  const parts = splitTopLevelComma(inner)
+  const x = evalNumeric((parts[0] ?? '0').trim(), row)
+  const dec = Math.max(0, Math.min(20, Math.round(evalNumeric((parts[1] ?? '2').trim(), row))))
+  if (!Number.isFinite(x)) return Number(0).toFixed(dec)
+  return x.toFixed(dec)
+}
+
+function evalLog(expr: string, row: Record<string, unknown>): number {
+  const inner = balancedInner(expr, 'LOG')
+  const parts = splitTopLevelComma(inner)
+  const x = evalNumeric((parts[0] ?? '0').trim(), row)
+  if (x <= 0 || !Number.isFinite(x)) return 0
+  if (parts.length < 2) return Math.log10(x)
+  const base = evalNumeric((parts[1] ?? '10').trim(), row)
+  if (base <= 0 || base === 1 || !Number.isFinite(base)) return 0
+  return Math.log(x) / Math.log(base)
+}
+
+function evalMathVariadicCall(expr: string, row: Record<string, unknown>): unknown | null {
+  const t = expr.trim()
+  const up = t.toUpperCase()
+  if (up.startsWith('SUMIF(')) return evalSumIf(t, row)
+  if (up.startsWith('COUNTIF(')) return evalCountIf(t, row)
+  if (up.startsWith('SUM(')) return evalSum(balancedInner(t, 'SUM'), row)
+  if (up.startsWith('AVERAGE(')) return evalAverage(balancedInner(t, 'AVERAGE'), row)
+  if (up.startsWith('PRODUCT(')) return evalProduct(balancedInner(t, 'PRODUCT'), row)
+  if (up.startsWith('MAX(')) return evalMaxMin(balancedInner(t, 'MAX'), row, true)
+  if (up.startsWith('MIN(') && !up.startsWith('MINUTE(')) return evalMaxMin(balancedInner(t, 'MIN'), row, false)
+  if (up.startsWith('COUNT(')) return evalCount(balancedInner(t, 'COUNT'), row)
+  if (up.startsWith('MOD(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'MOD'))
+    return excelMod(evalNumeric((parts[0] ?? '0').trim(), row), evalNumeric((parts[1] ?? '1').trim(), row))
+  }
+  if (up.startsWith('POWER(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'POWER'))
+    return evalNumeric((parts[0] ?? '0').trim(), row) ** evalNumeric((parts[1] ?? '1').trim(), row)
+  }
+  if (up.startsWith('SQRT(')) {
+    const x = evalNumeric(balancedInner(t, 'SQRT'), row)
+    return x < 0 || !Number.isFinite(x) ? 0 : Math.sqrt(x)
+  }
+  if (up.startsWith('LOG(')) return evalLog(t, row)
+  if (up.startsWith('INT(')) return Math.floor(evalNumeric(balancedInner(t, 'INT'), row))
+  if (up.startsWith('CEILING(')) return evalCeiling(t, row)
+  if (up.startsWith('LARGE(')) return evalLargeSmall(balancedInner(t, 'LARGE'), row, true)
+  if (up.startsWith('SMALL(')) return evalLargeSmall(balancedInner(t, 'SMALL'), row, false)
+  if (up.startsWith('RAND(')) return Math.random()
+  if (up.startsWith('RADIANS(')) return (evalNumeric(balancedInner(t, 'RADIANS'), row) * Math.PI) / 180
+  if (up.startsWith('COS(')) return Math.cos(evalNumeric(balancedInner(t, 'COS'), row))
+  if (up.startsWith('SIN(')) return Math.sin(evalNumeric(balancedInner(t, 'SIN'), row))
+  if (up.startsWith('COT(')) {
+    const x = evalNumeric(balancedInner(t, 'COT'), row)
+    const tan = Math.tan(x)
+    return !Number.isFinite(tan) || tan === 0 ? 0 : 1 / tan
+  }
+  if (up.startsWith('FIXED(')) return evalFixed(t, row)
+  return null
+}
+
+function evalGeneric(expr: string, row: Record<string, unknown>): unknown {
+  const t = expr.trim()
+  if (!t) return null
+  const up = t.toUpperCase()
+  if (up.startsWith('CONCAT(')) return evalStringy(t, row)
+  if (up.startsWith('ROUND(')) return evalRound(t, row)
+  {
+    const lg = evalLogicLeading(t, row)
+    if (lg !== null) return lg
+  }
+  {
+    const tx = tryEvalText(t, row)
+    if (tx !== null) return tx
+  }
+  {
+    const dt = tryEvalDate(t, row)
+    if (dt !== null) return dt
+  }
+  const mv = evalMathVariadicCall(t, row)
+  if (mv !== null) return mv
+  if (t[0] === "'" || t[0] === '"') return stripQuotes(t)
+  if (/^\[[^\]]+\]$/.test(t)) return rowGet(row, t.slice(1, -1).trim())
+  if (/\[[^\]]+\]/.test(t) || /^[\d.+\-*\/()\s]+$/.test(t)) return evaluateWithArithmetic(t, row)
+  return evalStringy(t, row)
+}
+
+function evalIf(expr: string, row: Record<string, unknown>): unknown {
+  const inner = balancedInner(expr, 'IF')
+  const parts = splitTopLevelComma(inner)
+  if (parts.length < 3) return null
+  const ok = evalConditionOrNumeric(parts[0].trim(), row)
+  return ok ? evalGeneric(parts[1].trim(), row) : evalGeneric(parts[2].trim(), row)
+}
+
+function extractDatePart(inner: string, row: Record<string, unknown>, part: 'FullYear' | 'Month' | 'Date'): number {
+  const raw = evalStringy(inner.trim(), row)
+  const d = parseToDate(raw)
+  if (!d) return 0
+  if (part === 'FullYear') return d.getFullYear()
+  if (part === 'Month') return d.getMonth() + 1
+  return d.getDate()
+}
+
+/** 去掉外层成对括号，便于识别顶层 + - * /（与 PHP CleanFormulaEvaluator 一致） */
+function stripOuterParentheses(s: string): string {
+  let t = s.trim()
+  while (t.length > 0 && t[0] === '(' && isWholeStringBalancedParens(t)) {
+    t = t.slice(1, -1).trim()
+  }
+  return t
+}
+
+function isWholeStringBalancedParens(s: string): boolean {
+  if (!s.startsWith('(')) return false
+  let depth = 0
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (c === '(') depth++
+    else if (c === ')') {
+      depth--
+      if (depth === 0) return i === s.length - 1
+    }
+  }
+  return false
+}
+
+function isBinaryMinusAt(s: string, i: number): boolean {
+  if (s[i] !== '-') return false
+  let j = i - 1
+  while (j >= 0 && /\s/.test(s[j])) j--
+  if (j < 0) return false
+  const prev = s[j]
+  return !'(,+-*/'.includes(prev)
+}
+
+function isBinaryPlusAt(s: string, i: number): boolean {
+  if (s[i] !== '+') return false
+  let j = i - 1
+  while (j >= 0 && /\s/.test(s[j])) j--
+  if (j < 0) return false
+  const prev = s[j]
+  return !'(,+-*/'.includes(prev)
+}
+
+/** 从右向左找 depth==0 处的运算符（左结合的 + -、* /） */
+function findLastTopLevelBinaryChar(s: string, ops: string): number | null {
+  let depth = 0
+  let inQuote: "'" | '"' | null = null
+  for (let i = s.length - 1; i >= 0; i--) {
+    const ch = s[i]
+    if (inQuote !== null) {
+      if (ch === inQuote && (i === 0 || s[i - 1] !== '\\')) inQuote = null
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      inQuote = ch
+      continue
+    }
+    // 从右向左：`)` 表示进入更内层，`(` 表示从内层退出
+    if (ch === ')') depth++
+    else if (ch === '(') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && ops.includes(ch)) {
+      if (ch === '-' && !isBinaryMinusAt(s, i)) continue
+      if (ch === '+' && !isBinaryPlusAt(s, i)) continue
+      return i
+    }
+  }
+  return null
+}
+
+function toNumberish(v: unknown): number {
+  return parseNumericish(v)
+}
+
+/**
+ * 顶层算术分解：修复「整句以 YEAR( 开头时只算第一个 YEAR、丢弃 - YEAR(...)」的问题，
+ * 使 YEAR(NOW()) - YEAR([出生日期]) 等与 PHP 预览一致。
+ */
+function evaluateWithArithmetic(expr: string, row: Record<string, unknown>): unknown {
+  expr = stripOuterParentheses(expr.trim())
+  if (!expr) return null
+  const t = expr.trim()
+  if (t.startsWith('-') && t.length > 1 && findLastTopLevelBinaryChar(t, '+-') === null) {
+    return -toNumberish(evaluateWithArithmetic(t.slice(1).trim(), row))
+  }
+  if (t.startsWith('+') && findLastTopLevelBinaryChar(t, '+-') === null) {
+    return evaluateWithArithmetic(t.slice(1).trim(), row)
+  }
+  let idx = findLastTopLevelBinaryChar(expr, '+-')
+  if (idx != null) {
+    const lhs = expr.slice(0, idx).trim()
+    const rhs = expr.slice(idx + 1).trim()
+    const op = expr[idx]
+    if (lhs && rhs) {
+      const lv = evaluateWithArithmetic(lhs, row)
+      const rv = evaluateWithArithmetic(rhs, row)
+      return op === '+' ? toNumberish(lv) + toNumberish(rv) : toNumberish(lv) - toNumberish(rv)
+    }
+  }
+  idx = findLastTopLevelBinaryChar(expr, '*/')
+  if (idx != null) {
+    const lhs = expr.slice(0, idx).trim()
+    const rhs = expr.slice(idx + 1).trim()
+    const op = expr[idx]
+    if (lhs && rhs) {
+      const lv = toNumberish(evaluateWithArithmetic(lhs, row))
+      const rv = toNumberish(evaluateWithArithmetic(rhs, row))
+      return op === '*' ? lv * rv : rv === 0 ? 0 : lv / rv
+    }
+  }
+  return evaluateFormulaAtomic(expr, row)
+}
+
+function evaluateNumericExpr(e: string, row: Record<string, unknown>): number {
+  return toNumberish(evaluateWithArithmetic(e.trim(), row))
+}
+
+/** 原子段：单函数、CONCAT、IF 族等（不再在整句上误匹配 YEAR( 开头） */
+function evaluateFormulaAtomic(expr: string, row: Record<string, unknown>): unknown {
+  const up = expr.toUpperCase()
+  if (up.startsWith('CONCAT(')) return evalStringy(expr, row)
+  {
+    const lg = evalLogicLeading(expr, row)
+    if (lg !== null) return lg
+  }
+  if (up.startsWith('ROUND(')) return evalRound(expr, row)
+  {
+    const tx = tryEvalText(expr, row)
+    if (tx !== null) return tx
+  }
+  {
+    const dt = tryEvalDate(expr, row)
+    if (dt !== null) return dt
+  }
+  {
+    const mv = evalMathVariadicCall(expr, row)
+    if (mv !== null) return mv
+  }
+  if (up.startsWith('ABS(')) return Math.abs(evaluateNumericExpr(balancedInner(expr, 'ABS'), row))
+  if (up.startsWith('CEIL(')) return Math.ceil(evaluateNumericExpr(balancedInner(expr, 'CEIL'), row))
+  if (up.startsWith('FLOOR(')) return Math.floor(evaluateNumericExpr(balancedInner(expr, 'FLOOR'), row))
+  if (up.startsWith('SUBSTRING(')) return evalSubstringExpr(expr, row)
+  return evalNumeric(expr, row)
+}
+
+export function evaluateFormula(
+  expression: string,
+  row: Record<string, unknown>,
+  opts?: { resultType?: string },
+): unknown {
+  const expr = expression.trim()
+  if (!expr) return null
+  const rt = (opts?.resultType ?? '').toLowerCase()
+  if ((rt === 'string' || rt === 'text') && isPlainTextLiteral(expr)) {
+    if (expr[0] === "'" || expr[0] === '"') return stripQuotes(expr)
+    return expr
+  }
+  return evaluateWithArithmetic(expr, row)
+}
+
+function evalSubstringExpr(expr: string, row: Record<string, unknown>): string {
+  const inner = balancedInner(expr, 'SUBSTRING')
+  const parts = splitTopLevelComma(inner)
+  const s = evalStringy((parts[0] ?? '').trim(), row)
+  let start = Math.round(evaluateNumericExpr((parts[1] ?? '1').trim(), row))
+  const lenPart = parts[2]
+  if (start > 0) start -= 1
+  if (start < 0) start = 0
+  if (lenPart === undefined) return s.slice(start)
+  const len = Math.max(0, Math.round(evaluateNumericExpr(lenPart.trim(), row)))
+  return s.slice(start, start + len)
+}
+
+function pickCell(row: Record<string, unknown>, sourceColumn: string, fieldCode: string): unknown {
+  const keys = [sourceColumn, fieldCode].map((k) => k.trim()).filter(Boolean)
+  for (const k of keys) {
+    if (Object.prototype.hasOwnProperty.call(row, k)) return row[k]
+  }
+  for (const k of keys) {
+    for (const rk of Object.keys(row)) {
+      if (String(rk).trim() === k) return row[rk]
+    }
+  }
+  return null
+}
+
+/**
+ * 根据上游预览形状与节点 config 生成清洗后的列与行。
+ */
+export function buildCleanPreviewShape(
+  upstreamColumns: string[],
+  upstreamRows: Array<Record<string, unknown>>,
+  rawConfig: Record<string, unknown>,
+): { columns: string[]; rows: Array<Record<string, unknown>> } {
+  const norm = normalizeCleanConfig(rawConfig)
+  if (isPassthroughCleanConfig(norm)) {
+    return { columns: upstreamColumns, rows: upstreamRows }
+  }
+
+  const enabledSelected = norm.selected_fields.filter((f) => f.enabled)
+  const hasFormulas = norm.formula_fields.length > 0
+  const filterOnly = enabledSelected.length === 0 && !hasFormulas
+
+  const outCols = filterOnly ? [...upstreamColumns] : [...enabledSelected.map((f) => f.name), ...norm.formula_fields.map((f) => f.name)]
+
+  const outRows: Array<Record<string, unknown>> = []
+  for (const row of upstreamRows) {
+    if (!filterTreeMatches(row, norm.filters)) continue
+    if (filterOnly) {
+      const line: Record<string, unknown> = {}
+      for (const c of upstreamColumns) line[c] = row[c] ?? null
+      outRows.push(line)
+      continue
+    }
+    const line: Record<string, unknown> = {}
+    for (const f of enabledSelected) {
+      const rawVal = pickCell(row, f.source_column, f.field_code)
+      line[f.name] = castValue(rawVal, f.type)
+    }
+    for (const ff of norm.formula_fields) {
+      const kind = ff.calc_kind ?? 'formula'
+      if (kind === 'rank' || kind === 'cumulative') {
+        continue
+      }
+      // 上游 row + 本行已输出（勾选列与排在前面的公式列），支持公式引用前面的公式字段
+      const formulaCtx: Record<string, unknown> = { ...row, ...line }
+      let ev = evaluateFormula(ff.expression, formulaCtx, { resultType: ff.type })
+      if (ev === null || ev === undefined || (typeof ev === 'string' && ev === '' && ff.default_value)) {
+        const dv = ff.default_value?.trim()
+        if (dv) ev = dv
+      }
+      line[ff.name] = castValue(ev, ff.type)
+    }
+    outRows.push(line)
+  }
+
+  applyDerivedFormulaColumns(outRows, norm.formula_fields)
+
+  return { columns: outCols, rows: outRows }
+}
+
+/** @deprecated 请使用 columnSettingOutput.defaultCleanConfigFromUpstreamShape */
+export function defaultCleanConfigFromUpstream(columns: string[]): CleanNodeConfig {
+  const selected_fields: CleanSelectedField[] = columns.map((col) => ({
+    field_code: slugifyFieldCode(col),
+    name: col,
+    type: 'string',
+    enabled: true,
+    source_column: col,
+  }))
+  return {
+    selected_fields,
+    formula_fields: [],
+    filters: { logic: 'AND', children: [] },
+  }
+}
+
+export function slugifyFieldCode(label: string): string {
+  const s = label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return s || 'field'
+}

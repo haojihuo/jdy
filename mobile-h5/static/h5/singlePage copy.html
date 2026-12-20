@@ -1,0 +1,1168 @@
+<!-- 使用 vue2+vant2 的单页面的表单-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <title>表单</title>
+
+
+  <!-- 引入Vue3 -->
+  <script src="./static/js/vue.global.js"></script>
+  <!-- 引入Vant组件 -->
+  <script src="./static/js/vant.min.js"></script>
+  <link href="./static/js/index.min.css" rel="stylesheet">
+  <!-- axios -->
+  <script src="./static/js/axios.min.js"></script>
+
+
+
+  <style>
+    .app {
+      font-family: Arial, sans-serif;
+      background: #fafafa;
+    }
+
+    .container {
+      margin: 0.65rem 0.8rem;
+    }
+    .submit-btn{
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+    .mb10 {
+      margin-bottom: 10px;
+    }
+
+    .mb5 {
+      margin-bottom: 5px;
+    }
+    .container .van-field__control{
+      color: #969799;
+    }
+    .fields-item{
+      /* padding: 0 10px; */
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app" class="app">
+    <div class="container" class="mb10" >
+                    
+            <!-- <van-pull-refresh  v-model="refreshing" @refresh="onRefresh">
+              <van-list class="scroll-container" v-model="loading" :finished="finished" finished-text="没有更多了"  @load="onLoad">                
+              </van-list>
+            </van-pull-refresh>  -->
+
+
+
+
+
+      <van-form @submit="onSubmit" class="projectfield-wrapped">
+        <div class="fields-item-wrapped" v-for="(fieldsItem ,fieldsIndex) in projectfields" :key="fieldsIndex">
+         <!-- 文本输入 -->
+          <div class="fields-item">
+            <van-field
+            v-if="fieldsItem.types == 'TXT'"  readonly
+            v-model="fieldsArr[fieldsItem.id].value" :colon='true'
+            :name="fieldsItem.title" 
+            :label="fieldsItem.title" 
+            placeholder="请输入" />
+          </div>
+
+          <!-- 单选 -->
+          <div class="fields-item">
+            <van-field 
+              v-if="fieldsItem.types == 'RADIO'"
+              :name="fieldsItem.title" 
+              :label="fieldsItem.title" >
+              <template #input>
+                <van-radio-group v-model="fieldsArr[fieldsItem.id].value" direction="horizontal">
+                  <van-radio 
+                    v-for="(typefieldItem,typefieldIndex) in fieldsItem.typefield.split(',')" 
+                      key="typefieldIndex"
+                      name="typefieldItem">{{typefieldItem}}</van-radio>
+                </van-radio-group>
+              </template>
+            </van-field>
+          </div>
+
+          <!-- 选择器、下拉框 -->
+          <div class="fields-item">
+            <van-cell-group inset style="margin: 0 ;border-radius: 0;">
+            <van-field  v-if="fieldsItem.types == 'SELECT'"
+              v-model="fieldsArr[fieldsItem.id].value"
+              is-link
+              readonly
+              :label="fieldsItem.title"
+              placeholder="请选择"
+              @click="onClickCity(fieldsItem)"
+            />
+          </van-cell-group>
+          <van-popup v-model:show="fieldsItem[[fieldsItem.id]+'Show']"  destroy-on-close round position="bottom">
+            <van-picker
+              :columns="fieldsItem.typefield.split(',').map((item)=>{
+                let obj ={
+                  'text':item,
+                  'value':item
+                }
+                return obj
+              })"
+              :model-value="[fieldsArr[fieldsItem.id].value]"
+              @confirm="(result) => onConfirmCity({...result, fieldsItem:fieldsItem,fieldsArr:fieldsArr})"
+              @cancel="fieldsItem[[fieldsItem.id]+'Show'] = false"
+            />
+          </van-popup>
+          </div>
+        
+          <!-- 分割线 -->
+          <div v-if="fieldsItem.types == 'DIVIDER'">
+            <van-divider :content-position="fieldsItem.typefield">{{fieldsArr[fieldsItem.id].title}}</van-divider>
+          </div>
+         
+          <!-- 上传文件 -->
+          <div class="fields-item">
+            <van-field v-if="fieldsItem.types == 'FILE'"
+              :name="fieldsItem.title" 
+              :label="fieldsItem.title">
+              <template #input>
+                <van-uploader v-model="fieldsArr[fieldsItem.id].value" :readonly="true"  :deletable="false"/>
+              </template>
+            </van-field>
+          </div>
+          
+
+
+
+          
+
+        </div>
+        
+
+
+        <!-- 复选框 -->
+        <!-- <van-cell-group inset>
+          <van-field name="checkboxGroup" label="复选框组">
+            <template #input>
+              <van-checkbox-group v-model="form.hobby" direction="horizontal">
+                <van-checkbox name="1" shape="square" class="mb5">复选框 1</van-checkbox>
+                <van-checkbox name="2" shape="square" class="mb5">复选框 2</van-checkbox>
+                <van-checkbox name="3" shape="square" class="mb5">复选框 3</van-checkbox>
+                <van-checkbox name="4" shape="square" class="mb5">复选框 4</van-checkbox>
+              </van-checkbox-group>
+            </template>
+          </van-field>
+        </van-cell-group> -->
+
+        <!-- 日期选择 -->
+        <!-- <van-cell-group inset>
+          <van-field 
+            v-model="form.date" 
+            is-link 
+            readonly 
+            name="datePicker" 
+            label="日期" 
+            placeholder="点击选择日期"
+            @click="form.showDatePicker = true" />
+        </van-cell-group>
+        <van-popup v-model:show="form.showDatePicker" destroy-on-close round position="bottom">
+          <van-date-picker
+            v-model="form.currentDate"
+            title="选择日期"
+            @confirm="onConfirmDate" @cancel="form.showDatePicker = false"
+          />
+        </van-popup> -->
+
+        <!-- 开关 -->
+        <!-- <van-cell-group inset>
+          <van-field name="switch" label="记住密码">
+            <template #input>
+              <van-switch v-model="form.remember" size="20" />
+            </template>
+          </van-field>
+        </van-cell-group> -->
+        
+        <!-- 其他 -->
+        <!-- <van-field v-else
+            :name="fieldsItem.title" 
+            :label="fieldsItem.title">
+            <template #input>
+              {{fieldsArr[fieldsItem.id].value}}
+            </template>
+          </van-field> -->
+        <!-- 提交按钮 -->
+        <div class="submit-btn">
+          <van-button  block type="primary" native-type="submit">提交</van-button>
+        </div>
+      </van-form>
+    </div>
+
+  </div>
+
+  <script>
+    const { createApp, ref,onMounted } = Vue;
+    
+    createApp({
+      setup() {
+        const dataColumn = ref([{
+
+          "project_title": "产品信息",
+          "fieldsArr": {
+            "14": {
+              "title": "产品名称",
+              "types": "TXT",
+              "value": "车刀"
+            },
+            "15": {
+              "title": "产品型号\/编号",
+              "types": "TXT",
+              "value": "VNMG160404"
+            },
+            "17": {
+              "title": "产品单位",
+              "types": "SELECT",
+              "value": "支"
+            },
+            "177": {
+              "title": "产品单位",
+              "types": "SELECT",
+              "value": "支"
+            },
+            "18": {
+              "title": "产品技术附件",
+              "types": "FILE",
+              "value": ""
+            },
+            "19": {
+              "title": "规格参数",
+              "types": "DIVIDER",
+              "value": null
+            },
+            "20": {
+              "title": "直径\/mm",
+              "types": "TXT",
+              "value": null
+            },
+            "21": {
+              "title": "长度\/m",
+              "types": "TXT",
+              "value": null
+            },
+            "22": {
+              "title": "涂层厚度\/µm",
+              "types": "TXT",
+              "value": "15"
+            },
+            "23": {
+              "title": "刃口角度\/度",
+              "types": "TXT",
+              "value": "75"
+            },
+            "24": {
+              "title": "工艺工序",
+              "types": "DIVIDER",
+              "value": null
+            },
+            "25": {
+              "title": "sub-form",
+              "types": "SUBTABLE",
+              "value": [
+                {
+                  "fields26": "01",
+                  "fields29": "压制"
+                },
+                {
+                  "fields29": "烧结",
+                  "fields26": "02"
+                },
+                {
+                  "fields26": "03",
+                  "fields29": "表面处理"
+                },
+                {
+                  "fields26": "04",
+                  "fields29": "涂层"
+                }
+              ],
+              "columns": [
+                {
+                  "prop": "fields26",
+                  "label": "序号"
+                },
+                {
+                  "prop": "fields29",
+                  "label": "工序"
+                }
+              ]
+            },
+            "895": {
+              "title": "价格信息",
+              "types": "DIVIDER",
+              "value": null
+            },
+            "896": {
+              "title": "成本单价\/元",
+              "types": "TXT",
+              "value": "22"
+            },
+            "897": {
+              "title": "销售单价（不含税）\/元",
+              "types": "TXT",
+              "value": "28"
+            },
+            "898": {
+              "title": "税率%",
+              "types": "TXT",
+              "value": "13%"
+            },
+            "899": {
+              "title": "销售单价（含税）\/元",
+              "types": "TXT",
+              "value": "36.4"
+            }
+          },
+          "fieldList": {
+            "14": {
+              "title": "产品名称",
+              "types": "TXT",
+              "value": "车刀"
+            },
+            "15": {
+              "title": "产品型号\/编号",
+              "types": "TXT",
+              "value": "VNMG160404"
+            },
+            "17": {
+              "title": "产品单位",
+              "types": "SELECT",
+              "value": "支"
+            },
+            "23": {
+              "title": "刃口角度\/度",
+              "types": "TXT",
+              "value": "75"
+            },
+            "22": {
+              "title": "涂层厚度\/µm",
+              "types": "TXT",
+              "value": "15"
+            },
+            "18": {
+              "title": "产品技术附件",
+              "types": "FILE",
+              "value": ""
+            },
+            "": {
+              "title": null,
+              "types": null,
+              "value": [
+                {
+                  "fields26": "01",
+                  "fields29": "压制"
+                },
+                {
+                  "fields29": "烧结",
+                  "fields26": "02"
+                },
+                {
+                  "fields26": "03",
+                  "fields29": "表面处理"
+                },
+                {
+                  "fields26": "04",
+                  "fields29": "涂层"
+                }
+              ]
+            },
+            "899": {
+              "title": "销售单价（含税）\/元",
+              "types": "TXT",
+              "value": "36.4"
+            },
+            "898": {
+              "title": "税率%",
+              "types": "TXT",
+              "value": "13%"
+            },
+            "897": {
+              "title": "销售单价（不含税）\/元",
+              "types": "TXT",
+              "value": "28"
+            },
+            "896": {
+              "title": "成本单价\/元",
+              "types": "TXT",
+              "value": "22"
+            }
+          },
+          "projectfields": [
+            {
+              "id": "14",
+              "projectid": "4",
+              "title": "产品名称",
+              "keys": "input84229",
+              "designjson": "{\"key\":105363,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input84229\",\"label\":\"\\u4ea7\\u54c1\\u540d\\u79f0\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input84229\",\"formshow\":true},\"id\":\"input84229\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "1",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "15",
+              "projectid": "4",
+              "title": "产品型号\/编号",
+              "keys": "input63345",
+              "designjson": "{\"key\":105363,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input63345\",\"label\":\"\\u4ea7\\u54c1\\u578b\\u53f7\\\/\\u7f16\\u53f7\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input63345\",\"formshow\":true},\"id\":\"input63345\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "2",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "17",
+              "projectid": "4",
+              "title": "产品单位",
+              "keys": "select56408",
+              "designjson": "{\"key\":18466,\"type\":\"select\",\"icon\":\"select-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"select\",\"field\":\"select56408\",\"label\":\"\\u4ea7\\u54c1\\u5355\\u4f4d\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"multiple\":false,\"optionItems\":[{\"label\":\"\\u652f\",\"value\":1},{\"label\":\"\\u5343\\u514b\",\"value\":2},{\"label\":\"\\u5428\",\"value\":3},{\"value\":4,\"label\":\"\\u7c73\"},{\"value\":5,\"label\":\"\\u6beb\\u7c73\"}],\"name\":\"select56408\",\"defaultValue\":5,\"formshow\":true},\"id\":\"select56408\"}",
+              "types": "SELECT",
+              "typefield": "支,千克,吨,米,毫米",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "3",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "177",
+              "projectid": "4",
+              "title": "产品单位",
+              "keys": "select56408",
+              "designjson": "{\"key\":18466,\"type\":\"select\",\"icon\":\"select-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"select\",\"field\":\"select56408\",\"label\":\"\\u4ea7\\u54c1\\u5355\\u4f4d\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"multiple\":false,\"optionItems\":[{\"label\":\"\\u652f\",\"value\":1},{\"label\":\"\\u5343\\u514b\",\"value\":2},{\"label\":\"\\u5428\",\"value\":3},{\"value\":4,\"label\":\"\\u7c73\"},{\"value\":5,\"label\":\"\\u6beb\\u7c73\"}],\"name\":\"select56408\",\"defaultValue\":5,\"formshow\":true},\"id\":\"select56408\"}",
+              "types": "SELECT",
+              "typefield": "支,千克,吨,米,毫米",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "3",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "18",
+              "projectid": "4",
+              "title": "产品技术附件",
+              "keys": "uploadfile86653",
+              "designjson": "{\"key\":85009,\"type\":\"uploadfile\",\"icon\":\"uploadfile-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"uploadfile\",\"field\":\"uploadfile86653\",\"label\":\"\\u4ea7\\u54c1\\u6280\\u672f\\u9644\\u4ef6\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"name\":\"uploadfile86653\",\"formshow\":true},\"id\":\"uploadfile86653\"}",
+              "types": "FILE",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "4",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "19",
+              "projectid": "4",
+              "title": "规格参数",
+              "keys": "divider79447",
+              "designjson": "{\"key\":105349,\"type\":\"divider\",\"icon\":\"divider\",\"formItemFlag\":false,\"options\":{\"labelType\":\"divider\",\"field\":\"divider79447\",\"label\":\"\\u89c4\\u683c\\u53c2\\u6570\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"contentPosition\":\"left\",\"name\":\"divider79447\",\"formshow\":true},\"id\":\"divider79447\"}",
+              "types": "DIVIDER",
+              "typefield": "left",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "5",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "20",
+              "projectid": "4",
+              "title": "直径\/mm",
+              "keys": "input101302",
+              "designjson": "{\"key\":89570,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input101302\",\"label\":\"\\u76f4\\u5f84\\\/mm\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input101302\",\"formshow\":true},\"id\":\"input101302\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "6",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "21",
+              "projectid": "4",
+              "title": "长度\/m",
+              "keys": "input94296",
+              "designjson": "{\"key\":89570,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input94296\",\"label\":\"\\u957f\\u5ea6\\\/m\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input94296\",\"formshow\":true},\"id\":\"input94296\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "7",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "22",
+              "projectid": "4",
+              "title": "涂层厚度\/µm",
+              "keys": "input71496",
+              "designjson": "{\"key\":89570,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input71496\",\"label\":\"\\u6d82\\u5c42\\u539a\\u5ea6\\\/\\u00b5m\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input71496\",\"formshow\":true},\"id\":\"input71496\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "8",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "23",
+              "projectid": "4",
+              "title": "刃口角度\/度",
+              "keys": "input27625",
+              "designjson": "{\"key\":89570,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input27625\",\"label\":\"\\u5203\\u53e3\\u89d2\\u5ea6\\\/\\u5ea6\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"name\":\"input27625\",\"formshow\":true},\"id\":\"input27625\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "9",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "24",
+              "projectid": "4",
+              "title": "工艺工序",
+              "keys": "divider94602",
+              "designjson": "{\"key\":94831,\"type\":\"divider\",\"icon\":\"divider\",\"formItemFlag\":false,\"options\":{\"labelType\":\"divider\",\"field\":\"divider94602\",\"label\":\"\\u5de5\\u827a\\u5de5\\u5e8f\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"contentPosition\":\"left\",\"name\":\"divider94602\",\"formshow\":true},\"id\":\"divider94602\"}",
+              "types": "DIVIDER",
+              "typefield": "left",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "10",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "25",
+              "projectid": "4",
+              "title": "sub-form",
+              "keys": "subform57715",
+              "designjson": "{\"key\":38485,\"type\":\"sub-form\",\"category\":\"container\",\"icon\":\"sub-form\",\"commonFlag\":true,\"widgetList\":[{\"key\":75559,\"type\":\"serialNumber\",\"alias\":\"\",\"icon\":\"serialNumber-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"serialNumber\",\"field\":\"serialNumber60618\",\"label\":\"\\u5e8f\\u53f7\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"serialNumberRule\":{\"fixed\":\"\",\"num\":2,\"resetValue\":\"01\"},\"name\":\"serialNumber60618\",\"formshow\":true},\"id\":\"serialNumber60618\"},{\"key\":78428,\"type\":\"menu\",\"alias\":\"\",\"icon\":\"menu-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"menu\",\"field\":\"menu36970\",\"label\":\"\\u5de5\\u5e8f\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"typefield\":\"28\",\"name\":\"menu36970\",\"formshow\":true},\"id\":\"menu36970\"}],\"options\":{\"labelType\":\"sub-form\",\"field\":\"subform57715\",\"label\":\"sub-form\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"name\":\"subform57715\",\"formshow\":true},\"id\":\"subform57715\"}",
+              "types": "SUBTABLE",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "11",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "895",
+              "projectid": "4",
+              "title": "价格信息",
+              "keys": "divider1747547819196",
+              "designjson": "{\"key\":1751834195869,\"type\":\"divider\",\"icon\":\"divider\",\"formItemFlag\":false,\"options\":{\"labelType\":\"divider\",\"field\":\"divider1747547819196\",\"label\":\"\\u4ef7\\u683c\\u4fe1\\u606f\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"contentPosition\":\"left\",\"name\":\"divider1747547819196\"},\"id\":\"divider1747547819196\"}",
+              "types": "DIVIDER",
+              "typefield": "left",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "12",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": null,
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "896",
+              "projectid": "4",
+              "title": "成本单价\/元",
+              "keys": "input1756258452945",
+              "designjson": "{\"key\":1749148661586,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1756258452945\",\"label\":\"\\u6210\\u672c\\u5355\\u4ef7\\\/\\u5143\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":null,\"triggerContent\":null,\"name\":\"input1756258452945\"},\"id\":\"input1756258452945\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "13",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "897",
+              "projectid": "4",
+              "title": "销售单价（不含税）\/元",
+              "keys": "input1759928668270",
+              "designjson": "{\"key\":1749148661586,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1759928668270\",\"label\":\"\\u9500\\u552e\\u5355\\u4ef7\\uff08\\u4e0d\\u542b\\u7a0e\\uff09\\\/\\u5143\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":null,\"triggerContent\":null,\"name\":\"input1759928668270\"},\"id\":\"input1759928668270\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "14",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "898",
+              "projectid": "4",
+              "title": "税率%",
+              "keys": "input1749267003758",
+              "designjson": "{\"key\":1749148661586,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1749267003758\",\"label\":\"\\u7a0e\\u7387%\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":null,\"triggerContent\":null,\"name\":\"input1749267003758\",\"percent\":true,\"required\":true},\"id\":\"input1749267003758\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "15",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "",
+              "isneed": "0",
+              "isdel": "0"
+            },
+            {
+              "id": "899",
+              "projectid": "4",
+              "title": "销售单价（含税）\/元",
+              "keys": "input1748220336876",
+              "designjson": "{\"key\":1749148661586,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1748220336876\",\"label\":\"\\u9500\\u552e\\u5355\\u4ef7\\uff08\\u542b\\u7a0e\\uff09\\\/\\u5143\",\"columnWidth\":\"200px\",\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"formula\":\"\\uff081+{{currentproject##input1749267003758.[\\u7a0e\\u7387%].field}}\\uff09*{{currentproject##input1759928668270.[\\u9500\\u552e\\u5355\\u4ef7\\uff08\\u4e0d\\u542b\\u7a0e\\uff09\\\/\\u5143].field}}\",\"triggerLinkSource\":null,\"triggerConditionSet\":null,\"triggerContent\":null,\"name\":\"input1748220336876\"},\"id\":\"input1748220336876\"}",
+              "types": "TXT",
+              "typefield": "",
+              "linkfield": "0",
+              "multichoice": "0",
+              "subtable": "0",
+              "currentproject": "",
+              "libraryfield": "",
+              "mainshow": "1",
+              "listshow": "1",
+              "frontmainshows": "0",
+              "frontedit": "0",
+              "fronttitle": "0",
+              "frontlistshow": "0",
+              "formshow": "1",
+              "backedit": "1",
+              "approvalfield": "0",
+              "checknodefields": "0",
+              "checkformsplit": "0",
+              "checkformsummary": "0",
+              "buttonfield": "",
+              "sendmessagefield": "",
+              "content": "",
+              "groups": "",
+              "fieldorderby": "16",
+              "defaultvalue": null,
+              "newoperate": "",
+              "recordoperate": "ADD",
+              "formulacalculationtxt": "（1+{{currentproject##input1749267003758.[税率%].field}}）*{{currentproject##input1759928668270.[销售单价（不含税）\/元].field}}",
+              "isneed": "0",
+              "isdel": "0"
+            }
+          ],
+          "btnfieldjson": {
+            "fields14": "车刀",
+            "fields15": "VNMG160404",
+            "fields17": "支",
+            "fields23": "75",
+            "fields22": "15",
+            "fields18": "",
+            "subtable25": [
+              {
+                "fields26": "01",
+                "fields29": "压制"
+              },
+              {
+                "fields29": "烧结",
+                "fields26": "02"
+              },
+              {
+                "fields26": "03",
+                "fields29": "表面处理"
+              },
+              {
+                "fields26": "04",
+                "fields29": "涂层"
+              }
+            ],
+            "fields899": "36.4",
+            "fields898": "13%",
+            "fields897": "28",
+            "fields896": "22"
+          },
+          "records": []
+          
+        }])
+        const fieldsArr = ref({})
+        const fieldList = ref({})
+        const projectfields = ref([])
+        const btnfieldjson = ref({})
+        
+        const today = new Date();
+        const currentDate = ref([
+          today.getFullYear(),
+          today.getMonth() + 1,
+          today.getDate()
+        ]);
+        const form = ref({
+          username: '',
+          password: '',
+          phone: '',
+          gender: '1',
+          hobby: [],
+          city: '',
+          pickerValue:[],
+          date: '',
+          currentDate:currentDate,
+          showCity:false,
+          showDatePicker:false,
+          remember: false
+        });
+        const onSubmit = (values) => {
+          console.log('submit', values);
+          alert('表单提交成功');
+        };
+        // 选择器/下拉框 -- 点击下拉按钮
+         const onClickCity = (fieldsItem) =>{
+          fieldsItem[fieldsItem.id+'Show'] = true;
+          console.log(fieldsItem)
+        };
+        // 选择器/下拉框 -- 点击选中按钮
+        const onConfirmCity = ({ selectedValues, selectedOptions ,fieldsItem,fieldsArr}) => {
+          fieldsArr[fieldsItem.id].value = selectedOptions[0].text;
+          fieldsItem[fieldsItem.id+'Show'] = false;
+        };
+        // 选择器/下拉框 -- 点击关闭按钮
+        const onCityCancel = () =>{
+          debugger
+          form.value.showCity = false;
+        };
+
+        const onConfirmDate = (date) => {
+          form.value.currentDate = date.selectedValues;
+          form.value.date = `${ date.selectedValues[0]}-${ date.selectedValues[1]}-${ date.selectedValues[2]}`;
+          form.value.showDatePicker  = false;
+        };
+
+        
+
+
+
+
+        const onLoad = async () => {
+          
+
+          fieldsArr.value = dataColumn.value[0].fieldsArr;
+          fieldList.value = dataColumn.value[0].fieldList;
+          projectfields.value = dataColumn.value[0].projectfields;
+          btnfieldjson.value = dataColumn.value[0].btnfieldjson;
+
+          if(fieldsArr.value){
+            for (let key in fieldsArr.value) {
+              if(fieldsArr.value[key].types == "FILE"){
+                fieldsArr.value[key].value = [
+                  {
+                    // url:fieldsArr.value[key].value,
+url:'https://fastly.jsdelivr.net/npm/@vant/assets/leaf.jpeg'
+                  }
+                ]
+              }
+            }
+          }
+        };
+        
+        
+        onMounted(() => {
+          onLoad();
+        });
+        return {
+         
+          fieldsArr,
+          fieldList,
+          projectfields,
+          btnfieldjson,
+          form,
+
+          onLoad,
+          onSubmit,
+          onClickCity,
+          onConfirmCity,
+          onCityCancel,
+          onConfirmDate
+        };
+      }
+    }).use(vant).mount('#app');
+  </script>
+</body>
+
+</html>

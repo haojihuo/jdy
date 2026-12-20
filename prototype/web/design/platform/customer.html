@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>客户 360 · 滨海新材料科技 · 津点云平台管理</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+/* ===== pf-* 平台后台公共片段（platform/ 下 5 个页面保持一致；侧栏菜单已统一到 ds.js MENUS.platform；ds.css 暂缺的后台组件：SVG 图表、敏感操作弹窗、键值表，待设计系统负责人合并） ===== */
+.app-body { background: radial-gradient(1100px 360px at 78% -140px, rgba(91,75,255,.075), transparent 70%), radial-gradient(700px 300px at 8% -120px, rgba(14,155,216,.05), transparent 70%); }
+.pf-env { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-1); font-size: 12px; color: var(--tx-2); white-space: nowrap; }
+.pf-env::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.app-top .search { width: 220px !important; } .app-top .search:focus-within { width: 280px !important; }
+.pf-hd { display: flex; align-items: center; gap: 12px; padding: 20px 24px 0; min-height: 52px; }
+.pf-hd h3 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+.pf-hd .sub { font-size: 12px; color: var(--tx-3); }
+.pf-bd { padding: 16px 24px 24px; }
+.pf-q { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 10px var(--font-num); color: var(--tx-3); border: 1px solid var(--line-2); cursor: help; flex: none; }
+.pf-link { color: var(--brand-tx); font-size: 12px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; } .pf-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pf-mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: -.01em; }
+.pf-chart { position: relative; width: 100%; }
+.pf-chart svg { display: block; width: 100%; overflow: visible; }
+.pf-chart text { font: 500 11px var(--font-num); fill: var(--tx-3); }
+.pf-chart .g { stroke: var(--line); stroke-width: 1; } .pf-chart .g0 { stroke: var(--line-2); }
+.pf-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 148px; padding: 10px 12px; border-radius: 12px; background: #14172b; color: #fff; font-size: 12px; line-height: 1.5; box-shadow: 0 16px 40px -12px rgba(18,21,43,.55); opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; }
+.pf-tip.on { opacity: 1; transform: none; }
+.pf-tip h6 { margin: 0 0 6px; font: 500 11px var(--font-num); color: rgba(255,255,255,.55); }
+.pf-tip p { display: flex; align-items: center; gap: 8px; margin: 3px 0; white-space: nowrap; }
+.pf-tip p i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.pf-tip p b { margin-left: auto; padding-left: 18px; font: 600 12px var(--font-num); }
+.pf-tip p.sum { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.7); }
+.pf-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--tx-2); }
+.pf-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pf-legend i { width: 8px; height: 8px; border-radius: 3px; flex: none; } .pf-legend i.ln { width: 14px; height: 0; border-top: 2px dashed; border-radius: 0; background: none !important; }
+.pf-donut { position: relative; flex: none; } .pf-donut circle { transition: stroke-width .2s, opacity .2s; cursor: pointer; }
+.pf-donut-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.pf-donut-c b { font: 700 22px/1.15 var(--font-num); letter-spacing: -.02em; } .pf-donut-c span { font-size: 12px; color: var(--tx-3); }
+.pf-kv { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px 20px; font-size: 13px; }
+.pf-kv dt { color: var(--tx-3); white-space: nowrap; } .pf-kv dd { color: var(--tx-1); text-align: right; min-width: 0; }
+.pf-lv { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 700 11px var(--font-num); letter-spacing: .02em; }
+.pf-lv.l1 { background: var(--bg-3); color: var(--tx-3); } .pf-lv.l2 { background: var(--info-soft); color: var(--info); }
+.pf-lv.l3 { background: var(--warn-soft); color: var(--warn); } .pf-lv.l4 { background: var(--err-soft); color: var(--err); }
+.pf-dual { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 4px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--warn); background: var(--warn-soft); white-space: nowrap; }
+.pf-dual .avatar { --sz: 16px; font-size: 9px; } .pf-dual .avatar + .avatar { margin-left: -7px; box-shadow: 0 0 0 1.5px #fff; background: linear-gradient(135deg,#f59e0b,#e0589b); }
+.pf-sens-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; flex: none; color: var(--warn); background: var(--warn-soft); }
+.pf-sens-ico.l4 { color: var(--err); background: var(--err-soft); } .pf-sens-ico.l2 { color: var(--info); background: var(--info-soft); }
+.pf-sens-sum { padding: 14px 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+.pf-flow { display: flex; align-items: stretch; gap: 8px; margin: 16px 0; }
+.pf-flow > div { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-2); font-size: 12px; color: var(--tx-3); position: relative; }
+.pf-flow > div b { display: block; font-size: 13px; color: var(--tx-1); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-flow > div.on { border-style: solid; border-color: var(--brand-line); background: var(--brand-soft); }
+.pf-flow > div + div::before { content: ""; position: absolute; left: -9px; top: 50%; width: 10px; border-top: 1px solid var(--line-3); }
+.pf-otp { display: flex; gap: 8px; } .pf-otp input { width: 44px; height: 48px; text-align: center; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg-2); font: 600 20px var(--font-num); transition: all .16s; }
+.pf-otp input:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); background: #fff; }
+.pf-seg-tabs { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--bg-3); border: 1px solid var(--line); }
+.pf-seg-tabs .tab { padding: 6px 14px; border-radius: 9px; font-size: 13px; } .pf-seg-tabs .tab::after { display: none; }
+.pf-seg-tabs .tab.active { background: #fff; box-shadow: var(--sh-1), 0 0 0 1px var(--line); }
+.table td .tag + .tag { margin-left: 4px; }
+.table tr.is-click { cursor: pointer; }
+.pf-drawer-wide { width: 720px; }
+.pf-sec-t { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--tx-1); margin: 24px 0 12px; }
+.pf-sec-t:first-child { margin-top: 4px; } .pf-sec-t .ico { font-size: 16px; color: var(--brand-tx); } .pf-sec-t .ml-auto { font-weight: 400; }
+
+/* ===== 本页私有：cu- 客户 360 ===== */
+.cu-head { position: relative; padding: 24px; overflow: hidden; }
+.cu-head::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 120px; background: radial-gradient(600px 160px at 12% -40px, rgba(91,75,255,.14), transparent 70%), radial-gradient(500px 140px at 70% -60px, rgba(14,155,216,.1), transparent 70%); pointer-events: none; }
+.cu-head > * { position: relative; }
+.cu-top { display: flex; gap: 20px; align-items: flex-start; }
+.cu-logo { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; font-size: 30px; font-weight: 700; color: #fff; background: linear-gradient(140deg, #3b2fd6, #7c5cff 55%, #3aa8ff 130%); box-shadow: 0 16px 32px -14px rgba(91,75,255,.7), inset 0 1px 0 rgba(255,255,255,.35); flex: none; }
+.cu-name { font-size: 22px; font-weight: 650; letter-spacing: -.02em; white-space: nowrap; }
+.cu-meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: 13px; color: var(--tx-2); } .cu-meta span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .cu-meta .ico { color: var(--tx-3); font-size: 14px; } .cu-meta b { color: var(--tx-1); font-weight: 550; }
+.cu-health { display: flex; align-items: center; gap: 16px; padding: 12px 20px 12px 12px; border-radius: 18px; border: 1px solid var(--line); background: #fff; flex: none; box-shadow: var(--sh-1); }
+.cu-ring { position: relative; width: 76px; height: 76px; flex: none; } .cu-ring svg { transform: rotate(-90deg); } .cu-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 24px var(--font-num); letter-spacing: -.02em; }
+.cu-hbars { display: grid; grid-template-columns: auto 72px auto; gap: 4px 8px; align-items: center; font-size: 11.5px; color: var(--tx-3); white-space: nowrap; } .cu-hbars i { display: block; height: 4px; border-radius: 4px; background: var(--bg-3); overflow: hidden; } .cu-hbars i::after { content: ""; display: block; height: 100%; width: var(--w); border-radius: 4px; background: var(--ok); } .cu-hbars b { font: 600 11.5px var(--font-num); color: var(--tx-1); }
+.cu-quick { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+.cu-quick > a, .cu-quick > div { padding: 0 20px; min-width: 0; } .cu-quick > * + * { border-left: 1px solid var(--line); } .cu-quick > :first-child { padding-left: 0; }
+.cu-quick span { display: block; font-size: 12px; color: var(--tx-3); white-space: nowrap; } .cu-quick b { display: block; font: 650 20px/1.4 var(--font-num); letter-spacing: -.015em; white-space: nowrap; } .cu-quick small { font-size: 11.5px; color: var(--tx-3); white-space: nowrap; }
+.cu-quick a:hover b { color: var(--brand-tx); }
+.cu-tabs { margin: 16px 0; gap: 22px; overflow-x: auto; scrollbar-width: none; position: sticky; top: 60px; z-index: 10; background: linear-gradient(var(--bg), var(--bg)); padding-top: 4px; } .cu-tabs::-webkit-scrollbar { display: none; }
+.cu-tabs .tab { font-size: 13.5px; padding: 10px 0; flex: none; }
+.cu-g { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; } .cu-g > .card { min-width: 0; }
+.cu-risk a, .cu-risk div.it { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--tx-2); } .cu-risk a:hover { background: var(--bg-hover); }
+.cu-risk .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; flex: none; } .cu-risk b { display: block; color: var(--tx-1); font-weight: 550; } .cu-risk span.d { font-size: 12px; color: var(--tx-3); }
+.cu-t td { padding: 11px 14px; } .cu-t th { padding: 10px 14px; }
+/* 套餐 */
+.cu-plan { position: relative; padding: 24px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #2a1fa8 0%, #6a4cff 55%, #3aa8ff 125%); overflow: hidden; box-shadow: 0 24px 48px -24px rgba(91,75,255,.7); }
+.cu-plan::after { content: ""; position: absolute; right: -80px; top: -100px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.2), transparent 65%); }
+.cu-plan > * { position: relative; z-index: 1; } .cu-plan h4 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; } .cu-plan p { color: rgba(255,255,255,.75); font-size: 13px; }
+.cu-plan .pg { height: 6px; border-radius: 6px; background: rgba(255,255,255,.2); margin: 16px 0 8px; overflow: hidden; } .cu-plan .pg i { display: block; height: 100%; border-radius: 6px; background: #fff; }
+.cu-plan dl { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-top: 20px; } .cu-plan dt { font-size: 11.5px; color: rgba(255,255,255,.65); } .cu-plan dd { font: 600 15px var(--font-num); white-space: nowrap; }
+.cu-quota { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 32px; }
+.cu-q { padding: 10px 0; } .cu-q .row { font-size: 13px; color: var(--tx-2); margin-bottom: 6px; } .cu-q .row b { margin-left: auto; font: 600 13px var(--font-num); color: var(--tx-1); } .cu-q .row em { font: 400 12px var(--font-num); color: var(--tx-3); font-style: normal; margin-left: 2px; } .cu-q .row .tag { margin-left: 8px; }
+/* 钱包 */
+.cu-w { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; } .cu-w .kpi { padding: 16px 20px; } .cu-w .kpi-value { font-size: 24px; margin-top: 8px; white-space: nowrap; } .cu-w .kpi-foot { white-space: nowrap; }
+.cu-amt-in { color: var(--ok); font-weight: 600; } .cu-amt-out { color: var(--tx-1); font-weight: 600; }
+/* 已装应用 */
+.cu-apps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.cu-app { padding: 16px; display: flex; flex-direction: column; gap: 12px; transition: all .2s var(--ease); } .cu-app:hover { border-color: var(--line-2); box-shadow: var(--sh-2); transform: translateY(-2px); }
+.cu-app .hd { display: flex; gap: 12px; align-items: center; } .cu-app .cover { width: 64px; aspect-ratio: 16/11; border-radius: 10px; flex: none; }
+.cu-app h5 { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cu-app .v { font-size: 12px; color: var(--tx-3); white-space: nowrap; }
+.cu-app dl { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; padding: 12px 0 0; border-top: 1px dashed var(--line-2); } .cu-app dt { font-size: 11px; color: var(--tx-3); white-space: nowrap; } .cu-app dd { font: 600 13px var(--font-num); white-space: nowrap; }
+.cu-app .ft { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+/* 审计 */
+.cu-chain { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(90deg, rgba(16,163,108,.08), rgba(16,163,108,.02)); border: 1px solid rgba(16,163,108,.25); font-size: 13px; color: var(--tx-2); margin-bottom: 16px; }
+.cu-au.open > td { background: rgba(91,75,255,.03); border-bottom-color: transparent; } .cu-au-d > td { padding: 0 14px 14px 14px !important; background: rgba(91,75,255,.03); } .cu-au-d:hover { background: none !important; }
+.cu-diff { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 12px; } .cu-diff > div { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 12px; font: 12px/1.7 var(--font-mono); color: var(--tx-2); min-width: 0; overflow: hidden; white-space: pre-wrap; word-break: break-all; }
+.cu-diff h6 { margin: 0 0 4px; font: 600 11px var(--font); color: var(--tx-3); } .cu-diff .del { background: var(--err-soft); color: var(--err); border-radius: 4px; padding: 0 4px; text-decoration: line-through; } .cu-diff .add { background: var(--ok-soft); color: var(--ok); border-radius: 4px; padding: 0 4px; }
+.cu-op { position: relative; padding: 0 0 20px 32px; } .cu-op::before { content: ""; position: absolute; left: 9px; top: 24px; bottom: 0; width: 1px; background: var(--line-2); } .cu-op:last-child::before { display: none; }
+.cu-op .dot { position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 7px; display: grid; place-items: center; font: 700 9px var(--font-num); }
+.cu-op .box { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; background: #fff; } .cu-op .box b { color: var(--tx-1); font-size: 13.5px; }
+.cu-note { display: flex; gap: 12px; padding: 14px 0; } .cu-note + .cu-note { border-top: 1px dashed var(--line-2); } .cu-note p { font-size: 13px; color: var(--tx-2); line-height: 1.7; margin-top: 2px; }
+.cu-lic { width: 150px; aspect-ratio: 4/3; border-radius: 12px; border: 1px solid var(--line-2); background: linear-gradient(160deg, #fff8ec, #fdeccd); position: relative; overflow: hidden; display: grid; place-content: center; text-align: center; font-size: 11px; color: #9a6b1c; cursor: zoom-in; transition: transform .2s; } .cu-lic:hover { transform: translateY(-2px); }
+.cu-lic b { display: block; font-size: 13px; letter-spacing: .3em; color: #7a4f0d; margin-bottom: 4px; } .cu-lic::after { content: ""; position: absolute; right: 12px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(229,72,77,.55); }
+@media (max-width: 1360px) { .cu-hide-sm { display: none !important; } .cu-quick b { font-size: 17px; } .cu-quick > a, .cu-quick > div { padding: 0 14px; } .cu-apps { grid-template-columns: repeat(2, minmax(0,1fr)); } .cu-w .kpi-value { font-size: 21px; } .cu-name { font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <section class="card cu-head">
+        <div class="cu-top">
+          <span class="cu-logo">滨</span>
+          <div class="f-1" style="min-width:0">
+            <div class="row gap-3 wrap-f"><h1 class="cu-name">滨海新材料科技</h1><span class="tag tag-ok tag-lg"><i data-icon="shield-check"></i>企业已认证</span><span class="tag tag-official tag-lg"><i data-icon="crown"></i>专业版</span><span class="status status-ok">正常</span></div>
+            <div class="cu-meta">
+              <span><i data-icon="factory"></i>化工制造 · 320 人</span>
+              <span><i data-icon="map-pin"></i>天津 · 滨海新区</span>
+              <span><i data-icon="user"></i>超级管理员 <b>王海涛</b> <span class="pf-mono" id="cu-phone">138****6620</span><a class="pf-link" id="cu-pii"><i data-icon="eye"></i>明文</a></span>
+              <span><i data-icon="target"></i>归属销售 <b>赵启明</b></span>
+              <span class="cu-hide-sm"><i data-icon="heart"></i>客户成功 <b>孙可欣</b></span>
+              <span><i data-icon="link"></i>来源 <b>安盾数科</b> 报备</span>
+              <span class="cu-hide-sm"><i data-icon="calendar"></i>注册于 2025-07-08 · 企业 ID <span class="pf-mono">C100318</span></span>
+            </div>
+            <div class="row gap-2 mt-4">
+              <button class="btn btn-primary btn-sm" type="button" id="cu-follow"><i data-icon="pen"></i>记录跟进</button>
+              <button class="btn btn-secondary btn-sm" type="button" id="cu-imp"><i data-icon="key"></i>代运维</button>
+              <button class="btn btn-secondary btn-sm" type="button" id="cu-gift"><i data-icon="gift"></i>赠送延期</button>
+              <div style="position:relative"><button class="btn btn-ghost btn-sm btn-icon" type="button" id="cu-more-btn"><i data-icon="more"></i></button>
+                <div class="dropdown hide" id="cu-more" style="left:0;top:40px"><a class="dropdown-item" data-act="pause"><i data-icon="lock"></i>暂停企业<span class="pf-lv l2 ml-auto">L2</span></a><a class="dropdown-item" data-act="owner"><i data-icon="swap"></i>转让超管<span class="pf-lv l3 ml-auto">L3</span></a><a class="dropdown-item" data-act="close" style="color:var(--err)"><i data-icon="trash"></i>注销企业<span class="pf-lv l4 ml-auto">L4</span></a></div></div>
+            </div>
+          </div>
+          <div class="cu-health tooltip" data-tip="健康分 = 活跃 30% + 用量 30% + 工单 20% + 付款 20%">
+            <div class="cu-ring"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" fill="none" stroke="#eff1f6" stroke-width="7"/><circle cx="38" cy="38" r="32" fill="none" stroke="#10a36c" stroke-width="7" stroke-linecap="round" stroke-dasharray="172.9 201.1"/></svg><b>86</b></div>
+            <div><div class="row gap-2 mb-2"><b style="font-size:13px">健康分</b><span class="tag tag-ok">健康</span><span class="trend up">↑ 4</span></div>
+              <div class="cu-hbars"><span>活跃</span><i style="--w:92%"></i><b>92</b><span>用量</span><i style="--w:81%"></i><b>81</b><span>工单</span><i style="--w:88%"></i><b>88</b><span>付款</span><i style="--w:84%"></i><b>84</b></div></div>
+          </div>
+        </div>
+        <div class="cu-quick">
+          <a href="#wallet" data-jump="wallet"><span>钱包余额</span><b>¥28,460.00</b><small>现金 ¥26,680.00 + 赠送金 ¥1,780.00</small></a>
+          <a href="#plan" data-jump="plan"><span>套餐到期</span><b>2027-08-31</b><small>剩余 268 天 · 自动续费开</small></a>
+          <a href="#orders" data-jump="orders"><span>累计消费</span><b>¥186,420.00</b><small>23 笔订单 · 1 笔售后中</small></a>
+          <a href="#apps" data-jump="apps"><span>已装应用</span><b>9 <small>个</small></b><small>2 个 30 天内到期</small></a>
+          <div><span>近 30 天活跃成员</span><b>71 <small>/ 82</small></b><small>活跃率 86.6%</small></div>
+        </div>
+      </section>
+
+      <div class="tabs cu-tabs" data-tabs id="cu-tabs"></div>
+      <div id="cu-panes"></div>
+
+    </div></main>
+  </div>
+</div>
+
+<script src="../assets/ds.js"></script>
+<script>
+/* ===== PF：平台后台公共脚本片段（侧栏 15 个一级菜单、SVG 图表、敏感操作二次确认） ===== */
+var PF = (function () {
+  var PF = {}, ic = DS.icon;
+  PF.C = { brand: '#5b4bff', sky: '#0e9bd8', pink: '#e0589b', amber: '#d98a07', teal: '#12a594', slate: '#9aa0b6' };
+  PF.money = function (n, d) { d = d == null ? 2 : d; return (n < 0 ? '-' : '') + '¥' + Math.abs(Number(n)).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  PF.wan = function (n) { return n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, '') + ' 万' : DS.fmt(Math.round(n)); };
+  PF.$ = function (s) { return typeof s === 'string' ? document.querySelector(s) : s; };
+
+  PF.mount = function (active, crumb) {
+    DS.mountApp({ kind: 'platform', active: active, crumb: crumb });
+    var top = document.getElementById('ds-top'), s = top.querySelector('.search');
+    if (s) { s.querySelector('input').placeholder = '搜索企业、订单号、员工…'; s.insertAdjacentHTML('beforebegin', '<span class="pf-env">生产环境 · 全平台数据 · 2FA 已验证</span>'); }
+  };
+
+  /* ---------- 图表 ---------- */
+  function nice(max) { if (max <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log(max) / Math.LN10)), m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 8 ? 8 : 10) * p; }
+  function place(el, t, x, y) { var w = el.clientWidth, tw = t.offsetWidth, l = x + 14; if (l + tw > w) l = x - tw - 14; t.style.left = Math.max(0, l) + 'px'; t.style.top = Math.max(0, y) + 'px'; t.classList.add('on'); }
+  function onResize(fn) { var tm; window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(fn, 120); }); }
+  function axis(o, W, H, pl, pr, pt, pb, max, fmt) {
+    var ih = H - pt - pb, s = '', k, y;
+    for (k = 0; k <= 4; k++) { y = pt + ih * k / 4; s += '<line class="g' + (k === 4 ? ' g0' : '') + '" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(max * (1 - k / 4)) + '</text>'; }
+    return s;
+  }
+  /** 折线 / 面积图：PF.line(el, { labels, series:[{name,color,data,area,dash}], h, fmt, tipFmt }) */
+  PF.line = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-chart');
+    var id = 'pfl' + Math.random().toString(36).slice(2, 7);
+    function draw() {
+      var W = el.clientWidth || 640, H = o.h || 260, pl = o.pl || 46, pr = 12, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb, n = o.labels.length, max = 0;
+      o.series.forEach(function (s) { s.data.forEach(function (v) { if (v > max) max = v; }); });
+      max = nice(max * 1.04);
+      var fmt = o.fmt || String, tf = o.tipFmt || fmt;
+      function X(i) { return pl + iw * i / (n - 1); } function Y(v) { return pt + ih * (1 - v / max); }
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '"><defs>';
+      o.series.forEach(function (se, k) { if (se.area) s += '<linearGradient id="' + id + k + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + se.color + '" stop-opacity=".22"/><stop offset="1" stop-color="' + se.color + '" stop-opacity="0"/></linearGradient>'; });
+      s += '</defs>' + axis(o, W, H, pl, pr, pt, pb, max, fmt);
+      var step = Math.ceil(n / (W < 560 ? 5 : 8));
+      o.labels.forEach(function (l, i) { if (i % step === 0 || i === n - 1) { if (i === n - 1 && (n - 1) % step && (n - 1) % step < step / 2) return; s += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '">' + l + '</text>'; } });
+      o.series.forEach(function (se, k) {
+        var d = '';
+        se.data.forEach(function (v, i) { var x = X(i), y = Y(v); if (!i) d += 'M' + x.toFixed(1) + ' ' + y.toFixed(1); else { var x0 = X(i - 1), y0 = Y(se.data[i - 1]), mx = ((x0 + x) / 2).toFixed(1); d += 'C' + mx + ' ' + y0.toFixed(1) + ' ' + mx + ' ' + y.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1); } });
+        if (se.area) s += '<path d="' + d + 'L' + X(n - 1) + ' ' + (pt + ih) + 'L' + pl + ' ' + (pt + ih) + 'Z" fill="url(#' + id + k + ')"/>';
+        s += '<path d="' + d + '" fill="none" stroke="' + se.color + '" stroke-width="' + (se.dash ? 1.5 : 2) + '" stroke-linecap="round"' + (se.dash ? ' stroke-dasharray="4 4"' : '') + '/>';
+      });
+      s += '<line class="cx" y1="' + pt + '" y2="' + (pt + ih) + '" stroke="' + 'rgba(22,28,56,.22)' + '" stroke-dasharray="3 3" visibility="hidden"/>';
+      o.series.forEach(function (se) { s += '<circle class="pt" r="4.5" fill="' + se.color + '" stroke="#fff" stroke-width="2" visibility="hidden"/>'; });
+      s += '<rect class="hit" x="' + pl + '" y="' + pt + '" width="' + iw + '" height="' + ih + '" fill="transparent"/></svg><div class="pf-tip"></div>';
+      el.innerHTML = s;
+      var svg = el.querySelector('svg'), tip = el.querySelector('.pf-tip'), cx = svg.querySelector('.cx'), pts = svg.querySelectorAll('.pt'), hit = svg.querySelector('.hit');
+      hit.addEventListener('mousemove', function (e) {
+        var r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.round((mx - pl) / iw * (n - 1)))), x = X(i);
+        cx.setAttribute('x1', x); cx.setAttribute('x2', x); cx.setAttribute('visibility', 'visible');
+        var h = '<h6>' + (o.tipTitle ? o.tipTitle(o.labels[i], i) : o.labels[i]) + '</h6>';
+        o.series.forEach(function (se, k) { pts[k].setAttribute('cx', x); pts[k].setAttribute('cy', Y(se.data[i])); pts[k].setAttribute('visibility', 'visible'); h += '<p><i style="background:' + se.color + '"></i>' + se.name + '<b>' + tf(se.data[i]) + '</b></p>'; });
+        tip.innerHTML = h; place(el, tip, x * r.width / W, 8);
+      });
+      hit.addEventListener('mouseleave', function () { tip.classList.remove('on'); cx.setAttribute('visibility', 'hidden'); pts.forEach(function (p) { p.setAttribute('visibility', 'hidden'); }); });
+    }
+    draw(); onResize(draw); return { redraw: draw, set: function (n) { for (var k in n) o[k] = n[k]; draw(); } };
+  };
+  /** 堆叠柱图：PF.bars(el, { labels, series:[{name,color,data}], h, fmt, tipFmt, total }) */
+  PF.bars = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-chart');
+    function draw() {
+      var W = el.clientWidth || 640, H = o.h || 240, pl = o.pl || 46, pr = 8, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb, n = o.labels.length, max = 0, i;
+      for (i = 0; i < n; i++) { var t = 0; o.series.forEach(function (s) { t += s.data[i]; }); if (t > max) max = t; }
+      max = nice(max * 1.04);
+      var fmt = o.fmt || String, tf = o.tipFmt || fmt, band = iw / n, bw = Math.min(26, band * .56);
+      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '">' + axis(o, W, H, pl, pr, pt, pb, max, fmt);
+      var step = Math.ceil(n / (W < 560 ? 6 : 12));
+      for (i = 0; i < n; i++) {
+        var x = pl + band * i + (band - bw) / 2, y = pt + ih;
+        s += '<rect class="bd" data-i="' + i + '" x="' + (pl + band * i) + '" y="' + pt + '" width="' + band + '" height="' + ih + '" fill="transparent" rx="6"/>';
+        o.series.forEach(function (se, k) { var h = ih * se.data[i] / max; if (h < .5) return; y -= h; var last = k === o.series.length - 1; s += '<rect x="' + x.toFixed(1) + '" y="' + (y + (last ? 0 : 2)).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, h - (last ? 0 : 2)).toFixed(1) + '" rx="' + (last ? 4 : 2) + '" fill="' + se.color + '" pointer-events="none"/>'; });
+        if (i % step === 0) s += '<text x="' + (pl + band * i + band / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + o.labels[i] + '</text>';
+      }
+      el.innerHTML = s + '</svg><div class="pf-tip"></div>';
+      var svg = el.querySelector('svg'), tip = el.querySelector('.pf-tip');
+      svg.querySelectorAll('.bd').forEach(function (b) {
+        b.addEventListener('mouseenter', function () {
+          var i = +b.getAttribute('data-i'), r = svg.getBoundingClientRect(), h = '<h6>' + o.labels[i] + '</h6>', t = 0;
+          b.setAttribute('fill', 'rgba(22,28,56,.045)');
+          o.series.slice().reverse().forEach(function (se) { t += se.data[i]; h += '<p><i style="background:' + se.color + '"></i>' + se.name + '<b>' + tf(se.data[i]) + '</b></p>'; });
+          if (o.series.length > 1) h += '<p class="sum">合计<b>' + tf(t) + '</b></p>';
+          tip.innerHTML = h; place(el, tip, (pl + band * i + band / 2 + bw / 2) * r.width / W, 8);
+        });
+        b.addEventListener('mouseleave', function () { b.setAttribute('fill', 'transparent'); tip.classList.remove('on'); });
+      });
+    }
+    draw(); onResize(draw); return { redraw: draw, set: function (n) { for (var k in n) o[k] = n[k]; draw(); } };
+  };
+  /** 环图：PF.donut(el, { items:[{name,value,color}], size, w, label, fmt }) */
+  PF.donut = function (el, o) {
+    el = PF.$(el); if (!el) return; el.classList.add('pf-donut');
+    var sz = o.size || 176, w = o.w || 20, r = (sz - w - 6) / 2, c = 2 * Math.PI * r, tot = 0, acc = 0, fmt = o.fmt || DS.fmt;
+    o.items.forEach(function (it) { tot += it.value; });
+    var s = '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '"><g transform="rotate(-90 ' + sz / 2 + ' ' + sz / 2 + ')">';
+    o.items.forEach(function (it, i) { var len = it.value / tot * c; s += '<circle data-i="' + i + '" cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + r + '" fill="none" stroke="' + it.color + '" stroke-width="' + w + '" stroke-dasharray="' + Math.max(1, len - 2).toFixed(2) + ' ' + c.toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '"/>'; acc += len; });
+    el.style.width = sz + 'px'; el.style.height = sz + 'px';
+    el.innerHTML = s + '</g></svg><div class="pf-donut-c"><b></b><span></span></div>';
+    var cb = el.querySelector('.pf-donut-c b'), cs = el.querySelector('.pf-donut-c span'), cs_ = el.querySelectorAll('circle');
+    function reset() { cb.textContent = o.total || fmt(tot); cs.textContent = o.label || '合计'; cs_.forEach(function (x) { x.setAttribute('stroke-width', w); x.style.opacity = 1; }); if (o.onHover) o.onHover(-1); }
+    function focus(i) { var it = o.items[i]; cb.textContent = (it.value / tot * 100).toFixed(1) + '%'; cs.textContent = it.name; cs_.forEach(function (x, k) { x.setAttribute('stroke-width', k === i ? w + 6 : w); x.style.opacity = k === i ? 1 : .35; }); if (o.onHover) o.onHover(i); }
+    cs_.forEach(function (x, i) { x.addEventListener('mouseenter', function () { focus(i); }); x.addEventListener('mouseleave', reset); });
+    reset(); return { focus: focus, reset: reset };
+  };
+
+  /* ---------- 敏感操作二次确认 ---------- */
+  var LV = { L2: ['二次验证', '本人验证后立即执行'], L3: ['双人审批', '发起后冻结参数快照，审批通过由系统幂等执行'], L4: ['双人审批 + 冷静期', '审批通过后延迟执行，期间可撤回并通知客户'] };
+  /** PF.sensitive({ title, level:'L3', rows:[[k,v]], approver:'财务主管 · 何敏', okText, warn, onOk }) */
+  PF.sensitive = function (o) {
+    var m = document.getElementById('pf-sens'); if (m) m.remove();
+    var lv = o.level || 'L3', L = LV[lv], flow;
+    if (lv === 'L2') flow = [['发起人', '周岚 · 超级管理员', 1], ['身份验证', 'TOTP 动态码', 1], ['执行', '验证通过立即生效', 0]];
+    else flow = [['① 发起（Maker）', '周岚 · 超级管理员', 1], ['② 审批（Checker）', o.approver || '财务主管 · 何敏', 0]].concat(lv === 'L4' ? [['③ 冷静期', (o.cool || '24 小时') + ' · 可撤回', 0]] : []).concat([[lv === 'L4' ? '④ 执行' : '③ 执行', '系统幂等执行', 0]]);
+    var h = '<div class="mask" id="pf-sens"><div class="modal" style="width:' + (lv === 'L4' ? 640 : 560) + 'px"><div class="modal-hd"><div class="row gap-3"><span class="pf-sens-ico ' + lv.toLowerCase() + '">' + ic(lv === 'L2' ? 'key' : 'lock') + '</span><div><h3>' + o.title + '</h3><p class="t-xs mt-1"><span class="pf-lv ' + lv.toLowerCase() + '">' + lv + '</span>　' + L[0] + ' · ' + L[1] + '</p></div></div><button class="x-btn" data-close type="button">' + ic('x') + '</button></div><div class="modal-bd">' +
+      (o.rows ? '<dl class="pf-kv pf-sens-sum">' + o.rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' : '') +
+      (o.warn ? '<div class="alert alert-warn mt-3">' + ic('alert') + '<div>' + o.warn + '</div></div>' : '') +
+      '<div class="pf-flow">' + flow.map(function (f) { return '<div class="' + (f[2] ? 'on' : '') + '">' + f[0] + '<b>' + f[1] + '</b></div>'; }).join('') + '</div>' +
+      '<div class="field"><label class="label">操作原因<span class="req">*</span><span class="t-xs ml-auto" style="font-weight:400">将写入不可篡改审计日志，客户侧可见</span></label><textarea class="textarea" id="pf-sens-reason" style="min-height:72px" placeholder="请填写可追溯的原因，如工单号、客户书面申请、对账差异单号…">' + (o.reason || '') + '</textarea></div>' +
+      '<div class="field mt-4"><label class="label">动态验证码（TOTP）<span class="req">*</span></label><div class="row between"><div class="pf-otp">' + '<input maxlength="1" inputmode="numeric" />'.repeat(6) + '</div><span class="t-xs">周岚 · 尾号 6621 的验证器</span></div></div>' +
+      '</div><div class="modal-ft"><span class="t-xs" style="margin-right:auto;align-self:center">' + ic('shield-check') + ' 操作人、IP 221.238.*.17 与参数快照将被记录</span><button class="btn btn-secondary" data-close type="button">取消</button><button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + '" id="pf-sens-ok" type="button">' + (o.okText || (lv === 'L2' ? '验证并执行' : '提交审批')) + '</button></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    m = document.getElementById('pf-sens');
+    var ins = m.querySelectorAll('.pf-otp input'), reason = m.querySelector('#pf-sens-reason');
+    ins.forEach(function (inp, i) {
+      inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); if (inp.value && ins[i + 1]) ins[i + 1].focus(); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
+      inp.addEventListener('paste', function (e) { var t = (e.clipboardData.getData('text') || '').replace(/\D/g, ''); if (t.length > 1) { e.preventDefault(); ins.forEach(function (x, k) { x.value = t[k] || ''; }); } });
+    });
+    m.querySelector('#pf-sens-ok').addEventListener('click', function () {
+      var btn = this, code = ''; ins.forEach(function (x) { code += x.value; });
+      reason.classList.toggle('is-err', reason.value.trim().length < 4);
+      if (reason.value.trim().length < 4) { reason.style.borderColor = 'var(--err)'; reason.focus(); return DS.toast('请填写操作原因（不少于 4 个字）', 'warn'); }
+      reason.style.borderColor = '';
+      if (code.length < 6) { ins[code.length].focus(); return DS.toast('请输入 6 位动态验证码', 'warn'); }
+      btn.classList.add('is-loading');
+      setTimeout(function () {
+        DS.close(m); var no = 'APR' + '20261206' + String(Math.floor(Math.random() * 900) + 100);
+        DS.toast(lv === 'L2' ? '验证通过，操作已执行并记入审计' : '已提交审批 ' + no + '，等待' + (o.approver || '财务主管 · 何敏').split(' · ')[0] + '处理', 'ok', 3200);
+        if (o.onOk) o.onOk(no);
+      }, 700);
+    });
+    setTimeout(function () { DS.open(m); }, 10);
+  };
+  return PF;
+})();
+
+PF.mount('customer', ['客户中心', '<a href="#" data-toast="客户列表（M01.01）不在本批设计范围" data-toast-type="info">客户列表</a>', '滨海新材料科技']);
+(function () {
+  var ic = DS.icon, M = PF.money, C = PF.C, $ = function (s) { return document.querySelector(s); };
+  var CO = '滨海新材料科技';
+  function T(cls, heads, rows) { return '<table class="table cu-t ' + (cls || '') + '"><thead><tr>' + heads.map(function (h) { var r = h.charAt(0) === '>'; return '<th' + (r ? ' class="r"' : '') + '>' + (r ? h.slice(1) : h) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c, i) { var rr = heads[i] && heads[i].charAt(0) === '>'; return '<td' + (rr ? ' class="r num"' : '') + '>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+  function card(title, sub, body, extra, pad) { return '<div class="pf-hd"><h3>' + title + '</h3>' + (sub ? '<span class="sub">' + sub + '</span>' : '') + (extra ? '<span class="ml-auto row gap-2">' + extra + '</span>' : '') + '</div>' + (pad === 0 ? '<div style="padding:12px 0 8px">' + body + '</div>' : '<div class="pf-bd">' + body + '</div>'); }
+  function tag(t, c) { return '<span class="tag tag-' + c + '">' + t + '</span>'; }
+  function mono(t) { return '<span class="pf-mono">' + t + '</span>'; }
+  function lv(n) { return '<span class="pf-lv l' + n + '">L' + n + '</span>'; }
+
+  var TABS = [['overview', '概览'], ['cert', '认证'], ['plan', '套餐与用量'], ['wallet', '钱包'], ['orders', '订单', 23], ['apps', '已装应用', 9], ['members', '成员', 82], ['invoice', '发票'], ['contract', '合同'], ['ticket', '工单', 1], ['ai', 'AI 用量'], ['login', '登录记录'], ['audit', '操作审计'], ['ops', '平台对其操作记录'], ['notes', '备注', 4], ['risk', '风控']];
+  $('#cu-tabs').innerHTML = TABS.map(function (t, i) { return '<a class="tab' + (i ? '' : ' active') + '" data-tab="cu-p-' + t[0] + '">' + t[1] + (t[2] ? '<span class="count">' + t[2] + '</span>' : '') + '</a>'; }).join('');
+  var P = {};
+
+  /* ---------- 1 概览 ---------- */
+  P.overview = '<div class="cu-g">' +
+    '<section class="card" style="grid-column:span 8">' + card('近 30 天活跃', '日活成员数 · 数据写入量见「使用分析」', '<div class="row gap-7 mb-3"><div><div class="t-xs">日均活跃成员</div><b class="num" style="font-size:24px;font-weight:700">58</b> <span class="trend up">↑ 7.4%</span></div><div><div class="t-xs">30 天数据写入</div><b class="num" style="font-size:24px;font-weight:700">12,846</b> <span class="t-xs">条</span></div><div><div class="t-xs">流程发起</div><b class="num" style="font-size:24px;font-weight:700">1,304</b> <span class="t-xs">次</span></div></div><div id="cu-act"></div>', '<div class="pf-legend"><span><i style="background:' + C.brand + '"></i>活跃成员</span><span><i class="ln" style="border-color:' + C.slate + '"></i>行业同规模均值</span></div>') + '</section>' +
+    '<section class="card" style="grid-column:span 4">' + card('风险与提醒', '', '<div class="cu-risk" style="margin:0 -12px">' +
+      '<a href="#wallet" data-jump="wallet"><span class="ic" style="background:var(--warn-soft);color:var(--warn)">' + ic('wallet') + '</span><div><b>余额低于 30 天消费预测</b><span class="d">预计 AI 用量 + 续费需 ¥31,200，当前现金 ¥26,680</span></div></a>' +
+      '<a href="#apps" data-jump="apps"><span class="ic" style="background:var(--info-soft);color:var(--info)">' + ic('clock') + '</span><div><b>2 个应用 30 天内到期</b><span class="d">隐患随手拍 12-25 · 设备巡检与点检 01-03</span></div></a>' +
+      '<a href="#login" data-jump="login"><span class="ic" style="background:var(--err-soft);color:var(--err)">' + ic('shield') + '</span><div><b>12-03 出现异地登录</b><span class="d">成员「王*」凌晨 02:14 在广东深圳登录，已二次验证</span></div></a>' +
+      '<a href="orders.html#after"><span class="ic" style="background:var(--bg-3);color:var(--tx-2)">' + ic('headset') + '</span><div><b>1 笔售后处理中</b><span class="d">作业许可 ¥4,800.00 · 已开票需红冲</span></div></a></div>', tag('4 项', 'warn')) + '</section>' +
+    '<section class="card" style="grid-column:span 5">' + card('企业名片', '', '<dl class="pf-kv"><dt>企业全称</dt><dd>天津滨海新材料科技有限公司</dd><dt>统一社会信用代码</dt><dd class="pf-mono">9112 0116 MA06 **** 3R</dd><dt>当前套餐</dt><dd>专业版 · 年付 · 200 席位（含成员包 50 人 × 2）</dd><dt>客户标签</dt><dd>' + tag('化工园区', 'brand') + ' ' + tag('双重预防', 'brand') + ' ' + tag('高意向增购', 'ok') + '</dd><dt>下次跟进</dt><dd>2026-12-10 · 续费前回访（孙可欣）</dd><dt>渠道归属</dt><dd>安盾数科 · 保护期至 2027-08-31</dd><dt>代运维授权</dt><dd><span class="t-3">当前无有效授权</span></dd></dl>', '<a class="pf-link" data-toast="编辑基本信息走 L1；修改企业名称走 L2" data-toast-type="info">编辑' + ic('pen') + '</a>') + '</section>' +
+    '<section class="card" style="grid-column:span 7">' + card('最近动态', '业务事件 + 平台操作', '<div class="timeline">' + [
+      ['done', '购买「数据洞察 · 12 个月」¥2,388.00', '12-06 10:15 · 王海涛 · 订单 JD20261206000305 · 钱包余额支付', 'orders.html'],
+      ['active', '发起售后：作业许可 申请退款 ¥4,800.00', '12-06 10:48 · 王海涛 · 售后单 AS20261206000041 · 待平台处理', 'orders.html#after'],
+      ['done', '平台调账申请 +¥200.00（服务补偿）', '12-06 09:40 · 财务专员 林晓发起 · 待复核 · AJ20261206-003', 'finance.html#adjust'],
+      ['done', '对公充值到账 ¥30,000.00', '12-01 10:00 · 财务复核 何敏 · 充值单 RC20261201000012', 'finance.html#recharge'],
+      ['done', '客户成功回访：计划 Q1 上线设备管理模块', '11-27 15:20 · 孙可欣 · 跟进记录', '']
+    ].map(function (t) { return '<div class="tl-item ' + t[0] + '"><div class="tl-title">' + (t[3] ? '<a href="' + t[3] + '" style="border-bottom:1px dashed var(--line-3)">' + t[1] + '</a>' : t[1]) + '</div><div class="tl-time">' + t[2] + '</div></div>'; }).join('') + '</div>') + '</section></div>';
+
+  /* ---------- 2 认证 ---------- */
+  P.cert = '<div class="cu-g"><section class="card" style="grid-column:span 7">' + card('工商信息', '工商接口核验于 2025-07-09', '<dl class="desc-list" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>企业名称</dt><dd>天津滨海新材料科技有限公司 ' + tag('OCR 比对一致', 'ok') + '</dd></div><div><dt>统一社会信用代码</dt><dd class="pf-mono">9112 0116 MA06 **** 3R</dd></div><div><dt>法定代表人</dt><dd>陈*东</dd></div><div><dt>注册资本</dt><dd>5,000 万元人民币</dd></div><div><dt>成立日期</dt><dd>2014-03-21</dd></div><div><dt>经营状态</dt><dd>存续（在营、开业、在册）</dd></div><div style="grid-column:span 2"><dt>注册地址</dt><dd>天津市滨海新区临港经济区渤海十二路 ** 号</dd></div></dl><div class="pf-sec-t">' + ic('file') + '资质附件</div><div class="row gap-4"><div class="cu-lic" data-toast="查看证照原件属于 L2 操作，需填写原因并二次验证" data-toast-type="warn"><div><b>营业执照</b>副本 · 2023 年换发</div></div><div class="cu-lic" data-toast="查看证照原件属于 L2 操作，需填写原因并二次验证" data-toast-type="warn"><div><b>授权书</b>管理员授权 · 已盖章</div></div><div class="cu-lic" style="background:linear-gradient(160deg,#eef4ff,#dbe7ff);color:#3b5bbd" data-toast="危化品安全生产许可证，有效期至 2027-05" data-toast-type="info"><div><b style="color:#27448f">安全许可</b>危化品生产 · 至 2027-05</div></div></div>', tag('已认证', 'ok')) + '</section>' +
+    '<section class="card" style="grid-column:span 5">' + card('审核记录', '', '<div class="timeline"><div class="tl-item done"><div class="tl-title">认证通过 · 自动升级为认证免费版</div><div class="tl-time">2025-07-09 10:12 · 审核员 沈一帆 · 用时 3.2 小时</div></div><div class="tl-item done"><div class="tl-title">补充材料：重新上传清晰的营业执照</div><div class="tl-time">2025-07-09 08:40 · 王海涛</div></div><div class="tl-item"><div class="tl-title">驳回：营业执照照片模糊，信用代码无法识别</div><div class="tl-time">2025-07-08 17:05 · 审核员 沈一帆 · 标准原因 #3</div></div><div class="tl-item"><div class="tl-title">提交企业认证申请</div><div class="tl-time">2025-07-08 15:31 · 王海涛</div></div></div><button class="btn btn-secondary btn-sm mt-5" type="button" data-toast="已向管理员发送重新认证通知（主体信息变更时使用）" data-toast-type="info">' + ic('refresh') + '要求重新认证</button>') + '</section></div>';
+
+  /* ---------- 3 套餐与用量 ---------- */
+  var QT = [['员工账号', 82, 200, '席'], ['管理员', 6, 10, '人'], ['超级管理员', 1, 1, '人'], ['CUBE 系统数', 14, 30, '个'], ['数据记录数', 186, 500, '万条'], ['附件存储', 41.2, 100, 'GB'], ['数据工厂卡片', 23, 50, '张'], ['可安装产品', 9, 20, '个'], ['AI 额度（本月）', 31400, 50000, '点'], ['单文件大小上限', 0, 200, 'MB']];
+  P.plan = '<div class="cu-g"><div style="grid-column:span 5"><div class="cu-plan"><div class="row between"><h4>' + ic('crown') + '专业版</h4><span class="tag tag-glass tag-round">版本快照 v2026.03 · 已锁定</span></div><p class="mt-1">年付 · 200 席位 · 订阅号 SUB-C100318-03</p><div class="pg"><i style="width:26.3%"></i></div><div class="row between" style="font-size:12px;color:rgba(255,255,255,.8)"><span>2026-09-01 生效</span><span>已用 96 天 / 剩余 <b style="color:#fff">268</b> 天</span><span>2027-08-31 到期</span></div><dl><div><dt>订阅金额</dt><dd>¥14,800.00/年</dd></div><div><dt>月化 MRR</dt><dd>¥1,233.33</dd></div><div><dt>宽限期</dt><dd>到期后 15 天</dd></div></dl></div>' +
+    '<div class="card mt-4">' + card('订阅操作', '', '<div class="col gap-2">' + [['改套餐 / 升降级', '升级补差价、降级次周期生效', 3, 'plan'], ['手动续期 ≤ 30 天', '用于付款在途的临时延期', 2, 'ext'], ['赠送时长 > 30 天', '需附特批单，销售经理 + 运营经理审批', 3, 'gift'], ['加购资源包', 'AI 点数包 / 存储包 / 席位包', 1, 'addon']].map(function (a) { return '<a class="opt opt-sm" data-sub="' + a[3] + '"><div class="f-1"><b class="t-1" style="font-size:13px">' + a[0] + '</b><div class="t-xs">' + a[1] + '</div></div>' + lv(a[2]) + ic('chevron-right', 't-4') + '</a>'; }).join('') + '</div>') + '</div></div>' +
+    '<section class="card" style="grid-column:span 7">' + card('配额用量', '10 项权益 · 每 10 分钟同步', '<div class="cu-quota">' + QT.map(function (q) { var p = q[1] / q[2] * 100, c = p >= 100 ? 'err' : p >= 80 ? 'warn' : ''; return '<div class="cu-q"><div class="row">' + q[0] + (p >= 100 ? tag('已满', 'err') : p >= 80 ? tag('接近上限', 'warn') : '') + (q[1] ? '<b>' + (q[1] % 1 ? q[1] : DS.fmt(q[1])) + '</b><em>/ ' + DS.fmt(q[2]) + ' ' + q[3] + '</em>' : '<b>' + q[2] + ' ' + q[3] + '</b><em>限制项</em>') + '</div>' + (q[1] ? '<div class="progress progress-sm ' + c + '"><i style="width:' + Math.min(100, p).toFixed(0) + '%"></i></div>' : '<div class="progress progress-sm"><i style="width:0"></i></div>') + '</div>'; }).join('') + '</div><div class="alert mt-4">' + ic('info') + '<div>「功能开关」与 4 项配额（数据工厂卡片等）当前由权益字典标记为 <b>未接入执行</b>，超额不会拦截，仅做展示与预警。</div></div>', '<a class="pf-link" data-toast="权益字典（M02.02）不在本批设计范围" data-toast-type="info">权益字典' + ic('chevron-right') + '</a>') + '</section>' +
+    '<section class="card" style="grid-column:span 12">' + card('订阅变更日志', '', T('', ['时间', '变更', '套餐', '周期', '>金额', '操作人', '关联'], [
+      ['2026-09-01 10:16', tag('增购席位', 'info'), '成员包 50 人 × 2 · 100 → 200 席', '2026-09-01 ~ 2027-08-31', '¥5,000.00', '王海涛（客户）', mono('JD20260901000127')],
+      ['2026-09-01 10:12', tag('续费', 'ok'), '专业版 · 年付', '2026-09-01 ~ 2027-08-31', '¥9,800.00', '王海涛（客户）', mono('JD20260901000126')],
+      ['2026-03-15 14:40', tag('升级', 'brand'), '基础版 → 专业版', '补差 169 天 · 至 2026-08-31', '¥3,157.75', '王海涛（客户）', mono('JD20260315000088')],
+      ['2025-09-01 09:26', tag('新购', 'ok'), '基础版 · 年付', '2025-09-01 ~ 2026-08-31', '¥2,980.00', '王海涛（客户）', mono('JD20250901000041')],
+      ['2025-07-09 10:12', tag('试用转认证', 'mute'), '试用版 → 认证免费版', '认证通过自动触发', '¥0.00', '系统', '—']
+    ]), '', 0) + '</section></div>';
+
+  /* ---------- 4 钱包 ---------- */
+  P.wallet = '<div class="cu-w"><div class="kpi kpi-hero"><div class="kpi-label"><span class="kpi-ico">' + ic('wallet') + '</span>现金余额（可用）</div><div class="kpi-value num">¥26,680.00</div><div class="kpi-foot">可开票 · 可退 · 账户 A-C100318-CASH</div></div>' +
+    '<div class="kpi"><div class="kpi-label"><span class="kpi-ico gold">' + ic('gift') + '</span>赠送金</div><div class="kpi-value num">¥1,780.00</div><div class="kpi-foot">4 个批次 · ¥200.00 将于 12-31 到期</div></div>' +
+    '<div class="kpi"><div class="kpi-label"><span class="kpi-ico info">' + ic('lock') + '</span>冻结金额</div><div class="kpi-value num">¥2,480.00</div><div class="kpi-foot">2 笔预授权 · 最早 12-12 解冻</div></div>' +
+    '<div class="kpi"><div class="kpi-label"><span class="kpi-ico ok">' + ic('trending') + '</span>累计充值</div><div class="kpi-value num">¥218,220.00</div><div class="kpi-foot">8 笔对公转账 · 已开票 ¥178,300.00</div></div></div>' +
+    '<div class="cu-g mt-4"><section class="card" style="grid-column:span 8">' + card('余额走势', '近 30 天现金余额（日终）', '<div id="cu-bal"></div>', '<a class="btn btn-secondary btn-xs" id="cu-freeze">' + ic('lock') + '冻结 ' + lv(2) + '</a><a class="btn btn-outline btn-xs" id="cu-adj">' + ic('swap') + '调账 ' + lv(3) + '</a>') + '</section>' +
+    '<section class="card" style="grid-column:span 4">' + card('赠送金批次', '先到期先用', '<div class="col gap-3">' + [['GB20261205000016', '年终焕新季 · 开门红', 200, 200, '2026-12-31', '平台自营商品', 'warn'], ['CZ20260112000006', '充值赠送 · 充 ¥10,000', 480, 1000, '2027-01-11', '平台自营商品', 'warn'], ['GB20260914000003', '平台补偿', 100, 100, '2027-09-13', '套餐与 AI 点数', ''], ['CZ20261127000093', '充值赠送 · 充 ¥10,000', 1000, 1000, '2027-11-27', '平台自营商品', '']].map(function (b) { return '<div style="padding:12px 14px;border:1px solid var(--line);border-radius:14px"><div class="row between"><b style="font-size:13px">' + b[1] + '</b><b class="num">' + M(b[2]) + '</b></div><div class="row between t-xs mt-1"><span class="pf-mono">' + b[0] + '</span><span>发放 ' + M(b[3]) + '</span></div><div class="progress progress-sm gold mt-2"><i style="width:' + (b[2] / b[3] * 100) + '%"></i></div><div class="row between t-xs mt-2"><span>' + b[5] + '</span><span class="' + (b[6] ? 't-warn' : '') + '">到期 ' + b[4] + '</span></div></div>'; }).join('') + '</div><p class="t-xs mt-3">' + ic('info') + ' 赠送金不可开票、不可退、不可转；退款时回原批次。</p>') + '</section>' +
+    '<section class="card" style="grid-column:span 12">' + card('钱包流水', '现金 + 赠送金 · 最近 9 笔', T('', ['时间', '类型', '摘要', '账户', '>金额', '>变动后余额', '凭证'], [
+      ['12-06 10:15', tag('支付', 'brand'), '数据洞察 · 12 个月 · ' + mono('JD20261206000305'), '现金', '<span class="cu-amt-out">-¥2,388.00</span>', '¥26,680.00', mono('V202612064285')],
+      ['12-06 00:05', tag('AI 用量', 'ai'), '合同智能审查 126 次 · 12-05 日结', '现金', '<span class="cu-amt-out">-¥100.80</span>', '¥29,068.00', mono('V202612064011')],
+      ['12-05 00:05', tag('AI 用量', 'ai'), '合同智能审查 96 次 + 发票识别 192 张', '现金', '<span class="cu-amt-out">-¥86.40</span>', '¥29,168.80', mono('V202612053604')],
+      ['12-03 09:22', tag('支付', 'brand'), '作业许可 · ' + mono('JD20261203000127') + ' ' + tag('售后中', 'err'), '现金', '<span class="cu-amt-out">-¥4,320.00</span>', '¥29,255.20', mono('V202612033127')],
+      ['12-03 09:22', tag('支付', 'brand'), '作业许可 · 赠送金抵扣 · 批次 CZ20260112000006', '赠送金', '<span class="cu-amt-out">-¥480.00</span>', '¥1,780.00', mono('V202612033127')],
+      ['12-01 10:30', tag('赠送', 'official'), '开门红活动赠送金发放', '赠送金', '<span class="cu-amt-in">+¥200.00</span>', '¥2,260.00', mono('V202612012240')],
+      ['12-01 10:00', tag('充值', 'ok'), '对公转账 · 识别码 H5K9TD · ' + mono('RC20261201000012'), '现金', '<span class="cu-amt-in">+¥28,220.00</span>', '¥33,575.20', mono('V202612012231')],
+      ['11-28 00:05', tag('AI 用量', 'ai'), '合同智能审查 93 次 · 11-27 日结', '现金', '<span class="cu-amt-out">-¥74.40</span>', '¥5,355.20', mono('V202611282910')],
+      ['11-25 14:08', tag('支付', 'brand'), '隐患随手拍 · 续费 1 年 · ' + mono('JD20261125000233'), '现金', '<span class="cu-amt-out">-¥2,980.00</span>', '¥5,429.60', mono('V202611252671')]
+    ]), '<a class="pf-link" href="finance.html#ledger">在财务中心查看分录' + ic('chevron-right') + '</a>', 0) + '</section></div>';
+
+  /* ---------- 5 订单 ---------- */
+  P.orders = '<section class="card">' + card('订单', '共 23 笔 · 累计实付 ¥186,420.00', T('', ['订单号', '商品', '卖家', '>实付', '支付方式', '状态', '下单时间', ''], [
+      ['JD20261206000305', '数据洞察 · 12 个月', '明策软件', '¥2,388.00', '钱包余额', '<span class="status status-ok">已完成</span>', '12-06 10:15'],
+      ['JD20261203000127', '作业许可', '安盾数科', '¥4,800.00', '余额 + 赠送金', '<span class="status status-err">售后中</span>', '12-03 09:22'],
+      ['JD20261125000233', '隐患随手拍 · 续费 1 年', '津点云官方', '¥2,980.00', '钱包余额', '<span class="status status-ok">已完成</span>', '11-25 14:08'],
+      ['JD20261108000171', '巡检终端 P60 × 6', '海拓物联', '¥14,394.00', '钱包余额', '<span class="status status-ok">已完成</span>', '11-08 16:40'],
+      ['JD20261020000096', '化工安全生产双重预防', '安盾数科', '¥39,800.00', '对公转账', '<span class="status status-ok">已完成</span>', '10-20 11:02'],
+      ['JD20260901000126', '专业版套餐 · 续费 1 年', '津点云官方', '¥9,800.00', '企业余额', '<span class="status status-ok">已完成</span>', '09-01 10:12']
+    ].map(function (r) { r[0] = '<a href="orders.html" class="pf-mono t-1" style="font-weight:600">' + r[0] + '</a>'; r.push('<a class="pf-link" href="orders.html' + (r[5].indexOf('售后') > -1 ? '#after' : '') + '">详情' + ic('chevron-right') + '</a>'); return r; })), '<a class="btn btn-secondary btn-xs" href="orders.html">在订单中心查看全部' + ic('arrow-up-right') + '</a>', 0) + '</section>';
+
+  /* ---------- 6 已装应用 ---------- */
+  var APPS = [
+    ['隐患随手拍', 'system', 'rose', 'camera', '津点云官方', 'v3.2.1', '运行中', 'ok', '2026-12-25', 64, '9,214 条', 1],
+    ['设备巡检与点检', 'system', 'teal', 'wrench', '津点云官方', 'v2.8.0', '运行中', 'ok', '2027-01-03', 41, '3,860 条', 1],
+    ['化工安全生产双重预防', 'solution', 'violet', 'shield', '安盾数科', 'v1.6.2', '运行中', 'ok', '2027-10-19', 58, '5 个系统'],
+    ['作业许可', 'system', 'amber', 'clipboard', '安盾数科', 'v2.3.0', '售后中 · 待撤销授权', 'err', '2027-12-02', 0, '0 条'],
+    ['费用报销', 'system', 'orange', 'receipt', '津点云官方', 'v4.0.3', '可升级 v4.1.0', 'info', '2027-04-11', 77, '2,107 条'],
+    ['合同管理', 'system', 'indigo', 'pen', '明策软件', 'v3.5.1', '运行中', 'ok', '2027-03-02', 18, '642 条'],
+    ['合同智能审查', 'aiico', 'indigo', 'file-text', '津点云官方', '按量 ¥0.80/次', '已授权', 'ok', '长期', 12, '本月 2,846 次'],
+    ['数据洞察', 'aiico', 'violet', 'chart', '明策软件', '订阅 ¥199/月', '已授权', 'ok', '2027-12-05', 9, '看板 6 个'],
+    ['巡检终端 P60 × 6', 'hardware', 'cyan', 'terminal', '海拓物联', '固件 1.4.7', '6 台在线', 'ok', '质保至 2027-11', 6, '日均 212 次']
+  ];
+  P.apps = '<div class="row between mb-4"><div class="pf-seg-tabs" id="cu-app-f"><a class="tab active" data-f="">全部 9</a><a class="tab" data-f="system">系统包 6</a><a class="tab" data-f="aiico">AI 工具 2</a><a class="tab" data-f="hardware">硬件 1</a></div><span class="t-xs">系统名额 14 / 30 · 可安装产品 9 / 20 · 最近安装成功率 100%（近 10 次）</span></div><div class="cu-apps" id="cu-apps">' + APPS.map(function (a, i) {
+    return '<div class="card cu-app" data-ty="' + (a[1] === 'solution' ? 'system' : a[1]) + '"><div class="hd"><div class="cover" data-cover="' + a[1] + '" data-hue="' + a[2] + '"' + (a[1] === 'hardware' ? ' data-device="' : ' data-icon="') + a[3] + '"></div><div class="f-1" style="min-width:0"><h5>' + a[0] + '</h5><div class="v row gap-2 mt-1">' + DS.vlogo(a[4], 'vlogo-xs') + '<span class="ellipsis">' + a[4] + ' · ' + a[5] + '</span></div></div></div>' +
+      '<dl><div><dt>到期</dt><dd' + (a[11] ? ' class="t-warn"' : '') + '>' + a[8] + '</dd></div><div><dt>30 天活跃</dt><dd>' + a[9] + ' 人</dd></div><div><dt>数据 / 用量</dt><dd>' + a[10] + '</dd></div></dl>' +
+      '<div class="ft"><span class="status status-' + a[7] + '">' + a[6] + '</span><span class="ml-auto row gap-3"><a class="pf-link" data-toast="安装记录与交付工单（M03.05）将在详情页设计稿中提供" data-toast-type="info">安装记录</a>' + (a[1] === 'hardware' ? '' : '<a class="pf-link" style="color:var(--err)" data-uninst="' + i + '">强制卸载</a>') + '</span></div></div>';
+  }).join('') + '</div>';
+
+  /* ---------- 7-10 成员 / 发票 / 合同 / 工单 ---------- */
+  P.members = '<section class="card">' + card('成员', '82 / 200 席 · 手机号已脱敏，查看明文需 L2', T('', ['成员', '手机号', '部门', '角色', '最近登录', '状态'], [['王海涛', '138****6620', '信息部', tag('超级管理员', 'official'), '12-06 10:02', 'ok'], ['刘*敏', '139****0417', '安全环保部', tag('管理员', 'brand'), '12-06 09:48', 'ok'], ['王*', '186****7736', '生产一部', tag('管理员', 'brand'), '12-06 08:15', 'ok'], ['赵*阳', '135****2290', '设备部', tag('管理员', 'brand'), '12-05 17:30', 'ok'], ['孙*', '137****8804', '财务部', tag('成员', 'mute'), '12-05 16:11', 'ok'], ['周*华', '150****6153', '采购部', tag('成员', 'mute'), '12-04 14:26', 'ok'], ['吴*', '188****3021', '生产二部', tag('成员', 'mute'), '11-12 09:03', 'warn'], ['郑*伟', '136****9945', '仓储物流部', tag('成员', 'mute'), '—', '']].map(function (r) { r[0] = '<span class="row gap-2"><span class="avatar avatar-sm">' + r[0].charAt(0) + '</span><b class="t-1" style="font-weight:550">' + r[0] + '</b></span>'; r[1] = mono(r[1]); r[5] = '<span class="status status-' + r[5] + '">' + (r[5] === 'ok' ? '正常' : r[5] === 'warn' ? '25 天未登录' : '已邀请未激活') + '</span>'; return r; })), '<a class="btn btn-secondary btn-xs" id="cu-reset">' + ic('key') + '重置超管密码 ' + lv(2) + '</a>', 0) + '</section>';
+  P.invoice = '<section class="card">' + card('发票', '已开票 ¥178,300.00 · 可开票额度 ¥8,120.00', T('', ['发票号码', '类型', '抬头', '>金额', '关联订单', '状态', '开具时间'], [[mono('26122000000041873326'), '增值税专票', '天津滨海新材料科技有限公司', '¥4,320.00', mono('JD20261203000127'), tag('待红冲', 'warn'), '12-04 11:20'], [mono('26122000000039551204'), '增值税专票', '同上', '¥2,980.00', mono('JD20261125000233'), tag('已开具', 'ok'), '11-26 09:45'], [mono('26122000000037620911'), '增值税专票', '同上', '¥14,394.00', mono('JD20261108000171'), tag('已开具', 'ok'), '11-10 15:02'], [mono('26122000000033018457'), '增值税专票', '同上', '¥39,800.00', mono('JD20261020000096'), tag('已开具', 'ok'), '10-22 10:18'], [mono('26122000000021905736'), '增值税专票', '同上', '¥68,000.00', mono('JD20260709000041'), tag('已开具', 'ok'), '07-10 14:30']]), '<a class="btn btn-secondary btn-xs" href="invoice.html">发票合同审核' + ic('arrow-up-right') + '</a>', 0) + '</section>';
+  P.contract = '<section class="card">' + card('合同', '3 份 · 应收 ¥0.00', T('', ['合同编号', '名称', '>金额', '有效期', '签署方式', '状态'], [[mono('JDY-PP-202609-0031'), '津点云专业版 · 年度套餐（含成员包 50 人 × 2）', '¥14,800.00', '2026-09-01 ~ 2027-08-31', '电子签', tag('履行中', 'ok')], [mono('HT-2025-1020'), '化工安全生产双重预防方案实施合同', '¥39,800.00', '2025-10-20 ~ 2026-10-19', '线下盖章 · 已回传', tag('已到期 · 已续', 'mute')], [mono('JDY-PP-202509-0012'), '津点云基础版 · 年度套餐', '¥2,980.00', '2025-09-01 ~ 2026-08-31', '电子签', tag('已归档', 'mute')]]), '<a class="btn btn-secondary btn-xs" href="invoice.html">合同管理' + ic('arrow-up-right') + '</a>', 0) + '</section>';
+  P.ticket = '<section class="card">' + card('工单', '近 90 天 4 张 · 平均首响 12 分钟 · 满意度 4.8', T('', ['工单号', '分类', '标题', '优先级', '处理人', '状态', '创建时间'], [[mono('TK20261205018'), '故障', 'AI 合同审查 12-04 下午无法调用', tag('P1', 'err'), '技术支持 · 高远', tag('待客户确认', 'warn'), '12-05 09:12'], [mono('TK20261118007'), '咨询', '双重预防方案如何对接现有 DCS 数据', tag('P3', 'mute'), '客户成功 · 孙可欣', tag('已解决', 'ok'), '11-18 14:40'], [mono('TK20261102021'), '开票', '11 月硬件订单申请专票', tag('P3', 'mute'), '财务专员 · 林晓', tag('已解决', 'ok'), '11-02 10:05'], [mono('TK20261009004'), '数据恢复', '误删「隐患台账」视图，申请恢复', tag('P2', 'warn'), '技术支持 · 高远', tag('已解决', 'ok'), '10-09 16:22']]), '', 0) + '</section>';
+
+  /* ---------- 11 AI 用量 ---------- */
+  P.ai = '<div class="cu-g"><section class="card" style="grid-column:span 8">' + card('AI 用量趋势', '近 14 天 · 按工具 · 单位：点', '<div id="cu-ai"></div>', '<div class="pf-legend"><span><i style="background:' + C.brand + '"></i>合同智能审查</span><span><i style="background:' + C.sky + '"></i>发票识别</span><span><i style="background:' + C.pink + '"></i>会议纪要</span></div>') + '</section>' +
+    '<section class="card" style="grid-column:span 4">' + card('本月额度', '12-01 ~ 12-06', '<div class="row gap-5"><div class="ring" style="--p:62.8;--sz:96px;--w:9px"><span style="font-size:18px">62.8%</span></div><div><div class="t-xs">已用 / 套餐赠送</div><b class="num" style="font-size:20px">31,400</b> <span class="t-xs">/ 50,000 点</span><div class="t-xs mt-2">超额策略：扣钱包现金余额</div></div></div><hr class="divider"><dl class="pf-kv"><dt>本月钱包扣费</dt><dd class="num">¥2,412.80</dd><dt>调用成功率</dt><dd class="num">99.2%</dd><dt>平均耗时</dt><dd class="num">3.8 秒</dd><dt>供应商成本（估）</dt><dd class="num">¥884.10 · 毛利 63.4%</dd></dl>') + '</section>' +
+    '<section class="card" style="grid-column:span 12">' + card('按工具明细', '', T('', ['工具', '计费', '>本月调用', '>点数', '>钱包扣费', '>成功率', 'Top 使用成员'], [['合同智能审查', '¥0.80/次', '2,846 次', '22,768', '¥2,276.80', '99.4%', '孙*（财务部）· 1,204 次'], ['发票识别', '¥0.05/张', '1,920 张', '3,840', '¥96.00', '99.8%', '周*华（采购部）· 860 张'], ['会议纪要', '¥9.90/小时', '4.0 小时', '4,792', '¥39.60', '96.1%', '刘*敏（安全环保部）· 2.5 小时']]), '', 0) + '</section></div>';
+
+  /* ---------- 12 登录记录 ---------- */
+  P.login = '<section class="card">' + card('登录记录', '近 7 天 412 次 · 1 次异常', T('', ['时间', '成员', 'IP / 归属地', '设备', '方式', '结果'], [['12-06 10:02', '王海涛', '60.28.*.114 · 天津', 'Chrome 131 · Windows', '密码 + 短信', tag('成功', 'ok')], ['12-06 09:48', '刘*敏', '60.28.*.114 · 天津', 'Edge 131 · Windows', '企业微信扫码', tag('成功', 'ok')], ['12-06 08:15', '王*', '117.9.*.36 · 天津', '津点云 App · iOS 18', '密码', tag('成功', 'ok')], ['12-05 17:30', '赵*阳', '60.28.*.114 · 天津', 'Chrome 131 · macOS', '密码', tag('成功', 'ok')], ['12-03 02:14', '王*', '<span class="t-err" style="font-weight:600">113.87.*.209 · 广东深圳</span>', 'Chrome 130 · Windows（新设备）', '密码 + 短信', tag('异地 · 已二次验证', 'warn')], ['12-03 02:12', '王*', '113.87.*.209 · 广东深圳', 'Chrome 130 · Windows', '密码', tag('失败 × 2', 'err')], ['12-02 13:40', '孙*', '60.28.*.114 · 天津', 'Chrome 131 · Windows', '密码', tag('成功', 'ok')], ['12-01 09:02', '王海涛', '60.28.*.114 · 天津', 'Chrome 131 · Windows', '密码 + 短信', tag('成功', 'ok')]]), '<a class="pf-link" data-jump="risk">查看风控判定' + ic('chevron-right') + '</a>', 0) + '</section>';
+
+  /* ---------- 13 操作审计（企业侧 + 平台侧全量，哈希链） ---------- */
+  var AU = [
+    ['12-06 10:48:12', '王海涛', '企业 · 超管', '售后', 'aftersale.create', '售后单 AS20261206000041', 1, 'success', '{ "order": "JD20261203000127",\n  "status": "INSTALLED" }', '{ "order": "JD20261203000127",\n  "status": <span class="add">"AFTERSALE_PENDING"</span>,\n  "refund_apply": <span class="add">480000</span> }', 'a91c…77e2'],
+    ['12-06 09:40:05', '林晓', '平台 · 财务专员', '调账', 'fin.adjust.create', '账户 A-C100318-CASH', 3, 'pending', '{ "balance": 2668000 }', '{ "balance": <span class="del">2668000</span> <span class="add">2688000</span>,\n  "reason": "服务补偿 TK20261205018" }', '5d07…b3c9'],
+    ['12-05 16:20:44', '孙可欣', '平台 · 客户成功', '客户', 'customer.pii.view', '成员 王海涛 手机号', 2, 'success', '—', '{ "field": "mobile", "reason": "续费回访电话确认" }', 'e3f8…0a14'],
+    ['12-04 11:20:31', '林晓', '平台 · 财务专员', '发票', 'invoice.issue', '发票 2612…3326', 1, 'success', '{ "invoiced": 0 }', '{ "invoiced": <span class="add">432000</span>,\n  "type": "VAT_SPECIAL" }', '77b2…91dd'],
+    ['12-03 02:15:10', '系统', '风控规则 R-LOGIN-02', '安全', 'risk.login.challenge', '成员 王* 会话', 1, 'success', '{ "trust": "normal" }', '{ "trust": <span class="add">"challenged"</span>,\n  "ip": "113.87.*.209" }', '0c4e…d5a8'],
+    ['12-02 14:06:27', '刘*敏', '企业 · 管理员', '数据', 'data.export', '隐患台账 2,104 行', 1, 'success', '—', '{ "rows": 2104, "watermark": true }', 'b6a1…3f70'],
+    ['12-01 10:00:02', '何敏', '平台 · 财务复核', '充值', 'fin.recharge.confirm', '充值单 RC20261201000012', 2, 'success', '{ "status": "PENDING_CONFIRM" }', '{ "status": <span class="add">"SUCCESS"</span>,\n  "amount": 3000000 }', '41d9…c802'],
+    ['11-29 15:12:40', '赵启明', '平台 · 销售', '订阅', 'subscription.extend', '订阅 SUB-C100318-03', 3, 'denied', '{ "expire": "2027-08-31" }', '{ "expire": <span class="del">"2027-10-31"</span> }  // 被拒：无特批单', '9e33…68fb']
+  ];
+  var RS = { success: ['成功', 'ok'], pending: ['审批中', 'brand'], denied: ['被拒', 'err'] };
+  P.audit = '<div class="cu-chain"><span class="kpi-ico ok">' + ic('link') + '</span><div class="f-1"><b class="t-1">哈希链完整</b> · 本企业相关 1,284 条审计记录逐行校验通过，最近锚点 <span class="pf-mono">2026-12-05 · sha256 8b1f…e9a0</span> 已写入 WORM 存储</div><button class="btn btn-secondary btn-sm" type="button" id="cu-verify">' + ic('refresh') + '重新校验</button></div>' +
+    '<div class="table-wrap"><div class="table-tool"><label class="search" style="width:240px;height:36px">' + ic('search') + '<input type="text" id="cu-au-q" placeholder="操作人 / 动作 / 对象" /></label><div class="pf-seg-tabs" id="cu-au-src"><a class="tab active" data-s="">全部</a><a class="tab" data-s="企业">企业成员</a><a class="tab" data-s="平台">平台员工</a><a class="tab" data-s="系统">系统</a></div><div class="row gap-2" id="cu-au-lv" data-group><span class="chip active" data-l="0" style="height:30px">全部级别</span><span class="chip" data-l="2" style="height:30px">L2+</span><span class="chip" data-l="3" style="height:30px">L3+</span></div><button class="btn btn-ghost btn-sm ml-auto" type="button" id="cu-au-exp">' + ic('download') + '导出 ' + lv(3) + '</button></div>' +
+    '<table class="table cu-t"><thead><tr><th>时间</th><th>操作人</th><th>模块</th><th>动作（权限点）</th><th>对象</th><th>级别</th><th>结果</th><th>行哈希</th></tr></thead><tbody id="cu-au"></tbody></table></div>';
+
+  /* ---------- 14 平台对其操作记录（客户侧可见口径） ---------- */
+  P.ops = '<div class="alert mb-4">' + ic('eye') + '<div><b>客户可见：</b>以下 L2 及以上操作会同步展示在企业控制台「平台操作记录」，员工显示为「平台客服 孙*」形式；代运维会话必须可见。</div></div><div class="cu-g"><div style="grid-column:span 8">' + [
+      [3, '钱包调账 +¥200.00（服务补偿）', '林晓 · 财务专员', '12-06 09:40', '审批中 · APR20261206418', '原因：12-04 AI 服务中断 47 分钟，按 SLA 补偿（工单 TK20261205018）', 'brand'],
+      [2, '查看管理员手机号明文', '孙可欣 · 客户成功', '12-05 16:20', '已执行', '原因：续费回访电话确认', 'ok'],
+      [2, '对公充值到账复核 ¥30,000.00', '何敏 · 财务复核', '12-01 10:00', '已执行', '录入人 林晓 ≠ 复核人 何敏 · 识别码 H5K9TD 匹配', 'ok'],
+      [3, '延长订阅 60 天', '赵启明 · 销售', '11-29 15:12', '被拒绝', '缺少特批单；系统拒绝并记入审计', 'err'],
+      [2, '代运维会话（只读）28 分钟', '高远 · 技术支持', '10-09 16:40', '已结束', '客户授权码 IMP-7H2K · 王海涛授权 2 小时 · 访问 14 个页面，无写操作', 'ok'],
+      [2, '赠送套餐时长 15 天', '孙可欣 · 客户成功', '2025-10-20', '已执行', '原因：10-18 平台故障补偿 · 审批单 APR20251020117', 'ok']
+    ].map(function (o) { return '<div class="cu-op"><span class="dot pf-lv l' + o[0] + '" style="padding:0;height:20px">L' + o[0] + '</span><div class="box"><div class="row between"><b>' + o[1] + '</b>' + tag(o[4], o[6]) + '</div><div class="t-xs mt-1">' + o[2] + ' · ' + o[3] + '</div><div class="t-sm mt-2">' + o[5] + '</div></div></div>'; }).join('') + '</div>' +
+    '<section class="card" style="grid-column:span 4;align-self:start">' + card('统计', '近 12 个月', '<dl class="pf-kv"><dt>L2 二次验证</dt><dd class="num">11 次</dd><dt>L3 双人审批</dt><dd class="num">3 次（1 次被拒）</dd><dt>L4 冷静期</dt><dd class="num">0 次</dd><dt>PII 明文查看</dt><dd class="num">4 次</dd><dt>代运维会话</dt><dd class="num">1 次 · 28 分钟</dd><dt>涉及员工</dt><dd>6 人</dd></dl><a class="btn btn-secondary btn-sm btn-block mt-5" data-jump="audit">查看完整审计（含 before / after）</a>') + '</section></div>';
+
+  /* ---------- 15 备注 ---------- */
+  var NOTES = [['孙可欣', '客户成功', '11-27 15:20', '回访：安全环保部刘经理反馈隐患随手拍使用顺畅，计划 Q1 上线设备管理模块，预算约 5 万；对 AI 合同审查按量计费较敏感，建议推点数包。', '回访'], ['赵启明', '销售', '10-18 10:05', '双重预防方案二期（重大危险源监测）意向明确，需要等集团 12 月预算批复。已发方案与报价。', '商机'], ['高远', '技术支持', '10-09 17:20', '已恢复误删视图。提醒客户管理员收紧「视图删除」权限，目前 6 名管理员均可删。', '技术'], ['孙可欣', '客户成功', '07-09 11:00', '续费顺利，财务流程约 10 个工作日，下次需提前 45 天启动。', '续费']];
+  P.notes = '<div class="cu-g"><section class="card" style="grid-column:span 8">' + card('内部备注', '仅平台员工可见 · 不会展示给客户', '<div class="row-top gap-3"><span class="avatar">周</span><div class="f-1"><textarea class="textarea" id="cu-note-in" style="min-height:72px" placeholder="记录跟进、拜访、商机或注意事项… 支持 @同事"></textarea><div class="row between mt-2"><div class="row gap-2" id="cu-note-ty" data-group><span class="chip active" style="height:28px;font-size:12px">回访</span><span class="chip" style="height:28px;font-size:12px">商机</span><span class="chip" style="height:28px;font-size:12px">技术</span><span class="chip" style="height:28px;font-size:12px">风险</span></div><button class="btn btn-primary btn-sm" type="button" id="cu-note-add">发布备注</button></div></div></div><hr class="divider"><div id="cu-notes"></div>') + '</section>' +
+    '<section class="card" style="grid-column:span 4;align-self:start">' + card('跟进计划', '', '<div class="col gap-3"><div style="padding:12px 14px;border-radius:14px;background:var(--brand-soft);border:1px solid var(--brand-line)"><b class="t-1" style="font-size:13px">12-10 续费前回访</b><div class="t-xs mt-1">孙可欣 · 重点：AI 点数包、设备管理模块</div></div><div style="padding:12px 14px;border-radius:14px;border:1px solid var(--line)"><b class="t-1" style="font-size:13px">12-20 二期方案预算跟进</b><div class="t-xs mt-1">赵启明 · 集团预算批复后</div></div><div style="padding:12px 14px;border-radius:14px;border:1px solid var(--line)"><b class="t-1" style="font-size:13px">2027-05-24 续费任务（到期前 45 天）</b><div class="t-xs mt-1">系统自动生成</div></div></div>') + '</section></div>';
+
+  /* ---------- 16 风控 ---------- */
+  P.risk = '<div class="cu-g"><section class="card" style="grid-column:span 4">' + card('风险评级', '', '<div class="row gap-5"><div class="ring" style="--p:18;--sz:96px;--w:9px;background:conic-gradient(var(--ok) 18%,var(--bg-3) 0)"><span style="font-size:22px">18</span></div><div><span class="tag tag-ok tag-lg">低风险</span><div class="t-xs mt-2">0–30 低 · 31–60 中 · 61–100 高<br>每日 02:00 重算</div></div></div><hr class="divider"><dl class="pf-kv"><dt>黑名单命中</dt><dd>手机 / IP / 设备 / 主体 / 支付账户 均未命中</dd><dt>钱包状态</dt><dd><span class="status status-ok">正常 · 未冻结</span></dd><dt>单笔支付限额</dt><dd class="num">¥200,000.00</dd><dt>日累计限额</dt><dd class="num">¥500,000.00</dd><dt>余额退款</dt><dd>需人工审核（P1 人工通道）</dd></dl>') + '</section>' +
+    '<section class="card" style="grid-column:span 8">' + card('规则命中记录', '近 90 天 3 次', T('', ['时间', '规则', '描述', '处置', '状态'], [['12-03 02:14', mono('R-LOGIN-02'), '异地 + 新设备登录（天津 → 深圳，间隔 9 小时）', '强制短信二次验证，通过', tag('已关闭', 'ok')], ['11-08 16:42', mono('R-PAY-05'), '单笔硬件订单 ¥14,394 超过近 90 天单笔均值 3 倍', '放行并标记观察 7 天', tag('已关闭', 'ok')], ['10-20 11:05', mono('R-RECH-01'), '对公充值付款户名与认证主体一致性校验', '一致，自动通过', tag('已关闭', 'ok')]]) + '<div class="pf-sec-t" style="padding:0 24px">' + ic('shield') + '交易风控画像</div><div style="padding:0 24px 20px"><dl class="desc-list"><div><dt>充值 → 退款套现</dt><dd>未发现（充值 8 笔 / 余额退款 0 笔）</dd></div><div><dt>优惠券使用</dt><dd>3 张 · 无批量薅取特征</dd></div><div><dt>退款率</dt><dd>4.3%（1 / 23 笔）· 行业均值 1.9%</dd></div><div><dt>同设备多企业</dt><dd>否</dd></div><div><dt>AI 接口防刷</dt><dd>未触发限流</dd></div><div><dt>敏感数据访问</dt><dd>平台员工 PII 查看 4 次 · 无异常</dd></div></dl></div>', '', 0) + '</section></div>';
+
+  $('#cu-panes').innerHTML = TABS.map(function (t, i) { return '<div class="tab-pane' + (i ? '' : ' active') + '" id="cu-p-' + t[0] + '">' + (P[t[0]] || '') + '</div>'; }).join('');
+
+  /* ---------- 图表（面板显示后再画，保证宽度正确） ---------- */
+  var drawn = {};
+  function charts(k) {
+    if (drawn[k]) return; drawn[k] = 1;
+    function days(n) { var a = [], d = new Date(2026, 11, 6), i; for (i = n - 1; i >= 0; i--) { var x = new Date(d.getTime() - i * 864e5); a.push((x.getMonth() + 1) + '-' + (x.getDate() < 10 ? '0' : '') + x.getDate()); } return a; }
+    if (k === 'overview') PF.line('#cu-act', { h: 220, pl: 32, labels: days(30), series: [{ name: '行业同规模均值', color: C.slate, dash: 1, data: [44, 45, 31, 29, 46, 47, 46, 45, 46, 32, 30, 47, 48, 47, 46, 47, 33, 30, 48, 48, 47, 48, 47, 33, 31, 48, 49, 48, 49, 34] }, { name: '活跃成员', color: C.brand, area: 1, data: [52, 55, 24, 19, 58, 61, 57, 60, 62, 27, 21, 63, 66, 64, 61, 65, 29, 22, 66, 68, 67, 69, 66, 30, 24, 70, 71, 69, 71, 33] }], tipFmt: function (v) { return v + ' 人'; } });
+    if (k === 'wallet') PF.line('#cu-bal', { h: 220, pl: 44, labels: days(30), series: [{ name: '现金余额', color: C.brand, area: 1, data: [9120, 9040, 8962, 8880, 8802, 8720, 8644, 8560, 8484, 8409.6, 8409.6, 8409.6, 8409.6, 8409.6, 8409.6, 8409.6, 8409.6, 8409.6, 5429.6, 5429.6, 5429.6, 5355.2, 5355.2, 5355.2, 33575.2, 33575.2, 29255.2, 29255.2, 29168.8, 26680] }], fmt: function (v) { return v >= 1e4 ? (v / 1e4) + '万' : v; }, tipFmt: function (v) { return M(v); } });
+    if (k === 'ai') PF.bars('#cu-ai', { h: 240, pl: 40, labels: days(14), series: [{ name: '合同智能审查', color: C.brand, data: [3120, 3360, 1040, 880, 3520, 3680, 3840, 2976, 3200, 960, 800, 3440, 3072, 4032] }, { name: '发票识别', color: C.sky, data: [520, 610, 120, 80, 640, 580, 700, 560, 610, 140, 60, 660, 384, 720] }, { name: '会议纪要', color: C.pink, data: [600, 0, 0, 0, 1198, 0, 600, 0, 599, 0, 0, 1198, 0, 599] }], fmt: function (v) { return v >= 1000 ? (v / 1000) + 'k' : v; }, tipFmt: function (v) { return DS.fmt(v) + ' 点'; } });
+  }
+  function go(k) { var t = document.querySelector('#cu-tabs [data-tab="cu-p-' + k + '"]'); if (t) { t.click(); t.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
+  $('#cu-tabs').addEventListener('ds:tab', function (e) { var k = e.detail.tab.slice(5); history.replaceState(null, '', '#' + k); setTimeout(function () { charts(k); }, 0); });
+  document.addEventListener('click', function (e) { var j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); go(j.getAttribute('data-jump')); window.scrollTo({ top: $('#cu-tabs').offsetTop - 64, behavior: 'smooth' }); } });
+
+  /* ---------- 审计表 ---------- */
+  var AF = { q: '', s: '', l: 0 };
+  function auRows() {
+    var a = AU.filter(function (r) { return (!AF.s || r[2].indexOf(AF.s) === 0 || (AF.s === '系统' && r[1] === '系统')) && r[6] >= AF.l && (!AF.q || (r[1] + r[4] + r[5] + r[3]).toLowerCase().indexOf(AF.q.toLowerCase()) > -1); });
+    $('#cu-au').innerHTML = a.map(function (r) {
+      return '<tr class="cu-au is-click"><td class="num" style="white-space:nowrap">' + r[0] + '</td><td><b class="t-1" style="font-weight:550">' + r[1] + '</b><div class="t-xs">' + r[2] + '</div></td><td>' + r[3] + '</td><td>' + mono(r[4]) + '</td><td>' + r[5] + '</td><td>' + lv(r[6]) + '</td><td>' + tag(RS[r[7]][0], RS[r[7]][1]) + '</td><td>' + mono(r[10]) + ' ' + ic('chevron-down', 't-4') + '</td></tr>' +
+        '<tr class="cu-au-d hide"><td colspan="8"><div class="cu-diff"><div><h6>BEFORE</h6>' + r[8] + '</div><div><h6>AFTER（diff）</h6>' + r[9] + '</div><div><h6>请求上下文</h6>request_id  req_' + r[10].slice(0, 4) + '9f2c\nip          ' + (r[2].indexOf('平台') === 0 ? '221.238.*.17（办公网白名单）' : '60.28.*.114') + '\nprev_hash   ' + r[10].split('…').reverse().join('…') + '\nhash        ' + r[10] + '\nresult      ' + r[7] + '</div></div></td></tr>';
+    }).join('') || '<tr><td colspan="8"><div class="empty"><h4>没有匹配的审计记录</h4><p>调整操作人来源或级别筛选再试</p></div></td></tr>';
+  }
+  auRows();
+  $('#cu-au').addEventListener('click', function (e) { var tr = e.target.closest('.cu-au'); if (tr) { tr.classList.toggle('open'); tr.nextElementSibling.classList.toggle('hide'); } });
+  $('#cu-au-q').addEventListener('input', function () { AF.q = this.value.trim(); auRows(); });
+  $('#cu-au-src').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (!t) return; this.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('active', x === t); }); AF.s = t.getAttribute('data-s'); auRows(); });
+  $('#cu-au-lv').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { AF.l = +c.getAttribute('data-l'); auRows(); } });
+  $('#cu-verify').addEventListener('click', function () { var b = this; b.classList.add('is-loading'); setTimeout(function () { b.classList.remove('is-loading'); DS.toast('1,284 条记录哈希链校验通过，用时 0.8 秒'); }, 900); });
+  $('#cu-au-exp').addEventListener('click', function () { PF.sensitive({ title: '导出审计日志', level: 'L3', approver: '安全负责人 · 秦朗', rows: [['范围', CO + ' · 近 12 个月 · 1,284 条'], ['包含', 'before / after 快照、IP、行哈希'], ['交付', '导出中心 · 带水印 · 24 小时有效']] }); });
+
+  /* ---------- 已装应用 ---------- */
+  $('#cu-app-f').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (!t) return; this.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('active', x === t); }); var f = t.getAttribute('data-f'); document.querySelectorAll('#cu-apps .cu-app').forEach(function (c) { c.classList.toggle('hide', !!f && c.getAttribute('data-ty') !== f); }); });
+  $('#cu-apps').addEventListener('click', function (e) { var u = e.target.closest('[data-uninst]'); if (!u) return; var a = APPS[+u.getAttribute('data-uninst')]; PF.sensitive({ title: '强制卸载「' + a[0] + '」', level: 'L3', danger: 1, approver: '运营经理 · 沈一帆', rows: [['企业', CO], ['应用', a[0] + ' · ' + a[5] + ' · ' + a[4]], ['业务数据', a[10] + ' · 卸载前生成导出包并保留 30 天'], ['授权', '立即撤销（可逆），审批通过后执行卸载（不可逆）']], warn: '强制卸载会中断该企业 ' + a[9] + ' 名活跃成员的使用，执行前将站内信 + 短信通知管理员王海涛。' }); });
+
+  /* ---------- 备注 ---------- */
+  function notes() { $('#cu-notes').innerHTML = NOTES.map(function (n) { return '<div class="cu-note"><span class="avatar avatar-sm">' + n[0].charAt(0) + '</span><div class="f-1"><div class="row gap-2"><b style="font-size:13px">' + n[0] + '</b><span class="t-xs">' + n[1] + ' · ' + n[2] + '</span>' + tag(n[4], n[4] === '风险' ? 'warn' : 'mute') + '</div><p>' + n[3] + '</p></div></div>'; }).join(''); }
+  notes();
+  $('#cu-note-add').addEventListener('click', function () { var v = $('#cu-note-in').value.trim(); if (!v) return DS.toast('请先填写备注内容', 'warn'); NOTES.unshift(['周岚', '超级管理员', '刚刚', v.replace(/</g, '&lt;'), $('#cu-note-ty .chip.active').textContent]); $('#cu-note-in').value = ''; notes(); DS.toast('备注已发布'); });
+
+  /* ---------- 头部与敏感操作 ---------- */
+  $('#cu-follow').addEventListener('click', function () { go('notes'); setTimeout(function () { $('#cu-note-in').focus(); }, 300); });
+  $('#cu-pii').addEventListener('click', function () { PF.sensitive({ title: '查看手机号明文', level: 'L2', okText: '验证并查看', rows: [['对象', '管理员 王海涛 · 138****6620'], ['有效期', '本次会话 5 分钟内显示，之后自动恢复脱敏']], onOk: function () { $('#cu-phone').textContent = '138 0022 5520'; $('#cu-pii').remove(); setTimeout(function () { $('#cu-phone').textContent = '138****6620'; }, 300000); } }); });
+  $('#cu-imp').addEventListener('click', function () { DS.toast('当前无有效授权：需客户超管在控制台生成限时授权码后才能发起代运维', 'warn', 3600); });
+  function gift() { PF.sensitive({ title: '赠送订阅时长 60 天', level: 'L3', approver: '销售经理 → 运营经理', rows: [['企业', CO + ' · 专业版'], ['到期日', '<span class="num">2027-08-31</span> → <b class="num" style="color:var(--ok)">2027-10-30</b>'], ['折合金额', '<span class="num">¥2,432.88</span>（按 ¥14,800/年折算）'], ['特批单', '需上传 · 赠送 > 30 天必填']], warn: '同一企业 12 个月内累计赠送已 15 天；本次通过后累计 75 天。' }); }
+  $('#cu-gift').addEventListener('click', gift);
+  $('#cu-more-btn').addEventListener('click', function (e) { e.stopPropagation(); $('#cu-more').classList.toggle('hide'); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#cu-more')) $('#cu-more').classList.add('hide');
+    var a = e.target.closest('[data-act]'), s = e.target.closest('[data-sub]');
+    if (a) { $('#cu-more').classList.add('hide'); var k = a.getAttribute('data-act');
+      if (k === 'pause') PF.sensitive({ title: '暂停企业', level: 'L2', danger: 1, okText: '验证并暂停', rows: [['企业', CO + ' · C100318'], ['影响', '82 名成员立即被踢下线，数据保留，可随时恢复'], ['在途业务', '1 笔售后、1 笔调账不受影响']] });
+      if (k === 'owner') PF.sensitive({ title: '转让超级管理员', level: 'L3', approver: '运营经理 · 沈一帆', rows: [['当前超管', '王海涛 · 138****6620'], ['转让给', '刘*敏 · 安全环保部（管理员）'], ['必备附件', '客户加盖公章的书面申请']] });
+      if (k === 'close') PF.sensitive({ title: '注销企业并清除数据', level: 'L4', danger: 1, cool: '7 天', approver: '运营经理 + 超级管理员', rows: [['企业', CO + ' · C100318'], ['资产', '钱包现金 ¥26,680.00（另冻结 ¥2,480.00）需先完成余额退款；赠送金 ¥1,780.00 作废'], ['冷静期', '审批通过后 7 天执行，期间客户与平台均可撤回'], ['数据', '注销后保留 30 天供导出，到期清除（另需 L4）']], warn: '该企业存在有效付费订阅（剩 268 天）与 9 个已装应用，注销前将逐一通知。' });
+    }
+    if (s) { var kk = s.getAttribute('data-sub');
+      if (kk === 'gift') gift();
+      else if (kk === 'ext') PF.sensitive({ title: '手动续期 15 天', level: 'L2', rows: [['订阅', 'SUB-C100318-03 · 专业版'], ['到期日', '2027-08-31 → <b>2027-09-15</b>']] });
+      else if (kk === 'plan') PF.sensitive({ title: '改套餐：专业版 → 旗舰版', level: 'L3', approver: '运营经理 · 沈一帆', rows: [['补差价', '<b class="num">¥14,684.93</b>（剩余 268 天按日折算）'], ['生效', '审批通过且客户支付后立即生效'], ['版本', '沿用快照 v2026.03']] });
+      else DS.toast('加购资源包将跳转至套餐与定价（M02.03）', 'info');
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#cu-adj')) PF.sensitive({ title: '发起钱包调账', level: 'L3', rows: [['账户', CO + ' · 现金账户'], ['当前余额', '<span class="num">¥26,680.00</span>'], ['说明', '提交后在财务中心「调账审批」跟踪，录入人 ≠ 复核人']], onOk: function () { location.href = 'finance.html#adjust'; } });
+    if (e.target.closest('#cu-freeze')) PF.sensitive({ title: '冻结钱包出金', level: 'L2', danger: 1, okText: '验证并冻结', rows: [['账户', CO + ' · 现金 + 赠送金'], ['效果', '禁止支付、退款出金；充值入账不受影响']] });
+    if (e.target.closest('#cu-reset')) PF.sensitive({ title: '重置超管密码', level: 'L2', rows: [['对象', '王海涛 · 138****6620'], ['方式', '发送一次性重置链接短信（30 分钟有效），不显示新密码']] });
+  });
+
+  charts('overview');
+  var h = location.hash.slice(1); if (h && P[h]) go(h);
+})();
+</script>
+</body>
+</html>

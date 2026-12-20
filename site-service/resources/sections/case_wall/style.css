@@ -1,0 +1,17 @@
+/* 区块：案例墙 case_wall（网格卡片 / 横向滚动） */
+.s-cases-grid{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:22px}
+.s-case{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);transition:box-shadow .25s}
+.s-case:hover{box-shadow:var(--shadow)}
+.s-case .pic>.s-img,.s-case .pic>img{height:170px;border-radius:0}
+.s-case .tx{padding:14px 16px}
+.s-case h3{font-size:15px;font-weight:600;color:var(--tx);line-height:1.5}
+.s-case .meta{display:block;color:var(--tx2);font-size:12px;margin-top:4px}
+.s-case .lg{height:28px;width:auto;margin-bottom:8px}
+.s-cases.v-scroll .s-case{width:300px}
+@media (max-width:768px){
+  .s-cases-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .s-case .pic>.s-img,.s-case .pic>img{height:96px}
+  .s-case .tx{padding:10px}
+  .s-case h3{font-size:13px}
+  .s-cases.v-scroll .s-case{width:70vw}
+}

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>套餐中心 · 津点云企业控制台</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（pl- 前缀）：当前套餐卡、周期时间轴、环形仪表、版本卡、对比表、补差计算 ===== */
+  .pl-top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; }
+
+  /* 当前套餐卡（深色曜石） */
+  .pl-cur { position: relative; padding: 30px 32px 28px; border-radius: 26px; overflow: hidden; isolation: isolate; color: #fff; min-height: 300px; display: flex; flex-direction: column;
+    background: radial-gradient(70% 120% at 100% 0%, rgba(124,108,255,.55), transparent 60%), radial-gradient(50% 90% at 0% 100%, rgba(76,201,255,.22), transparent 60%), linear-gradient(135deg, #12152b 0%, #1d1a4a 60%, #1a2a5c 100%);
+    box-shadow: 0 40px 70px -36px rgba(30,24,90,.8); }
+  .pl-cur::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(140deg, rgba(167,139,250,.8), rgba(255,255,255,.04) 40%, rgba(255,255,255,.02) 60%, rgba(76,201,255,.5));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .pl-emb { position: absolute; right: 28px; top: 8px; z-index: -1; font: 800 150px/1 var(--font-num); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.14);
+    background: linear-gradient(180deg, rgba(255,255,255,.1), transparent 75%); -webkit-background-clip: text; background-clip: text; }
+  .pl-grid-bg { position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(70% 90% at 80% 0%, #000, transparent); mask-image: radial-gradient(70% 90% at 80% 0%, #000, transparent); }
+  .pl-badge { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px 0 6px; border-radius: 15px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: 12px; color: rgba(255,255,255,.85); }
+  .pl-badge b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--grad-gold); color: #3a2706; font-size: 12px; }
+  .pl-name { margin-top: 18px; font-size: 34px; font-weight: 700; letter-spacing: -.03em; display: flex; align-items: center; gap: 12px; }
+  .pl-name .tag { font-size: 12px; }
+  .pl-meta { margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.62); }
+  .pl-line { margin-top: 44px; }
+  .pl-line .bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); }
+  .pl-line .bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #7c6cff, #4cc9ff); animation: walGrow 1.2s var(--ease-out) both; transform-origin: left; }
+  .pl-line .bar em { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(124,108,255,.35), 0 0 20px rgba(124,108,255,.9); }
+  .pl-line .bar span { position: absolute; bottom: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #fff; color: #12152b; font-weight: 600; }
+  .pl-line .ends { display: flex; justify-content: space-between; margin-top: 10px; font: 500 12px var(--font-num); color: rgba(255,255,255,.55); }
+  .pl-stats { margin-top: 22px; display: flex; gap: 0; }
+  .pl-stats > div { padding: 0 26px; border-left: 1px solid rgba(255,255,255,.12); } .pl-stats > div:first-child { padding-left: 0; border: 0; }
+  .pl-stats small { font-size: 12px; color: rgba(255,255,255,.55); } .pl-stats b { display: block; margin-top: 4px; font: 700 22px var(--font-num); letter-spacing: -.02em; }
+  .pl-stats b em { font: 500 12px var(--font); font-style: normal; color: rgba(255,255,255,.6); margin-left: 2px; }
+  .pl-acts { margin-top: auto; padding-top: 24px; display: flex; align-items: center; gap: 10px; }
+  .pl-auto { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 22px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); font-size: 12.5px; color: rgba(255,255,255,.82); }
+  .pl-auto .switch i { background: rgba(255,255,255,.2); }
+
+  /* AI 点数卡 */
+  .pl-ai { display: flex; flex-direction: column; }
+  .pl-ai-row { display: flex; align-items: center; gap: 22px; }
+  .pl-ai .gauge { position: relative; width: 132px; height: 132px; flex: none; }
+  .pl-ai .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pl-ai .gauge > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .pl-ai .gauge b { font: 700 26px/1 var(--font-num); letter-spacing: -.02em; } .pl-ai .gauge small { font-size: 11px; color: var(--tx-3); margin-top: 4px; }
+  .pl-ai dl { flex: 1; display: grid; gap: 12px; }
+  .pl-ai dt { font-size: 12px; color: var(--tx-3); } .pl-ai dd { margin-top: 2px; font: 600 16px var(--font-num); color: var(--tx-1); }
+  .pl-ai dd small { font: 400 12px var(--font); color: var(--tx-3); margin-left: 4px; }
+  .pl-mini { display: flex; align-items: flex-end; gap: 3px; height: 46px; margin-top: 18px; }
+  .pl-mini i { flex: 1; border-radius: 2px 2px 1px 1px; background: linear-gradient(180deg, #a99dff, #5b4bff); opacity: .85; transform-origin: bottom; animation: walRise .8s var(--ease-out) both; }
+  .pl-mini i.pk { background: linear-gradient(180deg, #fbbf24, #d98a07); }
+
+  /* 用量仪表 */
+  .pl-rings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border-bottom: 1px solid var(--line); }
+  .pl-ring { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 12px 22px; border-right: 1px solid var(--line); position: relative; }
+  .pl-ring:last-child { border-right: 0; }
+  .pl-ring .g { position: relative; width: 108px; height: 108px; }
+  .pl-ring .g svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .pl-ring .g circle.v { transition: stroke-dashoffset 1.4s var(--ease-out); }
+  .pl-ring .g > div { position: absolute; inset: 0; display: grid; place-content: center; }
+  .pl-ring .g b { font: 700 22px/1 var(--font-num); letter-spacing: -.02em; } .pl-ring .g b small { font-size: 12px; font-weight: 600; }
+  .pl-ring h5 { margin-top: 14px; font-size: 14px; font-weight: 600; }
+  .pl-ring p { margin-top: 3px; font: 400 12px var(--font-num); color: var(--tx-3); }
+  .pl-ring .tag { position: absolute; top: 14px; right: 14px; }
+  .pl-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pl-grp { padding: 22px 24px 24px; border-right: 1px solid var(--line); }
+  .pl-grp:last-child { border-right: 0; }
+  .pl-grp h6 { margin: 0 0 14px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--tx-3); display: flex; align-items: center; gap: 6px; }
+  .pl-q { padding: 10px 0; }
+  .pl-q .row { font-size: 13px; color: var(--tx-2); }
+  .pl-q .row b { margin-left: auto; font: 600 12.5px var(--font-num); color: var(--tx-1); }
+  .pl-q .row b em { font-style: normal; color: var(--tx-3); font-weight: 400; }
+  .pl-q .progress { margin-top: 7px; height: 6px; }
+  .pl-q .src { margin-top: 5px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--tx-3); }
+  .pl-q .src a { color: var(--brand-tx); font-weight: 550; opacity: 0; transition: opacity var(--t-fast); }
+  .pl-q:hover .src a, .pl-q.is-warn .src a, .pl-q.is-err .src a { opacity: 1; }
+  .pl-q.is-warn .row b { color: var(--warn); } .pl-q.is-err .row b { color: var(--err); }
+
+  /* 功能权益 */
+  .pl-feats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .pl-feat { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-2); font-size: 13px; color: var(--tx-2); transition: all var(--t-fast); }
+  .pl-feat .ico { font-size: 16px; color: var(--ok); }
+  .pl-feat.off { background: transparent; border-style: dashed; color: var(--tx-3); cursor: pointer; }
+  .pl-feat.off .ico { color: var(--tx-4); }
+  .pl-feat.off:hover { border-color: var(--brand-line); color: var(--brand-tx); background: var(--brand-soft); } .pl-feat.off:hover .ico { color: var(--brand-tx); }
+  .pl-feat em { margin-left: auto; font-style: normal; font-size: 10.5px; color: var(--gold); font-weight: 600; }
+
+  /* 版本卡 */
+  .pl-plans { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .pl-plan { position: relative; display: flex; flex-direction: column; padding: 24px 20px 22px; border-radius: 22px; background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); transition: all var(--t) var(--ease); }
+  .pl-plan:hover { transform: translateY(-4px); box-shadow: var(--sh-3); border-color: var(--line-2); }
+  .pl-plan .ico-tile { width: 40px; height: 40px; border-radius: 12px; font-size: 19px; }
+  .pl-plan h4 { margin-top: 14px; font-size: 18px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .pl-plan .pos { margin-top: 4px; font-size: 12px; color: var(--tx-3); min-height: 36px; line-height: 1.5; }
+  .pl-plan .pr { margin-top: 14px; min-height: 76px; }
+  .pl-plan .pr .big { font: 700 32px/1.1 var(--font-num); letter-spacing: -.03em; color: var(--tx-1); display: flex; align-items: baseline; gap: 2px; }
+  .pl-plan .pr .big small { font-size: 16px; } .pl-plan .pr .big em { font: 400 12px var(--font); font-style: normal; color: var(--tx-3); margin-left: 4px; }
+  .pl-plan .pr .sub { margin-top: 6px; font-size: 12px; color: var(--tx-3); font-family: var(--font-num); }
+  .pl-plan .pr .sv { color: var(--ok); font-weight: 600; }
+  .pl-plan ul { margin: 18px 0 20px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; }
+  .pl-plan li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-2); }
+  .pl-plan li .ico { color: var(--ok); font-size: 14px; flex: none; } .pl-plan li b { color: var(--tx-1); font-family: var(--font-num); font-weight: 600; }
+  .pl-plan .btn { margin-top: auto; }
+  .pl-plan.is-cur { border-color: var(--brand-line); background: linear-gradient(180deg, var(--brand-soft), transparent 40%), var(--bg-1); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .pl-plan.is-rec { border: 0; color: #fff; background: radial-gradient(80% 60% at 100% 0%, rgba(124,108,255,.5), transparent 60%), linear-gradient(160deg, #1d1a4a, #12152b); box-shadow: 0 30px 60px -30px rgba(30,24,90,.8); }
+  .pl-plan.is-rec .pos, .pl-plan.is-rec .pr .sub, .pl-plan.is-rec .pr .big em { color: rgba(255,255,255,.6); }
+  .pl-plan.is-rec .pr .big, .pl-plan.is-rec li b { color: #fff; } .pl-plan.is-rec li { color: rgba(255,255,255,.78); }
+  .pl-plan.is-rec ul { border-color: rgba(255,255,255,.12); } .pl-plan.is-rec .pr .sv { color: #6ee7b7; }
+  .pl-ribbon { position: absolute; top: -11px; left: 20px; height: 22px; padding: 0 10px; border-radius: 11px; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; color: #fff; background: var(--grad-brand); box-shadow: var(--glow-btn); }
+  .pl-ribbon.gold { background: var(--grad-gold); color: #3a2706; box-shadow: 0 8px 18px -8px rgba(185,129,42,.7); }
+
+  /* 对比表 */
+  .pl-cmp { margin-top: 20px; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--bg-1); }
+  .pl-cmp table { table-layout: fixed; }
+  .pl-cmp th, .pl-cmp td { padding: 12px 16px; font-size: 13px; text-align: center; border-bottom: 1px solid var(--line); color: var(--tx-2); }
+  .pl-cmp th:first-child, .pl-cmp td:first-child { text-align: left; width: 22%; color: var(--tx-1); }
+  .pl-cmp thead th { background: var(--bg-2); font-size: 13px; font-weight: 650; color: var(--tx-1); padding: 14px 16px; }
+  .pl-cmp thead th small { display: block; font: 500 11.5px var(--font-num); color: var(--tx-3); margin-top: 2px; }
+  .pl-cmp .grp td { background: var(--bg-2); font-size: 12px; font-weight: 650; letter-spacing: .06em; color: var(--tx-3); text-align: left; cursor: pointer; user-select: none; }
+  .pl-cmp .grp td .ico { transition: transform var(--t); margin-right: 4px; }
+  .pl-cmp .grp.closed td .ico { transform: rotate(-90deg); }
+  .pl-cmp td.cur, .pl-cmp th.cur { background: rgba(91,75,255,.045); }
+  .pl-cmp thead th.cur { background: linear-gradient(180deg, rgba(91,75,255,.12), rgba(91,75,255,.06)); color: var(--brand-tx); }
+  .pl-cmp tbody tr:not(.grp):hover td { background: var(--bg-hover); }
+  .pl-cmp .y { color: var(--ok); font-size: 17px; } .pl-cmp .n { color: var(--tx-4); font-size: 15px; }
+  .pl-cmp .num { font-family: var(--font-num); font-weight: 550; color: var(--tx-1); }
+  .pl-cmp-more { display: flex; justify-content: center; padding: 14px; background: var(--bg-2); }
+
+  /* 加量包 */
+  .pl-adds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .pl-add { display: flex; flex-direction: column; padding: 20px; }
+  .pl-add .hd { display: flex; align-items: flex-start; gap: 12px; }
+  .pl-add .hd b { display: block; font-size: 15px; font-weight: 650; } .pl-add .hd small { font-size: 12px; color: var(--tx-3); }
+  .pl-add .hd .tag { margin-left: auto; flex: none; }
+  .pl-add .specs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .pl-add .specs .chip { height: 28px; padding: 0 11px; font-size: 12px; }
+  .pl-add .ft { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .pl-add .ft > .row { justify-content: space-between; }
+  .pl-add .ft .t-xs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-add .ft [data-buy] { flex: 1; }
+  .pl-add .ft .t-xs { margin-top: 3px; font-family: var(--font-num); }
+  .pl-add .stepper { height: 30px; } .pl-add .stepper button { width: 28px; } .pl-add .stepper input { width: 34px; font-size: 13px; }
+  .pl-add.is-sug { border-color: rgba(217,138,7,.35); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .pl-add.is-err { border-color: rgba(229,72,77,.35); box-shadow: 0 0 0 3px var(--err-soft); }
+
+  /* 订单表 */
+  .pl-ord td { white-space: nowrap; }
+
+  /* 弹窗 */
+  .pl-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pl-opts .opt { flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 18px; }
+  .pl-opts .opt b { font-size: 14px; } .pl-opts .opt .amt { font: 700 22px var(--font-num); color: var(--tx-1); letter-spacing: -.02em; margin-top: 6px; }
+  .pl-opts .opt small { font-size: 12px; color: var(--tx-3); }
+  .pl-route { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); }
+  .pl-route .v { flex: 1; } .pl-route .v small { font-size: 11.5px; color: var(--tx-3); } .pl-route .v b { display: block; font-size: 15px; font-weight: 650; margin-top: 2px; }
+  .pl-route .arr { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--grad-brand); color: #fff; box-shadow: var(--glow-btn); flex: none; }
+  .pl-formula { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .pl-formula summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 12px 16px; font-size: 13px; color: var(--tx-2); background: var(--bg-2); }
+  .pl-formula summary::-webkit-details-marker { display: none; }
+  .pl-formula summary .ico:last-child { margin-left: auto; transition: transform var(--t); } .pl-formula[open] summary .ico:last-child { transform: rotate(180deg); }
+  .pl-formula .bd { padding: 14px 16px; font: 400 12.5px/1.9 var(--font-mono); color: var(--tx-2); background: var(--bg-1); }
+  .pl-formula .bd b { color: var(--brand-tx); font-weight: 600; }
+  .pl-total { margin-top: 16px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(120deg, var(--brand-soft), transparent); border: 1px solid var(--brand-line); }
+  .pl-total .sum-row { padding: 5px 0; font-size: 13px; }
+  .pl-total .sum-row b { font-family: var(--font-num); color: var(--tx-1); font-weight: 600; }
+  .pl-total .pay { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; padding-top: 12px; border-top: 1px dashed var(--brand-line); }
+  .pl-total .pay b { font: 700 30px var(--font-num); color: var(--price); letter-spacing: -.02em; }
+  .pl-periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pl-periods .opt { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .pl-periods .opt b { font: 700 18px var(--font-num); } .pl-periods .opt small { font-size: 12px; color: var(--tx-3); } .pl-periods .opt .sv { color: var(--ok); font-weight: 600; }
+
+  @keyframes walGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes walRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+  @media (max-width: 1360px) {
+    .pl-top { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    .pl-emb { font-size: 120px; }
+    .pl-stats > div { padding: 0 18px; }
+    .pl-ring .g { width: 92px; height: 92px; } .pl-ring .g b { font-size: 19px; }
+    .pl-grp { padding: 20px 18px; }
+    .pl-feats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .pl-plans { gap: 12px; } .pl-plan { padding: 22px 16px 20px; } .pl-plan .pr .big { font-size: 27px; }
+    .pl-adds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pl-ai-row { gap: 16px; } .pl-ai .gauge { width: 116px; height: 116px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div><h1 class="page-title">套餐中心</h1><p class="page-desc">查看当前版本权益与用量，续费、升级或购买加量包；所有价格均为含税价</p></div>
+        <div class="row gap-3">
+          <a class="btn btn-secondary" href="#orders"><i data-icon="receipt"></i>套餐订单</a>
+          <a class="btn btn-secondary" href="#compare"><i data-icon="layers"></i>版本对比</a>
+          <button class="btn btn-primary" type="button" data-open="#m-renew"><i data-icon="refresh"></i>续费</button>
+        </div>
+      </div>
+
+      <div class="alert alert-warn mb-6">
+        <i data-icon="alert"></i>
+        <div class="f-1"><b>3 项用量已超过 80%</b>：业务系统 9 / 10、数据记录 86.4 万 / 100 万、本月 AI 点数 8,620 / 10,000；短信本月额度已用尽，消息推送将改为仅站内信。</div>
+        <a class="btn btn-text" href="#addons">购买加量包<i data-icon="chevron-right"></i></a>
+      </div>
+
+      <!-- ============ 当前套餐 + AI 点数 ============ -->
+      <div class="pl-top">
+        <div class="pl-cur">
+          <div class="pl-grid-bg"></div><span class="pl-emb">PRO</span>
+          <div class="row gap-3"><span class="pl-badge"><b><i data-icon="crown"></i></b>当前套餐 · 滨海新材料科技</span><span class="tag tag-ok tag-round" style="background:rgba(52,211,153,.16);color:#6ee7b7"><span class="status status-ok" style="color:inherit;font-size:12px">生效中</span></span></div>
+          <h2 class="pl-name">专业版 <span class="tag tag-glass">年付 · PRO</span></h2>
+          <p class="pl-meta">含成员包 50 人 × 2 · 行业模板「化工安全生产」· 赠送应用 2 款</p>
+          <div class="pl-line">
+            <div class="bar"><i style="width:26.3%"></i><em style="left:26.3%"></em><span style="left:26.3%">今天 · 已用 96 天</span></div>
+            <div class="ends"><span>2026-09-01 开通</span><span>2027-08-31 到期</span></div>
+          </div>
+          <div class="pl-stats">
+            <div><small>剩余天数</small><b>268<em>天</em></b></div>
+            <div><small>本期实付</small><b>¥9,800<em>.00</em></b></div>
+            <div><small>日均成本</small><b>¥26.85<em>/天</em></b></div>
+            <div><small>下次扣款</small><b style="font-size:17px;margin-top:8px">2027-08-31</b></div>
+          </div>
+          <div class="pl-acts">
+            <button class="btn btn-white btn-round" type="button" data-open="#m-renew"><i data-icon="refresh"></i>续费</button>
+            <button class="btn btn-glass btn-round" type="button" data-open="#m-up"><i data-icon="rocket"></i>升级旗舰版</button>
+            <label class="pl-auto"><span>自动续费</span><span class="t-xs" style="color:rgba(255,255,255,.5)" id="auto-t">到期前 5 日提醒</span><label class="switch"><input type="checkbox" checked id="auto" /><i></i></label></label>
+          </div>
+        </div>
+
+        <div class="card card-pad pl-ai" id="usage">
+          <div class="row between"><h3 class="card-title row gap-2"><i data-icon="sparkles" class="t-brand"></i>AI 点数</h3><span class="t-xs">12 月 1 日重置</span></div>
+          <div class="pl-ai-row mt-5">
+            <div class="gauge">
+              <svg viewBox="0 0 120 120"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bg-3)" stroke-width="11"/>
+                <circle class="v" cx="60" cy="60" r="50" fill="none" stroke="url(#aig)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" data-p="86.2"/></svg>
+              <div><b>86.2%</b><small>本月已用</small></div>
+            </div>
+            <dl>
+              <div><dt>本月套餐额度</dt><dd>8,620<small>/ 10,000 点</small></dd></div>
+              <div><dt>点数包余额</dt><dd>12,400<small>点 · 2027-08-11 到期</small></dd></div>
+              <div><dt>近 30 天日均</dt><dd>287<small>点 / 天 · 约 5 天后启用点数包</small></dd></div>
+            </dl>
+          </div>
+          <div class="pl-mini" id="mini"></div>
+          <div class="row between mt-2 t-xs"><span>11-07</span><span class="row gap-3"><span class="row gap-1"><i style="width:8px;height:8px;border-radius:2px;background:#7c6cff;display:inline-block"></i>套餐额度</span><span class="row gap-1"><i style="width:8px;height:8px;border-radius:2px;background:#f59e0b;display:inline-block"></i>峰值日</span></span><span>12-06</span></div>
+          <div class="row gap-3 mt-5" style="margin-top:auto;padding-top:18px">
+            <a class="btn btn-secondary btn-sm f-1" href="../market/promo.html#f-ai"><i data-icon="gift"></i>年终加赠 20%</a>
+            <button class="btn btn-outline btn-sm f-1" type="button" data-addon="ai"><i data-icon="plus"></i>购买点数包</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 用量仪表盘 ============ -->
+      <div class="card mt-6">
+        <div class="card-hd">
+          <h3>用量仪表盘</h3>
+          <div class="row gap-4 t-xs">
+            <span class="row gap-2"><i style="width:8px;height:8px;border-radius:2px;background:var(--brand);display:inline-block"></i>正常</span>
+            <span class="row gap-2"><i style="width:8px;height:8px;border-radius:2px;background:var(--warn);display:inline-block"></i>≥ 80% 预警</span>
+            <span class="row gap-2"><i style="width:8px;height:8px;border-radius:2px;background:var(--err);display:inline-block"></i>已达上限</span>
+            <span class="divider-v"></span><span>数据更新于 2026-12-06 10:30</span>
+          </div>
+        </div>
+        <div class="pl-rings" id="rings"></div>
+        <div class="pl-groups" id="groups"></div>
+      </div>
+
+      <!-- ============ 功能权益 ============ -->
+      <div class="card card-pad mt-6">
+        <div class="row between mb-4"><h3 class="card-title">功能权益 <span class="t-xs" style="font-weight:400;margin-left:6px">专业版已开通 22 项 · 旗舰版另含 4 项</span></h3><button class="btn btn-text" type="button" data-open="#m-up">升级解锁全部<i data-icon="chevron-right"></i></button></div>
+        <div class="pl-feats" id="feats"></div>
+      </div>
+
+      <!-- ============ 版本对比 ============ -->
+      <section class="mt-9" id="compare" style="scroll-margin-top:80px">
+        <div class="sec-head">
+          <div><h2 class="sec-title sec-title-sm">版本对比与购买</h2><p class="sec-sub">年付为主推周期；多年付一次性付清并锁定价格，升级时按剩余天数折算</p></div>
+          <div class="row gap-3">
+            <span class="t-xs" id="save-hint">年付相比月付最高立省 ¥4,312</span>
+            <div class="btn-group" id="period"><button class="btn btn-sm" type="button" data-p="m">月付</button><button class="btn btn-sm active" type="button" data-p="y">年付</button><button class="btn btn-sm" type="button" data-p="y2">2 年 · 9 折</button><button class="btn btn-sm" type="button" data-p="y3">3 年 · 8 折</button></div>
+          </div>
+        </div>
+        <div class="pl-plans" id="plans"></div>
+        <div class="pl-cmp" id="cmp">
+          <table>
+            <thead><tr><th>权益项</th><th>免费版</th><th>基础版</th><th class="cur">专业版 <small>当前</small></th><th>旗舰版</th><th>私有化</th></tr></thead>
+            <tbody id="cmp-body"></tbody>
+          </table>
+          <div class="pl-cmp-more"><button class="btn btn-text" type="button" id="cmp-all"><i data-icon="chevron-down"></i>展开全部 26 项配额与 27 项功能</button></div>
+        </div>
+      </section>
+
+      <!-- ============ 加量包 ============ -->
+      <section class="mt-9" id="addons" style="scroll-margin-top:80px">
+        <div class="sec-head">
+          <div><h2 class="sec-title sec-title-sm">加量包</h2><p class="sec-sub">容量型跟随主套餐到期，按剩余 268 天折算价格；消耗型（AI 点数、API、短信）独立有效期</p></div>
+          <div class="tabs-pill" data-tabs id="add-tabs"><a class="tab active" data-k="all">全部</a><a class="tab" data-k="cap">容量型</a><a class="tab" data-k="flow">消耗型</a></div>
+        </div>
+        <div class="pl-adds" id="adds"></div>
+      </section>
+
+      <!-- ============ 套餐订单 ============ -->
+      <section class="mt-9" id="orders" style="scroll-margin-top:80px">
+        <div class="table-wrap">
+          <div class="table-tool">
+            <b style="font-size:15px">套餐订单记录</b>
+            <div class="tabs-pill ml-auto" data-tabs id="ord-tabs"><a class="tab active" data-k="">全部</a><a class="tab" data-k="新购">新购</a><a class="tab" data-k="续费">续费</a><a class="tab" data-k="升级">升级</a><a class="tab" data-k="加量包">加量包</a></div>
+            <button class="btn btn-secondary btn-sm" type="button" data-toast="已导出 8 条套餐订单（Excel）"><i data-icon="download"></i>导出</button>
+          </div>
+          <table class="table pl-ord">
+            <thead><tr><th>订单号</th><th>类型</th><th>内容</th><th>服务期</th><th class="r">实付金额</th><th>支付方式</th><th>状态</th><th>下单时间</th><th class="r">操作</th></tr></thead>
+            <tbody id="ord-list"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- ============ 升级补差弹窗 ============ -->
+<div class="mask" id="m-up">
+  <div class="modal modal-lg">
+    <div class="modal-hd"><h3>升级到旗舰版</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="pl-route">
+        <div class="v"><small>当前</small><b>专业版 · 年付</b><span class="t-xs">实付 ¥9,800.00 · 至 2027-08-31</span></div>
+        <span class="arr"><i data-icon="arrow-right"></i></span>
+        <div class="v"><small>升级至</small><b>旗舰版 · 年付</b><span class="t-xs">标价 ¥29,800.00 / 年 · 立即生效</span></div>
+        <div class="f-none" style="text-align:right"><small class="t-xs">剩余天数</small><b class="num" style="display:block;font-size:22px">268 天</b></div>
+      </div>
+      <div class="label mt-5 mb-3">升级方式</div>
+      <div class="pl-opts" data-group id="up-opts">
+        <div class="opt active" data-k="a"><b>到期日不变，补差价</b><small>新到期日 2027-08-31 · 按剩余天数折算</small><span class="amt">¥14,684.93</span></div>
+        <div class="opt" data-k="b"><b>升级并续 1 年</b><small>新到期日 2027-12-06 · 原剩余价值全额抵扣</small><span class="amt">¥22,604.38</span></div>
+      </div>
+      <details class="pl-formula" id="formula">
+        <summary><i data-icon="info"></i>补差价怎么算？（日价以实付为准，四舍五入到分）<i data-icon="chevron-down"></i></summary>
+        <div class="bd" id="formula-bd"></div>
+      </details>
+      <div class="form-grid mt-5">
+        <div class="field"><label class="label">优惠券</label><select class="select" id="up-cpn"><option value="500" selected>系统包通用券 · 满 ¥3,000 减 ¥500（年终领取）</option><option value="0">不使用优惠券</option></select><span class="help">升级订单不参与单品活动价，可使用平台满减券</span></div>
+        <div class="field"><label class="label">支付方式</label><div class="opt active" style="padding:9px 14px"><span class="ico-soft" style="width:30px;height:30px;font-size:15px"><i data-icon="wallet"></i></span><div><b style="font-size:13px">企业余额</b><div class="t-xs">可用 ¥28,460.00（含赠送金 ¥1,780.00）</div></div></div></div>
+      </div>
+      <div class="pl-total">
+        <div class="sum-row"><span>升级补差</span><b id="up-fee">¥14,684.93</b></div>
+        <div class="sum-row"><span>优惠券</span><b class="t-ok" id="up-cp">−¥500.00</b></div>
+        <div class="sum-row"><span>其中赠送金优先抵扣（不开票）</span><b id="up-gift">¥1,780.00</b></div>
+        <div class="pay"><span class="t-sm">应付金额 <span class="t-xs">· 单笔 ≥ ¥5,000 需短信验证</span></span><b id="up-pay">¥14,184.93</b></div>
+      </div>
+      <label class="check mt-4"><input type="checkbox" checked id="up-agree" /><i></i><span class="t-sm">我已阅读《套餐服务协议》，知悉升级立即生效、本期不支持降级退款</span></label>
+    </div>
+    <div class="modal-ft"><button class="btn btn-secondary" data-close>再想想</button><button class="btn btn-primary" type="button" id="up-go">提交订单，去收银台<i data-icon="arrow-right"></i></button></div>
+  </div>
+</div>
+
+<!-- ============ 续费弹窗 ============ -->
+<div class="mask" id="m-renew">
+  <div class="modal">
+    <div class="modal-hd"><h3>续费专业版</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="label mb-3">续费时长</div>
+      <div class="pl-periods" data-group id="rn-per">
+        <div class="opt" data-n="1" data-p="9800"><b>1 年</b><small>¥9,800.00</small></div>
+        <div class="opt active" data-n="2" data-p="17640"><b>2 年</b><small>¥17,640.00 · <span class="sv">省 ¥1,960</span></small></div>
+        <div class="opt" data-n="3" data-p="23520"><b>3 年</b><small>¥23,520.00 · <span class="sv">省 ¥5,880</span></small></div>
+      </div>
+      <div class="label mt-5 mb-2">容量加量包随续</div>
+      <label class="check" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px"><input type="checkbox" checked id="rn-add" /><i></i><span class="f-1 t-sm">成员包 50 人 × 2（当前席位 82 / 200）</span><b class="num t-1" id="rn-add-p">¥10,000.00</b></label>
+      <div class="pl-total">
+        <div class="sum-row"><span>服务期</span><b id="rn-range">2027-09-01 至 2029-08-31</b></div>
+        <div class="sum-row"><span>活动赠品</span><b class="t-ok" id="rn-gift">年终续 2 年加赠 5,000 AI 点数</b></div>
+        <div class="pay"><span class="t-sm">应付金额</span><b id="rn-pay">¥27,640.00</b></div>
+      </div>
+      <div class="alert mt-4"><i data-icon="info"></i><div>续费从当前到期日接续，不损失剩余天数。到期前 30 天内（2027-08-01 起）续费可享早鸟 9 折，届时将以站内信提醒你。</div></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary" type="button" id="rn-go">去收银台支付<i data-icon="arrow-right"></i></button></div>
+  </div>
+</div>
+
+<!-- ============ 加量包结算抽屉 ============ -->
+<div class="mask drawer-mask" id="d-add">
+  <div class="drawer">
+    <div class="modal-hd"><h3>确认加量包</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd" id="d-add-bd"></div>
+    <div class="modal-ft"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary" type="button" id="add-go">去收银台支付<i data-icon="arrow-right"></i></button></div>
+  </div>
+</div>
+
+<!-- ============ 自动续费确认 ============ -->
+<div class="mask" id="m-auto">
+  <div class="modal modal-sm">
+    <div class="modal-hd"><h3>关闭自动续费？</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd"><p class="t-sm">关闭后将于 2027-08-31 到期，到期前 30 / 7 / 3 / 1 天提醒你手动续费；到期后进入 7 天宽限期，再之后转为只读。</p></div>
+    <div class="modal-ft"><button class="btn btn-secondary" type="button" id="auto-keep">保持开启</button><button class="btn btn-danger" type="button" id="auto-off">确认关闭</button></div>
+  </div>
+</div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountApp({ kind: 'console', active: 'plan', crumb: ['套餐中心'] });
+  var $ = function (id) { return document.getElementById(id); };
+  var ic = DS.icon;
+  function yuan(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function r2(n) { return Math.round(n * 100) / 100; }
+
+  /* ---------- AI 30 天曲线 ---------- */
+  $('mini').innerHTML = [180, 240, 210, 320, 290, 120, 90, 260, 310, 340, 280, 300, 110, 80, 330, 360, 410, 290, 270, 130, 100, 350, 300, 520, 330, 310, 140, 120, 360, 284].map(function (v, i) {
+    return '<i class="' + (v >= 500 ? 'pk' : '') + '" style="height:' + (v / 520 * 100).toFixed(0) + '%;animation-delay:' + (i * .02) + 's" title="' + v + ' 点"></i>';
+  }).join('');
+
+  /* ---------- 用量 ---------- */
+  function lvl(p) { return p >= 100 ? 'err' : p >= 80 ? 'warn' : 'ok'; }
+  var COL = { ok: ['#7c6cff', '#4cc9ff'], warn: ['#fbbf24', '#f59e0b'], err: ['#fb7185', '#e5484d'] };
+  var RINGS = [
+    ['成员席位', 82, 200, '82 / 200 人', 'users'],
+    ['业务系统', 9, 10, '9 / 10 个', 'grid'],
+    ['数据记录', 86.4, 100, '86.4 万 / 100 万条', 'database'],
+    ['附件存储', 63.2, 100, '63.2 / 100 GB', 'box'],
+    ['AI 点数 · 本月', 8620, 10000, '8,620 / 10,000 点', 'sparkles'],
+    ['可装应用', 5, 10, '5 / 10 个', 'store']
+  ];
+  $('rings').innerHTML = RINGS.map(function (r, i) {
+    var p = r[1] / r[2] * 100, l = lvl(p), C = 2 * Math.PI * 46;
+    return '<div class="pl-ring">' + (l !== 'ok' ? '<span class="tag tag-' + l + '">' + (l === 'err' ? '已满' : '预警') + '</span>' : '') +
+      '<div class="g"><svg viewBox="0 0 108 108"><defs><linearGradient id="rg' + i + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + COL[l][0] + '"/><stop offset="1" stop-color="' + COL[l][1] + '"/></linearGradient></defs>' +
+      '<circle cx="54" cy="54" r="46" fill="none" stroke="var(--bg-3)" stroke-width="9"/><circle class="v" cx="54" cy="54" r="46" fill="none" stroke="url(#rg' + i + ')" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + C.toFixed(2) + '" data-p="' + p.toFixed(1) + '"/></svg>' +
+      '<div><b' + (l !== 'ok' ? ' style="color:var(--' + l + ')"' : '') + '>' + Math.round(p) + '<small>%</small></b></div></div><h5>' + r[0] + '</h5><p>' + r[3] + '</p></div>';
+  }).join('');
+  var GROUPS = [
+    ['人员', 'users', [['成员席位', 82, 200, '人', '套餐 100 + 成员包 100', 'member'], ['管理员', 7, 10, '人', '套餐内含', ''], ['超级管理员', 1, 2, '人', '套餐内含', ''], ['外部联系人', 126, 500, '人', '套餐内含', '']]],
+    ['资源', 'database', [['业务系统', 9, 10, '个', '含 AI 生成系统 4 个', 'sys'], ['数据记录', 864000, 1000000, '条', '全租户合计', 'rec'], ['附件存储', 63.2, 100, 'GB', '套餐内含', 'store'], ['看板 / 聚合页', 12, 30, '个', '套餐内含', '']]],
+    ['AI 与流量', 'sparkles', [['AI 点数 · 本月', 8620, 10000, '点', '另有点数包 12,400 点', 'ai'], ['开放 API · 本月', 31200, 100000, '次', 'QPS 上限 10', 'api'], ['短信 · 本月', 1000, 1000, '条', '已切换为仅站内信', 'sms'], ['文档生成 · 本月', 1240, 5000, '次', '套餐内含', '']]],
+    ['应用', 'store', [['可装应用', 5, 10, '个', '不含赠送应用 2 款', ''], ['AI 小工具', 6, -1, '个', '专业版不限', ''], ['数据工厂卡片', 18, 50, '个', '套餐内含', ''], ['单系统表单', 42, 100, '个', '最多的系统：隐患排查', '']]]
+  ];
+  function nf(v, u) { return u === '条' && v >= 10000 ? (v / 10000).toFixed(1).replace('.0', '') + ' 万' : DS.fmt(v); }
+  $('groups').innerHTML = GROUPS.map(function (g) {
+    return '<div class="pl-grp"><h6>' + ic(g[1]) + g[0] + '</h6>' + g[2].map(function (q) {
+      var unl = q[2] < 0, p = unl ? 12 : q[1] / q[2] * 100, l = unl ? 'ok' : lvl(p);
+      return '<div class="pl-q is-' + l + '"><div class="row"><span>' + q[0] + '</span><b>' + nf(q[1], q[3]) + ' <em>/ ' + (unl ? '不限' : nf(q[2], q[3]) + ' ' + q[3]) + '</em></b></div>' +
+        '<div class="progress ' + (l === 'ok' ? '' : l) + '"><i style="width:' + Math.min(p, 100) + '%"></i></div>' +
+        '<div class="src"><span>' + q[4] + '</span>' + (q[5] ? '<a href="#addons" data-addon="' + q[5] + '">' + (l === 'err' ? '立即加量' : '加量') + '</a>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }).join('');
+  /* 环形动画 */
+  setTimeout(function () {
+    document.querySelectorAll('circle.v').forEach(function (c) { var C = parseFloat(c.getAttribute('stroke-dasharray')); c.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1)'; c.setAttribute('stroke-dashoffset', (C * (1 - Math.min(+c.getAttribute('data-p'), 100) / 100)).toFixed(2)); });
+  }, 200);
+
+  /* ---------- 功能权益 ---------- */
+  $('feats').innerHTML = [
+    ['表单设计器', 1], ['审批流', 1], ['消息推送', 1], ['二维码', 1], ['应用市场安装', 1], ['操作日志', 1], ['开放 API', 1], ['AI 一句话生成', 1], ['AI 问数', 1], ['AI 小工具', 1], ['自定义 AI 专家库', 1], ['写死系统 hardsys', 1],
+    ['问卷', 1], ['数据工厂', 1], ['看板 / 聚合页', 1], ['打印模板', 1], ['文档生成', 1], ['在线文档', 1], ['外部组织', 1], ['公众号服务', 1], ['自定义品牌', 1], ['管理员权限配置', 1],
+    ['专属支持', 0], ['企业单点登录', 0], ['审计导出', 0], ['子组织不限', 0]
+  ].map(function (f) {
+    return f[1] ? '<span class="pl-feat">' + ic('check-circle') + f[0] + '</span>' : '<span class="pl-feat off" data-open="#m-up">' + ic('lock') + f[0] + '<em>旗舰</em></span>';
+  }).join('');
+
+  /* ---------- 版本卡 ---------- */
+  var PLANS = [
+    { k: 'free', n: '免费版', pos: '个人与小团队体验，永久可用', c: ['#64748b', '#cbd5e1'], ic: 'user', p: { m: 0, y: 0, y2: 0, y3: 0 }, f: [['成员', '10 人'], ['业务系统', '1 个'], ['AI 点数', '200 点/月'], ['存储', '1 GB'], ['可装应用', '1 个']] },
+    { k: 'basic', n: '基础版', pos: '小企业 1~3 个业务系统，表单与审批', c: ['#0d9488', '#5eead4'], ic: 'layers', p: { m: 358, y: 2980, y2: 5364, y3: 7152 }, f: [['成员', '30 人'], ['业务系统', '3 个'], ['AI 点数', '2,000 点/月'], ['存储', '20 GB'], ['数据工厂与打印模板', '']] },
+    { k: 'pro', n: '专业版', pos: '中型企业，AI 生成 + 数据工厂 + 开放 API', c: ['#5b4bff', '#4cc9ff'], ic: 'rocket', p: { m: 1176, y: 9800, y2: 17640, y3: 23520 }, f: [['成员', '100 人'], ['业务系统', '10 个'], ['AI 点数', '10,000 点/月'], ['存储', '100 GB'], ['AI 问数与写死系统', '']], cur: true },
+    { k: 'flag', n: '旗舰版', pos: '集团多组织，专属支持与审计合规', c: ['#d99a3d', '#ffe2a6'], ic: 'crown', p: { m: null, y: 29800, y2: 53640, y3: 71520 }, f: [['成员', '500 人'], ['业务系统', '50 个'], ['AI 点数', '50,000 点/月'], ['存储', '1 TB'], ['专属支持 · SSO · 审计', '']], rec: true },
+    { k: 'pri', n: '私有化', pos: '本地部署、不限规模、深度定制', c: ['#1e293b', '#64748b'], ic: 'building', p: null, f: [['成员与系统', '不限'], ['AI', '自带模型 / 按需'], ['部署', '本地 / 专有云'], ['License 授权', ''], ['驻场交付', '']] }
+  ];
+  var PER = { m: ['/月', 1, '月付'], y: ['/年', 1, '年付'], y2: ['/2 年', 2, '2 年'], y3: ['/3 年', 3, '3 年'] };
+  function renderPlans(per) {
+    $('plans').innerHTML = PLANS.map(function (pl) {
+      var price, sub = '', btn;
+      if (!pl.p) { price = '<div class="big"><small>¥</small>150,000<em>起 · 买断</em></div>'; sub = '另含年服务费 18%（首年免）'; }
+      else if (pl.p[per] === null) { price = '<div class="big" style="font-size:20px;color:var(--tx-3)">不开放月付</div>'; sub = '旗舰版仅支持年付及多年付'; }
+      else if (pl.p[per] === 0) { price = '<div class="big">¥0<em>永久</em></div>'; sub = '注册即得 · 认证后放宽配额'; }
+      else {
+        var v = pl.p[per]; price = '<div class="big"><small>¥</small>' + DS.fmt(v) + '<em>' + PER[per][0] + '</em></div>';
+        if (per === 'm') sub = '年付 ¥' + DS.fmt(pl.p.y) + ' · <span class="sv">立省 ¥' + DS.fmt(pl.p.m * 12 - pl.p.y) + '</span>';
+        else if (per === 'y') sub = '约 ¥' + yuan(v / 12).slice(1) + ' / 月' + (pl.p.m ? ' · <span class="sv">比月付省 ¥' + DS.fmt(pl.p.m * 12 - v) + '</span>' : '');
+        else sub = '合 ¥' + DS.fmt(v / PER[per][1]) + ' / 年 · <span class="sv">立省 ¥' + DS.fmt(pl.p.y * PER[per][1] - v) + '</span>';
+      }
+      if (pl.cur) btn = '<button class="btn btn-outline btn-block" type="button" data-open="#m-renew">' + ic('refresh') + '续费当前版本</button>';
+      else if (pl.rec) btn = '<button class="btn btn-primary btn-block" type="button" data-open="#m-up">' + ic('rocket') + '升级 · 补差价</button>';
+      else if (pl.k === 'pri') btn = '<button class="btn btn-secondary btn-block" type="button" data-toast="已提交私有化咨询，客户经理将于 1 个工作日内联系你" data-toast-type="ok">' + ic('headset') + '联系销售</button>';
+      else btn = '<button class="btn btn-ghost btn-block" type="button" data-down="' + pl.n + '">预约降级（周期末生效）</button>';
+      return '<div class="pl-plan' + (pl.cur ? ' is-cur' : '') + (pl.rec ? ' is-rec' : '') + '">' + (pl.cur ? '<span class="pl-ribbon">' + ic('check') + '当前版本 · 最受欢迎</span>' : pl.rec ? '<span class="pl-ribbon gold">' + ic('crown') + '推荐升级</span>' : '') +
+        '<span class="ico-tile" style="--c1:' + pl.c[0] + ';--c2:' + pl.c[1] + '">' + ic(pl.ic) + '</span><h4>' + pl.n + '</h4><p class="pos">' + pl.pos + '</p>' +
+        '<div class="pr">' + price + '<div class="sub">' + sub + '</div></div>' +
+        '<ul>' + pl.f.map(function (f) { return '<li>' + ic('check') + (f[1] ? f[0] + ' <b>' + f[1] + '</b>' : f[0]) + '</li>'; }).join('') + '</ul>' + btn + '</div>';
+    }).join('');
+    $('save-hint').innerHTML = { m: '月付价 = 年价 ÷ 10 × 1.2，建议选择年付', y: '年付相比月付最高立省 <b class="t-ok">¥4,312</b>', y2: '2 年付享 9 折，专业版立省 <b class="t-ok">¥1,960</b>', y3: '3 年付享 8 折，专业版立省 <b class="t-ok">¥5,880</b>' }[per];
+  }
+  renderPlans('y');
+  $('period').addEventListener('click', function (e) { var b = e.target.closest('.btn'); if (b) { var p = b.getAttribute('data-p'); setTimeout(function () { var g = $('plans'); g.style.opacity = .3; setTimeout(function () { renderPlans(p); g.style.transition = 'opacity .3s'; g.style.opacity = 1; }, 120); }, 0); } });
+  document.addEventListener('click', function (e) { var d = e.target.closest('[data-down]'); if (d) DS.toast('降级到「' + d.getAttribute('data-down') + '」将于 2027-08-31 周期末生效，生效前 3 天会生成超额清单', 'info', 3200); });
+
+  /* ---------- 完整对比表 ---------- */
+  var Y = '<span class="y">' + ic('check-circle') + '</span>', N = '<span class="n">' + ic('minus') + '</span>';
+  var CMP = [
+    ['人员与组织', [['成员席位', '10', '30', '100', '500', '不限'], ['管理员', '1', '3', '10', '50', '不限'], ['外部联系人', '0', '50', '500', '不限', '不限'], ['子组织 / 分公司', '0', '0', '3', '不限', '不限']]],
+    ['系统与数据', [['业务系统数', '1', '3', '10', '50', '不限'], ['写死系统 hardsys', '0', '0', '1', '5', '不限'], ['数据记录', '5,000', '10 万', '100 万', '1,000 万', '不限'], ['附件存储', '1 GB', '20 GB', '100 GB', '1 TB', '自备'], ['单文件大小', '20 MB', '50 MB', '200 MB', '1 GB', '自定义'], ['操作日志保留', '7 天', '30 天', '180 天', '365 天', '自定义']]],
+    ['AI 与开放能力', [['AI 点数 / 月', '200', '2,000', '10,000', '50,000', '自带模型'], ['AI 一句话生成', '体验', Y, Y, Y, Y], ['AI 问数', N, N, Y, Y, Y], ['开放 API / 月', N, N, '10 万次', '100 万次', '不限'], ['可装应用数', '1', '3', '10', '不限', '不限']], true],
+    ['服务与合规', [['专属支持', N, N, N, Y, Y], ['企业单点登录 SSO', N, N, N, Y, Y], ['审计导出', N, N, N, Y, Y], ['自定义品牌', N, N, Y, Y, Y]], true]
+  ];
+  function renderCmp() {
+    $('cmp-body').innerHTML = CMP.map(function (g, gi) {
+      return '<tr class="grp' + (g[2] ? ' closed' : '') + '" data-g="' + gi + '"><td colspan="6">' + ic('chevron-down') + g[0] + '</td></tr>' + g[1].map(function (r) {
+        return '<tr data-gi="' + gi + '"' + (g[2] ? ' style="display:none"' : '') + '>' + r.map(function (c, i) { return '<td class="' + (i === 3 ? 'cur ' : '') + (i && c.indexOf('<span') < 0 ? 'num' : '') + '">' + c + '</td>'; }).join('') + '</tr>';
+      }).join('');
+    }).join('');
+  }
+  renderCmp();
+  $('cmp-body').addEventListener('click', function (e) {
+    var g = e.target.closest('.grp'); if (!g) return;
+    var closed = g.classList.toggle('closed'), gi = g.getAttribute('data-g');
+    document.querySelectorAll('#cmp-body tr[data-gi="' + gi + '"]').forEach(function (tr) { tr.style.display = closed ? 'none' : ''; });
+  });
+  $('cmp-all').addEventListener('click', function () {
+    document.querySelectorAll('#cmp-body .grp').forEach(function (g) { g.classList.remove('closed'); });
+    document.querySelectorAll('#cmp-body tr[data-gi]').forEach(function (tr) { tr.style.display = ''; });
+    this.innerHTML = ic('check') + '已展开全部分组'; this.disabled = true;
+  });
+
+  /* ---------- 加量包 ---------- */
+  var DAYS = 268;
+  var ADDS = [
+    { id: 'member', kind: 'cap', n: '成员包', d: '增加成员席位', ic: 'users', c: ['#5b4bff', '#4cc9ff'], specs: [['10 人', 500], ['50 人', 2500]], unit: '/年', pro: true },
+    { id: 'sys', kind: 'cap', n: '系统包', d: '增加业务系统数', ic: 'grid', c: ['#7c3aed', '#c4b5fd'], specs: [['1 个', 800], ['5 个', 4000]], unit: '/年', pro: true, tag: ['warn', '建议 · 9 / 10'] },
+    { id: 'rec', kind: 'cap', n: '记录包', d: '增加运行数据记录', ic: 'database', c: ['#0891b2', '#67e8f9'], specs: [['10 万条', 200], ['50 万条', 1000]], unit: '/年', pro: true, tag: ['warn', '建议 · 86%'] },
+    { id: 'store', kind: 'cap', n: '存储包', d: '增加附件与文件存储', ic: 'box', c: ['#0d9488', '#5eead4'], specs: [['10 GB', 300], ['100 GB', 3000]], unit: '/年', pro: true },
+    { id: 'ai', kind: 'flow', n: 'AI 点数包', d: '固定 12 个月有效 · 年终加赠 20%', ic: 'sparkles', c: ['#8b3dff', '#f0abfc'], specs: [['5,000 点', 99], ['2 万点', 349], ['10 万点', 1499]], unit: '', tag: ['warn', '建议 · 86%'] },
+    { id: 'api', kind: 'flow', n: 'API 包', d: '开放 API 调用 · 12 个月有效', ic: 'link', c: ['#2563eb', '#93c5fd'], specs: [['10 万次', 200]], unit: '' },
+    { id: 'sms', kind: 'flow', n: '短信包', d: '消息推送与验证 · 24 个月有效', ic: 'message', c: ['#e11d48', '#fda4af'], specs: [['1,000 条', 60], ['5,000 条', 280]], unit: '', tag: ['err', '本月已用尽'] },
+    { id: 'custom', kind: 'cap', n: '大额定制包', d: '成员 500+ / 系统 50+ 的组合扩容', ic: 'headset', c: ['#334155', '#94a3b8'], specs: null }
+  ];
+  function addPrice(a, si, q) { var base = a.specs[si][1]; return r2((a.pro ? base * DAYS / 365 : base) * q); }
+  function renderAdds(k) {
+    $('adds').innerHTML = ADDS.filter(function (a) { return k === 'all' || a.kind === k; }).map(function (a) {
+      if (!a.specs) return '<div class="card pl-add" style="background:linear-gradient(160deg,var(--bg-2),var(--bg-1))"><div class="hd"><span class="ico-tile ico-tile-sm" style="--c1:' + a.c[0] + ';--c2:' + a.c[1] + '">' + ic(a.ic) + '</span><div><b>' + a.n + '</b><small>' + a.d + '</small></div></div>' +
+        '<p class="t-sm t-3 mt-4">超出标准规格时，客户经理按企业规模给出阶梯价与组合方案，可与旗舰版升级一并报价。</p><div class="ft"><span class="t-xs">1 个工作日内响应</span><button class="btn btn-secondary btn-sm" type="button" data-toast="已提交扩容需求，客户经理将尽快联系你">联系客户经理</button></div></div>';
+      var cls = a.tag ? (a.tag[0] === 'err' ? ' is-err' : ' is-sug') : '';
+      return '<div class="card card-hover pl-add' + cls + '" data-id="' + a.id + '"><div class="hd"><span class="ico-tile ico-tile-sm" style="--c1:' + a.c[0] + ';--c2:' + a.c[1] + '">' + ic(a.ic) + '</span><div><b>' + a.n + '</b><small>' + a.d + '</small></div>' + (a.tag ? '<span class="tag tag-' + a.tag[0] + '">' + a.tag[1] + '</span>' : '') + '</div>' +
+        '<div class="specs" data-group>' + a.specs.map(function (s, i) { return '<span class="chip' + (i === 0 ? ' active' : '') + '" data-si="' + i + '">' + s[0] + '</span>'; }).join('') + '</div>' +
+        '<div class="ft"><div><div class="price-row"><span class="price"><span class="cur">¥</span><span class="n" data-pv>' + yuan(addPrice(a, 0, 1)).slice(1) + '</span></span></div><div class="t-xs" data-pn>' + (a.pro ? '标价 ¥' + DS.fmt(a.specs[0][1]) + a.unit + ' · 折算 ' + DAYS + ' 天' : '一次性 · 不随套餐到期') + '</div></div>' +
+        '<div class="row gap-2" style="width:100%"><span class="stepper"><button type="button"><i data-icon="minus"></i></button><input value="1" /><button type="button" data-inc><i data-icon="plus"></i></button></span><button class="btn btn-primary btn-sm" type="button" data-buy>购买</button></div></div></div>';
+    }).join('');
+    DS.hydrate($('adds'));
+  }
+  renderAdds('all');
+  $('add-tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) renderAdds(t.getAttribute('data-k')); });
+  function addState(card) {
+    var a = ADDS.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
+    var si = +card.querySelector('.specs .chip.active').getAttribute('data-si'), q = Math.max(1, parseInt(card.querySelector('.stepper input').value, 10) || 1);
+    return { a: a, si: si, q: q, total: addPrice(a, si, q) };
+  }
+  function refreshCard(card) {
+    var s = addState(card);
+    card.querySelector('[data-pv]').textContent = yuan(s.total).slice(1);
+    card.querySelector('[data-pn]').textContent = s.a.pro ? '标价 ¥' + DS.fmt(s.a.specs[s.si][1] * s.q) + s.a.unit + ' · 折算 ' + DAYS + ' 天' : '一次性 · 不随套餐到期';
+  }
+  $('adds').addEventListener('click', function (e) {
+    var card = e.target.closest('.pl-add[data-id]'); if (!card) return;
+    if (e.target.closest('.chip') || e.target.closest('.stepper button')) { setTimeout(function () { refreshCard(card); }, 0); return; }
+    if (e.target.closest('[data-buy]')) openAdd(addState(card));
+  });
+  $('adds').addEventListener('change', function (e) { var card = e.target.closest('.pl-add[data-id]'); if (card) refreshCard(card); });
+  var curAdd = null;
+  function openAdd(s) {
+    curAdd = s;
+    var a = s.a, spec = a.specs[s.si], f = a.pro ? '¥' + DS.fmt(spec[1]) + ' × ' + DAYS + ' ÷ 365 × ' + s.q + ' = <b>' + yuan(s.total) + '</b>' : '¥' + DS.fmt(spec[1]) + ' × ' + s.q + ' = <b>' + yuan(s.total) + '</b>';
+    var bonus = a.id === 'ai' ? '<div class="sum-row"><span>年终活动加赠</span><b class="t-ok">+' + ['500', '3,000', '20,000'][s.si] + ' 点 × ' + s.q + '</b></div>' : '';
+    $('d-add-bd').innerHTML = '<div class="row gap-3"><span class="ico-tile" style="--c1:' + a.c[0] + ';--c2:' + a.c[1] + '">' + ic(a.ic) + '</span><div><b style="font-size:17px">' + a.n + ' · ' + spec[0] + '</b><div class="t-xs mt-1">' + a.d + '</div></div></div>' +
+      '<dl class="desc-list mt-6" style="grid-template-columns:1fr 1fr"><div><dt>数量</dt><dd class="num">' + s.q + ' 份</dd></div><div><dt>有效期</dt><dd>' + (a.pro ? '2026-12-06 至 2027-08-31（随主套餐）' : a.id === 'sms' ? '24 个月' : '12 个月（至 2027-12-05）') + '</dd></div>' +
+      '<div><dt>生效</dt><dd>支付成功后立即生效</dd></div><div><dt>续费</dt><dd>' + (a.pro ? '默认随主套餐续费，可取消' : '不随主套餐续费') + '</dd></div></dl>' +
+      '<details class="pl-formula" open><summary>' + ic('info') + '价格计算' + ic('chevron-down') + '</summary><div class="bd">' + (a.pro ? '容量型加量包按主套餐剩余天数折算：<br />' : '消耗型加量包固定有效期，不折算：<br />') + f + '</div></details>' +
+      '<div class="pl-total"><div class="sum-row"><span>商品金额</span><b>' + yuan(s.total) + '</b></div>' + bonus + '<div class="sum-row"><span>支付方式</span><b>企业余额（可用 ¥28,460.00）</b></div><div class="pay"><span class="t-sm">应付金额</span><b>' + yuan(s.total) + '</b></div></div>' +
+      (a.id === 'sys' ? '<div class="alert alert-warn mt-4">' + ic('alert') + '<div>你已有 1 笔未支付的系统包订单（JD20261206000402 · ¥469.04），可直接前往支付，避免重复购买。</div></div>' : '');
+    DS.hydrate($('d-add-bd')); DS.open('#d-add');
+  }
+  $('add-go').addEventListener('click', function () {
+    var b = this; b.classList.add('is-loading');
+    setTimeout(function () { location.href = '../market/cashier.html?biz=PLAN_ADDON&sku=' + curAdd.a.id + '&amount=' + curAdd.total.toFixed(2) + '&back=' + encodeURIComponent('console/plan.html'); }, 500);
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-addon]'); if (!t) return;
+    e.preventDefault();
+    var card = document.querySelector('.pl-add[data-id="' + t.getAttribute('data-addon') + '"]');
+    if (!card) { document.querySelector('#add-tabs .tab').click(); card = document.querySelector('.pl-add[data-id="' + t.getAttribute('data-addon') + '"]'); }
+    if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.animate([{ boxShadow: '0 0 0 0 rgba(91,75,255,.5)' }, { boxShadow: '0 0 0 10px rgba(91,75,255,0)' }], { duration: 900, iterations: 2 }); }
+  });
+
+  /* ---------- 升级补差 ---------- */
+  var OLD = 9800, NEW = 29800, REM = 268;
+  var feeA = r2((NEW / 365 - OLD / 365) * REM), credit = r2(OLD / 365 * REM), feeB = r2(NEW - credit);
+  function syncUp() {
+    var k = document.querySelector('#up-opts .opt.active').getAttribute('data-k'), fee = k === 'a' ? feeA : feeB, cp = +$('up-cpn').value, pay = r2(fee - cp);
+    $('up-fee').textContent = yuan(fee); $('up-cp').textContent = cp ? '−' + yuan(cp) : '¥0.00'; $('up-pay').textContent = yuan(pay); $('up-gift').textContent = yuan(Math.min(1780, pay));
+    $('formula-bd').innerHTML = k === 'a'
+      ? '剩余天数 = 2027-08-31 − 2026-12-06 = <b>268 天</b><br />原日价 = 9,800.00 ÷ 365 = 26.85 元/天<br />新日价 = 29,800.00 ÷ 365 = 81.64 元/天<br />补差价 = (29,800 − 9,800) ÷ 365 × 268 = <b>' + yuan(feeA) + '</b>'
+      : '原剩余价值 = 9,800.00 ÷ 365 × 268 = ' + yuan(credit) + '<br />新周期 = 旗舰版年付 ¥29,800.00（2026-12-06 至 2027-12-06）<br />应付 = 29,800.00 − ' + DS.fmt(credit.toFixed(2)) + ' = <b>' + yuan(feeB) + '</b>';
+  }
+  syncUp();
+  $('up-opts').addEventListener('click', function () { setTimeout(syncUp, 0); });
+  $('up-cpn').addEventListener('change', syncUp);
+  $('up-go').addEventListener('click', function () {
+    if (!$('up-agree').checked) { DS.toast('请先阅读并同意套餐服务协议', 'warn'); return; }
+    var b = this, k = document.querySelector('#up-opts .opt.active').getAttribute('data-k');
+    b.classList.add('is-loading');
+    setTimeout(function () { location.href = '../market/cashier.html?biz=PLAN_UPGRADE&order=JD20261206000415&amount=' + $('up-pay').textContent.replace(/[¥,]/g, '') + '&mode=' + k + '&back=' + encodeURIComponent('console/plan.html'); }, 600);
+  });
+
+  /* ---------- 续费 ---------- */
+  function syncRn() {
+    var o = document.querySelector('#rn-per .opt.active'), n = +o.getAttribute('data-n'), p = +o.getAttribute('data-p'), add = $('rn-add').checked ? 5000 * n : 0;
+    $('rn-add-p').textContent = yuan(5000 * n); $('rn-pay').textContent = yuan(p + add);
+    $('rn-range').textContent = '2027-09-01 至 ' + (2027 + n) + '-08-31';
+    $('rn-gift').textContent = n >= 2 ? '年终续 ' + n + ' 年加赠 5,000 AI 点数' : '续 2 年及以上可加赠 5,000 AI 点数';
+    $('rn-gift').className = n >= 2 ? 't-ok' : 't-3';
+  }
+  syncRn();
+  $('rn-per').addEventListener('click', function () { setTimeout(syncRn, 0); });
+  $('rn-add').addEventListener('change', syncRn);
+  $('rn-go').addEventListener('click', function () {
+    var b = this; b.classList.add('is-loading');
+    setTimeout(function () { location.href = '../market/cashier.html?biz=PLAN_RENEW&amount=' + $('rn-pay').textContent.replace(/[¥,]/g, '') + '&back=' + encodeURIComponent('console/plan.html'); }, 500);
+  });
+
+  /* ---------- 自动续费 ---------- */
+  $('auto').addEventListener('change', function () {
+    if (!this.checked) { this.checked = true; DS.open('#m-auto'); }
+    else { $('auto-t').textContent = '到期前 5 日提醒'; DS.toast('已开启自动续费：到期前 5 日提醒，从企业余额扣款', 'ok'); }
+  });
+  $('auto-off').addEventListener('click', function () { $('auto').checked = false; $('auto-t').textContent = '已关闭'; DS.close('#m-auto'); DS.toast('已关闭自动续费，可随时重新开启', 'warn'); });
+  $('auto-keep').addEventListener('click', function () { DS.close('#m-auto'); });
+
+  /* ---------- 套餐订单 ---------- */
+  var ORD = [
+    ['JD20261206000402', '加量包', '系统包 1 个（随主套餐）', '2026-12-06 ~ 2027-08-31', 587.4, '—', 'wait', '2026-12-06 09:48'],
+    ['JD20261118000233', '加量包', '存储包 10 GB（随主套餐）', '2026-11-18 ~ 2027-08-31', 235.07, '—', 'closed', '2026-11-18 16:02'],
+    ['JD20261020000417', '加量包', '短信包 1,000 条', '24 个月', 60, '企业余额', 'ok', '2026-10-20 11:30'],
+    ['JD20260812000331', '加量包', 'AI 点数包 2 万点', '2026-08-12 ~ 2027-08-11', 349, '企业余额', 'ok', '2026-08-12 15:21'],
+    ['JD20260901000127', '加量包', '成员包 50 人 × 2（随主套餐）', '2026-09-01 ~ 2027-08-31', 5000, '企业余额', 'ok', '2026-09-01 10:16'],
+    ['JD20260901000126', '续费', '专业版 · 年付', '2026-09-01 ~ 2027-08-31', 9800, '企业余额', 'ok', '2026-09-01 10:12'],
+    ['JD20260315000088', '升级', '基础版 → 专业版（补差 169 天）', '2026-03-15 ~ 2026-08-31', 3157.75, '企业余额', 'ok', '2026-03-15 14:40'],
+    ['JD20250901000041', '新购', '基础版 · 年付', '2025-09-01 ~ 2026-08-31', 2980, '对公转账', 'ok', '2025-09-01 09:26']
+  ];
+  var OT = { '新购': 'tag-ok', '续费': 'tag-brand', '升级': 'tag-ai', '加量包': 'tag-info' };
+  var OS = { ok: ['status-ok', '已完成'], wait: ['status-warn', '待支付'], closed: ['', '已关闭 · 超时未支付'] };
+  function renderOrd(k) {
+    $('ord-list').innerHTML = ORD.filter(function (o) { return !k || o[1] === k; }).map(function (o) {
+      var act = o[6] === 'wait' ? '<a class="btn btn-text" href="../market/cashier.html?order=' + o[0] + '">去支付</a><a class="btn btn-text" style="color:var(--tx-3)" data-toast="订单已取消">取消</a>'
+        : o[6] === 'ok' ? '<a class="btn btn-text" href="orders.html">详情</a><a class="btn btn-text" href="invoice.html">开票</a>' : '<a class="btn btn-text" style="color:var(--tx-3)" href="orders.html">详情</a>';
+      return '<tr><td class="num strong">' + o[0] + '</td><td><span class="tag ' + OT[o[1]] + '">' + o[1] + '</span></td><td class="strong">' + o[2] + '</td><td class="num t-3">' + o[3] + '</td>' +
+        '<td class="r num strong">' + yuan(o[4]) + '</td><td>' + o[5] + '</td><td><span class="status ' + OS[o[6]][0] + '">' + OS[o[6]][1] + '</span></td><td class="num t-3">' + o[7] + '</td><td><div class="actions">' + act + '</div></td></tr>';
+    }).join('');
+  }
+  renderOrd('');
+  $('ord-tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) renderOrd(t.getAttribute('data-k')); });
+
+  /* ---------- 外部入口：#renew / #upgrade / ?paid=1（收银台回跳） ---------- */
+  (function () {
+    if (location.hash === '#renew') setTimeout(function () { DS.open('#m-renew'); }, 300);
+    if (location.hash === '#upgrade') setTimeout(function () { DS.open('#m-up'); }, 300);
+    if (/paid=1/.test(location.search)) DS.toast('支付成功，套餐权益已即时生效', 'ok', 3000);
+  })();
+</script>
+</body>
+</html>

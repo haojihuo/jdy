@@ -1,0 +1,40 @@
+.el-table .el-table__header th.el-table__cell.is-sortable .caret-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 14px;
+  margin-left: 0;
+  overflow: initial;
+  vertical-align: middle;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.el-table .el-table__header .sort-caret {
+  position: absolute;
+  left: 7px;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+}
+
+.el-table .el-table__header .sort-caret.ascending {
+  top: -5px;
+  border-bottom-color: var(--el-text-color-placeholder);
+}
+
+.el-table .el-table__header .sort-caret.descending {
+  bottom: -3px;
+  border-top-color: var(--el-text-color-placeholder);
+}
+
+.el-table .el-table__header th.el-table__cell.ascending .sort-caret.ascending {
+  border-bottom-color: var(--el-color-primary);
+}
+
+.el-table .el-table__header th.el-table__cell.descending .sort-caret.descending {
+  border-top-color: var(--el-color-primary);
+}

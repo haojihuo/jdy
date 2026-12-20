@@ -1,0 +1,407 @@
+/**
+ * 自定义页面设计工作台的样式。颜色、字号、控件尺寸沿用 AI 小工具那一套
+ * （views/ai-tools/shared/ui.scss 的 --at-* 变量和 atx-* 工具类；根节点带 ai-tools 这个类名变量才生效）：
+ *   蓝 = 主要操作和选中；绿 = 已发布 / 通过；琥珀 = 要留意；红 = 出错和有风险；其余深灰、浅灰。
+ *   每个区域只有一个实心蓝按钮：顶栏的「发布」、对话的「发送」、代码 / 清单的「保存并编译」。
+ */
+.pgs {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--at-canvas);
+
+  button:focus-visible,
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--at-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- 顶栏 ---------- */
+
+.pgs-top {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px 0 8px;
+  background: var(--at-surface);
+  border-bottom: 1px solid var(--at-line);
+}
+
+.pgs-top__back {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--at-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--at-radius-sm);
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+
+  &:hover {
+    color: var(--at-ink);
+    background: var(--at-fill);
+  }
+}
+
+.pgs-top__sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--at-line);
+}
+
+.pgs-top__name {
+  min-width: 0;
+  max-width: 360px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--at-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pgs-top__state {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--at-muted);
+  white-space: nowrap;
+}
+
+.pgs-top__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------- 左右两栏 ---------- */
+
+.pgs-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pgs-chat {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 400px;
+  min-height: 0;
+  background: var(--at-surface);
+  border-right: 1px solid var(--at-line);
+}
+
+.pgs-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pgs-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: stretch;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--at-surface);
+  border-bottom: 1px solid var(--at-line);
+}
+
+.pgs-tab {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--at-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  transition: color 0.15s;
+
+  &::after {
+    position: absolute;
+    right: 14px;
+    bottom: 0;
+    left: 14px;
+    height: 2px;
+    content: '';
+    background: transparent;
+    border-radius: 2px 2px 0 0;
+    transition: background-color 0.15s;
+  }
+
+  &:hover {
+    color: var(--at-ink);
+  }
+
+  &.is-active {
+    font-weight: 600;
+    color: var(--at-blue-ink);
+
+    &::after {
+      background: var(--at-blue);
+    }
+  }
+}
+
+.pgs-tab__dot {
+  width: 6px;
+  height: 6px;
+  background: var(--at-amber);
+  border-radius: 50%;
+
+  &--blue {
+    background: var(--at-blue);
+  }
+}
+
+.pgs-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 页签里的工具条：左边是这一页的状态，右边是操作 */
+.pgs-bar {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 16px;
+  background: var(--at-surface);
+  border-bottom: 1px solid var(--at-line-soft);
+}
+
+.pgs-bar__info {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--at-muted);
+}
+
+.pgs-bar__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+.pgs-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+}
+
+/* 一条提醒：浅底 + 一句话 + 右边的操作 */
+.pgs-note {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--at-text);
+  background: var(--at-blue-soft);
+  border-bottom: 1px solid var(--at-blue-line);
+
+  &--amber {
+    color: var(--at-amber);
+    background: var(--at-amber-soft);
+    border-bottom-color: #f3dcae;
+  }
+
+  &--red {
+    color: var(--el-color-danger-dark-2);
+    background: var(--el-color-danger-light-9);
+    border-bottom-color: var(--el-color-danger-light-7);
+  }
+
+  > span {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* 空状态：一句标题、一句说明、下一步能做什么 */
+.pgs-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.pgs-empty__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--at-ink);
+}
+
+.pgs-empty__desc {
+  max-width: 440px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--at-muted);
+}
+
+.pgs-empty__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 出错清单：第几行 + 什么问题，点了跳到那一行 */
+.pgs-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pgs-errors__item {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--at-text);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 6px;
+
+  &.is-link {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--el-color-danger-light-9);
+    }
+  }
+}
+
+.pgs-errors__line {
+  flex: none;
+  min-width: 56px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--at-red);
+}
+
+/* 加载骨架 */
+.pgs-skeleton {
+  display: flex;
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+}
+
+.pgs-skeleton__col {
+  padding: 24px;
+
+  &:first-child {
+    flex: none;
+    width: 400px;
+    background: var(--at-surface);
+    border-right: 1px solid var(--at-line);
+  }
+
+  &:last-child {
+    flex: 1;
+  }
+}
+
+.pgs-skeleton__bar,
+.pgs-skeleton__block {
+  background: var(--at-fill-strong);
+  border-radius: 6px;
+  animation: pgs-pulse 1.4s ease-in-out infinite;
+}
+
+.pgs-skeleton__bar {
+  height: 14px;
+  margin-bottom: 14px;
+}
+
+.pgs-skeleton__block {
+  height: 60%;
+  min-height: 240px;
+  border-radius: var(--at-radius);
+}
+
+@keyframes pgs-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pgs-skeleton__bar,
+  .pgs-skeleton__block {
+    animation: none;
+  }
+}
+
+.pgs-fail {
+  flex: 1;
+}
+
+/* 弹出层里用同一套变量：对话框挂在 body 下，不在 .pgs 里面 */
+.pgs-dialog {
+  .el-dialog__body {
+    padding-top: 8px;
+  }
+}
+
+@media (width <= 1180px) {
+  .pgs-chat {
+    width: 340px;
+  }
+
+  .pgs-top__name {
+    max-width: 220px;
+  }
+}

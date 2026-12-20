@@ -1,0 +1,1192 @@
+{
+  "paths": {
+    "/api/v1/internal/company-menu-enable": {
+      "get": {
+        "tags": ["企业菜单启用"],
+        "summary": "企业菜单启用列表",
+        "description": "返回租户库 company_menu_enable 中当前企业的 route_key 启用状态。供 backend 菜单组装（MenuAssemblyService）内网调用。请求头须带 X-Company-Id；不经前端 Bearer。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CompanyMenuEnableListResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "422": { "$ref": "#/components/responses/MissingCompanyId" }
+        }
+      }
+    },
+    "/api/v1/internal/plan-quota-limits": {
+      "get": {
+        "tags": ["套餐额度"],
+        "summary": "企业套餐模块额度上限",
+        "description": "按当前有效订阅解析 plan_id，并从 rules-service 读取指定 quota_key 的数值上限。供 datafactory-service 等内网服务校验模块权益（如 data_factory_cards、max_cube_systems）。请求头须带 X-Company-Id；查询参数 keys 为逗号分隔或重复的 quota_key 列表。平台公司返回 unlimited=true 且 limits 为极大值。企业未绑定套餐或 rules 不可达时返回 503。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          {
+            "name": "keys",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "oneOf": [
+                { "type": "string", "example": "data_factory_cards,max_cube_systems" },
+                {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "example": ["data_factory_cards"]
+                }
+              ]
+            },
+            "description": "要查询的 plan_quotas.quota_key 列表（逗号分隔字符串，或重复 query 数组）"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlanQuotaLimitsResponse" },
+                "examples": {
+                  "tenant": {
+                    "summary": "普通企业",
+                    "value": {
+                      "company_id": 1,
+                      "plan_id": 10,
+                      "unlimited": false,
+                      "limits": { "data_factory_cards": 1, "max_cube_systems": 2 }
+                    }
+                  },
+                  "platform": {
+                    "summary": "平台公司",
+                    "value": {
+                      "company_id": 1,
+                      "plan_id": null,
+                      "unlimited": true,
+                      "limits": { "data_factory_cards": 9223372036854775807 }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 X-Company-Id 或 keys",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+                "examples": {
+                  "company": { "value": { "message": "X-Company-Id is required" } },
+                  "keys": { "value": { "message": "keys query is required" } }
+                }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/PlanQuotaLimitsUnavailable" }
+        }
+      }
+    },
+    "/api/v1/internal/platform-menu-templates": {
+      "get": {
+        "tags": ["企业菜单启用"],
+        "summary": "平台菜单模板列表",
+        "description": "读取平台主库 platform_menu_template 全量启用项。供 company-service provision / sync-enable 拉取默认启用清单。由 backend 提供，内网调用，无需 Bearer。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformMenuTemplateListResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin-perm/domains": {
+      "get": {
+        "tags": ["管理员权限"],
+        "summary": "权限域列表",
+        "description": "读取平台主库 platform_perm_domain（如 cloud/basic）。经 backend 网关调用，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermDomainListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/catalog": {
+      "get": {
+        "tags": ["管理员权限"],
+        "summary": "权限勾选目录",
+        "description": "按 domain 返回平台菜单模板中带 perm_key 的可勾选项。basic 域额外包含表单设计器范围项 formDesignerSystem。经 backend 网关调用，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["cloud", "basic"] },
+            "description": "权限域：cloud=平台系统，basic=基础设置"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermCatalogListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/groups": {
+      "get": {
+        "tags": ["管理员权限"],
+        "summary": "管理员权限分组列表",
+        "description": "按 domain 列出租户库 admin_perm_group。经 backend 网关透传 company-service，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "enum": ["cloud", "basic"] },
+            "description": "权限域"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroupListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "post": {
+        "tags": ["管理员权限"],
+        "summary": "新建管理员权限分组",
+        "description": "在指定 domain 下创建分组。created_by 取自网关注入的 X-User-Id。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AdminPermGroupStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroup" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/groups/{id}": {
+      "get": {
+        "tags": ["管理员权限"],
+        "summary": "管理员权限分组详情",
+        "description": "返回分组基本信息、成员、权限项与搭建范围（build_scope）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroupDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "patch": {
+        "tags": ["管理员权限"],
+        "summary": "更新管理员权限分组",
+        "description": "可更新 name、sort_order、status。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AdminPermGroupUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroup" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "delete": {
+        "tags": ["管理员权限"],
+        "summary": "删除管理员权限分组",
+        "description": "删除分组及其成员、权限项、搭建范围关联。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleOk" },
+                "example": { "ok": true }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/groups/{id}/members": {
+      "put": {
+        "tags": ["管理员权限"],
+        "summary": "覆盖分组管理员成员",
+        "description": "全量替换分组内 iam_user_id 列表。成员须为本企业在职管理员身份。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AdminPermReplaceMembersRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回分组详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroupDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/groups/{id}/items": {
+      "put": {
+        "tags": ["管理员权限"],
+        "summary": "覆盖分组权限项",
+        "description": "全量替换分组权限项。access_level 为 none/view/edit；none 表示无权限。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AdminPermReplaceItemsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回分组详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroupDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/admin-perm/groups/{id}/build-scope": {
+      "put": {
+        "tags": ["管理员权限"],
+        "summary": "覆盖分组搭建范围",
+        "description": "配置表单设计器可维护的系统/栏目范围。scope_mode=all 表示全部；custom 时 scopes 列出 system_app_id 与可选 column_id。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "admin_perm_group 主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AdminPermReplaceBuildScopeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回分组详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermGroupDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/AdminPermGroupNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/internal/admin-perm/effective": {
+      "get": {
+        "tags": ["管理员权限"],
+        "summary": "用户有效管理员权限",
+        "description": "按平台 user_id 返回 permission_level 与有效 perm_keys（管理员多分组并集，排除 access_level=none）。供 backend 菜单组装内网调用。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "平台 users.id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AdminPermEffectiveResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/system-apps/accessible": {
+      "get": {
+        "tags": ["系统访问成员"],
+        "summary": "当前用户可访问的业务系统",
+        "description": "返回当前登录用户可在 CUBE 侧栏看到的业务系统列表。super_admin 返回全部系统应用；其余用户仅返回 sys_app_access_member 命中项。经 backend 网关调用，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功，数组元素同系统应用详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SystemAppList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/system-apps/designable": {
+      "get": {
+        "tags": ["系统访问成员"],
+        "summary": "当前用户可搭建的业务系统",
+        "description": "返回当前登录用户在表单设计器（build_scope）下可搭建的业务系统列表。build_scope 为不限时返回全部系统应用；未配置或范围为空时返回空数组；否则仅返回 admin_perm_build_scope 命中的系统。CUBE 系统设置页按此列表展示可配置系统。经 backend 网关调用，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功，数组元素同系统应用详情",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SystemAppList" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/system-apps/{systemAppId}/access-members": {
+      "get": {
+        "tags": ["系统访问成员"],
+        "summary": "业务系统访问成员列表",
+        "description": "列出指定系统应用下已授权访问成员。只读权限：超管，或具备 systemConfig=edit 的管理员，或对该系统具备表单设计器 build_scope（供发布弹窗选人候选池）。写入仍须 systemConfig=edit。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "systemAppId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "system_apps 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SysAppAccessMemberListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": {
+            "description": "无 systemConfig=edit，且对该系统不具备表单设计器 build_scope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+                "example": {
+                  "message": "forbidden: systemConfig edit or form designer build_scope required"
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/SystemAppNotFound" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "put": {
+        "tags": ["系统访问成员"],
+        "summary": "覆盖业务系统访问成员",
+        "description": "全量替换指定系统应用的访问成员（iam_user_ids）。空数组表示清空。维护权限：超管，或具备 systemConfig=edit 的管理员。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "systemAppId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "system_apps 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SysAppAccessReplaceMembersRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回最新成员列表",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SysAppAccessMemberListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenSystemConfigEdit" },
+          "404": { "$ref": "#/components/responses/SystemAppNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/member-menu-grants/catalog": {
+      "get": {
+        "tags": ["员工菜单授权"],
+        "summary": "可授给员工的菜单目录",
+        "description": "返回平台菜单模板中 assignable_to_employee=1 的项（如内部组织、审批流、数据工厂、消息推送）。经 backend 网关读取平台主库，需 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemberMenuCatalogListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/v1/member-menu-grants/{iamUserId}": {
+      "get": {
+        "tags": ["员工菜单授权"],
+        "summary": "查询员工已授权菜单",
+        "description": "返回指定员工（iam_user_id，且 permission_level=employee）已授权的 route_keys。维护权限：超管，或具备 internalOrg=edit 的管理员。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemberMenuGrantResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenInternalOrgEdit" },
+          "404": { "$ref": "#/components/responses/MemberMenuIamUserNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "put": {
+        "tags": ["员工菜单授权"],
+        "summary": "覆盖员工菜单授权",
+        "description": "全量替换员工侧栏菜单授权。route_keys 必须均在可授权目录内；仅 employee 身份可被授权。空数组表示清空。维护权限：超管，或具备 internalOrg=edit 的管理员。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "iamUserId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "iam_user 表主键"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/MemberMenuGrantReplaceRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回最新授权",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemberMenuGrantResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenInternalOrgEdit" },
+          "404": { "$ref": "#/components/responses/MemberMenuIamUserNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/internal/member-menu-grants/effective": {
+      "get": {
+        "tags": ["员工菜单授权"],
+        "summary": "用户有效员工菜单授权",
+        "description": "按平台 user_id 返回员工有效 route_keys（仅 permission_level=employee 时有值）。供 backend 菜单组装内网调用。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "平台 users.id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MemberMenuEffectiveResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/CompanyNotFound" },
+          "409": { "$ref": "#/components/responses/TenantDbNotReady" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "HeaderXCompanyId": {
+        "name": "X-Company-Id",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "example": "1" },
+        "description": "企业 ID（租户库 company_{id}）"
+      }
+    },
+    "schemas": {
+      "SimpleOk": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": { "type": "boolean", "example": true }
+        }
+      },
+      "CompanyMenuEnableItem": {
+        "type": "object",
+        "required": ["route_key", "is_enabled"],
+        "properties": {
+          "route_key": { "type": "string", "maxLength": 128, "description": "与平台菜单模板 route_key 一致" },
+          "is_enabled": { "type": "integer", "enum": [0, 1], "description": "1=启用 0=停用" }
+        }
+      },
+      "CompanyMenuEnableListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CompanyMenuEnableItem" }
+          }
+        }
+      },
+      "PlanQuotaLimitsResponse": {
+        "type": "object",
+        "required": ["company_id", "limits", "unlimited"],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "企业 ID"
+          },
+          "plan_id": {
+            "type": ["integer", "null"],
+            "description": "当前有效订阅套餐 ID；平台公司为 null"
+          },
+          "unlimited": {
+            "type": "boolean",
+            "description": "true 表示平台公司等不限量场景"
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "quota_key → quota_value；缺失的 key 默认为 0"
+          }
+        }
+      },
+      "PlatformMenuTemplateItem": {
+        "type": "object",
+        "required": ["id", "route_key", "title", "status"],
+        "properties": {
+          "id": { "type": "integer", "description": "模板主键" },
+          "parent_id": { "type": ["integer", "null"], "description": "父节点 id" },
+          "route_key": { "type": "string", "description": "前端 routeKey" },
+          "title": { "type": "string", "description": "默认中文标题" },
+          "i18n_key": { "type": ["string", "null"] },
+          "icon": { "type": ["string", "null"] },
+          "sort_order": { "type": "integer" },
+          "menu_type": { "type": "string", "description": "sidebar / header / cube_parent" },
+          "perm_key": { "type": ["string", "null"], "description": "管理员权限勾选键" },
+          "domain": { "type": ["string", "null"], "description": "cloud / basic" },
+          "visibility_rule": { "type": "string", "description": "all_login / super_admin_only / by_admin_perm / by_sys_access" },
+          "ui_placement": { "type": "string" },
+          "assignable_to_employee": { "type": "integer", "enum": [0, 1], "description": "1=可授给员工" },
+          "audience": { "type": "string", "description": "all / platform_operator" },
+          "status": { "type": "integer", "enum": [0, 1] }
+        }
+      },
+      "PlatformMenuTemplateListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformMenuTemplateItem" }
+          }
+        }
+      },
+      "AdminPermDomain": {
+        "type": "object",
+        "required": ["domain_key", "name", "sort_order"],
+        "properties": {
+          "domain_key": { "type": "string", "enum": ["cloud", "basic"], "description": "权限域键" },
+          "name": { "type": "string", "description": "展示名称" },
+          "icon": { "type": ["string", "null"] },
+          "sort_order": { "type": "integer" }
+        }
+      },
+      "AdminPermDomainListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermDomain" }
+          }
+        }
+      },
+      "AdminPermCatalogItem": {
+        "type": "object",
+        "required": ["perm_key", "title", "domain"],
+        "properties": {
+          "perm_key": { "type": "string", "description": "权限勾选键" },
+          "route_key": { "type": ["string", "null"] },
+          "title": { "type": "string" },
+          "domain": { "type": "string" },
+          "visibility_rule": { "type": ["string", "null"] },
+          "ui_placement": { "type": ["string", "null"] },
+          "i18n_key": { "type": ["string", "null"] },
+          "kind": { "type": "string", "description": "可选；build_scope 表示搭建范围项" }
+        }
+      },
+      "AdminPermCatalogListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermCatalogItem" }
+          }
+        }
+      },
+      "AdminPermGroup": {
+        "type": "object",
+        "required": ["id", "domain", "name", "sort_order", "status", "member_count"],
+        "properties": {
+          "id": { "type": "integer" },
+          "domain": { "type": "string", "enum": ["cloud", "basic"] },
+          "name": { "type": "string", "maxLength": 64 },
+          "sort_order": { "type": "integer" },
+          "status": { "type": "integer", "enum": [0, 1] },
+          "member_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "AdminPermGroupListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermGroup" }
+          }
+        }
+      },
+      "AdminPermGroupStoreRequest": {
+        "type": "object",
+        "required": ["domain", "name"],
+        "properties": {
+          "domain": { "type": "string", "enum": ["cloud", "basic"], "description": "权限域" },
+          "name": { "type": "string", "maxLength": 64, "description": "分组名称" }
+        }
+      },
+      "AdminPermGroupUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 64 },
+          "sort_order": { "type": "integer", "minimum": 0 },
+          "status": { "type": "integer", "enum": [0, 1] }
+        }
+      },
+      "AdminPermMember": {
+        "type": "object",
+        "required": ["iam_user_id", "display_name", "permission_level"],
+        "properties": {
+          "iam_user_id": { "type": "integer", "description": "iam_user 主键" },
+          "user_id": { "type": ["integer", "null"], "description": "平台 user_id" },
+          "display_name": { "type": "string" },
+          "employee_no": { "type": "string" },
+          "permission_level": { "type": "string", "enum": ["super_admin", "admin", "employee"] }
+        }
+      },
+      "AdminPermItem": {
+        "type": "object",
+        "required": ["perm_key", "access_level"],
+        "properties": {
+          "perm_key": { "type": "string", "maxLength": 64 },
+          "access_level": { "type": "string", "enum": ["none", "view", "edit"] }
+        }
+      },
+      "AdminPermBuildScope": {
+        "type": "object",
+        "required": ["scope_mode", "scopes"],
+        "properties": {
+          "scope_mode": { "type": "string", "enum": ["all", "custom"] },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["system_app_id"],
+              "properties": {
+                "system_app_id": { "type": "integer", "minimum": 1 },
+                "column_id": { "type": ["integer", "null"], "minimum": 1 }
+              }
+            }
+          }
+        }
+      },
+      "AdminPermGroupDetail": {
+        "type": "object",
+        "required": ["id", "domain", "name", "sort_order", "status", "members", "items", "build_scope"],
+        "properties": {
+          "id": { "type": "integer" },
+          "domain": { "type": "string" },
+          "name": { "type": "string" },
+          "sort_order": { "type": "integer" },
+          "status": { "type": "integer" },
+          "members": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermMember" }
+          },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermItem" }
+          },
+          "build_scope": { "$ref": "#/components/schemas/AdminPermBuildScope" }
+        }
+      },
+      "AdminPermReplaceMembersRequest": {
+        "type": "object",
+        "required": ["iam_user_ids"],
+        "properties": {
+          "iam_user_ids": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "全量成员 iam_user_id 列表，可为空数组"
+          }
+        }
+      },
+      "AdminPermReplaceItemsRequest": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AdminPermItem" }
+          }
+        }
+      },
+      "AdminPermReplaceBuildScopeRequest": {
+        "type": "object",
+        "required": ["scope_mode"],
+        "properties": {
+          "scope_mode": { "type": "string", "enum": ["all", "custom"] },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["system_app_id"],
+              "properties": {
+                "system_app_id": { "type": "integer", "minimum": 1 },
+                "column_id": { "type": ["integer", "null"], "minimum": 1 }
+              }
+            }
+          }
+        }
+      },
+      "AdminPermEffectiveResponse": {
+        "type": "object",
+        "required": ["company_id", "user_id", "permission_level", "perm_keys"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "user_id": { "type": "integer", "description": "平台 user_id" },
+          "permission_level": {
+            "type": ["string", "null"],
+            "enum": ["super_admin", "admin", "employee", null],
+            "description": "企业内身份；无成员记录时为 null"
+          },
+          "perm_keys": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "管理员有效权限键；非 admin 时为空数组"
+          }
+        }
+      },
+      "SysAppAccessMember": {
+        "type": "object",
+        "required": ["iam_user_id", "display_name", "permission_level"],
+        "properties": {
+          "iam_user_id": { "type": "integer" },
+          "user_id": { "type": ["integer", "null"] },
+          "display_name": { "type": "string" },
+          "employee_no": { "type": "string" },
+          "permission_level": { "type": "string" },
+          "email": { "type": ["string", "null"] }
+        }
+      },
+      "SysAppAccessMemberListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SysAppAccessMember" }
+          }
+        }
+      },
+      "SysAppAccessReplaceMembersRequest": {
+        "type": "object",
+        "required": ["iam_user_ids"],
+        "properties": {
+          "iam_user_ids": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "全量访问成员 iam_user_id，可为空数组"
+          }
+        }
+      },
+      "MemberMenuCatalogItem": {
+        "type": "object",
+        "required": ["route_key", "title"],
+        "properties": {
+          "route_key": { "type": "string", "description": "可授权菜单 route_key" },
+          "title": { "type": "string" },
+          "perm_key": { "type": ["string", "null"] },
+          "domain": { "type": ["string", "null"] },
+          "i18n_key": { "type": ["string", "null"] },
+          "icon": { "type": ["string", "null"] }
+        }
+      },
+      "MemberMenuCatalogListResponse": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MemberMenuCatalogItem" }
+          }
+        }
+      },
+      "MemberMenuGrantResponse": {
+        "type": "object",
+        "required": ["iam_user_id", "route_keys"],
+        "properties": {
+          "iam_user_id": { "type": "integer" },
+          "route_keys": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "已授权的菜单 route_key 列表"
+          }
+        }
+      },
+      "MemberMenuGrantReplaceRequest": {
+        "type": "object",
+        "required": ["route_keys"],
+        "properties": {
+          "route_keys": {
+            "type": "array",
+            "items": { "type": "string", "maxLength": 128 },
+            "description": "全量授权 route_key，须均在可授权目录内；可为空数组"
+          }
+        }
+      },
+      "MemberMenuEffectiveResponse": {
+        "type": "object",
+        "required": ["company_id", "user_id", "route_keys"],
+        "properties": {
+          "company_id": { "type": "integer" },
+          "user_id": { "type": "integer", "description": "平台 user_id" },
+          "route_keys": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "员工有效授权；非 employee 时为空数组"
+          }
+        }
+      }
+    },
+    "responses": {
+      "AdminPermGroupNotFound": {
+        "description": "分组不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "group not found" }
+          }
+        }
+      },
+      "ForbiddenSystemConfigEdit": {
+        "description": "无系统配置编辑权限",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "forbidden: systemConfig edit required" }
+          }
+        }
+      },
+      "ForbiddenFormDesignerBuildScope": {
+        "description": "当前用户对该系统不具备表单设计器搭建范围（build_scope）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "forbidden: system not in form designer build_scope" }
+          }
+        }
+      },
+      "ForbiddenInternalOrgEdit": {
+        "description": "无内部组织编辑权限",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "forbidden: internalOrg edit required" }
+          }
+        }
+      },
+      "MemberMenuIamUserNotFound": {
+        "description": "员工不存在或非在职",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "iam user not found or inactive" }
+          }
+        }
+      },
+      "PlanQuotaLimitsUnavailable": {
+        "description": "企业未绑定套餐，或无法从 rules-service 读取配额",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "无法获取套餐权益配置，请稍后重试" }
+          }
+        }
+      }
+    }
+  },
+  "x-tagGroups": [
+    {
+      "name": "菜单权限",
+      "tags": ["企业菜单启用", "管理员权限", "系统访问成员", "员工菜单授权", "套餐额度"]
+    }
+  ]
+}

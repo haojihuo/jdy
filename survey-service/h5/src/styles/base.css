@@ -1,0 +1,233 @@
+/* 手机问卷基础样式：主题色 --c 由页面注入；支持深色模式与刘海屏安全区 */
+:root {
+  --c: #4f6bff;
+  --c-soft: color-mix(in srgb, var(--c) 10%, #fff);
+  --c-soft2: color-mix(in srgb, var(--c) 18%, #fff);
+  --bg: #f4f5f9;
+  --card: #ffffff;
+  --text: #1f2430;
+  --text-2: #5c6270;
+  --text-3: #9aa0ad;
+  --line: #e6e8ef;
+  --line-2: #d4d7e0;
+  --danger: #e5484d;
+  --success: #16a34a;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 10px rgb(20 24 40 / 5%);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-soft: color-mix(in srgb, var(--c) 22%, #1b1e27);
+    --c-soft2: color-mix(in srgb, var(--c) 32%, #1b1e27);
+    --bg: #12141a;
+    --card: #1b1e27;
+    --text: #eef0f5;
+    --text-2: #aab0bf;
+    --text-3: #6f7686;
+    --line: #2a2e3a;
+    --line-2: #363b49;
+    --shadow: 0 2px 12px rgb(0 0 0 / 35%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  appearance: none;
+}
+input:focus,
+textarea:focus {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px var(--c-soft);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-3);
+}
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* 通用按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  transition: transform 0.1s, opacity 0.15s, background 0.15s;
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--c);
+  color: #fff;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.btn--ghost {
+  background: var(--c-soft);
+  color: var(--c);
+}
+.btn--plain {
+  background: var(--card);
+  color: var(--text-2);
+  border: 1.5px solid var(--line-2);
+}
+.btn--block {
+  width: 100%;
+}
+
+/* 动画 */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fade-up {
+  animation: fade-up 0.35s ease both;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--line);
+  border-top-color: var(--c);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* 页面状态 */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px 28px;
+  text-align: center;
+}
+.state__icon {
+  display: flex;
+  width: 76px;
+  height: 76px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: 34px;
+  animation: pop 0.5s ease both;
+}
+.state__icon--muted {
+  background: var(--line);
+  color: var(--text-3);
+}
+.state__title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.state__desc {
+  margin: 0 0 24px;
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+/* 文本辅助 */
+.muted {
+  color: var(--text-3);
+}
+.err {
+  color: var(--danger);
+  font-size: 13px;
+}

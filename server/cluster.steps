@@ -1,0 +1,68 @@
+# 多机发布时每类机器上依次跑的脚本（cluster.sh 读这个文件；一行一步，可以带参数，前面可以带 名字=值 的环境变量；# 开头是注释）。
+# 每个脚本自己看本机的角色：不该在这台做的事它自己跳过，所以同一份清单对任务机、应用机都适用。
+# @DOMAIN@ 会换成 cluster.conf 里的 CL_DOMAIN。
+# 调整发布内容改这个文件，不用改 cluster.sh。
+
+[db]
+# 数据库机
+01-prepare.sh
+38-db-host.sh
+
+[code]
+# 放代码的机器：先任务机（它生成口令、取上游代码、构建前端），再其余应用机
+01-prepare.sh
+# 02 只在 init / --upstream 时跑（见 cluster.sh）；别的应用机上它自己跳过
+02-clone.sh
+03-backend.sh
+04-fpm-nginx.sh
+08-ai-service.sh
+09-weboffice-service.sh
+11-survey-service.sh
+# 身份桥：照单机的安装顺序装上，但对接参数（JDY2_BRIDGE_*）不填 = 不启用
+12-bridge-service.sh
+14-crontab.sh
+16-qrstudio.sh
+17-oss-service.sh
+18-ai-tool-worker.sh
+20-df-schedule.sh
+21-docgen-service.sh
+22-page-service.sh
+23-billing-service.sh
+24-partner-service.sh
+25-installer-service.sh
+26-market-service.sh
+apply-overlay.sh backend
+27-market-installer.sh
+30-partner-promo.sh
+31-log-service.sh
+32-custops-service.sh
+36-ops-service.sh
+33-config-status.sh
+34-log-digest.sh
+# 内部口令检查：按 jdy2.conf 的档位写好并实测（缺省只记录）。要在各服务都装完之后
+41-internal-guard.sh apply
+37-config-executor.sh install
+35-jianji.sh
+# 企业官网（product/28 S1）：有本地文件，没有共享盘时只在任务机上真正装，别的应用机只写 /site/ 等入口的转发
+40-site-service.sh
+apply-overlay.sh frontend
+05-frontend.sh
+29-mobile-h5.sh
+# 域名和 https 地址一开始就由 cluster.sh 写进了每台的 jdy2.conf，上面 05 构建出来的已经是域名版，这里不用再构建一遍
+SKIP_FRONTEND=1 13-domain.sh @DOMAIN@
+# 不在清单里的：06（测试账号）、10（写死系统，多机不装）、28（审计强制项 / 委托 / 沙箱的开关工具，由人按需要跑）、39（共享盘，可选）
+
+[sat]
+# 卫星机（cluster.conf 写了 CL_ZHENYIN、又不是应用机 / 任务机时才有）：只装帧印。它要的那几个键由 cluster.sh 先从任务机带过来
+01-prepare.sh
+35-jianji.sh
+
+[edge]
+# 入口机
+01-prepare.sh
+13-domain.sh @DOMAIN@
+
+[finish]
+# 每台机器最后都跑
+07-cron.sh
+harden.sh

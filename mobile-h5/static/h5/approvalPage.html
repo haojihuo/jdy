@@ -1,0 +1,1423 @@
+<!-- 使用 vue3+vant3 的审批流程详情页-->
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <title>审批流程</title>
+
+  <!-- 引入Vue3 -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script> -->
+  <!-- 引入Vant组件 -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/vant.min.js"></script> -->
+  <!-- <link href="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/index.min.css" rel="stylesheet"> -->
+  <!-- axios -->
+  <!-- <script src="https://unpkg.com/axios/dist/axios.min.js"></script> -->
+
+
+  <!-- 引入Vue3 -->
+  <script src="./static/js/vue.global.js"></script>
+  <!-- 引入Vant组件 -->
+  <script src="./static/js/vant.min.js"></script>
+  <link href="./static/js/index.min.css" rel="stylesheet">
+  <!-- axios -->
+  <script src="./static/js/axios.min.js"></script>
+
+  <style scoped>
+    .app {
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* 通用 */
+    .heigth100 {
+      height: 100%;
+    }
+
+    .flex-center {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .m5 {
+      display: inline-block;
+      margin: 0 5px;
+    }
+
+    .mb200 {
+      margin-bottom: 200px;
+    }
+
+
+    /* 遮罩 */
+    .fixed-loading {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #dde4e69e;
+      z-index: 9999;
+
+
+       
+    }
+    .fixed-loading-wrapped{
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      height: 100vh;
+      background: #e7eef0f2;
+    } 
+
+    .rocket-container {
+      position: relative;
+      width: 200px;
+      height: 200px;
+    }
+    .rocket {
+      width: 120px;
+      height: 120px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      animation: moveUpDown 2s ease-in-out infinite alternate;
+    }
+    @keyframes moveUpDown {
+      0% {
+          transform: translate(-50%, -50px);
+      }
+      100% {
+          transform: translate(-50%, 50px);
+      }
+    }
+
+
+    .van-nav-bar .van-icon {
+      color: white !important;
+    }
+
+    .van-nav-bar {
+      background: #1989fa !important;
+      /* 背景色 */
+    }
+
+    .van-nav-bar__title {
+      color: white !important;
+      /* 文字颜色 */
+    }
+
+    .approval-process-bar {
+      display: flex;
+      padding: 0.8rem 0.65rem;
+      z-index: 1;
+      background: linear-gradient(to bottom, #1989fa 0%, #e3eef8 50%, #fff 100%);
+    }
+
+    .approval-process-title {
+      width: 100%;
+      background: white;
+      margin: 0.3rem 0 0;
+      border-radius: 4px;
+      padding: 1.2rem 0.6rem;
+      box-shadow: 1px 1px 20px 0px #9e9e9e1c;
+
+    }
+
+    .approval-process-title-right {
+      width: 45%;
+      height: 3.5rem;
+    }
+
+    .img {
+      width: 100%;
+      height: 100%;
+    }
+
+    .title-content {
+      color: #666;
+      font-size: 0.52rem;
+      margin-top: 0.3rem;
+    }
+
+    /* 基本信息 */
+    .projectfield-wrapped {
+      padding-bottom: 3rem;
+    }
+
+    /* 审批记录 */
+    .zwsj-wrapped {
+      text-align: center;
+      margin: 5rem auto;
+    }
+
+    .zwsj {
+      text-align: center;
+      color: #b5b8bc;
+      font-size: 0.6rem;
+    }
+
+    /* 流程 */
+    .scroll-container {
+      height: 75vh;
+      overflow: auto;
+      /* margin: 0.65rem 0; */
+      /* background: white; */
+      border-radius: 6px;
+    }
+
+    .approval-process-con {
+      background: #fafafa;
+      padding: 0.5rem 0.65rem;
+    }
+
+
+    .step-container {
+      --step-line-color: #e8e8e8;
+      --step-active-color: #1989fa;
+      --step-finish-color: #07c160;
+      --step-wait-color: #969799;
+      --step-rejected-color: #f80f0f;
+    }
+
+    .step-card {
+      margin: 0.3rem 0.3rem 0.3rem 0;
+      padding: 0.6rem;
+      border-radius: 6px;
+      background: #fafafa;
+      transition: transform 0.2s;
+    }
+
+    .step-card.active {
+      background: #f0f7ff;
+      border-left: 3px solid var(--step-active-color);
+    }
+
+    .step-card.finish {
+      background: #f6ffed;
+      border-left: 3px solid var(--step-finish-color);
+    }
+
+    .step-card.rejected {
+      background: #ffeded;
+      border-left: 3px solid var(--step-rejected-color);
+
+    }
+
+    .step-title {
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+    }
+
+
+    .custom-icon {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .custom-icon.finish {
+      background: var(--step-finish-color);
+    }
+
+    .custom-icon.active {
+      background: var(--step-active-color);
+    }
+
+    .custom-icon.wait {
+      background: var(--step-wait-color);
+    }
+
+    .custom-icon.rejected {
+      background: var(--step-rejected-color);
+    }
+
+
+    .step-title-tip {
+      color: white;
+      border-radius: 4px;
+      padding: 2px;
+    }
+
+    .step-title-tip.finish {
+      background: var(--step-finish-color);
+    }
+
+    .step-title-tip.active {
+      background: var(--step-active-color);
+    }
+
+    .step-title-tip.wait {
+      background: var(--step-wait-color);
+    }
+
+    .step-title-tip.rejected {
+      background: var(--step-rejected-color);
+    }
+
+    /* 单页- 表单 */
+    .container .van-field__control {
+      color: #969799;
+    }
+
+    .field-table-title {
+      font-size: 0.6rem;
+      padding: 5px 16px;
+      /* background: #ececec; */
+      background: #fff;
+      color: #737374;
+      border-radius: 15px 15px 0 0;
+      /* margin-top: 1rem; */
+    }
+
+    .field-table-conten {
+      font-size: 0.6rem;
+      /* border: 1px solid #eaeced;
+        border-top: none; */
+      /* margin-bottom: 1rem; */
+    }
+
+    .collapse-item {
+      background-color: white;
+    }
+
+    .collapse-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background-color: white;
+      color: #323233;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .fields-divider{
+      color: #969799;
+      font-size: 0.65rem;
+      padding: 1rem 0.1rem 0.3rem;
+    }
+
+    /* .collapse-header:hover {
+      background-color: #e9ecef;
+    } */
+
+    .arrow-icon {
+      color: #767677;
+      transition: transform 0.3s;
+    }
+
+    .active .arrow-icon {
+      transform: rotate(180deg);
+    }
+
+    .collapse-content {
+      padding: 16px;
+      border-top: 1px solid #f1f3f6;
+    }
+
+    .slide-enter-active,
+    .slide-leave-active {
+      transition: max-height 0.3s ease;
+      overflow: hidden;
+    }
+
+    .slide-enter-from,
+    .slide-leave-to {
+      max-height: 0;
+    }
+
+    .slide-enter-to,
+    .slide-leave-from {
+      max-height: 200px;
+    }
+
+
+
+    /* 弹框 */
+    /* .popup-Approved-warpped{
+      height: 100%;
+      position: relative;
+    } */
+    .popup-Approved-title{
+      color: #666;
+      padding: 0.45rem 0 0 0.7rem;
+      font-size: 0.8rem;
+    }
+    .popup-Approved-input{
+      border: 1px solid #f1f1f1; 
+      margin: 0.5rem;
+    }
+    .info-container{
+      font-size: 0.6rem;
+      background: white;
+      padding: 10px;
+    }
+    /* .popup-Approved-button{
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    } */
+
+  /* 页脚按钮 */
+  .footer-wrapped {
+    position: fixed;
+    bottom: 0px;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid #f3efef;
+    padding: 0.4rem 0.65rem;
+  }
+    
+  /* 按钮容器 */
+  .footer-button-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+  }
+
+  /* 签字按钮 */
+  .signature {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+      color: #f38144;
+      cursor: pointer;
+      font-size: 0.5rem;
+  }
+
+  /* 模拟图标占位 */
+  .signature::before {
+    content: '';
+    width: 20px;
+    height: 20px;
+    /* 背景图优先级高于纯色背景 */
+    background-image: url('../app/assets/app/images/qz.png');
+    background-size: cover;       /* 完全覆盖容器，可能裁剪图片 */
+    background-position: center;  /* 图片居中显示 */
+    background-repeat: no-repeat; /* 防止图片重复平铺 */
+    /* 纯色背景作为底色（可选） */
+    /* background-color: #eee;
+    border-radius: 50%;
+    margin-bottom: 5px; */
+  }
+
+  /* 操作按钮 */
+  .button-pass, .button-reject {
+      flex: 1;
+      padding: 12px 0;
+      border: none;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      width: 100%;
+  }
+  /* 通过 */
+  .button-pass {
+    border-radius: 20px 0 0 20px;
+    border-right: 1px solid #9E9E9E;
+    background: linear-gradient(to right, #86be47, #4ba04e);
+
+  }
+  /* 驳回 */
+  .button-reject {
+    border-radius: 0 20px 20px 0;
+    background: linear-gradient(to right, #e5420e, #ec7169);
+  }
+
+  /* 签字 */
+  .signature-container {
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .signature-btns {
+    margin: 15px 0;
+    display: flex;
+    gap: 10px;
+  }
+
+  .signature-btns button {
+    padding: 8px 15px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .signature-btns button:hover {
+    background-color: #0056b3;
+  }
+
+  .signature-preview {
+    margin-top: 20px;
+  }
+
+  .signature-preview img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #ddd;
+    padding: 5px;
+  }
+  .popup-signature-button{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px 0;
+  }
+
+  /* 画板样式 */
+  .showSignature-wrapped{
+    border:1px solid #000; 
+    cursor: pointer;
+    background-color: #f5f5f5;
+  }
+
+
+  /* 步骤 */
+  .steps-container {
+    margin: 30px 0;
+  }
+  .progress-indicator {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #666;
+  }
+
+  .progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ddd;
+  }
+
+  .progress-dot.active {
+    background: #4CAF50;
+  }
+
+  
+</style>
+
+</head>
+
+<body>
+  <div id="app" class="app">
+    <!-- 标头 -->
+    <van-nav-bar class="pj-header" :title="approvalItemData.project_title" @click-left="handleGetBack" left-arrow
+      :border="false"></van-nav-bar>
+
+    <!-- 遮罩层  -->
+    <div class="fixed-loading" v-if="allLoading" >
+      <div class="fixed-loading-wrapped">
+         <div class="rocket-container">
+          <img class="rocket" src="./assets/app/images/hj-loading.png" alt="小火箭图片">
+        </div>
+        <div class=" flex-center">
+          <van-loading size="24px" vertical> 加载中...</van-loading>
+        </div>
+      </div>
+      
+    </div>
+    <!-- 内容 -->
+    <div class="container">
+      <!-- 顶部筛选区域 -->
+      <div class="approval-process-bar">
+        <div class="approval-process-title" v-if="!allLoading">
+          <div class="flex-between">
+            <div class="approval-process-title-left">
+              <div style="font-size: 0.7rem; font-weight: bold;">{{
+                instance.applicant}}{{getStatusText(paramApprovalType)}}{{ approvalItemData.project_title}}</div>
+              <div class="title-content"><span>创建人：</span>{{ instance.applicant}}
+                <!-- <van-icon name="cluster" class="m5" /><span class="m5">点点小分队</span> -->
+              </div>
+              <div class="title-content"><span>创建时间：</span>{{ instance.start_time}} </div>
+            </div>
+            <div class="approval-process-title-right">
+              <img :src="getStatusImg(instance.current_status)" alt="" class="img">
+            </div>
+          </div>
+        </div>
+      </div>
+      <van-tabs color="#377fff" title-active-color="#377fff">
+        <van-tab>
+          <template #title>
+            <!-- <van-icon name="description" /> -->
+            基本信息</template>
+          <div class="approval-process-con">
+            <!-- 下拉刷新+列表 -->
+            <!-- <iframe 
+              :src="`./singlePage.html?approvalTag='${paramApprovalTag}&approvalTo_id=${paramApprovalTo_id}&approvalInstance_id=${paramApprovalInstance_id}`"
+              width="600" height="410" frameborder="0"></iframe> -->
+            <!-- <van-pull-refresh v-model="refreshing" @refresh="onRefresh"> -->
+              <van-list class="scroll-container" v-model="loading" :finished="finished" finished-text="" @load="onLoad">
+                <div class="projectfield-wrapped" v-if="projectfields.length!=0">
+                  <div class="fields-item-wrapped" v-for="(fieldsItem ,fieldsIndex) in fieldsArr"
+                    :key="fieldsIndex">
+
+                    <!-- 分割线 -->
+                    <div v-if="fieldsItem.types == 'DIVIDER'">
+                      <!-- <van-divider
+                        :content-position="fieldsItem.typefield">{{fieldsItem.title}}</van-divider> -->
+                      <div class="fields-divider">  {{ fieldsItem.title}}</div> 
+                    </div>
+                    <!-- 上传文件 -->
+                    <div class="fields-item" v-else-if="fieldsItem.types == 'FILE'">
+                      <van-field :colon='true'
+                        :name="fieldsItem.title" 
+                        :label="fieldsItem.title">
+                        <template #input>
+                          <!-- <van-uploader v-model="fieldsArr[fieldsItem.id].value" :readonly="true"  :deletable="false"/> -->
+                        </template>
+                      </van-field>
+                    </div>
+                    <div class="fields-item" v-else-if="fieldsItem.types == 'SUBTABLE'">
+
+                      <div class="flex-between field-table-title">
+                        <span></span>
+                        <div @click="expandAll(fieldsItem.value)">
+                          <span>全部 <van-icon :name="activeIsshow?'arrow-up':'arrow-down'" /> </span>
+                        </div>
+                      </div>
+                      <div class="field-table-conten">
+                        <div class="collapse-header">{{ (fieldsItem.columns).slice(0, 3).map(item =>
+                          item.label).join(' | ')}}...</div>
+                        <div v-for="(item, index) in fieldsItem.value" :key="index" class="collapse-item"
+                          :class="{ 'active': activeIndexes.includes(index) }">
+                          <div class="collapse-header" @click="togglePanel(index)">
+                            <span>编号：{{index+1}}</span>
+                            <!-- <div><van-text-ellipsis :content="Object.values(item).join('|')" /></div> -->
+                            <span class="arrow-icon">
+                              <van-icon :name="activeIndexes.includes(index) ? 'arrow-down' : 'arrow-down'" />
+                            </span>
+                          </div>
+                          <transition name="slide">
+                            <div v-show="activeIndexes.includes(index)" class="collapse-content">
+                              <p v-for="(itm, index) in fieldsItem.columns">
+                                <span style="color: #323233">{{itm.label}}</span>: <span style="color: #969799">{{
+                                  item[itm.prop] }}</span>
+                              </p>
+                            </div>
+                          </transition>
+                        </div>
+                      </div>
+
+                    </div>
+                    <!-- 其他 -->
+                    <div class="fields-item" v-else>
+                      <van-field label-width="7em" v-model="fieldsItem.value" 
+                        :rows="1"  autosize type="textarea" :colon='true' readonly
+                        :name="fieldsItem.title" :label="fieldsItem.title" placeholder="请输入" />
+                    </div>
+                  </div>
+                </div>
+                <!-- 暂无数据 -->
+                <div v-else>
+                  <div class="flex-center zwsj-wrapped">
+                    <van-image width="100" height="100" src="./assets/app/images/zwsj.svg" />
+                    <span class="zwsj">暂无数据</span>
+                  </div>
+                </div>
+
+                <div class="mb200"></div>
+              </van-list>
+            <!-- </van-pull-refresh> -->
+          </div>
+        </van-tab>
+        <van-tab>
+          <template #title>
+            <!-- <van-icon name="bars" /> -->
+            审批流程</template>
+          <div class="approval-process-con">
+            <!-- 下拉刷新+列表 -->
+            <!-- <van-pull-refresh v-model="refreshing" @refresh="onRefresh"> -->
+              <van-list class="scroll-container" v-model="loading" :finished="finished" finished-text="" @load="onLoad">
+                <div class="step-container" v-if="records.length!=0">
+                  <van-steps direction="vertical" :active="activeStep">
+                    <van-step v-for="(step, index) in records" :key="index">
+                      <template #inactive-icon>
+                        <div class="custom-icon" :class="getStatusColor(step.approval_result)">
+                          {{ getStatusColor(step.approval_result) === 'finish' ? '✓' : ''}}
+                        </div>
+                      </template>
+                      <div class="step-card" :class="getStatusColor(step.approval_result)">
+                        <div class="step-title">
+                          <span> {{ task_status[step.approval_result]}}</span>
+                          <!-- <span class="step-title-tip"
+                            :class="getStatusColor(step.approval_result)">{{step.approval_opinion}}</span> -->
+                        </div>
+                        <div class="title-content">
+                          <div>审批人： {{ step.approver }}</div>
+                          <div>审批时间： {{ step.approval_time }}</div>
+                          <div>审批意见： {{ step.approval_opinion }}</div>
+                          <div v-if="step.signature_url">审批人签字：<img :src="step.signature_url" style="width: 100%;height: 100%;"/></div>
+                        </div>
+                      </div>
+                    </van-step>
+                  </van-steps>
+                </div>
+                <!-- 暂无数据 -->
+                <div v-else>
+                  <div class="flex-center zwsj-wrapped">
+                    <van-image width="100" height="100" src="./assets/app/images/zwsj.svg" />
+                    <span class="zwsj">暂无记录</span>
+                  </div>
+                </div>
+                <div class="mb200"></div>
+              </van-list>
+            <!-- </van-pull-refresh> -->
+          </div>
+
+        </van-tab>
+        <van-tab>
+          <template #title>告知流程</template>
+          <div class="approval-process-con">
+            <!-- 下拉刷新+列表 -->
+            <!-- <van-pull-refresh v-model="refreshing" @refresh="onRefresh"> -->
+              <van-list class="scroll-container" v-model="loading" :finished="finished" finished-text="" @load="onLoad">
+                
+                <div class="info-container" v-if="informs.length!=0">
+                    <p v-for="(item,index) in informs" style="padding:2px 0">
+                          <span >{{ index+1 }} . </span>
+                          <span>{{ item.user_name }} : </span>
+                          <span>{{ item.is_ok === 1 ? '已确认' : '未确认' }} - </span>
+                          <span>{{ item.create_time }}</span>
+                      </p>
+
+                      <!-- <p style="padding:2px 0">
+                          <span >1 . </span>
+                          <span>张三 : </span>
+                          <span>未确认 - </span>
+                          <span>2025年12月29日 13:44</span>
+                      </p>
+                      <p style="padding:2px 0">
+                          <span >2 . </span>
+                          <span>张三 : </span>
+                          <span>未确认 - </span>
+                          <span>2025年12月29日 13:44</span>
+                      </p>
+                      <p style="padding:2px 0">
+                          <span >3 . </span>
+                          <span>张三 : </span>
+                          <span>未确认 - </span>
+                          <span>2025年12月29日 13:44</span>
+                      </p> -->
+                </div>
+                <!-- 暂无数据 -->
+                <div v-else>
+                  <div class="flex-center zwsj-wrapped">
+                    <van-image width="100" height="100" src="./assets/app/images/zwsj.svg" />
+                    <span class="zwsj">暂无记录</span>
+                  </div>
+                </div>
+                <div class="mb200"></div>
+              </van-list>
+            <!-- </van-pull-refresh> -->
+          </div>
+
+        </van-tab>
+
+      </van-tabs>
+    </div>
+
+    <!-- 页脚 -->
+     <div class="footer-wrapped" v-if="paramApprovalType == '1' ||(paramApprovalType == '5' &&paramApprovalIs_ok == 0) " >
+        <div class="footer-button-container" v-if="paramApprovalType == '1' && isShowButton">
+          <div style="flex: 1;">
+            <button class="button-pass" @click="handleSignature('1')" v-if="isSignature">签字通过</button>
+            <button class="button-pass" @click="handleApproved('1')" v-else>通过</button>
+          </div>
+          <button class="button-reject" @click="handleApproved('2')">驳回</button>
+        </div>
+        <van-row v-if="paramApprovalType == '5' ">
+          <van-col span="24">
+            <van-button type="primary"  round  style="width: 100%;" v-if="paramApprovalIs_ok==0?true:false"
+              @click="handleRead">我已知晓</van-button>
+            </van-col>
+        </van-row>
+     </div>
+   
+    <!-- 通过驳回的弹框 -->
+    <van-popup v-model:show="showRight" round position="bottom" :close-on-click-overlay="false">
+      <div class="popup-Approved-warpped">
+        <div class="popup-Approved-title" >{{ actionType==1?"通过":"驳回" }}</div>
+        <div class="popup-Approved-input" >
+          <van-field v-model="opinionText" rows="8" label="" type="textarea" placeholder="请输入理由" />
+        </div>
+        <div class="popup-Approved-button">
+          <van-button type="primary" square style="width: 50%;" @click="handleApprovedConfirm">确认</van-button>
+          <van-button type="default" square style="width: 50%;" @click="handleApprovedCanCle" color="#ccc" >取消</van-button>
+        </div>
+      </div>
+    </van-popup>
+
+
+    <!-- 签字的弹框 -->
+    <van-popup v-model:show="showSignature" round position="bottom" :close-on-click-overlay="false">
+      <div class="popup-Approved-warpped">
+        <div class="popup-Approved-title" >通过 </div>
+        <div class="progress-indicator">
+          <span>步骤 {{ currentStep + 1 }} / 2</span>
+          <div class="progress-dot" :class="{ active: currentStep >= 0 }"></div>
+          <div class="progress-dot" :class="{ active: currentStep >= 1 }"></div>
+        </div>
+        <div v-if="currentStep === 0" class="step-content">
+          <div style="font-size: 0.6rem;color: #767676;margin: 0.5rem;">1.请确认签字</div>
+          <div class="popup-Approved-input" ref="targetElement">
+            <canvas 
+              ref="signatureCanvas" 
+              :width="canvasWidth" 
+              :height="canvasHeight" 
+              class="showSignature-wrapped"
+              :style="{ display: isShowSignatureCanvas ? 'block' : 'none' }"
+            ></canvas>
+            <img :src="signatureUrl" alt="" class="showSignature-wrapped" :style="{ display: !isShowSignatureCanvas ? 'block' : 'none' }">
+          </div>
+          <div class="popup-signature-button">
+            <van-button type="primary"  @click="handlesSignatureAgain"  style="margin-right: 10px " :style="{ display: !isShowSignatureCanvas ? 'block' : 'none' }" >重签</van-button>
+            <van-button type="primary"  @click="next"  style="margin-right: 10px "  :style="{ display: !isShowSignatureCanvas ? 'block' : 'none' }">下一步</van-button>
+            <van-button type="primary"  @click="handlesSignatureConfirm" style="margin-right: 10px " :style="{ display: isShowSignatureCanvas ? 'block' : 'none' }" :disabled="!hasSignature">确认</van-button>
+            <van-button type="danger"  @click="handlesSignatureClear" style="margin-right: 10px " :style="{ display: isShowSignatureCanvas ? 'block' : 'none' }">清空</van-button>
+            <van-button type="default"  @click="handleSignatureCanCle(1)" color="#ccc" >取消</van-button>
+          </div>
+        </div>
+        <div v-if="currentStep === 1" class="step-content">
+          <div style="font-size: 0.6rem;color: #767676;margin: 0.5rem;">2.请填写通过理由（非必填项）</div>
+          <div class="popup-Approved-input" >
+            <van-field v-model="opinionText" rows="8" label="" type="textarea" placeholder="请输入理由" />
+          </div>
+          <div class="popup-signature-button">
+            <van-button type="primary"  @click="prev"  style="margin-right: 10px "  >上一步</van-button>
+            <van-button type="primary"  @click="handleApprovedConfirm" style="margin-right: 10px ">提交通过</van-button>
+            <van-button type="default"  @click="handleSignatureCanCle(2)" color="#ccc" >取消</van-button>
+          </div>
+        </div>
+      </div>
+    </van-popup>
+  </div>
+
+  <script>
+   const baseUrl = "https://mp.diandianjfb.cn/web";
+    // 创建Vue实例
+    
+    const { createApp, ref, computed, onMounted, nextTick,onUnmounted ,watch} = Vue;
+    // 从Vant中解构出Toast组件
+    const { showToast  } = vant;
+    createApp({
+      setup() {
+        // 页面跳转的传参
+        const paramApprovalType = ref('');
+        const paramApprovalTag = ref('');
+        const paramApprovalTo_id = ref('');
+        const paramApprovalInstance_id = ref('');
+        const paramApprovalIs_ok = ref('');
+        const paramApprovalInform_id = ref('');
+
+        // 数据
+        const approvalItemData = ref([]); // 页面全部数据
+        const btnfieldjson = ref({});     // 数据
+        const fieldsArr = ref([]);        // 属性+数据
+        const instance = ref({});         // 基本数据
+        const projectfields = ref([]);    // 全部属性
+        const records = ref([])           // 审批记录
+        const informs = ref([])           // 告知记录
+        const allLoading = ref(true);    // 全局遮罩层
+        const loading = ref(false);
+        const finished = ref(false);
+        const refreshing = ref(false);
+        // 审批流程
+        const activeStep = ref(99);
+        // 表格
+        const activeIndexes = ref([]);
+        const activeIsshow = ref(false);
+        // 审批按钮
+        const actionType = ref('');   // 审核操作 1通过，2驳回(拒绝)
+        const opinionText = ref('');  // 审批意见
+
+        const showRight = ref(false);
+        const isShowButton =ref(true);
+
+
+        // 签字
+        const currentStep = ref(0);    // 步骤
+        const isSignature = ref(true); // 是否开启签字功能（后台获取的）
+       
+        const hasSignature = ref(false); // 签字按钮的状态
+        const showSignature =ref(false);
+        const isShowSignatureCanvas = ref(true);  // 重签的状态
+
+        // 画布相关ref
+        const signatureCanvas = ref(null)
+        const targetElement = ref(null)
+        const context = ref(null)
+        const isDrawing = ref(false)
+        const lastX = ref(0)
+        const lastY = ref(0)
+        const signatureUrl = ref('')
+        const againSignatureUrl = ref('')
+
+        // 画布尺寸（响应式适配）
+        const canvasWidth = ref(350)
+        const canvasHeight = ref(200)
+
+
+
+
+
+        const task_status = ref({
+            0: '未处理',
+            1: '已处理-通过',
+            2: '已处理-拒绝',
+            3: '已转办',
+            4: '已超时'
+        });
+
+        // 标题转义
+        const getStatusText = (status) => {
+          const statusMap = {
+            '1': '待办的',
+            '2': '发起的',
+            '3': '处理的',
+            '4': '抄送的',
+            '5': '告知处理的'
+          };
+          return statusMap[status] || status;
+        };
+        // 图片转义
+        const getStatusImg = (status) => {
+          const statusMap = {
+            '0': './assets/app/images/img-wks.svg',
+            '1': './assets/app/images/img-jxz.svg',
+            '2': './assets/app/images/img-tg.svg',
+            '3': './assets/app/images/img-bh.svg',
+            '4': './assets/app/images/img-ych.svg'
+          };
+          return statusMap[status] || status;
+        };
+        // 颜色转义
+        const getStatusColor = (status) => {
+          const statusMap = {
+            '1': 'finish',
+            '2': 'rejected',
+            '3': 'wait',
+          };
+          return statusMap[status] || status;
+        };
+
+        
+        // 表格下拉
+        const togglePanel = (index) => {
+          // if (props.accordion) {
+          //   activeIndexes.value = activeIndexes.value.includes(index) ? [] : [index];
+          // } else {
+          const idx = activeIndexes.value.indexOf(index);
+          if (idx > -1) {
+            activeIndexes.value.splice(idx, 1);
+          } else {
+            activeIndexes.value.push(index);
+          }
+          // }
+        };
+
+        // 全部展开收起
+        const expandAll = (rows) => {
+          console.log(rows,activeIsshow.value)
+          if (activeIsshow.value == false) {
+            activeIndexes.value = rows.map((_, index) => index);
+            activeIsshow.value = true;
+          } else {
+            activeIndexes.value = [];
+            activeIsshow.value = false;
+          }
+        };
+
+        // 获取数据
+        const fetchData = async () => {
+          return new Promise(resolve => {
+            setTimeout(() => {
+              if (refreshing.value) {
+                approvalItemData.value = [];
+                refreshing.value = false;
+              }
+              let url = baseUrl + '/flowdata.InfoDetails';
+              let parameters = {
+                tag: paramApprovalTag.value,            // 从列表接口的tag字段中获取
+                to_id: paramApprovalTo_id.value,        // 从列表接口的to_id字段中获取
+                instance_id: paramApprovalInstance_id.value,    // 当tag等于cc时，传此参数，从列表接口的 instance_id获取
+                company_id: '1',    // 公司id，测试时使用，正式上线无此参数
+                user_id: '13'       // 用户id,测试时使用，正式上线无此参数
+              };
+              axios({
+                method: 'post',
+                headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                timeout: 5000,
+                url: url,
+                data: parameters,
+              }).then((response) => {
+                debugger
+                refreshing.value = false;
+                loading.value = false;
+                console.log("返回结果:", response.data);
+                if (response.data.code == 200) {
+                  let datas = response.data.data
+                  approvalItemData.value = datas;
+                  btnfieldjson.value = datas.btnfieldjson;
+                  fieldsArr.value = datas.fieldsArr;
+                  instance.value = datas.instance;
+                  projectfields.value = datas.projectfields;
+                  records.value = datas.records;
+                  informs.value = datas.informs;
+                  console.log( datas.node_info.frontend.isSignature)
+                  isSignature.value = datas.node_info.frontend.isSignature?true:false
+                } else {
+                  console.log(response.data)
+                  showToast(response.data.msg);
+                }
+                allLoading.value = false;
+              }).catch(function (error) {
+                allLoading.value = false;
+                refreshing.value = false;
+                loading.value = false;
+                showToast('网络错误');
+                console.log(error);
+              })
+              // 40 假设也是总数
+              finished.value = true;
+            }, 1000);
+          });
+        };
+
+        // 下拉刷新
+        const onRefresh = async () => {
+          // 清空列表数据
+          finished.value = true;
+          refreshing.value = true;
+          loading.value = true;
+          approvalItemData.value = [];
+          // 重新加载数据
+          await onLoad();
+        };
+
+        // 上拉加载
+        const onLoad = async () => {
+          await fetchData();;
+        };
+
+
+        // 返回上一页
+        const handleGetBack = () => {
+          window.location.href = 'approvalList.html?approvalType=' + paramApprovalType.value;
+        };
+ 
+
+        // 通过| 驳回
+        const handleApproved = async (type) => {
+          return new Promise(resolve => {
+            actionType.value = type
+            showRight.value = true;
+            opinionText.value = '';
+          });
+        };
+
+        // 通过| 驳回的确认按钮
+        const handleApprovedConfirm = async () => {
+          debugger
+          debugger
+            if (actionType.value==2 && opinionText.value == '') {
+                showToast('请填写驳回理由');
+                return true;
+            }
+            allLoading.value = true;
+          setTimeout(() => {
+            let url = baseUrl + '/flowdata.DoAction';
+            let parameters = {
+              todo_id: paramApprovalTo_id.value,        // 从列表接口的to_id字段中获取
+              action: actionType.value,  // 审核操作 1通过，2驳回(拒绝)
+              opinionText:opinionText.value,  // 审批意见
+              signatureUrl:signatureUrl.value, // 签字生成的照片
+              company_id: '1',     // 公司id，测试时使用，正式上线无此参数
+              user_id: '12'       // 用户id,测试时使用，正式上线无此参数
+            };
+            console.log(parameters)
+            axios({
+              method: 'post',
+              headers: { 'content-type': 'application/x-www-form-urlencoded' },
+              timeout: 5000,
+              url: url,
+              data: parameters,
+            }).then((response) => {
+              console.log("返回结果:", response.data);
+              debugger
+              if (response.data.code == 200) {
+                allLoading.value = false;
+                showRight.value = false;
+                opinionText.value = '';
+                isShowButton.value = false;
+                showToast(response.data.message); 
+                if(isSignature.value) handleSignatureCanCle(2);// 清空
+                onLoad();
+
+              } else {
+                isShowButton.value = true;
+                showToast(response.data.message);
+                console.log(response.data);
+              }
+              allLoading.value = false;
+              showRight.value =false;
+            }).catch(function (error) {
+              allLoading.value = false;
+              showRight.value =false;
+              showToast('网络错误');
+              console.log(error);
+            })
+          }, 1000);
+        
+        
+        };
+
+        const handleApprovedCanCle = ()=>{
+          allLoading.value = false;
+          showRight.value = false;
+        }
+        // 已知晓
+        const handleRead = async () => {
+          return new Promise(resolve => {
+            allLoading.value = true;
+            setTimeout(() => {
+              let url = baseUrl + '/flowdata.InformAction';
+              let parameters = {
+                inform_id: paramApprovalInform_id.value,  // 从列表接口的approvalIs_ok字段中获取
+                company_id: '1',     // 公司id，测试时使用，正式上线无此参数
+                user_id: '12'       // 用户id,测试时使用，正式上线无此参数
+              };
+              console.log(parameters)
+              axios({
+                method: 'post',
+                headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                timeout: 5000,
+                url: url,
+                data: parameters,
+              }).then((response) => {
+                console.log("返回结果:", response.data);
+                if (response.data.code == 200) {
+                  allLoading.value = false;
+                  if(response.data.data == "1"){
+                    paramApprovalIs_ok.value = 1;
+                    showToast(response.data.message);                  
+                    onLoad();
+                  }else{
+                    showToast(response.data.message); 
+                  }
+
+                } else {
+                  showToast(response.data.message);
+                  console.log(response.data);
+                }
+                allLoading.value = false;
+              }).catch(function (error) {
+                showToast('网络错误');
+                allLoading.value = false;
+                console.log(error);
+              })
+            }, 1000);
+          })
+        };
+
+
+         // 签字
+        const handleSignature = async (type) => {
+          actionType.value = type;
+          showSignature.value = true;
+          currentStep.value = 0;
+          // 弹窗打开后初始化画布
+          nextTick(() => {
+            initCanvas()
+          })
+        };
+
+        // 重新签名
+        const handlesSignatureAgain = ()=>{
+          isShowSignatureCanvas.value= true;
+          // 弹窗打开后初始化画布
+            nextTick(() => {
+               console.log(JSON.parse(JSON.stringify(signatureUrl.value)))
+              againSignatureUrl.value = JSON.parse(JSON.stringify(signatureUrl.value));
+              initCanvas();
+            })
+        }
+
+        // 初始化画布
+        const initCanvas = () => {
+            // 签字相关
+            const canvas = signatureCanvas.value
+            context.value = canvas.getContext('2d')
+            context.value.strokeStyle = '#000' // 笔触颜色
+            context.value.lineWidth = 2 // 笔触宽度
+            context.value.lineCap = 'round' // 圆角笔触
+            // 清除签名状态
+            hasSignature.value = false;
+
+            // 绑定鼠标事件
+            canvas.addEventListener('mousedown', startDrawing)
+            canvas.addEventListener('mousemove', draw)
+            canvas.addEventListener('mouseup', stopDrawing)
+            canvas.addEventListener('mouseout', stopDrawing)
+
+            // 移动端触摸事件
+            canvas.addEventListener('touchstart', startDrawing)
+            canvas.addEventListener('touchmove', draw)
+            canvas.addEventListener('touchend', stopDrawing)
+
+            // 监听窗口大小变化，适配响应式
+            const handleResize = () => {
+              debugger
+              let boxWidth= targetElement.value.clientWidth
+              canvasWidth.value = boxWidth
+              canvasHeight.value = window.innerHeight * 0.3
+              canvas.width = canvasWidth.value
+              canvas.height = canvasHeight.value
+            }
+            handleResize()
+            window.addEventListener('resize', handleResize)
+
+        }
+        
+         // 事件处理函数
+        const startDrawing = (e) => {
+          isDrawing.value = true
+          // 处理触摸事件的坐标
+          const x = e.offsetX || e.touches[0].clientX - e.currentTarget.getBoundingClientRect().left
+          const y = e.offsetY || e.touches[0].clientY - e.currentTarget.getBoundingClientRect().top
+          lastX.value = x
+          lastY.value = y
+        }
+        // 绘制过程
+        const draw = (e) => {
+          if (!isDrawing.value) return
+          const ctx = context.value
+          const canvas = signatureCanvas.value
+          const x = e.offsetX || e.touches[0].clientX - e.currentTarget.getBoundingClientRect().left
+          const y = e.offsetY || e.touches[0].clientY - e.currentTarget.getBoundingClientRect().top
+
+          ctx.beginPath()
+          ctx.moveTo(lastX.value, lastY.value)
+          ctx.lineTo(x, y)
+          ctx.stroke()
+
+          lastX.value = x
+          lastY.value = y
+
+          // 标记已有签名
+          if (!hasSignature.value) {
+            hasSignature.value = true;
+          }
+        }
+        // 停止绘制
+        const stopDrawing = () => {
+          isDrawing.value = false
+        }
+
+        // 清空签名
+        const handlesSignatureClear = () => {
+          const canvas = signatureCanvas.value
+          const ctx = context.value
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+          // 清除签名
+          signatureUrl.value = ''
+          // 清除历史签名
+          againSignatureUrl.value = ''
+          // 清除签名状态
+          hasSignature.value = false;
+        }
+
+        // 保存签名
+        const handlesSignatureConfirm = () => {
+          // 校验是否有签名
+          if (!hasSignature.value) {
+            showToast('请先签署您的姓名');
+            return;
+          }
+          const canvas = signatureCanvas.value
+          // 转换为base64格式的图片
+          const url = canvas.toDataURL('image/png')
+          console.log(url)
+          signatureUrl.value = url
+          // showSignature.value = false;
+          if(againSignatureUrl.value!==''){
+            againSignatureUrl.value =signatureUrl.value; 
+          }
+          // 下一步
+          next()
+        }
+
+        // 上一步 
+        const  prev= ()=>{
+          if (currentStep.value > 0) {
+            currentStep.value--;
+            // 弹窗打开后初始化画布
+            nextTick(() => {
+              isShowSignatureCanvas.value = signatureUrl.value ==''?true:false;
+              if(isShowSignatureCanvas.value){
+                initCanvas()
+              }
+            })
+          }
+        }
+        // 下一步 
+        const  next= ()=>{
+          if (currentStep.value < 2) {
+            currentStep.value++;
+          }
+        }
+
+        // 取消签字通过
+        const handleSignatureCanCle = (status)=>{
+          if(status==1){
+            // 清空签名
+            handlesSignatureClear();
+          }else{
+             // 清除签名
+            signatureUrl.value = ''
+            // 清除历史签名
+            againSignatureUrl.value = ''
+            // 清除签名状态
+            hasSignature.value = false;
+          }
+          // 清空通过理由
+          opinionText.value = '';
+          showSignature.value = false;
+        }
+
+        
+
+
+
+
+        onMounted(() => {
+          // 屏幕尺寸
+         if(document.documentElement.clientWidth <1200){
+              document.documentElement.style.fontSize = document.documentElement.clientWidth / 320 * 20 + 'px';
+          }else{
+              document.documentElement.style.fontSize = document.documentElement.clientWidth / 1200 * 20 + 'px';
+          }
+          // 获取URL中的查询字符串参数
+          const urlParams = new URLSearchParams(window.location.search);
+          paramApprovalType.value = urlParams.get('approvalType');
+          paramApprovalTag.value = urlParams.get('approvalTag');
+          paramApprovalTo_id.value = urlParams.get('approvalTo_id');
+          paramApprovalInstance_id.value = urlParams.get('approvalInstance_id');
+          paramApprovalIs_ok.value = urlParams.get('approvalIs_ok');
+          paramApprovalInform_id.value = urlParams.get('approvalInform_id');
+          onLoad();
+
+         
+          
+        });
+
+        // 挂载时绑定事件，卸载时解绑
+        onUnmounted(() => {
+          const canvas = signatureCanvas.value
+          canvas.removeEventListener('mousedown', startDrawing)
+          canvas.removeEventListener('mousemove', draw)
+          canvas.removeEventListener('mouseup', stopDrawing)
+          canvas.removeEventListener('mouseout', stopDrawing)
+          canvas.removeEventListener('touchstart', startDrawing)
+          canvas.removeEventListener('touchmove', draw)
+          canvas.removeEventListener('touchend', stopDrawing)
+          window.removeEventListener('resize', handleResize)
+        });
+
+        return {
+          paramApprovalType,
+          paramApprovalTag,
+          paramApprovalTo_id,
+          paramApprovalInstance_id,
+          paramApprovalIs_ok,
+          paramApprovalInform_id,
+          approvalItemData,
+          btnfieldjson,
+          fieldsArr,
+          instance,
+          projectfields,
+          records,
+          informs,
+          allLoading,
+          loading,
+          finished,
+          refreshing,
+          activeStep,
+          activeIndexes,
+          activeIsshow,
+          actionType,
+          opinionText,
+          showRight,
+          isShowButton,
+          isShowSignatureCanvas,
+          showSignature,
+          signatureCanvas,
+          targetElement,
+          signatureUrl,
+          againSignatureUrl,
+          canvasWidth,
+          canvasHeight,
+          hasSignature,
+          currentStep,
+          isSignature,
+          task_status,
+
+
+          togglePanel,
+          expandAll,
+          getStatusText,
+          getStatusImg,
+          getStatusColor,
+          onRefresh,
+          onLoad,
+          fetchData,
+          handleGetBack,
+          handleApproved,
+          handleApprovedConfirm,
+          handleApprovedCanCle,
+          handlesSignatureAgain,
+          handlesSignatureConfirm,
+          handleSignatureCanCle,
+          handlesSignatureClear,
+          handleRead,
+          handleSignature,
+          prev,
+          next,
+
+        };
+      }
+
+    }).use(vant).mount('#app');
+
+
+  </script>
+</body>
+
+</html>

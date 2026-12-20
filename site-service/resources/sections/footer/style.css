@@ -1,0 +1,19 @@
+/* 区块：页脚 footer（简洁 / 多列）；ICP 备案号必填（S1 校验），链接到工信部备案系统 */
+.s-foot{background:var(--foot-bg);color:var(--foot-tx);padding:44px 0 20px;font-size:13px}
+.s-foot a:hover{color:var(--foot-h)}
+.s-foot .cols{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:30px;margin-bottom:28px}
+.s-foot .cols:has(> :nth-child(5)){grid-template-columns:2fr repeat(4,1fr)}
+.s-foot h2{color:var(--foot-h);font-size:15px;font-weight:600;margin-bottom:12px}
+.s-foot p,.s-foot li{line-height:2}
+.s-foot .qr{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:4px}
+.s-foot .copy{border-top:1px solid var(--foot-line);padding-top:16px;text-align:center;line-height:1.9;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+.s-foot.v-simple{padding:26px 0 18px}
+.s-foot.v-simple .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 24px;margin-bottom:14px;text-align:center}
+.s-foot.v-simple strong{color:var(--foot-h);font-size:15px}
+.s-foot.v-simple .ct{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center}
+@media (max-width:768px){
+  .s-foot{padding:30px 0 16px}
+  .s-foot .cols,.s-foot .cols:has(> :nth-child(5)){grid-template-columns:1fr 1fr;gap:20px}
+  .s-foot .co{grid-column:1/-1}
+  .s-foot .copy{flex-direction:column;gap:2px}
+}

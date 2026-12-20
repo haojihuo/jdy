@@ -1,0 +1,161 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "招聘列表",
+  "description": "展示在招岗位，点击展开岗位详情，数据可来自「招聘」表单。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "jobs",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "accordion",
+    "variants": [
+      {
+        "key": "accordion",
+        "title": "折叠列表",
+        "description": "岗位一行一条，点击展开职责与要求"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "jobs",
+      "default_sort": "-date",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "title": {
+          "title": "岗位名称",
+          "type": "string",
+          "required": true
+        },
+        "dept": {
+          "title": "部门",
+          "type": "string",
+          "required": false
+        },
+        "location": {
+          "title": "工作地点",
+          "type": "string",
+          "required": false
+        },
+        "count": {
+          "title": "人数",
+          "type": "string",
+          "required": false
+        },
+        "date": {
+          "title": "发布日期",
+          "type": "date",
+          "required": false
+        },
+        "desc": {
+          "title": "职责与要求（纯文本）",
+          "type": "string",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "limit": {
+      "type": "integer",
+      "title": "显示条数",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10
+    },
+    "open_first": {
+      "type": "boolean",
+      "title": "默认展开第一条",
+      "default": true
+    },
+    "items": {
+      "type": "array",
+      "title": "岗位（未绑定表单时使用）",
+      "minItems": 0,
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "岗位名称",
+            "maxLength": 40
+          },
+          "dept": {
+            "type": "string",
+            "title": "部门",
+            "maxLength": 20
+          },
+          "location": {
+            "type": "string",
+            "title": "工作地点",
+            "maxLength": 20
+          },
+          "count": {
+            "type": "string",
+            "title": "人数",
+            "maxLength": 10
+          },
+          "date": {
+            "type": "string",
+            "title": "日期",
+            "maxLength": 10,
+            "description": "格式 2026-12-01",
+            "format": "date"
+          },
+          "desc": {
+            "type": "string",
+            "title": "职责与要求",
+            "maxLength": 2000,
+            "description": "纯文本，换行会保留",
+            "x-widget": "textarea"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "contact_text": {
+      "type": "string",
+      "title": "投递说明",
+      "maxLength": 120,
+      "description": "例如：简历请发送至 hr@example.com"
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+---
+description: 表单实例提交值的统一构建（数字字段按 number 提交）
+globs: src/views/cube/**,src/views/form-designer/**,src/views/share/**,src/views/approval-app/**,src/service/api/form-designer.ts
+alwaysApply: false
+---
+
+# 表单实例提交值
+
+## 必须遵守
+
+- 提交表单实例（新增、编辑、草稿、审批人编辑）时，`root_values` / `subform_values` 必须由
+  `src/views/cube/system-manage/runtime/instance.ts` 的构建函数生成：
+  - 新增：`buildInstanceCreatePayloadFromSchema`
+  - 编辑：`buildInstanceEditPayloadFromSchema`
+  - 审批人编辑：`buildInstanceSubmitPayloadFromSchema`
+  - 单行子表（`addSubformLine` / `updateSubformLine`）：`buildSubformLineValuesFromSchema`
+- 禁止在页面或 API 层自己拼 `root_values`、子表行 `values`。
+
+## 数字字段约定
+
+- 数字字段最多 15 位有效数字（`NUMBER_MAX_SIGNIFICANT_DIGITS`），录入与展示按文本处理，提交时由 `toStoredNumber` 转成 number。
+- 编辑过程中的 model 可以是数字文本；不要在提交出口之外各自转换。
+- 展示小数位用 `fixNumberTextDecimals`（文本上四舍五入后补零），不要用 `Number#toFixed`。
+- 历史数据可能是数字字符串，读取方需同时兼容 number 与 string。

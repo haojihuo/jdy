@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="BILLING_ENABLED" value="false"/>
+        <!-- 下面的 APP_KEY、WPS_APP_SECRET、GATEWAY_INTERNAL_TOKEN 都是仅测试用的假值，线上各自随机生成，与这里无关 -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="WPS_APP_ID" value="TESTAPPID001"/>
+        <env name="WPS_APP_SECRET" value="test-secret-xyz"/>
+        <env name="WPS_SIGNATURE_SKEW_SECONDS" value="0"/>
+        <env name="WEBOFFICE_PUBLIC_BASE" value="http://wo.test/wps"/>
+        <env name="WEBOFFICE_FETCH_ALLOW_HOSTS" value="files.test"/>
+        <env name="GATEWAY_URL" value="http://gateway.test"/>
+        <env name="GATEWAY_INTERNAL_TOKEN" value="test-only-gateway-token"/>
+        <env name="GATEWAY_TOKEN_ENFORCE" value="false"/>
+        <!-- 现有用例会在同一秒内发内容完全相同的回调；重放去重在专门的用例里单独打开 -->
+        <env name="WPS_REPLAY_GUARD" value="off"/>
+    </php>
+</phpunit>

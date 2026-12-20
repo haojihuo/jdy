@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>支付成功 · 安装进度 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（sc- 前缀）；.flow 为购买流程步骤条（四个流程页同一写法） ===== */
+  .flow { display: flex; align-items: center; gap: 12px; }
+  .flow-i { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(255,255,255,.6); white-space: nowrap; }
+  .flow-i > b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--font-num); background: rgba(124,108,255,.2); border: 1px solid rgba(167,139,250,.5); color: #c4b5fd; }
+  .flow-i > b .ico { font-size: 14px; }
+  .flow-i.on { color: #fff; font-weight: 600; }
+  .flow-i.on > b { background: var(--grad-brand); border-color: transparent; color: #fff; box-shadow: 0 0 0 5px var(--brand-soft), 0 8px 20px -6px rgba(124,108,255,.8); }
+  .flow-ln { width: 44px; height: 2px; border-radius: 2px; background: var(--grad-brand); }
+
+  /* 成功 Hero */
+  .sc-hero { position: relative; margin-top: 20px; height: 380px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; border: 1px solid var(--line-2); background: #07070f; box-shadow: var(--sh-3), 0 60px 120px -60px rgba(124,108,255,.6); }
+  .sc-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .sc-hero::before { content: ""; position: absolute; inset: -40%; z-index: -2; background: conic-gradient(from 200deg at 50% 50%, rgba(124,108,255,.0), rgba(124,108,255,.38), rgba(76,201,255,.28), rgba(94,234,212,.22), rgba(176,124,255,.32), rgba(124,108,255,0)); filter: blur(60px); animation: scSwirl 18s linear infinite; }
+  .sc-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 80% at 50% 120%, rgba(7,7,15,.9), transparent 70%), linear-gradient(180deg, transparent 50%, rgba(7,7,15,.5)); pointer-events: none; }
+  @keyframes scSwirl { to { transform: rotate(360deg); } }
+  .sc-hero-in { position: relative; height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 40px; padding: 0 56px; color: #fff; }
+  .sc-badge { position: relative; width: 148px; height: 148px; }
+  .sc-badge svg { width: 100%; height: 100%; overflow: visible; }
+  .sc-badge .r1 { stroke-dasharray: 420; stroke-dashoffset: 420; animation: dash 1.1s .2s var(--ease-out) forwards; }
+  .sc-badge .ck { stroke-dasharray: 80; stroke-dashoffset: 80; animation: dash .6s 1s var(--ease-out) forwards; }
+  .sc-badge .halo { transform-origin: 74px 74px; animation: scHalo 2.8s 1.2s ease-out infinite; opacity: 0; }
+  @keyframes scHalo { 0% { transform: scale(.9); opacity: .55; } 100% { transform: scale(1.5); opacity: 0; } }
+  .sc-hero h1 { font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+  .sc-hero-copy > * { opacity: 0; animation: fadeUp .9s var(--ease-out) forwards; }
+  .sc-hero-copy > :nth-child(2) { animation-delay: .1s; } .sc-hero-copy > :nth-child(3) { animation-delay: .2s; } .sc-hero-copy > :nth-child(4) { animation-delay: .3s; }
+  .sc-paid { display: flex; align-items: baseline; gap: 14px; margin-top: 14px; }
+  .sc-paid .amt { font: 700 40px var(--font-num); letter-spacing: -.03em; }
+  .sc-paid .amt small { font-size: 20px; opacity: .7; margin-right: 2px; }
+  .sc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .sc-chips span { height: 30px; padding: 0 12px; border-radius: var(--r-full); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .sc-chips b { color: #fff; font-family: var(--font-num); font-weight: 600; }
+  .sc-hero-act { display: flex; flex-direction: column; gap: 12px; align-items: stretch; min-width: 200px; }
+
+  /* 安装进度 */
+  .sc-ins { margin-top: 24px; padding: 0; overflow: hidden; }
+  .sc-ins-hd { display: flex; align-items: center; gap: 20px; padding: 24px 28px; border-bottom: 1px solid var(--line); }
+  .sc-ins-hd h2 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .sc-ins-hd .progress { width: 220px; }
+  .sc-pct { font: 700 28px var(--font-num); letter-spacing: -.02em; min-width: 76px; text-align: right; }
+  .sc-pct small { font-size: 14px; color: var(--tx-3); }
+  .sc-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+  .sc-app { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 24px; cursor: pointer; border-left: 1px solid var(--line); transition: background var(--t-fast); }
+  .sc-app:first-child { border-left: 0; }
+  .sc-app:hover { background: var(--bg-hover); }
+  .sc-app.active { background: linear-gradient(180deg, rgba(124,108,255,.1), transparent); }
+  .sc-app.active::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--grad-brand); box-shadow: 0 0 12px rgba(124,108,255,.9); }
+  .sc-app .cover { width: 52px; aspect-ratio: 16/11; border-radius: 9px; flex: none; }
+  .sc-app b { display: block; font-size: 14px; font-weight: 600; }
+  .sc-app .status { font-size: 12px; }
+  .sc-app .mini { margin-left: auto; font: 600 13px var(--font-num); color: var(--tx-3); }
+  .sc-body { display: grid; grid-template-columns: minmax(0, 1fr) 440px; }
+  .sc-steps { padding: 20px 28px 24px; }
+  .sc-st { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px 0; }
+  .sc-st::before { content: ""; position: absolute; left: 15px; top: 42px; bottom: -10px; width: 2px; border-radius: 2px; background: var(--line-2); }
+  .sc-st:last-child::before { display: none; }
+  .sc-st.done::before { background: linear-gradient(180deg, var(--brand), rgba(124,108,255,.3)); }
+  .sc-dot { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-3); border: 1px solid var(--line-2); color: var(--tx-4); font-size: 15px; position: relative; z-index: 1; transition: all var(--t) var(--ease); }
+  .sc-st.run .sc-dot { border-color: transparent; background: var(--bg-2); color: var(--brand-tx); box-shadow: 0 0 0 5px var(--brand-soft); }
+  .sc-st.run .sc-dot::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--brand-2); border-right-color: var(--brand-3); animation: spin .9s linear infinite; }
+  .sc-st.done .sc-dot { background: var(--grad-brand); color: #fff; border-color: transparent; animation: csPop .35s var(--ease-spring); }
+  .sc-st.fail .sc-dot { background: var(--err); color: #fff; border-color: transparent; }
+  .sc-st.fail .sc-dot::after { display: none; }
+  @keyframes csPop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+  .sc-st h5 { font-size: 14px; font-weight: 600; color: var(--tx-3); padding-top: 6px; transition: color var(--t); }
+  .sc-st.run h5, .sc-st.done h5 { color: var(--tx-1); }
+  .sc-st.fail h5 { color: var(--err); }
+  .sc-st p { font-size: 12.5px; color: var(--tx-4); margin-top: 2px; }
+  .sc-st.run p, .sc-st.done p { color: var(--tx-3); }
+  .sc-st .progress { margin-top: 8px; height: 4px; max-width: 320px; display: none; }
+  .sc-st.run .progress { display: block; }
+  .sc-cnt { padding-top: 6px; font: 600 13px var(--font-num); color: var(--tx-4); }
+  .sc-st.run .sc-cnt { color: var(--brand-tx); } .sc-st.done .sc-cnt { color: var(--ok); }
+  .sc-fail { margin-top: 10px; }
+  .sc-fail .row { margin-top: 10px; }
+
+  /* 日志 */
+  .sc-log { position: relative; min-height: 560px; border-left: 1px solid var(--line); background: #06070c; }
+  [data-theme="light"] .sc-log { background: #0e1017; }
+  .sc-log-hd { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 12px; color: #7d8298; }
+  .sc-log-hd i.d { width: 10px; height: 10px; border-radius: 50%; background: #3a3f52; }
+  .sc-log-hd i.d:nth-child(1) { background: #ff5f57; } .sc-log-hd i.d:nth-child(2) { background: #febc2e; } .sc-log-hd i.d:nth-child(3) { background: #28c840; }
+  .sc-log-hd span { margin-left: 8px; font-family: var(--font-mono); }
+  .sc-log-hd .status { margin-left: auto; font-size: 11.5px; color: #b6bacb; }
+  .sc-log-bd { position: absolute; left: 0; right: 0; top: 47px; bottom: 0; overflow-y: auto; padding: 14px 18px 18px; font: 12px/1.85 var(--font-mono); color: #9aa0b8; }
+  .sc-log-bd::-webkit-scrollbar { width: 6px; }
+  .sc-log-bd div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: scIn .3s var(--ease-out); }
+  @keyframes scIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  .sc-log-bd em { font-style: normal; color: #50556a; margin-right: 8px; }
+  .sc-log-bd .ok { color: #34d399; } .sc-log-bd .in { color: #8fe3ff; } .sc-log-bd .wr { color: #fbbf24; } .sc-log-bd .er { color: #fb7185; } .sc-log-bd .hi { color: #f4f5f9; }
+  .sc-log-bd .cur::after { content: "▍"; color: #a99dff; animation: blink 1s steps(1) infinite; }
+
+  /* 完成面板 */
+  .sc-done { display: none; padding: 24px 28px 28px; border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(52,211,153,.06), transparent); }
+  .sc-done.show { display: block; animation: fadeUp .6s var(--ease-out); }
+  .sc-done-hd { display: flex; align-items: center; gap: 16px; }
+  .sc-done-hd .ico-tile { width: 48px; height: 48px; border-radius: 16px; font-size: 24px; }
+  .sc-check { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+  .sc-check a { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); transition: all var(--t-fast); }
+  .sc-check a:hover { border-color: var(--brand-line); transform: translateY(-2px); }
+  .sc-check a b { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .sc-check a b span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 600 11px var(--font-num); background: var(--brand-soft); color: var(--brand-tx); }
+  .sc-check a small { font-size: 12px; color: var(--tx-3); }
+
+  /* 物流 */
+  .sc-ship { padding: 24px; }
+  .sc-ship-hd { display: flex; align-items: center; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .sc-ship-hd .cover { width: 88px; aspect-ratio: 4/3; border-radius: 12px; flex: none; }
+  .sc-ship-hd h4 { font-size: 15px; font-weight: 650; }
+  .sc-ship-bd { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 24px; padding-top: 20px; }
+  .sc-ship .tl-item { padding-bottom: 18px; }
+  .sc-ship .tl-item:not(.done):not(.active) .tl-title { color: var(--tx-3); }
+  .sc-addr { padding: 14px 16px; border-radius: var(--r-lg); background: var(--bg-2); border: 1px solid var(--line); font-size: 12.5px; color: var(--tx-2); line-height: 1.7; }
+  .sc-addr b { color: var(--tx-1); }
+  .sc-eta { margin-top: 12px; padding: 14px 16px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(34,211,238,.12), transparent), var(--bg-2); border: 1px solid rgba(34,211,238,.24); }
+  .sc-eta b { display: block; font: 700 22px var(--font-num); color: #22d3ee; margin-top: 2px; }
+
+  .sc-tab { border-radius: var(--r-xl); }
+  .sc-tab .table td { vertical-align: middle; }
+  .sc-tab .num { font-family: var(--font-num); color: var(--tx-1); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><a href="../console/orders.html">我的订单</a><i data-icon="chevron-right"></i><span>支付成功</span></nav>
+
+    <!-- ============ 成功 Hero ============ -->
+    <div class="sc-hero">
+      <canvas id="sc-cv"></canvas>
+      <div class="sc-hero-in">
+        <div class="sc-badge">
+          <svg viewBox="0 0 148 148"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a99dff"/><stop offset=".55" stop-color="#4cc9ff"/><stop offset="1" stop-color="#5eead4"/></linearGradient><radialGradient id="bg2"><stop offset="0" stop-color="#7c6cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c6cff" stop-opacity="0"/></radialGradient></defs>
+            <circle cx="74" cy="74" r="74" fill="url(#bg2)"/><circle class="halo" cx="74" cy="74" r="58" fill="none" stroke="#a99dff" stroke-width="2"/>
+            <circle cx="74" cy="74" r="58" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/>
+            <circle class="r1" cx="74" cy="74" r="58" fill="none" stroke="url(#bg1)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 74 74)"/>
+            <path class="ck" d="M50 76l16 16 33-35" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sc-hero-copy">
+          <div class="flow"><span class="flow-i"><b><i data-icon="check"></i></b>购物车</span><i class="flow-ln"></i><span class="flow-i"><b><i data-icon="check"></i></b>确认订单</span><i class="flow-ln"></i><span class="flow-i"><b><i data-icon="check"></i></b>收银台</span><i class="flow-ln"></i><span class="flow-i on"><b>4</b>开通与发货</span></div>
+          <h1 class="mt-5">支付成功，<span class="t-grad">系统正在自动安装</span></h1>
+          <div class="sc-paid"><span class="amt" id="sc-amt"><small>¥</small>18,198.00</span><span style="color:rgba(255,255,255,.6);font-size:14px">已从企业钱包扣款 · 2026-12-06 14:32:18</span></div>
+          <div class="sc-chips"><span><i data-icon="gift" style="color:#f2c879"></i>赠送金 <b id="sc-g">¥1,200.00</b></span><span><i data-icon="wallet" style="color:#a99dff"></i>现金 <b id="sc-c">¥16,998.00</b></span><span>交易号 <b>JD20261206000318</b></span><span>共 <b>4</b> 个订单 · 合并支付</span><span class="tooltip" data-tip="现金 ¥9,682.00 + 赠送金 ¥580.00" id="sc-left-t"><i data-icon="wallet" style="color:#6ee7b7"></i>支付后余额 <b id="sc-left">¥10,262.00</b></span></div>
+        </div>
+        <div class="sc-hero-act">
+          <a class="btn btn-white btn-lg btn-round" href="../console/orders.html"><i data-icon="receipt"></i>查看订单</a>
+          <a class="btn btn-glass btn-lg btn-round" href="index.html">继续逛逛</a>
+          <a class="btn btn-text" style="color:rgba(255,255,255,.45);justify-content:center" href="success.html?fail=1" id="sc-faildemo">演示：安装失败分支</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 安装进度 ============ -->
+    <div class="card card-glow sc-ins" id="sc-ins">
+      <div class="sc-ins-hd">
+        <span class="ico-tile" style="--c1:#6a5cff;--c2:#4cc9ff"><i data-icon="rocket"></i></span>
+        <div class="f-1">
+          <h2 id="sc-title">正在为「滨海新材料科技」安装 3 个系统<span class="status status-live" id="sc-live">实时</span></h2>
+          <p class="t-xs mt-1" id="sc-sub">每个企业同一时间安装 1 个系统，其余排队 · 可关闭页面，后台继续安装，完成后站内信通知 王海涛</p>
+        </div>
+        <div class="progress progress-lg"><i id="sc-bar" style="width:0%"></i></div>
+        <div class="sc-pct" id="sc-pct">0<small>%</small></div>
+      </div>
+      <div class="sc-apps" id="sc-apps"></div>
+      <div class="sc-body">
+        <div class="sc-steps" id="sc-steps"></div>
+        <div class="sc-log">
+          <div class="sc-log-hd"><i class="d"></i><i class="d"></i><i class="d"></i><span>installer · task #INS-20261206-0318</span><span class="status status-live" id="sc-log-st">运行中</span></div>
+          <div class="sc-log-bd" id="sc-log"></div>
+        </div>
+      </div>
+      <div class="sc-done" id="sc-done">
+        <div class="sc-done-hd">
+          <span class="ico-tile" style="--c1:#059669;--c2:#5eead4"><i data-icon="check"></i></span>
+          <div class="f-1"><h3 class="t-h4">3 个系统已全部安装完成，用时 <span class="num" id="sc-used">38</span> 秒</h3><p class="t-sm t-3 mt-1">已在「我的应用」中上线，当前仅管理员与安环部可见。建议先完成下面的上手清单，再开放给全员。</p></div>
+          <div class="row gap-3">
+            <a class="btn btn-secondary" href="../console/apps.html?tab=perm"><i data-icon="users"></i>分配成员权限</a>
+            <button class="btn btn-secondary" type="button" data-open="#sc-guide"><i data-icon="book"></i>查看新手引导</button>
+            <a class="btn btn-primary" href="../console/apps.html"><i data-icon="rocket"></i>进入系统<i data-icon="arrow-right" class="arrow"></i></a>
+          </div>
+        </div>
+        <div class="sc-check">
+          <a href="../console/apps.html"><b><span>1</span>改成你的选项</b><small>「所属区域」8 个选项、「隐患类别」12 个选项</small></a>
+          <a href="../console/apps.html"><b><span>2</span>指定审批人员</b><small>安全管理员、复核人 · 当前由王海涛兜底</small></a>
+          <a href="../console/apps.html"><b><span>3</span>邀请成员 · 开放可见</b><small>安环部 18 人、生产部 64 人</small></a>
+          <a href="../console/apps.html"><b><span>4</span>手机端试一下</b><small>扫码打开「隐患随手拍」上报第一条</small></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 硬件发货 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title cyan">硬件订单 · 待发货</h2><p class="sec-sub">设备到货后扫码绑定企业，数据自动接入「设备巡检与点检」与「隐患随手拍」</p></div>
+      <a class="sec-more" href="../console/orders.html?type=hw">查看物流详情<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="grid g-2">
+      <div class="card sc-ship">
+        <div class="sc-ship-hd"><div class="cover" data-cover="hardware" data-hue="cyan" data-device="terminal"></div><div class="f-1"><div class="row gap-2"><span class="tag tag-mute">订单 ②</span><span class="tag tag-warn">待发货</span></div><h4 class="mt-2">智能巡检终端 P60 × 2</h4><div class="t-xs mt-1">津点云官方 · 天津武清仓发货 · 实付 ¥4,798.00</div></div></div>
+        <div class="sc-ship-bd">
+          <div class="timeline">
+            <div class="tl-item done"><div class="tl-title">支付成功，订单已推送仓库</div><div class="tl-time">2026-12-06 14:32</div></div>
+            <div class="tl-item active"><div class="tl-title">仓库拣货中 · 出厂预装津点云</div><div class="tl-time">2026-12-06 14:35</div><div class="tl-desc">预写入企业编码，开机自动连接「滨海新材料科技」</div></div>
+            <div class="tl-item"><div class="tl-title">出库发货</div><div class="tl-time">预计 12-07 18:00 前 · 顺丰特快</div></div>
+            <div class="tl-item"><div class="tl-title">签收 · 扫码绑定设备</div><div class="tl-time">签收后 7 天无理由</div></div>
+          </div>
+          <div><div class="sc-addr"><b>王海涛</b> 138****6620<br />天津市滨海新区南港工业区港北路 1688 号 · 安环部</div><div class="sc-eta"><span class="t-xs">预计送达</span><b>12 月 9 日</b></div></div>
+        </div>
+      </div>
+      <div class="card sc-ship">
+        <div class="sc-ship-hd"><div class="cover" data-cover="hardware" data-hue="emerald" data-device="sensor"></div><div class="f-1"><div class="row gap-2"><span class="tag tag-mute">订单 ④</span><span class="tag tag-warn">待发货</span></div><h4 class="mt-2">多合一环境传感器 E20 × 4</h4><div class="t-xs mt-1">海拓物联 · 深圳宝安仓代发 · 实付 ¥2,720.00</div></div></div>
+        <div class="sc-ship-bd">
+          <div class="timeline">
+            <div class="tl-item done"><div class="tl-title">支付成功，已通知服务商</div><div class="tl-time">2026-12-06 14:32</div></div>
+            <div class="tl-item active"><div class="tl-title">等待服务商接单</div><div class="tl-time">承诺 48 小时内出库</div><div class="tl-desc">超 7 天未发货可一键全额退款</div></div>
+            <div class="tl-item"><div class="tl-title">出库发货</div><div class="tl-time">预计 12-08 · 德邦快递</div></div>
+            <div class="tl-item"><div class="tl-title">签收 · LoRa 自动组网</div><div class="tl-time">签收后 7 天无理由</div></div>
+          </div>
+          <div><div class="sc-addr"><b>王海涛</b> 138****6620<br />天津市滨海新区南港工业区港北路 1688 号 · 安环部</div><div class="sc-eta"><span class="t-xs">预计送达</span><b>12 月 10 日</b></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 订单汇总 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title">本次订单</h2><p class="sec-sub">合并支付 · 订单完成后由平台按订单自动申请发票，可开票金额合计 <b class="t-1 num" id="sc-inv">¥16,998.00</b></p></div>
+      <a class="sec-more" href="../console/invoice.html">发票中心<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="table-wrap sc-tab">
+      <table class="table table-lg">
+        <thead><tr><th>订单号</th><th>商品</th><th>卖家 / 履约</th><th style="text-align:right">订单实付</th><th style="text-align:right">赠送金</th><th style="text-align:right">现金</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>
+        <tbody id="sc-orders"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 推荐搭配 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title gold">搭配购 · 让刚买的系统更好用</h2><p class="sec-sub">根据本次购买的 3 个系统与 2 款硬件推荐，可直接装入已安装的系统</p></div>
+      <a class="sec-more" href="category.html?q=隐患">更多搭配<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="grid g-4" id="sc-rec"></div>
+  </section>
+</main>
+
+<!-- 新手引导 -->
+<div class="mask" id="sc-guide">
+  <div class="modal modal-lg">
+    <div class="modal-hd"><h3>新手引导 · 隐患随手拍</h3><button class="btn btn-ghost btn-icon btn-sm" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="steps mt-4">
+        <div class="step done"><div class="step-dot">1</div><div class="step-title">员工手机拍照上报</div><div class="step-desc">自动带水印与定位</div></div>
+        <div class="step done"><div class="step-dot">2</div><div class="step-title">安全员确认定级</div><div class="step-desc">一般 / 较大 / 重大</div></div>
+        <div class="step active"><div class="step-dot">3</div><div class="step-title">责任人整改</div><div class="step-desc">逾期自动升级</div></div>
+        <div class="step"><div class="step-dot">4</div><div class="step-title">复查验收闭环</div><div class="step-desc">进入月度看板</div></div>
+      </div>
+      <div class="alert mt-6"><i data-icon="sparkles"></i><div>首次进入系统时会有 4 步引导气泡；演示数据已带「演示」标记，可在系统设置中一键清除。</div></div>
+    </div>
+    <div class="modal-ft"><button class="btn btn-secondary" data-close>稍后再看</button><a class="btn btn-primary" href="../console/apps.html">进入系统开始体验</a></div>
+  </div>
+</div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'system', paid: true });   // 支付后顶栏余额 = DS.org.balanceAfterPay（¥10,262）
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon;
+  function money(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var P = new URLSearchParams(location.search), useCp = P.get('cp') !== '0', useGift = P.get('gift') !== '0';
+  var DUE = useCp ? 18198 : 18698, GIFT = useGift ? 1200 : 0, CASH = DUE - GIFT;
+  $('sc-amt').innerHTML = '<small>¥</small>' + money(DUE).slice(1); $('sc-g').textContent = money(GIFT); $('sc-c').textContent = money(CASH); $('sc-inv').textContent = money(CASH);
+  /* 支付后余额：现金 26,680 − 本次现金；赠送金 1,780 − 本次赠送金（默认 = 9,682.00 + 580.00 = 10,262.00） */
+  var LEFT_C = 26680 - CASH, LEFT_G = 1780 - GIFT;
+  $('sc-left').textContent = money(LEFT_C + LEFT_G); $('sc-left-t').setAttribute('data-tip', '现金 ' + money(LEFT_C) + ' + 赠送金 ' + money(LEFT_G));
+  var wp = document.querySelector('.wallet-pill b'); if (wp) wp.textContent = '¥' + DS.fmt(LEFT_C + LEFT_G);
+
+  /* ---------------- Hero 粒子极光 ---------------- */
+  (function () {
+    var c = $('sc-cv'), x = c.getContext('2d'), W, H, dpr = Math.min(2, devicePixelRatio || 1), ps = [], t0 = performance.now();
+    function size() { W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size(); addEventListener('resize', size);
+    var cols = ['169,157,255', '76,201,255', '94,234,212', '242,200,121', '255,255,255'];
+    for (var i = 0; i < 90; i++) ps.push({ x: Math.random() * W, y: Math.random() * H, r: .6 + Math.random() * 1.8, v: .15 + Math.random() * .45, c: cols[i % 5], p: Math.random() * 6 });
+    var cx = 130, cy = 190, burst = [];
+    for (var j = 0; j < 160; j++) { var a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 8; burst.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1 + Math.random() * 2.6, c: cols[j % 5], l: 1 }); }
+    (function f(now) {
+      var t = (now - t0) / 1000; x.clearRect(0, 0, W, H);
+      // 极光带
+      for (var k = 0; k < 3; k++) {
+        var g = x.createLinearGradient(0, 0, W, 0), hue = ['124,108,255', '76,201,255', '94,234,212'][k];
+        g.addColorStop(0, 'rgba(' + hue + ',0)'); g.addColorStop(.5, 'rgba(' + hue + ',.16)'); g.addColorStop(1, 'rgba(' + hue + ',0)');
+        x.fillStyle = g; x.beginPath(); x.moveTo(0, H);
+        for (var px = 0; px <= W; px += 24) x.lineTo(px, H * (.38 + k * .12) + Math.sin(px / 180 + t * (.5 + k * .2) + k) * 36 + Math.sin(px / 70 + t) * 8);
+        x.lineTo(W, H); x.closePath(); x.fill();
+      }
+      ps.forEach(function (p) { p.y -= p.v; if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W; } var a = .35 + Math.sin(t * 2 + p.p) * .35; x.fillStyle = 'rgba(' + p.c + ',' + a + ')'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); });
+      burst.forEach(function (p) { if (p.l <= 0) return; p.x += p.vx; p.y += p.vy; p.vx *= .965; p.vy *= .965; p.vy += .03; p.l -= .008; x.fillStyle = 'rgba(' + p.c + ',' + p.l + ')'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); });
+      requestAnimationFrame(f);
+    })(t0);
+  })();
+
+  /* ---------------- 安装任务数据（与确认订单一致：共 37 张表单） ---------------- */
+  var APPS = [
+    { name: '隐患随手拍 · 排查治理', hue: 'rose', icon: 'camera', order: '①', target: '新建系统「隐患随手拍」', n: { col: 6, form: 12, flow: 3, print: 4, board: 2, msg: 5 },
+      forms: ['隐患上报与治理', '整改任务', '复查验收单', '隐患台账', '逾期预警记录', '隐患类别字典', '区域与点位', '安全员排班', '整改资金申请', '月度隐患统计', '重大隐患挂牌督办', '隐患举报奖励'],
+      flows: ['隐患整改闭环', '重大隐患挂牌督办', '整改资金审批'], prints: ['隐患整改通知书', '复查验收单', '隐患台账（月度）', '挂牌督办单'] },
+    { name: '作业许可 · 八大特殊作业', hue: 'amber', icon: 'clipboard', order: '①', target: '装入已有系统「安全生产管理平台」', n: { col: 8, form: 16, flow: 8, print: 6, board: 2, msg: 7 },
+      forms: ['动火作业票', '受限空间作业票', '高处作业票', '吊装作业票', '临时用电作业票', '动土作业票', '断路作业票', '盲板抽堵作业票', '气体检测记录', '作业现场监护', '安全交底', '作业预约', '作业人员资质', '作业区域', '作业关闭确认', '作业统计'],
+      flows: ['动火作业会签', '受限空间会签', '高处作业审批', '吊装作业审批', '临时用电审批', '动土作业审批', '断路作业审批', '盲板抽堵审批'], prints: ['动火作业票', '受限空间作业票', '高处作业票', '吊装作业票', '临时用电作业票', '安全交底书'] },
+    { name: '设备巡检与点检', hue: 'cyan', icon: 'scan', order: '③', target: '新建系统「设备巡检与点检」', n: { col: 5, form: 9, flow: 2, print: 3, board: 1, msg: 4 },
+      forms: ['巡检路线', '巡检点位', '巡检标准项', '巡检任务', '巡检记录', '巡检异常上报', '维修工单', '设备档案', '点检计划'], flows: ['异常转维修', '巡检计划审批'], prints: ['巡检记录表', '维修工单', '点位二维码标签'] }
+  ];
+  function stepsOf(a) {
+    return [
+      { k: 'auth', t: '校验授权', d: '授权码 LIC-' + (a.order === '③' ? 'AD' : 'JD') + '-2026-1206-' + (3180 + APPS.indexOf(a)) + ' · 托管模式 · 有效期至 2027-12-06', c: 1 },
+      { k: 'sys', t: a.target.indexOf('已有') > -1 ? '定位目标系统' : '创建系统', d: a.target, c: 1 },
+      { k: 'col', t: '创建栏目', d: '栏目树与菜单', c: a.n.col },
+      { k: 'form', t: '创建表单', d: '字段、校验规则与编号规则', c: a.n.form, list: a.forms },
+      { k: 'flow', t: '配置审批流', d: '角色占位 → 安装人兜底', c: a.n.flow, list: a.flows },
+      { k: 'print', t: '打印模板', d: '含二维码配置回填', c: a.n.print, list: a.prints },
+      { k: 'board', t: '数据看板', d: '数据流与看板组件', c: a.n.board },
+      { k: 'msg', t: '消息规则', d: '逾期提醒、待办推送、短信模板', c: a.n.msg },
+      { k: 'fin', t: '完成', d: '发布到「我的应用」并写入授权', c: 1 }
+    ];
+  }
+  APPS.forEach(function (a) { a.steps = stepsOf(a); a.cur = 0; a.done = 0; a.state = 'wait'; });
+  var TOTAL = APPS.reduce(function (s, a) { return s + a.steps.reduce(function (x, st) { return x + st.c; }, 0); }, 0), unitsDone = 0, view = 0, failDemo = false, failed = false;
+
+  var clock = new Date(2026, 11, 6, 14, 32, 19);
+  function ts() { clock = new Date(clock.getTime() + 180 + Math.random() * 300); var p = function (n, l) { return ('00' + n).slice(-(l || 2)); }; return p(clock.getHours()) + ':' + p(clock.getMinutes()) + ':' + p(clock.getSeconds()) + '.' + p(clock.getMilliseconds(), 3); }
+  function log(cls, msg) {
+    var b = $('sc-log'), prev = b.querySelector('.cur'); if (prev) prev.classList.remove('cur');
+    var d = document.createElement('div'); d.className = 'cur'; d.innerHTML = '<em>' + ts() + '</em><span class="' + cls + '">' + msg + '</span>'; b.appendChild(d); b.scrollTop = b.scrollHeight;
+  }
+
+  function renderApps() {
+    $('sc-apps').innerHTML = APPS.map(function (a, i) {
+      var st = a.state === 'done' ? '<span class="status status-ok">已完成</span>' : a.state === 'run' ? '<span class="status status-live">安装中</span>' : a.state === 'fail' ? '<span class="status status-err">部分失败</span>' : '<span class="status">排队中 · 第 ' + (i - APPS.filter(function (x) { return x.state === 'done'; }).length) + ' 位</span>';
+      var tot = a.steps.reduce(function (x, s) { return x + s.c; }, 0);
+      return '<div class="sc-app' + (i === view ? ' active' : '') + '" data-i="' + i + '"><div class="cover">' + DS.cover({ type: 'system', hue: a.hue, icon: a.icon, seed: a.name }) + '</div><div style="min-width:0"><b class="ellipsis">' + a.name + '</b>' + st + '</div><span class="mini">' + Math.round(a.done / tot * 100) + '%</span></div>';
+    }).join('');
+  }
+  function renderSteps() {
+    var a = APPS[view];
+    $('sc-steps').innerHTML = a.steps.map(function (s, i) {
+      var cls = i < a.cur || a.state === 'done' ? 'done' : i === a.cur && (a.state === 'run' || a.state === 'fail') ? (a.state === 'fail' ? 'fail' : 'run') : '';
+      var n = cls === 'done' ? s.c : cls === 'run' || cls === 'fail' ? (s.n || 0) : 0;
+      var icon = cls === 'done' ? ic('check') : cls === 'fail' ? ic('x') : '<span class="num" style="font-size:12px">' + (i + 1) + '</span>';
+      var item = cls === 'run' && s.list && s.n ? '：' + (s.k === 'form' || s.k === 'print' ? '《' + s.list[Math.min(s.n, s.list.length) - 1] + '》' : s.list[Math.min(s.n, s.list.length) - 1]) : '';
+      var fail = cls === 'fail' ? '<div class="alert alert-err sc-fail">' + ic('alert') + '<div class="f-1"><b>打印模板《隐患整改通知书》引用的二维码配置未就绪</b><div>已自动重试 3 次。属非关键步骤，已创建的栏目、表单与审批流全部保留，可单独重试失败项。</div><div class="row gap-2"><button class="btn btn-danger btn-sm" type="button" id="sc-retry">' + ic('refresh') + '重试失败步骤</button><button class="btn btn-secondary btn-sm" type="button" data-toast="已转人工工单 #T-88213，服务商 48 小时内处理" data-toast-type="info">联系客服</button><a class="btn btn-ghost btn-sm" href="../console/orders.html?refund=1">申请退款</a></div></div></div>' : '';
+      return '<div class="sc-st ' + cls + '"><span class="sc-dot">' + icon + '</span><div><h5>' + s.t + '</h5><p>' + s.d + item + '</p><div class="progress progress-sm"><i style="width:' + (s.c ? n / s.c * 100 : 0) + '%"></i></div>' + fail + '</div><span class="sc-cnt">' + (s.c > 1 ? n + '/' + s.c : cls === 'done' ? '✓' : '') + '</span></div>';
+    }).join('');
+  }
+  function progress() {
+    var p = Math.round(unitsDone / TOTAL * 100);
+    $('sc-bar').style.width = p + '%'; $('sc-pct').innerHTML = p + '<small>%</small>';
+  }
+
+  var started = Date.now();
+  function runApp(i) {
+    var a = APPS[i]; a.state = 'run'; view = i; renderApps(); renderSteps();
+    log('hi', '▶ 开始安装 ' + a.name + ' → ' + a.target);
+    var speed = i === 0 ? 1 : .7;
+    function runStep() {
+      if (a.cur >= a.steps.length) { a.state = 'done'; renderApps(); renderSteps(); log('ok', '✔ ' + a.name + ' 安装完成，已发布到「我的应用」'); updateOrders(); if (i + 1 < APPS.length) setTimeout(function () { runApp(i + 1); }, 700); else allDone(); return; }
+      var s = a.steps[a.cur]; s.n = 0;
+      if (s.k === 'auth') log('in', '校验授权 order ' + a.order + ' · seller ' + (a.order === '③' ? '安盾数科' : '津点云官方') + ' · mode=MANAGED');
+      else log('in', '→ ' + s.t + (s.c > 1 ? '（共 ' + s.c + ' 项）' : ''));
+      renderSteps();
+      (function unit() {
+        if (failDemo && !failed && s.k === 'print' && s.n === 1) { failed = true; a.state = 'fail'; renderApps(); renderSteps(); log('er', '✖ print_template#2 qr-config 引用缺失 · retry 1/3 … 2/3 … 3/3 失败'); log('wr', '! 非关键步骤失败，任务置为 partial，等待人工重试'); $('sc-log-st').className = 'status status-err'; $('sc-log-st').textContent = '部分失败';
+          document.addEventListener('click', function h(e) { if (e.target.closest('#sc-retry')) { document.removeEventListener('click', h); a.state = 'run'; $('sc-log-st').className = 'status status-live'; $('sc-log-st').textContent = '运行中'; log('in', '↻ 重试失败步骤：打印模板 2/' + s.c); renderApps(); renderSteps(); DS.toast('已重新执行失败步骤', 'info'); setTimeout(unit, 500); } }); return; }
+        if (s.n < s.c) {
+          s.n++; a.done++; unitsDone++;
+          if (s.list) log('ok', '  ✓ ' + (s.k === 'flow' ? '审批流 ' : s.k === 'print' ? '打印模板 ' : '表单 ') + '《' + s.list[s.n - 1] + '》' + (s.k === 'form' ? ' · ' + (8 + (s.n * 7) % 17) + ' 个字段' : s.k === 'flow' ? ' · ' + (3 + s.n % 3) + ' 个节点' : ''));
+          else if (s.c > 1) log('ok', '  ✓ ' + s.t.replace('创建', '').replace('配置', '') + ' ' + s.n + '/' + s.c);
+          renderSteps(); progress(); renderApps();
+          setTimeout(unit, (s.c > 6 ? 150 : 260) * speed);
+        } else { if (s.k === 'auth') log('ok', '  ✓ 授权有效 · 预检通过'); if (s.k === 'sys') log('ok', '  ✓ ' + a.target); a.cur++; setTimeout(runStep, 220 * speed); }
+      })();
+    }
+    setTimeout(runStep, 300);
+  }
+  function allDone() {
+    $('sc-title').innerHTML = '3 个系统已安装完成 <span class="tag tag-ok tag-lg">' + ic('check') + '交付成功</span>';
+    $('sc-sub').textContent = '已在「我的应用」上线 · 授权有效期至 2027-12-06 · 到期前 30 / 7 / 1 天提醒续费';
+    $('sc-log-st').className = 'status status-ok'; $('sc-log-st').textContent = '已完成';
+    $('sc-used').textContent = Math.round((Date.now() - started) / 1000);
+    log('ok', '■ 全部完成 · 3 个系统 · 19 个栏目 · 37 张表单 · 13 条审批流 · 13 个打印模板 · 5 个看板');
+    var b = $('sc-log').querySelector('.cur'); if (b) b.classList.remove('cur');
+    $('sc-done').classList.add('show'); DS.toast('3 个系统已全部安装完成', 'ok', 3200);
+  }
+
+  /* 订单表 */
+  var OAMT = useCp ? [7438.17, 4798, 3241.83, 2720] : [7780, 4798, 3400, 2720], OG = [0, 0, 0, 0];
+  if (GIFT) { var selfSum = OAMT[0] + OAMT[1]; OG[0] = Math.round(GIFT * OAMT[0] / selfSum * 100) / 100; OG[1] = Math.round((GIFT - OG[0]) * 100) / 100; }
+  function updateOrders() {
+    var st1 = APPS[0].state === 'done' && APPS[1].state === 'done' ? '<span class="status status-ok">已交付</span>' : '<span class="status status-live">安装中</span>';
+    var st3 = APPS[2].state === 'done' ? '<span class="status status-ok">已交付</span>' : APPS[2].state === 'run' ? '<span class="status status-live">安装中</span>' : '<span class="status status-info">排队安装</span>';
+    var rows = [
+      ['JD20261206000318-1', '隐患随手拍 · 排查治理、作业许可 · 八大特殊作业', '津点云官方 · 即时开通', st1],
+      ['JD20261206000318-2', '智能巡检终端 P60 × 2', '津点云官方 · 武清仓发货', '<span class="status status-warn">待发货</span>'],
+      ['JD20261206000318-3', '设备巡检与点检', '安盾数科 · 即时开通', st3],
+      ['JD20261206000318-4', '多合一环境传感器 E20 × 4', '海拓物联 · 深圳仓代发', '<span class="status status-warn">待发货</span>']
+    ];
+    $('sc-orders').innerHTML = rows.map(function (r, i) {
+      return '<tr><td class="mono">' + r[0] + '</td><td class="strong" style="max-width:300px">' + r[1] + '</td><td>' + r[2] + '</td><td class="num" style="text-align:right">' + money(OAMT[i]) + '</td><td class="num" style="text-align:right;color:var(--gold)">' + (OG[i] ? money(OG[i]) : '—') + '</td><td class="num" style="text-align:right">' + money(OAMT[i] - OG[i]) + '</td><td>' + r[3] + '</td><td><div class="actions"><a class="btn btn-text" href="../console/orders.html">详情</a></div></td></tr>';
+    }).join('');
+  }
+
+  document.addEventListener('click', function (e) { var a = e.target.closest('.sc-app'); if (a) { view = +a.dataset.i; renderApps(); renderSteps(); } });
+
+  /* 搭配推荐 */
+  $('sc-rec').innerHTML = [
+    { type: 'ai', title: '隐患图片识别', desc: '识别 40 类常见隐患，自动回填「隐患上报与治理」的隐患描述与隐患等级。', price: '0.12', unit: '/张', rating: 4.8, installs: '累计调用 730 万次', hue: 'rose', icon: 'eye', tags: ['new'], reason: '可直接绑定到刚装的表单' },
+    { type: 'hardware', title: 'AI 智能安全帽 H3', desc: '现场抓拍隐患一键上报，联动作业许可现场监护与视频回传。', price: 1299, unit: '/顶', rating: 4.8, installs: '已售 5,680 顶', vendor: '津点云官方', tags: ['hw', 'new'], hue: 'amber', device: 'helmet', reason: '作业许可监护人标配' },
+    { type: 'system', title: '承包商与相关方管理', desc: '承包商资质、入厂培训与违章记录，作业票自动校验承包商资质。', price: 2400, unit: '/年', rating: 4.7, installs: '982 家企业安装', vendor: '安盾数科', tags: ['vendor'], hue: 'teal', icon: 'users', reason: '与作业许可数据互通' },
+    { type: 'solution', title: '双重预防体系上门实施', desc: '注册安全工程师驻场 3 人天，隐患分级标准本地化与全员培训。', price: 9600, unit: '/次', rating: 5.0, installs: '168 家企业已采购', vendor: '智衡咨询', tags: ['service'], hue: 'teal', icons: ['wrench', 'users', 'shield-check'], href: 'solution.html' }
+  ].map(DS.card).join('');
+
+  // 演示：URL 带 ?fail=1 时模拟打印模板步骤失败
+  failDemo = P.get('fail') === '1';
+  renderApps(); renderSteps(); updateOrders(); progress(); DS.hydrate();
+  log('in', '收到支付成功事件 fin.pay.succeeded · trade JD20261206000318');
+  log('in', '创建安装任务 3 个 · 企业 滨海新材料科技 (ORG-20481) · 串行执行');
+  setTimeout(function () { runApp(0); }, 1400);
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+/**
+ * 本机联调覆盖（不要提交）。
+ * 复制本文件为 config.local.js 后按需修改。
+ *
+ * 后端暂时不可用、只看前端 UI：
+ *   useMock: true
+ * 恢复真实后端：
+ *   useMock: false（或不写这一项）
+ *
+ * iframe 联调（津点云嵌套本页）：
+ *   hostAllowedOrigins 含津点云前端 Origin（默认 Vite http://localhost:8089）
+ *   Token 由宿主 postMessage 传入，勿写进 URL。
+ *
+ * 无 iframe 本地测：
+ *   配置 localBearerToken，或依赖后端 application-local.yml 的 local-bearer-token。
+ */
+export const config = {
+  // useMock: true,
+  apiBaseUrl: "http://127.0.0.1:18080/api/v1",
+  companyId: 1,
+  // userId: 12,
+  // localBearerToken: "your-login-token",
+  hostAllowedOrigins: [
+    "http://localhost:8089",
+    "http://127.0.0.1:8089"
+    // "http://192.168.x.x:8089"
+  ],
+  // 仅本机打开：额外放行局域网宿主 Origin；生产务必保持 false 并只用 hostAllowedOrigins
+  allowDevHostOrigins: true,
+  hostAuthWaitMs: 8000,
+  // treatAsLocal: true,
+  timeout: 15000
+};

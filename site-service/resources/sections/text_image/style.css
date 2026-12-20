@@ -1,0 +1,17 @@
+/* 区块：图文介绍 text_image（左图右文 / 右图左文 / 通栏） */
+.s-ti-row{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.s-ti.v-right .s-ti-pic{order:2}
+.s-ti-pic>.s-img,.s-ti-pic>img{height:320px}
+.s-ti-tx small{display:block;color:var(--p);letter-spacing:3px;font-size:12px;text-transform:uppercase;margin-bottom:6px}
+.s-ti-tx h2{font-family:var(--hf);font-size:28px;margin-bottom:16px;color:var(--tx);line-height:1.35}
+.s-ti-tx .btn-o{margin-top:12px}
+.s-ti.v-full .s-ti-tx{max-width:780px;margin:0 auto 32px;text-align:center}
+.s-ti.v-full .s-ti-pic>.s-img,.s-ti.v-full .s-ti-pic>img{height:420px}
+@media (max-width:768px){
+  .s-ti-row{grid-template-columns:1fr;gap:20px}
+  .s-ti.v-right .s-ti-pic{order:0}
+  .s-ti-pic>.s-img,.s-ti-pic>img{height:200px}
+  .s-ti.v-full .s-ti-pic>.s-img,.s-ti.v-full .s-ti-pic>img{height:200px}
+  .s-ti-tx h2{font-size:22px}
+  .s-ti.v-full .s-ti-tx{text-align:left;margin-bottom:20px}
+}

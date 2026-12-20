@@ -1,0 +1,162 @@
+{
+ "ops": [
+  {
+   "op": "add_form",
+   "key": "frm_inspect_confirm",
+   "name": "巡检确认单",
+   "purpose": "督导上级确认巡检结果，确认通过且不合格时自动生成整改单",
+   "nodeType": "flow_form",
+   "parentKey": "grp_store",
+   "needsPrint": false
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspection_ref",
+    "type": "select_data",
+    "label": "关联巡检单",
+    "relation": {
+     "displayFields": [
+      "巡检单号",
+      "门店名称"
+     ],
+     "targetFormKey": "frm_node_3"
+    },
+    "required": true
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "store_name",
+    "type": "input_text",
+    "label": "门店名称",
+    "required": true
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspection_date",
+    "type": "date_time",
+    "label": "巡检日期",
+    "required": true
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspection_result",
+    "type": "radio",
+    "label": "巡检结果",
+    "options": [
+     {
+      "label": "合格"
+     },
+     {
+      "label": "不合格"
+     }
+    ],
+    "required": true
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspector",
+    "type": "member_picker",
+    "label": "巡检督导",
+    "required": true
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "confirm_remark",
+    "type": "textarea",
+    "label": "确认意见",
+    "required": false
+   },
+   "formKey": "frm_inspect_confirm"
+  },
+  {
+   "op": "set_pattern",
+   "params": [],
+   "formKey": "frm_inspect_confirm",
+   "patternCode": "single_approver"
+  },
+  {
+   "op": "set_doc_rule",
+   "to": "frm_node_4",
+   "when": "approved",
+   "carry": [
+    {
+     "to": "inspection_ref",
+     "from": "inspection_ref"
+    },
+    {
+     "to": "store_name",
+     "from": "store_name"
+    },
+    {
+     "to": "inspection_date",
+     "from": "inspection_date"
+    },
+    {
+     "to": "rectify_owner",
+     "from": "inspector"
+    },
+    {
+     "to": "rectify_status",
+     "value": "待整改"
+    }
+   ],
+   "submit": "draft",
+   "formKey": "frm_inspect_confirm",
+   "only_if": [
+    {
+     "op": "eq",
+     "field": "inspection_result",
+     "value": "不合格"
+    }
+   ]
+  }
+ ],
+ "plan": {
+  "items": [
+   {
+    "title": "新建「巡检确认单」",
+    "detail": "从巡检单里选一条记录，带出巡检单号、门店名称、巡检日期、巡检结果、巡检督导，由督导的直属上级确认。"
+   },
+   {
+    "title": "确认通过后自动生成整改单",
+    "detail": "确认单审批通过且巡检结果为不合格时，系统自动生成一张整改单草稿，带过去巡检单、门店名称、巡检日期、整改期限，整改状态置为待整改，整改责任人默认取巡检督导。"
+   }
+  ],
+  "summary": "新建一张要审批的「巡检确认单」，上级确认通过且巡检不合格时自动生成整改单草稿，不用再手动点。"
+ },
+ "analysis": "您要的是：巡检单判为不合格后，整改单自动生成，不用再手动点。现在系统里这条规则已经存在，但走的是「在巡检单列表上勾选后点生成」，因为巡检单本身没有审批环节，而平台只在审批结束时才会自动出单。系统已经发布，巡检单不能再改成要审批的单据，所以直接给巡检单加审批这条路走不通。替代办法是新建一张要审批的「巡检确认单」，从巡检单里选记录，由巡检督导的直属上级确认；确认通过且巡检结果为不合格时，系统自动生成整改单草稿。整改单的「关联巡检单」「整改责任人」「整改情况」是必填项，自动生成时会把巡检单、门店、巡检日期、整改期限带过去，整改状态置为待整改，整改责任人默认取巡检单的巡检督导，其余由店长在草稿里补齐后提交。如果您不想多这张确认单，那只能保持手动生成，但可以在列表上批量勾选，一次生成多张。",
+ "questions": [
+  {
+   "id": "q1",
+   "text": "要不要新建一张「巡检确认单」来触发自动生成整改单？",
+   "options": [
+    "要，新建确认单，上级确认通过后自动出整改单（推荐）",
+    "不要，保持现在列表上勾选后点生成"
+   ],
+   "recommended": "要，新建确认单，上级确认通过后自动出整改单（推荐）"
+  }
+ ],
+ "instruction": "巡检要是不合格，就自动给我生成一张整改单，别让我手动点",
+ "assumptions": [
+  "巡检单已经发布，不能再改成要审批的单据，所以自动出单只能靠一张新的确认单来触发。",
+  "确认单由巡检督导的直属上级确认，确认通过且巡检结果为不合格时才生成整改单。",
+  "自动生成的整改单是草稿，由店长补齐整改责任人、整改情况后提交。",
+  "整改单的整改责任人默认取巡检单上的巡检督导，店长可以改。"
+ ]
+}

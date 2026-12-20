@@ -1,0 +1,73 @@
+<!-- 使用 vue3+vant3 的单页面-->
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <title>单页面</title>
+  <!-- 引入Vue3 -->
+  <script src="./static/js/vue.global.js"></script>
+  <!-- 引入Vant组件 -->
+  <script src="./static/js/vant.min.js"></script>
+  <link href="./static/js/index.min.css" rel="stylesheet">
+  <!-- axios -->
+  <script src="./static/js/axios.min.js"></script>
+
+<style scoped>
+  .app{
+    overflow: hidden;
+    height: 100vh;
+  }
+  .van-nav-bar .van-icon {
+      color: rgb(150, 151, 153);
+  }
+  .container{
+    display: flex;
+  }
+</style>
+</head>
+
+<body>
+  <div id="app">
+    <van-nav-bar  title="单页面" left-arrow  @click-left="handleGetBack"></van-nav-bar>
+    <div class="container">
+     <iframe src="./singlePage.html" :height="cHeight-46" :width="cWidth" frameborder="0"></iframe>
+    </div>
+  </div>
+
+  <script>
+
+    const { createApp, ref, onMounted } = Vue;
+
+    // 从Vant中解构出Toast组件
+    const { showToast  } = vant;
+    createApp({
+      setup() {
+        const cWidth = ref(''); // 屏幕的宽
+        const cHeight = ref('');// 屏幕的高
+        const handleGetBack =()=> {
+          window.history.go(-1);
+        }
+        onMounted(() => {
+          // 当前屏幕的尺寸
+          cWidth.value = document.documentElement.clientWidth;
+          cHeight.value = document.documentElement.clientHeight;
+          if(cWidth.value <1200){
+            document.documentElement.style.fontSize = cWidth.value / 320 * 20 + 'px';
+          }else{
+            document.documentElement.style.fontSize = cWidth.value / 1200 * 20 + 'px';
+          }
+        })
+        return {
+          cWidth,
+          cHeight,
+          handleGetBack
+        }
+      }
+    }).use(vant).mount('#app');
+
+  </script>
+</body>
+
+</html>

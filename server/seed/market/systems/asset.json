@@ -1,0 +1,144 @@
+{
+ "system": "固定资产",
+ "roles": [
+  {
+   "key": "role:asset_admin",
+   "name": "资产管理员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "asset",
+   "type": "form",
+   "name": "资产台账",
+   "fields": [
+    {
+     "code": "asset_no",
+     "type": "serial_number",
+     "label": "资产编号"
+    },
+    {
+     "code": "asset_name",
+     "type": "input_text",
+     "label": "资产名称"
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "类别",
+     "options": [
+      "电子设备",
+      "办公家具",
+      "车辆",
+      "其他"
+     ]
+    },
+    {
+     "code": "value",
+     "type": "number",
+     "label": "原值"
+    },
+    {
+     "code": "buy_date",
+     "type": "date",
+     "label": "购入日期"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:asset_admin"
+   ]
+  },
+  {
+   "key": "borrow",
+   "type": "flow_form",
+   "name": "领用申请",
+   "fields": [
+    {
+     "code": "asset",
+     "type": "select_data",
+     "label": "资产",
+     "source": "asset",
+     "map": {
+      "asset_name": "asset_name"
+     }
+    },
+    {
+     "code": "asset_name",
+     "type": "input_text",
+     "label": "资产名称"
+    },
+    {
+     "code": "reason",
+     "type": "input_text",
+     "label": "用途"
+    },
+    {
+     "code": "return_date",
+     "type": "date",
+     "label": "预计归还"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "资产管理员发放",
+     "mode": "role",
+     "role": "role:asset_admin"
+    }
+   ],
+   "print": {
+    "name": "领用单",
+    "fields": [
+     "asset_name",
+     "reason"
+    ]
+   }
+  },
+  {
+   "key": "scrap",
+   "type": "flow_form",
+   "name": "报废申请",
+   "fields": [
+    {
+     "code": "asset",
+     "type": "select_data",
+     "label": "资产",
+     "source": "asset"
+    },
+    {
+     "code": "reason",
+     "type": "input_text",
+     "label": "报废原因"
+    },
+    {
+     "code": "residual",
+     "type": "number",
+     "label": "残值"
+    }
+   ],
+   "approval": [
+    {
+     "name": "资产管理员确认",
+     "mode": "role",
+     "role": "role:asset_admin"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "资产看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "asset",
+     "field": "value"
+    }
+   ]
+  }
+ ]
+}

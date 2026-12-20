@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "留言/预约表单",
+  "description": "访客填写后进入企业指定的低代码表单（官网线索）。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "lead_form",
+    "category": "conversion",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "split",
+    "variants": [
+      {
+        "key": "single",
+        "title": "单列",
+        "description": "表单居中单列"
+      },
+      {
+        "key": "split",
+        "title": "左信息右表单",
+        "description": "左侧联系信息，右侧表单"
+      }
+    ],
+    "data": {
+      "site": [
+        "contact",
+        "api.lead"
+      ],
+      "submit": "POST /site-api/<site>/leads（S1 公开接口，限流 + 蜂罐）"
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "intro": {
+      "type": "string",
+      "title": "说明文字",
+      "maxLength": 200
+    },
+    "fields": {
+      "type": "array",
+      "title": "表单字段",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "字段",
+            "enum": [
+              "name",
+              "phone",
+              "company",
+              "email",
+              "need",
+              "message",
+              "address"
+            ],
+            "x-enumNames": [
+              "姓名",
+              "电话",
+              "公司名称",
+              "邮箱",
+              "需要的服务",
+              "需求描述",
+              "地址"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "显示名称",
+            "maxLength": 12
+          },
+          "required": {
+            "type": "boolean",
+            "title": "必填",
+            "default": false
+          },
+          "placeholder": {
+            "type": "string",
+            "title": "提示文字",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "key"
+        ]
+      }
+    },
+    "submit_text": {
+      "type": "string",
+      "title": "提交按钮文字",
+      "maxLength": 10,
+      "default": "提交"
+    },
+    "success_text": {
+      "type": "string",
+      "title": "提交成功提示",
+      "maxLength": 100
+    },
+    "note": {
+      "type": "string",
+      "title": "表单下方小字",
+      "maxLength": 100
+    },
+    "show_contact": {
+      "type": "boolean",
+      "title": "显示联系信息",
+      "default": true,
+      "description": "仅「左信息右表单」变体"
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  },
+  "required": [
+    "fields"
+  ]
+}

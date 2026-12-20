@@ -1,0 +1,2457 @@
+{
+  "module": "billing",
+  "module_label": "套餐、费用与发票",
+  "entries": [
+    {
+      "id": "billing.edition-compare",
+      "title": "免费版、基础版、专业版、旗舰版有什么区别",
+      "support": "yes",
+      "summary": "对外有四个版本：免费版、基础版、专业版、旗舰版，越往上成员、系统、存储、AI 算力点越多，功能也越全。具体数字以「费用中心」里「套餐」页的对比表为准。",
+      "can": [
+        "在「费用中心」→「套餐」页看四个版本的卡片，点「查看完整对比」展开逐项对比表（额度和功能都有）",
+        "月付、年付可切换；旗舰版只提供年付",
+        "免费版注册即有、永久有效，不用购买",
+        "另有「内部无限版」，只能由平台指派，不对外销售，企业自己买不到"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」",
+        "切到「套餐」标签",
+        "对照四张版本卡片，需要细节时点「查看完整对比」",
+        "有财务权限的人可以直接点卡片上的「立即开通」「升级」等按钮"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "额度和功能开关由平台在后台配置，随时可能调整；回答具体数字时请提醒以「费用中心」页面显示为准。不写价格。",
+      "questions": [
+        "四个版本有什么区别",
+        "免费版和基础版差在哪",
+        "专业版比基础版多了什么",
+        "旗舰版值不值得买",
+        "套餐怎么选",
+        "哪个版本适合小公司",
+        "你们有几种套餐",
+        "在哪看各版本对比"
+      ],
+      "keywords": [
+        "套餐",
+        "版本",
+        "免费版",
+        "基础版",
+        "专业版",
+        "旗舰版",
+        "对比",
+        "区别",
+        "费用中心",
+        "升级"
+      ],
+      "related": [
+        "billing.quota-by-edition",
+        "billing.feature-by-edition"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「套餐」标签下四张版本卡片和「查看完整对比」展开的对比表"
+      },
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:102",
+          "note": "版本定义：免费版 / 基础版 / 专业版 / 旗舰版 / 内部无限版，旗舰版只有年付 SKU"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:94",
+          "note": "卡片按钮与完整对比表"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.quota-by-edition",
+      "title": "各版本能用几个人、几个系统、多少存储和点数",
+      "support": "yes",
+      "summary": "数量额度随版本递增：成员数、管理员数、系统数、表单记录数、存储、每月送的点数都不同。免费版成员 10 人、系统 1 个、每月送 100 点；具体数字以「费用中心」为准。",
+      "can": [
+        "免费版参考值：成员 10 人、管理员 1 人、超级管理员 1 人、系统 1 个、自定义页面 3 个、单系统表单 10 张、记录 5000 条、存储 1GB、每月送 100 点",
+        "基础版参考值：成员 30、系统 3、记录 10 万条、存储 20GB、每月送 100 点0",
+        "专业版参考值：成员 100、系统 10、记录 100 万条、存储 100GB、每月送 3000 点",
+        "旗舰版参考值：成员 500、系统 50、记录 1000 万条、存储 1TB、每月送 10000 点",
+        "每月送的点数按自然月计，月底清零、下月 1 日重新送；买的点数包 12 个月有效。成员、系统、存储是「当前拥有量」，不按月清零",
+        "单文件上限参考值：免费版 20MB、基础版 50MB、专业版 200MB、旗舰版 1GB"
+      ],
+      "cannot": [
+        "这些是出厂默认值，平台可以在后台调整，客户看到的数字可能与这里不同",
+        "单文件上限不是买了就自动生效到每个表单：附件字段默认 20MB、图片字段默认 10MB，要在表单设计器里把该字段调高"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」",
+        "在「概览」看本月常用额度的进度条，在「用量」看全部项目的已用 / 上限",
+        "要对比其他版本，切到「套餐」点「查看完整对比」"
+      ],
+      "alternatives": [
+        "点数不够时在「资源包」买点数包（各版本都能买，试用期间不能买）；成员包、系统包、存储包、记录包基础版及以上才能买"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "数量额度以「费用中心」页面为准，这里的数字仅为出厂默认值参考。",
+      "questions": [
+        "免费版能用几个人",
+        "免费版能建几个系统",
+        "基础版能建多少个系统",
+        "各版本存储空间多大",
+        "每个月送多少点数",
+        "成员数上限是多少",
+        "能放多少条数据",
+        "单个文件最大多大",
+        "额度多久重置一次"
+      ],
+      "keywords": [
+        "成员数",
+        "人数上限",
+        "系统数",
+        "存储",
+        "点数",
+        "AI 点",
+        "记录数",
+        "额度",
+        "配额",
+        "单文件",
+        "每月重置",
+        "每月送点"
+      ],
+      "related": [
+        "billing.edition-compare",
+        "billing.stock-limit-full",
+        "billing.resource-packs"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「套餐」标签的完整对比表（人员与搭建、数据与存储分组）"
+      },
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:32",
+          "note": "各计量项在 免费 / 基础 / 专业 / 旗舰 的默认额度"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts:75",
+          "note": "界面分组：按自然月统计的项目每月 1 日重置，存量项为当前量 / 上限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.feature-by-edition",
+      "title": "某个功能要买哪个版本才能用",
+      "support": "partial",
+      "summary": "免费版没有数据工厂、单据生成、消息推送、打印模板设计和表单导入；在线文档、企业官网专业版起；页面助手目前只对平台企业开放。",
+      "can": [
+        "各版本都有：AI 生成系统、AI 问数、AI 小工具、自定义页面、问卷、表单导出（导出行数上限按版本不同）",
+        "基础版起有：数据工厂、单据生成、消息推送、打印模板设计、表单 Excel 导入",
+        "专业版起有：在线文档、企业官网、「余额续用」",
+        "没有的功能，读已有数据一般照常，新建 / 修改等操作会被拦住并提示升级"
+      ],
+      "cannot": [
+        "对比表里有对勾的「页面助手」（基础版起）目前只对平台企业开放，其他企业买了对应版本也暂时用不到",
+        "没有一个页面统一展示「功能 × 版本」；只能在「套餐」→「查看完整对比」的「功能」分组里看到对勾",
+        "平台可调整功能开关，最终以对比表为准"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」",
+        "切到「套餐」标签，点「查看完整对比」",
+        "拉到「功能」分组，看各版本是否有对勾",
+        "需要的功能所在版本高于当前版本时，点对应卡片的「升级」或「立即开通」"
+      ],
+      "alternatives": [
+        "想先体验专业版全部功能：免费版企业可在「套餐」页申请 14 天专业版试用，每家企业一次"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "功能开关由平台配置，随时可能变化，以对比表为准。",
+      "switches": [
+        "BILLING_ENFORCE",
+        "PAGE_AI_COMPANIES",
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "数据工厂要哪个版本",
+        "在线文档需要什么套餐",
+        "打印模板设计免费版能用吗",
+        "单据生成要买哪个版本",
+        "免费版能用哪些功能",
+        "Excel 导入要升级吗",
+        "官网功能要什么版本",
+        "消息推送在哪个版本",
+        "我这个功能为什么提示升级套餐"
+      ],
+      "keywords": [
+        "功能开关",
+        "套餐权限",
+        "升级提示",
+        "数据工厂",
+        "在线文档",
+        "打印设计",
+        "页面助手",
+        "导入",
+        "官网",
+        "未开通"
+      ],
+      "related": [
+        "billing.edition-compare",
+        "billing.free-edition",
+        "billing.ai-insight-plan"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「套餐」标签展开完整对比后的「功能」分组"
+      },
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:80",
+          "note": "15 个功能开关在四个版本的默认值"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/EnforceBillingFeatures.php:15",
+          "note": "功能关闭时只拦写操作，读操作照常；在线文档整体拦；总开关关闭或查不到权益时放行"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts:101",
+          "note": "功能名称列表"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.free-edition",
+      "title": "免费版有什么限制，能一直免费用吗",
+      "support": "yes",
+      "summary": "免费版注册自动获得、永久有效。可以建 1 个系统、10 个成员，用 AI 生成和问数（每月送 100 点，不够可以买点数包），但没有数据工厂、单据生成、消息推送等进阶功能。",
+      "can": [
+        "永久免费，不会到期",
+        "可用：AI 生成系统、AI 问数、AI 小工具、自定义页面、问卷、表单导出",
+        "每月送的点数月底清零、下月 1 日重新送",
+        "可以申请一次 14 天专业版试用",
+        "可以买点数包（500 点起），买的点数 12 个月有效"
+      ],
+      "cannot": [
+        "不能买成员包、系统包、存储包、记录包（基础版起才能买）",
+        "没有数据工厂、单据生成、消息推送、打印模板设计、表单导入、页面助手、在线文档、官网",
+        "不能选「余额续用」，点数用完可以买点数包，或等下月、升级"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」，在「概览」看当前套餐和本月用量",
+        "想体验更多功能，切到「套餐」点「免费试用专业版 14 天」，或直接开通付费版"
+      ],
+      "alternatives": [
+        "点数不够时买点数包；成员、系统不够时升级到基础版，再按需买对应的包"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "free"
+      ],
+      "plan_note": "免费版额度为出厂默认值，以「费用中心」为准。",
+      "questions": [
+        "免费版有什么限制",
+        "免费版会到期吗",
+        "免费版能用几个人",
+        "免费版能用 AI 吗",
+        "免费版能建几个系统",
+        "不付费能一直用吗",
+        "免费版能买资源包吗"
+      ],
+      "keywords": [
+        "免费版",
+        "永久免费",
+        "免费额度",
+        "试用",
+        "限制",
+        "注册送",
+        "不付费"
+      ],
+      "related": [
+        "billing.quota-by-edition",
+        "billing.feature-by-edition",
+        "billing.trial"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:104",
+          "note": "免费版：注册自动获得，永久"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/packs-tab.vue:44",
+          "note": "资源包需要基础版及以上"
+        },
+        {
+          "path": "billing-service/app/Billing/OrderService.php:322",
+          "note": "免费版买资源包会被拒绝"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.ai-insight-plan",
+      "title": "用 AI 问数要买哪个版本",
+      "support": "yes",
+      "summary": "AI 问数在所有版本都开放，包括免费版；真正的限制是点数，用完要等下月 1 日重新送、买点数包或升级。",
+      "can": [
+        "免费版也能用 AI 问数、AI 生成系统、AI 小工具",
+        "每次提问、生成都扣点数；每月送的点数按版本递增（免费版 100、基础版 1000、专业版 3000、旗舰版 10000，以「费用中心」为准）",
+        "点数包买来 12 个月有效，不按月清零；先扣每月送的，再扣点数包（先到期先用）",
+        "专业版起可开「余额续用」，点数用完后从钱包余额继续扣"
+      ],
+      "cannot": [
+        "点数用完后（且没开余额续用、没买包）AI 功能会提示点数不够，需等下月 1 日",
+        "同时运行的 AI 生成任务数、单次最多消耗点数也按版本限制"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」→「概览」或「点数」，看本月点数用量",
+        "不够时：「资源包」标签买「点数包」（各版本都能买），或在「套餐」升级，或在「设置」里开「用余额续用」（专业版起）"
+      ],
+      "alternatives": [
+        "免费版用户点数不够时可以直接买点数包（500 点 50 元起）"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "AI 问数本身各版本都有；每月送的点数按版本不同，以「费用中心」为准。",
+      "switches": [
+        "BILLING_ENFORCE"
+      ],
+      "questions": [
+        "用 AI 问数要买哪个版本",
+        "免费版能用 AI 问数吗",
+        "AI 问数收费吗",
+        "AI 点用完了怎么办",
+        "AI 生成要花钱吗",
+        "点数是什么",
+        "怎么买 AI 点数",
+        "AI 额度每个月重置吗"
+      ],
+      "keywords": [
+        "AI 问数",
+        "算力点",
+        "AI 点",
+        "点数",
+        "AI 额度",
+        "AI 生成",
+        "额度不足",
+        "智能问数",
+        "点数包"
+      ],
+      "related": [
+        "billing.quota-exceeded",
+        "billing.resource-packs",
+        "billing.overage-balance"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:81",
+          "note": "AI 问数功能开关四个版本都是开"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:32",
+          "note": "算力点每月额度：200 / 2000 / 10000 / 50000"
+        },
+        {
+          "path": "ai-service/app/Http/Middleware/PlanGate.php:30",
+          "note": "问数提问先判额度并预占，用完回额度不足"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:159",
+          "note": "算力点包有效期 12 个月"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.where-to-see",
+      "title": "在哪里看套餐、费用和用量",
+      "support": "yes",
+      "summary": "左侧菜单「费用中心」，里面有概览、套餐、用量、钱包、资源包、订单与账单、设置七个标签；没有财务权限的人只能看到「概览」和「用量」。",
+      "can": [
+        "「概览」看当前套餐、到期日、剩余天数、本月用量和提醒",
+        "「用量」看全部计量项，并可按天 / 成员 / 功能查看明细",
+        "有财务权限的人另有「套餐」「钱包」「资源包」「订单与账单」「设置」",
+        "平台企业（平台自己）不适用套餐，页面会提示「平台企业无需付费」"
+      ],
+      "cannot": [
+        "没有财务权限的管理员和普通员工看不到金额，也没有购买、充值按钮，需要联系超级管理员"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」",
+        "按需切换标签；右上角「刷新」可重新加载"
+      ],
+      "alternatives": [
+        "没有财务权限时，请超级管理员在「设置」里把你指定为财务管理员（需要是管理员角色）"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "套餐在哪看",
+        "费用中心在哪",
+        "我们现在是什么套餐",
+        "到期日在哪里看",
+        "为什么我看不到金额",
+        "为什么没有购买按钮",
+        "怎么看账单"
+      ],
+      "keywords": [
+        "费用中心",
+        "套餐中心",
+        "概览",
+        "用量",
+        "账单",
+        "财务权限",
+        "到期日",
+        "当前套餐"
+      ],
+      "related": [
+        "billing.finance-permission",
+        "billing.usage-view"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「概览」标签：当前套餐卡片、账户余额和本月用量"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/index.vue:44",
+          "note": "七个标签，非财务只显示概览和用量"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/routes.ts:15",
+          "note": "一级菜单「费用中心」，平台企业成员只看到不适用提示"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-usage.jpg",
+          "caption": "「用量」页，看各项用了多少（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.trial",
+      "title": "专业版免费试用 14 天怎么申请",
+      "support": "partial",
+      "summary": "免费版企业的超级管理员可申请一次 14 天专业版试用，试用结束直接回到免费版，数据不删；每家企业只有一次，已买过付费版的不能申请。",
+      "can": [
+        "超级管理员在「套餐」页点「免费试用专业版 14 天」，确认后立即开通",
+        "试用期内享有专业版的全部额度和功能",
+        "试用期间可随时点「立即开通」转正，转正后按付费版计算",
+        "到期前页面会提醒"
+      ],
+      "cannot": [
+        "只有免费版企业能申请，已是基础版 / 专业版等付费版的不能试用",
+        "每家企业仅一次，用过不能再申请",
+        "只能由超级管理员申请，普通管理员和成员不行",
+        "试用到期没有宽限期，直接回免费版；超出免费版额度的数据保留但不能再新增"
+      ],
+      "steps": [
+        "用超级管理员账号进入「费用中心」→「套餐」",
+        "点页面上方「免费试用专业版 14 天」",
+        "在「申请专业版试用」确认框点「开始试用」",
+        "试用中想继续使用，点专业版卡片的「立即开通」"
+      ],
+      "alternatives": [
+        "已是付费版又想用更高版本，直接升级；无法试用"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [
+        "free"
+      ],
+      "plan_note": "试用的是专业版，天数固定 14 天。",
+      "questions": [
+        "有试用吗",
+        "能免费试用专业版吗",
+        "试用几天",
+        "试用到期会怎样",
+        "试用期数据还在吗",
+        "可以试用两次吗",
+        "为什么我没有试用按钮",
+        "基础版用户能试用专业版吗"
+      ],
+      "keywords": [
+        "试用",
+        "免费试用",
+        "14 天",
+        "专业版试用",
+        "试用到期",
+        "转正",
+        "体验"
+      ],
+      "related": [
+        "billing.expiry-grace",
+        "billing.buy-renew"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Http/Controllers/EnterpriseController.php:422",
+          "note": "只有免费版能申请，每家一次，试用到期不给宽限"
+        },
+        {
+          "path": "billing-service/config/billing.php:45",
+          "note": "试用 14 天、试用版本为专业版"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:154",
+          "note": "「申请专业版试用」确认框与「开始试用」按钮"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "「套餐」页，上方有免费试用入口，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.buy-renew",
+      "title": "怎么购买或开通付费套餐",
+      "support": "partial",
+      "summary": "财务权限的人在「费用中心」→「套餐」点「立即开通」，用钱包余额支付即时生效。余额靠对公转账充值，收款账户目前要向平台客服索取。",
+      "can": [
+        "可选月付或年付（旗舰版仅年付）",
+        "收银台会先给报价，显示金额明细和生效、到期日",
+        "余额支付可勾选「优先使用赠送金」",
+        "支付成功后立即生效，订单可在「订单与账单」查看"
+      ],
+      "cannot": [
+        "没有财务权限的人不能购买",
+        "在线支付（微信、支付宝）暂未开通，目前靠钱包余额，余额由对公转账充值",
+        "内部无限版和沙箱版由平台指派，不能自助购买",
+        "平台目前还没有在页面上公布收款账户，要先向平台客服索取"
+      ],
+      "steps": [
+        "进入「费用中心」→「套餐」，选择月付或年付",
+        "点目标版本卡片上的「立即开通」",
+        "在「确认订单」框核对金额和到期日，点「提交订单」",
+        "在收银台选「余额支付」，点「确认支付」",
+        "余额不足时先到「钱包」点「充值」"
+      ],
+      "alternatives": [
+        "余额不够时，先向平台客服要收款账户，在收银台选「对公转账」生成转账单，转账并上传回单、平台入账后回「订单与账单」点「去支付」"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "管理员需被超级管理员指定为财务管理员才能操作。价格以「费用中心」为准。",
+      "questions": [
+        "怎么买套餐",
+        "怎么开通专业版",
+        "买套餐怎么付款",
+        "付款后马上生效吗",
+        "能买一个月吗",
+        "年付怎么选",
+        "没有购买按钮怎么办",
+        "购买后订单在哪看"
+      ],
+      "keywords": [
+        "购买",
+        "开通",
+        "下单",
+        "收银台",
+        "月付",
+        "年付",
+        "支付",
+        "立即开通",
+        "提交订单"
+      ],
+      "related": [
+        "billing.finance-permission",
+        "billing.wallet-recharge",
+        "billing.pay-methods",
+        "billing.upgrade-downgrade"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「确认订单」弹框的金额明细和「提交订单」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:94",
+          "note": "按当前状态决定按钮：立即开通 / 续费 / 升级 / 降级"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-checkout.vue:196",
+          "note": "确认订单 → 提交订单 → 余额支付 / 对公转账"
+        },
+        {
+          "path": "billing-service/app/Billing/OrderService.php:188",
+          "note": "内部无限版和沙箱版不能自助购买"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "switches": [
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "images": [
+        {
+          "name": "v-billing-recharge.mp4",
+          "caption": "视频：对公转账充值到平台入账（测试企业）"
+        },
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.renew",
+      "title": "套餐快到期了怎么续费",
+      "support": "partial",
+      "summary": "到期前在「费用中心」→「套餐」点当前版本的「续费」，新一期从原到期日顺延，不浪费剩余天数；到期前 7 天、3 天、1 天会提醒。",
+      "can": [
+        "页面在剩余 15 天内会出现黄色提醒条，带「去续费」按钮",
+        "续费期限从原到期日往后接，不是从付款日重新算",
+        "到期后宽限期内同样可续费"
+      ],
+      "cannot": [
+        "目前没有自动续费，需要手动续",
+        "没有财务权限的人只能提醒超级管理员",
+        "余额不足要先充值；平台目前还没有在页面上公布收款账户，要先向平台客服索取"
+      ],
+      "steps": [
+        "进入「费用中心」，点提醒条上的「去续费」，或切到「套餐」",
+        "点当前版本卡片的「续费」",
+        "确认订单后点「提交订单」，再用余额支付"
+      ],
+      "alternatives": [
+        "想换版本而不是原样续，用「升级」或「降级」"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "套餐到期了怎么续费",
+        "续费从哪天算",
+        "有自动续费吗",
+        "到期前会通知吗",
+        "提前续费会浪费天数吗",
+        "怎么续一年"
+      ],
+      "keywords": [
+        "续费",
+        "到期提醒",
+        "自动续费",
+        "顺延",
+        "续期",
+        "到期"
+      ],
+      "related": [
+        "billing.expiry-grace",
+        "billing.buy-renew"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/OrderService.php:222",
+          "note": "续费从原到期日顺延，只能续当前付费版本"
+        },
+        {
+          "path": "billing-service/config/billing.php:56",
+          "note": "到期前 7、3、1 天提醒"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/overview-tab.vue:45",
+          "note": "15 天内到期提示条"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "switches": [
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.upgrade-downgrade",
+      "title": "升级或降级套餐怎么算",
+      "support": "yes",
+      "summary": "升级立即生效，按剩余天数折算差价，只补差额；降级在当前这期到期后才生效，到期前不退款。已有一笔待生效降级时，到期前不能再改。",
+      "can": [
+        "升级：收银台列出「剩余天数折算抵扣」，只付差价",
+        "降级：到「套餐」点低版本的「降级」，当期照旧使用，到期日切换",
+        "也可以降级到免费版，不收钱，到期后自动回落",
+        "概览页会显示「已预约：某日起改为某版本」"
+      ],
+      "cannot": [
+        "降级当期的钱不退、不折算",
+        "有待生效的降级时，到期前不能再升级、降级",
+        "免费版和试用中的升级算「新开」，没有可折算的剩余价值"
+      ],
+      "steps": [
+        "进入「费用中心」→「套餐」",
+        "升级：点更高版本的「升级」；降级：点更低版本的「降级」",
+        "核对收银台金额（升级会显示折算抵扣），点「提交订单」并支付"
+      ],
+      "alternatives": [
+        "只是某项额度不够，不必升版本，买资源包更便宜"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "questions": [
+        "升级套餐要补多少钱",
+        "升级是立即生效吗",
+        "降级会退钱吗",
+        "降级什么时候生效",
+        "能从专业版降到基础版吗",
+        "升级怎么折算",
+        "为什么降级按钮点不了"
+      ],
+      "keywords": [
+        "升级",
+        "降级",
+        "差价",
+        "折算",
+        "剩余天数",
+        "补差",
+        "预约",
+        "回落"
+      ],
+      "related": [
+        "billing.buy-renew",
+        "billing.expiry-grace"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/OrderService.php:228",
+          "note": "升级折算 / 降级到期生效 / 待生效时不能再改"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:311",
+          "note": "升级立即生效并折算，降级本期到期后生效"
+        },
+        {
+          "path": "billing-service/app/Billing/SubscriptionService.php:131",
+          "note": "降级在到期日切换"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.expiry-grace",
+      "title": "套餐到期后会怎样，数据还在吗",
+      "support": "yes",
+      "summary": "付费版到期有 7 天宽限期，期内照常使用；之后回落免费版。数据不会删除，只是超出免费版额度或不含的功能不能再新增、修改，续费后立即恢复。",
+      "can": [
+        "宽限期 7 天：页面显示「宽限期」并提示截止日，功能照常",
+        "宽限期满回落免费版：已有数据全部保留，仍可查看",
+        "续费或重新开通后立即恢复原版本权益"
+      ],
+      "cannot": [
+        "回落免费版后，超出免费版的成员、系统、记录等不能继续新增",
+        "免费版没有的功能（数据工厂、单据生成等）的写操作会被拦，读取仍可",
+        "试用到期没有宽限，直接回免费版"
+      ],
+      "steps": [
+        "到期后进入「费用中心」→「概览」，顶部会显示状态提示",
+        "要恢复，进「套餐」点「续费」或「重新开通」并支付"
+      ],
+      "alternatives": [
+        "只想保留数据不再付费，可以直接留在免费版；要删数据请自行在各系统里整理"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "冻结（被平台冻结）的企业数据只读，需联系平台恢复。",
+      "switches": [
+        "BILLING_ENFORCE"
+      ],
+      "questions": [
+        "到期了数据还在不在",
+        "套餐过期会删数据吗",
+        "到期后还能用吗",
+        "宽限期是多久",
+        "过期后降成什么版本",
+        "到期了超出的成员怎么办",
+        "续费后能恢复吗"
+      ],
+      "keywords": [
+        "到期",
+        "过期",
+        "宽限期",
+        "回落",
+        "免费版",
+        "数据保留",
+        "只读",
+        "冻结",
+        "恢复"
+      ],
+      "related": [
+        "billing.renew",
+        "billing.free-edition",
+        "billing.stock-limit-full"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/SubscriptionService.php:117",
+          "note": "到期 → 宽限期 → 宽限期满回落免费版；试用无宽限"
+        },
+        {
+          "path": "billing-service/config/billing.php:44",
+          "note": "宽限期 7 天"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/overview-tab.vue:40",
+          "note": "已到期 / 宽限期 / 冻结的页面提示原文"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/EnforceBillingFeatures.php:16",
+          "note": "功能关闭只拦写，读照常"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.stock-limit-full",
+      "title": "成员或系统数满了还想加怎么办",
+      "support": "partial",
+      "summary": "成员、管理员、系统、表单、记录等有上限，满了就不能再新增，已有的不会删。可买成员包（10 人）、系统包（5 个）等资源包，或升级版本。",
+      "can": [
+        "满额时系统弹出「额度不足」对话框，有「查看用量」「购买资源包」「升级套餐」按钮（有财务权限才显示）",
+        "资源包里有成员包、系统包、存储包、记录包，随当前套餐有效期",
+        "冻结的成员不占名额"
+      ],
+      "cannot": [
+        "基础版以下（免费版）不能买资源包，只能升级",
+        "没有财务权限的人只能看到提示，需联系超级管理员",
+        "没有「管理员包」，管理员数只能靠升级版本"
+      ],
+      "steps": [
+        "遇到额度不足对话框，点「购买资源包」或「升级套餐」（需财务权限）",
+        "或自己进「费用中心」→「资源包」选包，数量选好后点「购买」",
+        "也可先在「用量」看哪项已满"
+      ],
+      "alternatives": [
+        "不想付费时，清理不用的成员、系统，或把离职成员冻结 / 删除，释放名额"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "资源包需基础版及以上才能购买。",
+      "switches": [
+        "BILLING_ENFORCE"
+      ],
+      "questions": [
+        "成员数满了怎么加人",
+        "系统数超了怎么办",
+        "提示额度不足怎么办",
+        "能单独加成员名额吗",
+        "能多买几个系统吗",
+        "数据条数满了怎么办",
+        "管理员人数不够怎么办"
+      ],
+      "keywords": [
+        "额度不足",
+        "名额",
+        "成员包",
+        "系统包",
+        "满额",
+        "超限",
+        "加人",
+        "记录数",
+        "存量"
+      ],
+      "related": [
+        "billing.resource-packs",
+        "billing.quota-by-edition",
+        "billing.quota-exceeded"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/EntitlementService.php:154",
+          "note": "存量类：套餐上限 + 资源包，满额拒绝新增"
+        },
+        {
+          "path": "overlay/newcube/services/company-service/app/Jdy2Billing/SeatQuota.php:14",
+          "note": "成员 / 管理员 / 超管名额读 billing，冻结成员不算"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-quota-dialog.vue:21",
+          "note": "额度不足对话框按钮：查看用量 / 充值 / 购买资源包 / 升级套餐"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:159",
+          "note": "成员包 10 人、系统包 5 个等资源包"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.quota-exceeded",
+      "title": "每月额度用完了会怎样",
+      "support": "partial",
+      "summary": "算力点、短信、单据生成等按月额度用完后，对应功能会暂停，下月 1 日自动恢复；也可买资源包立即恢复，专业版起还能选用余额续用。",
+      "can": [
+        "默认策略「停用」：额度和资源包都用完后暂停该功能，费用可控",
+        "下月 1 日额度自动重置",
+        "购买对应资源包后立即可用",
+        "专业版、旗舰版可在「设置」改为「用余额续用」"
+      ],
+      "cannot": [
+        "免费版和基础版不能选余额续用",
+        "进行中的任务不会被中途打断，只拦新开始的任务",
+        "并不是所有项目都能超额付费，只有定了单价的月度项目才可以"
+      ],
+      "steps": [
+        "弹出「额度不足」对话框时，按需点「购买资源包」「升级套餐」或「充值」",
+        "要改策略：超级管理员进「费用中心」→「设置」→「额度用完后」，选「停用」或「用余额续用」，点「保存设置」"
+      ],
+      "alternatives": [
+        "不想付费就等下月 1 日重置"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "plan_note": "余额续用仅专业版、旗舰版可选。",
+      "switches": [
+        "BILLING_ENFORCE"
+      ],
+      "questions": [
+        "AI 点用完了会怎样",
+        "额度用完能继续用吗",
+        "短信用完了怎么办",
+        "每月额度什么时候重置",
+        "超出部分怎么收费",
+        "用完后会不会自动扣钱",
+        "额度不足怎么处理"
+      ],
+      "keywords": [
+        "额度用完",
+        "超额",
+        "超量",
+        "暂停",
+        "重置",
+        "余额续用",
+        "停用",
+        "每月 1 日",
+        "月度额度"
+      ],
+      "related": [
+        "billing.overage-balance",
+        "billing.resource-packs",
+        "billing.usage-alerts"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:132",
+          "note": "「额度用完后」两个选项原文"
+        },
+        {
+          "path": "billing-service/app/Billing/EntitlementService.php:113",
+          "note": "余额续用需企业选 BALANCE 且版本带该开关"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts:75",
+          "note": "按自然月统计的项目每月 1 日重置"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-settings.jpg",
+          "caption": "费用中心「设置」页：超额和提醒（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.overage-balance",
+      "title": "额度用完后按量从余额扣费（余额续用）",
+      "support": "partial",
+      "summary": "专业版、旗舰版超级管理员可在「设置」选「用余额续用」：月度额度和资源包用完后，超出部分按公布单价从钱包余额扣，余额扣完自动停用。",
+      "can": [
+        "只有超级管理员能改，财务管理员只能看",
+        "超出部分按平台公布的单价扣钱包余额",
+        "余额扣完后自动停用，不会无限扣费",
+        "「余额」和「钱包」页的「冻结 / 待扣」会显示尚未结算的应付"
+      ],
+      "cannot": [
+        "免费版、基础版选不了，选项会置灰并提示升级",
+        "只对有单价的按月项目生效，成员数、系统数这类存量项目不能靠余额超额"
+      ],
+      "steps": [
+        "超级管理员进入「费用中心」→「设置」",
+        "在「额度用完后」选「用余额续用」",
+        "点「保存设置」",
+        "确保「钱包」里有余额，必要时点「充值」"
+      ],
+      "alternatives": [
+        "不是专业版以上的企业，用资源包补量"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "具体单价以平台公布为准，不在此处列价格。",
+      "questions": [
+        "能不能用完了自动扣钱继续用",
+        "什么是余额续用",
+        "余额续用怎么开",
+        "为什么余额续用是灰色的",
+        "超出的部分怎么计费",
+        "余额没了会怎样"
+      ],
+      "keywords": [
+        "余额续用",
+        "超额扣费",
+        "按量付费",
+        "后付费",
+        "钱包扣费",
+        "超出额度",
+        "设置"
+      ],
+      "related": [
+        "billing.quota-exceeded",
+        "billing.wallet-recharge"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「设置」标签的「额度用完后」两个选项"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:132",
+          "note": "余额续用选项与「专业版、旗舰版可用」提示"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:91",
+          "note": "余额续用开关：免费、基础关，专业、旗舰开"
+        },
+        {
+          "path": "billing-service/app/Billing/EntitlementService.php:113",
+          "note": "开启条件与余额耗尽停用"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-settings.jpg",
+          "caption": "费用中心「设置」页：超额和提醒（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.resource-packs",
+      "title": "资源包是什么，怎么买",
+      "support": "yes",
+      "summary": "资源包是额度加油包：点数包（500 / 2000 / 1 万 / 5 万点）、存储包、成员包、系统包、记录包。点数包各版本都能买，其他包基础版及以上；老的算力点包、短信包、页面助手包、语音转文字包已下架。",
+      "can": [
+        "点数包价格（以「资源包」页为准）：500 点 50 元、2000 点 180 元、1 万点 800 元、5 万点 3500 元",
+        "每种包可选 1 到 99 份购买",
+        "点数包自购买起 12 个月有效，不按月清零；其他包与当前套餐同时到期",
+        "短信、语音转文字、看图识别、页面助手都改为扣点数，不再单独买包",
+        "「资源包」页下方「生效中的资源包」可看剩余量和到期日"
+      ],
+      "cannot": [
+        "免费版只能买点数包，不能买存储、成员、系统、记录包",
+        "试用期间不能买",
+        "成员包、系统包等存量包随套餐到期失效，不能长期保留",
+        "老的算力点包、短信包、页面助手包、语音转文字包已下架，买不到"
+      ],
+      "steps": [
+        "有财务权限的人进「费用中心」→「资源包」",
+        "选择需要的包和份数，点「购买」",
+        "核对金额，「提交订单」，用余额支付"
+      ],
+      "alternatives": [
+        "长期用量大，升级到更高版本通常比反复买包划算"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "点数包各版本都能买；存储、成员、系统、记录包基础版及以上。价格和包的种类以「资源包」页为准。",
+      "questions": [
+        "怎么买资源包",
+        "点数不够怎么加",
+        "能单独买存储空间吗",
+        "资源包多久过期",
+        "资源包有哪些",
+        "免费版能买资源包吗",
+        "加购成员怎么买"
+      ],
+      "keywords": [
+        "资源包",
+        "加油包",
+        "点数包",
+        "买点数",
+        "存储包",
+        "成员包",
+        "系统包",
+        "记录包",
+        "加购",
+        "有效期"
+      ],
+      "related": [
+        "billing.stock-limit-full",
+        "billing.quota-exceeded"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「资源包」标签的包卡片与「生效中的资源包」表"
+      },
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:157",
+          "note": "资源包清单与有效期"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/packs-tab.vue:44",
+          "note": "基础版及以上才能购买，购买份数 1 到 99"
+        },
+        {
+          "path": "billing-service/app/Billing/OrderService.php:322",
+          "note": "当前版本不能购买资源包时的拒绝"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-packs.jpg",
+          "caption": "「资源包」页，点红框购买（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.usage-view",
+      "title": "怎么看用量和各项额度用了多少",
+      "support": "yes",
+      "summary": "「费用中心」→「用量」按分组列出每项额度的已用 / 上限，下面的「用量明细」能按天、按成员、按功能统计某个月的用量，所有成员都可查看。",
+      "can": [
+        "分组展示：AI 与页面、人员与搭建、数据与存储、运行与消息、单次与并发上限、表单导入导出",
+        "明细可选计量项和月份，按「按天」「按成员」「按功能」切换",
+        "「概览」页只显示常用项的本月进度条",
+        "额度到比例会预警（见预警设置）"
+      ],
+      "cannot": [
+        "明细只支持按月查询，没有导出报表入口"
+      ],
+      "steps": [
+        "左侧菜单点「费用中心」",
+        "切到「用量」标签看进度条",
+        "往下在「用量明细」选计量项和月份，选「按天」「按成员」或「按功能」"
+      ],
+      "alternatives": [
+        "要导出给财务，目前只能截图或手工抄录"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么看用了多少 AI 点",
+        "哪里查用量",
+        "谁用掉了最多额度",
+        "存储用了多少",
+        "本月短信用了多少",
+        "用量能按人看吗",
+        "能导出用量吗"
+      ],
+      "keywords": [
+        "用量",
+        "用量明细",
+        "已用",
+        "上限",
+        "按成员",
+        "按天",
+        "统计",
+        "消耗"
+      ],
+      "related": [
+        "billing.usage-alerts",
+        "billing.where-to-see"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「用量」标签的分组进度条和下方「用量明细」"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/usage-tab.vue:1",
+          "note": "用量分组与明细：按天 / 按成员 / 按功能"
+        },
+        {
+          "path": "billing-service/app/Http/Controllers/EnterpriseController.php:181",
+          "note": "用量接口按月份、计量项、分组方式查询"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts:75",
+          "note": "用量分组名称"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-usage.jpg",
+          "caption": "「用量」页，看各项用了多少（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.usage-alerts",
+      "title": "额度快用完时怎么提前提醒",
+      "support": "yes",
+      "summary": "超级管理员在「费用中心」→「设置」勾选用量预警比例（50%、80%、90%、100%），达到时通知超级管理员和财务管理员；也可设钱包低余额提醒金额。",
+      "can": [
+        "「用量预警」可多选 50%、80%、90%、100%，默认 80% 和 100%",
+        "「低余额提醒」填金额，钱包现金加赠送金低于它就提醒；不填则不提醒",
+        "提醒显示在「概览」的「提醒」区，同时给企业超级管理员发站内信"
+      ],
+      "cannot": [
+        "只有超级管理员能修改，财务管理员和管理员只能查看",
+        "提醒走站内信和「概览」，没有短信或邮件提醒的设置项"
+      ],
+      "steps": [
+        "超级管理员进入「费用中心」→「设置」",
+        "在「用量预警」勾选比例",
+        "在「低余额提醒」填金额（元）",
+        "点「保存设置」"
+      ],
+      "alternatives": [
+        "要短信 / 邮件通知，目前没有站内替代做法，可自行定期查看「概览」"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "额度快用完能通知我吗",
+        "怎么设置用量预警",
+        "余额不足会提醒吗",
+        "低余额提醒怎么设",
+        "预警是短信还是站内信",
+        "谁会收到预警"
+      ],
+      "keywords": [
+        "用量预警",
+        "低余额提醒",
+        "阈值",
+        "提醒",
+        "预警",
+        "设置",
+        "通知"
+      ],
+      "related": [
+        "billing.usage-view",
+        "billing.finance-permission"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:20",
+          "note": "预警比例 50/80/90/100，默认 80、100"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:160",
+          "note": "低余额提醒，不填则不提醒"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-settings.jpg",
+          "caption": "「设置」页勾选用量预警和低余额提醒（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.wallet-recharge",
+      "title": "钱包怎么充值，充值的钱怎么花",
+      "support": "partial",
+      "summary": "在「费用中心」→「钱包」点「充值」，选「对公转账」生成转账单，转账后上传回单，平台审核入账。收款账户目前页面没公布，要先向平台客服索取。",
+      "can": [
+        "余额分「现金」（充值所得）和「赠送金」（平台赠送，扣费时可优先用）",
+        "充值页有 1000、5000、10000、50000 元快捷金额，也可自定义",
+        "「钱包」页有「收支明细」和「充值记录」，能看每笔状态",
+        "钱包余额可用于套餐、资源包、应用市场订单"
+      ],
+      "cannot": [
+        "目前没有支付宝、微信在线充值，只有对公转账",
+        "赠送金不能退款，也不能充当全部用途（部分订单只能用现金）",
+        "平台目前还没有在页面上公布收款账户，要先向平台客服索取"
+      ],
+      "steps": [
+        "有财务权限的人进「费用中心」→「钱包」",
+        "点「充值」，选金额，支付方式选「对公转账」",
+        "点「生成转账单」，向平台客服索取收款账户后转账，附言填单号",
+        "点「上传转账回单」提交，等平台审核入账"
+      ],
+      "alternatives": [
+        "要加急，转账后联系平台客服催审"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "管理员需被指定为财务管理员才有钱包权限。",
+      "questions": [
+        "怎么充值",
+        "充值最少多少钱",
+        "充值后多久到账",
+        "赠送金是什么",
+        "余额能买什么",
+        "充值能开发票吗",
+        "怎么看充值记录",
+        "可以微信充值吗"
+      ],
+      "keywords": [
+        "充值",
+        "钱包",
+        "余额",
+        "现金",
+        "赠送金",
+        "转账",
+        "到账",
+        "充值记录"
+      ],
+      "related": [
+        "billing.bank-transfer-flow",
+        "billing.pay-methods",
+        "billing.refund"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「钱包」标签的余额卡片和「充值」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/wallet-tab.vue:171",
+          "note": "可用余额 / 现金 / 赠送金卡片与明细、充值记录"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-recharge-dialog.vue:29",
+          "note": "快捷金额与至少 1 元"
+        },
+        {
+          "path": "billing-service/config/billing.php:61",
+          "note": "充值最小金额"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "switches": [
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "images": [
+        {
+          "name": "v-billing-recharge.mp4",
+          "caption": "视频：对公转账充值到平台入账（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.pay-methods",
+      "title": "支持哪些付款方式",
+      "support": "partial",
+      "summary": "目前可用「余额支付」和「对公转账」；微信支付、支付宝在页面上显示「即将开通」，不能选。线下转账充值到钱包后再用余额付款。",
+      "can": [
+        "余额支付：用钱包现金加赠送金，支付后立即生效",
+        "对公转账：生成转账单，转账并上传回单，平台审核入账后用余额完成支付",
+        "应用市场订单也可在订单详情点「改用对公转账」"
+      ],
+      "cannot": [
+        "微信支付、支付宝即时到账暂未开通",
+        "没有线下现金、刷卡、月结等其他方式",
+        "对公转账的收款账户目前没有在页面上公布，要先向平台客服索取"
+      ],
+      "steps": [
+        "购买时在收银台选付款方式",
+        "「余额支付」直接点「确认支付」",
+        "「对公转账」点「生成转账单」，向平台客服拿到收款账户后转账并上传回单"
+      ],
+      "alternatives": [
+        "想用公司账户付款，选对公转账；平台入账后到「订单与账单」点「去支付」完成订单"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "在线支付渠道依赖平台商户配置，当前版本即使配置了商户信息也不会启用。",
+      "switches": [
+        "WECHAT_PAY_APP_ID",
+        "ALIPAY_APP_ID",
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "questions": [
+        "能用支付宝付款吗",
+        "支持微信支付吗",
+        "有哪些付款方式",
+        "能对公转账吗",
+        "怎么扫码付款",
+        "信用卡可以吗",
+        "为什么选不了微信支付"
+      ],
+      "keywords": [
+        "付款方式",
+        "支付方式",
+        "支付宝",
+        "微信支付",
+        "对公转账",
+        "余额支付",
+        "即将开通",
+        "收银台"
+      ],
+      "related": [
+        "billing.alipay-wechat",
+        "billing.bank-transfer-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts:327",
+          "note": "渠道默认：对公转账开，微信 / 支付宝默认关"
+        },
+        {
+          "path": "billing-service/app/Billing/Payments/OnlineSkeletonChannel.php:30",
+          "note": "在线渠道 enabled 固定 false，二期才接"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-pay-methods.vue:1",
+          "note": "未开通显示「即将开通」"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-billing-recharge.mp4",
+          "caption": "视频：对公转账充值到平台入账（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.alipay-wechat",
+      "title": "支付宝、微信扫码支付",
+      "support": "no",
+      "summary": "目前不支持。支付宝、微信在收银台显示「即将开通」，选不了；付款请用钱包余额，余额通过对公转账充值。",
+      "cannot": [
+        "不能用支付宝、微信扫码即时付款或充值",
+        "即使平台配置了商户参数，当前版本也不会启用这两个渠道"
+      ],
+      "alternatives": [
+        "向平台客服索取收款账户，用「对公转账」充值到钱包，再用余额支付套餐、资源包和市场订单"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "WECHAT_PAY_MCH_ID",
+        "ALIPAY_APP_ID",
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "questions": [
+        "能不能支付宝付款",
+        "有微信支付吗",
+        "能扫码支付吗",
+        "什么时候支持在线支付",
+        "支付宝充值怎么弄",
+        "手机上怎么付钱"
+      ],
+      "keywords": [
+        "支付宝",
+        "微信支付",
+        "扫码",
+        "在线支付",
+        "即时到账",
+        "移动支付"
+      ],
+      "related": [
+        "billing.pay-methods",
+        "billing.bank-transfer-flow"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/Payments/WechatPayChannel.php:5",
+          "note": "微信支付只是骨架，二期对接"
+        },
+        {
+          "path": "billing-service/app/Billing/Payments/AlipayChannel.php:5",
+          "note": "支付宝只是骨架，二期对接"
+        },
+        {
+          "path": "billing-service/app/Billing/Payments/OnlineSkeletonChannel.php:30",
+          "note": "enabled 固定返回 false，下单回 CHANNEL_NOT_ENABLED"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.bank-transfer-flow",
+      "title": "对公转账付款流程和回单怎么传",
+      "support": "partial",
+      "summary": "生成转账单后转账并上传回单，平台审核入账。页面目前提示「平台暂未配置收款账户」，收款账户要先向平台客服索取。",
+      "can": [
+        "转账单页分三步：生成转账单、转账并上传回单、平台审核入账",
+        "页面有「复制」按钮，复制户名、账号、单号等",
+        "审核被驳回时显示驳回原因，可点「重新上传回单」",
+        "7 天内不上传回单，转账单会自动关闭",
+        "「钱包」→「充值记录」里可对未到账的单「上传回单」或「查看 / 重传回单」"
+      ],
+      "cannot": [
+        "目前页面不显示收款账户，提示「平台暂未配置收款账户，请联系平台客服获取」",
+        "回单只收图片或 PDF，超过 10MB 不收"
+      ],
+      "steps": [
+        "在收银台或「钱包」点「充值」，选「对公转账」，点「生成转账单」",
+        "向平台客服索取收款账户后转账，附言填转账单号",
+        "点「上传转账回单」选银行回单文件",
+        "等审核通过后余额入账；订单未付的，回「订单与账单」点「去支付」"
+      ],
+      "alternatives": [
+        "先联系平台客服拿到收款账户再转账，不要向其他渠道给的账户付款",
+        "着急用可以先申请专业版试用（仅免费版企业、每家一次）"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "BILLING_BANK_ACCOUNT_NAME",
+        "BILLING_BANK_ACCOUNT_NO",
+        "BILLING_BANK_NAME",
+        "BILLING_TRANSFER_TTL_DAYS"
+      ],
+      "questions": [
+        "对公转账怎么操作",
+        "转账后怎么通知你们",
+        "回单怎么上传",
+        "转账多久到账",
+        "回单被驳回怎么办",
+        "收款账户在哪看",
+        "转账单过期了怎么办"
+      ],
+      "keywords": [
+        "对公转账",
+        "回单",
+        "转账单",
+        "收款账户",
+        "审核入账",
+        "上传回单",
+        "银行转账",
+        "充值记录"
+      ],
+      "related": [
+        "billing.wallet-recharge",
+        "billing.pay-methods"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "转账单弹框的三步进度和收款账户信息"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-bank-transfer.vue:52",
+          "note": "回单仅限图片或 PDF，10MB；1 个工作日内审核；未配置收款账户提示"
+        },
+        {
+          "path": "billing-service/app/Billing/Payments/BankTransferChannel.php:11",
+          "note": "收款账户来自部署配置，没配也能下单"
+        },
+        {
+          "path": "billing-service/config/billing.php:53",
+          "note": "转账单 7 天没传回单就关闭"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-billing-recharge.mp4",
+          "caption": "视频：对公转账充值到平台入账（测试企业）"
+        },
+        {
+          "name": "d-transfer.png",
+          "caption": "对公转账买套餐的流程"
+        }
+      ]
+    },
+    {
+      "id": "billing.invoice",
+      "title": "能开发票吗，能开专票吗",
+      "support": "no",
+      "summary": "套餐、资源包和钱包充值目前在系统里不能申请开具发票，订单详情里的「开票信息」只是预留字段，也没有专票申请入口。开票请联系平台客服线下协商。",
+      "cannot": [
+        "「费用中心」没有发票申请、发票下载、红冲入口",
+        "订单详情的「开票信息」（抬头、税号、税率、开票状态）仅占位，写明「一期暂不开具发票」",
+        "没有增值税专用发票的申请或开票状态流转",
+        "充值本身不能开票"
+      ],
+      "alternatives": [
+        "确需发票，联系平台客服线下沟通，价格含税与否以合同为准",
+        "应用市场订单可在下单时勾选「需要发票」登记抬头，但同样没有站内的开具和下载入口（见应用市场相关条目）"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能开发票吗",
+        "能开专票吗",
+        "怎么申请发票",
+        "增值税发票怎么开",
+        "充值能开票吗",
+        "发票在哪下载",
+        "开票要提供什么信息",
+        "买套餐开普票还是专票"
+      ],
+      "keywords": [
+        "发票",
+        "专票",
+        "普票",
+        "开票",
+        "税号",
+        "抬头",
+        "增值税",
+        "红冲",
+        "报销"
+      ],
+      "related": [
+        "billing.market-invoice",
+        "billing.contract",
+        "billing.refund"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/orders-tab.vue:299",
+          "note": "开票信息仅预留字段，标注一期暂不开具发票"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:311",
+          "note": "页脚：开票事宜以合同为准，一期暂不开具发票"
+        },
+        {
+          "path": "billing-service/app/Http/Controllers/OrdersController.php:41",
+          "note": "后端只存抬头、税号字段，没有开具流程"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.market-invoice",
+      "title": "买市场应用的发票怎么申请",
+      "support": "partial",
+      "summary": "应用市场下单时可勾选「需要发票」并填抬头、税号，系统会登记开票申请；但目前没有站内的开具、下载入口，实际开票需平台线下处理。",
+      "can": [
+        "确认订单页的「发票」区填发票抬头（必填）、纳税人识别号、接收邮箱（选填）",
+        "付款成功后订单记录开票申请，只有已支付订单能申请"
+      ],
+      "cannot": [
+        "页面写「付款后在费用中心发票里查看」，但费用中心目前没有「发票」标签",
+        "没有专票、红冲、电子发票下载的站内流程",
+        "套餐和充值订单不能申请"
+      ],
+      "steps": [
+        "在应用市场确认订单页勾选「需要发票」",
+        "填写发票抬头，选填纳税人识别号和邮箱",
+        "提交订单并完成付款",
+        "联系平台客服跟进开票进度"
+      ],
+      "alternatives": [
+        "站内没有发票下载，开出后请向平台客服索取电子发票"
+      ],
+      "nav": [
+        {
+          "label": "打开应用市场",
+          "path": "/app-market/home"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "买应用能开发票吗",
+        "市场订单怎么开票",
+        "发票抬头在哪填",
+        "市场发票在哪下载",
+        "应用订单能开专票吗"
+      ],
+      "keywords": [
+        "市场发票",
+        "需要发票",
+        "发票抬头",
+        "纳税人识别号",
+        "开票申请",
+        "应用订单"
+      ],
+      "related": [
+        "billing.invoice"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/checkout/index.vue:305",
+          "note": "确认订单页「需要发票」勾选与提示语"
+        },
+        {
+          "path": "billing-service/app/Billing/Market/MarketOrderService.php:507",
+          "note": "仅已支付订单可登记开票申请，只改状态为已申请"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "billing.contract",
+      "title": "能在线签合同或下载合同吗",
+      "support": "no",
+      "summary": "企业端目前没有合同申请、签署或下载入口。费用中心页脚只说明开票等事宜以合同为准，合同需和平台客服线下办理。",
+      "cannot": [
+        "「费用中心」没有合同标签，没有在线发起、电子签章、回传盖章件功能",
+        "合同台账只在平台管理员后台由平台人员录入，企业自己看不到"
+      ],
+      "alternatives": [
+        "需要书面合同，联系平台客服线下办理；套餐订单可在「订单与账单」查看订单详情作为付款凭证"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能签合同吗",
+        "有电子合同吗",
+        "合同在哪下载",
+        "购买需要签合同吗",
+        "怎么拿到盖章合同",
+        "能出采购合同吗"
+      ],
+      "keywords": [
+        "合同",
+        "电子合同",
+        "签章",
+        "盖章",
+        "采购合同",
+        "协议"
+      ],
+      "related": [
+        "billing.invoice"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/index.vue:44",
+          "note": "费用中心七个标签里没有合同"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:311",
+          "note": "页脚只提开票事宜以合同为准"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "billing.refund",
+      "title": "套餐或充值的钱能退吗",
+      "support": "partial",
+      "summary": "充值的现金余额可联系平台申请退款，平台审核后原路退回；赠送金不退。套餐订单没有自助退款入口，需联系平台处理；应用市场订单走市场售后。",
+      "can": [
+        "钱包页提示：现金如需退款可联系平台，审核后原路退回",
+        "退款申请期间金额先冻结，「钱包」显示「冻结 / 待扣」",
+        "应用市场订单符合条件的退款在「应用市场」→「售后」办理"
+      ],
+      "cannot": [
+        "企业端没有「申请退款」按钮，要由平台人员代为发起",
+        "赠送金不能退",
+        "降级当期已付的钱不退"
+      ],
+      "steps": [
+        "联系平台客服，说明订单号或充值单号和退款原因",
+        "平台审核通过后原路退回，进度可在「钱包」收支明细核对"
+      ],
+      "alternatives": [
+        "市场订单进「应用市场」→「市场订单」，点订单的「申请售后」"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "买错了能退款吗",
+        "充值的钱能退吗",
+        "套餐能退吗",
+        "赠送金能退吗",
+        "退款多久到账",
+        "怎么申请退款",
+        "退款退到哪里"
+      ],
+      "keywords": [
+        "退款",
+        "退钱",
+        "原路退回",
+        "赠送金不退",
+        "冻结",
+        "撤销",
+        "售后"
+      ],
+      "related": [
+        "billing.wallet-recharge",
+        "billing.invoice"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/wallet-tab.vue:178",
+          "note": "现金可退（平台审核），赠送金不退"
+        },
+        {
+          "path": "billing-service/routes/api.php:109",
+          "note": "企业端路由里没有退款接口，退款走平台后台 admin/refunds"
+        },
+        {
+          "path": "billing-service/app/Billing/FinanceService.php:419",
+          "note": "退款申请先冻结余额，超出原单可退额会被拒"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "billing.order-list",
+      "title": "怎么查订单、取消没付的订单",
+      "support": "yes",
+      "summary": "在「费用中心」→「订单与账单」可按状态、类别筛订单，点行看详情；没付款的订单可点「去支付」或「取消」，超过期限会自动关闭。",
+      "can": [
+        "类别可选「套餐与资源包」「伙伴相关」「应用市场」",
+        "订单详情显示订单号、支付方式、扣款构成（现金 / 赠送金）、金额明细",
+        "待支付订单可「去支付」「取消订单」",
+        "套餐类待支付订单默认保留 7 天，对公转账的差额周期也算在内"
+      ],
+      "cannot": [
+        "订单详情里的「开票信息」只是预留，不能开票",
+        "没有财务权限的人看不到订单与账单标签"
+      ],
+      "steps": [
+        "进入「费用中心」→「订单与账单」",
+        "用顶部的状态、类别下拉筛选",
+        "点订单行打开「订单详情」，需要付款点「去支付」，不要了点「取消订单」"
+      ],
+      "alternatives": [
+        "订单超时关闭后，回「套餐」或「资源包」重新下单"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "BILLING_ORDER_TTL_MINUTES"
+      ],
+      "questions": [
+        "订单在哪看",
+        "没付款的订单怎么取消",
+        "订单会自动关闭吗",
+        "怎么重新支付订单",
+        "订单号在哪",
+        "账单怎么查"
+      ],
+      "keywords": [
+        "订单",
+        "订单与账单",
+        "待支付",
+        "取消订单",
+        "去支付",
+        "订单超时",
+        "账单"
+      ],
+      "related": [
+        "billing.buy-renew",
+        "billing.refund"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "「订单与账单」标签的订单列表与右侧「订单详情」抽屉"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/orders-tab.vue:64",
+          "note": "类别筛选与订单操作按钮"
+        },
+        {
+          "path": "billing-service/config/billing.php:49",
+          "note": "待支付订单默认 7 天不付自动关闭"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "billing.finance-permission",
+      "title": "谁能买套餐、充值、看金额，怎么授权给别人",
+      "support": "yes",
+      "summary": "超级管理员天然有财务权限；还可在「设置」→「财务管理员」指定几位管理员，让他们也能看金额、充值和购买。普通员工和未授权管理员只能看概览与用量。",
+      "can": [
+        "超级管理员在「设置」点「选择管理员」，从管理员中选人，点「保存设置」",
+        "被指定的管理员可看金额、充值、购买、查订单",
+        "没有财务权限的人在应用市场看不到订单金额，需通过采购申请找财务代下单"
+      ],
+      "cannot": [
+        "只能从管理员角色里选，普通员工不能直接被指定",
+        "设置页只有超级管理员能改，财务管理员只能看"
+      ],
+      "steps": [
+        "超级管理员进入「费用中心」→「设置」",
+        "在「财务管理员」点「选择管理员」，勾选人员后确认",
+        "点「保存设置」"
+      ],
+      "alternatives": [
+        "员工想买东西但没权限：在应用市场点「申请采购」，由财务审批代下单"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "谁能买套餐",
+        "怎么让财务也能充值",
+        "为什么我看不到余额",
+        "怎么添加财务管理员",
+        "普通管理员能买套餐吗",
+        "员工能看账单吗"
+      ],
+      "keywords": [
+        "财务权限",
+        "财务管理员",
+        "超级管理员",
+        "授权",
+        "购买权限",
+        "看金额",
+        "设置"
+      ],
+      "related": [
+        "billing.where-to-see",
+        "market.purchase-request"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:60",
+          "note": "「选择财务管理员」选人弹框，只列管理员"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/settings-tab.vue:190",
+          "note": "财务管理员说明：超管天然有，可再指定管理员"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/index.vue:44",
+          "note": "非财务只显示概览与用量"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-settings.jpg",
+          "caption": "「设置」页最下方选择财务管理员（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.price-and-cycle",
+      "title": "套餐月付年付怎么选，旗舰版有月付吗",
+      "support": "partial",
+      "summary": "基础版、专业版有月付和年付；旗舰版只提供年付。「套餐」页上方可切换月付 / 年付，年付一般更优惠，具体价格以页面为准。",
+      "can": [
+        "页面开关「月付 / 年付」，年付按钮旁显示「省 N%」",
+        "某个版本只有一种周期时卡片标「仅年付」或「仅月付」",
+        "一次最多买 10 个周期"
+      ],
+      "cannot": [
+        "旗舰版没有月付",
+        "优惠价、折扣码在企业端套餐页没有入口"
+      ],
+      "steps": [
+        "进入「费用中心」→「套餐」",
+        "在上方切换「月付」或「年付」",
+        "点所选版本卡片的购买按钮"
+      ],
+      "alternatives": [
+        "要定制报价或多年合作，联系平台客服商议"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不在此处列价格，一切以「费用中心」显示的价格为准。",
+      "questions": [
+        "旗舰版有月付吗",
+        "年付比月付便宜多少",
+        "能买一年以上吗",
+        "套餐多少钱",
+        "最少买多久",
+        "可以买两年吗"
+      ],
+      "keywords": [
+        "月付",
+        "年付",
+        "周期",
+        "价格",
+        "优惠",
+        "旗舰版年付",
+        "买几年"
+      ],
+      "related": [
+        "billing.buy-renew",
+        "billing.edition-compare"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:143",
+          "note": "SKU：基础、专业有月 / 年，旗舰仅年"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/plans-tab.vue:60",
+          "note": "仅年付 / 仅月付标记与年付省 N%"
+        },
+        {
+          "path": "billing-service/app/Billing/OrderService.php:185",
+          "note": "一次最多买 10 个周期"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-plans.jpg",
+          "caption": "费用中心的套餐对比，点红框开通，价格已遮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "billing.ai-config-limits",
+      "title": "AI 同时运行任务数和单次最多消耗点数",
+      "support": "yes",
+      "summary": "AI 生成除了月度算力点，还限制同时运行的任务数和单次任务最多消耗的点数，随版本提高；超限时会提示并发已满或单次超限，等当前任务完成或升级即可。",
+      "can": [
+        "同时运行的 AI 生成任务：免费 1、基础 2、专业 5、旗舰 10（出厂默认）",
+        "单次 AI 任务最多消耗：免费 50、基础 300、专业 1500、旗舰 5000 点（出厂默认）",
+        "进行中的任务不会被中断"
+      ],
+      "cannot": [
+        "这类单次 / 并发上限不能靠资源包提升，只能升级版本"
+      ],
+      "steps": [
+        "进入「费用中心」→「用量」，看「单次与并发上限」分组",
+        "上限不够时，在「套餐」升级版本"
+      ],
+      "alternatives": [
+        "任务排队时等前一个完成再提交"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "数字为出厂默认，以「费用中心」为准。",
+      "questions": [
+        "AI 生成能同时跑几个",
+        "一次 AI 任务最多用多少点",
+        "为什么提示并发已满",
+        "AI 任务排队怎么办",
+        "单次生成超限怎么办"
+      ],
+      "keywords": [
+        "并发",
+        "同时运行",
+        "单次上限",
+        "AI 任务",
+        "排队",
+        "算力点",
+        "ai_concurrent"
+      ],
+      "related": [
+        "billing.ai-insight-plan",
+        "billing.quota-by-edition"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:40",
+          "note": "并发任务数与单次最多消耗点数的各版本默认值"
+        },
+        {
+          "path": "ai-service/app/Http/Middleware/PlanGate.php:31",
+          "note": "流水线开工占并发槽位，满了回 CONCURRENCY_LIMIT"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "billing.internal-edition",
+      "title": "内部无限版、沙箱版和平台企业的计费",
+      "support": "yes",
+      "summary": "内部无限版由平台指派，全部不限额、永不过期，企业不能自助购买；沙箱版供服务商委托搭建用；平台企业本身不计费，费用中心只显示不适用提示。",
+      "can": [
+        "内部无限版：所有额度不限，无需续费",
+        "沙箱版：存量类额度有硬上限，流量类用量记到付款企业",
+        "平台企业不受套餐限制，也不产生费用"
+      ],
+      "cannot": [
+        "企业自己不能购买或升降级到内部无限版、沙箱版",
+        "对外不要承诺可以获得内部无限版"
+      ],
+      "steps": [
+        "平台管理员在平台管理后台的企业套餐配置里指派版本"
+      ],
+      "alternatives": [
+        "客户想要无限量，只能走正常购买，旗舰版是最高对外版本"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "nav": [],
+      "switches": [
+        "BILLING_PLATFORM_COMPANY_IDS",
+        "BILLING_BRIDGE_COMPANY_IDS"
+      ],
+      "questions": [
+        "内部无限版是什么",
+        "平台企业要不要付费",
+        "沙箱版是什么",
+        "怎么给客户开无限额度",
+        "身份桥企业的套餐谁管"
+      ],
+      "keywords": [
+        "内部无限版",
+        "沙箱版",
+        "平台企业",
+        "豁免",
+        "指派版本",
+        "不计费"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:107",
+          "note": "内部无限版全部不限、永不过期；沙箱版不对外售卖"
+        },
+        {
+          "path": "billing-service/app/Billing/OrderService.php:188",
+          "note": "内部无限版 / 沙箱版不能自助购买"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/index.vue:152",
+          "note": "平台企业无需付费提示"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+const a={running:"审批中",done:"已结束"},o=["approved","rejected","revoked","cancelled"];function r(n){return o.includes(n)?"done":"running"}const l=[{key:"all",label:"全部"},{key:"running",label:a.running},{key:"done",label:a.done}];function t(n,e){return e==="all"||r(n)===e}export{a as S,l as a,r as b,t as m};

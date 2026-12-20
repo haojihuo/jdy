@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "号召横幅",
+  "description": "一行醒目的号召语 + 按钮，引导访客咨询。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "cta",
+    "category": "conversion",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "banner",
+    "variants": [
+      {
+        "key": "banner",
+        "title": "通栏背景",
+        "description": "主题色渐变或背景图通栏"
+      }
+    ]
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "副标题",
+      "maxLength": 120
+    },
+    "button": {
+      "type": "object",
+      "title": "按钮",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "按钮文字",
+          "maxLength": 12
+        },
+        "link": {
+          "type": "string",
+          "title": "链接",
+          "maxLength": 500,
+          "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+          "format": "site-link",
+          "x-widget": "link"
+        }
+      }
+    },
+    "background_image": {
+      "type": "string",
+      "title": "背景图",
+      "maxLength": 500,
+      "description": "留空用主题色渐变",
+      "format": "image",
+      "x-widget": "image"
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

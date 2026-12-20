@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover：iPhone 刘海 / 底部横条下用 env(safe-area-inset-*) 留白（见 App.vue、uni.scss 的安全区变量） -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no, email=no, address=no" />
+    <meta name="theme-color" content="#1989fa" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="津点云" />
+    <meta name="renderer" content="webkit" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>津点云</title>
+    <link rel="icon" type="image/png" href="/m/static/logo.png" />
+    <link rel="apple-touch-icon" href="/m/static/logo.png" />
+    <link rel="preload" as="image" href="/m/static/images/loading/orbit.png" />
+    <link rel="preload" as="image" href="/m/static/images/loading/rocket.png" />
+    <link rel="preload" as="image" href="/m/static/images/loading/cloud.png" />
+    <link rel="stylesheet" href="/m/static/css/wang-editor.css" />
+    <!--preload-links-->
+    <!--app-context-->
+  </head>
+  <body>
+    <noscript>请开启浏览器的 JavaScript 后再打开本页面。</noscript>
+    <div id="app"><!--app-html--></div>
+    <!-- 运行时配置：部署后可直接改服务器上的 /m/static/config/app-config.js（不用重新构建），见该文件说明 -->
+    <!-- 没有内联脚本（/m/ 的 CSP 目标是 script-src 'self'）：app-config.js 没加载到时 utils/core/config.js 按空配置处理（同源相对路径、开关全关） -->
+    <script src="/m/static/config/app-config.js"></script>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

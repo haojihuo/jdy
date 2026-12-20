@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>购物车 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（cart- 前缀）；.flow 为购买流程步骤条，四个流程页共用同一写法，建议合并入 ds.css ===== */
+  .flow { display: flex; align-items: center; gap: 12px; }
+  .flow-i { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tx-3); white-space: nowrap; }
+  .flow-i > b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--font-num); background: var(--bg-3); border: 1px solid var(--line-2); color: var(--tx-3); }
+  .flow-i.done > b { background: var(--brand-soft); border-color: var(--brand-line); color: var(--brand-tx); }
+  .flow-i.on { color: var(--tx-1); font-weight: 600; }
+  .flow-i.on > b { background: var(--grad-brand); border-color: transparent; color: #fff; box-shadow: 0 0 0 5px var(--brand-soft), 0 8px 20px -6px rgba(124,108,255,.8); }
+  .flow-ln { width: 44px; height: 2px; border-radius: 2px; background: var(--line-2); }
+  .flow-ln.done { background: var(--grad-brand); }
+
+  .cart-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: 24px; }
+  .cart-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -.025em; display: flex; align-items: baseline; gap: 12px; }
+  .cart-head h1 small { font: 500 15px var(--font-num); color: var(--tx-3); letter-spacing: 0; }
+  .cart-org { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--tx-3); }
+  .cart-org b { color: var(--tx-1); font-weight: 600; }
+
+  .cart-tool { display: flex; align-items: center; gap: 16px; margin-top: 28px; padding: 12px 16px 12px 20px; border-radius: var(--r-lg); background: var(--bg-1); border: 1px solid var(--line); }
+  .cart-tool .divider-v { height: 18px; }
+  .cart-alert { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 14px 18px; border-radius: var(--r-lg);
+    background: linear-gradient(100deg, rgba(255,106,82,.12), rgba(242,200,121,.05) 50%, transparent), var(--bg-1); border: 1px solid rgba(255,138,92,.26); font-size: 13px; color: var(--tx-2); }
+  .cart-alert .ico-soft { width: 34px; height: 34px; font-size: 17px; background: rgba(255,106,82,.14); color: #ff8261; }
+  .cart-alert b { color: var(--tx-1); }
+  .cart-alert .t-price { font-family: var(--font-num); font-weight: 700; }
+
+  .cart-cols { display: grid; grid-template-columns: 28px minmax(0, 1fr) 176px 112px 128px 120px 76px; gap: 16px; align-items: center; padding: 20px 24px 8px; font-size: 12px; color: var(--tx-4); letter-spacing: .02em; }
+  .cart-cols .r { text-align: right; }
+
+  .cart-g { margin-top: 16px; border-radius: var(--r-xl); background: var(--card-grad), var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); overflow: hidden; transition: border-color var(--t); }
+  .cart-g:hover { border-color: var(--line-2); }
+  .cart-ghd { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, rgba(255,255,255,.025), transparent); }
+  .cart-ghd h3 { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .cart-ghd .t-xs { display: inline-flex; align-items: center; gap: 6px; }
+  .cart-scoupon { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 12px; border-radius: var(--r-full); font-size: 12px; color: #ff8261; background: rgba(255,106,82,.1); border: 1px dashed rgba(255,130,97,.45); cursor: pointer; transition: all var(--t-fast); }
+  .cart-scoupon:hover { background: rgba(255,106,82,.16); }
+  .cart-scoupon em { font-style: normal; height: 20px; padding: 0 8px; border-radius: 10px; display: inline-flex; align-items: center; background: var(--grad-hot); color: #fff; font-size: 11px; font-weight: 600; }
+  .cart-scoupon.ok { color: var(--ok); background: var(--ok-soft); border-color: rgba(52,211,153,.4); }
+  .cart-scoupon.ok em { background: linear-gradient(135deg, #34d399, #059669); }
+
+  .cart-sec { display: flex; align-items: center; gap: 10px; padding: 14px 24px 4px 68px; font-size: 12.5px; color: var(--tx-3); }
+  .cart-sec .tag { height: 24px; }
+  .cart-sec .ico { font-size: 14px; }
+  .cart-sec span.t-4 { margin-left: 4px; }
+
+  .cart-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 176px 112px 128px 120px 76px; gap: 16px; align-items: center; padding: 16px 24px; position: relative; transition: background var(--t-fast), opacity .35s, transform .35s; }
+  .cart-row + .cart-row::before { content: ""; position: absolute; left: 68px; right: 24px; top: 0; height: 1px; background: var(--line); }
+  .cart-row:hover { background: var(--bg-hover); }
+  .cart-row.is-off .cart-prod, .cart-row.is-off .cart-up { opacity: .62; }
+  .cart-row.is-out { opacity: 0; transform: translateX(24px); }
+  .cart-prod { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .cart-prod .cover { width: 112px; flex: none; aspect-ratio: 16/11; border-radius: 12px; }
+  .cart-prod h4 { font-size: 14.5px; font-weight: 600; line-height: 1.4; display: flex; align-items: center; gap: 8px; }
+  .cart-prod h4 a:hover { color: var(--brand-tx); }
+  .cart-prod .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  .cart-prod .meta .tag { font-weight: 500; }
+  .cart-drop { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; color: var(--ok); }
+  .cart-spec { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 40px; padding: 6px 10px 6px 12px; border-radius: 10px; text-align: left;
+    font-size: 12px; line-height: 1.5; color: var(--tx-2); background: var(--bg-2); border: 1px solid var(--line-2); cursor: pointer; transition: all var(--t-fast); }
+  .cart-spec:hover { border-color: var(--brand-line); color: var(--tx-1); }
+  .cart-spec .ico { color: var(--tx-4); flex: none; }
+  .cart-up { text-align: right; }
+  .cart-up .price .n { font-size: 16px; }
+  .cart-up .price-orig { display: block; margin: 4px 0 0; }
+  .cart-qty { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .cart-qty .stepper { height: 32px; }
+  .cart-qty .stepper button { width: 30px; }
+  .cart-qty .stepper input { width: 40px; }
+  .cart-qty small { font-size: 11px; color: var(--tx-4); }
+  .cart-qty .fixed { height: 32px; min-width: 104px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font: 500 13px var(--font-num); color: var(--tx-3); border: 1px dashed var(--line-2); }
+  .cart-sub { text-align: right; }
+  .cart-sub .price { color: var(--tx-1); }
+  .cart-sub .price .n { font-size: 17px; }
+  .cart-act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .cart-act button { font-size: 12px; color: var(--tx-3); transition: color var(--t-fast); }
+  .cart-act button:hover { color: var(--tx-1); } .cart-act button.del:hover { color: var(--err); }
+
+  /* 凑单条 */
+  .cart-add { display: flex; align-items: center; gap: 14px; margin: 4px 24px 16px 68px; padding: 10px 14px; border-radius: 12px; background: rgba(34,211,238,.06); border: 1px solid rgba(34,211,238,.18); font-size: 12.5px; color: var(--tx-2); }
+  .cart-add .progress { flex: 1; max-width: 220px; height: 6px; }
+  .cart-add .progress > i { background: linear-gradient(90deg, #0e7490, #22d3ee); }
+  .cart-add b { color: #22d3ee; font-family: var(--font-num); }
+  .cart-add.ok { background: var(--ok-soft); border-color: rgba(52,211,153,.3); }
+  .cart-add.ok b { color: var(--ok); }
+  .cart-gft { display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding: 12px 24px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--tx-3); }
+  .cart-gft b { color: var(--tx-1); font-family: var(--font-num); font-weight: 650; }
+
+  /* 失效 */
+  .cart-g.is-invalid { background: var(--bg-1); border-style: dashed; }
+  .cart-g.is-invalid .cart-row { filter: saturate(.2); }
+  .cart-g.is-invalid .cart-row .cart-prod, .cart-g.is-invalid .cart-row .cart-up { opacity: .55; }
+  .cart-g.is-invalid .cart-row:hover { filter: none; }
+
+  /* 浮动结算栏 */
+  .cart-bar-wrap { position: sticky; bottom: 20px; z-index: 40; margin-top: 24px; }
+  .cart-bar { position: relative; display: flex; align-items: center; gap: 20px; height: 84px; padding: 0 12px 0 24px; border-radius: 22px;
+    background: rgba(16,18,28,.78); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--line-2); box-shadow: 0 0 0 1px rgba(124,108,255,.18), 0 30px 60px -20px rgba(0,0,0,.9), 0 20px 60px -30px rgba(124,108,255,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+  .cart-bar .btn-text { color: var(--tx-3); font-size: 13px; }
+  .cart-bar .btn-text:hover { color: var(--tx-1); }
+  .cart-sum { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+  .cart-sum-l { text-align: right; }
+  .cart-sum-l .t-xs { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .cart-sum-l .t-xs b { color: #ff8261; font-family: var(--font-num); font-weight: 650; }
+  .cart-total { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; font-size: 13px; color: var(--tx-2); }
+  .cart-total .price .n { font-size: 32px; }
+  .cart-detail-btn { display: inline-flex; align-items: center; gap: 2px; color: var(--brand-tx); cursor: pointer; }
+  .cart-detail-btn .ico { transition: transform var(--t); }
+  .cart-bar.open .cart-detail-btn .ico { transform: rotate(180deg); }
+  .cart-go { --h: 60px; min-width: 188px; border-radius: 16px; font-size: 16px; font-weight: 650; }
+  .cart-pop { position: absolute; right: 12px; bottom: calc(100% + 12px); width: 400px; padding: 20px 22px; border-radius: 20px; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: var(--sh-pop);
+    opacity: 0; visibility: hidden; transform: translateY(10px) scale(.98); transform-origin: bottom right; transition: all var(--t) var(--ease-out); }
+  .cart-bar.open .cart-pop { opacity: 1; visibility: visible; transform: none; }
+  .cart-pop h5 { font-size: 14px; font-weight: 650; display: flex; justify-content: space-between; align-items: center; }
+  .cart-pop .sum-row { font-size: 13px; padding: 7px 0; }
+  .cart-pop .sum-row b { font-family: var(--font-num); font-weight: 600; color: var(--tx-1); }
+  .cart-pop .sum-row .minus { color: #ff8261; }
+  .cart-pop .sum-row span small { display: block; font-size: 11px; color: var(--tx-4); }
+  .cart-pop .sum-row.total b { font-size: 18px; color: var(--price); }
+  .cart-pop .order { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--bg-3); font-size: 11.5px; color: var(--tx-3); }
+  .cart-pop .order span { display: inline-flex; align-items: center; gap: 4px; }
+  .cart-pop .order .ico { color: var(--tx-4); }
+
+  /* 抽屉内券 */
+  .cart-cp { margin-bottom: 12px; }
+  .cart-cp .coupon { height: 88px; }
+  .cart-cp .coupon-amt { width: 104px; }
+  .cart-cp-why { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; padding: 8px 12px 0; font-size: 11.5px; color: var(--tx-4); }
+  .cart-spec-opt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .cart-spec-opt .opt { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; }
+  .cart-spec-opt .opt b { font-size: 14px; color: var(--tx-1); }
+  .cart-spec-opt .opt span { font: 600 13px var(--font-num); color: var(--price); }
+  .cart-spec-opt .opt em { font-style: normal; font-size: 11px; color: var(--ok); }
+  .cart-mini { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-1); margin-bottom: 10px; transition: border-color var(--t-fast); }
+  .cart-mini:hover { border-color: var(--line-3); }
+  .cart-mini .cover { width: 84px; aspect-ratio: 4/3; border-radius: 10px; flex: none; }
+  .cart-mini b { display: block; font-size: 13.5px; font-weight: 600; }
+  .cart-empty { padding: 32px 0; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><span>购物车</span></nav>
+    <div class="cart-head">
+      <div>
+        <h1>购物车 <small id="cart-count">6 件商品</small></h1>
+        <div class="cart-org"><span class="avatar avatar-sm">滨</span><span><b>滨海新材料科技</b> 的企业购物车 · 采购人 王海涛 · 切换企业将切换购物车</span></div>
+      </div>
+      <div class="flow">
+        <span class="flow-i on"><b>1</b>购物车</span><i class="flow-ln"></i>
+        <span class="flow-i"><b>2</b>确认订单</span><i class="flow-ln"></i>
+        <span class="flow-i"><b>3</b>收银台</span><i class="flow-ln"></i>
+        <span class="flow-i"><b>4</b>开通与发货</span>
+      </div>
+    </div>
+
+    <div class="cart-alert" id="cart-alert">
+      <span class="ico-soft"><i data-icon="ticket"></i></span>
+      <span>已为你自动匹配最优优惠：<b>系统包通用券 ¥500</b> + <b>安盾数科店铺券 ¥200</b>，已选商品预计共省 <span class="t-price" id="cart-save">¥2,500.00</span>（含年终焕新季特价）</span>
+      <button class="btn btn-secondary btn-sm btn-round ml-auto" type="button" data-open="#cart-coupons"><i data-icon="ticket"></i>查看全部券</button>
+    </div>
+
+    <div class="cart-tool">
+      <label class="check"><input type="checkbox" class="cart-all" checked /><i></i>全选</label>
+      <i class="divider-v"></i>
+      <div class="tabs-pill" data-tabs id="cart-filter"><a class="tab active" data-k="all">全部 <span class="num">6</span></a><a class="tab" data-k="soft">软件即时开通 <span class="num">3</span></a><a class="tab" data-k="hw">硬件待发货 <span class="num">3</span></a><a class="tab" data-k="drop">降价 <span class="num">2</span></a></div>
+      <span class="t-xs ml-auto row gap-2"><i data-icon="info"></i>价格已按今日实时重算 · 12-06 14:26</span>
+    </div>
+
+    <div class="cart-cols"><span></span><span>商品信息</span><span>规格</span><span class="r">单价</span><span style="text-align:center">数量</span><span class="r">小计</span><span class="r">操作</span></div>
+    <div id="cart-groups"></div>
+    <div id="cart-empty" class="card cart-empty hide"></div>
+
+    <!-- 浮动结算栏 -->
+    <div class="cart-bar-wrap">
+      <div class="cart-bar" id="cart-bar">
+        <label class="check"><input type="checkbox" class="cart-all" checked /><i></i>全选</label>
+        <button class="btn btn-text" type="button" id="cart-del-sel">删除选中</button>
+        <button class="btn btn-text" type="button" id="cart-fav-sel">移入收藏</button>
+        <button class="btn btn-text" type="button" id="cart-clear-off">清除失效商品</button>
+        <div class="cart-sum">
+          <div class="cart-sum-l">
+            <div class="cart-total">已选 <b class="num t-1" id="cart-sel-n">5</b> 件，合计<span id="cart-total"></span></div>
+            <div class="t-xs mt-1">共优惠 <b id="cart-off">¥2,500.00</b><i class="divider-v" style="height:10px"></i>硬件包邮<i class="divider-v" style="height:10px"></i><span class="cart-detail-btn" id="cart-detail">价格明细<i data-icon="chevron-up"></i></span></div>
+          </div>
+          <a class="btn btn-primary cart-go" id="cart-go" href="checkout.html">去结算<i data-icon="arrow-right" class="arrow"></i></a>
+        </div>
+        <div class="cart-pop" id="cart-pop"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 猜你喜欢 -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title">猜你喜欢 <span class="tag tag-ai tag-lg"><i data-icon="sparkles"></i>根据购物车推荐</span></h2><p class="sec-sub">与已选商品搭配使用的同行热门选择</p></div>
+      <a class="sec-more" href="category.html">更多推荐<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="grid g-4" id="cart-like"></div>
+  </section>
+</main>
+
+<!-- 优惠券抽屉 -->
+<div class="mask drawer-mask" id="cart-coupons">
+  <div class="drawer">
+    <div class="modal-hd"><h3>优惠券</h3><button class="btn btn-ghost btn-icon btn-sm" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="alert mb-4"><i data-icon="info"></i><div>每单最多叠加 <b>1 张平台券 + 1 张店铺券</b>；券在单品活动价之后计算，门槛按活动后金额判断。赠送金是支付手段，在收银台抵扣。</div></div>
+      <div class="t-xs mb-3">本单可用 · 已自动选择最优</div>
+      <div class="cart-cp"><div class="coupon brand"><div class="coupon-amt"><b><small>¥</small>500</b><span>满 3,000 可用</span></div><div class="coupon-info"><b>系统包通用券 · 平台券</b><span>适用全部软件 · 12.31 到期</span></div><div class="coupon-act"><span class="tag tag-ok">已选用</span></div></div></div>
+      <div class="cart-cp"><div class="coupon"><div class="coupon-amt"><b><small>¥</small>200</b><span>满 3,000 可用</span></div><div class="coupon-info"><b>安盾数科 · 店铺券</b><span>适用安盾数科全部商品</span></div><div class="coupon-act"><span class="tag tag-ok">已选用</span></div></div></div>
+      <div class="cart-cp"><div class="coupon cyan"><div class="coupon-amt"><b><small>¥</small>150</b><span>满 3,000 可用</span></div><div class="coupon-info"><b>海拓物联 · 店铺券</b><span id="cp-ht-tip">还差 ¥280.00 可用</span></div><div class="coupon-act"><button class="btn btn-secondary btn-xs btn-round" data-open="#cart-addon" type="button">去凑单</button></div></div></div>
+      <div class="t-xs mb-3 mt-6">本单不可用</div>
+      <div class="cart-cp"><div class="coupon gold used"><div class="coupon-amt"><b><small>¥</small>1,200</b><span>满 10,000 可用</span></div><div class="coupon-info"><b>行业方案专享券</b><span>仅限「行业解决方案」类商品</span></div></div><div class="cart-cp-why"><i data-icon="info"></i>购物车中没有行业方案商品</div></div>
+      <div class="cart-cp"><div class="coupon cyan used"><div class="coupon-amt"><b>8.5<small style="margin-left:2px">折</small></b><span>最高减 2,000</span></div><div class="coupon-info"><b>硬件专区折扣券</b><span>终端 / 传感器 / 网关</span></div></div><div class="cart-cp-why"><i data-icon="info"></i>与「隐患随手拍」所用平台券同类，每单仅限 1 张平台券（当前组合更省 ¥500）</div></div>
+    </div>
+    <div class="modal-ft"><a class="btn btn-secondary" href="promo.html"><i data-icon="gift"></i>去领券中心</a><button class="btn btn-primary" data-close>完成</button></div>
+  </div>
+</div>
+
+<!-- 凑单抽屉 -->
+<div class="mask drawer-mask" id="cart-addon">
+  <div class="drawer">
+    <div class="modal-hd"><h3>海拓物联 · 凑单推荐</h3><button class="btn btn-ghost btn-icon btn-sm" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="alert mb-4"><i data-icon="ticket"></i><div>同店商品再买 <b class="t-price" id="addon-gap">¥280.00</b> 即可使用「满 3,000 减 150」店铺券，同仓发货、一起送达。</div></div>
+      <div id="addon-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 规格修改弹窗 -->
+<div class="mask" id="cart-spec">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="spec-title">修改规格</h3><button class="btn btn-ghost btn-icon btn-sm" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd" id="spec-body"></div>
+    <div class="modal-ft"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary" id="spec-ok">确定</button></div>
+  </div>
+</div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'system' });
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon;
+  function money(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  /* ---------------- 数据 ---------------- */
+  var GROUPS = [
+    { id: 'g1', seller: '津点云官方', badge: '<span class="tag tag-official">' + ic('shield-check') + '平台自营</span>', from: '天津 · 武清仓', coupon: null },
+    { id: 'g2', seller: '安盾数科', badge: '<span class="tag tag-official">' + ic('medal') + '金牌服务商</span><span class="tag tag-mute">平台经销</span>', from: '远程交付', coupon: { amt: 200, min: 3000, name: '店铺券' } },
+    { id: 'g3', seller: '海拓物联', badge: '<span class="tag tag-hw">' + ic('cpu') + '硬件认证伙伴</span><span class="tag tag-mute">平台经销</span>', from: '广东 · 深圳宝安仓', coupon: { amt: 150, min: 3000, name: '店铺券' } }
+  ];
+  // kind: soft | hw   price: 当前单价   orig: 划线价   addAt: 加购时价格
+  var ITEMS = [
+    { id: 'r1', g: 'g1', kind: 'soft', title: '隐患随手拍 · 排查治理', cover: { type: 'system', hue: 'rose', icon: 'camera' }, spec: ['标准版', 12], price: 2980, orig: 3980, base: 2980, addAt: 3980, qty: 1, on: true, tags: '<span class="tag tag-hot">' + ic('fire') + '年终焕新季</span><span class="tag tag-mute">托管模式 · 可试用</span>' },
+    { id: 'r2', g: 'g1', kind: 'soft', title: '作业许可 · 八大特殊作业', cover: { type: 'system', hue: 'amber', icon: 'clipboard' }, spec: ['标准版', 12], price: 4800, base: 4800, qty: 1, on: true, tags: '<span class="tag tag-mute">托管模式 · 可试用</span>' },
+    { id: 'r3', g: 'g1', kind: 'hw', title: '智能巡检终端 P60', cover: { type: 'hardware', hue: 'cyan', device: 'terminal' }, spec: ['防爆版 · 4G · 曜石黑'], price: 2399, orig: 2799, addAt: 2499, qty: 2, max: 10, stock: '现货 126 台', on: true, tags: '<span class="tag tag-hot">' + ic('fire') + '特价</span><span class="tag tag-mute">7 天无理由 · 1 年质保</span>' },
+    { id: 'r4', g: 'g2', kind: 'soft', title: '设备巡检与点检', cover: { type: 'system', hue: 'cyan', icon: 'scan' }, spec: ['专业版', 12], price: 3600, base: 3600, qty: 1, on: true, tags: '<span class="tag tag-mute">托管模式 · 可试用</span>' },
+    { id: 'r5', g: 'g3', kind: 'hw', title: '多合一环境传感器 E20', cover: { type: 'hardware', hue: 'emerald', device: 'sensor' }, spec: ['LoRa 版 · 磁吸安装'], price: 680, qty: 4, max: 50, stock: '现货 2,140 个', on: true, tags: '<span class="tag tag-mute">7 天无理由 · 1 年质保</span>' },
+    { id: 'r6', g: 'g3', kind: 'hw', title: '工业物联网关 G500', cover: { type: 'hardware', hue: 'indigo', device: 'gateway' }, spec: ['4G 版 · 导轨安装'], price: 1980, qty: 1, max: 5, stock: '仅剩 8 台', on: false, tags: '<span class="tag tag-warn">库存紧张</span>' }
+  ];
+  var INVALID = [
+    { title: 'AI 智能安全帽 H3', spec: '荧光黄 · L 码', cover: { type: 'hardware', hue: 'amber', device: 'helmet' }, why: '<span class="tag tag-err">无货</span>', note: '预计 12-15 到货，可订阅到货通知' },
+    { title: '危化品出入库台账 v1', spec: '基础版 · 12 个月', cover: { type: 'system', hue: 'slate', icon: 'box' }, why: '<span class="tag tag-mute">已下架</span>', note: '服务商已发布 v2，可查看替代商品' }
+  ];
+  var PLAT_COUPON = { amt: 500, min: 3000, name: '系统包通用券' };
+  var DUR = { 12: [1, '12 个月', ''], 24: [1.8, '24 个月', '9 折'], 36: [2.4, '36 个月', '8 折'] };
+  var filterKind = 'all';
+
+  /* ---------------- 计算（与确认订单、收银台口径一致） ---------------- */
+  function calc() {
+    var sel = ITEMS.filter(function (r) { return r.on; });
+    var list = 0, act = 0, goods = 0, soft = 0, byG = {};
+    sel.forEach(function (r) {
+      var sub = r.price * r.qty; goods += sub; list += (r.orig ? r.orig * (r.kind === 'soft' ? DUR[r.spec[1]][0] : 1) : r.price) * r.qty;
+      if (r.kind === 'soft') soft += sub; byG[r.g] = (byG[r.g] || 0) + sub;
+    });
+    act = list - goods;
+    var plat = soft >= PLAT_COUPON.min ? PLAT_COUPON.amt : 0, store = 0, storeList = [];
+    GROUPS.forEach(function (g) { if (g.coupon && (byG[g.id] || 0) >= g.coupon.min) { store += g.coupon.amt; storeList.push(g.seller + ' ¥' + g.coupon.amt); } });
+    return { n: sel.reduce(function (a, r) { return a + 1; }, 0), list: list, act: act, goods: goods, plat: plat, store: store, storeList: storeList, total: goods - plat - store, byG: byG, soft: soft,
+      orders: (function () { var o = {}; sel.forEach(function (r) { o[r.g + r.kind] = 1; }); return Object.keys(o).length; })() };
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function rowHTML(r) {
+    var sub = r.price * r.qty, drop = r.addAt && r.addAt > r.price ? r.addAt - r.price : 0;
+    var spec = r.kind === 'soft' ? r.spec[0] + ' · ' + DUR[r.spec[1]][1] + '<br>不限席位' : r.spec[0];
+    var qty = r.kind === 'soft' ? '<span class="fixed">× 1</span><small>按规格计席位</small>' :
+      '<div class="stepper"><button type="button">' + ic('minus') + '</button><input value="' + r.qty + '" data-row="' + r.id + '" /><button type="button" data-inc>' + ic('plus') + '</button></div><small>' + r.stock + '</small>';
+    return '<div class="cart-row' + (r.on ? '' : ' is-off') + '" data-id="' + r.id + '" data-kind="' + r.kind + '" data-drop="' + (drop ? 1 : 0) + '">' +
+      '<label class="check"><input type="checkbox" class="cart-ck"' + (r.on ? ' checked' : '') + ' /><i></i></label>' +
+      '<div class="cart-prod"><div class="cover">' + DS.cover({ type: r.cover.type, hue: r.cover.hue, icon: r.cover.icon, device: r.cover.device, seed: r.title }) + '</div><div style="min-width:0">' +
+      '<h4><a href="' + (r.kind === 'soft' ? 'system.html' : 'hardware.html') + '" class="ellipsis">' + r.title + '</a></h4><div class="meta">' + r.tags + '</div>' +
+      (drop ? '<div class="cart-drop">' + ic('arrow-down') + '比加入时降 ' + money(drop * r.qty) + '</div>' : '') + '</div></div>' +
+      '<button class="cart-spec" type="button" data-spec="' + r.id + '"><span>' + spec + '</span>' + ic('chevron-down') + '</button>' +
+      '<div class="cart-up">' + DS.price(r.price, { size: 'sm' }) + (r.orig ? '<span class="price-orig">¥' + DS.fmt(r.orig * (r.kind === 'soft' ? DUR[r.spec[1]][0] : 1)) + '</span>' : '') + '</div>' +
+      '<div class="cart-qty">' + qty + '</div>' +
+      '<div class="cart-sub"><span class="price"><span class="cur">¥</span><span class="n">' + DS.fmt(sub) + '</span><span class="dec">.00</span></span></div>' +
+      '<div class="cart-act"><button type="button" data-fav="' + r.id + '">移入收藏</button><button type="button" class="del" data-del="' + r.id + '">删除</button></div></div>';
+  }
+  function render() {
+    var c = calc(), html = '';
+    GROUPS.forEach(function (g) {
+      var rows = ITEMS.filter(function (r) { return r.g === g.id && (filterKind === 'all' || (filterKind === 'drop' ? r.addAt && r.addAt > r.price : r.kind === filterKind)); });
+      if (!rows.length) return;
+      var all = ITEMS.filter(function (r) { return r.g === g.id; }), allOn = all.every(function (r) { return r.on; });
+      var soft = rows.filter(function (r) { return r.kind === 'soft'; }), hw = rows.filter(function (r) { return r.kind === 'hw'; });
+      var gsub = c.byG[g.id] || 0, cp = '';
+      if (g.coupon) { var ok = gsub >= g.coupon.min; cp = '<span class="cart-scoupon' + (ok ? ' ok' : '') + '" data-open="' + (ok ? '#cart-coupons' : '#cart-addon') + '">' + ic('ticket') + g.coupon.name + ' 满 ' + DS.fmt(g.coupon.min) + ' 减 ' + g.coupon.amt + '<em>' + (ok ? '已用' : '凑单') + '</em></span>'; }
+      else cp = '<span class="cart-scoupon" data-open="#cart-coupons">' + ic('ticket') + '可用平台券 ¥500<em>已用</em></span>';
+      html += '<div class="cart-g" data-g="' + g.id + '"><div class="cart-ghd"><label class="check"><input type="checkbox" class="cart-gck"' + (allOn ? ' checked' : '') + ' /><i></i></label>' + DS.vlogo(g.seller, 'vlogo-sm') +
+        '<h3>' + g.seller + ic('chevron-right') + '</h3>' + g.badge + '<span class="t-xs">' + ic('map-pin') + g.from + '</span>' + cp + '</div>';
+      if (soft.length) html += '<div class="cart-sec"><span class="tag tag-brand">' + ic('bolt') + '软件 · 即时开通</span><span>支付成功后自动安装到「滨海新材料科技」，通常 1 分钟内完成</span></div>' + soft.map(rowHTML).join('');
+      if (hw.length) html += '<div class="cart-sec"><span class="tag tag-hw">' + ic('truck') + '硬件 · 待发货</span><span>由 ' + g.from.split(' · ')[1] + ' 发货 · 48 小时内出库 · 预计 ' + (g.id === 'g1' ? '12 月 9 日' : '12 月 10 日') + '送达</span></div>' + hw.map(rowHTML).join('');
+      if (g.coupon && g.id === 'g3') {
+        var gap = Math.max(0, g.coupon.min - gsub), pct = Math.min(100, gsub / g.coupon.min * 100);
+        html += gap ? '<div class="cart-add"><span class="row gap-2">' + ic('gift') + '再买 <b>' + money(gap) + '</b> 可用「满 3,000 减 150」</span><span class="progress"><i style="width:' + pct + '%"></i></span><button class="btn btn-text ml-auto" type="button" data-open="#cart-addon">去凑单' + ic('chevron-right') + '</button></div>'
+          : '<div class="cart-add ok"><span class="row gap-2">' + ic('check-circle') + '已满足「满 3,000 减 150」，本店已减 <b>¥150.00</b></span></div>';
+      }
+      html += '<div class="cart-gft">本店已选 <b>' + money(gsub) + '</b>' + (g.coupon && gsub >= g.coupon.min ? '<span>店铺券 <b class="t-price">-' + money(g.coupon.amt) + '</b></span>' : '') + '<span>运费 <b>¥0.00</b></span></div></div>';
+    });
+    if (filterKind === 'all' && INVALID.length) {
+      html += '<div class="cart-g is-invalid"><div class="cart-ghd"><span class="ico-soft" style="width:32px;height:32px;font-size:16px;background:var(--bg-3);color:var(--tx-3)">' + ic('alert') + '</span><h3>失效商品 <span class="t-xs num">' + INVALID.length + '</span></h3><span class="t-xs">下架、停售或无货的商品不参与结算</span><button class="btn btn-ghost btn-sm ml-auto" type="button" id="cart-clear-off2">' + ic('trash') + '清空失效</button></div>' +
+        INVALID.map(function (r) {
+          return '<div class="cart-row"><span>' + r.why + '</span><div class="cart-prod"><div class="cover">' + DS.cover({ type: r.cover.type, hue: r.cover.hue, icon: r.cover.icon, device: r.cover.device, seed: r.title }) + '</div><div><h4>' + r.title + '</h4><div class="t-xs mt-2">' + r.note + '</div></div></div>' +
+            '<span class="t-xs">' + r.spec + '</span><span></span><span></span><span></span><div class="cart-act"><button type="button" data-toast="已为你找到 6 款相似商品" data-toast-type="info">找相似</button><button type="button" data-toast="已移入收藏夹">移入收藏</button></div></div>';
+        }).join('') + '</div>';
+    }
+    $('cart-groups').innerHTML = html;
+    var valid = ITEMS.length;
+    $('cart-empty').classList.toggle('hide', valid > 0);
+    if (!valid) $('cart-empty').innerHTML = '<div class="empty"><svg class="empty-art" viewBox="0 0 140 110"><defs><linearGradient id="ce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs><ellipse cx="70" cy="100" rx="44" ry="6" fill="#7c6cff" opacity=".18"/><path d="M30 30h10l10 44h46l8-32H46" fill="none" stroke="url(#ce)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56" cy="86" r="5" fill="#a99dff"/><circle cx="90" cy="86" r="5" fill="#a99dff"/></svg><h4>购物车空空如也</h4><p>去应用市场逛逛，系统包一键安装、硬件 48 小时发货</p><a class="btn btn-primary" href="index.html">去逛逛</a></div>';
+    $('cart-count').textContent = valid + ' 件商品';
+    var bn = document.getElementById('ds-cart-num'); if (bn) bn.textContent = valid;
+    // 结算栏
+    $('cart-sel-n').textContent = c.n;
+    $('cart-total').innerHTML = DS.price(c.total.toFixed(2), { size: 'lg' });
+    var off = c.act + c.plat + c.store;
+    $('cart-off').textContent = money(off); $('cart-save').textContent = money(off);
+    document.querySelectorAll('.cart-all').forEach(function (x) { x.checked = ITEMS.length && ITEMS.every(function (r) { return r.on; }); });
+    var go = $('cart-go'); go.classList.toggle('is-disabled', !c.n); go.innerHTML = c.n ? '去结算 (' + c.n + ')' + ic('arrow-right', 'arrow') : '请选择商品';
+    $('cart-pop').innerHTML = '<h5>价格明细<span class="t-xs" style="font-weight:400">计算顺序：标价 → 活动价 → 券</span></h5><div class="divider" style="margin:12px 0 6px"></div>' +
+      '<div class="sum-row"><span>商品标价合计</span><b>' + money(c.list) + '</b></div>' +
+      '<div class="sum-row"><span>单品活动优惠<small>年终焕新季 · 隐患随手拍 / 巡检终端 P60</small></span><b class="minus">-' + money(c.act) + '</b></div>' +
+      '<div class="sum-row"><span>平台券<small>' + (c.plat ? '系统包通用券 · 满 3,000 减 500' : '软件满 ¥3,000 可用') + '</small></span><b class="minus">-' + money(c.plat) + '</b></div>' +
+      '<div class="sum-row"><span>店铺券<small>' + (c.storeList.join(' · ') || '未满足使用门槛') + '</small></span><b class="minus">-' + money(c.store) + '</b></div>' +
+      '<div class="sum-row"><span>运费</span><b>¥0.00</b></div>' +
+      '<div class="sum-row total"><span>合计应付</span><b>' + money(c.total) + '</b></div>' +
+      '<div class="order"><span>' + ic('layers') + '提交后将按卖家 × 履约方式拆为 <b class="t-1">' + c.orders + '</b> 个订单，一次合并支付</span><span>' + ic('wallet') + '赠送金与余额在收银台抵扣</span></div>';
+  }
+
+  /* ---------------- 交互 ---------------- */
+  function find(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; }
+  function removeRow(id, msg) {
+    var el = document.querySelector('.cart-row[data-id="' + id + '"]'); if (el) el.classList.add('is-out');
+    setTimeout(function () { var r = find(id); ITEMS.splice(ITEMS.indexOf(r), 1); render(); DS.toast(msg, 'ok'); }, 300);
+  }
+  var specRow = null;
+  document.addEventListener('click', function (e) {
+    var t = e.target, el;
+    if ((el = t.closest('[data-del]'))) removeRow(el.dataset.del, '已删除「' + find(el.dataset.del).title + '」');
+    else if ((el = t.closest('[data-fav]'))) removeRow(el.dataset.fav, '已移入收藏，可在「我的收藏」中找回');
+    else if ((el = t.closest('[data-spec]'))) {
+      specRow = find(el.dataset.spec); $('spec-title').textContent = '修改规格 · ' + specRow.title;
+      if (specRow.kind === 'soft') {
+        $('spec-body').innerHTML = '<div class="label mb-2">版本</div><div class="cart-spec-opt" data-group><div class="opt opt-sm active"><b>' + specRow.spec[0] + '</b><span class="t-xs" style="color:var(--tx-3);font-weight:400">当前可售版本</span></div></div>' +
+          '<div class="label mb-2 mt-5">订阅时长</div><div class="cart-spec-opt" data-group id="spec-dur">' + [12, 24, 36].map(function (m) {
+            return '<div class="opt' + (specRow.spec[1] === m ? ' active' : '') + '" data-m="' + m + '"><b>' + DUR[m][1] + '</b><span>¥' + DS.fmt(specRow.base * DUR[m][0]) + '</span>' + (DUR[m][2] ? '<em>' + DUR[m][2] + ' · 省 ¥' + DS.fmt(specRow.base * m / 12 - specRow.base * DUR[m][0]) + '</em>' : '<em style="color:var(--tx-4)">按年付</em>') + '</div>';
+          }).join('') + '</div><div class="label mb-2 mt-5">席位</div><div class="t-sm">不限席位（跟随专业版套餐 200 席）</div>' +
+          '<div class="alert mt-5"><i data-icon="info"></i><div>软件订阅数量恒为 1，多人使用按席位规格计。到期前 30 / 7 / 1 天提醒续费，不自动扣费。</div></div>';
+      } else {
+        var opts = specRow.id === 'r3' ? [['防爆版 · 4G · 曜石黑', 2399], ['防爆版 · 4G · 警示橙', 2399], ['标准版 · Wi-Fi', 1999]] : specRow.id === 'r5' ? [['LoRa 版 · 磁吸安装', 680], ['4G 版 · 磁吸安装', 780]] : [['4G 版 · 导轨安装', 1980], ['5G 版 · 导轨安装', 2680]];
+        $('spec-body').innerHTML = '<div class="label mb-2">型号</div><div class="cart-spec-opt" data-group id="spec-hw">' + opts.map(function (o) { return '<div class="opt' + (o[0] === specRow.spec[0] ? ' active' : '') + '" data-v="' + o[0] + '" data-p="' + o[1] + '"><b style="font-size:13px">' + o[0] + '</b><span>¥' + DS.fmt(o[1]) + '</span></div>'; }).join('') + '</div>';
+      }
+      DS.hydrate($('spec-body')); DS.open('#cart-spec');
+    }
+    else if (t.closest('#spec-ok')) {
+      var a = document.querySelector('#spec-dur .opt.active, #spec-hw .opt.active');
+      if (a && specRow.kind === 'soft') { var m = +a.dataset.m; specRow.spec[1] = m; specRow.price = specRow.base * DUR[m][0]; if (specRow.addAt) specRow.addAt = (specRow.orig) * DUR[m][0]; }
+      else if (a) { specRow.spec[0] = a.dataset.v; specRow.price = +a.dataset.p; if (specRow.orig && specRow.price !== 2399) specRow.orig = null; }
+      DS.close('#cart-spec'); render(); DS.toast('规格已更新，价格已重新计算', 'ok');
+    }
+    else if ((el = t.closest('#cart-detail'))) { $('cart-bar').classList.toggle('open'); }
+    else if (!t.closest('#cart-bar')) $('cart-bar').classList.remove('open');
+    if ((el = t.closest('#cart-filter .tab'))) { filterKind = el.dataset.k; render(); }
+    if (t.closest('#cart-clear-off') || t.closest('#cart-clear-off2')) { if (!INVALID.length) { DS.toast('没有失效商品', 'info'); return; } INVALID = []; render(); DS.toast('已清除 2 件失效商品', 'ok'); }
+    if (t.closest('#cart-del-sel') || t.closest('#cart-fav-sel')) {
+      var n = ITEMS.filter(function (r) { return r.on; }).length; if (!n) { DS.toast('请先勾选商品', 'warn'); return; }
+      ITEMS = ITEMS.filter(function (r) { return !r.on; }); render(); DS.toast(t.closest('#cart-del-sel') ? '已删除 ' + n + ' 件商品' : '已将 ' + n + ' 件商品移入收藏', 'ok');
+    }
+    if ((el = t.closest('[data-addon]'))) {
+      var ad = ADDON[+el.dataset.addon];
+      if (ad.row) { var ex = find(ad.row); ex.on = true; }
+      else ITEMS.push({ id: 'x' + Date.now(), g: 'g3', kind: 'hw', title: ad.t, cover: ad.c, spec: [ad.s], price: ad.p, qty: 1, max: 20, stock: '现货', on: true, tags: '<span class="tag tag-new">凑单</span>' });
+      el.classList.add('is-disabled'); el.innerHTML = ic('check') + '已加入'; render(); renderAddon(); DS.toast('已加入购物车并勾选', 'ok');
+    }
+    if ((el = t.closest('#cart-go')) && el.classList.contains('is-disabled')) { e.preventDefault(); DS.toast('请至少勾选一件商品', 'warn'); }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, row;
+    if (t.classList.contains('cart-ck')) { find(t.closest('.cart-row').dataset.id).on = t.checked; render(); }
+    else if (t.classList.contains('cart-gck')) { var g = t.closest('.cart-g').dataset.g; ITEMS.forEach(function (r) { if (r.g === g) r.on = t.checked; }); render(); }
+    else if (t.classList.contains('cart-all')) { ITEMS.forEach(function (r) { r.on = t.checked; }); render(); }
+    else if (t.dataset.row) {
+      row = find(t.dataset.row); var v = parseInt(t.value, 10) || 1;
+      if (v > row.max) { v = row.max; DS.toast('该商品每单限购 ' + row.max + ' 件', 'warn'); }
+      row.qty = Math.max(1, v); render();
+    }
+  });
+
+  /* 凑单 */
+  var ADDON = [
+    { t: '工业物联网关 G500', s: '4G 版 · 导轨安装', p: 1980, c: { type: 'hardware', hue: 'indigo', device: 'gateway' }, row: 'r6', why: '已在购物车 · 勾选即可' },
+    { t: 'LoRa 网关天线套件', s: '3 米馈线 · 吸盘底座', p: 320, c: { type: 'hardware', hue: 'teal', device: 'gateway' }, why: '刚好满足门槛 · 提升信号覆盖' },
+    { t: '传感器防爆防护罩', s: '5 只装 · 不锈钢', p: 295, c: { type: 'hardware', hue: 'emerald', device: 'sensor' }, why: '化工罐区安装推荐' }
+  ];
+  function renderAddon() {
+    var gap = Math.max(0, 3000 - (calc().byG.g3 || 0));
+    $('addon-gap').textContent = money(gap); $('cp-ht-tip').textContent = gap ? '还差 ' + money(gap) + ' 可用' : '已满足，下单自动使用';
+    $('addon-list').innerHTML = ADDON.map(function (a, i) {
+      var inCart = a.row ? find(a.row) && find(a.row).on : ITEMS.some(function (r) { return r.title === a.t; });
+      return '<div class="cart-mini"><div class="cover">' + DS.cover({ type: 'hardware', hue: a.c.hue, device: a.c.device, seed: a.t }) + '</div><div class="f-1"><b>' + a.t + '</b><div class="t-xs mt-1">' + a.s + ' · ' + a.why + '</div><div class="mt-2">' + DS.price(a.p, { size: 'sm' }) + '</div></div>' +
+        '<button class="btn btn-secondary btn-sm' + (inCart ? ' is-disabled' : '') + '" type="button" data-addon="' + i + '">' + (inCart ? ic('check') + '已加入' : ic('plus') + '加入') + '</button></div>';
+    }).join('');
+  }
+
+  /* 猜你喜欢 */
+  $('cart-like').innerHTML = [
+    { type: 'ai', title: '隐患图片识别', desc: '识别未戴安全帽、通道堵塞等 40 类隐患，自动回填隐患描述与等级。', price: '0.12', unit: '/张', rating: 4.8, installs: '累计调用 730 万次', hue: 'rose', icon: 'eye', tags: ['new'], reason: '与「隐患随手拍」搭配使用' },
+    { type: 'system', title: '承包商与相关方管理', desc: '资质审查、入厂培训、人员黑名单与作业评价一体管理，到期自动提醒。', price: 2400, unit: '/年', rating: 4.7, installs: '982 家企业安装', vendor: '安盾数科', tags: ['vendor'], hue: 'teal', icon: 'users', reason: '买了「作业许可」的企业 64% 也装了' },
+    { type: 'hardware', title: 'AI 智能安全帽 H3', desc: '第一视角视频回传、跌落与静止报警、北斗定位，联动作业许可现场监护。', price: 1299, unit: '/顶', rating: 4.8, installs: '已售 5,680 顶', vendor: '津点云官方', tags: ['hw', 'new'], hue: 'amber', device: 'helmet', reason: '作业许可现场监护' },
+    { type: 'system', title: '安全培训与考试', desc: '三级安全教育档案、在线学习、随机组卷考试，培训学时自动统计。', price: 1880, unit: '/年', rating: 4.8, installs: '1,342 家企业安装', vendor: '智衡咨询', tags: ['vendor'], hue: 'violet', icon: 'book', reason: '同园区 12 家企业本月新装' }
+  ].map(DS.card).join('');
+
+  render(); renderAddon(); DS.hydrate();
+</script>
+</body>
+</html>

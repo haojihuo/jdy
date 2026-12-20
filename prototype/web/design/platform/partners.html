@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>合作伙伴 · 津点云平台管理</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 pf- 平台通用 / pt- 合作伙伴）；通用组件一律来自 ds.css ===== */
+
+  .pt-tabs-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .pt-tabs-bar .tabs { border-bottom: 0; gap: 28px; }
+  .pt-tabs-bar .tab { padding: 14px 2px; font-size: 15px; }
+
+  /* 角色带 */
+  .pt-roles { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+  .pt-role { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); cursor: pointer; overflow: hidden; transition: all var(--t) var(--ease); }
+  .pt-role::after { content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(var(--c1), transparent 70%); opacity: .12; transition: opacity var(--t); }
+  .pt-role:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: var(--line-2); }
+  .pt-role.active { border-color: var(--brand-line); box-shadow: 0 0 0 3px var(--brand-soft), var(--sh-2); }
+  .pt-role.active::after { opacity: .28; }
+  .pt-role b { display: block; font: 700 22px/1.1 var(--font-num); letter-spacing: -.02em; }
+  .pt-role span { font-size: 12px; color: var(--tx-3); white-space: nowrap; }
+  .pt-role .bar { position: absolute; left: 18px; right: 18px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--bg-3); overflow: hidden; }
+  .pt-role .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+
+  /* 等级徽章 */
+  .pt-lv { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+  .pt-lv .ico { font-size: 12px; }
+  .pt-lv.l0 { background: var(--bg-3); color: var(--tx-2); }
+  .pt-lv.l1 { background: rgba(47,124,246,.1); color: #2563eb; }
+  .pt-lv.l2 { background: linear-gradient(135deg, #fff3d6, #f7dfa8); color: #8a5a10; box-shadow: inset 0 0 0 1px rgba(217,154,61,.35); }
+  .pt-lv.l3 { background: linear-gradient(135deg, #2a1f8f, #5b3fd6); color: #fff; box-shadow: 0 4px 10px -4px rgba(91,63,214,.6); }
+  .pt-rtag { white-space: nowrap; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11px; font-weight: 600; margin: 1px 4px 1px 0; }
+  .pt-dep { min-width: 104px; }
+  .pt-ptable th, .pt-ptable td { padding-left: 12px; padding-right: 12px; }
+  .pt-ptable td:nth-child(2) { min-width: 120px; max-width: 150px; }
+  .pt-dep .progress { height: 4px; margin-top: 6px; }
+  .pt-ptable td { padding-top: 12px; padding-bottom: 12px; }
+  .pt-ptable tbody tr { cursor: pointer; }
+  .pt-ptable tbody tr:hover td:first-child b { color: var(--brand-tx); }
+
+  /* 入驻审核 */
+  .pt-split { display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 20px; align-items: start; }
+  @media (max-width: 1360px) { .pt-split { grid-template-columns: 288px minmax(0,1fr); } }
+  .pt-q { display: block; padding: 14px; border-radius: 14px; border: 1px solid transparent; cursor: pointer; transition: all var(--t-fast); }
+  .pt-q + .pt-q { margin-top: 4px; }
+  .pt-q:hover { background: var(--bg-hover); }
+  .pt-q.active { background: linear-gradient(135deg, rgba(91,75,255,.07), rgba(76,201,255,.04)); border-color: var(--brand-line); }
+  .pt-q-stage { display: flex; gap: 3px; margin-top: 10px; }
+  .pt-q-stage i { flex: 1; height: 4px; border-radius: 4px; background: var(--bg-3); }
+  .pt-q-stage i.on { background: var(--grad-brand); }
+  .pt-q-stage i.cur { background: var(--brand-2); animation: pulse 1.6s infinite; }
+  .pt-dhead { padding: 24px 28px; border-bottom: 1px solid var(--line); background: radial-gradient(80% 140% at 100% 0%, rgba(13,148,136,.08), transparent 60%); }
+  .pt-sec { padding: 22px 28px; border-bottom: 1px solid var(--line); }
+  .pt-sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .pt-sec-hd h4 { font-size: 15px; font-weight: 600; }
+  .pt-docs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  .pt-doc { border-radius: 14px; border: 1px solid var(--line); background: var(--bg-1); overflow: hidden; cursor: zoom-in; transition: all var(--t) var(--ease); }
+  .pt-doc:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: var(--line-2); }
+  .pt-doc-art { position: relative; height: 112px; display: grid; place-items: center; background: linear-gradient(160deg, var(--c1), var(--c2)); overflow: hidden; }
+  .pt-doc-art::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.35) 1px, transparent 1px); background-size: 10px 10px; opacity: .5; }
+  .pt-doc-art svg { position: relative; width: 70%; height: 86px; filter: drop-shadow(0 10px 18px rgba(22,28,56,.25)); }
+  .pt-doc-ft { padding: 10px 12px; }
+  .pt-doc-ft b { display: block; font-size: 12.5px; font-weight: 600; color: var(--tx-1); }
+  .pt-doc-ft span { font-size: 11px; color: var(--tx-3); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .pt-doc-ft .ok { color: var(--ok); } .pt-doc-ft .warn { color: var(--warn); }
+  .pt-checks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 16px; }
+  .pt-checks .check { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); }
+  .pt-act { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 16px 28px; background: var(--bg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+
+  /* 分账规则编辑器 */
+  .pt-ver { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 18px; margin-bottom: 20px; color: #fff; position: relative; overflow: hidden;
+    background: radial-gradient(60% 160% at 100% 0%, rgba(94,234,212,.35), transparent 60%), linear-gradient(120deg, #1b1464 0%, #3b2fd6 55%, #2b7fd8 100%); box-shadow: 0 24px 48px -28px rgba(59,47,214,.8); }
+  .pt-ver .ico-tile { --c1: rgba(255,255,255,.25); --c2: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+  .pt-ver p { font-size: 12.5px; color: rgba(255,255,255,.72); margin-top: 2px; }
+  .pt-ver .diff { display: flex; gap: 8px; margin-left: auto; }
+  .pt-ver .diff span { height: 28px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); white-space: nowrap; }
+  .pt-ver .diff b { font-family: var(--font-num); }
+  .pt-mx { width: 100%; border-collapse: separate; border-spacing: 6px; margin: -6px; width: calc(100% + 12px); }
+  .pt-mx th { font-size: 12px; font-weight: 600; color: var(--tx-3); text-align: center; padding: 4px 0 6px; }
+  .pt-mx th:first-child { text-align: left; }
+  .pt-mx td.k { font-size: 13px; color: var(--tx-1); font-weight: 550; white-space: nowrap; padding-right: 8px; }
+  .pt-mx td.k small { display: block; font-size: 11px; color: var(--tx-3); font-weight: 400; }
+  .pt-cell { position: relative; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 650 15px var(--font-num); cursor: pointer; transition: all var(--t-fast) var(--ease);
+    background: rgba(91,75,255, calc(var(--a) * 1)); color: var(--tc, var(--tx-1)); border: 1px solid transparent; }
+  .pt-cell:hover { transform: scale(1.04); box-shadow: 0 8px 20px -10px rgba(91,75,255,.6); }
+  .pt-cell.sel { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft), 0 10px 24px -10px rgba(91,75,255,.7); transform: scale(1.04); }
+  .pt-cell.chg::after { content: ""; position: absolute; right: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--bg-1); }
+  .pt-cell small { font: 500 10px var(--font); opacity: .7; position: absolute; bottom: 3px; }
+  .pt-cell.na { background: var(--bg-2); color: var(--tx-4); font: 500 12px var(--font); cursor: default; }
+  .pt-cell.na:hover { transform: none; box-shadow: none; }
+  .pt-edit { padding: 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .pt-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--brand) var(--p,50%), var(--bg-4) var(--p,50%)); outline: none; }
+  .pt-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--brand); box-shadow: 0 4px 12px -2px rgba(91,75,255,.6); cursor: grab; }
+  .pt-prio li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13px; color: var(--tx-2); position: relative; }
+  .pt-prio li + li { margin-top: 4px; }
+  .pt-prio li .n { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font: 650 11px var(--font-num); background: var(--bg-3); color: var(--tx-2); flex: none; }
+  .pt-prio li:nth-child(1) .n { background: var(--grad-brand); color: #fff; }
+  .pt-prio li.hit { background: var(--brand-soft); color: var(--tx-1); font-weight: 550; }
+  .pt-prio li.hit::after { content: "命中"; margin-left: auto; font-size: 11px; color: var(--brand-tx); font-weight: 600; }
+  .pt-stair { position: relative; height: 180px; }
+  .pt-stair svg { width: 100%; height: 100%; overflow: visible; }
+  .pt-split-bar { display: flex; height: 44px; border-radius: 12px; overflow: hidden; gap: 2px; }
+  .pt-split-bar > div { display: grid; place-items: center; color: #fff; font: 600 12px var(--font-num); min-width: 0; white-space: nowrap; overflow: hidden; transition: flex-grow .5s var(--ease-out); }
+  .pt-legend { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 16px; margin-top: 14px; }
+  .pt-legend div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-2); }
+  .pt-legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .pt-legend b { margin-left: auto; font: 600 13px var(--font-num); color: var(--tx-1); }
+  .pt-calc { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); font: 400 11.5px/1.8 var(--font-mono); color: var(--tx-3); }
+
+  /* 结算 */
+  .pt-flow { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1fr; align-items: stretch; margin-bottom: 20px; }
+  .pt-stage { position: relative; padding: 20px 22px; border-radius: 20px; background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); overflow: hidden; }
+  .pt-stage::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
+  .pt-stage .lb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tx-3); }
+  .pt-stage .lb .ico { color: var(--c1); font-size: 16px; }
+  .pt-stage .amt { font: 700 26px/1.2 var(--font-num); letter-spacing: -.02em; margin-top: 10px; }
+  .pt-stage .sub { font-size: 12px; color: var(--tx-3); margin-top: 6px; }
+  .pt-stage.cur { background: linear-gradient(160deg, rgba(91,75,255,.06), rgba(76,201,255,.03)), var(--bg-1); border-color: var(--brand-line); }
+  .pt-arrow { display: grid; place-items: center; color: var(--tx-4); }
+  .pt-arrow span { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--sh-1); font-size: 15px; }
+  .pt-after { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .pt-after.on { background: var(--warn-soft); color: var(--warn); }
+  .pt-after.off { background: var(--ok-soft); color: var(--ok); }
+  .pt-vdots { display: inline-flex; gap: 4px; }
+  .pt-vdots i { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-style: normal; }
+  .pt-vdots i.y { background: var(--ok-soft); color: var(--ok); } .pt-vdots i.n { background: var(--err-soft); color: var(--err); } .pt-vdots i.p { background: var(--bg-3); color: var(--tx-4); }
+
+  .pt-mini { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+  .pt-mini > div { padding: 14px 16px; border-radius: 16px; background: var(--bg-1); border: 1px solid var(--line); }
+  .pt-mini span { font-size: 12px; color: var(--tx-3); }
+  .pt-mini b { display: block; font: 700 22px/1.2 var(--font-num); margin-top: 4px; }
+
+  /* 抽屉：伙伴 360 */
+  .pt-360 { padding: 20px; border-radius: 18px; color: #fff; position: relative; overflow: hidden; background: radial-gradient(70% 140% at 100% 0%, rgba(94,234,212,.35), transparent 60%), linear-gradient(130deg, #0f2a3d, #134e5e 50%, #0d9488 130%); }
+  .pt-360 .kv { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.14); }
+  .pt-360 .kv b { display: block; font: 700 18px var(--font-num); }
+  .pt-360 .kv span { font-size: 11px; color: rgba(255,255,255,.62); }
+  .pt-cert { padding: 18px; border-radius: 4px; background: #fff; box-shadow: 0 18px 40px -16px rgba(22,28,56,.3); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">合作伙伴</h1>
+          <p class="page-desc">伙伴档案、入驻审核、分账规则、结算与开票撮合（M06 · 一期经销制 / 二期撮合制）</p>
+        </div>
+        <div class="row gap-3">
+          <button class="btn btn-secondary" data-toast="已生成「平台内经营者信息」报送文件，等待合规复核" data-toast-type="info"><i data-icon="download"></i>涉税报送导出</button>
+          <button class="btn btn-secondary" data-open="#m-invite"><i data-icon="send"></i>邀请入驻</button>
+        </div>
+      </div>
+
+      <div class="grid g-4 mb-6">
+        <div class="kpi kpi-hero">
+          <div class="kpi-label"><span class="kpi-ico"><i data-icon="trending"></i></span>本月伙伴 GMV</div>
+          <div class="kpi-value">¥<b data-count-to="3862416">0</b><small>.80</small></div>
+          <div class="kpi-foot">占平台 41.6% · 平台佣金 ¥81.2 万</div>
+        </div>
+        <div class="kpi" data-spark="148,152,160,163,170,174,179,186" data-spark-color="#0d9488">
+          <div class="kpi-label"><span class="kpi-ico ok"><i data-icon="users"></i></span>合作伙伴</div>
+          <div class="kpi-value">186<small>家</small></div>
+          <div class="kpi-foot"><span class="trend up"><i data-icon="arrow-up"></i>9</span>本月新增 · 金牌 14 家</div>
+        </div>
+        <div class="kpi" data-spark="6,8,7,9,8,10,9,11" data-spark-color="#d98a07">
+          <div class="kpi-label"><span class="kpi-ico warn"><i data-icon="coins"></i></span>可结算 · 待出单</div>
+          <div class="kpi-value">¥486,230<small>.50</small></div>
+          <div class="kpi-foot">售后期中 ¥112.86 万</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="kpi-ico gold"><i data-icon="shield"></i></span>保证金在管</div>
+          <div class="kpi-value">¥1,260,000<small>.00</small></div>
+          <div class="kpi-foot"><span class="tag tag-err">2 家待补足</span>与货款隔离</div>
+        </div>
+      </div>
+
+      <div class="pt-tabs-bar">
+        <div class="tabs" data-tabs>
+          <a class="tab active" data-tab="p-list"><i data-icon="users"></i>伙伴档案<span class="count">186</span></a>
+          <a class="tab" data-tab="p-onb"><i data-icon="clipboard"></i>入驻审核<span class="count">7</span></a>
+          <a class="tab" data-tab="p-rule"><i data-icon="percent"></i>分账规则</a>
+          <a class="tab" data-tab="p-settle"><i data-icon="coins"></i>结算单<span class="count">23</span></a>
+          <a class="tab" data-tab="p-inv"><i data-icon="receipt"></i>开票撮合<span class="count">14</span></a>
+        </div>
+        <span class="ml-auto t-xs">伙伴经理 · 数据范围：渠道（全部伙伴）</span>
+      </div>
+
+      <div>
+      <!-- ============== 伙伴档案 ============== -->
+      <div class="tab-pane active" id="p-list">
+        <div class="pt-roles" id="roles"></div>
+        <div class="table-wrap">
+          <div class="table-tool">
+            <label class="search" style="width:260px;height:36px"><i data-icon="search"></i><input id="pt-search" type="text" placeholder="伙伴名称 / 信用代码" /></label>
+            <div class="row gap-2" data-group id="lv-filter"><span class="chip active" data-lv="">全部等级</span><span class="chip" data-lv="2">金牌</span><span class="chip" data-lv="1">认证</span><span class="chip" data-lv="0">注册</span><span class="chip" data-lv="9">风险</span></div>
+            <span class="ml-auto t-xs" id="pt-count"></span>
+          </div>
+          <table class="table pt-ptable">
+            <thead><tr><th>伙伴</th><th>角色</th><th>等级</th><th>保证金</th><th class="r">商品</th><th class="r">近 12 月 GMV</th><th>评分</th><th>状态</th></tr></thead>
+            <tbody id="pt-body"></tbody>
+          </table>
+          <div id="pt-empty" class="hide"><div class="empty"><div class="ico-tile" style="--c1:#c9cde0;--c2:#e4e7ef;margin-bottom:16px"><i data-icon="users"></i></div><h4>没有符合条件的伙伴</h4><p>试试清空筛选，或调整角色与等级条件</p><button class="btn btn-secondary btn-sm" id="pt-reset">清空筛选</button></div></div>
+        </div>
+      </div>
+
+      <!-- ============== 入驻审核 ============== -->
+      <div class="tab-pane" id="p-onb">
+        <div class="alert mb-4"><i data-icon="info"></i><div>流程：提交 → <b>资料初审</b>（运营）→ <b>资质复核</b>（法务 / 风控，硬件与区域运营商必须）→ <b>签约</b>（电子签）→ <b>缴纳保证金</b> → 开通伙伴控台。证照到期前 30 天提醒，到期未更新自动冻结上架；每 6 个月触发定期复核。</div></div>
+        <div class="pt-split">
+          <div class="card" style="padding:8px">
+            <div class="row between" style="padding:10px 10px 8px"><b style="font-size:14px">入驻申请</b><span class="t-xs">7 份 · 平均 2.6 天</span></div>
+            <div id="onb-list"></div>
+          </div>
+          <div class="card" id="onb-detail" style="overflow:hidden"></div>
+        </div>
+      </div>
+
+      <!-- ============== 分账规则 ============== -->
+      <div class="tab-pane" id="p-rule">
+        <div class="pt-ver">
+          <span class="ico-tile"><i data-icon="percent"></i></span>
+          <div><b style="font-size:16px">分账规则 v2026.12 · 草稿</b><p>基于生效中的 v2026.09 编辑 · 下单时规则快照写入订单行，已成交订单不受影响 · 变更需 L3 双人审批</p></div>
+          <div class="diff"><span>变更 <b id="chg-n">0</b> 项</span><span>预计影响月佣金 <b id="chg-amt">¥0</b></span></div>
+          <button class="btn btn-white btn-sm" id="submit-rule"><i data-icon="send"></i>提交审批</button>
+        </div>
+
+        <div class="grid g-12">
+          <div class="card card-pad col-8">
+            <div class="row between mb-4"><div><h3 class="card-title">平台佣金矩阵 · 类目 × 等级</h3><p class="t-xs mt-1">点击单元格编辑比例；色深代表佣金率高低。累进阶梯对「超出部分」生效</p></div>
+              <div class="btn-group"><button class="btn active">平台佣金</button><button class="btn">渠道佣金</button></div></div>
+            <table class="pt-mx" id="mx"></table>
+            <div class="row gap-3 mt-5 t-xs"><span>色阶</span><span style="flex:0 0 160px;height:8px;border-radius:8px;background:linear-gradient(90deg,rgba(91,75,255,.1),rgba(91,75,255,.92))"></span><span class="num">0% → 30%+</span><span class="ml-auto row gap-2"><i style="width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block"></i>已修改（待审批）</span></div>
+            <div class="alert mt-4"><i data-icon="info"></i><div>初始佣金表按 05 篇 §3.2；<b>战略</b>伙伴走合同约定的专属规则（优先级 2），不在矩阵内编辑。渠道推广佣金默认由平台出：新客首单 15%，续费 5%，硬件 2%。</div></div>
+          </div>
+          <div class="col-4 col" style="gap:20px">
+            <div class="card card-pad">
+              <h3 class="card-title">编辑单元</h3>
+              <div class="pt-edit mt-4" id="cell-edit"></div>
+            </div>
+            <div class="card card-pad" style="flex:1">
+              <h3 class="card-title">匹配优先级</h3><p class="t-xs mt-1 mb-3">从高到低，命中即止</p>
+              <ol class="pt-prio" id="prio"></ol>
+            </div>
+          </div>
+
+          <div class="card card-pad col-6">
+            <div class="row between"><div><h3 class="card-title">累进阶梯（伙伴当年累计 GMV）</h3><p class="t-xs mt-1">超出部分适用更低佣金，避免「多卖一单整体重算」的跳变</p></div><span class="tag tag-brand">系统整包 · 注册级</span></div>
+            <div class="pt-stair mt-5" id="stair"></div>
+            <div class="grid g-3 gap-3 mt-4" id="stair-in"></div>
+          </div>
+          <div class="card card-pad col-6 card-glow">
+            <div class="row between"><div><h3 class="card-title">试算工具</h3><p class="t-xs mt-1">输入一笔订单，查看各参与方分配结果（按草稿规则）</p></div><span class="tag tag-ok"><i data-icon="check"></i>实时</span></div>
+            <div class="grid g-2 gap-3 mt-4">
+              <div class="field"><label class="label">订单行实付</label><div class="input-wrap"><input class="input input-sm num" id="t-amt" value="39800" /><span class="suffix">元</span></div></div>
+              <div class="field"><label class="label">类目</label><select class="select input-sm" id="t-cat"></select></div>
+              <div class="field"><label class="label">卖方等级</label><select class="select input-sm" id="t-lv"><option value="0">注册</option><option value="1">认证</option><option value="2" selected>金牌</option></select></div>
+              <div class="field"><label class="label">平台券（平台承担）</label><div class="input-wrap"><input class="input input-sm num" id="t-cpn" value="1000" /><span class="suffix">元</span></div></div>
+            </div>
+            <label class="check mt-3"><input type="checkbox" id="t-ch" checked /><i></i>渠道「云桥科技」带客 · 新客首单（平台出）</label>
+            <div class="pt-split-bar mt-4" id="t-bar"></div>
+            <div class="pt-legend" id="t-leg"></div>
+            <div class="pt-calc" id="t-calc"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== 结算单 ============== -->
+      <div class="tab-pane" id="p-settle">
+        <div class="pt-flow">
+          <div class="pt-stage" style="--c1:#d98a07;--c2:#fbbf24"><div class="lb"><i data-icon="clock"></i>待结算 · 售后期中</div><div class="amt">¥1,128,640.00</div><div class="sub">2,316 条明细 · 最早 12-08 起陆续释放</div></div>
+          <div class="pt-arrow"><span><i data-icon="arrow-right"></i></span></div>
+          <div class="pt-stage cur" style="--c1:#5b4bff;--c2:#4cc9ff"><div class="lb"><i data-icon="coins"></i>可结算 · 本期出账</div><div class="amt t-brand">¥486,230.50</div><div class="sub">23 张结算单 · 每月 5 日汇总上月 · 伙伴 3 个工作日确认</div></div>
+          <div class="pt-arrow"><span><i data-icon="arrow-right"></i></span></div>
+          <div class="pt-stage" style="--c1:#10a36c;--c2:#5eead4"><div class="lb"><i data-icon="check-circle"></i>已结算 · 本年累计</div><div class="amt">¥3,268,904.36</div><div class="sub">已付款 186 笔 · 平均结算时效 6.2 天</div></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-tool">
+            <div class="tabs-pill" data-tabs><a class="tab active">2026-11 期 · 23</a><a class="tab">待伙伴确认 6</a><a class="tab">有异议 2</a><a class="tab">待付款 4</a><a class="tab">已结算 9</a></div>
+            <span class="ml-auto t-xs">过了售后期才能结算 · 有异议的明细行剔除，不卡整单</span>
+          </div>
+          <table class="table">
+            <thead><tr><th>结算单</th><th>伙伴</th><th>模式</th><th class="r">成交额</th><th class="r">平台佣金</th><th class="r">冲回 / 扣款</th><th class="r">应结金额</th><th>售后期</th><th>状态</th><th></th></tr></thead>
+            <tbody id="st-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============== 开票撮合 ============== -->
+      <div class="tab-pane" id="p-inv">
+        <div class="pt-mini">
+          <div><span>撮合中任务</span><b>14</b></div>
+          <div><span>超时（> 5 个工作日）</span><b class="t-err">2</b></div>
+          <div><span>本月开票及时率</span><b class="t-ok">96.2%</b></div>
+          <div><span>校验失败待重传</span><b class="t-warn">1</b></div>
+        </div>
+        <div class="alert alert-warn mb-4"><i data-icon="alert"></i><div>平台永远不以自己的名义替伙伴的销售开票。撮合制下：客户申请 → 伙伴控台开具并上传 → 平台自动校验（销方 / 购方 / 金额 / 类型 / 号码唯一）→ 交付客户。<b>存在超期未开票时，对应订单货款暂缓结算。</b></div></div>
+        <div class="table-wrap">
+          <div class="table-tool"><b style="font-size:14px">开票撮合记录</b><span class="t-xs">校验项：销方 · 购方 · 金额 · 类型 · 唯一</span><button class="btn btn-ghost btn-sm ml-auto"><i data-icon="filter"></i>筛选</button></div>
+          <table class="table">
+            <thead><tr><th>任务</th><th>客户企业</th><th>开票方（伙伴）</th><th class="r">金额</th><th>类型</th><th>时限</th><th>自动校验</th><th>状态</th><th class="r">操作</th></tr></thead>
+            <tbody id="iv-body"></tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- 伙伴 360 抽屉 -->
+<div class="mask drawer-mask" id="d-pt"><div class="drawer" style="width:600px">
+  <div class="modal-hd"><h3>伙伴档案</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="d-pt-body"></div>
+  <div class="modal-ft"><button class="btn btn-danger" data-close data-toast="已发起冻结（L2 二次验证），伙伴控台上架与提现将受限" data-toast-type="warn">冻结</button><button class="btn btn-secondary ml-auto" data-close>关闭</button><a class="btn btn-primary" href="../partner/index.html"><i data-icon="eye"></i>以伙伴视角预览控台</a></div>
+</div></div>
+
+<!-- 资质预览 -->
+<div class="mask" id="m-doc"><div class="modal modal-lg">
+  <div class="modal-hd"><h3 id="doc-title">资质材料</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd"><div class="grid g-2 gap-5" style="align-items:start">
+    <div style="padding:20px;border-radius:16px;background:linear-gradient(160deg,#eef0f7,#e4e7f0)"><div class="pt-cert" id="doc-art"></div></div>
+    <div><div class="label mb-3">OCR 识别与核验</div><div id="doc-ocr"></div></div>
+  </div></div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close data-toast="已标记该材料需补充" data-toast-type="warn">标记需补充</button><button class="btn btn-primary" data-close data-toast="材料核验通过">核验通过</button></div>
+</div></div>
+
+<!-- 结算单抽屉 -->
+<div class="mask drawer-mask" id="d-st"><div class="drawer" style="width:640px">
+  <div class="modal-hd"><div><h3 id="st-title">结算单</h3><p class="t-xs mt-1" id="st-sub"></p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="st-detail"></div>
+  <div class="modal-ft"><button class="btn btn-secondary" data-close data-toast="已发起调账（下期结算单体现，L3 审批）" data-toast-type="info">调账</button><button class="btn btn-primary" data-close data-toast="已提交财务主管终审（L3），审批通过后付款">提交付款审批</button></div>
+</div></div>
+
+<!-- 邀请入驻 -->
+<div class="mask" id="m-invite"><div class="modal">
+  <div class="modal-hd"><h3>邀请伙伴入驻</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd">
+    <div class="label mb-2">开通角色</div>
+    <div class="row gap-2 wrap-f" data-group><span class="chip active">软件服务商 ISV</span><span class="chip">实施服务商</span><span class="chip">硬件厂商</span><span class="chip">硬件经销</span><span class="chip">渠道推广</span></div>
+    <div class="field mt-4"><label class="label">企业名称</label><input class="input" placeholder="须为已完成企业认证的平台企业" /></div>
+    <div class="field mt-4"><label class="label">联系人手机</label><input class="input" placeholder="将发送入驻链接短信" /></div>
+    <div class="alert mt-4"><i data-icon="info"></i><div>邀请链接 7 天有效；伙伴需签署《合作伙伴协议》与《数据处理协议》。</div></div>
+  </div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" data-close data-toast="邀请已发送">发送邀请</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+DS.mountApp({ kind: 'platform', active: 'partners', crumb: ['合作伙伴'] });
+
+var I = DS.icon, $ = function (id) { return document.getElementById(id); };
+function money(n, d) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: d === 0 ? 0 : 2, maximumFractionDigits: d === 0 ? 0 : 2 }); }
+
+/* ---------- 角色 ---------- */
+var ROLES = { isv: ['软件服务商', 'ISV', 'layers', '#5b4bff', '#4cc9ff', 62], si: ['实施服务商', 'SI', 'wrench', '#0d9488', '#5eead4', 41], hw: ['硬件厂商', 'HW', 'cpu', '#2f7cf6', '#7dd3fc', 18], dl: ['硬件经销', 'DL', 'truck', '#d98a07', '#fcd34d', 27], ch: ['渠道推广', 'CH', 'link', '#e5484d', '#fda4af', 38] };
+var role = '';
+$('roles').innerHTML = Object.keys(ROLES).map(function (k) { var r = ROLES[k]; return '<div class="pt-role" data-role="' + k + '" style="--c1:' + r[3] + ';--c2:' + r[4] + '"><span class="ico-tile ico-tile-sm" style="--c1:' + r[3] + ';--c2:' + r[4] + '">' + I(r[2]) + '</span><div><b>' + r[5] + '</b><span>' + r[0] + ' · ' + r[1] + '</span></div><div class="bar"><i style="width:' + Math.round(r[5] / 62 * 100) + '%"></i></div></div>'; }).join('');
+$('roles').addEventListener('click', function (e) { var c = e.target.closest('.pt-role'); if (!c) return; role = role === c.dataset.role ? '' : c.dataset.role; this.querySelectorAll('.pt-role').forEach(function (x) { x.classList.toggle('active', x.dataset.role === role); }); renderPT(); });
+function rtag(k) { var r = ROLES[k]; return '<span class="pt-rtag" style="background:' + r[3] + '18;color:' + r[3] + '">' + r[0].replace('服务商', '').replace('推广', '') + '</span>'; }
+var LV = [['注册', 'l0', 'user'], ['认证', 'l1', 'check-circle'], ['金牌', 'l2', 'medal'], ['战略', 'l3', 'crown']];
+function lv(n) { return '<span class="pt-lv ' + LV[n][1] + '">' + I(LV[n][2]) + LV[n][0] + '</span>'; }
+
+/* ---------- 伙伴档案 ---------- */
+var PT = [
+  ['安盾数科', '天津安盾数字科技有限公司', ['isv', 'si', 'dl'], 2, 20000, 20000, 14, 4826300, 4.9, 100, 'ok', '正常'],
+  ['明策软件', '北京明策软件股份有限公司', ['isv'], 2, 5000, 5000, 11, 3912800, 4.8, 98, 'ok', '正常'],
+  ['海拓物联', '天津海拓物联网技术有限公司', ['hw', 'dl'], 1, 40000, 40000, 9, 2368900, 4.7, 100, 'ok', '正常'],
+  ['智衡咨询', '天津智衡企业管理咨询有限公司', ['si'], 2, 20000, 20000, 6, 1586400, 4.9, 100, 'ok', '正常'],
+  ['渤海渠道联盟', '天津渤海数智渠道服务有限公司', ['ch', 'si'], 3, 0, 0, 0, 1206000, 4.6, 100, 'ok', '正常'],
+  ['云桥科技', '天津云桥信息科技有限公司', ['ch'], 1, 0, 0, 0, 862000, 4.5, 100, 'ok', '正常'],
+  ['鑫源工控', '天津鑫源工控设备销售有限公司', ['dl'], 1, 12000, 20000, 7, 526800, 4.4, 92, 'err', '保证金待补足'],
+  ['华安实施', '河北华安信息技术服务有限公司', ['si'], 1, 10000, 10000, 2, 436000, 4.3, 95, 'warn', '处罚申诉中'],
+  ['北洋传感', '天津北洋传感技术有限公司', ['hw'], 0, 20000, 20000, 4, 368200, 4.6, 100, 'warn', '资质临期 · 22 天'],
+  ['数衍智能', '天津数衍智能科技有限公司', ['isv'], 0, 0, 0, 3, 128600, 4.7, 100, 'ok', '正常'],
+  ['天工智造', '廊坊天工智造软件有限公司', ['isv', 'ch'], 0, 5000, 5000, 2, 96400, 3.9, 80, 'err', '已冻结']
+];
+var lvF = '', kw = '';
+function renderPT() {
+  var rows = PT.filter(function (p) {
+    if (role && p[2].indexOf(role) < 0) return false;
+    if (lvF === '9') { if (p[10] === 'ok') return false; } else if (lvF !== '' && String(p[3]) !== lvF) return false;
+    if (kw && (p[0] + p[1]).indexOf(kw) < 0) return false; return true;
+  });
+  $('pt-count').textContent = '显示 ' + rows.length + ' / 186 家';
+  $('pt-empty').classList.toggle('hide', rows.length > 0);
+  $('pt-body').innerHTML = rows.map(function (p) {
+    var dep = p[5] ? Math.round(p[4] / p[5] * 100) : 100;
+    return '<tr data-pt="' + p[0] + '"><td><div class="row gap-3">' + DS.vlogo(p[0], 'vlogo-sm') + '<div style="min-width:0"><b class="t-1" style="font-weight:600;font-size:13.5px">' + p[0] + '</b><div class="t-xs ellipsis" style="max-width:160px">' + p[1] + '</div></div></div></td>' +
+      '<td>' + p[2].map(rtag).join('') + '</td><td>' + lv(p[3]) + '</td>' +
+      '<td><div class="pt-dep">' + (p[5] ? '<span class="num" style="font-size:12.5px;color:var(--tx-1)">' + money(p[4], 0) + '</span><span class="t-xs"> / ' + money(p[5], 0) + '</span><div class="progress ' + (dep < 100 ? 'err' : 'ok') + '"><i style="width:' + dep + '%"></i></div>' : '<span class="t-xs">' + (p[3] === 3 ? '合同约定' : '免缴（无货款经手）') + '</span>') + '</div></td>' +
+      '<td class="r num">' + (p[6] || '—') + '</td><td class="r num strong">' + money(p[7], 0) + '</td>' +
+      '<td style="white-space:nowrap"><span class="num t-1" style="font-weight:600">' + I('star', 't-gold') + ' ' + p[8] + '</span><div class="t-xs">开票及时 ' + p[9] + '%</div></td>' +
+      '<td><span class="status status-' + p[10] + '">' + p[11] + '</span></td></tr>';
+  }).join('');
+}
+$('lv-filter').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (!c) return; lvF = c.dataset.lv; renderPT(); });
+$('pt-search').addEventListener('input', function (e) { kw = e.target.value.trim(); renderPT(); });
+$('pt-reset').addEventListener('click', function () { role = ''; lvF = ''; kw = ''; $('pt-search').value = ''; document.querySelectorAll('.pt-role').forEach(function (x) { x.classList.remove('active'); }); document.querySelectorAll('#lv-filter .chip').forEach(function (x, i) { x.classList.toggle('active', !i); }); renderPT(); });
+$('pt-body').addEventListener('click', function (e) {
+  var tr = e.target.closest('tr'); if (!tr) return;
+  var p = PT.filter(function (x) { return x[0] === tr.dataset.pt; })[0];
+  $('d-pt-body').innerHTML = '<div class="pt-360"><div class="row gap-4">' + DS.vlogo(p[0], 'vlogo-lg') + '<div class="f-1"><div class="row gap-2"><b style="font-size:18px">' + p[0] + '</b>' + lv(p[3]) + '</div><div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:4px">' + p[1] + ' · 入驻于 2025-04-16</div><div class="mt-2">' + p[2].map(function (k) { return '<span class="tag tag-glass" style="margin-right:4px">' + ROLES[k][0] + '</span>'; }).join('') + '</div></div></div>' +
+    '<div class="kv"><div><b>' + money(p[7] / 10000, 0).replace('¥', '¥') + '万</b><span>近 12 月 GMV</span></div><div><b>' + (p[6] || 0) + '</b><span>在售商品</span></div><div><b>' + Math.round(p[7] / 26800) + '</b><span>成交客户</span></div><div><b>' + p[9] + '%</b><span>开票及时率</span></div></div></div>' +
+    '<div class="grid g-2 gap-4 mt-5"><div class="card card-pad" style="padding:16px"><div class="t-xs">保证金</div><div class="t-h4 num mt-1">' + (p[5] ? money(p[4]) : '—') + '</div>' + (p[5] ? '<div class="progress mt-3 ' + (p[4] < p[5] ? 'err' : 'ok') + '"><i style="width:' + Math.round(p[4] / p[5] * 100) + '%"></i></div><div class="t-xs mt-2">应缴 ' + money(p[5]) + (p[4] < p[5] ? ' · 扣罚后待补足，限制上架与提现' : ' · 足额') + '</div>' : '<div class="t-xs mt-2">渠道伙伴不经手货与钱</div>') + '</div>' +
+    '<div class="card card-pad" style="padding:16px"><div class="t-xs">待结算 / 售后期中</div><div class="t-h4 num mt-1">' + money(p[7] * 0.06) + '</div><div class="t-xs mt-2">下一期出账 2027-01-05 · 结算周期月结</div></div></div>' +
+    '<div class="label mt-5 mb-3">合同与协议</div><div class="table-wrap"><table class="table"><tbody><tr><td class="strong">合作伙伴协议 v4.1</td><td class="mono">JDY-PTN-202504-0016</td><td><span class="status status-ok">生效至 2027-04-15</span></td></tr><tr><td class="strong">数据处理协议</td><td class="mono">JDY-DPA-202504-0016</td><td><span class="status status-ok">生效</span></td></tr><tr><td class="strong">经销协议（一期）</td><td class="mono">JDY-DST-202505-0009</td><td><span class="status status-ok">生效</span></td></tr></tbody></table></div>' +
+    '<div class="label mt-5 mb-3">经营与违规记录</div><div class="timeline">' +
+    (p[10] !== 'ok' ? '<div class="tl-item active"><div class="tl-title">' + p[11] + '</div><div class="tl-time">2026-12-02 · 风控 · 处罚单 PN-20261202-03</div><div class="tl-desc">7 天申诉期内相关资金保持冻结，不直接扣划。</div></div>' : '') +
+    '<div class="tl-item done"><div class="tl-title">季度评级：' + LV[p[3]][0] + '</div><div class="tl-time">2026-10-08 · 系统</div><div class="tl-desc">近 12 月 GMV、评分 ' + p[8] + '、续费率 86% 达标。</div></div>' +
+    '<div class="tl-item done"><div class="tl-title">资质定期复核通过</div><div class="tl-time">2026-07-20 · 审核员 王晓彤</div></div>' +
+    '<div class="tl-item done"><div class="tl-title">入驻开通 · 伙伴控台账号已创建</div><div class="tl-time">2025-04-16 · 伙伴经理 林舟</div></div></div>';
+  DS.open('#d-pt');
+});
+renderPT();
+
+/* ---------- 入驻审核 ---------- */
+var ONB = [
+  { n: '北洋传感', full: '天津北洋传感技术有限公司', r: 'hw', st: 2, at: '12-04', who: '刘洋', note: '硬件厂商 · 需资质复核' },
+  { n: '启明星实施', full: '天津启明星信息技术有限公司', r: 'si', st: 1, at: '12-05', who: '唐明' },
+  { n: '蓝鲸数据', full: '北京蓝鲸数据科技有限公司', r: 'isv', st: 1, at: '12-06', who: '许诺' },
+  { n: '卓越工控', full: '天津卓越工控设备有限公司', r: 'dl', st: 3, at: '12-01', who: '马骏' },
+  { n: '李明', full: '自然人推广者 · 实名已认证', r: 'ch', st: 1, at: '12-06', who: '李明' },
+  { n: '泰达园区运营', full: '天津泰达园区运营管理有限公司', r: 'si', st: 2, at: '11-28', who: '何静', note: '区域运营商 · 商务审批' },
+  { n: '中科安评', full: '天津中科安全评价有限公司', r: 'isv', st: 4, at: '11-26', who: '邵峰' }
+];
+var STG = ['提交', '资料初审', '资质复核', '签约', '缴保证金', '开通'];
+var oCur = ONB[0];
+function renderOnb() {
+  $('onb-list').innerHTML = ONB.map(function (o) {
+    return '<a class="pt-q' + (o === oCur ? ' active' : '') + '" data-n="' + o.n + '"><div class="row gap-3">' + DS.vlogo(o.n, 'vlogo-sm') + '<div class="f-1" style="min-width:0"><b class="t-1 ellipsis" style="display:block;font-size:13.5px">' + o.n + '</b><span class="t-xs">' + ROLES[o.r][0] + ' · 2026-' + o.at + '</span></div><span class="tag ' + (o.st >= 3 ? 'tag-ok' : 'tag-brand') + '">' + STG[o.st] + '</span></div>' +
+      '<div class="pt-q-stage">' + STG.slice(1).map(function (s, i) { return '<i class="' + (i + 1 < o.st ? 'on' : i + 1 === o.st ? 'cur' : '') + '"></i>'; }).join('') + '</div></a>';
+  }).join('');
+}
+function docSvg(kind, c) {
+  var seal = '<circle cx="118" cy="62" r="14" fill="none" stroke="#e5484d" stroke-width="1.6" opacity=".8"/><path d="M118 54l2.4 5 5.4.6-4 3.6 1.2 5.3-5-2.8-5 2.8 1.2-5.3-4-3.6 5.4-.6z" fill="#e5484d" opacity=".8"/>';
+  var lines = '<rect x="22" y="34" width="64" height="4" rx="2" fill="#dfe2ec"/><rect x="22" y="44" width="80" height="4" rx="2" fill="#e8eaf1"/><rect x="22" y="54" width="56" height="4" rx="2" fill="#e8eaf1"/><rect x="22" y="64" width="72" height="4" rx="2" fill="#e8eaf1"/>';
+  if (kind === 'id') return '<svg viewBox="0 0 150 96"><rect x="8" y="12" width="134" height="76" rx="8" fill="#fff"/><rect x="20" y="26" width="30" height="38" rx="4" fill="' + c + '" opacity=".25"/><circle cx="35" cy="40" r="7" fill="' + c + '" opacity=".5"/><rect x="60" y="28" width="60" height="4" rx="2" fill="#dfe2ec"/><rect x="60" y="38" width="70" height="4" rx="2" fill="#e8eaf1"/><rect x="60" y="48" width="44" height="4" rx="2" fill="#e8eaf1"/><rect x="20" y="72" width="110" height="5" rx="2.5" fill="#dfe2ec"/></svg>';
+  return '<svg viewBox="0 0 150 96"><rect x="12" y="4" width="126" height="88" rx="4" fill="#fff"/><rect x="12" y="4" width="126" height="16" rx="4" fill="' + c + '" opacity=".22"/><rect x="50" y="9" width="50" height="5" rx="2.5" fill="' + c + '" opacity=".7"/>' + lines + seal + '</svg>';
+}
+var DOCS = [
+  ['营业执照', 'lic', '#2f7cf6', '#7dd3fc', 'ok', 'OCR 已核验 · 工商一致'],
+  ['法人身份证', 'id', '#5b4bff', '#a78bfa', 'ok', '实名核验通过'],
+  ['对公结算账户', 'lic', '#10a36c', '#5eead4', 'ok', '小额打款验证通过'],
+  ['CCC 强制性认证', 'lic', '#d98a07', '#fcd34d', 'warn', '有效期至 2026-12-28'],
+  ['无线电型号核准', 'lic', '#0d9488', '#5eead4', 'ok', 'CMIIT ID 已核验'],
+  ['保修政策', 'lic', '#e5484d', '#fda4af', 'ok', '整机 2 年 · 电池 1 年']
+];
+function renderOnbDetail() {
+  var o = oCur, hw = o.r === 'hw';
+  var h = '<div class="pt-dhead"><div class="row-top gap-4">' + DS.vlogo(o.n, 'vlogo-lg') + '<div class="f-1"><div class="row gap-2"><b style="font-size:20px;letter-spacing:-.015em">' + o.full + '</b></div><div class="t-xs mt-2">申请角色 ' + ROLES[o.r][0] + (o.note ? ' · ' + o.note : '') + ' · 提交人 ' + o.who + ' · 2026-' + o.at + ' 提交 · 一般纳税人</div></div>' + lv(0) + '</div>' +
+    '<div class="steps mt-6">' + STG.map(function (s, i) { return '<div class="step' + (i < o.st ? ' done' : i === o.st ? ' active' : '') + '"><span class="step-dot">' + (i < o.st ? '✓' : i + 1) + '</span><span class="step-title">' + s + '</span></div>'; }).join('') + '</div></div>';
+  h += '<div class="pt-sec"><div class="pt-sec-hd"><h4>主体信息</h4><span class="tag tag-ok">' + I('shield-check') + '已挂靠认证企业</span></div><dl class="desc-list"><div><dt>统一社会信用代码</dt><dd class="num">91120116MA0' + (o.n.length * 7) + 'K8XQ3</dd></div><div><dt>法定代表人</dt><dd>' + o.who + '</dd></div><div><dt>注册资本</dt><dd>人民币 1,000 万元</dd></div><div><dt>经营范围</dt><dd class="ellipsis">传感器研发制造、物联网技术服务…</dd></div><div><dt>开票信息</dt><dd>一般纳税人 · 可开专票</dd></div><div><dt>协议签署</dt><dd>合作伙伴协议 · 数据处理协议 ✓</dd></div></dl></div>';
+  h += '<div class="pt-sec"><div class="pt-sec-hd"><h4>资质材料</h4><span class="t-xs">' + (hw ? '硬件厂商追加：CCC、无线电型号核准、保修政策' : '通用材料') + '</span><span class="ml-auto t-xs">点击查看大图与 OCR 结果</span></div><div class="pt-docs">' +
+    DOCS.slice(0, hw ? 6 : 3).map(function (d, i) { return '<div class="pt-doc" data-doc="' + i + '"><div class="pt-doc-art" style="--c1:' + d[2] + '22;--c2:' + d[3] + '33">' + docSvg(d[1], d[2]) + '</div><div class="pt-doc-ft"><b>' + d[0] + '</b><span class="' + d[4] + '">' + I(d[4] === 'ok' ? 'check-circle' : 'alert') + d[5] + '</span></div></div>'; }).join('') + '</div>' +
+    (hw ? '<div class="alert alert-warn mt-4"><i data-icon="alert"></i><div><b>CCC 证书 22 天后到期。</b>按规则证照到期前 30 天提醒，到期未更新将自动冻结相关硬件上架；建议通过复核并设置到期任务。</div></div>' : '') + '</div>';
+  h += '<div class="pt-sec" style="border-bottom:0"><div class="pt-sec-hd"><h4>审核要点</h4><span class="t-xs">' + (hw ? '认证证书真实性可在官方渠道核验；设备接入协议需符合平台规范' : '交付能力 · 投诉记录') + '</span></div><div class="pt-checks">' +
+    ['证书编号官方渠道核验一致', '设备接入协议符合平台规范（MQTT v2）', '无投诉与违规记录', '经营范围包含相关业务', '保修政策已在协议展示', '保证金 ¥20,000.00 待缴'].map(function (c, i) { return '<label class="check"><input type="checkbox"' + (i < 4 ? ' checked' : '') + ' /><i></i>' + c + '</label>'; }).join('') + '</div></div>';
+  h += '<div class="pt-act"><span class="t-xs">审核员 周岚 · 审核意见将通知申请人</span><button class="btn btn-ghost ml-auto" data-toast="已退回补充材料：CCC 证书续期证明" data-toast-type="warn">退回补充</button><button class="btn btn-danger" data-toast="已驳回入驻申请" data-toast-type="err">驳回</button><button class="btn btn-primary" id="onb-pass">' + I('check') + '通过' + STG[o.st] + '</button></div>';
+  $('onb-detail').innerHTML = h; DS.hydrate($('onb-detail'));
+}
+$('onb-list').addEventListener('click', function (e) { var a = e.target.closest('.pt-q'); if (!a) return; oCur = ONB.filter(function (o) { return o.n === a.dataset.n; })[0]; renderOnb(); renderOnbDetail(); });
+$('onb-detail').addEventListener('click', function (e) {
+  var d = e.target.closest('.pt-doc');
+  if (d) {
+    var doc = DOCS[+d.dataset.doc];
+    $('doc-title').textContent = doc[0] + ' · ' + oCur.full;
+    $('doc-art').innerHTML = docSvg(doc[1], doc[2]);
+    var f = [['证照名称', doc[0], 1], ['主体名称', oCur.full, 1], ['证书编号', '2026010' + (+d.dataset.doc + 3) + '0118' + '4' + (oCur.n.length) + '27', 1], ['有效期', doc[4] === 'warn' ? '2021-12-29 至 2026-12-28' : '长期', doc[4] === 'ok'], ['核验渠道', doc[1] === 'id' ? '公安实名接口' : '国家企业信用信息公示系统', 1]];
+    $('doc-ocr').innerHTML = '<div class="table-wrap"><table class="table"><tbody>' + f.map(function (r) { return '<tr><td class="t-3" style="width:90px">' + r[0] + '</td><td class="strong">' + r[1] + '</td><td class="r">' + (r[2] ? '<span class="status status-ok">一致</span>' : '<span class="status status-warn">临期</span>') + '</td></tr>'; }).join('') + '</tbody></table></div><p class="t-xs mt-3">识别置信度 99.2% · 文件 SHA-256 已存档 · 原图仅审核员可见并记审计</p>';
+    DS.open('#m-doc');
+  }
+  if (e.target.closest('#onb-pass')) {
+    oCur.st = Math.min(5, oCur.st + 1); renderOnb(); renderOnbDetail();
+    DS.toast(oCur.st === 5 ? '已开通伙伴控台账号，欢迎短信已发送' : '已流转至「' + STG[oCur.st] + '」', 'ok');
+  }
+});
+renderOnb(); renderOnbDetail();
+
+/* ---------- 分账规则 ---------- */
+var CAT = [['系统整包 · 买断', '一次性', [30, 25, 20]], ['系统整包 · 订阅首年', '续费另计', [30, 25, 20]], ['系统整包 · 订阅续费', '鼓励做续费', [20, 15, 15]], ['AI 小工具', '先扣成本回收', [30, 25, 20]], ['实施与定制服务', '人力成本高', [15, 12, 10]], ['硬件', '单笔封顶 ¥800', [5, 4, 3]]];
+var ORIG = JSON.parse(JSON.stringify(CAT)), sel = [0, 0];
+function renderMx() {
+  $('mx').innerHTML = '<thead><tr><th style="width:180px">类目</th><th>注册</th><th>认证</th><th>金牌</th><th>战略</th></tr></thead><tbody>' + CAT.map(function (c, i) {
+    return '<tr><td class="k">' + c[0] + '<small>' + c[1] + '</small></td>' + c[2].map(function (v, j) {
+      var a = Math.min(.92, v / 30 * .8 + .06).toFixed(3), chg = v !== ORIG[i][2][j];
+      return '<td><div class="pt-cell' + (sel[0] === i && sel[1] === j ? ' sel' : '') + (chg ? ' chg' : '') + '" data-i="' + i + '" data-j="' + j + '" style="--a:' + a + ';--tc:' + (v >= 25 ? '#fff' : 'var(--tx-1)') + '">' + v + '%</div></td>';
+    }).join('') + '<td><div class="pt-cell na">一事一议</div></td></tr>';
+  }).join('') + '</tbody>';
+  var n = 0, amt = 0; CAT.forEach(function (c, i) { c[2].forEach(function (v, j) { if (v !== ORIG[i][2][j]) { n++; amt += (v - ORIG[i][2][j]) * [4200, 3600, 2100, 1800, 2600, 900][i] * [1, 1.6, 2.4][j]; } }); });
+  $('chg-n').textContent = n; $('chg-amt').textContent = (amt >= 0 ? '+' : '−') + money(Math.abs(amt), 0);
+  renderEdit(); calc();
+}
+function renderEdit() {
+  var c = CAT[sel[0]], v = c[2][sel[1]], o = ORIG[sel[0]][2][sel[1]];
+  $('cell-edit').innerHTML = '<div class="row between"><span class="t-sm">' + c[0] + '</span>' + lv(sel[1]) + '</div><div class="row gap-2 mt-3" style="align-items:baseline"><b class="num" style="font-size:36px;letter-spacing:-.03em" id="ce-v">' + v + '%</b>' + (v !== o ? '<span class="tag tag-warn">原 ' + o + '%</span>' : '<span class="t-xs">与生效版本一致</span>') + '</div>' +
+    '<input type="range" class="pt-range mt-4" id="ce-r" min="0" max="40" value="' + v + '" style="--p:' + (v / 40 * 100) + '%" /><div class="row between t-xs mt-2"><span>0%</span><span>20%</span><span>40%</span></div>' +
+    '<div class="row gap-2 mt-4"><button class="btn btn-ghost btn-xs" id="ce-reset">' + I('refresh') + '恢复原值</button><span class="t-xs ml-auto">生效：下一结算周期</span></div>';
+}
+$('mx').addEventListener('click', function (e) { var c = e.target.closest('.pt-cell:not(.na)'); if (!c) return; sel = [+c.dataset.i, +c.dataset.j]; renderMx(); });
+$('cell-edit').addEventListener('input', function (e) { if (e.target.id !== 'ce-r') return; var v = +e.target.value; CAT[sel[0]][2][sel[1]] = v; e.target.style.setProperty('--p', v / 40 * 100 + '%'); $('ce-v').textContent = v + '%'; var cell = document.querySelector('.pt-cell[data-i="' + sel[0] + '"][data-j="' + sel[1] + '"]'); cell.textContent = v + '%'; cell.style.setProperty('--a', Math.min(.92, v / 30 * .8 + .06).toFixed(3)); cell.style.setProperty('--tc', v >= 15 ? '#fff' : 'var(--tx-1)'); });
+$('cell-edit').addEventListener('change', function (e) { if (e.target.id === 'ce-r') renderMx(); });
+$('cell-edit').addEventListener('click', function (e) { if (e.target.closest('#ce-reset')) { CAT[sel[0]][2][sel[1]] = ORIG[sel[0]][2][sel[1]]; renderMx(); } });
+$('submit-rule').addEventListener('click', function () { var n = +$('chg-n').textContent; DS.toast(n ? '已提交 L3 审批：伙伴经理 → 财务主管 → 运营经理，审批单 AP-20261206-0042' : '暂无变更，拖动矩阵单元格的比例后再提交', n ? 'ok' : 'warn', 3000); });
+
+$('prio').innerHTML = ['订单级特批（需审批）', '伙伴 + 商品专属规则（战略合同）', '活动规则（08 营销期间临时佣金）', '伙伴等级 + 类目规则', '类目默认规则', '全局兜底规则'].map(function (t, i) { return '<li' + (i === 3 ? ' class="hit"' : '') + '><span class="n">' + (i + 1) + '</span>' + t + '</li>'; }).join('');
+
+/* 累进阶梯 */
+var ST = [[0, 100, 30], [100, 300, 25], [300, 600, 20]];
+function renderStair() {
+  var W = 520, H = 160, maxR = 35, x = function (v) { return 40 + v / 600 * (W - 50); }, y = function (r) { return H - r / maxR * (H - 20); };
+  var g = '<svg viewBox="0 0 ' + W + ' ' + (H + 22) + '"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4bff" stop-opacity=".28"/><stop offset="1" stop-color="#5b4bff" stop-opacity=".02"/></linearGradient></defs>';
+  [0, 10, 20, 30].forEach(function (r) { g += '<line x1="40" x2="' + (W - 10) + '" y1="' + y(r) + '" y2="' + y(r) + '" stroke="rgba(22,28,56,.07)" stroke-dasharray="3 4"/><text x="30" y="' + (y(r) + 4) + '" text-anchor="end" font-size="10" fill="#8389a1">' + r + '%</text>'; });
+  var path = 'M' + x(0) + ' ' + y(ST[0][2]);
+  ST.forEach(function (s, i) { path += ' H' + x(s[1]) + (ST[i + 1] ? ' V' + y(ST[i + 1][2]) : ''); });
+  g += '<path d="' + path + ' V' + H + ' H' + x(0) + 'Z" fill="url(#sg)"/><path d="' + path + '" fill="none" stroke="#5b4bff" stroke-width="2.4" stroke-linejoin="round"/>';
+  ST.forEach(function (s) { var cx = (x(s[0]) + x(s[1])) / 2; g += '<rect x="' + (cx - 26) + '" y="' + (y(s[2]) - 30) + '" width="52" height="22" rx="11" fill="#fff" stroke="rgba(91,75,255,.35)"/><text x="' + cx + '" y="' + (y(s[2]) - 15) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#5b4bff">' + s[2] + '%</text><text x="' + x(s[1]) + '" y="' + (H + 16) + '" text-anchor="middle" font-size="10" fill="#8389a1">' + (s[1] >= 600 ? '∞' : s[1] + '万') + '</text>'; });
+  g += '<text x="' + x(0) + '" y="' + (H + 16) + '" text-anchor="middle" font-size="10" fill="#8389a1">0</text></svg>';
+  $('stair').innerHTML = g;
+  $('stair-in').innerHTML = ST.map(function (s, i) { return '<div class="field"><label class="label" style="font-size:12px">' + (i === 2 ? s[0] + ' 万以上' : s[0] + ' – ' + s[1] + ' 万') + '</label><div class="input-wrap"><input class="input input-sm num" data-st="' + i + '" value="' + s[2] + '" /><span class="suffix">%</span></div></div>'; }).join('');
+}
+$('stair-in').addEventListener('change', function (e) { var i = e.target.dataset.st; if (i == null) return; ST[i][2] = Math.max(0, Math.min(35, +e.target.value || 0)); renderStair(); DS.toast('阶梯已更新（草稿）', 'ok', 1400); });
+renderStair();
+
+/* 试算 */
+$('t-cat').innerHTML = CAT.map(function (c, i) { return '<option value="' + i + '"' + (i === 1 ? ' selected' : '') + '>' + c[0] + '</option>'; }).join('');
+function calc() {
+  var amt = +$('t-amt').value || 0, ci = +$('t-cat').value, l = +$('t-lv').value, cpn = +$('t-cpn').value || 0, ch = $('t-ch').checked;
+  var rate = CAT[ci][2][l], base = amt, cost = ci === 3 ? Math.round(amt * 0.08 * 100) / 100 : 0;
+  var plat = Math.round((base - cost) * rate) / 100, chan = ch ? Math.round(base * (ci === 5 ? 2 : 15)) / 100 : 0;
+  if (ci === 5) plat = Math.min(plat, 800);
+  var seller = base - cost - plat, platNet = plat - chan - cpn;
+  var parts = [['卖方货款', seller, '#5b4bff'], ['平台佣金（净）', platNet, '#0d9488'], ['渠道佣金', chan, '#e5484d'], ['平台券补贴', cpn, '#d98a07'], ['成本回收', cost, '#64748b']].filter(function (p) { return p[1] !== 0; });
+  var tot = parts.reduce(function (s, p) { return s + Math.abs(p[1]); }, 0) || 1;
+  $('t-bar').innerHTML = parts.map(function (p) { return '<div style="flex-grow:' + Math.abs(p[1]) / tot + ';background:' + p[2] + (p[1] < 0 ? ';background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 6px,transparent 6px 12px)' : '') + '">' + (Math.abs(p[1]) / tot > .1 ? Math.round(Math.abs(p[1]) / tot * 100) + '%' : '') + '</div>'; }).join('');
+  $('t-leg').innerHTML = parts.map(function (p) { return '<div><i style="background:' + p[2] + '"></i>' + p[0] + '<b' + (p[1] < 0 ? ' class="t-err"' : '') + '>' + (p[1] < 0 ? '−' : '') + money(Math.abs(p[1])) + '</b></div>'; }).join('');
+  $('t-calc').innerHTML = '分账基数 = 实付 ' + money(amt) + '（平台券由平台补给卖方，按优惠前金额计）<br/>平台佣金 = (基数 − 成本回收 ' + money(cost) + ') × ' + rate + '% = ' + money(plat) + (ci === 5 ? '（硬件封顶 ¥800）' : '') + '<br/>卖方货款 = 基数 − 成本回收 − 平台佣金 = <b style="color:var(--tx-1)">' + money(seller) + '</b>' + (ch ? '<br/>渠道佣金（平台出）= 基数 × ' + (ci === 5 ? 2 : 15) + '% = ' + money(chan) : '');
+}
+['t-amt', 't-cat', 't-lv', 't-cpn', 't-ch'].forEach(function (id) { $(id).addEventListener('input', calc); $(id).addEventListener('change', calc); });
+renderMx();
+
+/* ---------- 结算单 ---------- */
+var STL = [
+  ['ST202611-0021', '安盾数科', '经销制', 486200, 97240, -2980, 'on', '12-14', 'warn', '待伙伴确认', '剩 2 天'],
+  ['ST202611-0019', '明策软件', '经销制', 392600, 78520, 0, 'off', '', 'info', '待伙伴开票', '先票后款'],
+  ['ST202611-0017', '海拓物联', '经销制', 216400, 6492, -1360, 'on', '12-21', 'err', '有异议 2 行', '归属异议'],
+  ['ST202611-0016', '智衡咨询', '经销制', 158000, 15800, 0, 'off', '', 'brand', '待财务审核', 'L3 终审'],
+  ['ST202611-0014', '渤海渠道联盟', '佣金', 120600, 0, 0, 'off', '', 'ok', '待付款', '已审批'],
+  ['ST202611-0012', '云桥科技', '佣金', 86200, 0, -597, 'off', '', 'ok', '已结算', '12-04 到账'],
+  ['ST202611-0011', '鑫源工控', '经销制', 52680, 1580, -8000, 'off', '', 'err', '限制付款', '保证金待补足'],
+  ['ST202611-0009', '华安实施', '经销制', 43600, 5232, 0, 'off', '', 'warn', '冻结中', '处罚申诉期']
+];
+$('st-body').innerHTML = STL.map(function (s, i) {
+  var due = s[2] === '佣金' ? Math.round(s[3] * 0.15 * 100) / 100 + s[5] : s[3] - s[4] + s[5];
+  s.due = due;
+  return '<tr><td class="mono" style="color:var(--tx-1)">' + s[0] + '<div class="t-xs">2026-11 期</div></td><td><div class="row gap-2">' + DS.vlogo(s[1], 'vlogo-xs') + '<b class="t-1" style="font-weight:550">' + s[1] + '</b></div></td><td><span class="tag tag-mute">' + s[2] + '</span></td><td class="r num">' + money(s[3]) + '</td><td class="r num">' + (s[4] ? money(s[4]) : '—') + '</td><td class="r num' + (s[5] ? ' t-err' : '') + '">' + (s[5] ? '−' + money(-s[5]) : '—') + '</td><td class="r num strong" style="font-size:14px">' + money(due) + '</td>' +
+    '<td>' + (s[6] === 'on' ? '<span class="pt-after on">' + I('clock') + '售后期至 ' + s[7] + '</span>' : '<span class="pt-after off">' + I('check') + '已过售后期</span>') + '</td><td><span class="tag tag-' + s[8] + '">' + s[9] + '</span><div class="t-xs mt-1">' + s[10] + '</div></td><td class="r"><button class="btn btn-outline btn-xs" data-st="' + i + '">详情</button></td></tr>';
+}).join('');
+$('st-body').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-st]'); if (!b) return; var s = STL[+b.dataset.st];
+  $('st-title').textContent = '结算单 ' + s[0]; $('st-sub').textContent = s[1] + ' · 2026-11-01 至 2026-11-30 · ' + s[2];
+  var L = [['JD20261103000212', '隐患随手拍 · 年度订阅', 2980, 20, '11-10', 1], ['JD20261108000376', '作业许可 · 年度订阅', 4800, 20, '11-15', 1], ['JD20261115000098', '化工安全生产双重预防方案', 39800, 20, '11-22', 1], ['JD20261126000451', '实施服务 · 里程碑 2', 18000, 10, '12-02', 1], ['JD20261128000017', '隐患随手拍 · 年度订阅', 2980, 20, '12-14', 0]];
+  $('st-detail').innerHTML = '<div class="grid g-3 gap-3"><div class="card card-pad" style="padding:14px 16px"><div class="t-xs">成交额</div><div class="t-h4 num mt-1">' + money(s[3]) + '</div></div><div class="card card-pad" style="padding:14px 16px"><div class="t-xs">平台佣金</div><div class="t-h4 num mt-1">' + money(s[4]) + '</div></div><div class="card card-pad card-glow" style="padding:14px 16px"><div class="t-xs">本期应结</div><div class="t-h4 num mt-1 t-brand">' + money(s.due) + '</div></div></div>' +
+    '<div class="label mt-5 mb-3">分账明细（节选 5 / 126 行）</div><div class="table-wrap"><table class="table"><thead><tr><th>订单</th><th class="r">基数</th><th class="r">佣金</th><th class="r">应得</th><th>可结算</th></tr></thead><tbody>' +
+    L.map(function (l) { var c = l[2] * l[3] / 100; return '<tr><td><b class="t-1" style="font-weight:550;font-size:12.5px">' + l[1] + '</b><div class="mono">' + l[0] + '</div></td><td class="r num">' + money(l[2]) + '</td><td class="r num">' + l[3] + '%</td><td class="r num strong">' + money(l[2] - c) + '</td><td>' + (l[5] ? '<span class="pt-after off">' + l[4] + '</span>' : '<span class="pt-after on">售后期 ' + l[4] + '</span>') + '</td></tr>'; }).join('') +
+    '<tr><td colspan="3"><span class="tag tag-err">冲回</span> <span class="t-sm">JD20261009000188 部分退款 · 按比例冲回</span></td><td class="r num t-err">−¥2,980.00</td><td><span class="t-xs">计入本期</span></td></tr></tbody></table></div>' +
+    '<div class="label mt-5 mb-3">流程</div><div class="timeline"><div class="tl-item done"><div class="tl-title">系统生成结算单</div><div class="tl-time">2026-12-05 02:00 · 每月 5 日自动汇总</div></div><div class="tl-item active"><div class="tl-title">' + s[9] + '</div><div class="tl-time">' + s[10] + '</div><div class="tl-desc">伙伴 3 个工作日内确认或按明细行提出异议；逾期自动确认「无异议」进入待开票，不自动付款。</div></div><div class="tl-item"><div class="tl-title">伙伴开票（经销制：先票后款）→ 财务验票</div></div><div class="tl-item"><div class="tl-title">财务主管终审（L3）→ 付款</div></div></div>';
+  DS.open('#d-st');
+});
+
+/* ---------- 开票撮合 ---------- */
+var MV = [
+  ['MT-20261206-0031', '滨海新材料科技', '安盾数科', 39800, '数电专票', 3 * 86400 + 6 * 3600, 'yyyyy', 'brand', '待伙伴开具'],
+  ['MT-20261205-0027', '天津港联物流', '明策软件', 3980, '数电普票', 4 * 86400, 'yyyyy', 'info', '已上传 · 校验中'],
+  ['MT-20261204-0022', '宏达建设工程', '海拓物联', 25980, '数电专票', 2 * 86400 + 3 * 3600, 'yynyy', 'err', '校验失败 · 金额不符'],
+  ['MT-20261203-0019', '北辰精细化工', '智衡咨询', 18000, '数电普票', 0, 'yyyyy', 'ok', '已交付客户'],
+  ['MT-20261128-0011', '华北重工装备集团', '华安实施', 43600, '数电专票', -1 * 86400 - 4 * 3600, 'ppppp', 'err', '超时 · 已升级运营'],
+  ['MT-20261127-0009', '渤海湾新能源', '鑫源工控', 6800, '数电专票', -6 * 3600, 'ppppp', 'warn', '超时 · 货款暂缓结算'],
+  ['MT-20261126-0006', '津南智造电子', '明策软件', 2680, '数电普票', 0, 'yyyyy', 'ok', '已交付客户']
+];
+function dt(s) { if (!s) return '<span class="t-4">—</span>'; var d = Math.floor(Math.abs(s) / 86400), h = Math.floor(Math.abs(s) % 86400 / 3600); return '<span class="num" style="font-weight:600;color:var(--' + (s < 0 ? 'err' : s < 2.5 * 86400 ? 'warn' : 'ok') + ')">' + (s < 0 ? '超 ' : '剩 ') + (d ? d + ' 天 ' : '') + h + ' 时</span>'; }
+$('iv-body').innerHTML = MV.map(function (m) {
+  var L = ['销方', '购方', '金额', '类型', '唯一'];
+  return '<tr><td class="mono" style="color:var(--tx-1)">' + m[0] + '</td><td class="strong">' + m[1] + '</td><td><div class="row gap-2">' + DS.vlogo(m[2], 'vlogo-xs') + m[2] + '</div></td><td class="r num strong">' + money(m[3]) + '</td><td><span class="tag ' + (m[4] === '数电专票' ? 'tag-brand' : 'tag-mute') + '">' + m[4] + '</span></td><td>' + dt(m[5]) + '</td>' +
+    '<td><span class="pt-vdots">' + m[6].split('').map(function (c, i) { return '<i class="' + c + ' tooltip" data-tip="' + L[i] + (c === 'y' ? '一致' : c === 'n' ? '不一致' : '待上传') + '">' + (c === 'y' ? '✓' : c === 'n' ? '✕' : '·') + '</i>'; }).join('') + '</span></td>' +
+    '<td><span class="tag tag-' + m[7] + '">' + m[8] + '</span></td><td class="r"><div class="actions">' + (m[5] < 0 ? '<a class="btn-text" style="color:var(--err)" data-toast="已记违规并通知伙伴负责人" data-toast-type="warn">记违规</a>' : '') + (m[7] === 'ok' ? '<a class="btn-text" data-toast="已打开发票文件（短时签名链接）" data-toast-type="info">查看</a>' : '<a class="btn-text" data-toast="已通过站内信 + 短信催办伙伴" data-toast-type="ok">催办</a>') + '</div></td></tr>';
+}).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "key": "image_extract",
+  "name": "图片智能提取",
+  "description": "通用看图填表：出参不写死，挂到表单时勾选哪些字段要填，AI 就从图片里提取哪些。适合单据、标签、现场记录表翻拍等。",
+  "icon": "PictureFilled",
+  "category": "extract",
+  "level": "L1",
+  "scenes": ["任意带图片的表单"],
+  "order": 50,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "图片", "type": "images", "required": true },
+      { "key": "hint", "label": "补充说明", "type": "text", "required": false }
+    ],
+    "outputs": [],
+    "dynamic_outputs": true,
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "auto",
+      "template": "请从图片中提取下列字段。{{hint}}"
+    }
+  }
+}

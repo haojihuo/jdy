@@ -1,0 +1,1 @@
+import{cR as a,jL as o,h4 as p,h8 as t,cm as n}from"./index-BeOBKMcP.js";const u=a({name:"approval-app",__name:"index",setup(r){const e=o();return p(()=>{e.replace("/approval-app/todo")}),(c,s)=>(t(),n("div"))}});export{u as default};

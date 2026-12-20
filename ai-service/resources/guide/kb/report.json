@@ -1,0 +1,2317 @@
+{
+  "module": "report",
+  "module_label": "看板、聚合页与自定义页面",
+  "entries": [
+    {
+      "id": "report.create-dashboard",
+      "title": "新建一个仪表盘（数据看板）",
+      "support": "yes",
+      "summary": "在系统的栏目配置里新建仪表盘，把图表拖到画布上，选好数据，保存并发布后同事就能看到。",
+      "can": [
+        "组件可以点击添加或拖到画布，自由调大小和位置",
+        "编辑的是草稿，不影响同事正在看的版本"
+      ],
+      "cannot": [
+        "手机上不能编辑，请用电脑"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」",
+        "在栏目树点新建，选「新建仪表盘」，填好名称",
+        "选中它，点「编辑」",
+        "从「组件库」把图表拖到画布",
+        "在右侧选择数据来源、维度和指标",
+        "点「保存」，再点「返回栏目配置」",
+        "点右上角「发布表单」（仪表盘也用这个按钮），选好能看的成员，点「发布」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么做一个数据看板",
+        "仪表盘在哪里新建",
+        "想做个销售大屏怎么开始",
+        "老板要看经营数据怎么做",
+        "做好的仪表盘同事为什么看不到",
+        "报表在哪里做"
+      ],
+      "keywords": [
+        "仪表盘",
+        "看板",
+        "大屏",
+        "新建仪表盘",
+        "组件库",
+        "栏目配置",
+        "发布",
+        "报表",
+        "驾驶舱"
+      ],
+      "related": [
+        "report.widgets",
+        "report.data-source",
+        "report.dashboard-permission"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "栏目配置里的新建菜单与仪表盘编辑器"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue:663",
+          "note": "新建菜单「新建仪表盘」"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/preview.vue:364",
+          "note": "工具栏「发布表单」「编辑」"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/index.vue",
+          "note": "组件库、画布样式、保存、返回栏目配置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:111",
+          "note": "弹窗标题「发布仪表盘」"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-dashboard-build.mp4",
+          "caption": "视频：新建仪表盘，放指标卡并选统计字段（测试企业）"
+        },
+        {
+          "name": "s-dash-widgets.jpg",
+          "caption": "左侧红框是看板组件库，顶部可设自动刷新（测试企业）"
+        },
+        {
+          "name": "s-dashboard.jpg",
+          "caption": "看板效果（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "report.widgets",
+      "title": "仪表盘有哪些图表组件",
+      "support": "yes",
+      "summary": "共 11 种：文本、时间、计时计数、指标卡、筛选、柱状图、折线图、饼图、排行榜、明细表、进度图。",
+      "can": [
+        "柱状图可横向、纵向、堆叠、百分比堆叠",
+        "折线图可平滑、可做面积图；饼图可做环形图",
+        "进度图有进度条和环形两种，排行榜有榜单、条形等样式"
+      ],
+      "cannot": [
+        "没有地图、漏斗、雷达、双轴组合图、甘特图、日历、仪表指针、透视表",
+        "不能放图片、视频或外部网页"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "在左侧「组件库」点击或拖入需要的组件",
+        "在右侧设置数据、样式和标题",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "仪表盘有哪些图表",
+        "支持环形图和面积图吗",
+        "能放数字卡片吗",
+        "有没有堆叠柱状图",
+        "能不能显示当前时间和倒计时",
+        "看板上能放表格吗"
+      ],
+      "keywords": [
+        "组件",
+        "柱状图",
+        "折线图",
+        "饼图",
+        "环形图",
+        "面积图",
+        "堆叠",
+        "指标卡",
+        "排行榜",
+        "明细表",
+        "进度图"
+      ],
+      "related": [
+        "report.map",
+        "report.other-charts"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "仪表盘编辑器左侧组件库"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:138-178",
+          "note": "各组件可放的维度、指标数量"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-dashboard-build.mp4",
+          "caption": "视频：新建仪表盘，放指标卡并选统计字段（测试企业）"
+        },
+        {
+          "name": "s-dash-widgets.jpg",
+          "caption": "左侧红框是看板组件库，顶部可设自动刷新（测试企业）"
+        },
+        {
+          "name": "s-dashboard.jpg",
+          "caption": "看板效果（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "report.data-source",
+      "title": "仪表盘能用哪些数据",
+      "support": "partial",
+      "summary": "图表可以直接用本系统的表单，也可以用数据工厂加工好的结果表；不能直接选别的系统的表单。",
+      "can": [
+        "「表单」：直接统计本系统的一张表单，刷新就是最新数据",
+        "「数据工厂」：使用已发布并更新成功的数据流结果"
+      ],
+      "cannot": [
+        "不能直接选其他系统的表单、外部数据库或 Excel 文件",
+        "聚合页不能当图表的数据源",
+        "从菜单新建的数据流，有时在下拉里看不到"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "选中一个图表组件",
+        "在数据设置里选「表单」或「数据工厂」",
+        "选择具体的表单或数据流",
+        "选择维度（按什么分）和指标（算什么）"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "跨系统、多表的数据先在数据工厂加工",
+        "下拉看不到数据流时，把系统名和数据流名称发给平台客服处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "使用数据工厂结果需要基础版及以上；直接用表单做图不受此限制。",
+      "questions": [
+        "仪表盘的数据从哪里来",
+        "能用审批单的数据做图吗",
+        "看板能直接连数据库吗",
+        "别的系统的表单能选吗",
+        "数据源选表单还是数据工厂",
+        "为什么下拉里没有数据流"
+      ],
+      "keywords": [
+        "数据源",
+        "表单",
+        "数据工厂",
+        "跨系统",
+        "数据集",
+        "下拉为空",
+        "数据流"
+      ],
+      "related": [
+        "datafactory.use-in-dashboard",
+        "report.cross-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:4000-4001",
+          "note": "来源只有「表单」「数据工厂」"
+        },
+        {
+          "path": "upstream/newcube/backend/app/Http/Controllers/Api/V1/DashboardRuntimeQueryController.php:3687",
+          "note": "数据流按当前系统查询"
+        },
+        {
+          "path": "upstream/vueweb/.env:79",
+          "note": "菜单新建的数据流固定应用号"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-dashboard-build.mp4",
+          "caption": "视频：新建仪表盘，放指标卡并选统计字段（测试企业）"
+        },
+        {
+          "name": "s-dashboard.jpg",
+          "caption": "看板效果（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "report.cross-form",
+      "title": "多张表单的数据合在一张图里",
+      "support": "partial",
+      "summary": "一个图表只能用一张表单或一个数据流；要把多张表合起来，先在数据工厂关联或合并。",
+      "can": [
+        "同一个仪表盘里，不同图表可以用不同的表单",
+        "多表加工成一张结果表后，图表可以直接用"
+      ],
+      "cannot": [
+        "一个图表里不能直接选两张表单"
+      ],
+      "steps": [
+        "进入「基础设置」→「数据工厂设置」，新建数据流",
+        "接入需要的几张表，用「关联」「多表联查」或「合并」拼成一张",
+        "输出、发布并更新一次数据",
+        "回到仪表盘编辑器，图表数据源选「数据工厂」，选这条数据流"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "只是并排看，就放两个图表，各用各的表单",
+        "经常要一起分析的字段，可在录单时用数据联动带到同一张表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "数据工厂从基础版起可用。",
+      "questions": [
+        "两张表合起来统计",
+        "收入和支出能放一张图吗",
+        "订单表和回款表怎么一起分析",
+        "一个图能选两个数据源吗",
+        "计划和实际怎么对比",
+        "客户表的地区怎么统计订单"
+      ],
+      "keywords": [
+        "多表统计",
+        "跨表",
+        "关联",
+        "合并",
+        "计划实际",
+        "两个数据源",
+        "数据工厂"
+      ],
+      "related": [
+        "datafactory.join",
+        "datafactory.union",
+        "datafactory.use-in-dashboard"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:4000-4001",
+          "note": "每个组件一个数据集"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "关联、多表联查、合并节点"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-board-detail.jpg",
+          "caption": "看板里的图表和明细表（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "report.by-period",
+      "title": "按月、按周、按季度统计",
+      "support": "yes",
+      "summary": "把日期字段放到维度里，选择年、季、月、周或日，图表就会自动按周期汇总。",
+      "can": [
+        "年、年-季、年-月、年-周、年-月-日五种粒度",
+        "再加一个维度，可以按月对比各部门"
+      ],
+      "cannot": [
+        "不支持自定义财年或 26 号到次月 25 号这类结算周期，需要先在数据工厂用公式算出所属月份"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "放入柱状图或折线图，选好表单",
+        "维度选日期字段，粒度选「年-月」",
+        "指标选金额字段，汇总方式选求和",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "销售额怎么按月统计",
+        "能按季度显示吗",
+        "每天的单量趋势图怎么做",
+        "按周看数据怎么弄",
+        "日期太多想按月合并"
+      ],
+      "keywords": [
+        "按月",
+        "按周",
+        "按季度",
+        "日期粒度",
+        "趋势图",
+        "年月",
+        "折线图"
+      ],
+      "related": [
+        "report.yoy-mom",
+        "datafactory.clean-formula"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:3147-3151",
+          "note": "日期粒度：年、季、月、周、日"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.yoy-mom",
+      "title": "同比、环比怎么做",
+      "support": "yes",
+      "summary": "图表里有日期维度时，在指标的高级计算里可以选同比、环比或占比。",
+      "can": [
+        "原值、占比、环比、同比四种计算方式",
+        "和按月、按季等日期粒度配合使用"
+      ],
+      "cannot": [
+        "同一个组件不能同时用同比和环比",
+        "饼图不支持同比、环比",
+        "没有日期维度时选项不可用"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "选中柱状图或折线图，维度选日期字段，粒度选「年-月」",
+        "添加金额指标，汇总方式选求和",
+        "打开这个指标的设置，在高级计算里选「同比」",
+        "要同时看环比，再复制一个组件改成「环比」",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "销售额按月同比怎么做",
+        "环比增长率在哪设置",
+        "和去年同期比怎么显示",
+        "同比环比能一起显示吗",
+        "为什么同比选项是灰的",
+        "占比怎么算"
+      ],
+      "keywords": [
+        "同比",
+        "环比",
+        "占比",
+        "去年同期",
+        "增长率",
+        "高级计算",
+        "日期维度"
+      ],
+      "related": [
+        "report.by-period"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "指标设置里的高级计算选项"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:1356-1370",
+          "note": "同比、环比的使用条件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:3208-3218",
+          "note": "原值、占比、环比、同比"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.filter",
+      "title": "给看板加筛选条件",
+      "support": "yes",
+      "summary": "用「筛选」组件让看的人自己选时间、部门、区域等，一个筛选可以同时控制多个图表。",
+      "can": [
+        "普通筛选、区间筛选、时间筛选",
+        "关联到多个图表，不同数据源可以做字段对应",
+        "设置默认条件，例如打开就是本月",
+        "每个图表还能单独设过滤条件（本月、最近 N 天、等于某值等），看的人不用操作",
+        "「开启级联」后，下级选项跟着上级筛选器变"
+      ],
+      "cannot": [
+        "不能按「当前登录人」自动过滤",
+        "点击图表中的某根柱子不会筛选其他图表"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "先放好图表，再拖入「筛选」组件",
+        "选择筛选类型和筛选字段",
+        "在「关联组件」里勾选要控制的图表",
+        "只想固定统计一部分数据：选中图表，直接添加过滤条件",
+        "需要时设置默认条件，或开启级联并选择上级筛选器",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "看板上怎么选日期范围",
+        "能让领导自己选部门看吗",
+        "一个筛选控制多个图怎么设",
+        "选了省再选市的联动能做吗",
+        "默认只显示本月怎么设",
+        "图表只统计已完成的单子怎么设",
+        "指标卡只算最近 7 天怎么弄"
+      ],
+      "keywords": [
+        "筛选",
+        "过滤条件",
+        "时间筛选",
+        "区间",
+        "关联组件",
+        "级联",
+        "默认条件",
+        "联动",
+        "本月",
+        "部门筛选"
+      ],
+      "related": [
+        "report.dashboard-permission",
+        "report.drill-down"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "筛选组件右侧配置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:4592-4721",
+          "note": "关联组件、字段映射、默认条件、级联"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:1590",
+          "note": "最近 N 天"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/utils/filter.ts:38",
+          "note": "今天、本周等时间条件"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-dash-widgets.jpg",
+          "caption": "看板编辑页，左侧基础组件里有「筛选」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "report.drill-down",
+      "title": "点图表看明细、逐级下钻",
+      "support": "no",
+      "summary": "仪表盘的图表只能看，点击柱子、数字都不会打开明细，也没有逐级下钻。",
+      "can": [],
+      "cannot": [
+        "点击图表不会打开明细或跳到表单",
+        "点击一个图表不会联动其他图表"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "在同一个仪表盘放一个「明细表」，再用「筛选」同时控制图表和明细表",
+        "需要点一行打开原单据的，用「自定义页面」做",
+        "要查某条数据，直接到表单列表里筛选查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "看板能不能点进去看明细",
+        "点柱子能看到是哪些单子吗",
+        "支持数据下钻吗",
+        "点数字能跳到列表吗",
+        "图表之间能联动吗"
+      ],
+      "keywords": [
+        "下钻",
+        "钻取",
+        "点击明细",
+        "穿透",
+        "跳转",
+        "图表联动",
+        "查看单据"
+      ],
+      "related": [
+        "report.detail-table",
+        "report.filter"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/components/widget-placeholder.vue",
+          "note": "图表组件没有点击查看明细的处理"
+        },
+        {
+          "path": "overlay/vueweb/src/views/custom-page/record-dialog.vue",
+          "note": "自定义页面可点开记录"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.detail-table",
+      "title": "在看板上放明细列表",
+      "support": "yes",
+      "summary": "「明细表」组件可以列出单据明细，支持合计行、冻结首列、自动滚动，适合放在大屏上。",
+      "can": [
+        "最多显示 24 个字段，可以带子表字段",
+        "合计行、冻结首列、斑马纹、表头颜色",
+        "自动滚动有慢、标准、快三档"
+      ],
+      "cannot": [
+        "最多显示最新的 200 条",
+        "不能点开单据，也不能在表里修改"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "拖入「明细表」，选择表单",
+        "勾选要显示的字段，按需要调整顺序",
+        "设置显示前多少条（10、25、50、100、200）",
+        "需要时打开合计行和自动滚动",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "大屏上能滚动显示最新订单吗",
+        "看板里怎么放表格",
+        "明细表最多显示几条",
+        "表格能加合计吗",
+        "子表的内容能显示出来吗",
+        "表格内容太多怎么自动滚"
+      ],
+      "keywords": [
+        "明细表",
+        "滚动",
+        "合计行",
+        "最新订单",
+        "冻结",
+        "列表",
+        "显示前 N 条",
+        "斑马纹"
+      ],
+      "related": [
+        "report.drill-down",
+        "report.fullscreen"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:138-178",
+          "note": "最多 24 个字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/utils/table-row-limit.ts",
+          "note": "显示条数选项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "明细表组件"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-board-detail.jpg",
+          "caption": "看板里的图表和明细表（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "report.ranking-target",
+      "title": "业绩排行榜、目标完成率",
+      "support": "yes",
+      "summary": "「排行榜」按一个指标排出前几名；「进度图」设置当前值和目标值，显示完成百分比。",
+      "can": [
+        "排行榜有前三名榜、条形排行、榜单列表等样式，可以只显示前几名",
+        "进度图有进度条和环形两种，可按部门、人员分组显示多条"
+      ],
+      "cannot": [
+        "一个排行榜只能按一个指标排",
+        "没有仪表指针样式",
+        "目标和实际在两张表里时，要先在数据工厂合到一起"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "做排名：拖入「排行榜」，排行维度选业务员或产品，排序指标选金额并求和，设置显示前几名",
+        "做完成率：拖入「进度图」，「当前值」选实际金额，「目标值」选目标金额",
+        "需要时选分组维度，例如部门",
+        "选择样式，点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "业务员业绩排名怎么做",
+        "产品销量 TOP10 怎么弄",
+        "销售目标完成率怎么显示",
+        "每个部门的完成率能分开显示吗",
+        "项目进度条怎么做",
+        "想显示前三名的榜单"
+      ],
+      "keywords": [
+        "排行榜",
+        "排名",
+        "TOP10",
+        "业绩",
+        "目标",
+        "完成率",
+        "进度图",
+        "进度条",
+        "环形进度",
+        "KPI"
+      ],
+      "related": [
+        "report.cross-form",
+        "datafactory.multi-join"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:138-178",
+          "note": "排行榜、进度图可放的字段数量"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue:4475-4487",
+          "note": "只显示前几名、按变化率排序"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.auto-refresh",
+      "title": "看板数据多久刷新一次",
+      "support": "yes",
+      "summary": "仪表盘可设关闭、1 分钟、5 分钟、10 分钟自动刷新，默认 1 分钟；数据来自数据工厂的要等它更新。",
+      "can": [
+        "自动刷新：关闭、1 分钟、5 分钟、10 分钟"
+      ],
+      "cannot": [
+        "最快 1 分钟，不能按秒刷新",
+        "浏览器切到别的页签时会暂停，切回来继续",
+        "用数据工厂结果的图表，要等数据流更新后才变"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "在编辑器顶部打开「自动刷新数据」下拉",
+        "选择 1 分钟、5 分钟或 10 分钟",
+        "点「保存」并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "大屏数据会自动刷新吗",
+        "看板是实时的吗",
+        "能不能几秒刷一次",
+        "新录的单子看板上没显示",
+        "自动刷新在哪里设置",
+        "投电视上的数据会变吗"
+      ],
+      "keywords": [
+        "自动刷新",
+        "实时",
+        "刷新频率",
+        "1 分钟",
+        "延迟",
+        "数据不更新"
+      ],
+      "related": [
+        "datafactory.realtime",
+        "datafactory.schedule"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/index.vue:877-880",
+          "note": "刷新选项"
+        },
+        {
+          "path": "overlay/patches.d/70-frontend.mjs:498",
+          "note": "切到后台时暂停刷新"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-dash-widgets.jpg",
+          "caption": "看板编辑页，顶部「自动刷新数据」下拉（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "report.fullscreen",
+      "title": "大屏投到电视上",
+      "support": "partial",
+      "summary": "在 CUBE 里选中仪表盘，点名称右侧的全屏图标即可投屏；电视要接电脑并保持登录。",
+      "can": [
+        "一键全屏显示，配合自动刷新使用",
+        "鼠标移到顶部会出现退出按钮",
+        "可以选「深色科技」等适合大屏的主题"
+      ],
+      "cannot": [
+        "没有多个看板自动轮播",
+        "没有免登录的大屏地址"
+      ],
+      "steps": [
+        "用一台电脑连接电视，登录平台",
+        "进入「CUBE」，打开系统，在左侧栏目选中仪表盘",
+        "点仪表盘名称右侧的全屏图标",
+        "把电脑的自动休眠和锁屏关掉"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "多块内容轮流看，可以把重点内容放到同一个仪表盘",
+        "建一个只有查看权限的专用账号给大屏使用"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "大屏怎么投到电视",
+        "仪表盘怎么全屏",
+        "展厅大屏能用吗",
+        "能不能几个看板轮播",
+        "电视上不登录能看吗",
+        "退出全屏按钮在哪"
+      ],
+      "keywords": [
+        "全屏",
+        "投屏",
+        "电视",
+        "大屏",
+        "轮播",
+        "展厅",
+        "退出全屏"
+      ],
+      "related": [
+        "report.share-link",
+        "report.auto-refresh",
+        "report.theme"
+      ],
+      "shot": {
+        "path": "/cube",
+        "what": "栏目树里仪表盘名称右侧的全屏图标"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/components/sidebar.vue:109-115",
+          "note": "选中仪表盘后显示全屏图标"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "时间、计时等大屏组件"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.share-link",
+      "title": "生成免登录链接分享看板",
+      "support": "no",
+      "summary": "仪表盘、聚合页和自定义页面都没有公开链接或二维码，必须登录并有权限才能看。",
+      "can": [],
+      "cannot": [
+        "不能生成公开链接或访问二维码",
+        "不能把看板嵌到其他网站"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "给需要看的人开一个账号，只授权这个仪表盘",
+        "全屏后截图，或用「AI 问数」生成 Word 报告发出去（仅限 AI 生成的系统）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "看板能发链接给客户看吗",
+        "不登录能看仪表盘吗",
+        "怎么生成看板二维码",
+        "能把报表嵌到我们官网吗",
+        "外部合作方怎么看数据"
+      ],
+      "keywords": [
+        "分享",
+        "公开链接",
+        "免登录",
+        "二维码",
+        "外部查看",
+        "嵌入",
+        "发给客户"
+      ],
+      "related": [
+        "report.dashboard-permission",
+        "report.export-dashboard"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "公开链接页签未开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:38",
+          "note": "页面类栏目只有「查看」权限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.export-dashboard",
+      "title": "把仪表盘导出成图片、PDF、Excel",
+      "support": "no",
+      "summary": "仪表盘没有导出按钮，也不能定时把报表发到邮箱或微信。",
+      "can": [],
+      "cannot": [
+        "不能导出整个看板或单个图表",
+        "不能定时自动发送报表"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要图片：全屏后用电脑截图",
+        "要数据：到对应表单的数据列表导出 Excel",
+        "要文字报告：用「AI 问数」生成 Word 报告（仅限 AI 生成的系统）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "仪表盘能导出 PDF 吗",
+        "图表能下载成图片吗",
+        "报表怎么导出 Excel",
+        "能每天自动把报表发给老板吗",
+        "看板怎么打印"
+      ],
+      "keywords": [
+        "导出",
+        "PDF",
+        "图片",
+        "Excel",
+        "打印",
+        "定时发送",
+        "邮件",
+        "日报"
+      ],
+      "related": [
+        "report.ai-insight",
+        "report.fullscreen"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/components/widget-placeholder.vue",
+          "note": "没有导出功能"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/runtime/shared/dashboard-page-display.vue",
+          "note": "查看页没有导出按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/export-dialog.vue",
+          "note": "表单列表的导出"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.map",
+      "title": "用地图展示各地区数据",
+      "support": "no",
+      "summary": "仪表盘没有地图组件，不能做省市分布图、门店点位图或热力图。",
+      "can": [],
+      "cannot": [
+        "仪表盘组件里没有地图",
+        "自定义页面也不能加载在线地图底图"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用「排行榜」或横向柱状图按省、市显示，对比更直观",
+        "用「筛选」组件选择区域，再看该区域的图表和明细"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能做地图分布",
+        "各省销售额能在地图上显示吗",
+        "门店位置能标在地图上吗",
+        "有没有热力图",
+        "外勤签到点能在地图上看吗"
+      ],
+      "keywords": [
+        "地图",
+        "区域分布",
+        "省份",
+        "热力图",
+        "点位",
+        "门店分布",
+        "中国地图"
+      ],
+      "related": [
+        "report.ranking-target",
+        "report.other-charts"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        },
+        {
+          "path": "page-service/docs/sdk.md:119-133",
+          "note": "自定义页面不能访问外网，用不了在线地图"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.gantt-calendar",
+      "title": "甘特图、日历、看板卡片视图",
+      "support": "no",
+      "summary": "仪表盘没有甘特图、日历和拖拽卡片这些组件，只能用进度图、明细表代替。",
+      "can": [],
+      "cannot": [
+        "没有甘特图、日历、时间轴组件",
+        "不能拖动卡片改变任务状态"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "项目进度用「进度图」，排期用「明细表」按日期排列",
+        "只看不改的甘特图、排期图，会写代码的可以用「自定义页面」自己画"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "项目甘特图能做吗",
+        "有没有日历视图看排期",
+        "能像看板那样拖卡片吗",
+        "任务时间轴怎么展示",
+        "会议室排期表能做吗"
+      ],
+      "keywords": [
+        "甘特图",
+        "日历",
+        "排期",
+        "时间轴",
+        "卡片看板",
+        "拖拽",
+        "项目进度"
+      ],
+      "related": [
+        "report.custom-page",
+        "report.ranking-target"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        },
+        {
+          "path": "page-service/docs/sdk.md:234",
+          "note": "自定义页面可用图表库自绘"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.other-charts",
+      "title": "漏斗、雷达、双轴等特殊图表",
+      "support": "partial",
+      "summary": "仪表盘没有漏斗、雷达、散点、双轴组合图；可以用自定义页面来画，但目前要自己写代码。",
+      "can": [
+        "自定义页面可以画漏斗、雷达、散点、柱线组合等图表",
+        "画好后作为一个栏目和仪表盘并列"
+      ],
+      "cannot": [
+        "仪表盘编辑器里不能添加这些图表",
+        "自定义页面的图不能嵌进仪表盘画布",
+        "页面助手目前还没有对企业开放，不能让 AI 代画"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」",
+        "在栏目树点新建，选「新建自定义页面」，再点「设计页面」",
+        "在「代码」里点「从空白模板开始」，自己写图表代码",
+        "在「预览」里检查效果",
+        "点「发布」，再点「设置谁能打开」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "销售漏斗可用横向柱状图按阶段排列代替",
+        "两个量级不同的指标，分成上下两个图表"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "自定义页面各套餐都能用，页面个数不同。",
+      "questions": [
+        "销售漏斗图怎么做",
+        "能做雷达图吗",
+        "柱状图和折线图能放一起吗",
+        "双坐标轴怎么设置",
+        "有没有仪表盘指针图",
+        "图表种类不够用怎么办"
+      ],
+      "keywords": [
+        "漏斗图",
+        "雷达图",
+        "散点图",
+        "双轴",
+        "组合图",
+        "柱线混合",
+        "指针"
+      ],
+      "related": [
+        "report.page-assistant",
+        "report.widgets"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        },
+        {
+          "path": "page-service/docs/sdk.md:234",
+          "note": "自定义页面可以使用 ECharts 图表"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.theme",
+      "title": "看板换主题、颜色和背景",
+      "support": "yes",
+      "summary": "「画布样式」里有多套主题，如深色科技、商务蓝调、高对比清晰，也可以自己设背景和颜色。",
+      "can": [
+        "默认主题、深色科技、商务蓝调、雾白办公、青绿运营、石墨专业等内置主题",
+        "自定义画布背景，单个组件可单独调颜色、字号"
+      ],
+      "cannot": [
+        "没有看板模板库，布局需要自己摆"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "不选中任何组件，打开「画布样式」",
+        "选择主题，或选「自定义」后调整背景和颜色",
+        "需要时选中单个组件改样式",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "看板怎么换成深色",
+        "大屏想要科技感的背景",
+        "图表颜色能改吗",
+        "能换成公司主题色吗",
+        "看板太丑怎么美化"
+      ],
+      "keywords": [
+        "主题",
+        "深色科技",
+        "背景",
+        "颜色",
+        "画布样式",
+        "美化",
+        "科技感"
+      ],
+      "related": [
+        "report.fullscreen"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "仪表盘编辑器的画布样式面板"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/index.vue",
+          "note": "画布样式、主题、特色背景"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-dash-widgets.jpg",
+          "caption": "看板编辑页，顶部「画布样式」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "report.alert-color",
+      "title": "超过或低于某个值就变色、提醒",
+      "support": "partial",
+      "summary": "仪表盘不能按数值自动变色或发提醒；聚合页的表格可以按条件给行、列上色。",
+      "can": [
+        "聚合页的「数据颜色设置」可按大于、小于、包含、为空等条件，对行或列上色",
+        "仪表盘可以加过滤条件，只列出有问题的数据"
+      ],
+      "cannot": [
+        "仪表盘图表、指标卡、明细表不能按数值自动变色",
+        "没有预警线，也不会自动发消息"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选中仪表盘点「编辑」",
+        "拖入「明细表」，选择对应表单",
+        "添加过滤条件，例如「库存 小于 10」",
+        "标题写成「低库存清单」，再放一个指标卡显示数量",
+        "点「保存」并发布"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "需要红黄绿显示的，用自定义页面做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "库存低了能标红吗",
+        "逾期的单子能变颜色吗",
+        "指标超标能报警吗",
+        "看板能设预警线吗",
+        "大于某个值显示红色怎么做"
+      ],
+      "keywords": [
+        "预警",
+        "变色",
+        "标红",
+        "阈值",
+        "条件格式",
+        "预警线",
+        "报警"
+      ],
+      "related": [
+        "datafactory.stock-alert",
+        "report.aggregate-page"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/components/property-panel.vue",
+          "note": "组件设置里没有阈值、预警线"
+        },
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/editor/index.vue",
+          "note": "聚合页「数据颜色设置」"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.dashboard-permission",
+      "title": "看板给谁看、能不能各看各的",
+      "support": "partial",
+      "summary": "发布时选能查看的成员；但能看的人看到的是同一份数据，不会按本人、本部门自动区分。",
+      "can": [
+        "按成员控制谁能看这个仪表盘",
+        "改完没发布前，同事看到的还是上一版"
+      ],
+      "cannot": [
+        "不能让同一个看板按登录人显示不同数据",
+        "看板会展示全部数据，即使对方在原表单里没有权限"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」",
+        "选中仪表盘，点「发布表单」",
+        "在「内部权限」里设置权限成员",
+        "点「发布」",
+        "用普通员工账号打开 CUBE 确认效果"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要每人只看自己或本部门的数据，用「自定义页面」，可以限定为本人或本部门",
+        "部门不多时，每个部门建一个仪表盘，设好过滤条件分别授权"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么设置谁能看仪表盘",
+        "每个销售只看自己的数据能做到吗",
+        "部门经理只看本部门行不行",
+        "为什么我能看到同事看不到",
+        "仪表盘尚未发布是什么意思",
+        "会不会泄露全公司数据"
+      ],
+      "keywords": [
+        "权限",
+        "查看范围",
+        "只看自己",
+        "本部门",
+        "发布",
+        "数据权限",
+        "仪表盘尚未发布"
+      ],
+      "related": [
+        "report.my-data-page"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「发布仪表盘」弹窗的权限成员"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:38",
+          "note": "页面类栏目只有「查看」"
+        },
+        {
+          "path": "upstream/newcube/backend/app/Http/Controllers/Api/V1/DashboardRuntimeQueryController.php:13-20",
+          "note": "看板取数不按个人权限过滤"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/runtime/shared/dashboard-page-display.vue:108-117",
+          "note": "超管看草稿，其他人看已发布版本"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.mobile",
+      "title": "手机上看报表",
+      "support": "partial",
+      "summary": "手机端可以查看已发布的仪表盘；自定义页面目前没有手机入口，编辑都要用电脑。",
+      "can": [
+        "手机端查看仪表盘，图表竖排显示",
+        "可以使用筛选，点开图表看数据明细列表"
+      ],
+      "cannot": [
+        "手机上不能打开自定义页面",
+        "不能在手机上编辑仪表盘"
+      ],
+      "steps": [
+        "先在电脑上把仪表盘发布给对应成员",
+        "在手机上打开平台并登录",
+        "进入对应系统，点开仪表盘",
+        "需要时用页面上的筛选选择时间或部门"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "要在手机看的内容，尽量做成仪表盘，不要用自定义页面"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机能看仪表盘吗",
+        "老板在外面怎么看数据",
+        "自定义页面手机上能打开吗",
+        "手机上能改看板吗",
+        "手机上图表太小怎么办"
+      ],
+      "keywords": [
+        "手机",
+        "移动端",
+        "手机看报表",
+        "H5",
+        "自定义页面手机",
+        "外出查看"
+      ],
+      "related": [
+        "report.create-dashboard"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/single/dashboard/DashboardPageDisplay.vue:308",
+          "note": "手机端仪表盘"
+        },
+        {
+          "path": "mobile-h5/utils/app/system-column.js:40",
+          "note": "手机端可打开的栏目类型不含自定义页面"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "report.dashboard-readonly",
+      "title": "在看板上直接录数据、点按钮审批",
+      "support": "no",
+      "summary": "仪表盘、聚合页、自定义页面都只能看数据，不能在上面新增、修改、删除或审批。",
+      "can": [],
+      "cannot": [
+        "不能在这些页面上新增、修改、删除表单数据",
+        "不能发起流程或审批"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "录数据用表单，审批到审批中心处理",
+        "自定义页面上可以放入口，点一下跳到本系统的表单栏目去填",
+        "重复性录入可以用表单的 Excel 导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "看板上能直接填数据吗",
+        "自定义页面能做录入界面吗",
+        "能在大屏上点按钮审批吗",
+        "自定义页面能改数据吗",
+        "能做一个自己的下单页面吗",
+        "页面上能发起流程吗"
+      ],
+      "keywords": [
+        "录入",
+        "修改数据",
+        "审批按钮",
+        "写数据",
+        "只读",
+        "发起流程",
+        "下单页面"
+      ],
+      "related": [
+        "report.custom-page"
+      ],
+      "sources": [
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面能力只有查询、打开记录和跳转"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘只有 11 种组件"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.aggregate-page",
+      "title": "聚合页是什么、怎么做",
+      "support": "partial",
+      "summary": "聚合页把数据工厂的结果表显示成一张表格，可按条件上色；目前只有超级管理员能看到内容。",
+      "can": [
+        "选择要显示的字段",
+        "按条件给行或列上色",
+        "设置表格密度和对齐方式，每页 20 条"
+      ],
+      "cannot": [
+        "普通员工打开看不到内容",
+        "没有筛选、排序、搜索、导出、合计，也不能画图表"
+      ],
+      "steps": [
+        "先在数据工厂做好数据流，发布并更新一次",
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」，选「新建聚合页」",
+        "点「编辑」，数据源选「数据工厂」，再选对应的数据工厂卡片",
+        "在「字段选择」里勾选字段",
+        "在「数据颜色设置」里加条件和颜色",
+        "点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要给同事看的表格，用仪表盘的「明细表」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "聚合页的数据来自数据工厂，基础版起可用。",
+      "questions": [
+        "聚合页是干什么的",
+        "聚合页和仪表盘有什么区别",
+        "怎么把数据工厂的结果做成表格",
+        "聚合页能按条件标颜色吗",
+        "聚合页能筛选和导出吗"
+      ],
+      "keywords": [
+        "聚合页",
+        "表格",
+        "数据颜色设置",
+        "字段选择",
+        "数据工厂卡片",
+        "条件上色",
+        "行高"
+      ],
+      "related": [
+        "report.aggregate-member",
+        "report.detail-table"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/editor/index.vue",
+          "note": "字段选择、数据颜色设置、表格显示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/services/data-factory-source.ts:64-67",
+          "note": "数据来源是数据工厂结果表"
+        },
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/services/aggregate-api.ts:171-176",
+          "note": "已发布内容未接通"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-agg-page.jpg",
+          "caption": "聚合页的配置页面（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "report.aggregate-member",
+      "title": "员工打开聚合页是空的",
+      "support": "no",
+      "summary": "聚合页的发布功能目前没有接通，员工会看到「聚合页尚未发布」，即使已经点过发布。",
+      "can": [],
+      "cannot": [
+        "重新发布、调整权限都不能让普通员工看到聚合页"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用仪表盘放一个「明细表」，数据源选同一张表单或数据流，再发布给员工",
+        "需要搜索、分页的表格，用自定义页面做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "聚合页发布了员工还是看不到",
+        "提示聚合页尚未发布怎么办",
+        "为什么只有我能看到聚合页",
+        "聚合页怎么给别人看",
+        "手机上聚合页打不开"
+      ],
+      "keywords": [
+        "聚合页尚未发布",
+        "看不到",
+        "员工",
+        "发布无效",
+        "权限",
+        "空白"
+      ],
+      "related": [
+        "report.aggregate-page",
+        "report.detail-table",
+        "report.custom-page"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/services/aggregate-api.ts:171-176",
+          "note": "读取已发布内容恒为空"
+        },
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/runtime/shared/aggregate-page-display.vue:184-194",
+          "note": "超管读草稿，其他人读已发布内容"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_dataplane.php:38",
+          "note": "成员读取还需要数据工厂权限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.custom-page",
+      "title": "自定义页面能做什么",
+      "support": "partial",
+      "summary": "仪表盘做不出来的查询页、综合看板、特殊图表，可以用自定义页面来做，数据来自本系统。",
+      "can": [
+        "自由排版，图表、表格、搜索、筛选、排序、翻页",
+        "点一行弹窗查看这条表单记录（对方要有这张表单的权限），或跳到本系统其他栏目",
+        "可自动刷新（最短 10 秒）、可全屏"
+      ],
+      "cannot": [
+        "只能读数据，不能新增、修改",
+        "读不到子表明细",
+        "不能访问外部网站或接口",
+        "页面助手（让 AI 生成页面）目前还没有对企业开放，做页面需要会写代码或用平台模板"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」",
+        "在栏目树点新建，选「新建自定义页面」",
+        "选中它，点「设计页面」",
+        "在「代码」里选「从空白模板开始」自己写，或点「从平台模板创建」（平台提供了模板时）",
+        "在「预览」里检查效果",
+        "点「发布」，再点「设置谁能打开」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "不会写代码的：常规图表、明细、筛选直接用仪表盘拖拽",
+        "临时查数：AI 生成的系统可以用「AI 问数」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "各套餐都能用，页面个数不同。",
+      "questions": [
+        "自定义页面是干什么的",
+        "仪表盘不够用怎么办",
+        "能做一个客户全景页吗",
+        "想做个带搜索的查询页面",
+        "自定义页面怎么新建",
+        "不会写代码能做页面吗",
+        "点列表能打开原单据吗"
+      ],
+      "keywords": [
+        "自定义页面",
+        "设计页面",
+        "查询页",
+        "综合看板",
+        "模板",
+        "代码",
+        "全屏"
+      ],
+      "related": [
+        "report.page-assistant",
+        "report.custom-page-publish",
+        "report.custom-page-limits"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "自定义页面设计工作台"
+      },
+      "sources": [
+        {
+          "path": "overlay/patch-upstream.mjs:1087",
+          "note": "栏目菜单「新建自定义页面」"
+        },
+        {
+          "path": "overlay/patch-upstream.mjs:1296",
+          "note": "按钮「设计页面」「设置谁能打开」"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "页面可用能力"
+        },
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/index.vue",
+          "note": "设计工作台"
+        },
+        {
+          "path": "overlay/vueweb/src/views/custom-page/record-access.ts",
+          "note": "按访问者自己的权限打开记录"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.page-assistant",
+      "title": "让 AI 帮我做页面、改页面",
+      "support": "no",
+      "summary": "页面助手目前还没有对企业开放，暂时用不了。要做个性化页面，可以在「代码」里自己写，或从平台模板创建。",
+      "can": [],
+      "cannot": [
+        "目前不能让 AI 按描述生成或修改自定义页面",
+        "套餐里写有页面助手的，也要等平台开放后才能用"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "会写代码的：在「设计页面」里选「从空白模板开始」自己写",
+        "点「从平台模板创建」改一个现成的（平台提供了模板时）",
+        "常规统计图直接用仪表盘拖拽，不用写代码",
+        "临时想看某个数字或图：AI 生成的系统可以用「AI 问数」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "平台开放后需基础版及以上，每月次数以「费用中心」显示为准。",
+      "switches": [
+        "PAGE_AI_COMPANIES"
+      ],
+      "questions": [
+        "能让 AI 帮我做一个看板吗",
+        "页面助手在哪里",
+        "为什么我没有页面助手",
+        "AI 做的页面不满意怎么改",
+        "让 AI 改页面要花钱吗",
+        "怎么跟 AI 说清楚要什么页面"
+      ],
+      "keywords": [
+        "页面助手",
+        "AI 做页面",
+        "方案",
+        "照这个做",
+        "再改改",
+        "AI 点数",
+        "对话修改"
+      ],
+      "related": [
+        "report.custom-page",
+        "report.versions"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/chat-panel.vue",
+          "note": "页面助手对话"
+        },
+        {
+          "path": "page-service/app/Page/Admin/AssistAccess.php",
+          "note": "平台控制开放范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:84",
+          "note": "免费版无页面助手"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:33",
+          "note": "每月运行次数"
+        },
+        {
+          "path": "page-service/config/assistant.php:11",
+          "note": "目前只对平台自己的企业开放"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "report.external-in-page",
+      "title": "自定义页面接外部接口、嵌网页",
+      "support": "no",
+      "summary": "自定义页面不能联网取数，也不能嵌入外部网页、视频或在线地图，只能用本系统的数据。",
+      "can": [],
+      "cannot": [
+        "不能请求外部网址或接口",
+        "不能嵌入网页、视频、监控画面",
+        "不能引入其他前端库"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "把外部数据用 Excel 导入到一张表单，页面再读这张表单",
+        "在页面外单独打开第三方系统查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "自定义页面能调第三方接口吗",
+        "能显示天气或者汇率吗",
+        "能把监控视频嵌进来吗",
+        "能嵌入别的网页吗",
+        "能引用外部的 JS 库吗"
+      ],
+      "keywords": [
+        "外部接口",
+        "嵌入网页",
+        "视频",
+        "监控",
+        "天气",
+        "第三方",
+        "联网"
+      ],
+      "related": [
+        "datafactory.external-api",
+        "report.custom-page"
+      ],
+      "sources": [
+        {
+          "path": "page-service/docs/sdk.md:119-133",
+          "note": "只能引入指定的库，不能联网、不能嵌网页"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.my-data-page",
+      "title": "每个人只看自己或本部门的数据",
+      "support": "partial",
+      "summary": "自定义页面可以把数据限定为当前登录人或本部门，适合做「我的业绩」「本部门待办」；目前要自己写代码来做。",
+      "can": [
+        "按提交人、负责人等成员字段过滤成本人",
+        "按部门字段过滤成本部门"
+      ],
+      "cannot": [
+        "要在做页面时就设好条件，不会自动套用表单里的数据权限",
+        "页面助手目前还没有对企业开放，不能让 AI 代做"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开对应系统的「栏目配置」",
+        "新建自定义页面，点「设计页面」",
+        "在「代码」里点「从空白模板开始」，写数据条件时限定为当前登录人或本部门",
+        "点「清单」，确认每项数据都写明了本人或本部门范围",
+        "点「发布」，没有限定范围的数据会列出来，确认无误再发布",
+        "用普通员工账号打开测试"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "员工只看自己的单据：在表单的发布权限里设「本人」或「本部门」数据范围，直接看数据列表",
+        "不会写代码的：给每个部门各做一个仪表盘，分别授权"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "销售只看自己的业绩怎么做",
+        "能做一个我的工作台吗",
+        "怎么让经理只看本部门",
+        "同一个页面不同人看到不同数据",
+        "按登录人过滤怎么设"
+      ],
+      "keywords": [
+        "本人",
+        "本部门",
+        "我的业绩",
+        "个人工作台",
+        "按登录人",
+        "数据范围"
+      ],
+      "related": [
+        "report.dashboard-permission",
+        "report.custom-page-publish"
+      ],
+      "sources": [
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "数据条件可使用当前访问人和部门"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "report.custom-page-publish",
+      "title": "发布自定义页面、设置谁能打开",
+      "support": "yes",
+      "summary": "先发布某一版，再设置谁能打开。能打开的人都能看到页面上的数据，不看他有没有表单权限。",
+      "can": [
+        "选择任意一版发布",
+        "发布后点「撤下」可以停用"
+      ],
+      "cannot": [
+        "没设置打开范围前，除管理员外别人打不开",
+        "页面不会按每个人的表单权限隐藏数据"
+      ],
+      "steps": [
+        "在设计工作台点「发布」",
+        "仔细看列出的数据，标红的项表示所有人都能看到全部记录并带成员信息",
+        "勾选「我看过了，同意……」，点「发布」",
+        "点「设置谁能打开」，选择成员",
+        "请同事刷新页面查看"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "自定义页面怎么发布",
+        "做好的页面同事打不开",
+        "怎么设置谁能看这个页面",
+        "发布时为什么要勾选同意",
+        "页面怎么撤下来",
+        "会不会看到不该看的数据"
+      ],
+      "keywords": [
+        "发布",
+        "设置谁能打开",
+        "撤下",
+        "权限",
+        "同意",
+        "数据范围",
+        "打不开"
+      ],
+      "related": [
+        "report.my-data-page",
+        "report.versions"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "自定义页面的发布确认弹窗"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/publish-dialog.vue:131",
+          "note": "发布时说明数据可见范围"
+        },
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/publish-dialog.vue:161",
+          "note": "发布后设置谁能打开"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.versions",
+      "title": "页面改坏了怎么恢复",
+      "support": "partial",
+      "summary": "自定义页面每次编译都留一个版本，可以恢复到旧版；仪表盘和聚合页没有历史版本可选。",
+      "can": [
+        "在「版本」里查看每一版，点「恢复成这一版」",
+        "线上版本不受影响，重新发布才会更换"
+      ],
+      "cannot": [
+        "仪表盘、聚合页不能选择旧版本恢复",
+        "每个页面最多保留 100 个版本"
+      ],
+      "steps": [
+        "打开自定义页面的设计工作台",
+        "点右侧「版本」",
+        "找到正常的那一版，点「恢复成这一版」",
+        "在「预览」里确认",
+        "需要更新线上时再点「发布」"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "仪表盘改之前先记下原设置；改错了还没保存，直接离开编辑器并放弃修改即可"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "页面改坏了能恢复吗",
+        "怎么回到上一版",
+        "仪表盘能撤销修改吗",
+        "历史版本在哪里看",
+        "AI 改坏了怎么退回去"
+      ],
+      "keywords": [
+        "恢复",
+        "历史版本",
+        "回退",
+        "撤销",
+        "版本",
+        "改坏了"
+      ],
+      "related": [
+        "report.custom-page-publish",
+        "report.page-assistant"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/versions-tab.vue",
+          "note": "「恢复成这一版」"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/editor/index.vue",
+          "note": "仪表盘编辑器没有历史版本入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "report.custom-page-limits",
+      "title": "自定义页面的数量和数据限制",
+      "support": "partial",
+      "summary": "页面个数按套餐限制；单个页面最多 20 个数据源，每次最多取 100 行，要看更多需翻页。",
+      "can": [
+        "页面个数：免费版 3 个、基础版 20 个、专业版 100 个、旗舰版 500 个",
+        "每个数据源最多 60 个字段、10 个条件"
+      ],
+      "cannot": [
+        "每次最多取 100 行，最多翻 500 页",
+        "不能读取子表里的明细列"
+      ],
+      "steps": [
+        "到「费用中心」查看当前套餐和页面用量",
+        "列表类内容加上翻页和搜索",
+        "统计类数字用汇总方式取，不要取明细再相加",
+        "不用的页面及时删除"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要用子表明细：先在数据工厂按明细行加工，再给页面使用",
+        "页面个数不够：合并相近的页面，或升级套餐"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "具体个数以「费用中心」显示为准。",
+      "questions": [
+        "最多能建几个自定义页面",
+        "页面只显示 100 条怎么办",
+        "一个页面能用几张表",
+        "自定义页面能读子表吗",
+        "免费版能用自定义页面吗",
+        "数据量大页面会卡吗"
+      ],
+      "keywords": [
+        "数量限制",
+        "套餐",
+        "100 行",
+        "数据源个数",
+        "子表",
+        "翻页",
+        "页面个数"
+      ],
+      "related": [
+        "report.custom-page",
+        "datafactory.subtable"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:46",
+          "note": "页面个数"
+        },
+        {
+          "path": "page-service/config/page.php",
+          "note": "数据源、字段、行数等上限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "report.ai-insight",
+      "title": "用 AI 直接问数据、出报告",
+      "support": "partial",
+      "summary": "可以，但只支持由 AI 生成并已发布的系统：在「AI 问数」里用大白话提问，AI 会查表、画图、作对比，也能生成 Word 报告。",
+      "can": [
+        "按你自己的数据权限查询系统里的表单",
+        "结果表格可以导出 Excel",
+        "「生成报告」可以出 Word 文件"
+      ],
+      "cannot": [
+        "手工搭建的系统不能问，一次也只能问一套系统",
+        "没在「权限设置」名单里的员工不能用；只读权限的人不能生成报告",
+        "只能查询，不能修改数据",
+        "AI 分析供参考，重要数字请核对原始表单"
+      ],
+      "steps": [
+        "在首页「AI 问数」点「进入问数」",
+        "选择要问的系统",
+        "输入问题，例如「本月各部门销售额对比，哪个最高」",
+        "需要报告时，点回答下方的「生成报告」",
+        "等 1～3 分钟后到「报告管理」下载"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "alternatives": [
+        "手工搭建的系统：用仪表盘、数据工厂报表来看统计"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "使用时会消耗 AI 点数，各套餐额度不同。",
+      "questions": [
+        "能不能直接问 AI 这个月卖了多少",
+        "AI 能自动写周报吗",
+        "不想做图表有没有快的办法",
+        "AI 报告在哪里下载",
+        "问出来的结果能导出吗"
+      ],
+      "keywords": [
+        "AI 问数",
+        "AI 报告",
+        "周报",
+        "Word",
+        "提问",
+        "导出 Excel",
+        "分析"
+      ],
+      "related": [
+        "report.export-dashboard"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/index.vue:561",
+          "note": "生成报告说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/data-table.vue:107",
+          "note": "结果表导出 Excel"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/index.vue:794",
+          "note": "按本人数据权限查询"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:81",
+          "note": "各套餐可用"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-insight.mp4",
+          "caption": "视频：用大白话问数、追问、生成报告（演示企业）"
+        },
+        {
+          "name": "s-insight.jpg",
+          "caption": "AI 问数的回答（演示企业数据）"
+        }
+      ]
+    }
+  ]
+}

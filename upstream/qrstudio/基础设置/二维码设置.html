@@ -1,0 +1,1897 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二维码配置</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5f7fa;--card:#fff;--line:#e5e7eb;--line2:#eef2f7;--blue:#2563eb;--blue2:#eef4ff;--text:#111827;--sub:#667085;--muted:#98a2b3;--green:#138a5b;--red:#d92d20}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft YaHei",Arial,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.sidebar{height:100vh;position:sticky;top:0;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:16px 10px}
+.brand{height:40px;display:flex;align-items:center;padding:0 10px;margin-bottom:10px;font-size:17px;font-weight:800;color:var(--blue)}
+.menu-section{margin-top:4px}.menu-parent,.menu-item{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 10px;border-radius:6px;color:#374151;text-decoration:none;font-size:13px}
+.menu-parent{justify-content:space-between}.menu-parent:hover,.menu-item:hover{background:#f9fafb}
+.menu-item{margin:2px 0 2px 22px}.menu-item.active{background:var(--blue2);color:var(--blue);font-weight:700}
+.menu-mark{width:16px;text-align:center;color:#6b7280}.menu-caret{color:#9ca3af;font-size:11px}.menu-badge{margin-left:auto;padding:1px 5px;border:1px solid var(--line);border-radius:999px;color:#9ca3af;font-size:10px}
+
+.page{max-width:1280px;margin:0 auto;padding:20px 24px;width:100%}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.crumb{color:var(--sub);font-size:12px;margin-bottom:2px}
+h1{margin:0;font-size:22px}
+.desc{margin-top:2px;color:var(--sub);font-size:13px;line-height:1.5}
+.btn{height:32px;padding:0 12px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:var(--text);font-size:13px;white-space:nowrap}
+.btn.primary{border-color:var(--blue);background:var(--blue);color:#fff;font-weight:600}
+.btn.soft{border-color:#c7d7fe;background:#f8fbff;color:var(--blue)}
+.btn.link{border:0;background:transparent;color:var(--blue);padding:0 4px;height:auto;font-size:12px}
+.btn.active{border-color:var(--blue);background:var(--blue2);color:var(--blue);font-weight:600}
+.btn-sm{height:26px;padding:0 10px;font-size:12px}
+
+label{display:block;margin-bottom:3px;color:var(--sub);font-size:12px}
+input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:var(--text);outline:none;font-size:13px}
+input,select{height:32px;padding:0 10px}
+textarea{min-height:52px;padding:6px 10px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+
+/* Steps */
+.steps{display:flex;gap:0;margin-bottom:20px;position:relative}
+.steps:before{content:"";position:absolute;top:12px;left:28px;right:28px;height:2px;background:var(--line);z-index:0}
+.step-dot{display:flex;align-items:center;gap:8px;position:relative;z-index:1;flex:1;cursor:pointer}
+.step-num{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:var(--sub);flex-shrink:0;transition:.2s}
+.step-dot.active .step-num{background:var(--blue);border-color:var(--blue);color:#fff}
+.step-dot.done .step-num{background:var(--green);border-color:var(--green);color:#fff}
+.step-label{font-size:12px;color:var(--sub);font-weight:500}
+.step-dot.active .step-label{color:var(--text);font-weight:700}
+.step-dot.done .step-label{color:var(--green)}
+.step-panel{display:none}
+.step-panel.active{display:block}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row .form-item{position:relative}
+.encoding-form-row{grid-template-columns:1fr 1fr 1fr}
+.encoding-note{margin-top:8px;color:var(--sub);font-size:12px;line-height:1.7}
+
+.radio-list{display:flex;flex-direction:column;gap:8px}
+.radio-card{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.radio-card:hover{border-color:var(--blue)}
+.radio-card.active{border-color:var(--blue);background:#f8fbff}
+.radio-card input[type="radio"]{margin-top:3px;width:15px;height:15px;accent-color:var(--blue);flex-shrink:0}
+.radio-card div b{display:block;font-size:14px;margin-bottom:2px}
+.radio-card div span{display:block;color:var(--sub);font-size:11px;line-height:1.4}
+
+.jump-url-group{display:none;margin-top:10px;padding:12px 14px;background:#f8fafc;border:1px solid var(--line);border-radius:6px}
+.jump-url-group.show{display:block}
+.jump-url-group .hint{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* Table */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px}
+.stat span{display:block;color:var(--sub);font-size:12px}
+.stat b{display:block;margin-top:4px;font-size:20px}
+.filters{display:grid;grid-template-columns:minmax(160px,1fr) 110px 110px 100px 90px 90px auto;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.batch-bar{display:none;align-items:center;gap:6px;justify-self:start;white-space:nowrap}
+.batch-bar.show{display:flex}
+.batch-bar .batch-count{font-size:12px;color:var(--blue);font-weight:600}
+.btn-sm{height:28px;padding:0 10px;font-size:12px;border-radius:4px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;table-layout:fixed;width:auto}
+th{height:40px;background:#f8fafc;color:var(--sub);font-size:12px;font-weight:500;text-align:left;padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td{height:52px;padding:0 10px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tbody tr:hover{background:#f9fafb}
+td .cell-name{font-weight:600;color:var(--text)}
+td .cell-sub{font-size:12px;color:var(--sub)}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#f2f4f7;color:#344054;font-size:11px;white-space:nowrap;font-weight:500}
+.tag.green{background:#e9f8f0;color:var(--green)}
+.tag.red{background:#fff1f0;color:var(--red)}
+.tag.blue{background:#eef4ff;color:var(--blue)}
+
+/* 操作按钮 */
+.action-btns{display:flex;align-items:center;gap:2px;white-space:nowrap}
+.action-btns .act-link{height:auto;padding:2px 4px;border:0;border-radius:3px;background:transparent;color:var(--blue);font-size:12px;cursor:pointer;white-space:nowrap;transition:background .15s}
+.action-btns .act-link:hover{background:#eef4ff}
+.action-btns .act-link.act-danger{color:var(--red)}
+.action-btns .act-link.act-danger:hover{background:#fff1f0}
+.action-btns .act-sep{color:var(--line);font-size:11px;user-select:none;padding:0 1px}
+
+/* Pager */
+.pager{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:var(--sub);font-size:12px}
+.pages{display:flex;align-items:center;gap:2px}
+.page-btn{min-width:28px;height:28px;border:1px solid #d1d5db;border-radius:4px;background:#fff;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.page-btn:hover{background:#f2f4f7}
+.page-btn.active{border-color:var(--blue);background:var(--blue);color:#fff;font-weight:600}
+.page-btn:disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
+.page-size{margin-left:8px;height:26px;padding:0 6px;border:1px solid #d1d5db;border-radius:4px;font-size:12px;color:var(--sub)}
+
+/* Dialogs */
+.mask{position:fixed;inset:0;display:none;background:rgba(17,24,39,.3);z-index:30}
+.mask.show{display:grid;place-items:center}
+.dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 60px);display:flex;flex-direction:column;overflow:hidden;border-radius:8px;background:#fff;border:1px solid var(--line);box-shadow:0 20px 50px rgba(15,23,42,.15)}
+
+.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px}
+.dialog-body{padding:14px;overflow:auto;display:grid;gap:12px}
+.close{width:28px;height:28px;border:1px solid #d1d5db;border-radius:4px;background:#fff;font-size:16px;line-height:1}
+.config-section{border:1px solid var(--line);border-radius:6px;padding:12px}
+.config-section h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.section-hint{font-size:11px;font-weight:400;color:var(--muted);line-height:1.4}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-list{display:grid;gap:6px}
+.field-row{display:grid;grid-template-columns:20px minmax(0,1fr) 80px minmax(0,1fr) auto 26px;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px;transition:box-shadow .15s,border-color .15s,opacity .15s}
+.field-row.dragging{opacity:.4;border-style:dashed;border-color:var(--blue)}
+.field-row.drag-over{border-color:var(--blue);box-shadow:0 0 0 2px rgba(24,144,255,.2)}
+.field-row .drag-handle{cursor:grab;color:var(--muted);font-size:16px;text-align:center;user-select:none;line-height:1}
+.field-row .drag-handle:active{cursor:grabbing}
+.field-row .drag-handle:hover{color:var(--blue)}
+.field-row .remove{color:var(--red);border:0;background:transparent;font-size:16px;cursor:pointer;padding:0;width:26px;height:26px}
+.field-row .field-value[readonly]{background:#f1f5f9;color:#64748b;cursor:not-allowed;border-color:#e2e8f0}
+.field-note-tag{display:none;font-size:11px;color:var(--muted);background:var(--line2);border:1px solid var(--line);border-radius:4px;padding:0 8px;height:26px;line-height:24px;white-space:nowrap;cursor:default;user-select:none}
+.field-note-tag.show{display:inline-block}
+.inline-date{display:none;margin-top:6px;max-width:200px}
+.inline-date.show{display:block}
+.dialog-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+.record-detail{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.detail-item{padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.detail-item span{display:block;color:var(--sub);font-size:11px;margin-bottom:1px}
+.detail-item b{display:block;font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;padding:8px 16px;border-radius:6px;color:#fff;background:rgba(17,24,39,.88);z-index:60;font-size:13px}
+.toast.show{display:block}
+
+.confirm-box{padding:16px 20px;text-align:center}
+.confirm-box .icon{font-size:36px;color:var(--red);margin-bottom:8px}
+.confirm-box h3{margin:0 0 4px;font-size:16px}
+.confirm-box p{margin:0 0 12px;color:var(--sub);font-size:13px}
+.confirm-box .btns{display:flex;gap:8px;justify-content:center}
+
+/* 级联选择器 */
+.picker-tab{flex:1;text-align:center;padding:10px 0;font-size:13px;cursor:pointer;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px;background:#fafbfc}
+.picker-tab.active{color:var(--primary);border-bottom-color:var(--primary);background:#fff;font-weight:600}
+.picker-tab:hover:not(.active){color:var(--text);background:#f5f7fa}
+.picker-sys-item{padding:9px 16px;font-size:13px;cursor:pointer;color:var(--text);border-left:3px solid transparent}
+.picker-sys-item:hover{background:#f5f7fa}
+.picker-sys-item.active{background:#f0f7ff;color:var(--primary);border-left-color:var(--primary);font-weight:600}
+.picker-form-item{padding:9px 16px;font-size:13px;cursor:pointer;color:var(--text)}
+.picker-form-item:hover{background:#f5f7fa}
+.picker-form-item.active{background:#f0f7ff;color:var(--primary);font-weight:600}
+.reserved-card{margin:18px;padding:18px;border:1px dashed #c7d7fe;border-radius:10px;background:#f8fbff;color:var(--sub);line-height:1.7}
+.reserved-card b{display:block;margin-bottom:4px;color:var(--text);font-size:15px}
+.reserved-card .reserved-url{margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--blue);font-size:12px;word-break:break-all}
+
+/* 数据选择弹窗表格 */
+.data-select-table{width:auto;min-width:100%;table-layout:auto;border-collapse:collapse}
+.data-select-table th{position:sticky;top:0;background:#f8fafc;z-index:1;white-space:nowrap;padding:8px 12px;font-weight:600;font-size:12px;color:var(--sub);border-bottom:1px solid var(--line2)}
+.data-select-table th:first-child,.data-select-table td:first-child{position:sticky;left:0;z-index:2;background:#fff;min-width:44px;max-width:80px;width:auto}
+.data-select-table th:first-child{z-index:3}
+.data-select-table th.qr-col,.data-select-table td.qr-col{position:sticky;right:0;z-index:2;background:#fff;min-width:40px;max-width:50px;width:44px;text-align:center}
+.data-select-table th.qr-col{z-index:3}
+.data-select-table td{white-space:nowrap;padding:6px 12px;font-size:12px;border-bottom:1px solid var(--line)}
+.data-select-table tbody tr{cursor:pointer}
+.data-select-table tbody tr:hover td{background:#f9fafb}
+.data-select-table tbody tr:hover td:first-child,.data-select-table tbody tr:hover td.qr-col{background:#f0f7ff}
+
+@media(max-width:1120px){.app{grid-template-columns:1fr}.sidebar{display:none}}
+@media(max-width:768px){
+.page{padding:12px 14px}
+.form-row{grid-template-columns:1fr}
+.filters{grid-template-columns:1fr 1fr}
+.stats{grid-template-columns:1fr 1fr}
+.config-grid{grid-template-columns:1fr}
+.field-row{grid-template-columns:20px 1fr auto 26px}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">津点云平台</div>
+    <div class="menu-section"><a class="menu-parent" href="../云平台主页.html"><span><span class="menu-mark">□</span>首页</span></a></div>
+    <div class="menu-section"><div class="menu-parent"><span><span class="menu-mark">○</span>管理设置</span><span class="menu-caret">⌃</span></div><a class="menu-item" href="../管理设置/套餐配置.html"><span><span class="menu-mark">□</span>套餐配置</span></a><a class="menu-item" href="../管理设置/客户管理.html"><span><span class="menu-mark">□</span>客户管理</span></a><a class="menu-item" href="../管理设置/企业认证审核.html"><span><span class="menu-mark">□</span>企业认证审核</span></a><a class="menu-item" href="../管理设置/产品上架管理.html"><span><span class="menu-mark">□</span>产品上架管理</span></a><a class="menu-item" href="../管理设置/推送消息/平台端-消息推送管理.html"><span><span class="menu-mark">□</span>推送消息管理</span></a></div>
+    <div class="menu-section"><div class="menu-parent"><span><span class="menu-mark">ⓘ</span>用户管理</span><span class="menu-caret">⌃</span></div><a class="menu-item" href="../用户管理/内部组织.html"><span><span class="menu-mark">ⓘ</span>内部组织</span></a><a class="menu-item" href="../用户管理/权限配置.html"><span><span class="menu-mark">○</span>管理员权限配置</span></a><a class="menu-item" href="../用户管理/内部组织.html"><span><span class="menu-mark">ⓘ</span>外部组织</span></a><a class="menu-item" href="../用户管理/权限配置.html"><span><span class="menu-mark">○</span>外部权限</span></a></div>
+    <div class="menu-section"><div class="menu-parent"><span><span class="menu-mark">○</span>基础设置</span><span class="menu-caret">⌃</span></div><a class="menu-item" href="../表单设计器/CUBE系统设置.html"><span><span class="menu-mark">◇</span>CUBE系统设置</span></a><a class="menu-item" href="企业端-消息推送设置.html"><span><span class="menu-mark">□</span>消息推送设置</span></a><a class="menu-item active" href="#"><span><span class="menu-mark">▣</span>二维码设置</span></a><a class="menu-item" href="../审批流/审批流入口.html"><span><span class="menu-mark">⌁</span>审批流设置</span></a></div>
+    <div class="menu-section"><div class="menu-parent"><span><span class="menu-mark">□</span>表单应用</span><span class="menu-caret">⌃</span></div><a class="menu-item" href="../表单设计器/form-designer-prd-v8.html"><span><span class="menu-mark">ⓘ</span>表单运行态</span></a></div>
+  </aside>
+
+  <main class="page">
+    <div class="topbar">
+      <div>
+        <div class="crumb">基础设置 / 二维码设置</div>
+        <h1>二维码配置</h1>
+        <div class="desc">管理表单的二维码配置，支持入口码（扫码跳转系统表单列表）和字段码（绑定数据记录用于打印模板）。</div>
+      </div>
+      <div><button class="btn primary" id="newConfigBtn">+ 新建配置</button></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span>配置总数</span><b id="statTotal">7</b></div>
+      <div class="stat"><span>启用中</span><b id="statEnabled">6</b></div>
+      <div class="stat"><span>本月扫码</span><b id="statScans">286</b></div>
+      <div class="stat"><span>异常扫码</span><b id="statAbnormal">9</b></div>
+    </div>
+
+    <div style="background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden">
+      <div class="filters">
+        <input id="recordSearch" placeholder="搜索配置名称、表单、生成人..." style="height:30px;font-size:12px" />
+        <select id="recordSystem" style="height:30px;font-size:12px"><option value="all">全部系统</option><option>设备管理</option><option>质量管理</option><option>安全巡检系统</option><option>仓储调度系统</option><option>钉钉审批</option><option>用友 ERP</option><option>SAP 系统</option><option>企业微信</option><option>飞书审批</option><option>金蝶云星空</option><option>MES 系统</option><option>WMS 仓储管理系统</option></select>
+        <select id="recordFormFilter" disabled style="height:30px;font-size:12px;opacity:.5"><option value="all">请先选择系统</option></select>
+        <select id="recordGenMode" style="height:30px;font-size:12px"><option value="all">全部方式</option><option value="entry">入口码</option><option value="field">字段码</option><option value="reserved">预留</option></select>
+        <select id="recordPurpose" style="height:30px;font-size:12px"><option value="all">全部用途</option><option>系统入口</option><option>表单编辑</option><option>查看</option><option>跳转</option><option>外部接入预留</option></select>
+        <select id="recordStatus" style="height:30px;font-size:12px"><option value="all">全部状态</option><option>启用</option><option>停用</option><option>异常</option><option>预留</option></select>
+        <button class="btn" id="resetRecords" style="height:30px;font-size:12px">重置</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="width:180px">配置名称</th>
+            <th style="width:80px">所属系统</th>
+            <th style="width:80px">所属表单</th>
+            <th style="width:52px">生成方式</th>
+            <th style="width:90px">用途</th>
+            <th style="width:80px">生成时间</th>
+            <th style="width:40px;text-align:center">扫码</th>
+            <th style="width:48px;text-align:center">状态</th>
+            <th style="white-space:nowrap">操作</th>
+          </tr></thead>
+          <tbody id="recordRows"></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="recordCount"></span><div style="display:flex;align-items:center"><div class="pages" id="recordPages"><button class="page-btn" id="recordPrev" disabled>‹</button><button class="page-btn active">1</button><button class="page-btn" id="recordNext">›</button></div><select class="page-size" id="recordPageSize"><option value="10">10条/页</option><option value="20">20条/页</option><option value="50">50条/页</option></select></div></div>
+    </div>
+  </main>
+</div>
+
+<!-- 新建/编辑配置弹窗（三步） -->
+<div class="mask" id="configDialogMask">
+  <div class="dialog">
+    <div class="dialog-head"><span id="configDialogTitle">新建二维码配置</span><button class="close" id="closeConfigDialog">×</button></div>
+    <div class="dialog-body" style="display:block;padding:0;overflow:hidden">
+      <div style="padding:16px 20px 0">
+        <div class="steps">
+          <div class="step-dot active" data-dstep="1"><span class="step-num">1</span><span class="step-label">基础配置</span></div>
+          <div class="step-dot" data-dstep="2"><span class="step-num">2</span><span class="step-label">扫码行为</span></div>
+          <div class="step-dot" data-dstep="3"><span class="step-num">3</span><span class="step-label">高级设置</span></div>
+        </div>
+        <div style="min-height:280px;max-height:calc(100vh - 300px);overflow-y:auto;padding-bottom:12px">
+          <!-- Step 1: 基础配置 -->
+          <div class="step-panel active" data-dstep="1">
+            <div style="margin-bottom:12px"><label>配置名称 <span style="color:var(--red)">*</span></label><input id="configName" placeholder="如：设备巡检-入口码" /></div>
+            <div class="form-item" style="max-width:320px"><label>生成方式</label><select id="generationModeSelect"><option value="entry" selected>入口码</option><option value="field">字段码</option></select></div>
+            <div style="margin-top:12px"><label>关联系统</label>
+              <div id="sysFormPicker" style="display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer" onclick="openSysFormPicker()">
+                <span id="sysFormDisplay" style="flex:1;font-size:14px;color:var(--text)">请选择系统</span>
+                <span style="color:var(--blue);font-size:13px;white-space:nowrap">选择 ›</span>
+              </div>
+            </div>
+            <div class="form-item" id="encodingFieldItem" style="display:none;margin-top:12px;max-width:400px"><label>编码值来源字段 <span style="color:var(--red)">*</span></label><select id="encodingFieldSelect"></select></div>
+            <div class="encoding-note" id="encodingFieldHint"></div>
+          </div>
+          <!-- Step 2: 扫码行为 -->
+          <div class="step-panel" data-dstep="2">
+            <!-- 入口码扫码行为（单选） -->
+            <div id="entryBehaviorSection">
+              <div style="font-weight:700;margin-bottom:10px;font-size:14px">扫码后做什么</div>
+              <div class="radio-list" id="entryBehaviorList">
+                <label class="radio-card active" data-behavior="系统入口"><input type="radio" name="entryBehavior" value="系统入口" checked /><div><b>系统入口</b><span>扫码跳转到该系统的表单列表页</span></div></label>
+                <label class="radio-card" data-behavior="表单编辑"><input type="radio" name="entryBehavior" value="表单编辑" /><div><b>表单编辑</b><span>扫码进入表单新增页</span></div></label>
+                <label class="radio-card" data-behavior="查看数据"><input type="radio" name="entryBehavior" value="查看数据" /><div><b>查看数据</b><span>扫码查看表单数据</span></div></label>
+                <label class="radio-card" data-behavior="跳转"><input type="radio" name="entryBehavior" value="跳转" /><div><b>跳转</b><span>扫码跳转外部链接</span></div></label>
+              </div>
+              <div class="config-section" id="behaviorFormSection" style="display:none;margin-top:10px">
+                <h3><span id="behaviorFormTitle">选择表单</span><span class="section-hint" id="behaviorFormHint">用于限定扫码访问范围</span></h3>
+                <div class="form-item" style="margin-top:8px">
+                  <label>关联表单 <span style="color:var(--red)">*</span></label>
+                  <select id="behaviorFormSelect"></select>
+                </div>
+              </div>
+              <!-- 查看数据子选项 -->
+              <div id="viewSubSection" style="display:none;margin-top:10px;margin-left:8px;padding-left:16px;border-left:2px solid var(--line2)">
+                <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--sub)">查看方式</div>
+                <div class="radio-list">
+                  <label class="radio-card" data-viewmode="数据列表"><input type="radio" name="viewMode" value="数据列表" checked /><div><b>数据列表</b><span>直接打开表单数据列表</span></div></label>
+                  <label class="radio-card" data-viewmode="单条数据"><input type="radio" name="viewMode" value="单条数据" /><div><b>单条数据</b><span>勾选多条数据，为每条生成独立二维码</span></div></label>
+                </div>
+              </div>
+              <!-- 跳转链接 -->
+              <div id="jumpUrlGroup" style="display:none;margin-top:10px">
+                <label>跳转链接 <span style="color:var(--red)">*</span></label>
+                <input id="jumpUrlInput" type="url" placeholder="请输入完整URL，如 https://example.com/page" value="https://" />
+                <div class="hint">扫码后将自动跳转到该链接，请确保链接可正常访问。</div>
+              </div>
+              <div style="margin-top:8px;font-size:11px;color:var(--muted);line-height:1.6">
+                <span>表单编辑用途的访问权限随表单权限走</span>
+              </div>
+            </div>
+            <!-- 字段码固定提示 -->
+            <div id="fieldBehaviorSection" style="display:none">
+              <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#f8fafc;border:1px solid var(--line);border-radius:8px">
+                <span style="font-size:24px">📋</span>
+                <div>
+                  <div style="font-weight:600;font-size:14px">查看</div>
+                  <div style="color:var(--sub);font-size:12px;margin-top:2px">字段码固定用于查看数据详情，编码值绑定到具体数据记录，供打印模板使用。</div>
+                </div>
+              </div>
+            </div>
+            <!-- 外部系统预留提示 -->
+            <div id="externalReservedSection" style="display:none">
+              <div class="reserved-card">
+                <b>外部系统接入预留</b>
+                <div>外部系统当前仅保留系统名称和基础地址模拟，后续开放外部表单映射后再配置扫码行为。</div>
+                <div>保存后将在列表中标记为“预留”，不会进入内部 CUBE 表单选择逻辑。</div>
+                <div class="reserved-url" id="externalReservedUrl">https://</div>
+              </div>
+            </div>
+          </div>
+          <!-- Step 3: 高级设置 -->
+          <div class="step-panel" data-dstep="3">
+            <div class="config-section" id="displayFieldsSection" style="display:none">
+              <h3>扫码结果展示字段</h3>
+              <div class="hint" id="displayFieldsHint" style="font-size:11px;color:var(--muted);margin-bottom:6px">设置扫码后页面展示的信息，不参与编码生成。拖拽左侧 ≡ 图标可调整字段顺序。</div>
+              <div class="field-list" id="fieldRows"></div>
+              <button class="btn soft btn-sm" type="button" id="addFieldBtn" style="margin-top:6px">+ 添加字段</button>
+            </div>
+            <div class="config-section"><h3>什么时候失效</h3><div><label>失效规则</label><select id="advancedExpire"><option value="表单停用时失效">表单停用时失效</option><option value="30天">30天</option><option value="永久有效">永久有效</option><option value="指定截止日期">指定截止日期</option></select><input class="inline-date" id="expireDate" type="date" /></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <div><button class="btn" id="dlgPrevBtn" disabled>上一步</button></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="cancelConfigDialog">取消</button>
+          <button class="btn primary" id="dlgNextBtn">下一步</button>
+          <button class="btn primary" id="dlgSaveBtn" style="display:none">保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- 系统选择弹窗 -->
+<div class="mask" id="sysFormPickerMask">
+  <div class="dialog" style="width:min(560px,calc(100vw-32px));padding:0">
+    <div class="dialog-head"><span>选择系统</span><button class="close" id="closeSysFormPicker">×</button></div>
+    <!-- Tab 切换 -->
+    <div style="display:flex;border-bottom:1px solid var(--line)">
+      <div id="pickerTabInternal" class="picker-tab active" onclick="switchPickerTab('internal')">CUBE 内部系统</div>
+      <div id="pickerTabExternal" class="picker-tab" onclick="switchPickerTab('external')">外部接入</div>
+    </div>
+    <div style="display:flex;height:360px">
+      <!-- 左侧：系统列表 -->
+      <div style="width:200px;border-right:1px solid var(--line);overflow-y:auto">
+        <div id="pickerSysList" style="padding:4px 0"></div>
+      </div>
+      <!-- 右侧：说明 / 预览 -->
+      <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+        <div style="padding:10px 14px;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)">系统说明</div>
+        <div id="pickerFormList" style="flex:1;overflow-y:auto;padding:4px 0"></div>
+        <div id="pickerExternalUrl" style="display:none;padding:12px 14px;border-top:1px solid var(--line)">
+          <label style="font-size:12px;color:var(--muted)">外部系统基础地址</label>
+          <input id="pickerExternalInput" type="url" placeholder="https://" style="width:100%;margin-top:6px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px" />
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot" style="justify-content:flex-end">
+      <button class="btn" id="cancelSysFormPicker">取消</button>
+      <button class="btn primary" id="confirmSysFormPicker">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="mask" id="deleteConfirmMask">
+  <div class="dialog" style="width:min(400px,calc(100vw-32px))">
+    <div class="dialog-head"><span>确认删除</span></div>
+    <div class="confirm-box"><div class="icon">⚠</div><h3>确定要删除这条配置吗？</h3><p id="deleteConfirmText">删除后无法恢复，请确认。</p><div class="btns"><button class="btn" id="cancelDelete">取消</button><button class="btn btn-danger" id="confirmDelete" style="color:var(--red);border-color:var(--red)">确认删除</button></div></div>
+  </div>
+</div>
+
+<!-- 二维码预览弹窗 -->
+<div class="mask" id="qrPreviewMask">
+  <div class="dialog" style="width:min(680px,calc(100vw-32px))">
+    <div class="dialog-head"><span id="qrPreviewTitle">二维码预览</span><button class="close" id="closeQrPreview">×</button></div>
+    <div class="dialog-body" id="qrPreviewBody" style="display:flex;gap:20px;align-items:flex-start;padding:24px;max-height:70vh;overflow-y:auto">
+      <div id="qrPreviewCode" style="flex-shrink:0;border:1px solid var(--line);border-radius:10px;background:#fff;padding:16px;display:flex;align-items:center;justify-content:center;min-width:200px"></div>
+      <div id="qrPreviewInfo" style="flex:1;min-width:0;font-size:13px;text-align:left"></div>
+    </div>
+    <div class="dialog-foot" style="justify-content:center;gap:8px"><button class="btn primary" id="downloadQrBtn">下载</button><button class="btn" id="printQrBtn">打印</button></div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="mask" id="recordDetailMask">
+  <div class="dialog" style="width:min(640px,calc(100vw-32px))">
+    <div class="dialog-head"><span>配置详情</span><button class="close" id="closeRecordDetail">×</button></div>
+    <div class="dialog-body" id="recordDetailBody"></div>
+    <div class="dialog-foot"></div>
+  </div>
+</div>
+
+<!-- 扫码记录弹窗 -->
+<div class="mask" id="recordScanMask">
+  <div class="dialog">
+    <div class="dialog-head"><span id="recordScanTitle">扫码记录</span><button class="close" id="closeRecordScan">×</button></div>
+    <div class="dialog-body">
+      <div style="display:grid;grid-template-columns:1fr 140px 160px auto;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--line2)"><input id="recordScanSearch" placeholder="搜索扫码人 / 设备" style="height:30px;font-size:12px" /><select id="recordScanResult" style="height:30px;font-size:12px"><option value="all">全部结果</option><option>成功</option><option>无权限</option><option>需登录</option><option>失败</option><option>二维码已过期</option><option>表单已停用</option></select><input id="recordScanDate" type="date" style="height:30px;font-size:12px" /><button class="btn" id="resetRecordScan" style="height:30px;font-size:12px">重置</button></div>
+      <div class="table-wrap"><table><thead><tr><th>扫码人</th><th>扫码时间</th><th>扫码结果</th><th>设备 / 来源</th><th>说明</th></tr></thead><tbody id="recordScanRows"></tbody></table></div>
+      <div class="pager"><span id="recordScanCount"></span><div class="pages"><button class="page-btn" id="scanPrev">‹</button><span id="scanPageText">1 / 1</span><button class="page-btn" id="scanNext">›</button></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 配置记录弹窗 -->
+<div class="mask" id="configLogMask">
+  <div class="dialog" style="max-width:620px">
+    <div class="dialog-head"><span id="configLogTitle">配置记录</span><button class="close" id="closeConfigLog">×</button></div>
+    <div class="dialog-body">
+      <div class="table-wrap"><table><thead><tr><th style="width:160px">操作时间</th><th style="width:80px">操作类型</th><th>操作人</th><th>操作说明</th></tr></thead><tbody id="configLogRows"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- 数据选择弹窗 -->
+<div class="mask" id="dataSelectMask">
+  <div class="dialog" style="max-width:800px;width:calc(100vw - 64px)">
+    <div class="dialog-head"><span id="dataSelectTitle">选择数据记录</span><button class="close" id="closeDataSelect">×</button></div>
+    <div class="dialog-body">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+        <input id="dataSelectSearch" type="text" placeholder="搜索数据..." style="flex:1;padding:8px 12px;border:1px solid var(--line);border-radius:6px;font-size:13px" />
+        <div id="dataSelectInfo" style="font-size:12px;color:var(--sub);white-space:nowrap"></div>
+      </div>
+      <div style="overflow:auto;max-height:380px;border:1px solid var(--line2);border-radius:6px;margin-bottom:2px">
+        <table class="data-select-table" id="dataSelectTable">
+          <thead><tr id="dataSelectHead"></tr></thead>
+          <tbody id="dataSelectBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <span id="dataSelectCount" style="font-size:12px;color:var(--sub)"></span>
+        <div style="display:flex;gap:10px">
+          <button class="btn soft" id="selectAllDataBtn" style="display:none">一键全选</button>
+          <button class="btn" id="cancelDataSelect">取消</button>
+          <button class="btn primary" id="confirmDataSelect">确定</button>
+        </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ 数据 ============
+let activePurpose = "表单编辑", activeBehavior = "进入表单编辑页";
+let activeGenerationMode = "entry";
+let activeSystem = null;
+let activeForm = null;
+let jumpUrl = "https://";
+let dlgStep = 1;
+let dlgMode = "create";
+let dlgEditIndex = -1;
+let deleteTargetIndex = -1;
+let qrPreviewTarget = null;
+let scanPage = 1, currentScanQrName = "";
+let dataSelectTarget = null;
+let dataSelectCallback = null;
+let dataSelectRows = [];
+let dataSelectKeys = [];
+let configSelectedRecords = [];
+let isRestoringViewMode = false;
+
+const $ = id => document.getElementById(id);
+const now = new Date().toLocaleString();
+const QR_ERROR_PAGES = {
+  expired:"http://127.0.0.1:5501/基础设置/qr-error-expired.html",
+  disabled:"http://127.0.0.1:5501/基础设置/qr-error-disabled.html",
+  needLogin:"http://127.0.0.1:5501/基础设置/qr-error-need-login.html",
+  noPermission:"http://127.0.0.1:5501/基础设置/qr-error-no-permission.html"
+};
+
+// 表单→字段映射（用于编辑时回填不在下拉里的表单）
+const formFieldsMap = {
+  "设备巡检记录":"设备名称:喷淋泵:input_text,巡检位置:1号车间:input_text,提交人:张一凡:member_picker,状态:正常:select",
+  "质量反馈":"供应商名称:华东供应商:input_text,反馈类型:质量异常:select,联系人:李顾问:member_picker,状态:待处理:select",
+  "设备台账":"设备名称:喷淋泵:input_text,设备编号:SB-2026-018:serial_number,设备型号:XD-100A:input_text,所属车间:2号车间:input_text,状态:运行中:select,安装位置:2号厂房:input_text,投用日期:2024-03-15:date,负责人:张一凡:member_picker,设备类别:生产设备:select,功率:75kW:input_text,制造商:华东机械:input_text,保修状态:保修期内:select,上次巡检:2026-07-01:date,备注:定期检查:input_text",
+  "报修工单":"报修单号:BX-20260706:serial_number,设备名称:包装机:input_text,优先级:高:select,处理状态:待维修:select,报修人:王工:member_picker",
+  "培训签到登记":"培训编号:TR-2026-007:serial_number,培训主题:安全培训:input_text,签到人:张三:member_picker,状态:已签到:select",
+  "库存盘点":"货架编号:RACK-3-008:serial_number,货位名称:3号仓库A区:input_text,盘点人:刘仓管:member_picker,状态:待盘点:select"
+};
+
+// 预置记录
+let records = [
+  {name:"设备台账-扫码查看",system:"设备管理",form:"设备台账",codeType:"二维码",purpose:"查看单列",generationMode:"entry",encodingField:"设备编号",encodingValue:"SB-2026-018",creator:"王经理",time:"2026-07-05 11:05",scans:88,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"设备台账-快速报修",system:"设备管理",form:"设备台账",codeType:"二维码",purpose:"表单编辑",generationMode:"entry",encodingField:"",encodingValue:"",creator:"王经理",time:"2026-07-10 09:00",scans:3,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"设备台账-字段码查看",system:"设备管理",form:"设备台账",codeType:"二维码",purpose:"查看",generationMode:"field",encodingField:"设备编号",encodingValue:"SB-2026-018",creator:"王经理",time:"2026-07-10 10:30",scans:12,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"设备管理-系统入口",system:"设备管理",form:"",codeType:"二维码",purpose:"系统入口",generationMode:"entry",encodingField:"",encodingValue:"",creator:"王经理",time:"2026-07-12 08:00",scans:56,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"设备巡检-现场填报",system:"安全巡检系统",form:"设备巡检记录",codeType:"二维码",purpose:"表单编辑",generationMode:"entry",encodingField:"",encodingValue:"",creator:"张一凡",time:"2026-07-07 09:12",scans:42,status:"启用",jumpUrl:"",expire:"表单停用时失效",expireDate:"",displayFields:[]},
+  {name:"设备巡检-历史查看",system:"安全巡检系统",form:"设备巡检记录",codeType:"二维码",purpose:"查看数据列表",generationMode:"entry",encodingField:"",encodingValue:"",creator:"张一凡",time:"2026-07-08 14:20",scans:15,status:"异常",abnormalReason:"关联字段已删除",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"质量反馈-供应商入口",system:"质量管理",form:"质量反馈",codeType:"二维码",purpose:"表单编辑",generationMode:"entry",encodingField:"",encodingValue:"",creator:"李顾问",time:"2026-07-06 16:22",scans:31,status:"启用",jumpUrl:"",expire:"30天",expireDate:"",displayFields:[]},
+  {name:"质量反馈-内部查询",system:"质量管理",form:"质量反馈",codeType:"二维码",purpose:"查看单列",generationMode:"entry",encodingField:"反馈类型",encodingValue:"质量异常",creator:"李顾问",time:"2026-07-09 10:15",scans:9,status:"启用",jumpUrl:"",expire:"30天",expireDate:"",displayFields:[],targetRecords:[{id:"QF-002",name:"华东供应商-质量异常反馈"},{id:"QF-005",name:"北方五金-尺寸超差"},{id:"QF-008",name:"深圳电子-性能不达标"}]},
+  {name:"报修工单-进度查询",system:"设备管理",form:"报修工单",codeType:"二维码",purpose:"查看数据列表",generationMode:"entry",encodingField:"",encodingValue:"",creator:"赵主管",time:"2026-07-09 16:40",scans:22,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]},
+  {name:"培训签到-扫码跳转",system:"安全巡检系统",form:"培训签到登记",codeType:"二维码",purpose:"跳转",generationMode:"entry",encodingField:"",encodingValue:"",creator:"陈晓",time:"2026-07-01 10:33",scans:18,status:"停用",jumpUrl:"https://training.example.com/signin",expire:"30天",expireDate:"",displayFields:[]},
+  {name:"库存盘点-货架字段码",system:"仓储调度系统",form:"库存盘点",codeType:"二维码",purpose:"查看",generationMode:"field",encodingField:"货架编号",encodingValue:"RACK-3-008",creator:"刘仓管",time:"2026-07-09 14:20",scans:8,status:"启用",jumpUrl:"",expire:"永久有效",expireDate:"",displayFields:[]}
+];
+
+// 各表单数据（字段码预览/下载时选择）
+const formDataMap = {
+  "设备台账":[
+    {id:"ET-001","设备名称":"喷淋泵","设备编号":"SB-2026-001","设备型号":"PLB-80A","所属车间":"1号车间","安装位置":"1号车间A区","投用日期":"2024-03-15","负责人":"张一凡","状态":"正常运行","设备类别":"安全设备","功率":"7.5kW","制造商":"华东机械","保修状态":"保修期内","上次巡检":"2026-07-01","备注":"定期检查"},
+    {id:"ET-002","设备名称":"空压机","设备编号":"SB-2026-002","设备型号":"KYJ-200B","所属车间":"2号车间","安装位置":"2号车间B区","投用日期":"2024-05-20","负责人":"李工","状态":"正常运行","设备类别":"辅助设备","功率":"110kW","制造商":"南方气动","保修状态":"保修期内","上次巡检":"2026-07-05","备注":"每周巡检"},
+    {id:"ET-003","设备名称":"包装机","设备编号":"SB-2026-003","设备型号":"BZJ-500C","所属车间":"3号车间","安装位置":"3号车间C区","投用日期":"2024-06-10","负责人":"王师傅","状态":"待维修","设备类别":"生产设备","功率":"15kW","制造商":"中联包装","保修状态":"已过保","上次巡检":"2026-06-28","备注":"等待配件"},
+    {id:"ET-004","设备名称":"注塑机","设备编号":"SB-2026-004","设备型号":"ZSJ-1200D","所属车间":"1号车间","安装位置":"1号车间D区","投用日期":"2024-01-08","负责人":"赵主管","状态":"正常运行","设备类别":"生产设备","功率":"200kW","制造商":"海天塑机","保修状态":"保修期内","上次巡检":"2026-07-08","备注":"关键设备"},
+    {id:"ET-005","设备名称":"消防栓","设备编号":"SB-2026-005","设备型号":"XFS-100E","所属车间":"仓库区","安装位置":"仓库E区","投用日期":"2024-02-28","负责人":"刘工","状态":"正常运行","设备类别":"安全设备","功率":"-","制造商":"北方消防","保修状态":"已过保","上次巡检":"2026-07-02","备注":"年度检测"},
+    {id:"ET-006","设备名称":"离心水泵","设备编号":"SB-2026-006","设备型号":"LXB-150A","所属车间":"2号车间","安装位置":"2号车间水泵房","投用日期":"2023-08-12","负责人":"孙工","状态":"正常运行","设备类别":"辅助设备","功率":"45kW","制造商":"凯泉水泵","保修状态":"已过保","上次巡检":"2026-07-04","备注":"每日点检"},
+    {id:"ET-007","设备名称":"排风机","设备编号":"SB-2026-007","设备型号":"PFJ-300B","所属车间":"1号车间","安装位置":"1号车间通风井","投用日期":"2023-11-20","负责人":"张一凡","状态":"正常运行","设备类别":"辅助设备","功率":"22kW","制造商":"南方风机","保修状态":"保修期内","上次巡检":"2026-07-06","备注":"季度保养"},
+    {id:"ET-008","设备名称":"柴油发电机","设备编号":"SB-2026-008","设备型号":"CYFJ-500C","所属车间":"动力车间","安装位置":"动力车间发电机房","投用日期":"2023-05-10","负责人":"陈工","状态":"正常运行","设备类别":"辅助设备","功率":"500kW","制造商":"潍柴动力","保修状态":"已过保","上次巡检":"2026-07-03","备注":"备用电源"},
+    {id:"ET-009","设备名称":"电动叉车","设备编号":"SB-2026-009","设备型号":"DDCC-3T-D","所属车间":"仓储区","安装位置":"仓库外场","投用日期":"2024-07-01","负责人":"刘仓管","状态":"正常运行","设备类别":"仓储设备","功率":"48V/400Ah","制造商":"杭叉集团","保修状态":"保修期内","上次巡检":"2026-07-10","备注":"每日使用"},
+    {id:"ET-010","设备名称":"桥式行车","设备编号":"SB-2026-010","设备型号":"QSXC-10T-E","所属车间":"3号车间","安装位置":"3号车间吊装区","投用日期":"2023-09-18","负责人":"王师傅","状态":"正常运行","设备类别":"仓储设备","功率":"10T","制造商":"大连起重","保修状态":"已过保","上次巡检":"2026-07-07","备注":"年检合格"},
+    {id:"ET-011","设备名称":"螺杆空压机","设备编号":"SB-2026-011","设备型号":"LGKYJ-100F","所属车间":"2号车间","安装位置":"2号车间空压站","投用日期":"2024-01-25","负责人":"李工","状态":"维修中","设备类别":"辅助设备","功率":"75kW","制造商":"阿特拉斯","保修状态":"保修期内","上次巡检":"2026-06-30","备注":"更换轴承"},
+    {id:"ET-012","设备名称":"冷却塔","设备编号":"SB-2026-012","设备型号":"LQT-200G","所属车间":"动力车间","安装位置":"动力车间楼顶","投用日期":"2023-06-30","负责人":"陈工","状态":"正常运行","设备类别":"辅助设备","功率":"37kW","制造商":"良机冷却","保修状态":"已过保","上次巡检":"2026-07-09","备注":"夏季满负荷"},
+    {id:"ET-013","设备名称":"皮带输送机","设备编号":"SB-2026-013","设备型号":"PDSSJ-50M-H","所属车间":"3号车间","安装位置":"3号车间生产线","投用日期":"2024-04-15","负责人":"赵主管","状态":"正常运行","设备类别":"生产设备","功率":"11kW","制造商":"怡合达传动","保修状态":"保修期内","上次巡检":"2026-07-05","备注":"月度润滑"},
+    {id:"ET-014","设备名称":"配电柜","设备编号":"SB-2026-014","设备型号":"PDG-630A-I","所属车间":"1号车间","安装位置":"1号车间配电室","投用日期":"2023-03-22","负责人":"刘工","状态":"正常运行","设备类别":"辅助设备","功率":"630A","制造商":"正泰电器","保修状态":"已过保","上次巡检":"2026-07-08","备注":"年度绝缘检测"},
+    {id:"ET-015","设备名称":"焊接机器人","设备编号":"SB-2026-015","设备型号":"HJ-JQR-06-J","所属车间":"2号车间","安装位置":"2号车间焊接工位","投用日期":"2024-09-05","负责人":"孙工","状态":"正常运行","设备类别":"生产设备","功率":"18kW","制造商":"安川电机","保修状态":"保修期内","上次巡检":"2026-07-02","备注":"校准轨迹"},
+    {id:"ET-016","设备名称":"液压机","设备编号":"SB-2026-016","设备型号":"YYJ-315T-K","所属车间":"1号车间","安装位置":"1号车间冲压区","投用日期":"2023-12-10","负责人":"王师傅","状态":"待报废","设备类别":"生产设备","功率":"315T","制造商":"合锻智能","保修状态":"已过保","上次巡检":"2026-06-20","备注":"申请报废中"},
+    {id:"ET-017","设备名称":"除尘器","设备编号":"SB-2026-017","设备型号":"CCQ-5000-L","所属车间":"3号车间","安装位置":"3号车间废气处理区","投用日期":"2024-02-18","负责人":"张一凡","状态":"正常运行","设备类别":"安全设备","功率":"55kW","制造商":"菲达环保","保修状态":"保修期内","上次巡检":"2026-07-09","备注":"滤筒更换"},
+    {id:"ET-018","设备名称":"手动叉车","设备编号":"SB-2026-018","设备型号":"SDCC-2T-M","所属车间":"仓储区","安装位置":"仓库A区通道","投用日期":"2024-06-22","负责人":"刘仓管","状态":"正常运行","设备类别":"仓储设备","功率":"2T","制造商":"诺力机械","保修状态":"保修期内","上次巡检":"2026-07-10","备注":"轻载搬运"}
+  ],
+  "设备巡检记录":[
+    {id:"XJ-001","设备名称":"喷淋泵","巡检位置":"1号车间A区","巡检人":"张一凡","巡检时间":"2026-07-10 09:00","状态":"正常","原巡检点编号":"XJD-001"},
+    {id:"XJ-002","设备名称":"空压机","巡检位置":"2号车间B区","巡检人":"李顾问","巡检时间":"2026-07-10 11:30","状态":"异常","原巡检点编号":"XJD-002"},
+    {id:"XJ-003","设备名称":"包装机","巡检位置":"3号车间C区","巡检人":"赵主管","巡检时间":"2026-07-09 16:00","状态":"正常","原巡检点编号":"XJD-003"},
+    {id:"XJ-004","设备名称":"注塑机","巡检位置":"1号车间D区","巡检人":"王经理","巡检时间":"2026-07-09 10:00","状态":"正常","原巡检点编号":"XJD-004"},
+    {id:"XJ-005","设备名称":"离心水泵","巡检位置":"2号车间水泵房","巡检人":"孙工","巡检时间":"2026-07-08 08:30","状态":"正常","原巡检点编号":"XJD-005"},
+    {id:"XJ-006","设备名称":"排风机","巡检位置":"1号车间通风井","巡检人":"张一凡","巡检时间":"2026-07-08 14:00","状态":"异常","原巡检点编号":"XJD-006"},
+    {id:"XJ-007","设备名称":"柴油发电机","巡检位置":"动力车间发电机房","巡检人":"陈工","巡检时间":"2026-07-07 09:00","状态":"正常","原巡检点编号":"XJD-007"},
+    {id:"XJ-008","设备名称":"电动叉车","巡检位置":"仓库外场","巡检人":"刘仓管","巡检时间":"2026-07-07 15:30","状态":"正常","原巡检点编号":"XJD-008"},
+    {id:"XJ-009","设备名称":"桥式行车","巡检位置":"3号车间吊装区","巡检人":"王师傅","巡检时间":"2026-07-06 10:00","状态":"异常","原巡检点编号":"XJD-009"},
+    {id:"XJ-010","设备名称":"冷却塔","巡检位置":"动力车间楼顶","巡检人":"陈工","巡检时间":"2026-07-06 16:00","状态":"正常","原巡检点编号":"XJD-010"},
+    {id:"XJ-011","设备名称":"皮带输送机","巡检位置":"3号车间生产线","巡检人":"赵主管","巡检时间":"2026-07-05 09:30","状态":"正常","原巡检点编号":"XJD-011"},
+    {id:"XJ-012","设备名称":"配电柜","巡检位置":"1号车间配电室","巡检人":"刘工","巡检时间":"2026-07-05 14:00","状态":"正常","原巡检点编号":"XJD-012"},
+    {id:"XJ-013","设备名称":"焊接机器人","巡检位置":"2号车间焊接工位","巡检人":"孙工","巡检时间":"2026-07-04 11:00","状态":"正常","原巡检点编号":"XJD-013"},
+    {id:"XJ-014","设备名称":"液压机","巡检位置":"1号车间冲压区","巡检人":"王师傅","巡检时间":"2026-07-04 15:30","状态":"异常","原巡检点编号":"XJD-014"},
+    {id:"XJ-015","设备名称":"除尘器","巡检位置":"3号车间废气处理区","巡检人":"张一凡","巡检时间":"2026-07-03 08:00","状态":"正常","原巡检点编号":"XJD-015"}
+  ],
+  "质量反馈":[
+    {id:"ZL-001","反馈类型":"来料不良","供应商名称":"华东供应商","反馈人":"张一凡","反馈时间":"2026-07-10 10:00","处理状态":"待处理","批次号":"PC-20260701"},
+    {id:"ZL-002","反馈类型":"工艺异常","供应商名称":"华南供应商","反馈人":"李顾问","反馈时间":"2026-07-09 14:00","处理状态":"已处理","批次号":"PC-20260702"},
+    {id:"ZL-003","反馈类型":"外观缺陷","供应商名称":"华北供应商","反馈人":"王经理","反馈时间":"2026-07-08 09:30","处理状态":"处理中","批次号":"PC-20260703"},
+    {id:"ZL-004","反馈类型":"尺寸超差","供应商名称":"中原精密件厂","反馈人":"赵主管","反馈时间":"2026-07-07 16:00","处理状态":"已处理","批次号":"PC-20260704"},
+    {id:"ZL-005","反馈类型":"来料不良","供应商名称":"华东供应商","反馈人":"李工","反馈时间":"2026-07-06 11:00","处理状态":"处理中","批次号":"PC-20260705"},
+    {id:"ZL-006","反馈类型":"功能异常","供应商名称":"深圳电子科技","反馈人":"陈工","反馈时间":"2026-07-05 09:00","处理状态":"待处理","批次号":"PC-20260706"},
+    {id:"ZL-007","反馈类型":"包装破损","供应商名称":"华南供应商","反馈人":"刘仓管","反馈时间":"2026-07-04 14:30","处理状态":"已处理","批次号":"PC-20260707"},
+    {id:"ZL-008","反馈类型":"标识不清","供应商名称":"北方五金制造","反馈人":"张一凡","反馈时间":"2026-07-03 10:00","处理状态":"已关闭","批次号":"PC-20260708"},
+    {id:"ZL-009","反馈类型":"来料混料","供应商名称":"中原精密件厂","反馈人":"赵主管","反馈时间":"2026-07-02 15:00","处理状态":"已处理","批次号":"PC-20260709"},
+    {id:"ZL-010","反馈类型":"性能不达标","供应商名称":"深圳电子科技","反馈人":"李顾问","反馈时间":"2026-07-01 09:30","处理状态":"处理中","批次号":"PC-20260710"},
+    {id:"ZL-011","反馈类型":"外观缺陷","供应商名称":"北方五金制造","反馈人":"王师傅","反馈时间":"2026-06-30 11:00","处理状态":"已处理","批次号":"PC-20260711"},
+    {id:"ZL-012","反馈类型":"工艺异常","供应商名称":"华东供应商","反馈人":"孙工","反馈时间":"2026-06-29 16:00","处理状态":"待处理","批次号":"PC-20260712"}
+  ],
+  "报修工单":[
+    {id:"BX-001","报修单号":"BX-20260701","设备名称":"喷淋泵","报修人":"张一凡","报修时间":"2026-07-10 08:00","故障描述":"异响","优先级":"中","处理状态":"待维修"},
+    {id:"BX-002","报修单号":"BX-20260702","设备名称":"包装机","报修人":"李工","报修时间":"2026-07-09 16:00","故障描述":"卡料","优先级":"高","处理状态":"维修中"},
+    {id:"BX-003","报修单号":"BX-20260703","设备名称":"空压机","报修人":"赵主管","报修时间":"2026-07-08 10:00","故障描述":"压力不足","优先级":"高","处理状态":"已完成"},
+    {id:"BX-004","报修单号":"BX-20260704","设备名称":"注塑机","报修人":"王师傅","报修时间":"2026-07-07 14:00","故障描述":"温度异常","优先级":"中","处理状态":"待维修"},
+    {id:"BX-005","报修单号":"BX-20260705","设备名称":"离心水泵","报修人":"孙工","报修时间":"2026-07-06 09:00","故障描述":"漏水严重","优先级":"高","处理状态":"已完成"},
+    {id:"BX-006","报修单号":"BX-20260706","设备名称":"排风机","报修人":"张一凡","报修时间":"2026-07-05 11:30","故障描述":"振动过大","优先级":"中","处理状态":"维修中"},
+    {id:"BX-007","报修单号":"BX-20260707","设备名称":"柴油发电机","报修人":"陈工","报修时间":"2026-07-04 08:00","故障描述":"启动困难","优先级":"低","处理状态":"已完成"},
+    {id:"BX-008","报修单号":"BX-20260708","设备名称":"桥式行车","报修人":"王师傅","报修时间":"2026-07-03 14:30","故障描述":"钢丝绳磨损","优先级":"高","处理状态":"待维修"},
+    {id:"BX-009","报修单号":"BX-20260709","设备名称":"冷却塔","报修人":"陈工","报修时间":"2026-07-02 09:00","故障描述":"风机不转","优先级":"中","处理状态":"已完成"},
+    {id:"BX-010","报修单号":"BX-20260710","设备名称":"皮带输送机","报修人":"赵主管","报修时间":"2026-07-01 10:30","故障描述":"皮带跑偏","优先级":"低","处理状态":"已完成"},
+    {id:"BX-011","报修单号":"BX-20260711","设备名称":"配电柜","报修人":"刘工","报修时间":"2026-06-30 15:00","故障描述":"断路器跳闸","优先级":"高","处理状态":"已完成"},
+    {id:"BX-012","报修单号":"BX-20260712","设备名称":"焊接机器人","报修人":"孙工","报修时间":"2026-06-29 08:30","故障描述":"焊枪卡顿","优先级":"中","处理状态":"维修中"},
+    {id:"BX-013","报修单号":"BX-20260713","设备名称":"液压机","报修人":"王师傅","报修时间":"2026-06-28 13:00","故障描述":"油温过高","优先级":"中","处理状态":"待维修"},
+    {id:"BX-014","报修单号":"BX-20260714","设备名称":"电动叉车","报修人":"刘仓管","报修时间":"2026-06-27 16:00","故障描述":"货叉升降缓慢","优先级":"低","处理状态":"已完成"},
+    {id:"BX-015","报修单号":"BX-20260715","设备名称":"螺杆空压机","报修人":"李工","报修时间":"2026-06-26 09:00","故障描述":"排气温度高","优先级":"高","处理状态":"维修中"}
+  ],
+  "培训签到登记":[
+    {id:"PX-001","培训编号":"TR-2026-001","培训主题":"安全生产培训","培训讲师":"王经理","培训时间":"2026-07-15 09:00","培训地点":"会议室A","参训人数":25},
+    {id:"PX-002","培训编号":"TR-2026-002","培训主题":"设备操作培训","培训讲师":"赵主管","培训时间":"2026-07-16 14:00","培训地点":"车间B区","参训人数":18},
+    {id:"PX-003","培训编号":"TR-2026-003","培训主题":"质量管理体系","培训讲师":"李顾问","培训时间":"2026-07-17 09:00","培训地点":"会议室B","参训人数":30},
+    {id:"PX-004","培训编号":"TR-2026-004","培训主题":"消防应急演练","培训讲师":"张安全员","培训时间":"2026-07-10 14:00","培训地点":"厂区操场","参训人数":45},
+    {id:"PX-005","培训编号":"TR-2026-005","培训主题":"新员工入职培训","培训讲师":"陈晓","培训时间":"2026-07-08 09:00","培训地点":"会议室A","参训人数":12},
+    {id:"PX-006","培训编号":"TR-2026-006","培训主题":"5S管理培训","培训讲师":"王经理","培训时间":"2026-07-05 15:00","培训地点":"会议室C","参训人数":22},
+    {id:"PX-007","培训编号":"TR-2026-007","培训主题":"叉车安全驾驶培训","培训讲师":"赵主管","培训时间":"2026-07-03 09:00","培训地点":"仓库外场","参训人数":8},
+    {id:"PX-008","培训编号":"TR-2026-008","培训主题":"电气安全操作培训","培训讲师":"刘工","培训时间":"2026-07-01 14:00","培训地点":"配电室培训区","参训人数":15},
+    {id:"PX-009","培训编号":"TR-2026-009","培训主题":"环保法规学习","培训讲师":"李顾问","培训时间":"2026-06-28 09:00","培训地点":"会议室B","参训人数":20},
+    {id:"PX-010","培训编号":"TR-2026-010","培训主题":"行车起重安全培训","培训讲师":"王师傅","培训时间":"2026-06-25 14:00","培训地点":"3号车间吊装区","参训人数":10}
+  ],
+  "库存盘点":[
+    {id:"CK-001","货架编号":"RACK-1-001","物料名称":"螺丝M6","库存数量":5000,"盘点人":"刘仓管","盘点时间":"2026-07-10 09:00","仓位":"A区-01"},
+    {id:"CK-002","货架编号":"RACK-1-002","物料名称":"螺母M6","库存数量":3200,"盘点人":"孙仓管","盘点时间":"2026-07-10 10:00","仓位":"A区-02"},
+    {id:"CK-003","货架编号":"RACK-2-001","物料名称":"垫片","库存数量":8000,"盘点人":"刘仓管","盘点时间":"2026-07-09 14:00","仓位":"B区-01"},
+    {id:"CK-004","货架编号":"RACK-3-008","物料名称":"轴承","库存数量":1200,"盘点人":"孙仓管","盘点时间":"2026-07-09 16:00","仓位":"C区-08"},
+    {id:"CK-005","货架编号":"RACK-1-003","物料名称":"弹簧垫圈M8","库存数量":15000,"盘点人":"刘仓管","盘点时间":"2026-07-09 09:00","仓位":"A区-03"},
+    {id:"CK-006","货架编号":"RACK-2-002","物料名称":"密封圈O型","库存数量":6000,"盘点人":"孙仓管","盘点时间":"2026-07-08 15:00","仓位":"B区-02"},
+    {id:"CK-007","货架编号":"RACK-3-001","物料名称":"三相电缆4mm2","库存数量":800,"盘点人":"刘仓管","盘点时间":"2026-07-08 10:00","仓位":"C区-01"},
+    {id:"CK-008","货架编号":"RACK-2-003","物料名称":"润滑油46号","库存数量":200,"盘点人":"孙仓管","盘点时间":"2026-07-07 14:00","仓位":"B区-03"},
+    {id:"CK-009","货架编号":"RACK-1-004","物料名称":"内六角螺栓M10","库存数量":4200,"盘点人":"刘仓管","盘点时间":"2026-07-07 09:00","仓位":"A区-04"},
+    {id:"CK-010","货架编号":"RACK-3-002","物料名称":"接触器CJX2-25","库存数量":150,"盘点人":"孙仓管","盘点时间":"2026-07-06 16:00","仓位":"C区-02"},
+    {id:"CK-011","货架编号":"RACK-2-004","物料名称":"气缸SC50x100","库存数量":60,"盘点人":"刘仓管","盘点时间":"2026-07-06 10:00","仓位":"B区-04"},
+    {id:"CK-012","货架编号":"RACK-3-003","物料名称":"光电传感器E3Z-D62","库存数量":320,"盘点人":"孙仓管","盘点时间":"2026-07-05 15:00","仓位":"C区-03"},
+    {id:"CK-013","货架编号":"RACK-1-005","物料名称":"砂纸P240","库存数量":500,"盘点人":"刘仓管","盘点时间":"2026-07-05 09:00","仓位":"A区-05"},
+    {id:"CK-014","货架编号":"RACK-2-005","物料名称":"钢丝绳6x19-12mm","库存数量":350,"盘点人":"孙仓管","盘点时间":"2026-07-04 14:00","仓位":"B区-05"},
+    {id:"CK-015","货架编号":"RACK-3-004","物料名称":"滤芯HY-25","库存数量":80,"盘点人":"刘仓管","盘点时间":"2026-07-04 08:30","仓位":"C区-04"}
+  ]
+};
+
+// 系统/表单级联数据（内部 + 外部）
+const cubeSystems=[
+  {id:"sys-device",name:"设备管理",type:"internal",forms:[
+    {id:"form-xj",name:"设备巡检记录",term:"deadline",fields:"设备名称:喷淋泵:input_text,巡检位置:1号车间:input_text,提交人:张一凡:member_picker,状态:正常:select"},
+    {id:"form-tz",name:"设备台账",term:"permanent",fields:"设备名称:喷淋泵:input_text,设备编号:SB-2026-018:serial_number,设备型号:XD-100A:input_text,所属车间:2号车间:input_text,状态:运行中:select,安装位置:2号厂房:input_text,投用日期:2024-03-15:date,负责人:张一凡:member_picker,设备类别:生产设备:select,功率:75kW:input_text,制造商:华东机械:input_text,保修状态:保修期内:select,上次巡检:2026-07-01:date,备注:定期检查:input_text"},
+    {id:"form-bx",name:"报修工单",term:"deadline",fields:"报修单号:BX-20260706:serial_number,设备名称:包装机:input_text,优先级:高:select,处理状态:待维修:select,报修人:王工:member_picker"},
+    {id:"form-by",name:"设备保养计划",term:"deadline",fields:"计划编号:BH-2026-001:serial_number,设备名称:空压机:input_text,保养周期:月度:select,负责人:李工:member_picker,状态:待执行:select"},
+    {id:"form-gz",name:"故障记录",term:"permanent",fields:"故障编号:GZ-001:serial_number,设备名称:行车:input_text,故障类型:电气故障:select,发现人:张一凡:member_picker,处理状态:已修复:select,故障时间:2026-07-10 08:30:date_time"}
+  ]},
+  {id:"sys-quality",name:"质量管理",type:"internal",forms:[
+    {id:"form-zl",name:"质量反馈",term:"temporary",fields:"供应商名称:华东供应商:input_text,反馈类型:质量异常:select,联系人:李顾问:member_picker,状态:待处理:select"},
+    {id:"form-jy",name:"来料检验",term:"deadline",fields:"检验单号:JY-2026-005:serial_number,物料名称:钢材:input_text,供应商:华东金属:input_text,检验结果:合格:select,检验员:王质检:member_picker,不合格数量:0:number"},
+    {id:"form-nb",name:"内部审核",term:"temporary",fields:"审核编号:SH-001:serial_number,审核部门:生产部:input_text,审核员:赵主管:member_picker,审核结果:通过:select,整改项:无:input_text"},
+    {id:"form-bf",name:"不合格品处理",term:"deadline",fields:"处理单号:BFP-001:serial_number,物料名称:轴承:input_text,不合格原因:尺寸超差:input_text,责任部门:采购部:input_text,处理方案:退货:select"}
+  ]},
+  {id:"sys-safety",name:"安全巡检",type:"internal",forms:[
+    {id:"form-px",name:"培训签到登记",term:"temporary",fields:"培训编号:TR-2026-007:serial_number,培训主题:安全培训:input_text,签到人:张三:member_picker,状态:已签到:select"},
+    {id:"form-yh",name:"隐患上报单",term:"deadline",fields:"隐患编号:YH-001:serial_number,隐患地点:1号车间:input_text,隐患等级:一般:select,上报人:李四:member_picker,整改状态:待整改:select,整改期限:2026-07-20:date"},
+    {id:"form-dz",name:"动火作业申请",term:"temporary",fields:"申请编号:DH-001:serial_number,作业地点:焊接区:input_text,作业人:王焊工:member_picker,监护人:张安全:member_picker,作业时间:2026-07-15:date_time,批准状态:已批准:select"},
+    {id:"form-wx",name:"危险源登记",term:"permanent",fields:"危险源编号:WHY-001:serial_number,危险源名称:行车起重:input_text,风险等级:较大:select,管控措施:定期检查:input_text,责任人:赵主管:member_picker"}
+  ]},
+  {id:"sys-warehouse",name:"仓储调度",type:"internal",forms:[
+    {id:"form-ck",name:"库存盘点",term:"permanent",fields:"货架编号:RACK-3-008:serial_number,货位名称:3号仓库A区:input_text,盘点人:刘仓管:member_picker,状态:待盘点:select"},
+    {id:"form-ru",name:"入库登记",term:"deadline",fields:"入库单号:RK-001:serial_number,物料名称:螺丝:input_text,规格型号:M8×20:input_text,数量:1000:number,入库人:刘仓管:member_picker,入库时间:2026-07-10:date_time"},
+    {id:"form-chu",name:"出库登记",term:"deadline",fields:"出库单号:CK-001:serial_number,物料名称:螺母:input_text,规格型号:M8:input_text,数量:500:number,领用人:王工:member_picker,出库时间:2026-07-11:date_time"},
+    {id:"form-kc",name:"库存预警",term:"permanent",fields:"预警编号:YJ-001:serial_number,物料名称:弹簧垫圈:input_text,当前库存:50:number,安全库存:200:number,预警级别:紧急:select,处理状态:待补货:select"}
+  ]},
+  {id:"sys-hr",name:"人力资源",type:"internal",forms:[
+    {id:"form-rz",name:"入职登记",term:"permanent",fields:"员工编号:YG-001:serial_number,姓名:张三:input_text,部门:生产部:input_text,岗位:操作工:input_text,入职日期:2026-07-01:date,状态:试用期:select"},
+    {id:"form-lz",name:"离职申请",term:"temporary",fields:"申请编号:LZ-001:serial_number,姓名:李四:input_text,部门:质检部:input_text,离职原因:个人发展:input_text,申请日期:2026-07-05:date,审批状态:审批中:select"},
+    {id:"form-cc",name:"出差申请",term:"temporary",fields:"申请编号:CC-001:serial_number,姓名:王经理:input_text,目的地:上海:input_text,出差事由:客户拜访:input_text,开始日期:2026-07-15:date,结束日期:2026-07-18:date,审批状态:已批准:select"}
+  ]},
+  {id:"sys-finance",name:"财务管理",type:"internal",forms:[
+    {id:"form-bx",name:"费用报销",term:"deadline",fields:"报销单号:BX-CW-001:serial_number,报销人:李财务:member_picker,报销类型:差旅费:select,金额:2580:amount,报销日期:2026-07-08:date,审批状态:已审批:select"},
+    {id:"form-jk",name:"借款申请",term:"temporary",fields:"申请编号:JK-001:serial_number,申请人:张三:member_picker,借款金额:5000:amount,借款事由:采购备用金:input_text,预计归还:2026-08-01:date,审批状态:审批中:select"}
+  ]},
+  {id:"sys-project",name:"项目管理",type:"internal",forms:[
+    {id:"form-xm",name:"项目立项",term:"permanent",fields:"项目编号:XM-001:serial_number,项目名称:新产线建设:input_text,项目经理:王经理:member_picker,计划开始:2026-08-01:date,计划结束:2026-12-31:date,项目状态:进行中:select"},
+    {id:"form-rw",name:"任务派发",term:"deadline",fields:"任务编号:RW-001:serial_number,任务名称:设备调试:input_text,负责人:李工:member_picker,截止时间:2026-07-20:date,优先级:高:select,完成状态:进行中:select"},
+    {id:"form-jd",name:"进度汇报",term:"temporary",fields:"汇报编号:JD-001:serial_number,项目阶段:设备安装:input_text,完成比例:60:number,汇报人:张工:member_picker,存在问题:人员不足:input_text,下一步计划:调试:input_text"}
+  ]},
+  {id:"sys-purchase",name:"采购管理",type:"internal",forms:[
+    {id:"form-cgsq",name:"采购申请",term:"deadline",fields:"申请单号:CG-2026-001:serial_number,物资名称:轴承SKF-6205:input_text,规格型号:25×52×15:input_text,需求数量:200:number,期望到货:2026-07-25:date,申请人:李采购:member_picker,审批状态:已批准:select"},
+    {id:"form-gyspj",name:"供应商评价",term:"deadline",fields:"评价编号:PJ-2026-001:serial_number,供应商名称:华东金属:input_text,交货及时率:95:number,质量合格率:98:number,综合评分:良好:select,评价人:王经理:member_picker,评价时间:2026-07-10:date"},
+    {id:"form-cght",name:"采购合同",term:"permanent",fields:"合同编号:HT-CG-001:serial_number,合同名称:年度钢材采购合同:input_text,供应商:宝钢集团:input_text,合同金额:580000:amount,签订日期:2026-01-15:date,到期日期:2026-12-31:date,负责人:李采购:member_picker,合同状态:履行中:select"}
+  ]},
+  {id:"sys-production",name:"生产调度",type:"internal",forms:[
+    {id:"form-scjh",name:"生产计划",term:"deadline",fields:"计划编号:SC-2026-001:serial_number,产品名称:电机壳体A型:input_text,计划数量:500:number,开始日期:2026-07-15:date,完成日期:2026-07-30:date,计划状态:已下达:select,编制人:赵主管:member_picker"},
+    {id:"form-pcgd",name:"排产工单",term:"deadline",fields:"工单编号:GD-2026-001:serial_number,产品名称:电机壳体A型:input_text,工序名称:精加工:input_text,车间:1号车间:input_text,计划数量:100:number,排产日期:2026-07-15:date,操作人:张工:member_picker,工单状态:待生产:select"},
+    {id:"form-scrb",name:"生产日报",term:"temporary",fields:"日报编号:RB-2026-0710:serial_number,车间:1号车间:input_text,日期:2026-07-10:date,计划产量:200:number,实际产量:195:number,合格率:98.5:number,填报人:李班长:member_picker,备注:设备微调:textarea"},
+    {id:"form-cnfx",name:"产能分析",term:"permanent",fields:"分析编号:CN-2026-001:serial_number,车间:2号车间:input_text,分析周期:2026年7月:input_text,设计产能:10000:number,实际产能:8500:number,利用率:85:number,瓶颈工序:热处理:input_text,分析人:赵主管:member_picker"}
+  ]},
+  {id:"sys-logistics",name:"物流配送",type:"internal",forms:[
+    {id:"form-psd",name:"配送单",term:"deadline",fields:"配送单号:PS-2026-001:serial_number,客户名称:华北机械:input_text,收货地址:天津市滨海新区:input_text,配送数量:50:number,发货日期:2026-07-12:date,承运人:刘物流:member_picker,配送状态:已签收:select"},
+    {id:"form-ysjl",name:"运输记录",term:"permanent",fields:"运单编号:YS-2026-001:serial_number,起始地:上海仓库:input_text,目的地:天津客户:input_text,运输方式:公路:select,车牌号:沪A-12345:input_text,司机:张师傅:member_picker,出发时间:2026-07-11 08:00:date_time,到达时间:2026-07-12 14:00:date_time,运输状态:已完成:select"},
+    {id:"form-qsqr",name:"签收确认",term:"temporary",fields:"签收单号:QS-2026-001:serial_number,配送单号:PS-2026-001:input_text,签收人:孙经理:member_picker,签收时间:2026-07-12 14:30:date_time,签收数量:50:number,外观完好:是:select,签收备注:包装完好:textarea"}
+  ]},
+  {id:"sys-itops",name:"IT运维",type:"internal",forms:[
+    {id:"form-gzsb",name:"故障申报",term:"deadline",fields:"工单编号:IT-2026-001:serial_number,故障类型:网络故障:select,影响范围:2号车间:input_text,故障描述:交换机端口异常:textarea,申报人:陈工:member_picker,申报时间:2026-07-10 09:30:date_time,处理状态:处理中:select,优先级:高:select"},
+    {id:"form-bgsq",name:"变更申请",term:"temporary",fields:"变更编号:BG-2026-001:serial_number,变更类型:系统升级:select,变更内容:ERP数据库迁移:input_text,影响范围:全厂:input_text,申请人:陈工:member_picker,计划时间:2026-07-20:date_time,审批状态:待审批:select"},
+    {id:"form-zcdj",name:"资产登记",term:"permanent",fields:"资产编号:ZC-IT-001:serial_number,资产名称:核心交换机:input_text,资产类别:网络设备:select,品牌型号:华为S5735:input_text,存放位置:机房A区:input_text,责任人:陈工:member_picker,购入日期:2025-06-10:date,资产状态:在用:select,原值:28000:amount"},
+    {id:"form-xjjl",name:"巡检记录",term:"permanent",fields:"巡检编号:XJ-IT-001:serial_number,巡检区域:机房A区:input_text,巡检人:陈工:member_picker,巡检时间:2026-07-10 10:00:date_time,服务器状态:正常:select,网络状态:正常:select,温度:24:number,异常记录:无:textarea"}
+  ]},
+  {id:"sys-env",name:"环境监测",type:"internal",forms:[
+    {id:"form-hjjc",name:"环境检测记录",term:"permanent",fields:"检测编号:EM-2026-001:serial_number,检测点位:废气排口1号:input_text,检测项目:SO2:input_text,检测值:28:number,标准限值:50:number,单位:mg/m3:input_text,是否达标:达标:select,检测人:王环保:member_picker,检测时间:2026-07-10:date"},
+    {id:"form-pfjc",name:"排放监测",term:"permanent",fields:"监测编号:PF-2026-001:serial_number,监测点:污水处理站:input_text,排放类型:废水:select,COD值:85:number,氨氮值:12:number,排放标准:达标:select,监测人:王环保:member_picker,监测时间:2026-07-09:date"},
+    {id:"form-zggs",name:"整改跟踪",term:"deadline",fields:"整改编号:ZG-2026-001:serial_number,问题描述:噪声超标:input_text,整改要求:加装隔音罩:input_text,责任部门:生产部:input_text,责任人:赵主管:member_picker,要求完成:2026-07-25:date,当前状态:整改中:select,完成日期::date"}
+  ]},
+  {id:"sys-admin",name:"行政办公",type:"internal",forms:[
+    {id:"form-hyyy",name:"会议预约",term:"temporary",fields:"预约编号:HY-2026-001:serial_number,会议主题:月度生产总结会:input_text,会议室:大会议室:select,开始时间:2026-07-15 14:00:date_time,结束时间:2026-07-15 16:00:date_time,预约人:王经理:member_picker,参会人数:15:number,会议状态:已预约:select"},
+    {id:"form-ycsq",name:"用车申请",term:"temporary",fields:"申请编号:YC-2026-001:serial_number,用车事由:客户接待:input_text,目的地:机场:input_text,用车时间:2026-07-16 09:00:date_time,归还时间:2026-07-16 18:00:date_time,申请人:李秘书:member_picker,用车人数:3:number,审批状态:已批准:select"},
+    {id:"form-bgyp",name:"办公用品领用",term:"temporary",fields:"领用编号:LY-2026-001:serial_number,物品名称:A4打印纸:input_text,规格:80g/500张:input_text,领用数量:5:number,领用人:张三:member_picker,领用日期:2026-07-10:date,库存剩余:120:number"}
+  ]},
+  {id:"sys-crm",name:"客户管理",type:"internal",forms:[
+    {id:"form-khda",name:"客户档案",term:"permanent",fields:"客户编号:KH-2026-001:serial_number,客户名称:华北机械集团:input_text,联系人:孙经理:member_picker,联系电话:022-12345678:input_text,所属行业:机械制造:select,客户等级:A级:select,建档人:王经理:member_picker,建档日期:2025-03-15:date"},
+    {id:"form-bfjl",name:"拜访记录",term:"temporary",fields:"拜访编号:BF-2026-001:serial_number,客户名称:华北机械集团:input_text,拜访人:王经理:member_picker,拜访日期:2026-07-08:date,拜访地点:客户公司:input_text,洽谈内容:续签合同:textarea,跟进计划:7月15日前报价:textarea"},
+    {id:"form-htgl",name:"合同管理",term:"permanent",fields:"合同编号:HT-KH-001:serial_number,客户名称:华北机械集团:input_text,合同名称:设备供应合同:input_text,合同金额:1200000:amount,签订日期:2026-01-20:date,到期日期:2027-01-20:date,负责人:王经理:member_picker,合同状态:履行中:select"},
+    {id:"form-hkdj",name:"回款登记",term:"deadline",fields:"登记编号:HK-2026-001:serial_number,合同编号:HT-KH-001:input_text,客户名称:华北机械集团:input_text,回款金额:300000:amount,回款日期:2026-07-05:date,回款方式:银行转账:select,经办人:李财务:member_picker,登记状态:已确认:select"}
+  ]},
+  {id:"sys-km",name:"知识管理",type:"internal",forms:[
+    {id:"form-wdfb",name:"文档发布",term:"permanent",fields:"文档编号:WD-2026-001:serial_number,文档标题:设备操作规程V2.0:input_text,文档分类:操作规范:select,发布人:赵主管:member_picker,发布日期:2026-07-01:date,版本号:V2.0:input_text,状态:已发布:select"},
+    {id:"form-pxkj",name:"培训课件",term:"permanent",fields:"课件编号:KC-2026-001:serial_number,课件名称:安全操作培训:input_text,适用岗位:操作工:input_text,培训讲师:张安全:member_picker,课时数:4:number,课件状态:已上架:select"},
+    {id:"form-czsc",name:"操作手册",term:"permanent",fields:"手册编号:SC-2026-001:serial_number,手册名称:注塑机操作手册:input_text,适用设备:注塑机ZSJ-1200:input_text,编制人:赵主管:member_picker,版本号:V3.1:input_text,审核状态:已审核:select,更新日期:2026-06-15:date"}
+  ]}
+];
+const externalSystems=[
+  {id:"ext-dingtalk",name:"钉钉审批",type:"external",baseUrl:"https://oa.dingtalk.com"},
+  {id:"ext-yonyou",name:"用友 ERP",type:"external",baseUrl:"https://erp.yonyou.com"},
+  {id:"ext-sap",name:"SAP 系统",type:"external",baseUrl:"https://sap.company.com"},
+  {id:"ext-wechat",name:"企业微信",type:"external",baseUrl:"https://work.weixin.qq.com"},
+  {id:"ext-feishu",name:"飞书审批",type:"external",baseUrl:"https://approval.feishu.cn"},
+  {id:"ext-kingdee",name:"金蝶云星空",type:"external",baseUrl:"https://www.kingdee.com/cloud"},
+  {id:"ext-mes",name:"MES 系统",type:"external",baseUrl:"https://mes.company.com"},
+  {id:"ext-wms",name:"WMS 仓储管理系统",type:"external",baseUrl:"https://wms.company.com"}
+];
+let pickerSelectedSys=null;
+let pickerSelectedForm=null;
+let pickerSelectedExternalUrl="";
+
+const scans = [
+  // 设备台账-扫码查看
+  {qr:"设备台账-扫码查看",user:"张一凡",time:"2026-07-10 14:20",result:"成功",device:"手机端",note:"查看空压机档案"},
+  {qr:"设备台账-扫码查看",user:"王经理",time:"2026-07-10 09:15",result:"成功",device:"PC浏览器",note:"查看包装机状态"},
+  {qr:"设备台账-扫码查看",user:"赵主管",time:"2026-07-09 16:30",result:"成功",device:"手机端",note:"查看注塑机参数"},
+  // 设备台账-快速报修
+  {qr:"设备台账-快速报修",user:"李工",time:"2026-07-10 10:05",result:"成功",device:"手机端",note:"扫码快速报修空压机"},
+  // 设备巡检-现场填报
+  {qr:"设备巡检-现场填报",user:"李顾问",time:"2026-07-10 11:33",result:"成功",device:"企业微信",note:"提交喷淋泵巡检记录"},
+  {qr:"设备巡检-现场填报",user:"赵主管",time:"2026-07-09 16:20",result:"成功",device:"手机端",note:"提交消防泵巡检记录"},
+  {qr:"设备巡检-现场填报",user:"张一凡",time:"2026-07-08 08:40",result:"成功",device:"企业微信",note:"提交空压机巡检记录"},
+  // 设备巡检-历史查看
+  {qr:"设备巡检-历史查看",user:"王经理",time:"2026-07-10 15:10",result:"成功",device:"PC浏览器",note:"查看1号车间巡检历史"},
+  {qr:"设备巡检-历史查看",user:"陈晓",time:"2026-07-09 14:22",result:"成功",device:"手机端",note:"查看2号车间巡检记录"},
+  // 质量反馈-供应商入口
+  {qr:"质量反馈-供应商入口",user:"供应商A",time:"2026-07-10 09:10",result:"成功",device:"微信浏览器",note:"华东供应商提交反馈"},
+  {qr:"质量反馈-供应商入口",user:"供应商B",time:"2026-07-09 14:42",result:"无权限",device:"手机端",note:"不在授权范围"},
+  {qr:"质量反馈-供应商入口",user:"供应商C",time:"2026-07-08 16:55",result:"成功",device:"微信浏览器",note:"提交来料不良反馈"},
+  // 质量反馈-内部查询
+  {qr:"质量反馈-内部查询",user:"李顾问",time:"2026-07-10 11:20",result:"成功",device:"PC浏览器",note:"查询质量异常记录"},
+  {qr:"质量反馈-内部查询",user:"王经理",time:"2026-07-09 10:05",result:"成功",device:"PC浏览器",note:"查询本周反馈汇总"},
+  // 报修工单-进度查询
+  {qr:"报修工单-进度查询",user:"王经理",time:"2026-07-10 16:40",result:"成功",device:"PC浏览器",note:"查询包装机维修进度"},
+  {qr:"报修工单-进度查询",user:"赵主管",time:"2026-07-09 11:15",result:"成功",device:"手机端",note:"查询报修单处理状态"},
+  // 培训签到-扫码跳转（已停用）
+  {qr:"培训签到-扫码跳转",user:"陈晓",time:"2026-07-08 12:30",result:"失败",device:"手机端",note:"二维码已停用"},
+  {qr:"培训签到-扫码跳转",user:"叶子",time:"2026-07-07 17:45",result:"二维码已过期",device:"手机端",note:"二维码已过期"},
+  // 设备管理-系统入口
+  {qr:"设备管理-系统入口",user:"张一凡",time:"2026-07-12 08:10",result:"成功",device:"手机端",note:"扫码进入设备管理系统"},
+  {qr:"设备管理-系统入口",user:"李工",time:"2026-07-11 16:30",result:"成功",device:"PC浏览器",note:"查看设备列表"},
+  // 库存盘点-货架字段码
+  {qr:"库存盘点-货架字段码",user:"刘仓管",time:"2026-07-10 14:50",result:"成功",device:"扫码枪",note:"盘点3号仓库A区"},
+  {qr:"库存盘点-货架字段码",user:"孙仓管",time:"2026-07-10 15:20",result:"成功",device:"扫码枪",note:"盘点3号仓库B区"},
+  {qr:"库存盘点-货架字段码",user:"刘仓管",time:"2026-07-09 09:10",result:"成功",device:"扫码枪",note:"日常库存盘点"}
+];
+
+// ============ 工具函数 ============
+const controlTypeMeta = {
+  input_text:{label:"单行文本",qr:true,barcode:true},text:{label:"单行文本",qr:true,barcode:true},
+  textarea:{label:"多行文本",qr:true,barcode:false},number:{label:"数字",qr:true,barcode:true},
+  amount:{label:"金额",qr:true,barcode:false},date:{label:"日期时间",qr:true,barcode:true},
+  date_time:{label:"日期时间",qr:true,barcode:true},date_range:{label:"日期范围",qr:true,barcode:false},
+  radio:{label:"单选按钮组",qr:true,barcode:true},checkbox:{label:"复选框组",qr:true,barcode:false},
+  select:{label:"下拉框",qr:true,barcode:true},multi_select:{label:"下拉复选框",qr:true,barcode:false},
+  member:{label:"成员单选",qr:true,barcode:false},member_picker:{label:"成员单选",qr:true,barcode:false},
+  member_multi:{label:"成员多选",qr:true,barcode:false},department_picker:{label:"部门单选",qr:true,barcode:false},
+  department_multi:{label:"部门多选",qr:true,barcode:false},select_data:{label:"选择数据",qr:true,barcode:false},
+  relation_data:{label:"关联数据",qr:true,barcode:false},serial_number:{label:"流水号",qr:true,barcode:true},
+  attachment:{label:"附件",qr:false,barcode:false},image_upload:{label:"图片",qr:false,barcode:false},
+  rich_text:{label:"富文本",qr:false,barcode:false},divider:{label:"分割线",qr:false,barcode:false},
+  subform:{label:"子表单",qr:false,barcode:false},relation_subtable:{label:"关联子表",qr:false,barcode:false},
+  tabs:{label:"多标签页",qr:false,barcode:false},assessment_control:{label:"考试控件",qr:false,barcode:false}
+};
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function normalizeSystemName(v){return String(v||"").replace(/系统$/,"").trim()}
+function findSystemByName(name){
+  const n=normalizeSystemName(name);
+  return cubeSystems.find(s=>s.name===name||normalizeSystemName(s.name)===n)||externalSystems.find(s=>s.name===name||normalizeSystemName(s.name)===n);
+}
+function findFormForRecord(sys,formName,record={}){
+  const form=sys?.forms?.find(f=>f.name===formName);
+  if(form)return form;
+  if(formFieldsMap[formName])return {id:record.formId||formName,name:formName,fields:formFieldsMap[formName],term:record.expire==="30天"?"temporary":(record.expire==="永久有效"?"permanent":"deadline")};
+  return null;
+}
+function normalizeFieldType(t){return controlTypeMeta[t]?t:"input_text"}
+function inferFieldType(label,value){
+  const t=String(label||"")+" "+String(value||"");
+  if(/附件|文件/.test(t))return"attachment";if(/图片|照片/.test(t))return"image_upload";
+  if(/富文本/.test(t))return"rich_text";if(/部门|组织/.test(t))return"department_picker";
+  if(/提交人|报修人|负责人|成员/.test(t))return"member_picker";if(/日期|时间/.test(t))return"date_time";
+  if(/金额|价格/.test(t))return"amount";if(/数量|次数/.test(t))return"number";
+  if(/编号|编码|单号|流水号|工号|条码/.test(t))return"serial_number";if(/状态|类型|分类/.test(t))return"select";
+  return"input_text";
+}
+function formFields(){
+  const fieldsStr=activeForm?.fields||"";
+  return fieldsStr.split(",").filter(Boolean).map(item=>{
+    const p=item.split(":");
+    const label=p[0]||"",value=p[1]||"",type=normalizeFieldType(p[2]||inferFieldType(label,value));
+    return{label,value,type,typeLabel:(controlTypeMeta[type]||controlTypeMeta.input_text).label};
+  });
+}
+function canEncodeField(field){const meta=controlTypeMeta[field.type]||controlTypeMeta.input_text;return!!meta.qr}
+function encodingFields(){return formFields().filter(f=>canEncodeField(f))}
+function getEncodingField(){const s=$("encodingFieldSelect")?.value;return encodingFields().find(f=>f.label===s)||encodingFields()[0]||null}
+function getEncodingValue(field){return field?String(field.value||field.label||""):""}
+function updateEncodingFieldOptions(){
+  const select=$("encodingFieldSelect");if(!select)return;
+  if(activeSystem?.type==="external"){
+    select.innerHTML='<option value="">外部接入预留，无需选择字段</option>';
+    $("encodingFieldHint").innerHTML="外部系统当前仅保留基础地址模拟，表单映射和扫码行为敬请期待。";
+    return;
+  }
+  const prev=select.value;
+  const avail=encodingFields();
+  select.innerHTML=avail.length?avail.map(f=>`<option value="${escapeHtml(f.label)}" ${f.label===prev?"selected":""}>${escapeHtml(f.label)}（${escapeHtml(f.typeLabel)}）</option>`).join(""):'<option value="">当前表单无可用的编码值来源字段</option>';
+  if(avail.length&&!avail.some(f=>f.label===select.value))select.value=avail[0].label;
+  const hint=activeGenerationMode==="field"?"系统将读取每条业务数据中该字段的值生成编码，用于打印模板配置。":"入口码不需要编码字段，扫码后跳转到系统表单列表。";
+  $("encodingFieldHint").innerHTML=hint;
+}
+function fillBehaviorFormOptions(){
+  const select=$("behaviorFormSelect");if(!select)return;
+  if(!activeSystem||activeSystem.type==="external"){
+    select.innerHTML='<option value="">请先选择内部系统</option>';
+    return;
+  }
+  select.innerHTML='<option value="">请选择表单</option>'+activeSystem.forms.map(f=>`<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`).join("");
+  if(activeForm&&activeSystem.forms.some(f=>f.id===activeForm.id))select.value=activeForm.id;
+}
+function setActiveFormById(formId){
+  if(!activeSystem||!formId){activeForm=null;return}
+  const f=activeSystem.forms?.find(x=>x.id===formId);
+  activeForm=f?{id:f.id,name:f.name,fields:f.fields,term:f.term}:null;
+  $("advancedExpire").value=defaultExpire();
+  $("expireDate").classList.toggle("show",$("advancedExpire").value==="指定截止日期");
+  resetFieldRows();updateEncodingFieldOptions();
+}
+function currentEntryBehavior(){
+  return document.querySelector('#entryBehaviorList .radio-card.active')?.dataset.behavior||"系统入口";
+}
+function updateBehaviorFormSection(){
+  const section=$("behaviorFormSection");if(!section)return;
+  const needsForm=activeGenerationMode==="field"||(activeGenerationMode==="entry"&&["表单编辑","查看数据"].includes(currentEntryBehavior()));
+  section.style.display=needsForm?"":"none";
+  $("behaviorFormTitle").textContent=activeGenerationMode==="field"?"选择字段码所属表单":"选择表单";
+  $("behaviorFormHint").textContent=currentEntryBehavior()==="查看数据"?"用于读取该表单数据":activeGenerationMode==="field"?"用于加载可编码字段":"用于进入该表单编辑";
+  fillBehaviorFormOptions();
+}
+function updateGenerationModeUI(){
+  const mode=activeGenerationMode;
+  const externalReserved=activeSystem?.type==="external";
+  if($("externalReservedSection"))$("externalReservedSection").style.display=externalReserved?"":"none";
+  if($("externalReservedUrl"))$("externalReservedUrl").textContent=activeSystem?.baseUrl||pickerSelectedExternalUrl||"https://";
+  if(externalReserved){
+    $("encodingFieldItem").style.display="none";
+    $("entryBehaviorSection").style.display="none";
+    $("fieldBehaviorSection").style.display="none";
+  }else if(mode==="entry"){
+    $("encodingFieldItem").style.display="none";
+    $("entryBehaviorSection").style.display="";
+    $("fieldBehaviorSection").style.display="none";
+  }else{
+    $("encodingFieldItem").style.display="";
+    $("entryBehaviorSection").style.display="none";
+    $("fieldBehaviorSection").style.display="";
+  }
+  $("displayFieldsSection").style.display=(externalReserved||mode==="entry")?"none":"";
+  updateBehaviorFormSection();
+}
+
+function updateEncodingMode(){
+  updateEncodingFieldOptions();
+  updateGenerationModeUI();
+}
+function defaultAccess(){return activeSystem?.type==="external"?"外部权限":"内部权限"}
+function defaultExpire(){const t=activeForm?.term;return t==="temporary"?"30天":t==="deadline"?"表单停用时失效":"永久有效"}
+function showToast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),1500)}
+
+// ============ 字段行 ============
+function createFieldRow(label,value,index){
+  const row=document.createElement("div");row.className="field-row";row.draggable=false;
+  const allFields=formFields();
+  const isFixed=value&&!allFields.some(f=>f.value===value&&f.label===label);
+  const initType=isFixed?"固定值":"表单字段";
+  const initVal=initType==="固定值"?(value||""):label;
+  row.innerHTML=`<span class="drag-handle" title="拖拽排序">≡</span><select class="field-name">${allFields.map(f=>`<option ${f.label===label?"selected":""}>${escapeHtml(f.label)}</option>`).join("")}</select><select class="field-type"><option value="表单字段" ${initType==="表单字段"?"selected":""}>表单字段</option><option value="固定值" ${initType==="固定值"?"selected":""}>固定值</option></select><input class="field-value" value="${escapeHtml(initVal)}" ${initType==="表单字段"?"readonly":""} /><span class="field-note-tag" title="标记此字段仅供说明，不参与前端展示">可删说明</span><button class="remove" type="button" title="删除">×</button>`;
+  row.querySelector(".field-note-tag").onclick=function(){this.classList.toggle("show")};
+  row.querySelector(".field-name").onchange=function(){
+    const typeSel=row.querySelector(".field-type");
+    const valInput=row.querySelector(".field-value");
+    if(typeSel.value==="表单字段"){valInput.value=this.value;valInput.readOnly=true}
+  };
+  row.querySelector(".field-type").onchange=function(){
+    const valInput=row.querySelector(".field-value");
+    if(this.value==="表单字段"){valInput.value=row.querySelector(".field-name").value;valInput.readOnly=true}
+    else{valInput.value="";valInput.readOnly=false}
+  };
+  row.querySelector(".remove").onclick=function(){row.remove()};
+  // 拖拽排序
+  const handle=row.querySelector(".drag-handle");
+  handle.addEventListener("mousedown",()=>{row.draggable=true});
+  row.addEventListener("dragend",()=>{row.draggable=false;row.classList.remove("dragging");document.querySelectorAll("#fieldRows .field-row").forEach(r=>r.classList.remove("drag-over"))});
+  row.addEventListener("dragstart",function(e){row.classList.add("dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","field")});
+  row.addEventListener("dragover",function(e){e.preventDefault();e.dataTransfer.dropEffect="move";const src=document.querySelector("#fieldRows .field-row.dragging");if(!src||src===row)return;const rect=row.getBoundingClientRect();const after=e.clientY>rect.top+rect.height/2;row.classList.add("drag-over");if(after)row.parentNode.insertBefore(src,row.nextSibling);else row.parentNode.insertBefore(src,row)});
+  row.addEventListener("dragleave",function(){row.classList.remove("drag-over")});
+  row.addEventListener("drop",function(e){e.preventDefault();document.querySelectorAll("#fieldRows .field-row").forEach(r=>r.classList.remove("drag-over"))});
+  return row;
+}
+function getFieldRowsData(){return Array.from(document.querySelectorAll("#fieldRows .field-row")).map(row=>({label:row.querySelector(".field-name").value,type:row.querySelector(".field-type").value,value:row.querySelector(".field-value").value}))}
+function resetFieldRows(){const c=$("fieldRows");if(!c)return;c.innerHTML="";formFields().forEach((f,i)=>c.appendChild(createFieldRow(f.label,f.value,i)))}
+
+// ============ 弹窗步骤导航 ============
+function goToDlgStep(step){
+  dlgStep=step;
+  document.querySelectorAll("[data-dstep]").forEach(d=>{
+    if(d.classList.contains("step-dot")){const s=parseInt(d.dataset.dstep);d.classList.toggle("active",s===step);d.classList.toggle("done",s<step)}
+    else if(d.classList.contains("step-panel"))d.classList.toggle("active",parseInt(d.dataset.dstep)===step);
+  });
+  $("dlgPrevBtn").disabled=step===1;
+  const isLast=step===3;
+  $("dlgNextBtn").style.display=isLast?"none":"inline-block";
+  $("dlgSaveBtn").style.display=isLast?"inline-block":"none";
+}
+document.querySelectorAll("[data-dstep].step-dot").forEach(d=>d.onclick=function(){goToDlgStep(parseInt(this.dataset.dstep))});
+$("dlgPrevBtn").onclick=function(){if(dlgStep>1)goToDlgStep(dlgStep-1)};
+$("dlgNextBtn").onclick=function(){
+  if(dlgStep===1&&activeGenerationMode==="field"&&!activeForm){
+    showToast("字段码需要在第二步选择表单");
+  }
+  if(dlgStep===2){
+    updateBehaviorFormSection();
+    const needsForm=activeGenerationMode==="field"||(activeGenerationMode==="entry"&&["表单编辑","查看数据"].includes(currentEntryBehavior()));
+    if(needsForm&&!activeForm){showToast("请先选择表单");return}
+    // 检查是否需要弹出数据选择（查看单条数据）
+    const mode=activeGenerationMode;
+    if(mode==="entry"){
+      const checked=document.querySelector('#entryBehaviorList .radio-card.active');
+      if(checked&&checked.dataset.behavior==="查看数据"){
+        const viewChecked=document.querySelector('#viewSubSection .radio-card.active');
+        if(viewChecked&&viewChecked.dataset.viewmode==="单条数据"){
+          openConfigDataSelect();
+          return;
+        }
+      }
+    }
+  }
+  if(dlgStep<3)goToDlgStep(dlgStep+1);
+};
+
+// ============ 扫码行为选择 ============
+$("entryBehaviorList").addEventListener("change",function(e){
+  const card=e.target.closest("[data-behavior]");if(!card)return;
+  document.querySelectorAll("#entryBehaviorList .radio-card").forEach(c=>c.classList.toggle("active",c===card));
+  const behavior=card.dataset.behavior;
+  $("viewSubSection").style.display=behavior==="查看数据"?"":"none";
+  $("jumpUrlGroup").style.display=behavior==="跳转"?"":"none";
+  if(behavior==="系统入口"||behavior==="跳转"){activeForm=null;$("behaviorFormSelect").value=""}
+  updateBehaviorFormSection();
+});
+$("viewSubSection").addEventListener("change",function(e){
+  const card=e.target.closest("[data-viewmode]");if(!card)return;
+  document.querySelectorAll("#viewSubSection .radio-card").forEach(c=>c.classList.toggle("active",c===card));
+});
+// 单条数据标签点击直接弹出数据选择弹窗（不依赖change事件）
+$("viewSubSection").addEventListener("click",function(e){
+  const card=e.target.closest("[data-viewmode]");if(!card)return;
+  if(!isRestoringViewMode&&card.dataset.viewmode==="单条数据"){openConfigDataSelect();}
+});
+$("jumpUrlInput").addEventListener("input",function(){jumpUrl=this.value||"https://"});
+$("encodingFieldSelect").onchange=updateEncodingFieldOptions;
+$("behaviorFormSelect").onchange=function(){setActiveFormById(this.value);updateBehaviorFormSection()};
+$("generationModeSelect").onchange=function(){
+  activeGenerationMode=this.value||"entry";
+  activeForm=null;
+  const hint=activeGenerationMode==="entry"
+    ?"入口码：扫码进入系统、表单编辑、查看数据或跳转"
+    :"字段码：绑定数据记录，用于打印模板配置";
+  showToast(hint);
+  updateGenerationModeUI();
+};
+
+// ============ 表单切换 ============
+// 系统/表单选择后自动更新编码字段选项
+function onSystemFormChanged(){resetFieldRows();updateEncodingFieldOptions();}
+
+// ============ 高级设置交互 ============
+$("addFieldBtn").onclick=function(){const f=formFields()[0]||{label:"新字段",value:""};$("fieldRows").appendChild(createFieldRow(f.label,f.value,$("fieldRows").children.length))};
+$("advancedExpire").onchange=function(){$("expireDate").classList.toggle("show",this.value==="指定截止日期")};
+
+// ============ 系统选择器 ============
+function openSysFormPicker(){
+  $("sysFormPickerMask").classList.add("show");
+  if(activeSystem){
+    const list=activeSystem.type==="external"?externalSystems:cubeSystems;
+    pickerSelectedSys=list.find(s=>s.id===activeSystem.id)||pickerSelectedSys;
+  }
+  // 根据当前选中的系统类型设置 Tab
+  if(pickerSelectedSys){
+    pickerTabType=pickerSelectedSys.type;
+    $("pickerTabInternal").classList.toggle("active",pickerTabType==="internal");
+    $("pickerTabExternal").classList.toggle("active",pickerTabType==="external");
+  }
+  renderPickerSys();
+  renderPickerForms();
+}
+let pickerTabType="internal";
+function switchPickerTab(type){
+  pickerTabType=type;
+  $("pickerTabInternal").classList.toggle("active",type==="internal");
+  $("pickerTabExternal").classList.toggle("active",type==="external");
+  renderPickerSys();
+  // 切换类型时如果当前选中的系统类型不匹配，清空选择
+  if(pickerSelectedSys&&pickerSelectedSys.type!==type){
+    pickerSelectedSys=null;pickerSelectedForm=null;
+  }
+  renderPickerForms();
+}
+function renderPickerSys(){
+  const list=pickerTabType==="internal"?cubeSystems:externalSystems;
+  $("pickerSysList").innerHTML=list.map(s=>`
+    <div class="picker-sys-item ${pickerSelectedSys?.id===s.id?'active':''}" data-sysid="${s.id}" onclick="pickSys('${s.id}')">${escapeHtml(s.name)}</div>`).join("");
+}
+function pickSys(sysId){
+  const sys=(pickerTabType==="internal"?cubeSystems:externalSystems).find(s=>s.id===sysId);
+  pickerSelectedSys=sys;pickerSelectedForm=null;
+  renderPickerSys();renderPickerForms();
+}
+function renderPickerForms(){
+  if(!pickerSelectedSys){
+    $("pickerFormList").innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--muted);font-size:13px">请先在左侧选择系统</div>';
+    $("pickerExternalUrl").style.display="none";return;
+  }
+  if(pickerSelectedSys.type==="external"){
+    const url=pickerSelectedExternalUrl||pickerSelectedSys.baseUrl||"https://";
+    $("pickerFormList").innerHTML=`<div class="reserved-card"><b>外部表单映射敬请期待</b><div>当前只保留外部系统接入入口和基础地址模拟，不进入 CUBE 内部表单选择。</div><div>后续开放后，可在这里选择外部表单并配置扫码行为。</div><div class="reserved-url">${escapeHtml(url)}</div></div>`;
+    $("pickerExternalUrl").style.display="";
+    $("pickerExternalInput").value=url;
+    return;
+  }
+  $("pickerExternalUrl").style.display="none";
+  $("pickerFormList").innerHTML=`<div style="padding:26px 22px;color:var(--sub);font-size:13px;line-height:1.8">
+    <b style="display:block;color:var(--text);font-size:15px;margin-bottom:8px">${escapeHtml(pickerSelectedSys.name)}</b>
+    <div>第一步只确认系统。</div>
+    <div>如果选择「系统入口」，二维码会跳转到该系统的表单列表页。</div>
+    <div>如果后续选择「表单编辑」或「查看数据」，再在第二步选择具体表单。</div>
+  </div>`;
+}
+function pickForm(formId){
+  pickerSelectedForm=pickerSelectedSys.forms.find(f=>f.id===formId);
+  renderPickerForms();
+}
+$("closeSysFormPicker").onclick=$("cancelSysFormPicker").onclick=function(){$("sysFormPickerMask").classList.remove("show")};
+$("sysFormPickerMask").onclick=e=>{if(e.target.id==="sysFormPickerMask")$("sysFormPickerMask").classList.remove("show")};
+$("confirmSysFormPicker").onclick=function(){
+  if(!pickerSelectedSys){showToast("请选择系统");return}
+  if(pickerSelectedSys.type==="external"){
+    const url=$("pickerExternalInput").value.trim();
+    if(!url||url==="https://"){showToast("请填写外部系统基础地址");return}
+    pickerSelectedExternalUrl=url;
+    activeSystem={id:pickerSelectedSys.id,name:pickerSelectedSys.name,type:"external",baseUrl:url};
+    activeForm={id:"external-reserved",name:"外部表单预留",fields:"",term:"permanent",reserved:true};
+    $("sysFormDisplay").textContent=pickerSelectedSys.name+" / 外部表单预留";
+  }else{
+    activeSystem={id:pickerSelectedSys.id,name:pickerSelectedSys.name,type:"internal",forms:pickerSelectedSys.forms||[]};
+    activeForm=null;
+    $("sysFormDisplay").textContent=pickerSelectedSys.name;
+  }
+  $("sysFormPickerMask").classList.remove("show");
+  fillBehaviorFormOptions();
+  updateEncodingFieldOptions();
+  updateGenerationModeUI();
+};
+
+// ============ 打开弹窗（新建/编辑） ============
+function ensureOption(select,value,dataset={}){
+  if(!select||!value)return;
+  let opt=Array.from(select.options).find(o=>o.value===value||o.textContent===value);
+  if(!opt){opt=document.createElement("option");opt.value=value;opt.textContent=value;Object.entries(dataset).forEach(([k,v])=>opt.dataset[k]=v);select.appendChild(opt)}
+  select.value=opt.value||value;
+}
+
+function openConfigDialog(mode,editIndex){
+  dlgMode=mode;dlgEditIndex=editIndex??-1;dlgStep=1;
+  if(mode==="edit"){
+    const r=records[editIndex];if(!r)return;
+    $("configDialogTitle").textContent="编辑二维码配置";
+    // 回填系统/表单
+    const sys=findSystemByName(r.system);
+    const form=findFormForRecord(sys,r.form,r);
+    activeSystem=sys?{id:sys.id,name:sys.name,type:sys.type,baseUrl:sys.baseUrl,forms:sys.forms||[]}:null;
+    activeForm=form?{id:form.id,name:form.name,fields:form.fields,term:form.term}:null;
+    $("sysFormDisplay").textContent=activeSystem?activeSystem.name:"请选择系统";
+    $("configName").value=r.name||"";
+    activeGenerationMode=r.generationMode||"entry";
+    $("generationModeSelect").value=activeGenerationMode;
+    jumpUrl=r.jumpUrl||"https://";$("jumpUrlInput").value=jumpUrl;
+    $("advancedExpire").value=r.expire||"表单停用时失效";
+    $("expireDate").value=r.expireDate||"";
+    // 回填扫码行为
+    const purpose=r.purpose||"";
+    const behaviorCards=document.querySelectorAll("#entryBehaviorList .radio-card");
+    behaviorCards.forEach(c=>{
+      const b=c.dataset.behavior;
+      c.classList.toggle("active",b===purpose||(b==="系统入口"&&purpose==="系统入口")||(b==="表单编辑"&&purpose==="表单编辑")||(b==="查看数据"&&(purpose==="查看数据列表"||purpose==="查看单列"||purpose==="查看"))||(b==="跳转"&&purpose==="跳转"));
+      const radio=c.querySelector("input");if(radio)radio.checked=c.classList.contains("active");
+    });
+    // 回填查看方式子选项
+    const showViewSub=(purpose==="查看数据列表"||purpose==="查看单列"||purpose==="查看");
+    $("viewSubSection").style.display=showViewSub?"":"none";
+    if(showViewSub){
+      const viewMode=purpose==="查看单列"?"单条数据":"数据列表";
+      isRestoringViewMode=true;
+      document.querySelectorAll("#viewSubSection .radio-card").forEach(c=>{
+        const active=c.dataset.viewmode===viewMode;
+        c.classList.toggle("active",active);
+        const radio=c.querySelector("input");if(radio)radio.checked=active;
+      });
+      isRestoringViewMode=false;
+    }
+    // 回填跳转链接
+    $("jumpUrlGroup").style.display=purpose==="跳转"?"":"none";
+    configSelectedRecords=r.targetRecords||[];
+    // 展示字段
+    resetFieldRows();
+    const df=r.displayFields||[];
+    if(df.length>0){const c=$("fieldRows");c.innerHTML="";df.forEach((f,i)=>c.appendChild(createFieldRow(f.label,f.value,i)))}
+  }else{
+    $("configDialogTitle").textContent="新建二维码配置";
+    $("configName").value="";
+    activeGenerationMode="entry";
+    $("generationModeSelect").value="entry";
+    activeSystem=null;activeForm=null;
+    $("sysFormDisplay").textContent="请选择系统";
+    jumpUrl="https://";$("jumpUrlInput").value="https://";
+    $("advancedExpire").value=defaultExpire();
+    $("expireDate").value="";
+    // 默认选中系统入口
+    document.querySelectorAll("#entryBehaviorList .radio-card").forEach((c,i)=>{
+      c.classList.toggle("active",i===0);
+      const radio=c.querySelector("input");if(radio)radio.checked=i===0;
+    });
+    $("viewSubSection").style.display="none";
+    $("jumpUrlGroup").style.display="none";
+    configSelectedRecords=[];
+    resetFieldRows();
+  }
+  updateEncodingMode();updateEncodingFieldOptions();
+  // 编辑时显式回填编码字段值
+  if(dlgMode==="edit"&&records[dlgEditIndex]?.encodingField){
+    $("encodingFieldSelect").value=records[dlgEditIndex].encodingField;
+  }
+  $("expireDate").classList.toggle("show",$("advancedExpire").value==="指定截止日期");
+  goToDlgStep(1);
+  $("configDialogMask").classList.add("show");
+}
+
+$("newConfigBtn").onclick=()=>openConfigDialog("create");
+$("closeConfigDialog").onclick=()=>{$("configDialogMask").classList.remove("show")};
+$("cancelConfigDialog").onclick=()=>{$("configDialogMask").classList.remove("show")};
+$("configDialogMask").onclick=e=>{if(e.target.id==="configDialogMask")$("configDialogMask").classList.remove("show")};
+
+// ============ 保存配置 ============
+$("dlgSaveBtn").onclick=function(){
+  const name=$("configName").value.trim();
+  if(!name){showToast("请输入配置名称");goToDlgStep(1);$("configName").focus();return}
+  if(!activeSystem){showToast("请选择系统");goToDlgStep(1);return}
+  const isExternalReserved=activeSystem?.type==="external";
+  const mode=isExternalReserved?"reserved":activeGenerationMode;
+  if(mode==="field"&&!activeForm){showToast("请选择字段码所属表单");goToDlgStep(2);return}
+  const encodingField=getEncodingField();
+  if(mode==="field"&&(!encodingField||!canEncodeField(encodingField))){showToast("请选择有效的编码值来源字段");goToDlgStep(1);return}
+  // 获取扫码行为
+  let purpose="";
+  if(isExternalReserved){
+    purpose="外部接入预留";
+    jumpUrl=activeSystem.baseUrl||pickerSelectedExternalUrl||"";
+  }else if(mode==="entry"){
+    const checked=document.querySelector('#entryBehaviorList .radio-card.active');
+    if(!checked){showToast("请选择扫码行为");goToDlgStep(2);return}
+    const behavior=checked.dataset.behavior;
+    if(["表单编辑","查看数据"].includes(behavior)&&!activeForm){showToast("请选择表单");goToDlgStep(2);return}
+    if(behavior==="查看数据"){
+      const viewChecked=document.querySelector('#viewSubSection .radio-card.active');
+      const viewMode=viewChecked?viewChecked.dataset.viewmode:"数据列表";
+      purpose=viewMode==="单条数据"?"查看单列":"查看数据列表";
+    }else if(behavior==="跳转"){
+      purpose="跳转";
+      const url=$("jumpUrlInput").value.trim();
+      if(!url||url==="https://"||url==="http://"){showToast("请填写有效的跳转链接");goToDlgStep(2);return}
+      try{new URL(url)}catch{showToast("请输入有效的URL格式");goToDlgStep(2);return}
+      jumpUrl=url;
+    }else{
+      purpose=behavior;
+    }
+  }else{
+    purpose="查看";
+  }
+  const config={
+    name,system:activeSystem?.name||"",form:activeForm?.name||"",
+    systemId:activeSystem?.id||"",formId:activeForm?.id||"",
+    systemType:activeSystem?.type||"internal",
+    codeType:"二维码",purpose,
+    generationMode:mode,
+    encodingField:encodingField?encodingField.label:"",encodingValue:encodingField?getEncodingValue(encodingField):"",
+    creator:"当前用户",time:new Date().toLocaleString(),scans:0,status:isExternalReserved?"预留":"启用",abnormalReason:"",
+    jumpUrl:(purpose==="跳转"||isExternalReserved)?jumpUrl:"",
+    externalBaseUrl:isExternalReserved?jumpUrl:"",
+    expire:$("advancedExpire").value,expireDate:$("expireDate").value,
+    displayFields:isExternalReserved?[]:getFieldRowsData(),
+    targetRecords:purpose==="查看单列"&&configSelectedRecords.length?configSelectedRecords.map(r=>({id:r.id,name:r[Object.keys(r).find(k=>k!=="id")]||r.id})):[]
+  };
+  if(dlgMode==="edit"&&dlgEditIndex>=0){
+    const old=records[dlgEditIndex];
+    config.scans=old.scans;config.creator=old.creator;config.time=old.time;
+    config.status=isExternalReserved?"预留":(old.status==="异常"?"启用":old.status);
+    records[dlgEditIndex]=config;
+    showToast(old.status==="异常"?"修复并启用成功":"配置已更新");
+  }else{
+    records.unshift(config);
+    showToast("配置已创建");
+  }
+  renderRecords();
+  $("configDialogMask").classList.remove("show");
+};
+
+// ============ 系统→表单联动 ============
+function updateFormFilter(){
+  const sys=$("recordSystem").value;
+  if(sys==="all"){
+    // 全部系统：表单下拉置灰，提示先选系统
+    $("recordFormFilter").innerHTML='<option value="all">请先选择系统</option>';
+    $("recordFormFilter").disabled=true;
+    $("recordFormFilter").style.opacity=".5";
+    renderRecords(true);
+    return;
+  }
+  $("recordFormFilter").disabled=false;
+  $("recordFormFilter").style.opacity="1";
+  const presetExternal=externalSystems.some(s=>s.name===sys)?["外部表单预留"]:[];
+  const forms=[...new Set([...presetExternal,...records.filter(r=>r.system===sys).map(r=>r.form).filter(Boolean)])];
+  const prev=$("recordFormFilter").value;
+  $("recordFormFilter").innerHTML='<option value="all">全部表单</option>'+forms.map(f=>`<option>${f}</option>`).join("");
+  if(forms.includes(prev)&&prev!=="all")$("recordFormFilter").value=prev;else $("recordFormFilter").value="all";
+  renderRecords(true);
+}
+
+// ============ 分页 ============
+let recordPage=1,recordPageSize=10;
+function updatePager(total){
+  const totalPages=Math.max(1,Math.ceil(total/recordPageSize));
+  recordPage=Math.min(recordPage,totalPages);
+  const pages=$("recordPages");
+  let html='<button class="page-btn" id="recordPrev"'+ (recordPage<=1?' disabled':'') +'>‹</button>';
+  for(let p=1;p<=totalPages;p++){
+    html+=`<button class="page-btn${p===recordPage?' active':''}" data-page="${p}">${p}</button>`;
+  }
+  html+='<button class="page-btn" id="recordNext"'+ (recordPage>=totalPages?' disabled':'') +'>›</button>';
+  pages.innerHTML=html;
+  $("recordCount").textContent=`共 ${total} 条`;
+}
+
+// ============ 记录列表 ============
+function renderRecords(resetPage){
+  if(resetPage)recordPage=1;
+  // 异常检测：仅对非异常记录执行一次检测（不重置已标记异常的状态）
+  records.forEach(r => {
+    if (r.status !== "启用" && r.status !== "停用") return;
+    if(r.systemType==="external"||r.generationMode==="reserved")return;
+    // 系统入口是系统级配置，不需要检查表单
+    if(r.purpose==="系统入口"||r.purpose==="跳转")return;
+    // 检查表单是否存在
+    const sys=findSystemByName(r.system);
+    const form=findFormForRecord(sys,r.form,r);
+    if(!form){
+      r.status="异常";r.abnormalReason="关联表单不存在";return;
+    }
+    // 检查编码字段是否存在（仅字段码需要）
+    if(r.generationMode==="field"){
+      const fields=(form.fields||"").split(",").filter(Boolean);
+      const fieldExists=fields.some(f=>f.split(":")[0]===r.encodingField);
+      if(!fieldExists){r.status="异常";r.abnormalReason="关联字段已删除";}
+    }
+  });
+  const kw=$("recordSearch").value.trim();
+  const sys=$("recordSystem").value;
+  const form=$("recordFormFilter").value;
+  const genModeFilter=$("recordGenMode").value;
+  const purposeFilter=$("recordPurpose").value;
+  const st=$("recordStatus").value;
+  const list=records.map((r,i)=>({...r,i})).filter(r=>{
+    const matchKw=!kw||[r.name,r.system,r.form,r.creator,r.encodingValue,r.abnormalReason].some(v=>String(v||"").includes(kw));
+    const matchSys=sys==="all"||r.system===sys;
+    const matchForm=form==="all"||r.form===form;
+    const matchGenMode=genModeFilter==="all"||r.generationMode===genModeFilter;
+    const matchPurpose=purposeFilter==="all"||getPurposeDisplay(r)===purposeFilter;
+    const matchStatus=st==="all"||r.status===st;
+    return matchKw&&matchSys&&matchForm&&matchGenMode&&matchPurpose&&matchStatus;
+  });
+  updatePager(list.length);
+  const pageList=list.slice((recordPage-1)*recordPageSize,recordPage*recordPageSize);
+  $("recordRows").innerHTML=pageList.length?pageList.map(r=>{
+    const purposeDisplay=getPurposeDisplay(r);
+    const genModeDisplay=r.generationMode==="entry"?"入口码":(r.generationMode==="field"?"字段码":"预留");
+    const statusClass=r.status==="启用"?"green":(r.status==="异常"?"red":(r.status==="预留"?"blue":"orange"));
+    const reservedActions=`<button class="act-link" data-view="${r.i}">详情</button><span class="act-sep">|</span>
+         <button class="act-link" data-edit="${r.i}">编辑</button><span class="act-sep">|</span>
+         <button class="act-link" data-qr="${r.i}">预览</button><span class="act-sep">|</span>
+         <button class="act-link" data-log="${r.i}">配置记录</button><span class="act-sep">|</span>
+         <button class="act-link act-danger" data-delete="${r.i}">删除</button>`;
+    const actions=r.status==="预留"?reservedActions:(r.status==="异常"
+      ? `<button class="act-link" data-view="${r.i}">详情</button><span class="act-sep">|</span>
+         <button class="act-link" data-edit="${r.i}">修复并启用</button><span class="act-sep">|</span>
+         <button class="act-link" data-qr="${r.i}">预览</button><span class="act-sep">|</span>
+         <button class="act-link" data-scan="${r.i}">扫码记录</button><span class="act-sep">|</span>
+         <button class="act-link" data-log="${r.i}">配置记录</button><span class="act-sep">|</span>
+         <button class="act-link act-danger" data-delete="${r.i}">删除</button>`
+      : `<button class="act-link" data-view="${r.i}">详情</button><span class="act-sep">|</span>
+         <button class="act-link" data-edit="${r.i}">编辑</button><span class="act-sep">|</span>
+         <button class="act-link" data-qr="${r.i}">预览</button><span class="act-sep">|</span>
+         <button class="act-link" data-scan="${r.i}">扫码记录</button><span class="act-sep">|</span>
+         <button class="act-link" data-log="${r.i}">配置记录</button><span class="act-sep">|</span>
+         <button class="act-link" data-stop="${r.i}">${r.status==="启用"?"停用":"启用"}</button><span class="act-sep">|</span>
+         <button class="act-link act-danger" data-delete="${r.i}">删除</button>`);
+    const dateOnly=r.time?r.time.split(" ")[0]:"-";
+    return `<tr>
+      <td><span class="cell-name">${escapeHtml(r.name)}</span></td>
+      <td><span class="cell-sub">${escapeHtml(r.system)}</span></td>
+      <td>${r.purpose==="系统入口"||r.purpose==="跳转"?'<span class="cell-sub">系统级</span>':escapeHtml(r.form||'-')}</td>
+      <td>${genModeDisplay}</td>
+      <td>${escapeHtml(purposeDisplay)}</td>
+      <td class="cell-sub">${escapeHtml(dateOnly)}</td>
+      <td style="text-align:center">${r.scans}</td>
+      <td style="text-align:center"><span class="tag ${statusClass}" ${r.status==="异常"&&r.abnormalReason?`title="异常原因：${escapeHtml(r.abnormalReason)}"`:""}>${r.status}</span></td>
+      <td><div class="action-btns">${actions}</div></td>
+    </tr>`;
+  }).join(""):'<tr><td colspan="9" style="text-align:center;color:var(--sub);padding:16px">暂无配置</td></tr>';
+  updateStats();
+}
+
+function updateStats(){
+  $("statTotal").textContent=records.length;
+  $("statEnabled").textContent=records.filter(r=>r.status==="启用").length;
+  $("statScans").textContent=records.reduce((s,r)=>s+r.scans,0);
+  $("statAbnormal").textContent=scans.filter(s=>s.result!=="成功").length;
+}
+
+// ============ 记录操作 ============
+$("recordRows").onclick=function(e){
+  const stop=e.target.dataset.stop;if(stop!==undefined){const r=records[Number(stop)];r.status=r.status==="启用"?"停用":"启用";renderRecords();showToast("状态已更新");return}
+  const view=e.target.dataset.view;if(view!==undefined){openRecordDetail(records[Number(view)]);return}
+  const scan=e.target.dataset.scan;if(scan!==undefined){openRecordScans(records[Number(scan)]);return}
+  const log=e.target.dataset.log;if(log!==undefined){openConfigLog(records[Number(log)]);return}
+  const edit=e.target.dataset.edit;if(edit!==undefined){openConfigDialog("edit",Number(edit));return}
+  const qr=e.target.dataset.qr;if(qr!==undefined){openQrPreview(records[Number(qr)]);return}
+  const dl=e.target.dataset.download;if(dl!==undefined){downloadQr(records[Number(dl)]);return}
+  const del=e.target.dataset.delete;if(del!==undefined){showDeleteConfirm(Number(del));return}
+};
+
+["recordSearch","recordSystem","recordFormFilter","recordGenMode","recordPurpose","recordStatus"].forEach(id=>$(id).addEventListener("input",()=>{if(id==="recordSystem")updateFormFilter();else renderRecords(true)}));
+$("resetRecords").onclick=function(){$("recordSearch").value="";$("recordSystem").value="all";$("recordFormFilter").value="all";$("recordGenMode").value="all";$("recordPurpose").value="all";$("recordStatus").value="all";updateFormFilter()};
+
+// 分页点击
+$("recordPages").onclick=function(e){
+  const pageBtn=e.target.closest(".page-btn");if(!pageBtn)return;
+  if(pageBtn.id==="recordPrev"){if(recordPage>1){recordPage--;renderRecords()}}
+  else if(pageBtn.id==="recordNext"){recordPage++;renderRecords()}
+  else{const p=Number(pageBtn.dataset.page);if(p){recordPage=p;renderRecords()}}
+};
+$("recordPageSize").onchange=function(){recordPageSize=Number(this.value);recordPage=1;renderRecords()};
+
+
+function generateCodeImage(r){
+  const text=getQrScanUrl(r);
+  const wrap=document.createElement("div");wrap.style.position="fixed";wrap.style.left="-9999px";document.body.appendChild(wrap);
+  const div=document.createElement("div");wrap.appendChild(div);
+  renderProductQr(div,text,200);
+  let src=null;
+  const canvas=div.querySelector("canvas");
+  if(canvas){src=canvas.toDataURL("image/png")}
+  if(!src){const img=div.querySelector("img");if(img)src=img.src}
+  document.body.removeChild(wrap);
+  return src?{name:r.name+".png",src}:null;
+}
+function isExpiredByRule(r){
+  if(r.status==="异常")return true;
+  if(r.expire==="指定截止日期"&&r.expireDate){
+    const end=new Date(r.expireDate+"T23:59:59");
+    return !Number.isNaN(end.getTime())&&Date.now()>end.getTime();
+  }
+  if(r.expire==="30天"&&r.time){
+    const start=new Date(String(r.time).replace(/\//g,"-"));
+    if(!Number.isNaN(start.getTime()))return Date.now()>start.getTime()+30*24*60*60*1000;
+  }
+  return false;
+}
+function getQrErrorUrl(r){
+  if(r.status==="停用")return QR_ERROR_PAGES.disabled;
+  if(r.status==="异常"||isExpiredByRule(r))return QR_ERROR_PAGES.expired;
+  return "";
+}
+function getQrScanUrl(r,dataRecord){
+  const errorUrl=getQrErrorUrl(r);
+  if(errorUrl)return errorUrl;
+  if(r.systemType==="external"||r.generationMode==="reserved")return r.externalBaseUrl||r.jumpUrl||"https://";
+  if(r.purpose==="跳转"&&r.jumpUrl)return r.jumpUrl;
+  const recordValue=dataRecord?(dataRecord[r.encodingField]||dataRecord.id||""):(r.encodingValue||"");
+  return `jdcloud://cube/${encodeURIComponent(r.systemId||r.system||"")}/${encodeURIComponent(r.formId||r.form||"")}?mode=${encodeURIComponent(r.purpose||"查看")}&value=${encodeURIComponent(recordValue||r.name||"")}`;
+}
+function getScanResultUrl(result){
+  if(result==="二维码已过期"||result==="失败")return QR_ERROR_PAGES.expired;
+  if(result==="表单已停用")return QR_ERROR_PAGES.disabled;
+  if(result==="需登录")return QR_ERROR_PAGES.needLogin;
+  if(result==="无权限")return QR_ERROR_PAGES.noPermission;
+  return "";
+}
+function getPurposeDisplay(r){
+  if(["查看数据列表","查看单列","查看"].includes(r.purpose))return"查看";
+  return r.purpose||"-";
+}
+function getViewModeDisplay(r){
+  if(r.purpose==="查看单列")return"单条数据";
+  if(r.purpose==="查看数据列表"||r.purpose==="查看")return"数据列表";
+  return "";
+}
+function hashTextForQr(text){
+  let hash=2166136261;
+  const source=String(text||"");
+  for(let i=0;i<source.length;i++){hash^=source.charCodeAt(i);hash=Math.imul(hash,16777619)}
+  return hash>>>0;
+}
+function renderFallbackQr(container,text,size=200){
+  container.innerHTML="";
+  const canvas=document.createElement("canvas");
+  canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext("2d");
+  const cells=37,pad=Math.max(12,Math.round(size*.09)),cell=(size-pad*2)/cells;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,size,size);
+  ctx.fillStyle="#111827";
+  const drawFinder=(x,y)=>{
+    const px=Math.round(pad+x*cell),py=Math.round(pad+y*cell);
+    const one=Math.ceil(cell);
+    ctx.fillStyle="#111827";ctx.fillRect(px,py,Math.ceil(7*cell),Math.ceil(7*cell));
+    ctx.fillStyle="#fff";ctx.fillRect(Math.round(pad+(x+1)*cell),Math.round(pad+(y+1)*cell),Math.ceil(5*cell),Math.ceil(5*cell));
+    ctx.fillStyle="#111827";ctx.fillRect(Math.round(pad+(x+2)*cell),Math.round(pad+(y+2)*cell),Math.ceil(3*cell),Math.ceil(3*cell));
+    ctx.fillStyle="#111827";
+  };
+  const drawModule=(x,y)=>{
+    ctx.fillRect(Math.round(pad+x*cell),Math.round(pad+y*cell),Math.ceil(cell),Math.ceil(cell));
+  };
+  const drawAlignment=(x,y)=>{
+    ctx.fillStyle="#111827";ctx.fillRect(Math.round(pad+(x-2)*cell),Math.round(pad+(y-2)*cell),Math.ceil(5*cell),Math.ceil(5*cell));
+    ctx.fillStyle="#fff";ctx.fillRect(Math.round(pad+(x-1)*cell),Math.round(pad+(y-1)*cell),Math.ceil(3*cell),Math.ceil(3*cell));
+    ctx.fillStyle="#111827";drawModule(x,y);
+  };
+  drawFinder(0,0);drawFinder(cells-7,0);drawFinder(0,cells-7);
+  for(let i=8;i<cells-8;i+=2){drawModule(i,6);drawModule(6,i)}
+  drawAlignment(cells-9,cells-9);
+  const hash=hashTextForQr(text);
+  for(let y=0;y<cells;y++){
+    for(let x=0;x<cells;x++){
+      const inFinder=(x<8&&y<8)||(x>cells-9&&y<8)||(x<8&&y>cells-9);
+      const inAlign=(x>cells-12&&x<cells-6&&y>cells-12&&y<cells-6);
+      const inTiming=(x===6||y===6);
+      if(inFinder||inAlign||inTiming)continue;
+      const seed=((hash>>>((x+y)%24))^Math.imul(x+11,37)^Math.imul(y+17,53)^Math.imul(x*y+3,19))>>>0;
+      const on=seed%100<43;
+      if(on)drawModule(x,y);
+    }
+  }
+  container.appendChild(canvas);
+}
+function renderProductQr(container,text,size=200){
+  container.innerHTML="";
+  try{
+    if(typeof QRCode==="undefined")throw new Error("QRCode 未加载");
+    new QRCode(container,{text,width:size,height:size,colorDark:"#111",colorLight:"#fff",correctLevel:QRCode.CorrectLevel.M});
+  }catch(e){
+    renderFallbackQr(container,text,size);
+  }
+}
+function getQrImageSrc(el){
+  if(!el)return"";
+  const canvas=el.querySelector?el.querySelector("canvas"):null;
+  if(canvas)return canvas.toDataURL("image/png");
+  const img=el.querySelector?el.querySelector("img"):null;
+  return img?.src||"";
+}
+function collectSelectedBatchPrintItems(){
+  return Array.from(document.querySelectorAll("#qrPreviewCode .batch-qr-item")).filter(item=>{
+    const cb=item.querySelector(".batch-check");
+    return !cb||cb.checked;
+  }).map(item=>{
+    const idx=Number(item.dataset.idx);
+    const rec=qrPreviewTarget?._batchRecords?.[idx]||{};
+    const codeWrap=item.querySelector(`[id^="batchQr"]`);
+    return {
+      src:getQrImageSrc(codeWrap),
+      label:rec.name||rec[Object.keys(rec).find(k=>k!=="id")]||rec.id||`第 ${idx+1} 个二维码`,
+      sub:qrPreviewTarget?.form||""
+    };
+  }).filter(item=>item.src);
+}
+function openPrintWindow(items,title){
+  if(!items.length){showToast("请选择要打印的二维码");return}
+  const printWin=window.open("","_blank");
+  const htmlStart='<!DOCTYPE html><html><head><title>打印 - '+escapeHtml(title)+'</title><style>@page{size:A4;margin:14mm}body{margin:0;font-family:sans-serif;color:#111}.page{height:calc(297mm - 28mm);display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-after:always}.page:last-child{page-break-after:auto}img{width:68mm;height:68mm;object-fit:contain}.label{text-align:center;margin-top:12px;font-size:16px;font-weight:700;color:#333}.sub{font-size:12px;color:#777;margin-top:5px}</style></head><body>';
+  const htmlContent=items.map(item=>`<section class="page"><img src="${item.src}" /><div class="label">${escapeHtml(item.label)}</div><div class="sub">${escapeHtml(item.sub||"")}</div></section>`).join("");
+  const htmlEnd='<'+'/body'+'<'+'/html>';
+  printWin.document.write(htmlStart+htmlContent+htmlEnd);
+  printWin.document.close();
+  setTimeout(()=>{printWin.print();printWin.close()},400);
+}
+// ============ 单码/批量打印（预览弹窗） ============
+$("printQrBtn").onclick=function(){
+  if(!qrPreviewTarget)return;
+  if(qrPreviewTarget._batchRecords&&qrPreviewTarget._batchRecords.length){
+    openPrintWindow(collectSelectedBatchPrintItems(),qrPreviewTarget.name);
+    return;
+  }
+  const container=$("qrPreviewCode");
+  const src=getQrImageSrc(container);
+  if(!src)return;
+  openPrintWindow([{src,label:qrPreviewTarget.name,sub:getPurposeDisplay(qrPreviewTarget)}],qrPreviewTarget.name);
+};
+
+// ============ 详情 ============
+function openRecordDetail(r){
+  const jumpInfo=r.jumpUrl?`<div class="detail-item"><span>跳转链接</span><b style="color:var(--blue);word-break:break-all">${escapeHtml(r.jumpUrl)}</b></div>`:"";
+  const externalInfo=r.systemType==="external"?`<div class="detail-item"><span>外部系统基础地址</span><b style="color:var(--blue);word-break:break-all">${escapeHtml(r.externalBaseUrl||r.jumpUrl||"-")}</b></div><div class="detail-item"><span>接入状态</span><b>预留，敬请期待</b></div>`:"";
+  const targetInfo=(r.purpose==="查看单列"&&r.targetRecords&&r.targetRecords.length)?`<div class="detail-item"><span>绑定数据</span><b style="color:var(--blue)">已绑定 ${r.targetRecords.length} 条数据</b></div>`:"";
+  const viewModeInfo=getViewModeDisplay(r)?`<div class="detail-item"><span>查看方式</span><b>${escapeHtml(getViewModeDisplay(r))}</b></div>`:"";
+  $("recordDetailBody").innerHTML=`<div class="record-detail">
+    <div class="detail-item"><span>配置名称</span><b>${escapeHtml(r.name)}</b></div>
+    <div class="detail-item"><span>所属表单</span><b>${escapeHtml(r.form)}</b></div>
+    <div class="detail-item"><span>所属系统</span><b>${escapeHtml(r.system)}</b></div>
+    <div class="detail-item"><span>生成方式</span><b>${escapeHtml(r.generationMode==="entry"?"入口码":(r.generationMode==="field"?"字段码":"预留"))}</b></div>
+    <div class="detail-item"><span>编码值来源字段</span><b>${escapeHtml(r.encodingField||"-")}</b></div>
+    <div class="detail-item"><span>用途</span><b>${escapeHtml(getPurposeDisplay(r))}</b></div>
+    ${viewModeInfo}
+    ${targetInfo}
+    ${jumpInfo}
+    ${externalInfo}
+    <div class="detail-item"><span>生成人</span><b>${escapeHtml(r.creator)}</b></div>
+    <div class="detail-item"><span>生成时间</span><b>${escapeHtml(r.time)}</b></div>
+    <div class="detail-item"><span>扫码次数</span><b>${r.scans}</b></div>
+    <div class="detail-item"><span>状态</span><b style="color:${r.status==="异常"?"var(--red)":"inherit"}">${escapeHtml(r.status)}</b></div>
+    ${r.status==="异常"?`<div class="detail-item"><span>异常原因</span><b style="color:var(--red)">${escapeHtml(r.abnormalReason||"配置依赖项不可用")}</b></div>`:""}
+  </div>`;
+  $("recordDetailMask").classList.add("show");
+}
+$("closeRecordDetail").onclick=()=>$("recordDetailMask").classList.remove("show");
+$("recordDetailMask").onclick=e=>{if(e.target.id==="recordDetailMask")$("recordDetailMask").classList.remove("show")};
+
+// ============ 二维码预览 ============
+function doOpenQrPreview(r,dataRecord){
+  qrPreviewTarget=r;
+  qrPreviewTarget._selectedData=dataRecord||null;
+  qrPreviewTarget._batchRecords=null;
+  $("qrPreviewTitle").textContent=`${r.name} / 二维码预览`;
+  let text=getQrScanUrl(r,dataRecord);
+  let dataInfo="";
+  if(r.generationMode==="field"&&dataRecord){
+    dataInfo=` <span style="color:var(--blue);font-size:12px">(${escapeHtml(dataRecord[r.encodingField]||"")})</span>`;
+  }
+  const genModeText=r.generationMode==="entry"?"入口码":(r.generationMode==="field"?"字段码":"预留");
+  const statusClass=r.status==="启用"?"green":(r.status==="异常"?"red":(r.status==="预留"?"blue":"orange"));
+  $("qrPreviewCode").innerHTML="";
+  const div=document.createElement("div");
+  $("qrPreviewCode").appendChild(div);
+  renderProductQr(div,text,200);
+  $("qrPreviewInfo").innerHTML=`
+    <div style="margin-bottom:10px;font-size:15px;font-weight:600;color:var(--text);word-break:break-word">${escapeHtml(r.name)}${dataInfo}</div>
+    <div style="display:grid;gap:6px;color:var(--sub)">
+      <div><span style="color:var(--muted)">所属表单：</span>${escapeHtml(r.form)}</div>
+      <div><span style="color:var(--muted)">所属系统：</span>${escapeHtml(r.system)}</div>
+      <div><span style="color:var(--muted)">编码类型：</span>${escapeHtml(r.codeType)}</div>
+      <div><span style="color:var(--muted)">生成方式：</span>${escapeHtml(genModeText)}</div>
+      <div><span style="color:var(--muted)">用途：</span>${escapeHtml(getPurposeDisplay(r))}</div>
+      ${getViewModeDisplay(r)?`<div><span style="color:var(--muted)">查看方式：</span>${escapeHtml(getViewModeDisplay(r))}</div>`:""}
+      <div><span style="color:var(--muted)">编码值来源字段：</span>${escapeHtml(r.encodingField)}</div>
+      ${dataRecord?`<div><span style="color:var(--muted)">关联数据：</span>${escapeHtml(dataRecord[r.encodingField]||"")}</div>`:""}
+      <div><span style="color:var(--muted)">扫码次数：</span><b style="color:var(--blue)">${r.scans}</b> 次</div>
+      <div><span style="color:var(--muted)">状态：</span><span class="tag ${statusClass}">${r.status}</span></div>
+      ${r.status==="异常"?`<div><span style="color:var(--muted)">异常说明：</span><span style="color:var(--red)">${escapeHtml(r.abnormalReason||"二维码已失效")}</span></div>`:""}
+    </div>
+  `;
+  $("qrPreviewMask").classList.add("show");
+}
+function doOpenBatchQrPreview(r,records){
+  qrPreviewTarget=r;
+  qrPreviewTarget._selectedData=null;
+  qrPreviewTarget._batchRecords=records;
+  $("qrPreviewTitle").textContent=`${r.name} / 批量预览`;
+  $("qrPreviewCode").style.display="block";
+  $("qrPreviewCode").innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:10px;max-height:360px;overflow-y:auto;padding:4px">${records.map((rec,i)=>{
+    const text=rec[r.encodingField]||rec.id||"";
+    const label=rec[Object.keys(rec).find(k=>k!=="id")]||rec.id;
+    return `<div class="batch-qr-item" data-idx="${i}" style="position:relative;flex:0 0 calc(25% - 8px);min-width:110px;text-align:center;padding:10px 6px 12px;border:1px solid var(--blue);border-radius:10px;cursor:pointer;background:#fff;box-shadow:0 3px 10px rgba(37,99,235,.06)" onclick="const cb=this.querySelector('.batch-check');cb.checked=!cb.checked;syncBatchQrSelection()">
+      <div id="batchQr${i}" style="margin:0 auto 6px;width:80px;height:80px"></div>
+      <div style="font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px" title="${escapeHtml(label)}">${escapeHtml(label)}</div>
+      <input type="checkbox" class="batch-check" checked onclick="event.stopPropagation();setTimeout(syncBatchQrSelection,0)" style="position:absolute;right:8px;top:8px;width:16px;height:16px;accent-color:var(--blue)" />
+    </div>`;
+  }).join("")}</div>`;
+  // 异步生成每个二维码
+  records.forEach((rec,i)=>{
+    const text=getQrScanUrl(r,rec);
+    const el=document.getElementById("batchQr"+i);
+    if(el)renderProductQr(el,text,80);
+  });
+  $("qrPreviewInfo").innerHTML=`
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:var(--text);line-height:1.35">${escapeHtml(r.name)}</div>
+        <div style="margin-top:4px;color:var(--muted);font-size:12px">${escapeHtml(r.form)} · ${escapeHtml(getPurposeDisplay(r))}</div>
+      </div>
+      <span class="tag blue">批量</span>
+    </div>
+    <div style="display:grid;gap:8px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;gap:14px;padding-bottom:8px;border-bottom:1px solid var(--line2)"><span style="color:var(--muted)">所属系统</span><b style="font-weight:600;color:var(--text);text-align:right">${escapeHtml(r.system)}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:14px;padding-bottom:8px;border-bottom:1px solid var(--line2)"><span style="color:var(--muted)">查看方式</span><b style="font-weight:600;color:var(--text);text-align:right">${escapeHtml(getViewModeDisplay(r)||"-")}</b></div>
+      <div style="display:flex;justify-content:space-between;gap:14px;padding-bottom:8px;border-bottom:1px solid var(--line2)"><span style="color:var(--muted)">编码来源</span><b style="font-weight:600;color:var(--text);text-align:right">${escapeHtml(r.encodingField||"-")}</b></div>
+    </div>
+    <div style="padding:10px 12px;border:1px solid #dbeafe;border-radius:10px;background:#eff6ff;color:var(--blue);font-size:12px;line-height:1.6">
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer">
+        <span id="batchSelectedSummary">已选 ${records.length} 个二维码</span>
+        <span style="display:flex;align-items:center;gap:6px;color:var(--sub)"><input type="checkbox" id="batchQrSelectAll" checked onclick="event.stopPropagation()" onchange="document.querySelectorAll('.batch-check').forEach(cb=>cb.checked=this.checked);syncBatchQrSelection()" style="width:14px;height:14px;accent-color:var(--blue)" /> 全选</span>
+      </label>
+    </div>
+  `;
+  syncBatchQrSelection();
+  $("qrPreviewMask").classList.add("show");
+}
+function syncBatchQrSelection(){
+  const items=Array.from(document.querySelectorAll("#qrPreviewCode .batch-qr-item"));
+  const checked=items.filter(item=>item.querySelector(".batch-check")?.checked);
+  items.forEach(item=>{
+    const selected=item.querySelector(".batch-check")?.checked;
+    item.style.borderColor=selected?"var(--blue)":"var(--line)";
+    item.style.boxShadow=selected?"0 3px 10px rgba(37,99,235,.06)":"none";
+    item.style.opacity=selected?"1":".58";
+  });
+  const summary=$("batchSelectedSummary");
+  if(summary)summary.textContent=`已选 ${checked.length} 个二维码`;
+  const selectAll=$("batchQrSelectAll");
+  if(selectAll)selectAll.checked=items.length>0&&checked.length===items.length;
+}
+function openQrPreview(r){
+  // 如果有多条绑定数据，弹批量预览
+  if(r.targetRecords&&r.targetRecords.length>0){
+    doOpenBatchQrPreview(r,r.targetRecords);
+    return;
+  }
+  if(r.generationMode==="field"){
+    openDataSelect(r,(record)=>doOpenQrPreview(r,record));
+    return;
+  }
+  doOpenQrPreview(r,null);
+}
+function getFilteredRows(){
+  const kw=$("dataSelectSearch").value.trim().toLowerCase();
+  return kw?dataSelectRows.filter(row=>dataSelectKeys.some(k=>String(row[k]||"").toLowerCase().includes(kw))):[...dataSelectRows];
+}
+let dataSelectMulti=false;
+function renderDataSelectTable(){
+  const filtered=getFilteredRows();
+  $("dataSelectInfo").innerHTML=filtered.length===0&&dataSelectRows.length===0?"无数据":`共 <b>${dataSelectRows.length}</b> 条${filtered.length!==dataSelectRows.length?`，筛选 <b>${filtered.length}</b> 条`:""}`;
+  // 已选ID集合（用于跨页保持选中）
+  const selectedIds=new Set(configSelectedRecords.map(r=>r.id));
+  const isMulti=dataSelectMulti;
+  $("dataSelectBody").innerHTML=filtered.map(row=>{
+    const realIdx=dataSelectRows.indexOf(row);
+    const checked=isMulti?selectedIds.has(row.id):(configSelectedRecords.length===1&&configSelectedRecords[0].id===row.id);
+    const inputType=isMulti?"checkbox":"radio";
+    const qrCol=isMulti?`<td class="qr-col">${selectedIds.has(row.id)?'<svg width="18" height="18" viewBox="0 0 24 24" fill="var(--primary)" stroke="var(--primary)" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3" rx="0.5"/><line x1="21" y1="14" x2="21" y2="21" stroke-linecap="round"/><line x1="14" y1="21" x2="21" y2="21" stroke-linecap="round"/></svg>':''}</td>`:'';
+    return `<tr style="cursor:pointer" onclick="selectDataRow(${realIdx})">
+      <td style="text-align:center"><input type="${inputType}" name="dataSel" value="${realIdx}" id="dataSel-${realIdx}" ${checked?"checked":""} onclick="event.stopPropagation();selectDataRow(${realIdx},true)" /></td>
+      ${dataSelectKeys.map(k=>`<td title="${escapeHtml(String(row[k]||""))}">${escapeHtml(String(row[k]||"-"))}</td>`).join("")}
+      ${qrCol}
+    </tr>`;
+  }).join("")||`<tr><td colspan="${dataSelectKeys.length+1+(isMulti?1:0)}" style="text-align:center;color:var(--sub);padding:24px">无匹配数据</td></tr>`;
+  // 更新已选计数
+  if(dataSelectMulti){$("dataSelectCount").innerHTML=configSelectedRecords.length?`已选 <b style="color:var(--primary)">${configSelectedRecords.length}</b> 条数据，将生成 ${configSelectedRecords.length} 个二维码`:"勾选需要生成二维码的数据行";}
+  else{$("dataSelectCount").textContent="";}
+  if($("selectAllDataBtn"))$("selectAllDataBtn").style.display=dataSelectMulti?"":"none";
+  const allBox=$("dataSelectAll");
+  if(allBox){
+    const filteredIds=new Set(filtered.map(r=>r.id));
+    const pickedCount=configSelectedRecords.filter(r=>filteredIds.has(r.id)).length;
+    allBox.checked=filtered.length>0&&pickedCount===filtered.length;
+    allBox.indeterminate=pickedCount>0&&pickedCount<filtered.length;
+    allBox.disabled=filtered.length===0;
+  }
+  const wrap=$("dataSelectTable")?.parentElement;
+  if(wrap)wrap.scrollLeft=0;
+}
+function openDataSelect(r,onConfirm){
+  dataSelectTarget=r;
+  dataSelectMulti=false;
+  dataSelectCallback=onConfirm;
+  dataSelectRows=formDataMap[r.form]||[];
+  if(dataSelectRows.length===0){showToast("该表单暂无数据");return}
+  $("dataSelectTitle").textContent=`选择数据记录 - ${r.name}`;
+  $("dataSelectSearch").value="";
+  dataSelectKeys=Object.keys(dataSelectRows[0]).filter(k=>k!=="id");
+  $("dataSelectHead").innerHTML=`<th style="width:40px"><input type="radio" style="accent-color:var(--blue)" disabled /></th>`+dataSelectKeys.map(k=>`<th>${escapeHtml(k)}</th>`).join("");
+  renderDataSelectTable();
+  $("dataSelectMask").classList.add("show");
+}
+function openConfigDataSelect(){
+  if(!activeForm){showToast("请先选择表单");updateBehaviorFormSection();return}
+  dataSelectTarget=null;
+  dataSelectMulti=true;
+  const formName=activeForm?.name||"";
+  dataSelectRows=formDataMap[formName]||[];
+  configSelectedRecords=[]; // 每次打开时清空之前的选择
+  $("dataSelectTitle").textContent=`选择数据 - ${formName}`;
+  $("dataSelectSearch").value="";
+  if(dataSelectRows.length>0){
+    dataSelectKeys=Object.keys(dataSelectRows[0]).filter(k=>k!=="id");
+    $("dataSelectHead").innerHTML=`<th style="width:40px"><input type="checkbox" id="dataSelectAll" title="全选当前筛选结果" style="accent-color:var(--blue)" onchange="toggleAllDataSelect(this.checked)" /></th>`+dataSelectKeys.map(k=>`<th>${escapeHtml(k)}</th>`).join("")+`<th class="qr-col">QR</th>`;
+  }else{
+    dataSelectKeys=[];
+    $("dataSelectHead").innerHTML=`<th>提示</th>`;
+  }
+  renderDataSelectTable();
+  dataSelectCallback=function(records){configSelectedRecords=records;if(typeof goToDlgStep==="function")goToDlgStep(3)};
+  $("dataSelectMask").classList.add("show");
+}
+function toggleAllDataSelect(checked){
+  if(!dataSelectMulti)return;
+  const filtered=getFilteredRows();
+  if(checked){
+    filtered.forEach(row=>{if(!configSelectedRecords.find(r=>r.id===row.id))configSelectedRecords.push(row)});
+  }else{
+    const ids=new Set(filtered.map(r=>r.id));
+    configSelectedRecords=configSelectedRecords.filter(r=>!ids.has(r.id));
+  }
+  renderDataSelectTable();
+}
+function selectDataRow(idx,fromCheckbox=false){
+  if(dataSelectMulti){
+    const cb=$("dataSel-"+idx);
+    if(cb){
+      // 只有行点击时才 toggle checkbox；checkbox 点击时已经被用户 toggle 过了
+      if(!fromCheckbox)cb.checked=!cb.checked;
+      const row=dataSelectRows[idx];
+      if(cb.checked){
+        if(!configSelectedRecords.find(r=>r.id===row.id))configSelectedRecords.push(row);
+      }else{
+        const ei=configSelectedRecords.findIndex(r=>r.id===row.id);
+        if(ei>=0)configSelectedRecords.splice(ei,1);
+      }
+      renderDataSelectTable();
+    }
+  }else{
+    const radio=$("dataSel-"+idx);
+    if(radio)radio.checked=true;
+  }
+}
+$("closeDataSelect").onclick=()=>$("dataSelectMask").classList.remove("show");
+$("dataSelectMask").onclick=e=>{if(e.target.id==="dataSelectMask")$("dataSelectMask").classList.remove("show")};
+$("cancelDataSelect").onclick=()=>{$("dataSelectMask").classList.remove("show");if(dataSelectCallback===null||dataSelectTarget===null)configSelectedRecords=[];};
+$("dataSelectSearch").oninput=function(){renderDataSelectTable()};
+$("selectAllDataBtn").onclick=function(){
+  if(!dataSelectMulti)return;
+  toggleAllDataSelect(true);
+  showToast(`已全选 ${configSelectedRecords.length} 条数据`);
+};
+$("confirmDataSelect").onclick=function(){
+  if(dataSelectMulti){
+    if(configSelectedRecords.length===0){showToast("请至少勾选一条数据");return}
+    $("dataSelectMask").classList.remove("show");
+    if(dataSelectCallback)dataSelectCallback(configSelectedRecords);
+  }else{
+    const sel=document.querySelector('input[name="dataSel"]:checked');
+    if(!sel){showToast("请选择一条数据记录");return}
+    const idx=parseInt(sel.value);
+    const record=dataSelectRows[idx];
+    $("dataSelectMask").classList.remove("show");
+    if(dataSelectCallback&&record)dataSelectCallback(record);
+  }
+};
+$("closeQrPreview").onclick=()=>$("qrPreviewMask").classList.remove("show");
+$("qrPreviewMask").onclick=e=>{if(e.target.id==="qrPreviewMask")$("qrPreviewMask").classList.remove("show")};
+$("downloadQrBtn").onclick=function(){
+  if(!qrPreviewTarget)return;
+  if(qrPreviewTarget._batchRecords&&qrPreviewTarget._batchRecords.length){
+    const items=collectSelectedBatchPrintItems();
+    if(!items.length){showToast("请选择要下载的二维码");return}
+    if(!window.JSZip||!window.saveAs){showToast("批量下载依赖未加载");return}
+    const zip=new JSZip();
+    items.forEach((item,i)=>{
+      const base64=item.src.split(",")[1]||"";
+      const safeName=String(item.label||`二维码-${i+1}`).replace(/[\\/:*?"<>|]+/g,"-").slice(0,60);
+      zip.file(`${safeName}.png`,base64,{base64:true});
+    });
+    zip.generateAsync({type:"blob"}).then(blob=>{
+      saveAs(blob,`${qrPreviewTarget.name}-二维码.zip`);
+      showToast(`已打包下载 ${items.length} 个二维码`);
+    });
+    return;
+  }
+  const container=$("qrPreviewCode");
+  const src=getQrImageSrc(container);
+  if(!src){showToast("图片未生成，请重试");return}
+  const link=document.createElement("a");
+  link.href=src;
+  let fileName=qrPreviewTarget.name;
+  if(qrPreviewTarget.generationMode==="field"&&qrPreviewTarget._selectedData){
+    const val=qrPreviewTarget._selectedData[qrPreviewTarget.encodingField];
+    if(val)fileName+=`-${val}`;
+  }
+  link.download=`${fileName}.png`;
+  link.click();
+  showToast(`「${fileName}」已下载`);
+};
+
+// ============ 扫码记录 ============
+function openConfigLog(r){
+  $("configLogTitle").textContent=`${r.name} - 配置记录`;
+  // 根据配置数据生成操作记录
+  const logs=[];
+  logs.push({time:r.time,operator:r.creator,action:"创建",desc:"创建配置"});
+  if(r.status==="预留"){
+    logs.push({time:r.time,operator:"系统",action:"预留",desc:"外部系统接入预留，敬请期待"});
+  }else if(r.status!=="启用"){
+    const lastScan=r.scans&&r.scans.length>0?r.scans[r.scans.length-1]:null;
+    logs.push({time:lastScan?lastScan.time:r.time,operator:"系统",action:"异常",desc:"关联"+(r.abnormalReason||"表单/字段已删除")});
+  }
+  if(r.status==="停用")logs.push({time:r.time,operator:r.creator,action:"停用",desc:"手动停用配置"});
+  logs.reverse();
+  const tbody=$("configLogRows");
+  if(logs.length===0){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--sub);padding:30px">暂无配置记录</td></tr>'}
+  else{tbody.innerHTML=logs.map(l=>`<tr><td>${l.time}</td><td><span class="tag" style="background:${l.action==="创建"?"var(--blue)":"var(--orange)"}22;color:${l.action==="创建"?"var(--blue)":"var(--orange)"}">${l.action}</span></td><td>${escapeHtml(l.operator)}</td><td style="color:var(--sub)">${l.desc}</td></tr>`).join("")}
+  $("configLogMask").classList.add("show");
+}
+function openRecordScans(r){
+  $("recordScanTitle").textContent=`${r.name} / 扫码记录`;
+  currentScanQrName=r.name;scanPage=1;renderRecordScanRows();$("recordScanMask").classList.add("show");
+}
+function renderRecordScanRows(){
+  const kw=$("recordScanSearch").value.trim(),res=$("recordScanResult").value,dateVal=$("recordScanDate").value;
+  const list=scans.filter(s=>s.qr===currentScanQrName&&(!kw||[s.user,s.device].some(v=>v.includes(kw)))&&(res==="all"||s.result===res)&&(!dateVal||s.time.startsWith(dateVal)));
+  const total=Math.max(1,Math.ceil(list.length/5));scanPage=Math.min(scanPage,total);
+  const data=list.slice((scanPage-1)*5,scanPage*5);
+  $("recordScanRows").innerHTML=data.length?data.map(s=>`<tr><td>${escapeHtml(s.user)}</td><td>${escapeHtml(s.time)}</td><td><span class="tag ${s.result==="成功"?"green":"red"}">${escapeHtml(s.result)}</span></td><td>${escapeHtml(s.device)}</td><td>${escapeHtml(s.note)}</td></tr>`).join(""):'<tr><td colspan="5" style="color:var(--sub);text-align:center;padding:16px 0">暂无扫码记录</td></tr>';
+  $("recordScanCount").textContent=`共 ${list.length} 条`;
+  $("scanPageText").textContent=`${scanPage} / ${total}`;
+  $("scanPrev").disabled=scanPage<=1;$("scanNext").disabled=scanPage>=total;
+}
+$("closeRecordScan").onclick=()=>$("recordScanMask").classList.remove("show");
+$("recordScanMask").onclick=e=>{if(e.target.id==="recordScanMask")$("recordScanMask").classList.remove("show")};
+$("closeConfigLog").onclick=()=>$("configLogMask").classList.remove("show");
+$("configLogMask").onclick=e=>{if(e.target.id==="configLogMask")$("configLogMask").classList.remove("show")};
+$("recordScanSearch").addEventListener("input",renderRecordScanRows);
+$("recordScanResult").addEventListener("input",renderRecordScanRows);
+$("recordScanDate").addEventListener("input",renderRecordScanRows);
+$("resetRecordScan").onclick=function(){$("recordScanSearch").value="";$("recordScanResult").value="all";$("recordScanDate").value="";renderRecordScanRows()};
+$("scanPrev").onclick=function(){if(scanPage>1){scanPage--;renderRecordScanRows()}};
+$("scanNext").onclick=function(){scanPage++;renderRecordScanRows()};
+
+// ============ 删除确认 ============
+function showDeleteConfirm(index){
+  deleteTargetIndex=index;
+  $("deleteConfirmText").textContent=`确定要删除「${records[index].name}」吗？删除后无法恢复。`;
+  $("deleteConfirmMask").classList.add("show");
+}
+$("cancelDelete").onclick=()=>$("deleteConfirmMask").classList.remove("show");
+$("deleteConfirmMask").onclick=e=>{if(e.target.id==="deleteConfirmMask")$("deleteConfirmMask").classList.remove("show")};
+$("confirmDelete").onclick=function(){
+  if(deleteTargetIndex>=0&&deleteTargetIndex<records.length){
+    records.splice(deleteTargetIndex,1);renderRecords();showToast("已删除");
+  }
+  $("deleteConfirmMask").classList.remove("show");deleteTargetIndex=-1;
+};
+
+// ============ URL参数带入 ============
+function applyCubeContextFromUrl(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("source")!=="cube")return;
+  const systemName=params.get("systemName")||"";
+  const formName=params.get("formName")||"";
+  const sys=findSystemByName(systemName);
+  const form=sys?.forms?.find(f=>f.name===formName);
+  if(sys){activeSystem={id:sys.id,name:sys.name,type:sys.type,baseUrl:sys.baseUrl,forms:sys.forms||[]};}
+  if(form){activeForm={id:form.id,name:form.name,fields:form.fields,term:form.term};}
+  $("sysFormDisplay").textContent=activeSystem?activeSystem.name:"请选择系统";
+  fillBehaviorFormOptions();updateBehaviorFormSection();
+  showToast("已带入当前系统和表单");
+}
+
+// ============ 初始化 ============
+resetFieldRows();
+updateEncodingMode();
+updateFormFilter();
+updateStats();
+applyCubeContextFromUrl();
+updateEncodingFieldOptions();
+</script>
+</body>
+</html>

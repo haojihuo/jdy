@@ -1,0 +1,73 @@
+// 费用中心各标签共用的样式片段（沿用原「套餐中心」的卡片观感：白底、细边、柔和投影、18px 圆角）。
+// 颜色一律取 Element Plus 变量，暗色主题下自动跟随。
+
+@mixin pc-card {
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgb(31 45 61 / 3%),
+    0 10px 30px -18px rgb(31 45 61 / 18%);
+}
+
+@mixin pc-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+@mixin pc-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--el-fill-color);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--el-color-primary);
+    transition: width 0.4s ease;
+  }
+
+  &.is-warn i {
+    background: var(--el-color-warning);
+  }
+
+  &.is-bad i {
+    background: var(--el-color-danger);
+  }
+
+  &.is-inf i {
+    background: repeating-linear-gradient(
+      45deg,
+      var(--el-color-primary-light-7),
+      var(--el-color-primary-light-7) 6px,
+      var(--el-color-primary-light-8) 6px,
+      var(--el-color-primary-light-8) 12px
+    );
+  }
+}
+
+@mixin pc-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}

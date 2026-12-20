@@ -1,0 +1,1 @@
+import{_ as n}from"./look-forward.vue_vue_type_script_setup_true_lang-BR_t8cVz.js";import{cR as o,h8 as a,cg as c}from"./index-BeOBKMcP.js";const p=o({name:"user-center_admin-backend",__name:"index",setup(r){return(t,_)=>{const e=n;return a(),c(e)}}});export{p as default};

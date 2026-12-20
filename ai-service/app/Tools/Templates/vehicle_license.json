@@ -1,0 +1,28 @@
+{
+  "key": "vehicle_license",
+  "name": "行驶证识别",
+  "description": "标准证照识别（腾讯云 OCR），读出车牌号、车架号、所有人、品牌型号、注册与发证日期，用于车辆档案。",
+  "icon": "Van",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["车辆档案", "通勤车管理", "危化品运输"],
+  "order": 43,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "行驶证照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "plate_no", "label": "车牌号", "type": "text" },
+      { "key": "vin", "label": "车架号", "type": "text" },
+      { "key": "owner", "label": "所有人", "type": "text" },
+      { "key": "vehicle_type", "label": "车辆类型", "type": "text" },
+      { "key": "model", "label": "品牌型号", "type": "text" },
+      { "key": "engine_no", "label": "发动机号", "type": "text" },
+      { "key": "register_date", "label": "注册日期", "type": "date" },
+      { "key": "issue_date", "label": "发证日期", "type": "date" },
+      { "key": "address", "label": "住址", "type": "text" }
+    ],
+    "logic": { "mode": "ocr", "ocr_template": "vehicle_license" }
+  }
+}

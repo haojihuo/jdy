@@ -1,0 +1,53 @@
+{
+ "ops": [
+  {
+   "op": "add_widget",
+   "widget": {
+    "form": "frm_node_3",
+    "kind": "ranking",
+    "limit": 10,
+    "title": "门店巡检不合格次数排行",
+    "width": "1/2",
+    "height": "l",
+    "metric": {
+     "aggregation": "count"
+    },
+    "filters": [
+     {
+      "field": "inspection_result",
+      "value": "不合格",
+      "operator": "eq"
+     }
+    ],
+    "variant": "bars",
+    "dimension": {
+     "field": "store_name"
+    }
+   },
+   "dashboardKey": "frm_cockpit",
+   "afterWidgetId": "w6"
+  }
+ ],
+ "plan": {
+  "items": [
+   {
+    "title": "驾驶舱加「门店巡检不合格次数排行」",
+    "detail": "按门店名称分组，数巡检结果判为不合格的巡检单条数，从多到少排，最差的店排在最上面，先看前 10 家。"
+   }
+  ],
+  "summary": "在驾驶舱上加一张门店巡检不合格次数排行榜，最差的店排在最上面。"
+ },
+ "said": "驾驶舱上再给我加个图，看每家店巡检不合格了多少次，最好一眼能看出哪家店最差",
+ "answers": null,
+ "questions": [
+  {
+   "id": "q1",
+   "text": "「不合格了多少次」您想数哪一种？",
+   "options": [
+    "巡检结果判为不合格的巡检单条数（推荐）",
+    "把每张巡检单的「不合格项数」加总"
+   ],
+   "recommended": "巡检结果判为不合格的巡检单条数（推荐）"
+  }
+ ]
+}

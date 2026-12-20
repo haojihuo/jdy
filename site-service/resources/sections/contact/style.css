@@ -1,0 +1,35 @@
+/* 区块：联系方式 + 地图 contact（卡片 / 通栏） */
+.s-ct-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}
+.s-ct-cards li{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 20px;text-align:center}
+.s-ct-cards i{display:flex;justify-content:center;font-size:28px;color:var(--p);font-style:normal;margin-bottom:8px}
+.s-ct-cards h3{font-size:15px;color:var(--tx);margin-bottom:6px}
+.s-ct-cards p{color:var(--tx2);font-size:14px;word-break:break-all}
+.s-ct-map{display:flex;gap:20px;margin-top:24px;align-items:stretch}
+.s-ct-map .map{flex:1;position:relative}
+.s-ct-map .map>.s-img,.s-ct-map .map>img{height:320px}
+.s-ct-map .open{position:absolute;right:14px;bottom:14px;background:var(--card)}
+.s-contact .qr{text-align:center;flex-shrink:0}
+.s-contact .qr>.s-img,.s-contact .qr>img{width:150px;height:150px;object-fit:contain;background:#fff}
+.s-contact .qr figcaption{font-size:13px;color:var(--tx2);margin-top:6px}
+.s-ct-full{display:grid;grid-template-columns:1fr 1fr;min-height:420px}
+.s-ct-full .info{background:linear-gradient(135deg,var(--pd),var(--p));color:#fff;display:flex;align-items:center;justify-content:flex-end}
+.s-ct-full .in{max-width:546px;width:100%;padding:56px 48px 56px 24px}
+.s-ct-full h2{font-family:var(--hf);font-size:30px;color:#fff}
+.s-ct-full small{display:block;letter-spacing:3px;text-transform:uppercase;opacity:.75;font-size:12px;margin-top:4px}
+.s-ct-full ul{margin:24px 0}
+.s-ct-full li{display:flex;gap:10px;align-items:flex-start;line-height:1.8;padding:5px 0}
+.s-ct-full li .s-ic{font-size:18px;margin-top:5px;opacity:.85}
+.s-ct-full a:hover{color:#fff;text-decoration:underline}
+.s-ct-full .qr{display:inline-block;margin:0 20px 16px 0;vertical-align:bottom}
+.s-ct-full .qr figcaption{color:rgba(255,255,255,.85)}
+.s-ct-full .map>.s-img,.s-ct-full .map>img{height:100%;min-height:420px;border-radius:0}
+@media (max-width:768px){
+  .s-ct-cards{grid-template-columns:1fr 1fr;gap:10px}
+  .s-ct-cards li{padding:16px 10px}
+  .s-ct-map{flex-direction:column}
+  .s-ct-map .map>.s-img,.s-ct-map .map>img{height:200px}
+  .s-ct-full{grid-template-columns:1fr}
+  .s-ct-full .in{padding:32px 16px}
+  .s-ct-full h2{font-size:22px}
+  .s-ct-full .map>.s-img,.s-ct-full .map>img{min-height:220px}
+}

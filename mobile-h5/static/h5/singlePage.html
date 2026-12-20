@@ -1,0 +1,2013 @@
+<!-- 使用 vue3+vant3 的单页面【表单】-->
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+  <title>表单</title>
+  <!-- 引入Vue3 -->
+  <script src="./static/js/vue.global.js"></script>
+  <!-- 引入Vant组件 -->
+  <script src="./static/js/vant.min.js"></script>
+  <link href="./static/js/index.min.css" rel="stylesheet">
+  <!-- axios -->
+  <script src="./static/js/axios.min.js"></script>
+  <!-- 引用通用的js -->
+  <script src="./static/js/utils/format.js"></script>
+
+  <!-- vant3 -->
+  <!-- <script src="https://fastly.jsdelivr.net/npm/vant@3/lib/vant.min.js"></script>
+  <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@3/lib/index.css"/> -->
+
+  <style scoped>
+    #app {
+      background: #fafafa;
+      margin: 0;
+      padding: 0.5rem 0.3rem;
+      font-size: 0.65rem;
+      overflow: auto;
+    }
+
+    .container {
+      background: white;
+      width: calc(100% - 0.6rem);
+      height: calc(100vh - 1rem);
+      margin: 0 auto;
+      border-radius: 4px;
+    }
+
+    .container-wrapped {
+      height: calc(100% - 44px);
+      overflow: auto;
+    }
+
+    .submit-btn {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      margin: 16px;
+    }
+
+    .ui-text{
+      padding: 20px 16px;
+      color: #323233;
+    }
+    .custom-class {
+      color: red;
+    }
+
+    .fields-divider{
+      color: #969799;
+      font-size: 0.65rem;
+      padding: 1rem 0.1rem 0.3rem;
+      background: #fafafa;
+    }
+     
+    .fields-sub-from {
+      padding: 0.1rem 0 1.5rem 0;
+      background: #fafafa;
+    }
+    /* 子表样式 */
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field-table-title {
+      font-size: 0.6rem;
+      padding: 5px 16px;
+      /* background: #ececec; */
+      background: #fff;
+      color: #737374;
+      border-radius: 15px 15px 0 0;
+      /* margin-top: 1rem; */
+    }
+
+    .field-table-conten {
+      font-size: 0.6rem;
+      /* border: 1px solid #eaeced;
+      border-top: none; */
+      /* margin-bottom: 1rem; */
+    }
+    .displayFlex{
+      display: flex;
+    }
+    .collapse-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background-color: white;
+      color: #323233;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    /* 按钮按钮 */
+    .button-styles{
+      font-size: 14px;
+      cursor: pointer;
+      color: #969799;
+    }
+    
+    .button-styles :active{
+      /* transform: translateY(1px); */
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      /* background: linear-gradient(135deg, #5a6fd8 0%, #6a4196 100%); */
+    }
+     .collapse-item {
+      background-color: white;
+    }
+
+    .arrow-icon {
+      color: #767677;
+      transition: transform 0.3s;
+    }
+
+    .active .arrow-icon {
+      transform: rotate(180deg);
+    }
+
+    .collapse-content {
+      padding: 16px;
+      border-top: 1px solid #f1f3f6;
+    }
+
+    .slide-enter-active,
+    .slide-leave-active {
+      transition: max-height 0.3s ease;
+      overflow: hidden;
+    }
+
+    .slide-enter-from,
+    .slide-leave-to {
+      max-height: 0;
+    }
+
+    .slide-enter-to,
+    .slide-leave-from {
+      max-height: 200px;
+    }
+
+    .pop-title{
+      font-size: 0.65rem;
+    }
+
+    /* 选择数据的样式 */
+    .list-wrapped-flex{
+      padding: 0.4rem 0.8rem;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: flex-start;
+      background-color: #fff;
+      align-items:flex-start;
+      font-size: 0.6rem; /* 14px */
+    }
+
+    .popup-select-data-wrapped{
+      /* margin-left: 10px; */
+    }
+    .popup-select-data{
+      margin-bottom: 8px;
+      color: #585151;
+    }
+    .popup-select-data-text{
+      /* color: #666; */
+    }
+    .popup-select-data-content{
+      color: #666;
+      margin-left: 5px;
+    }
+
+    /* 选择数据的筛选 */
+    .filter-bar {
+      display: flex;
+      background: #fff;
+      z-index: 1;
+      border-bottom: 1px solid #eee;
+    }
+
+    .filter-bar .van-dropdown-menu__bar {
+      box-shadow: 0 2px 12px transparent;
+    }
+
+    .filter-bar .van-dropdown-menu {
+      flex: 3;
+      margin-right: 10px;
+    }
+
+    .filter-bar .van-search {
+      flex: 7;
+    }
+
+    .picker-toolbar{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 5px;
+    }
+    /* 修改ui组件 */
+    /* vant 单选框，复选框  */
+    .van-radio--horizontal,.van-checkbox--horizontal{
+      margin-top: 2px;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div class="container">
+      <!-- <van-pull-refresh v-model="isLoading" @refresh="onRefresh" class="container-wrapped"> -->
+        <van-form style="padding-bottom: 50px;">
+          <div v-for="(widgetItem,index) in widgetList" :key="index">
+            <!-- 输入框 -->
+            <div class="fields-item" v-if="widgetItem.type == 'input'">
+              <van-field colon v-model="formData[widgetItem.id]"
+                :required="widgetItem.options.isneed" :name="widgetItem.options.label" :label="widgetItem.options.label"
+                placeholder="请输入" />
+            </div>
+            <!-- 多行输入框 -->
+            <div class="fields-item" v-if="widgetItem.type == 'textarea'">
+                <van-field type="textarea"
+                  v-model="formData[widgetItem.id]"  colon 
+                  :required="widgetItem.options.isneed" 
+                  :name="widgetItem.options.label" 
+                  :label="widgetItem.options.label"
+                  placeholder="请输入"
+                  :rows="widgetItem.options.rows"
+                />
+            </div>
+            <!-- 计数器 -->
+            <div class="fields-item" v-if="widgetItem.type == 'number'">
+              <van-field 
+                :name="widgetItem.options.label"
+                :label="widgetItem.options.label" colon 
+                :required="widgetItem.options.isneed"
+                placeholder="请输入">
+                <template #input>
+                  <van-stepper  v-model="formData[widgetItem.id].value" />
+                </template>
+              </van-field>
+            </div>
+            <!-- 单选 -->
+            <div class="fields-item" v-if="widgetItem.type == 'radio'">
+              <van-field :name="widgetItem.options.label"
+                :label="widgetItem.options.label" :required="widgetItem.options.isneed" colon>
+                <template #input>
+                  <van-radio-group v-model="formData[widgetItem.id]" direction="horizontal">
+                    <van-radio v-for="(typefieldItem,typefieldIndex) in widgetItem.options.optionItems"
+                      :key="typefieldItem.value" :name="typefieldItem.label">{{typefieldItem.label}}</van-radio>
+                  </van-radio-group>
+                </template>
+              </van-field>
+            </div>
+            <!-- 多选 -->
+            <div class="fields-item" v-if="widgetItem.type == 'checkbox'">
+              <van-field :name="widgetItem.options.label"
+                :label="widgetItem.options.label" :required="widgetItem.options.isneed" colon>
+                <template #input>
+                  <van-checkbox-group v-model="formData[widgetItem.id]" shape="square" direction="horizontal">
+                    <van-checkbox v-for="(typefieldItem,typefieldIndex) in widgetItem.options.optionItems"
+                      :key="typefieldItem.value" :name="typefieldItem.label">{{typefieldItem.label}}</van-checkbox>
+                  </van-checkbox-group>
+                </template>
+              </van-field>
+            </div>
+            <!-- 选择器,下拉 （支持对象数组） -->
+            <div class="fields-item" v-if="widgetItem.type == 'select'">
+              <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false">
+                <van-field  colon
+                  v-model="formData[widgetItem.id]"
+                  is-link
+                  readonly
+                  :label="widgetItem.options.label" 
+                  :placeholder="widgetItem.options.label"
+                  :required="widgetItem.options.isneed"
+                  @click="showClickPicker(widgetItem)"
+                />
+            </van-cell-group>
+            <van-popup v-model:show="showPickerMap[widgetItem.id]"  :close-on-click-overlay="false" round position="bottom" >
+              <!-- 多选 -->
+              <div v-if="widgetItem.options.multiple">
+                <div class="collapse-header">
+                  <span class="button-styles" @click="showPickerMap[widgetItem.id] = false">取消</span>
+                  <span class="button-styles" style="color: #1989fa;" @click="(result) => onConfirm({...result, widgetItem:widgetItem,formData:formData})">确定</span>
+                </div>
+                <div style="min-height: 250px;">
+                  <van-checkbox-group v-model="checkedValuesMap[widgetItem.id]">
+                    <van-cell v-for="item in widgetItem.options.optionItems" :key="item.value">
+                      <van-checkbox :name="item.label">{{ item.label }}</van-checkbox>
+                    </van-cell>
+                  </van-checkbox-group>
+                </div>
+              </div>
+              <!-- 单选 -->
+              <van-picker v-else
+                :columns="widgetItem.options.optionItems" 
+                :columns-field-names="customFieldName"
+                :model-value="[formData[widgetItem.id]]"
+                @confirm="(result) => onConfirm({...result, widgetItem:widgetItem,formData:formData})"
+                @cancel="showPickerMap[widgetItem.id] = false" />
+            </van-popup>
+          </div>
+          <!-- 单日期相关内容-->
+          <div class="fields-item" v-if="widgetItem.type === 'date'">
+          <!-- 单日期选择 （年月日）-->
+          <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false" >
+            <van-field colon
+              v-model="formData[widgetItem.id]"
+              is-link
+              readonly
+              :label="widgetItem.options.label"
+              :placeholder="widgetItem.options.label"
+              :required="widgetItem.options.isneed"
+              @click="showDatePicker(widgetItem)"
+            />
+          </van-cell-group>
+          <van-popup v-model:show="showDatePickerMap[widgetItem.id]" position="bottom">
+            <div v-if="widgetItem.options.type == 'datetime'">
+              <!-- 年月日时间 -->
+              <van-picker-group
+                :tabs="['选择日期', '选择时间']"
+                @confirm="(result) => onDateConfirm({result, widgetItem:widgetItem,formData:formData})"
+                @cancel="showDatePickerMap[widgetItem.id] = false"
+              >
+                <div><van-date-picker  :model-value="currentDateMap[widgetItem.id]"  :formatter="formatterDate"/></div>
+                <div><van-time-picker  :model-value="currentTimeMap[widgetItem.id]"  :columns-type="columnsTimeType"  :formatter="formatterTime" /></div>
+              </van-picker-group>
+            </div>
+            <!-- 年月日 -->
+            <van-date-picker  v-else
+              :columns-type="columnsType[widgetItem.id]"
+              :model-value="currentDateMap[widgetItem.id]"
+              :formatter="formatterDate"
+               @confirm="(result) => onDateConfirm({result, widgetItem:widgetItem,formData:formData})"
+              @cancel="showDatePickerMap[widgetItem.id] = false"
+            />
+          </van-popup>
+          </div>
+
+           <!-- 多日期相关内容-->
+           <div class="fields-item" v-if="widgetItem.type === 'date-range'">
+            <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false" >
+              <van-field colon
+                v-model="formData[widgetItem.id]"
+                is-link
+                readonly
+                :label="widgetItem.options.label"
+                :placeholder="widgetItem.options.label"
+                :required="widgetItem.options.isneed"
+                @click="showDatePicker(widgetItem)"
+              />
+            </van-cell-group>
+            <van-popup v-model:show="showDatePickerMap[widgetItem.id]" position="bottom">
+              <div v-if="widgetItem.options.type == 'daterange'">
+                 <!-- 开始日期，结束日期-->
+                <van-picker-group
+                  :tabs="['开始日期', '结束日期']"
+                   @confirm="(result) => onDateConfirm({result, widgetItem:widgetItem,formData:formData})"
+                  @cancel="showDatePickerMap[widgetItem.id] = false"
+                >
+                  <div><van-date-picker :model-value="currentStartDateMap[widgetItem.id]" :columns-type="columnsType[widgetItem.id]"  :formatter="formatterDate"/></div>
+                  <div><van-date-picker :model-value="currentEndDateMap[widgetItem.id]"  :columns-type="columnsType[widgetItem.id]" :formatter="formatterDate"/> </div>                 
+                </van-picker-group>
+              </div>
+              <!-- 双日期 年月日时间 -->
+              <div v-if="widgetItem.options.type == 'datetimerange'">
+                <van-picker-group
+                  :tabs="['开始日期', '开始时间','结束日期', '结束时间']"
+                   @confirm="(result) => onDateConfirm({result, widgetItem:widgetItem,formData:formData})"
+                  @cancel="showDatePickerMap[widgetItem.id] = false"
+                >
+                  <div><van-date-picker :model-value="currentStartDateMap[widgetItem.id]" :columns-type="columnsType[widgetItem.id]" :formatter="formatterDate"/></div>
+                  <div><van-time-picker :model-value="currentStartTimeMap[widgetItem.id]" :columns-type="columnsTimeType"  :formatter="formatterTime"/></div>
+                  <div><van-date-picker :model-value="currentEndDateMap[widgetItem.id]"  :columns-type="columnsType[widgetItem.id]" :formatter="formatterDate"/></div>
+                  <div><van-time-picker :model-value="currentEndTimeMap[widgetItem.id]" :columns-type="columnsTimeType"  :formatter="formatterTime"/></div>
+                </van-picker-group>
+              </div>
+              <!-- 双日期 年月 -->
+              <div v-if="widgetItem.options.type == 'monthrange'">
+                <van-picker-group
+                  :tabs="['开始月','结束月']"
+                  @confirm="(result) => onDateConfirm({result, widgetItem:widgetItem,formData:formData})"
+                  @cancel="showDatePickerMap[widgetItem.id] = false"
+                >
+                  <div><van-date-picker :model-value="currentStartDateMap[widgetItem.id]" :columns-type="columnsType[widgetItem.id]" :formatter="formatterDate"/></div>
+                  <div><van-date-picker :model-value="currentEndDateMap[widgetItem.id]" :columns-type="columnsType[widgetItem.id]" :formatter="formatterDate"/></div>
+                </van-picker-group>
+              </div>
+            </van-popup>
+           </div>
+
+           
+            <!-- 分割线 -->
+            <div v-if="widgetItem.type == 'divider'">
+              <div class="fields-divider" :style="{textAlign: widgetItem.options.contentPosition}">  {{ widgetItem.options.label}}</div> 
+              <!-- <van-divider :content-position="widgetItem.options.contentPosition">{{widgetItem.options.label}}</van-divider> -->
+            </div>
+            <!-- 静态文字 -->
+            <div v-if="widgetItem.type == 'text'">
+              <div class="ui-text" :style="{ textAlign: widgetItem.options.textAlign, fontSize: widgetItem.options.fontSize }"  >{{ widgetItem.options.textContent}}</div>
+            </div>
+
+            <!-- 开关 -->
+            <div class="fields-item" v-if="widgetItem.type == 'switch'" >
+              <van-field colon
+                :name="widgetItem.options.label"
+                :label="widgetItem.options.label"  
+                :required="widgetItem.options.isneed">
+                <template #input>
+                  <van-switch v-model="formData[widgetItem.id]"/>
+                </template>
+              </van-field>
+            </div>
+
+            <!-- 上传文件 -->
+            <div class="fields-item" v-if="widgetItem.type == 'uploadfile'">
+              <van-field   colon 
+                :name="widgetItem.options.label"
+                :label="widgetItem.options.label"
+                :required="widgetItem.options.isneed">
+                <template #input>
+
+                 <van-uploader>
+                    <van-button icon="plus" size="small" type="default">上传文件</van-button>
+                  </van-uploader>
+                </template>
+              </van-field>
+            </div>
+
+            <!-- 富文本 -->
+            <div class="fields-item" v-if="widgetItem.type == 'quilleditor'">
+              <van-field  colon 
+                :name="widgetItem.options.label"
+                :label="widgetItem.options.label"
+                :required="widgetItem.options.isneed">
+                <template #input>
+                 <van-highlight keywords="去桌面的操作" source-string="此功能不支持请去桌面的操作"    highlight-class="custom-class"/>
+                </template>
+              </van-field>
+            </div>
+            <!-- 选择数据 -->
+            <div class="fields-item" v-if="widgetItem.type == 'selectData'">
+              <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false">
+                <van-field  label="选择数据">
+                  <template #input>
+                    <van-button  type="primary" size="small" @click="handleMainSelectClick(widgetItem)">选择数据</van-button>
+                  </template>
+                </van-field>
+              </van-cell-group>
+              <div v-if="showSelectDataMap[widgetItem.id]"> 
+                <van-popup v-model:show="showSelectDataMap[widgetItem.id]"  
+                  destroy-on-close  position="right"
+                  style="height: 100%; width: 100%; z-index: 9999;" >
+                  <div class="collapse-header pop-title">
+                    <span class="button-styles"  @click="handleSelectCancelClick(widgetItem)">取消</span>
+                    <span class="button-styles" style="color: #1989fa;"  @click="() => handleSelectConfirmClick({ widgetItem:widgetItem,formData:formData})" >确定</span>
+                  </div>
+                  <!-- 顶部筛选区域 -->
+                  <div class="filter-bar">
+                    <!-- 左侧下拉选择器 -->
+                    <van-dropdown-menu active-color="#1989fa">
+                      <van-dropdown-item v-model="filterOptionMap[widgetItem.id]"  :options="optionList" @change="handleFilterChange(widgetItem)" />
+                    </van-dropdown-menu>
+
+                    <!-- 右侧搜索框 -->
+                    <van-search v-model="searchTextMap[widgetItem.id]" placeholder="输入关键词搜索" shape="round" @search="handleSearch(widgetItem)" @blur="handleSearch(widgetItem)" />
+                  </div>     
+                  <!-- 列表  -->
+                  <van-list>
+                    <div v-for="(item,index) in selectTableData"  :key="index" class="list-wrapped-flex">
+                      <div style="display: flex;align-items: center;">
+                        <!-- <van-radio :name="item" v-model="selectedRadioMap[widgetItem.id]"></van-radio>  -->
+                        <van-radio-group v-model="selectedRadioMap[widgetItem.id]">
+                          <van-radio :name="item"></van-radio>
+                        </van-radio-group>
+                        <span style="margin-left: 10px;">{{index+1}}.</span>
+                      </div>
+                      <div class="popup-select-data-wrapped">
+                        <div v-for="(optionItem,i) in optionList" :key="i" class="popup-select-data" >
+                          <span class="popup-select-data-text" >{{optionItem.text}}:</span>
+                          <span class="popup-select-data-content" >
+                            <template v-if="Array.isArray(item['fields'+optionItem.value]) && item['fields'+optionItem.value].length > 0">
+                              {{item['fields'+optionItem.value].join(',') }}
+                            </template>
+                            <template v-else>
+                              {{item['fields'+optionItem.value] }}
+                            </template>
+                            
+                          </span>
+                        </div>
+                      </div>
+                      
+                    </div>
+                  </van-list>
+
+                </van-popup>
+              </div>
+            </div>
+
+
+            
+
+            <!-- 子表  -->
+            <div class="fields-item fields-sub-from" v-else-if="widgetItem.type == 'sub-form'">
+              <!-- 全部展开收起 -->
+              <div class="flex-between field-table-title">
+                <span></span>
+                <div class="displayFlex"> 
+                  <div @click="subAdd(widgetItem.id)" style="margin-right: 20px; color: green;">
+                    <span>添加 <van-icon name="add-o" /> </span>
+                  </div>
+                  <div @click="expandAll(widgetItem)">
+                    <span>{{activeIsshow[widgetItem.id]?'收起':'展开'}}全部 <van-icon :name="activeIsshow[widgetItem.id]?'arrow-up':'arrow-down'" /> </span>
+                  </div>
+                </div>
+              </div>
+              <!-- 子表内容 -->
+              <div class="field-table-conten">
+                <!-- 表头只展示3个字段 -->
+                <div class="collapse-header">序号|{{ (widgetItem.widgetList).slice(0, 3).map(item => item.options.label).join(' | ')}}...</div>
+                <!-- subtable[widgetItem.id] 根据数据展示条数 -->
+                <div v-for="(item, index) in subtable[widgetItem.id]" :key="index" class="collapse-item"  :class="{ 'active': activeIndexes[widgetItem.id].includes(index) }">
+                  <!-- 内容的头部 -->
+                  <div class="collapse-header">
+                    <!-- 内容只展示3个字段的数据 （暂时不用）-->
+                    <span>{{index+1}}</span>
+                    <div class="displayFlex">
+                      <!-- 删除 -->
+                      <div @click="subDel( subtable[widgetItem.id],widgetItem.id,index)" style="margin-right: 20px; color: red;">
+                        <span>删除 <van-icon name="close" /> </span>
+                      </div>
+                      <!-- 下拉/收起图标 -->
+                      <div @click="togglePanel(widgetItem,subtable[widgetItem.id],index)">
+                        {{activeIsshow[widgetItem.id]?'收起':'展开'}} <span class="arrow-icon"> <van-icon :name="activeIndexes[widgetItem.id].includes(index) ? 'arrow-up':'arrow-down'" /></span>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- 具体内容 -->
+                  <transition name="slide">
+                    <div v-show="activeIndexes[widgetItem.id].includes(index)" class="collapse-content">
+                      <div v-for="subWidItem in widgetItem.widgetList">
+                          <!-- 子表- 输入框 -->
+                          <div class="fields-item" v-if="subWidItem.type == 'input'">
+                            <van-field colon v-model="item[subWidItem.id]"
+                              :required="subWidItem.options.isneed" 
+                              :name="subWidItem.options.label" 
+                              :label="subWidItem.options.label"
+                              placeholder="请输入" />
+                          </div>
+
+                          <!-- 子表- 多行输入框 -->
+                          <div class="fields-item" v-if="subWidItem.type == 'textarea'">
+                            <van-field type="textarea"
+                              v-model="item[subWidItem.id]"  colon 
+                              :required="subWidItem.options.isneed" 
+                              :name="subWidItem.options.label" 
+                              :label="subWidItem.options.label"
+                              placeholder="请输入"
+                              :rows="subWidItem.options.rows"
+                            />
+                          </div>
+
+                           <!-- 子表- 计数器 -->
+                          <div class="fields-item" v-if="subWidItem.type == 'number'">
+                            <van-field 
+                              :name="subWidItem.options.label"
+                              :label="subWidItem.options.label" colon 
+                              :required="subWidItem.options.isneed"
+                              placeholder="请输入">
+                              <template #input>
+                                <van-stepper  v-model="item[subWidItem.id].value" />
+                              </template>
+                            </van-field>
+                          </div>
+
+                          <!-- 子表- 单选 -->
+                          <div class="fields-item" v-if="subWidItem.type == 'radio'">
+                            <van-field :name="subWidItem.options.label"
+                              :label="subWidItem.options.label" :required="subWidItem.options.isneed" colon>
+                              <template #input>
+                                <van-radio-group v-model="item[subWidItem.id]" direction="horizontal">
+                                  <van-radio v-for="(typefieldItem,typefieldIndex) in subWidItem.options.optionItems"
+                                    :key="typefieldItem.value" :name="typefieldItem.label">{{typefieldItem.label}}</van-radio>
+                                </van-radio-group>
+                              </template>
+                            </van-field>
+                          </div>
+
+                          <!-- 子表- 多选 -->
+                          <div class="fields-item" v-if="subWidItem.type == 'checkbox'">
+                            <van-field :name="subWidItem.options.label"
+                              :label="subWidItem.options.label" :required="subWidItem.options.isneed" colon>
+                              <template #input>
+                                <van-checkbox-group v-model="item[subWidItem.id]" shape="square" direction="horizontal">
+                                  <van-checkbox v-for="(typefieldItem,typefieldIndex) in subWidItem.options.optionItems"
+                                    :key="typefieldItem.value" :name="typefieldItem.label">{{typefieldItem.label}}</van-checkbox>
+                                </van-checkbox-group>
+                              </template>
+                            </van-field>
+                          </div>
+
+                          <!-- 子表- 选择器,下拉 （支持对象数组） -->
+                          <div class="fields-item" v-if="subWidItem.type == 'select'">
+                            <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false">
+                              <van-field  colon
+                                v-model="item[subWidItem.id]"
+                                is-link
+                                readonly
+                                :label="subWidItem.options.label" 
+                                :placeholder="subWidItem.options.label"
+                                :required="subWidItem.options.isneed"
+                                @click="showClickPicker(subWidItem)"
+                              />
+                          </van-cell-group>
+                          <van-popup v-model:show="showPickerMap[subWidItem.id]"  destroy-on-close round position="bottom">
+                            <!-- 多选 -->
+                            <div v-if="subWidItem.options.multiple">
+                              <div class="collapse-header">
+                                <span class="button-styles"  @click="showPickerMap[subWidItem.id] = false">取消</span>
+                                <span class="button-styles" style="color: #1989fa;" @click="(result) => onConfirm({...result, widgetItem:subWidItem,formData:item})">确定</span>
+                              </div>
+                              <div style="min-height: 250px;">
+                                <van-checkbox-group v-model="checkedValuesMap[subWidItem.id]">
+                                  <van-cell v-for="item in subWidItem.options.optionItems" :key="item.value">
+                                    <van-checkbox :name="item.label">{{ item.label }}</van-checkbox>
+                                  </van-cell>
+                                </van-checkbox-group>
+                              </div>
+                            </div>
+                            <!-- 单选 -->
+                            <van-picker  v-else
+                              :columns="subWidItem.options.optionItems" 
+                              :columns-field-names="customFieldName"
+                              :model-value="[item[subWidItem.id]]"
+                              @confirm="(result) => onConfirm({...result, widgetItem:subWidItem,formData:item})"
+                              @cancel="showPickerMap[subWidItem.id] = false" />
+                          </van-popup>
+                        </div>
+                        <!-- 子表- 单日期相关内容-->
+                        <div class="fields-item" v-if="subWidItem.type === 'date'">
+                        <!-- 子表- 单日期选择 （年月日）-->
+                        <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false" >
+                          <van-field colon
+                            v-model="item[subWidItem.id]"
+                            is-link
+                            readonly
+                            :label="subWidItem.options.label"
+                            :placeholder="subWidItem.options.label"
+                            :required="subWidItem.options.isneed"
+                            @click="showDatePicker(subWidItem)"
+                          />
+                        </van-cell-group>
+                        <van-popup v-model:show="showDatePickerMap[subWidItem.id]" position="bottom">
+                          <div v-if="subWidItem.options.type == 'datetime'">
+                            <!--子表- 年月日时间 -->
+                            <van-picker-group
+                              :tabs="['选择日期', '选择时间']"
+                              @confirm="(result) => onDateConfirm({result, widgetItem:subWidItem,formData:item})"
+                              @cancel="showDatePickerMap[subWidItem.id] = false"
+                            >
+                              <div><van-date-picker  :model-value="currentDateMap[subWidItem.id]"  :formatter="formatterDate"/></div>
+                              <div><van-time-picker  :model-value="currentTimeMap[subWidItem.id]"  :columns-type="columnsTimeType"  :formatter="formatterTime" /></div>
+                            </van-picker-group>
+                          </div>
+                          <!-- 子表- 年月日 -->
+                          <van-date-picker  v-else
+                            :columns-type="columnsType[subWidItem.id]"
+                            :model-value="currentDateMap[subWidItem.id]"
+                            :formatter="formatterDate"
+                            @confirm="(result) => onDateConfirm({result, widgetItem:subWidItem,formData:item})"
+                            @cancel="showDatePickerMap[subWidItem.id] = false"
+                          />
+                        </van-popup>
+                        </div>
+
+                        <!-- 子表- 多日期相关内容-->
+                        <div class="fields-item" v-if="subWidItem.type === 'date-range'">
+                          <van-cell-group inset style="margin: 0 ;border-radius: 0;" :border="false" >
+                            <van-field colon
+                              v-model="item[subWidItem.id]"
+                              is-link
+                              readonly
+                              :label="subWidItem.options.label"
+                              :placeholder="subWidItem.options.label"
+                              :required="subWidItem.options.isneed"
+                              @click="showDatePicker(subWidItem)"
+                            />
+                          </van-cell-group>
+                          <van-popup v-model:show="showDatePickerMap[subWidItem.id]" position="bottom">
+                            <div v-if="subWidItem.options.type == 'daterange'">
+                              <!-- 子表- 开始日期，结束日期-->
+                              <van-picker-group
+                                :tabs="['开始日期', '结束日期']"
+                                @confirm="(result) => onDateConfirm({result, widgetItem:subWidItem,formData:item})"
+                                @cancel="showDatePickerMap[subWidItem.id] = false"
+                              >
+                                <div><van-date-picker :model-value="currentStartDateMap[subWidItem.id]" :columns-type="columnsType[subWidItem.id]"  :formatter="formatterDate"/></div>
+                                <div><van-date-picker :model-value="currentEndDateMap[subWidItem.id]"  :columns-type="columnsType[subWidItem.id]" :formatter="formatterDate"/> </div>                 
+                              </van-picker-group>
+                            </div>
+                            <!--子表- 双日期 年月日时间 -->
+                            <div v-if="subWidItem.options.type == 'datetimerange'">
+                              <van-picker-group
+                                :tabs="['开始日期', '开始时间','结束日期', '结束时间']"
+                                @confirm="(result) => onDateConfirm({result, widgetItem:subWidItem,formData:item})"
+                                @cancel="showDatePickerMap[subWidItem.id] = false"
+                              >
+                                <div><van-date-picker :model-value="currentStartDateMap[subWidItem.id]" :columns-type="columnsType[subWidItem.id]" :formatter="formatterDate"/></div>
+                                <div><van-time-picker :model-value="currentStartTimeMap[subWidItem.id]" :columns-type="columnsTimeType"  :formatter="formatterTime"/></div>
+                                <div><van-date-picker :model-value="currentEndDateMap[subWidItem.id]"  :columns-type="columnsType[subWidItem.id]" :formatter="formatterDate"/></div>
+                                <div><van-time-picker :model-value="currentEndTimeMap[subWidItem.id]" :columns-type="columnsTimeType"  :formatter="formatterTime"/></div>
+                              </van-picker-group>
+                            </div>
+                            <!-- 子表- 双日期 年月 -->
+                            <div v-if="subWidItem.options.type == 'monthrange'">
+                              <van-picker-group
+                                :tabs="['开始月','结束月']"
+                                @confirm="(result) => onDateConfirm({result, widgetItem:subWidItem,formData:item})"
+                                @cancel="showDatePickerMap[subWidItem.id] = false"
+                              >
+                                <div><van-date-picker :model-value="currentStartDateMap[subWidItem.id]" :columns-type="columnsType[subWidItem.id]" :formatter="formatterDate"/></div>
+                                <div><van-date-picker :model-value="currentEndDateMap[subWidItem.id]" :columns-type="columnsType[subWidItem.id]" :formatter="formatterDate"/></div>
+                              </van-picker-group>
+                            </div>
+                          </van-popup>
+                        </div>
+
+                        <!-- 子表- 静态文字-->
+                        <div class="fields-item" v-if="subWidItem.type === 'text'">
+                          <div class="ui-text" :style="{ textAlign: subWidItem.options.textAlign, fontSize: subWidItem.options.fontSize }"  >{{ subWidItem.options.textContent}}</div>
+                        </div>
+
+                        <!-- 开关 -->
+                        <div class="fields-item" v-if="subWidItem.type == 'switch'" >
+                          <van-field colon
+                            :name="subWidItem.options.label"
+                            :label="subWidItem.options.label"  
+                            :required="subWidItem.options.isneed">
+                            <template #input>
+                              <van-switch v-model="formData[subWidItem.id]"/>
+                            </template>
+                          </van-field>
+                        </div>
+
+                        <!-- 上传文件 -->
+                        <div class="fields-item" v-if="subWidItem.type == 'uploadfile'">
+                          <van-field   colon 
+                            :name="subWidItem.options.label"
+                            :label="subWidItem.options.label"
+                            :required="subWidItem.options.isneed">
+                            <template #input>
+                            <van-uploader>
+                                <van-button icon="plus" size="small" type="default">上传文件</van-button>
+                              </van-uploader>
+                            </template>
+                          </van-field>
+                        </div>
+
+                        <!-- 选择数据 -->
+                        <div class="fields-item" v-if="subWidItem.type == 'selectData'">
+                          <van-cell-group inset style="margin: 0 ;border-radius: 0;"  :border="false">
+                            <van-field  label="选择数据">
+                              <template #input>
+                                <van-button  type="primary" size="small" @click="handleMainSelectClick(subWidItem)">选择数据</van-button>
+                              </template>
+                            </van-field>
+                          </van-cell-group>
+                          <van-popup v-model:show="showSelectDataMap[subWidItem.id]"  
+                            destroy-on-close  position="right"
+                            style="height: 100%; width: 100%;" >
+                            <div class="collapse-header pop-title">
+                              <span class="button-styles" @click="handleSelectCancelClick(subWidItem)">取消</span>
+                              <span class="button-styles" style="color: #1989fa;" @click="() => handleSelectConfirmClick({ widgetItem:subWidItem,formData:item})"  
+                              >确定</span>
+                            </div>
+                            <!-- 顶部筛选区域 -->
+                            <div class="filter-bar">
+                              <!-- 左侧下拉选择器 -->
+                              <van-dropdown-menu active-color="#1989fa">
+                                <van-dropdown-item v-model="filterOptionMap[subWidItem.id]"  :options="optionList" @change="handleFilterChange(subWidItem)" />
+                              </van-dropdown-menu>
+
+                              <!-- 右侧搜索框 -->
+                              <van-search v-model="searchTextMap[subWidItem.id]" placeholder="输入关键词搜索" shape="round" @search="handleSearch(subWidItem)" @blur="handleSearch(subWidItem)" />
+                            </div>     
+                            <!-- 列表  -->
+                            <van-list>
+                              <div v-for="(item,index) in selectTableData"  :key="index" class="list-wrapped-flex">
+                                <div style="display: flex;align-items: center;">
+                                  <!-- <van-radio :name="item" v-model="selectedRadioMap[subWidItem.id]" ></van-radio>  -->
+                                  <van-radio-group v-model="selectedRadioMap[subWidItem.id]">
+                                    <van-radio :name="item"></van-radio>
+                                  </van-radio-group>
+                                  <span style="margin-left: 10px;">{{index+1}}.</span>
+                                </div>
+                                <div class="popup-select-data-wrapped">
+                                  <div v-for="(optionItem,i) in optionList" :key="i" class="popup-select-data" >
+                                    <span class="popup-select-data-text" >{{optionItem.text}}:</span>
+                                    <span class="popup-select-data-content" >
+                                      <template v-if="Array.isArray(item['fields'+optionItem.value]) && item['fields'+optionItem.value].length > 0">
+                                      
+                                        {{item['fields'+optionItem.value].join(',') }}
+                                      </template>
+                                      <template v-else>
+                                        {{item['fields'+optionItem.value] }}
+                                      </template>
+                                      
+                                    </span>
+                                  </div>
+                                </div>
+                                
+                              </div>
+                            </van-list>
+
+                          </van-popup>
+                        </div>
+
+                      </div>
+                    </div>
+                  </transition>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+        </van-form>
+      <!-- </van-pull-refresh> -->
+      <div class="submit-btn">
+        <van-button block type="primary" native-type="submit" @click="onSubmit">提交</van-button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+    // 从Vant中解构出Toast组件
+    const { showToast  } = vant;
+    const baseUrl = "https://mp.diandianjfb.cn/web";
+    let columnData=[
+    
+    {
+        "id": "19",
+        "projectid": "21",
+        "title": "活动名称",
+        "keys": "input1758387711726",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1758387711726\",\"label\":\"\\u6d3b\\u52a8\\u540d\\u79f0\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1758387711726\"},\"id\":\"input1758387711726\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "3",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "20",
+        "projectid": "21",
+        "title": "活动时间",
+        "keys": "input1753641619728",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1753641619728\",\"label\":\"\\u6d3b\\u52a8\\u65f6\\u95f4\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1753641619728\"},\"id\":\"input1753641619728\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "4",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "21",
+        "projectid": "21",
+        "title": "活动类型",
+        "keys": "input1752013259224",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1752013259224\",\"label\":\"\\u6d3b\\u52a8\\u7c7b\\u578b\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1752013259224\"},\"id\":\"input1752013259224\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "5",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "22",
+        "projectid": "21",
+        "title": "预计投入成本/元",
+        "keys": "input1764709741599",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1764709741599\",\"label\":\"\\u9884\\u8ba1\\u6295\\u5165\\u6210\\u672c\\/\\u5143\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1764709741599\"},\"id\":\"input1764709741599\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "6",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "23",
+        "projectid": "21",
+        "title": "预计产出线索数",
+        "keys": "input1766512262192",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1766512262192\",\"label\":\"\\u9884\\u8ba1\\u4ea7\\u51fa\\u7ebf\\u7d22\\u6570\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1766512262192\"},\"id\":\"input1766512262192\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "7",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "24",
+        "projectid": "21",
+        "title": "计划内容",
+        "keys": "textarea1756594409055",
+        "designjson": "{\"key\":1750425323449,\"type\":\"textarea\",\"icon\":\"textarea-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"textarea\",\"field\":\"textarea1756594409055\",\"label\":\"\\u8ba1\\u5212\\u5185\\u5bb9\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"rows\":3,\"name\":\"textarea1756594409055\"},\"id\":\"textarea1756594409055\"}",
+        "types": "TEXTAREA",
+        "typefield": "3",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "8",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "25",
+        "projectid": "21",
+        "title": "负责人",
+        "keys": "input1757849583704",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1757849583704\",\"label\":\"\\u8d1f\\u8d23\\u4eba\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1757849583704\"},\"id\":\"input1757849583704\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "9",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "26",
+        "projectid": "21",
+        "title": "协同人员",
+        "keys": "input1763536951264",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1763536951264\",\"label\":\"\\u534f\\u540c\\u4eba\\u5458\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1763536951264\"},\"id\":\"input1763536951264\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "10",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "27",
+        "projectid": "21",
+        "title": "编制时间",
+        "keys": "input1766725585273",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1766725585273\",\"label\":\"\\u7f16\\u5236\\u65f6\\u95f4\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":false,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1766725585273\"},\"id\":\"input1766725585273\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "0",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "11",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "28",
+        "projectid": "21",
+        "title": "活动效果总结",
+        "keys": "divider1760935750133",
+        "designjson": "{\"key\":1763775514557,\"type\":\"divider\",\"icon\":\"divider\",\"formItemFlag\":false,\"options\":{\"labelType\":\"divider\",\"field\":\"divider1760935750133\",\"label\":\"\\u6d3b\\u52a8\\u6548\\u679c\\u603b\\u7ed3\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"contentPosition\":\"center\",\"name\":\"divider1760935750133\"},\"id\":\"divider1760935750133\"}",
+        "types": "DIVIDER",
+        "typefield": "center",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "12",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "29",
+        "projectid": "21",
+        "title": "活动产出线索数量",
+        "keys": "input1759157665663",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1759157665663\",\"label\":\"\\u6d3b\\u52a8\\u4ea7\\u51fa\\u7ebf\\u7d22\\u6570\\u91cf\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1759157665663\"},\"id\":\"input1759157665663\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "13",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "30",
+        "projectid": "21",
+        "title": "活动总结",
+        "keys": "textarea1760342108497",
+        "designjson": "{\"key\":1750425323449,\"type\":\"textarea\",\"icon\":\"textarea-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"textarea\",\"field\":\"textarea1760342108497\",\"label\":\"\\u6d3b\\u52a8\\u603b\\u7ed3\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"rows\":3,\"name\":\"textarea1760342108497\"},\"id\":\"textarea1760342108497\"}",
+        "types": "TEXTAREA",
+        "typefield": "3",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "14",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "31",
+        "projectid": "21",
+        "title": "实际投入成本/元",
+        "keys": "input1752073224596",
+        "designjson": "{\"key\":1757713921754,\"type\":\"input\",\"alias\":\"\",\"icon\":\"text-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"input\",\"field\":\"input1752073224596\",\"label\":\"\\u5b9e\\u9645\\u6295\\u5165\\u6210\\u672c\\/\\u5143\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"percent\":false,\"formula\":\"\",\"triggerLinkSource\":null,\"triggerConditionSet\":[],\"triggerContent\":null,\"name\":\"input1752073224596\"},\"id\":\"input1752073224596\"}",
+        "types": "TXT",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "15",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": "",
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "32",
+        "projectid": "21",
+        "title": "是否达到预期",
+        "keys": "radio1756788754408",
+        "designjson": "{\"key\":1754595486602,\"type\":\"radio\",\"icon\":\"radio-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"radio\",\"field\":\"radio1756788754408\",\"label\":\"\\u662f\\u5426\\u8fbe\\u5230\\u9884\\u671f\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"optionItems\":[{\"label\":\"\\u662f\",\"value\":1},{\"label\":\"\\u5426\",\"value\":2}],\"name\":\"radio1756788754408\"},\"id\":\"radio1756788754408\"}",
+        "types": "RADIO",
+        "typefield": "是,否",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "16",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "33",
+        "projectid": "21",
+        "title": "总结人",
+        "keys": "member1756718806176",
+        "designjson": "{\"key\":1752402146405,\"type\":\"member\",\"alias\":\"\",\"icon\":\"member-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"member\",\"field\":\"member1756718806176\",\"label\":\"\\u603b\\u7ed3\\u4eba\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"multiple\":false,\"approvalgoto\":null,\"name\":\"member1756718806176\"},\"id\":\"member1756718806176\"}",
+        "types": "MEMBER",
+        "typefield": "",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "17",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    },
+    {
+        "id": "34",
+        "projectid": "21",
+        "title": "总结日期",
+        "keys": "date1764563052409",
+        "designjson": "{\"key\":1762673971993,\"type\":\"date\",\"icon\":\"date-field\",\"formItemFlag\":true,\"options\":{\"labelType\":\"date\",\"field\":\"date1764563052409\",\"label\":\"\\u603b\\u7ed3\\u65e5\\u671f\",\"columnWidth\":\"200px\",\"forminteset\":null,\"isneed\":false,\"mainshow\":true,\"listshow\":true,\"formshow\":true,\"backedit\":true,\"approvalProcess\":false,\"approvalfield\":null,\"webField\":null,\"mainfield\":null,\"sendmessagefield\":null,\"checkForm\":null,\"groups\":\"\",\"content\":\"\",\"libraryfieldlayer\":null,\"type\":\"datetime\",\"format\":\"yyyy-MM-DD HH:mm:ss\",\"valueFormat\":\"yyyy-MM-DD HH:mm:ss\",\"name\":\"date1764563052409\"},\"id\":\"date1764563052409\"}",
+        "types": "DATE",
+        "typefield": "datetime",
+        "linkfield": "0",
+        "multichoice": "0",
+        "subtable": "0",
+        "currentproject": "",
+        "libraryfield": "",
+        "mainshow": "1",
+        "listshow": "1",
+        "forminteset": "0",
+        "frontmainshows": "0",
+        "frontedit": "0",
+        "fronttitle": "0",
+        "frontlistshow": "0",
+        "formshow": "1",
+        "backedit": "1",
+        "approvalfield": "0",
+        "checknodefields": "0",
+        "checkformsplit": "0",
+        "checkformsummary": "0",
+        "buttonfield": "",
+        "sendmessagefield": "",
+        "content": "",
+        "groups": "",
+        "fieldorderby": "18",
+        "defaultvalue": null,
+        "newoperate": "",
+        "recordoperate": "ADD",
+        "formulacalculationtxt": null,
+        "isneed": "0",
+        "isdel": "0"
+    }
+]
+    let tableData = [{
+        "fields32": "是",
+        "fields19": "111xxx品牌线下展会",
+        "fields20": [
+            "2025-09-30 00:00:00",
+            "2025-10-02 00:00:00"
+        ],
+        "fields21": "线下展会",
+        "fields22": "30000",
+        "fields23": "300",
+        "fields24": "xxxxxxxxxx",
+        "fields25": "蜘蛛侠",
+        "fields26": "小黄人",
+        "fields27": "2025-09-29 18:06:25",
+        "fields29": "350",
+        "fields30": "aaaaaaa",
+        "fields31": "25000",
+        "fields33": "周觅",
+        "fields34": "2025-10-04 11:00:00",
+        "id": "1"
+    },
+  {
+        "fields32": "是",
+        "fields19": "222xxx品牌线下展会",
+        "fields20": [
+            "2025-09-30 00:00:00",
+            "2025-10-02 00:00:00"
+        ],
+        "fields21": "线下展会",
+        "fields22": "30000",
+        "fields23": "300",
+        "fields24": "xxxxxxxxxx",
+        "fields25": "蜘蛛侠",
+        "fields26": "小黄人",
+        "fields27": "2025-09-29 18:06:25",
+        "fields29": "350",
+        "fields30": "aaaaaaa",
+        "fields31": "25000",
+        "fields33": "周觅",
+        "fields34": "2025-10-04 11:00:00",
+        "id": "2"
+    },
+  {
+        "fields32": "是",
+        "fields19": "333xxx品牌线下展会",
+        "fields20": [
+            "2025-09-30 00:00:00",
+            "2025-10-02 00:00:00"
+        ],
+        "fields21": "线下展会",
+        "fields22": "30000",
+        "fields23": "300",
+        "fields24": "xxxxxxxxxx",
+        "fields25": "蜘蛛侠",
+        "fields26": "小黄人",
+        "fields27": "2025-09-29 18:06:25",
+        "fields29": "350",
+        "fields30": "aaaaaaa",
+        "fields31": "25000",
+        "fields33": "周觅",
+        "fields34": "2025-10-04 11:00:00",
+        "id": "3"
+    }]
+
+
+    createApp({
+      setup() {
+       
+        const isLoading = ref(false);
+        const widgetList = ref([]);
+        const checkedValuesMap = ref({});
+        const formData = ref({});
+        const showPickerMap = ref({});
+        const showDatePickerMap = ref({});
+        const currentDateMap = ref({});
+        const currentTimeMap = ref({});
+        const currentStartDateMap = ref({});
+        const currentEndDateMap = ref({});
+        const currentStartTimeMap = ref({});
+        const currentEndTimeMap = ref({});
+        const showSelectDataMap = ref({});
+        const showPicker =ref(false) ;
+        const columnsType =ref({});
+        // 表格
+        const activeIndexes = ref({});
+        const activeIsshow = ref({});
+        const subtable = ref({});
+
+        // 选择数据
+        // 搜索
+        const filterOptionMap = ref({});
+        const optionList = ref([]);
+        const searchTextMap = ref({});
+        const selectTableData  =ref([]);
+        const selectDataRadioMap = ref({});  // 将临时选中的数据存储起来 - 选择数据
+        const selectedRadioMap = ref({});     // 临时选中的数据 - 选择数据
+
+        const onLoad = () =>{
+          getFieldListData();
+        }
+        // 下拉刷新
+        // const onRefresh = () =>{
+        //   setTimeout(() => {
+        //     showToast('刷新成功');
+        //     isLoading.value = false;
+        //   }, 1000);
+        // }
+        // 获取栏目的字段
+        const getFieldListData = () =>{
+          let url = baseUrl+'/flowdata.Getfieldlist';
+          let parameters = {
+            "system_id": "22",
+            "projectid": "2",
+            "type": "project",
+            "mainbtnid": null,
+            "nodeid": null,
+            "company_id": '1',    // 公司id，测试时使用，正式上线无此参数
+            "user_id": '12'       // 用户id,测试时使用，正式上线无此参数
+          };
+          axios({
+            method: 'post',
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            timeout: 5000,
+            url: url,
+            data: parameters,
+          }).then((response) => {
+            // debugger
+            console.log("返回结果:", response.data);
+
+            if (response.data.code == 200) {
+              widgetList.value = response.data.data.widgetList;
+              // 初始化弹窗
+              widgetList.value.forEach(field => {
+                formData.value[field.id] = ''
+                // 下拉
+                if (field.type === 'select') {
+                  showPickerMap.value[field.id] = false;
+                  checkedValuesMap.value[field.id] =[];
+                }
+                // 多选
+                if (field.type === 'checkbox') {
+                  formData.value[field.id] = []
+                }
+                // 单日期
+                if (field.type === 'date') {
+                  if(field.options.type =='datetime'){
+                    currentDateMap.value[field.id] =formatArryDate();
+                    currentTimeMap.value[field.id] =ref(['00', '00', '00']);
+                  }else{
+                    columnsType.value[field.id] = refColumnsType(field.options);
+                    currentDateMap.value[field.id] = formatArryDate('',field.options.valueFormat) // 当前时间是数组
+                  }
+                  showDatePickerMap.value[field.id] = false;
+                }
+                // 双日期
+                if (field.type === 'date-range') {
+                  if(field.options.type =='datetimerange'){
+                    currentStartDateMap.value[field.id] =formatArryDate();
+                    currentStartTimeMap.value[field.id] =ref(['00', '00', '00']);
+                    currentEndDateMap.value[field.id] =formatArryDate();
+                    currentEndTimeMap.value[field.id] =ref(['00', '00', '00']);
+                  }else{
+                     currentStartDateMap.value[field.id] =formatArryDate('',field.options.valueFormat);
+                     currentEndDateMap.value[field.id] =formatArryDate('',field.options.valueFormat);
+                  }
+                  columnsType.value[field.id] = refColumnsType(field.options);
+                  showDatePickerMap.value[field.id] = false;
+                }
+                // 选择数据
+                if (field.type === 'selectData') {
+                  showSelectDataMap.value[field.id] = false;
+                  // searchTextMap.value[field.id] =null;
+                  // filterOptionMap.value[field.id] =null;
+                }
+                // 子表
+                if (field.type === 'sub-form') {
+                  let obj = {}
+                  field.widgetList.forEach(v=>{
+                    obj[v.id] = ''
+                    // 下拉
+                    if (v.type === 'select') {
+                      showPickerMap.value[v.id] = false;
+                      checkedValuesMap.value[v.id] =[];
+                    }
+                    // 多选
+                    if (v.type === 'checkbox') {
+                      obj[v.id] = []
+                    }
+                    // 选择数据
+                    if (v.type === 'selectData') {
+                      showSelectDataMap.value[v.id] = false;
+                      // searchTextMap.value[v.id] = null;
+                      // filterOptionMap.value[v.id] =null;
+                    }
+                    // 单日期
+                    if (v.type === 'date') {
+                      if(v.options.type =='datetime'){
+                        currentDateMap.value[v.id] =formatArryDate();
+                        currentTimeMap.value[v.id] =ref(['00', '00', '00']);
+                      }else{
+                        columnsType.value[v.id] = refColumnsType(v.options);
+                        currentDateMap.value[v.id] = formatArryDate('',v.options.valueFormat) // 当前时间是数组
+                      }
+                      showDatePickerMap.value[v.id] = false;
+                    }
+                    // 双日期
+                    if (v.type === 'date-range') {
+                      if(v.options.type =='datetimerange'){
+                        currentStartDateMap.value[v.id] =formatArryDate();
+                        currentStartTimeMap.value[v.id] =ref(['00', '00', '00']);
+                        currentEndDateMap.value[v.id] =formatArryDate();
+                        currentEndTimeMap.value[v.id] =ref(['00', '00', '00']);
+                      }else{
+                        currentStartDateMap.value[v.id] =formatArryDate('',v.options.valueFormat);
+                        currentEndDateMap.value[v.id] =formatArryDate('',v.options.valueFormat);
+                      }
+                      columnsType.value[v.id] = refColumnsType(v.options);
+                      showDatePickerMap.value[v.id] = false;
+                    }
+                  })
+                  subtable.value[field.id] = [obj]
+                  formData.value[field.id] = [obj]
+                  activeIndexes.value[field.id] = [];
+                  activeIsshow.value[field.id] = false;
+                }
+              })
+              console.log(formData.value)
+            } else {
+              console.log(response.data)
+              showToast(response.data.message);
+            }
+          }).catch((error) => {
+            showToast('网络错误');
+            console.log(error);
+          })
+        }
+        
+        // 下拉格式初始化
+        const customFieldName = {
+          text: 'label',
+          value: 'label',
+        };
+        // 下拉选择器
+        const showClickPicker = (widgetItem) =>{
+          showPickerMap.value[widgetItem.id] = true
+          // showPicker.value = true
+        }
+        const onConfirm = ( { selectedValues, selectedOptions ,widgetItem,formData} ) =>{
+          debugger
+          // 判断是多选还是单选
+          if(widgetItem.options.multiple){
+             formData[widgetItem.id] =checkedValuesMap.value[widgetItem.id].join(',')
+             showPickerMap.value[widgetItem.id] = false
+          }else{
+            formData[widgetItem.id] = selectedOptions[0].label;
+            showPickerMap.value[widgetItem.id] = false
+          }
+
+        }
+
+        // 日期选择器
+        // 通过 日期控件 columns-type 属性可以控制选项的类型，支持以任意顺序对 year、month 和 day 进行排列组合。
+        const refColumnsType =(widgetItem) =>{
+          let type = widgetItem.type;
+          let tip = [];
+          switch(type){
+            case 'year':
+              tip = ['year']
+              break;
+            case 'month':
+              tip = ['year', 'month']
+              break;
+            case 'monthrange':
+              tip = ['year', 'month']
+              break;
+            default:
+              tip = ['year', 'month','day']
+          }
+          return tip
+        }
+       
+        // 日期格式化
+        const formatterDate = (type, option) => {
+          if (type === 'year') {
+            option.text += '年';
+          }
+          if (type === 'month') {
+            option.text += '月';
+          }
+          if (type === 'day') {
+            option.text += '日';
+          }
+          return option;
+        };
+        // 时间选择器
+        const columnsTimeType = ['hour', 'minute', 'second'];
+        // 时间格式化
+        const formatterTime = (type, option) => {
+          if (type === 'hour') {
+            option.text += '时';
+          }
+          if (type === 'minute') {
+            option.text += '分';
+          }
+          if (type === 'second') {
+            option.text += '秒';
+          }
+          return option;
+        };
+        // 打开日期控件
+        const showDatePicker = (widgetItem) =>{
+
+          showDatePickerMap.value[widgetItem.id] = true
+        }
+        // 日期控件-确认
+
+        const onDateConfirm = ({result,widgetItem,formData}) =>{
+          console.log(result,widgetItem,formData)
+
+          // 单日期时间
+          if(widgetItem.options.type=='datetime'){
+            let curdate = result[0].selectedValues;
+            let curTime = result[1].selectedValues;
+            formData[widgetItem.id] = formatDate(curdate.concat(curTime),'yyyy-MM-DD HH:mm:ss');
+          }
+
+          // 多日期 ,多月
+          else if(widgetItem.options.type=='daterange' || widgetItem.options.type=='monthrange'){
+            let curStartDate =formatDate(result[0].selectedValues,widgetItem.options.valueFormat);
+            let curEndDate = formatDate(result[1].selectedValues,widgetItem.options.valueFormat);
+            formData[widgetItem.id]=curStartDate+','+curEndDate;
+          }
+          
+          // 多日期时间
+          else if(widgetItem.options.type=='datetimerange'){
+            debugger
+            let curStartDate =result[0].selectedValues;
+            let curStartTime = result[1].selectedValues;
+            let curEndDate =result[2].selectedValues;
+            let curEndTime = result[3].selectedValues;
+            let starDate = formatDate(curStartDate.concat(curStartTime),'yyyy-MM-DD HH:mm:ss');
+            let endDate = formatDate(curEndDate.concat(curEndTime),'yyyy-MM-DD HH:mm:ss')
+            formData[widgetItem.id]=starDate+','+endDate;
+          }
+          else{
+            // widgetItem.options.valueFormat  formatDate(value,'yyyy-MM-DD HH:mm:ss')
+            formData[widgetItem.id] = formatDate(result.selectedValues,widgetItem.options.valueFormat)
+          }
+
+
+          showDatePickerMap.value[widgetItem.id] = false
+        }
+        
+        // 选择数据的按钮弹框
+        const handleMainSelectClick = (widgetItem) =>{
+          debugger
+          showSelectDataMap.value[widgetItem.id] = true;
+          // 清空筛选内容
+          searchTextMap.value[widgetItem.id] = null;
+          filterOptionMap.value[widgetItem.id] =null;
+          // 给选中项重新赋值
+          selectedRadioMap.value[widgetItem.id] = selectDataRadioMap.value[widgetItem.id];
+
+          // 获取数据（举例子）
+          getColumnData();
+          getTableData();
+
+        }
+
+
+        // 获取选择数据弹框的表头和筛选条件
+        const getColumnData =() =>{
+          // 掉不通接口 写的死数据
+          // let url = 'https://cubes.diandianjfb.cn/web/admin.getlinkfields';
+          // let parameters = {
+          //   "system_id": "22",
+          //   "projectid": "2",
+          //   "fillid": 0,
+          // };
+          // axios({
+          //   method: 'post',
+          //   timeout: 5000,
+          //   url: url,
+          //   data: parameters,
+          // }).then((response) => {
+          //   // debugger
+          //   console.log("返回结果:", response.data);
+          // }).catch((error)=>{
+          //   console.log(error)
+          // })
+          optionList.value = columnData.map(item => ({
+            text: item.title,
+            value: item.id
+          }))
+          // 添加默认选项
+          optionList.value.unshift({
+            text: "请选择",
+            value: null
+          });
+          console.log(optionList.value)
+        } 
+
+        // 获取选择数据弹框的数据
+        const getTableData =() =>{
+          selectTableData.value = tableData;
+          console.log(selectTableData.value)
+        } 
+
+        // 选择数据取消
+        const handleSelectCancelClick = (widgetItem) =>{
+          showSelectDataMap.value[widgetItem.id] = false
+        }
+
+        // 选择数据确认
+        const handleSelectConfirmClick = ({widgetItem,formData}) =>{
+          showSelectDataMap.value[widgetItem.id] = false;
+          // 选择数据赋值
+          selectDataRadioMap.value[widgetItem.id] = selectedRadioMap.value[widgetItem.id]; // 将临时选中数据存到临时存储中
+          formData[widgetItem.id] = selectDataRadioMap.value[widgetItem.id];               // 将临时存储数据存到formData中
+        }
+
+      
+
+         //选择数据-下拉选项变更处理 ‌:ml-citation{ref="3" data="citationList"}
+        const handleFilterChange = (row) => {
+          // console.log(filterOptionMap[row.id].value)
+
+        };
+
+        // 选择数据- 搜索处理 ‌:ml-citation{ref="1,4" data="citationList"}
+        const handleSearch = (row) => {
+          console.log(1111)
+
+        };
+
+        // 子表
+        // 全部展开收起
+        const expandAll = (rows) => {
+          debugger
+          console.log(rows)
+          console.log(activeIsshow.value[rows.id])
+          console.log(subtable.value[rows.options.field])
+          if (activeIsshow.value[rows.id] == false) {
+            activeIndexes.value[rows.id] = subtable.value[rows.options.field].map((_, index) => index);
+            activeIsshow.value[rows.id] = true;
+          } else {
+            activeIndexes.value[rows.id] = [];
+            activeIsshow.value[rows.id] = false;
+          }
+        };
+
+                
+        // 表格展开收起
+        const togglePanel = (widgetItem,subItem,index) => {
+          debugger
+          const idx = activeIndexes.value[widgetItem.id].indexOf(index);
+          if (idx > -1) {
+            activeIndexes.value[widgetItem.id].splice(idx, 1);
+          } else {
+            activeIndexes.value[widgetItem.id].push(index);
+           
+          }
+          activeIsshow.value[widgetItem.id] = (subItem.length == activeIndexes.value[widgetItem.id].length)?true:false;
+         
+          
+        };
+
+
+        // 子表添加
+        const subAdd = (widgetItemId)=>{
+          let item = JSON.parse(JSON.stringify(subtable.value[widgetItemId][0]))
+          subtable.value[widgetItemId].push(item)
+          formData.value[widgetItemId] =  subtable.value[widgetItemId]
+
+        }
+        // 子表删除
+        const subDel= (subItemValue,widgetItemId,index)=>{
+          subtable.value[widgetItemId].splice(index,1)
+          
+        }
+
+
+        // 保存
+        const onSubmit = () =>{
+          console.log('提交数据:', formData.value)
+        }
+
+
+
+        onMounted(() => {
+          // 当前屏幕的尺寸
+          if (document.documentElement.clientWidth < 1200) {
+            document.documentElement.style.fontSize = document.documentElement.clientWidth / 320 * 20 + 'px';
+          } else {
+            document.documentElement.style.fontSize = document.documentElement.clientWidth / 1200 * 20 + 'px';
+          }
+          onLoad();
+        })
+        return {
+          isLoading,
+          widgetList,
+          checkedValuesMap,
+          formData,
+          showPickerMap,
+          showDatePickerMap,
+          currentDateMap,
+          currentTimeMap,
+          currentStartDateMap,
+          currentEndDateMap,
+          currentStartTimeMap,
+          currentEndTimeMap,
+          showSelectDataMap,
+          showPicker,
+          customFieldName,
+          columnsType,
+          columnsTimeType,
+          activeIsshow,
+          activeIndexes,
+          subtable,
+          filterOptionMap,
+          optionList,
+          selectTableData,
+          searchTextMap,
+          selectDataRadioMap,
+          selectedRadioMap,
+          handleMainSelectClick,
+          handleSelectCancelClick,
+          handleSelectConfirmClick,
+          expandAll,
+          subAdd,
+          subDel,
+          togglePanel,
+          formatterDate,
+          formatterTime,
+          // onRefresh,
+          getFieldListData,
+          showClickPicker,
+          showDatePicker, 
+          onDateConfirm,
+          handleFilterChange,
+          handleSearch,
+          onConfirm,
+          onSubmit,
+        }
+      }
+    }).use(vant).mount('#app');
+  </script>
+</body>
+
+</html>

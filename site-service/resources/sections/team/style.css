@@ -1,0 +1,18 @@
+/* 区块：团队/组织架构 team（人员卡片 / 架构图片） */
+.s-team-grid{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:24px}
+.s-member{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px 18px}
+.s-member .pic{width:120px;height:120px;margin:0 auto 14px}
+.s-member .pic>.s-img,.s-member .pic>img{width:100%;height:100%;border-radius:50%;font-size:34px;font-family:var(--hf)}
+.s-member h3{font-size:17px;color:var(--tx)}
+.s-member .role{display:block;color:var(--p);font-size:13px;margin-top:4px}
+.s-member p{color:var(--tx2);font-size:13px;line-height:1.7;margin-top:8px}
+.s-team-chart{max-width:1000px;margin:0 auto}
+.s-team-chart>.s-img{height:420px}
+.s-team-chart>img{height:auto;object-fit:contain}
+@media (max-width:768px){
+  .s-team-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .s-member{padding:16px 10px}
+  .s-member .pic{width:80px;height:80px}
+  .s-member h3{font-size:15px}
+  .s-team-chart>.s-img{height:220px}
+}

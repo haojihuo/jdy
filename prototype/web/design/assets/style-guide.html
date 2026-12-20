@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设计系统 Style Guide · 津点云应用市场</title>
+<link rel="stylesheet" href="ds.css" />
+<style>
+  .sg { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 48px; padding-top: calc(var(--nav-h) + 40px); }
+  .sg-toc { position: sticky; top: calc(var(--nav-h) + 40px); align-self: start; max-height: calc(100vh - 140px); overflow: auto; }
+  .sg-toc a { display: block; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: var(--tx-3); transition: all var(--t-fast); }
+  .sg-toc a:hover { color: var(--tx-1); background: var(--bg-hover); }
+  .sg-sec { padding-bottom: 64px; scroll-margin-top: 100px; }
+  .sg-sec > h2 { margin-bottom: 6px; }
+  .sg-sec > .sec-sub { margin-bottom: 24px; }
+  .sg-box { padding: 28px; border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--card-grad), var(--bg-1); margin-bottom: 16px; }
+  .sg-box > h6 { margin: 0 0 16px; font-size: 12px; font-weight: 600; color: var(--tx-3); letter-spacing: .04em; display: flex; align-items: center; gap: 10px; }
+  .sg-box > h6.mt-6 { margin-top: 28px; }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  code { font: 500 11.5px var(--font-mono); color: var(--brand-tx); background: var(--brand-soft); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+  .sw { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--bg-1); }
+  .sw i { display: block; height: 64px; } .sw div { padding: 10px 12px; font-size: 12px; color: var(--tx-2); }
+  .sw div b { display: block; font: 500 11px var(--font-mono); color: var(--tx-3); margin-top: 2px; }
+  .ico-cell { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px; border-radius: 12px; font-size: 11px; color: var(--tx-3); border: 1px solid transparent; transition: all var(--t-fast); cursor: pointer; }
+  .ico-cell:hover { border-color: var(--line-2); background: var(--bg-hover); color: var(--tx-1); transform: translateY(-2px); }
+  .ico-cell .ico { font-size: 22px; color: var(--tx-1); }
+  .type-row { display: grid; grid-template-columns: 150px 1fr; align-items: baseline; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .type-row:last-child { border: 0; }
+  .sp i { display: block; height: 12px; border-radius: 3px; background: var(--grad-brand); }
+  pre { margin: 0; padding: 18px 20px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); font: 12.5px/1.7 var(--font-mono); color: var(--tx-2); overflow: auto; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<header class="nav nav-solid"><div class="wrap nav-in">
+  <a class="brand" href="../index.html"><span class="brand-mark" id="logo-mark"></span><span>津点云</span><span class="brand-sub">设计系统 v1.0</span></a>
+  <nav class="nav-links"><a class="nav-link" href="../index.html">设计图总目录</a><a class="nav-link active" href="style-guide.html">Style Guide</a><a class="nav-link" href="../market/index.html">样板页 · 市场首页</a><a class="nav-link" href="../README-设计规范.md">设计规范 README</a></nav>
+  <div class="nav-tools"><span class="t-xs">当前主题</span><div class="btn-group"><button class="btn active" onclick="DS.setTheme('dark')"><i data-icon="moon"></i>暗色奢华</button><button class="btn" onclick="DS.setTheme('light')"><i data-icon="sun"></i>亮色精致</button></div></div>
+</div></header>
+
+<div class="wrap sg">
+  <aside class="sg-toc" id="toc"></aside>
+  <main>
+    <div style="margin-bottom:56px">
+      <span class="t-over">Midnight Aurora Design System</span>
+      <h1 class="t-display mt-3">午夜极光 <span class="t-grad">设计系统</span></h1>
+      <p class="t-body mt-4" style="max-width:680px;font-size:16px">津点云「应用市场 + 商业化」全部页面的唯一视觉来源。商城前台使用 <code>data-theme="dark"</code> 暗色奢华；企业控制台、平台后台、伙伴控台使用 <code>data-theme="light"</code> 亮色精致。右上角可随时切换，所有组件必须在两个主题下都成立。</p>
+    </div>
+
+    <section class="sg-sec" id="color"><h2 class="sec-title">色彩 Color</h2><p class="sec-sub">一律使用 CSS 变量，禁止在页面里写死十六进制色值（封面艺术图除外）</p>
+      <div class="sg-box"><h6>品牌与渐变</h6><div class="grid g-6 gap-4" id="sw-brand"></div></div>
+      <div class="sg-box"><h6>背景层级（由深到浅逐层抬升）与描边</h6><div class="grid g-8 gap-4" id="sw-bg"></div></div>
+      <div class="sg-box"><h6>文字与语义色</h6><div class="grid g-8 gap-4" id="sw-tx"></div></div>
+      <div class="sg-box"><h6>封面色系 <code>data-hue</code>（12 套，商品封面 / 服务商 logo / 图标块共用）</h6><div class="grid g-6 gap-4" id="sw-hue"></div></div>
+    </section>
+
+    <section class="sg-sec" id="type"><h2 class="sec-title">字体 Typography</h2><p class="sec-sub">系统字体栈（离线可用）；数字统一加 <code>.num</code> 或使用 <code>--font-num</code>，等宽对齐</p>
+      <div class="sg-box">
+        <div class="type-row"><code>.t-display</code><div class="t-display">一句话生成业务系统</div></div>
+        <div class="type-row"><code>.t-h1</code> <div class="t-h1">12,000+ 家企业的共同选择</div></div>
+        <div class="type-row"><code>.t-h2</code> <div class="t-h2">化工安全生产双重预防套装</div></div>
+        <div class="type-row"><code>.t-h3</code> <div class="t-h3">隐患随手拍 · 排查治理</div></div>
+        <div class="type-row"><code>.t-h4</code> <div class="t-h4">订单 JD20261206000318 已支付</div></div>
+        <div class="type-row"><code>.t-h5</code> <div class="t-h5">企业钱包余额</div></div>
+        <div class="type-row"><code>.t-body</code><div class="t-body">一线员工手机拍照上报，自动派单整改、逾期升级、复查闭环，隐患台账与月度看板自动生成。</div></div>
+        <div class="type-row"><code>.t-sm / .t-xs</code><div><span class="t-sm">辅助说明 13px</span>　<span class="t-xs">注释文字 12px</span>　<span class="t-over">Overline 标签</span></div></div>
+        <div class="type-row"><code>.num</code><div class="num" style="font-size:30px;font-weight:700">¥ 28,460.00　0123456789</div></div>
+        <div class="type-row"><code>.t-grad / .t-grad-gold</code><div class="t-h2"><span class="t-grad">极光渐变文字</span>　<span class="t-grad-gold">鎏金渐变文字</span></div></div>
+      </div>
+      <div class="sg-box"><h6>间距 <code>--s-1 … --s-11</code> / 圆角 <code>--r-xs … --r-2xl</code></h6>
+        <div class="row gap-5 wrap-f sp" id="sp"></div>
+        <div class="row gap-4 wrap-f mt-6" id="radius"></div>
+      </div>
+    </section>
+
+    <section class="sg-sec" id="icon"><h2 class="sec-title">图标 Icon</h2><p class="sec-sub"><code>&lt;i data-icon="cart"&gt;&lt;/i&gt;</code> 或 <code>DS.icon('cart')</code>；24 栅格、1.6 描边、跟随 currentColor 与 font-size。点击复制名称</p>
+      <div class="sg-box"><div class="grid" style="grid-template-columns:repeat(10,1fr);gap:4px" id="icons"></div></div>
+      <div class="sg-box"><h6>图标块 <code>.ico-tile</code>（用 --c1/--c2 定色）与 <code>.ico-soft</code></h6><div class="sg-row">
+        <span class="ico-tile ico-tile-lg"><i data-icon="grid"></i></span><span class="ico-tile" style="--c1:#8b3dff;--c2:#f0abfc"><i data-icon="sparkles"></i></span><span class="ico-tile" style="--c1:#0891b2;--c2:#a7f3d0"><i data-icon="cpu"></i></span><span class="ico-tile ico-tile-sm" style="--c1:#ea580c;--c2:#fde047"><i data-icon="shield-check"></i></span>
+        <span class="ico-soft"><i data-icon="wallet"></i></span><span class="kpi-ico ok"><i data-icon="check"></i></span><span class="kpi-ico warn"><i data-icon="clock"></i></span><span class="kpi-ico err"><i data-icon="alert"></i></span><span class="kpi-ico gold"><i data-icon="crown"></i></span>
+      </div></div>
+    </section>
+
+    <section class="sg-sec" id="btn"><h2 class="sec-title">按钮 Button</h2><p class="sec-sub">每屏只允许 1 个主按钮（渐变）；危险操作用 <code>.btn-danger</code></p>
+      <div class="sg-box"><h6>类型</h6><div class="sg-row">
+        <button class="btn btn-primary">主按钮 .btn-primary</button><button class="btn btn-secondary">次按钮 .btn-secondary</button><button class="btn btn-outline">描边 .btn-outline</button><button class="btn btn-ghost">幽灵 .btn-ghost</button>
+        <button class="btn btn-gold"><i data-icon="crown"></i>.btn-gold</button><button class="btn btn-hot"><i data-icon="fire"></i>.btn-hot</button><button class="btn btn-danger">.btn-danger</button><button class="btn btn-text">文字按钮 .btn-text</button>
+      </div>
+      <div class="sg-row mt-5" style="padding:24px;border-radius:16px;background:linear-gradient(120deg,#2a1f8f,#5b3fd6 50%,#1d6fb8)"><button class="btn btn-white btn-round">压图白按钮 .btn-white</button><button class="btn btn-glass btn-round">玻璃按钮 .btn-glass</button></div></div>
+      <div class="sg-box"><h6>尺寸与状态</h6><div class="sg-row">
+        <button class="btn btn-primary btn-xs">.btn-xs</button><button class="btn btn-primary btn-sm">.btn-sm</button><button class="btn btn-primary">默认 40</button><button class="btn btn-primary btn-lg">.btn-lg</button><button class="btn btn-primary btn-xl btn-round">.btn-xl .btn-round<i data-icon="arrow-right" class="arrow"></i></button>
+        <button class="btn btn-secondary btn-icon"><i data-icon="more"></i></button><button class="btn btn-primary is-loading">加载中</button><button class="btn btn-primary" disabled>禁用</button>
+        <div class="btn-group"><button class="btn active">按年</button><button class="btn">按月</button><button class="btn">永久</button></div>
+      </div></div>
+    </section>
+
+    <section class="sg-sec" id="form"><h2 class="sec-title">表单 Form</h2><p class="sec-sub">输入框 40 高 / 12 圆角；聚焦态 4px 品牌柔光环</p>
+      <div class="sg-box"><div class="form-grid">
+        <div class="field"><label class="label">企业名称<span class="req">*</span></label><input class="input" value="滨海新材料科技有限公司" /><span class="help">将作为发票抬头与合同甲方</span></div>
+        <div class="field"><label class="label">纳税人识别号</label><input class="input is-err" value="9112011MA06" /><span class="help err">请输入 18 位统一社会信用代码</span></div>
+        <div class="field"><label class="label">充值金额</label><div class="input-wrap"><i data-icon="coins"></i><input class="input input-lg" placeholder="请输入金额" /><span class="suffix">元</span></div></div>
+        <div class="field"><label class="label">发票类型</label><select class="select input-lg"><option>增值税专用发票（电子）</option><option>增值税普通发票（电子）</option></select></div>
+        <div class="field" style="grid-column:span 2"><label class="label">备注</label><textarea class="textarea" placeholder="选填，如实施时间、对接人等"></textarea></div>
+      </div>
+      <div class="sg-row mt-6"><label class="search"><i data-icon="search"></i><input placeholder="搜索框 .search" /><span class="kbd">⌘K</span></label>
+        <label class="check"><input type="checkbox" checked /><i></i>我已阅读并同意《服务协议》</label><label class="radio"><input type="radio" name="r" checked /><i></i>余额支付</label><label class="radio"><input type="radio" name="r" /><i></i>对公转账</label>
+        <label class="switch"><input type="checkbox" checked /><i></i></label><span class="stepper"><button type="button"><i data-icon="minus"></i></button><input value="3" /><button type="button" data-inc><i data-icon="plus"></i></button></span></div>
+      <label class="search search-lg mt-5"><i data-icon="search"></i><input placeholder="大搜索框 .search.search-lg —— 搜索 1,286 款系统包、86 个 AI 工具" /><button class="btn btn-primary">搜索</button></label></div>
+      <div class="sg-box"><h6>选项卡片 <code>.opt</code>（规格 / 支付方式；父级加 data-group 自动单选）与筛选 <code>.chip</code></h6>
+        <div class="grid g-3 gap-4" data-group><div class="opt active"><span class="ico-soft"><i data-icon="wallet"></i></span><div><b>企业余额支付</b><div class="t-xs">可用 ¥28,460.00</div></div></div><div class="opt"><span class="ico-soft"><i data-icon="bank"></i></span><div><b>对公转账</b><div class="t-xs">1-2 个工作日到账</div></div></div><div class="opt"><span class="ico-soft"><i data-icon="card"></i></span><div><b>授信额度</b><div class="t-xs">企业版专享，月结 30 天</div></div></div></div>
+        <div class="sg-row mt-5" data-group><span class="chip active">全部</span><span class="chip">安全生产</span><span class="chip">财务与采购</span><span class="chip">销售与客户</span><span class="chip">人事行政</span><span class="chip"><i data-icon="filter"></i>更多筛选</span></div>
+      </div>
+    </section>
+
+    <section class="sg-sec" id="tag"><h2 class="sec-title">标签与徽章 Tag</h2><p class="sec-sub">商品身份标签固定 8 种；压在封面上用 <code>.tag-solid</code>，正文区用柔和底</p>
+      <div class="sg-box"><h6>商品身份（柔和）<code>DS.tag('official')</code></h6><div class="sg-row" id="tags-soft"></div>
+        <h6 class="mt-6">商品身份（实底，压图）<code>DS.tag('hot',{solid:true})</code></h6><div class="sg-row" id="tags-solid"></div>
+        <h6 class="mt-6">状态</h6><div class="sg-row"><span class="tag tag-ok">已支付</span><span class="tag tag-warn">待审核</span><span class="tag tag-err">已退款</span><span class="tag tag-info">开票中</span><span class="tag tag-mute">已关闭</span><span class="tag tag-brand tag-lg tag-round">.tag-lg .tag-round</span><span class="tag tag-glass">.tag-glass</span>
+          <span class="status status-ok">运行中</span><span class="status status-warn">即将到期</span><span class="status status-err">安装失败</span><span class="status status-live">安装中</span><span class="badge-num">12</span></div></div>
+    </section>
+
+    <section class="sg-sec" id="cover"><h2 class="sec-title">封面艺术图 Cover</h2><p class="sec-sub"><code>&lt;div class="cover" data-cover="system" data-hue="rose" data-icon="camera"&gt;</code>，严禁灰色占位块。hover 自带缩放与扫光</p>
+      <div class="sg-box"><h6>4 种类型 × 任意色系</h6><div class="grid g-4 gap-4">
+        <div><div class="cover" data-cover="system" data-hue="indigo" data-icon="pen"></div><p class="t-xs mt-2">system · 系统包（UI 窗口 + 图标块）</p></div>
+        <div><div class="cover" data-cover="ai" data-hue="violet" data-icon="sparkles"></div><p class="t-xs mt-2">ai · AI 工具（轨道光环）</p></div>
+        <div><div class="cover" data-cover="solution" data-hue="rose" data-icons="shield-check,camera,chart"></div><p class="t-xs mt-2">solution · 行业方案（扇形叠卡）</p></div>
+        <div><div class="cover" data-cover="hardware" data-hue="cyan" data-device="terminal"></div><p class="t-xs mt-2">hardware · 硬件（产品渲染）</p></div>
+      </div>
+      <h6 class="mt-6">硬件 6 款 <code>data-device="terminal|sensor|gateway|helmet|camera|badge"</code></h6><div class="grid g-6 gap-4">
+        <div class="cover cover-43" data-cover="hardware" data-hue="cyan" data-device="terminal"></div><div class="cover cover-43" data-cover="hardware" data-hue="emerald" data-device="sensor"></div><div class="cover cover-43" data-cover="hardware" data-hue="indigo" data-device="gateway"></div>
+        <div class="cover cover-43" data-cover="hardware" data-hue="amber" data-device="helmet"></div><div class="cover cover-43" data-cover="hardware" data-hue="blue" data-device="camera"></div><div class="cover cover-43" data-cover="hardware" data-hue="violet" data-device="badge"></div>
+      </div>
+      <h6 class="mt-6">宽幅 <code>data-wide</code>（Banner / Hero 背景，主体自动靠右） 与 AI 方形图标 <code>data-cover="aiico"</code></h6>
+      <div class="grid g-12 gap-4"><div class="cover cover-wide col-9" data-cover="solution" data-hue="blue" data-icons="factory,scan,chart" data-wide style="aspect-ratio:auto;height:200px"></div>
+        <div class="col-3 sg-row"><div class="cover cover-sq" style="width:72px;border-radius:20px" data-cover="aiico" data-hue="violet" data-icon="pen"></div><div class="cover cover-sq" style="width:72px;border-radius:20px" data-cover="aiico" data-hue="emerald" data-icon="receipt"></div><div class="cover cover-sq" style="width:72px;border-radius:20px" data-cover="aiico" data-hue="rose" data-icon="eye"></div></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="pcard"><h2 class="sec-title">商品卡 Product Card</h2><p class="sec-sub">统一用 <code>DS.card({...})</code> 生成，保证全站一致。4 种变体：系统包 / AI 工具 / 硬件 / 行业方案</p>
+      <div class="sg-box"><h6>系统包 type:'system' · 硬件 type:'hardware'</h6><div class="grid g-4" id="cards-a"></div></div>
+      <div class="sg-box"><h6>AI 工具 type:'ai'（横向紧凑） · 行业方案 type:'solution'（大图压字）</h6><div class="grid g-3" id="cards-b"></div></div>
+      <div class="sg-box"><h6>榜单行 <code>.rank</code> · 表格内商品单元 <code>.cell-prod</code></h6><div class="grid g-2"><div id="rank-demo"></div>
+        <div class="col gap-4"><div class="cell-prod"><div class="cover" data-cover="system" data-hue="emerald" data-icon="receipt"></div><div><b>费用报销 · 企业版</b><small>明策软件 · 1 年 · 200 账号</small></div></div><div class="cell-prod"><div class="cover" data-cover="hardware" data-hue="cyan" data-device="terminal"></div><div><b>智能巡检终端 P60</b><small>津点云官方 · 曜石黑 · × 3 台</small></div></div></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="price"><h2 class="sec-title">价格与评分 Price / Rating</h2><p class="sec-sub"><code>&lt;span data-price="2980" data-orig="3980" data-unit="/年" data-coupon&gt;</code> 或 <code>DS.price()</code>；金额一律千分位</p>
+      <div class="sg-box"><div class="sg-row" style="gap:40px;align-items:flex-end">
+        <span data-price="2980" data-orig="3980" data-unit="/年" data-coupon></span><span data-price="39800" data-unit="/年起" data-size="lg"></span><span data-price="1299.50" data-size="xl"></span><span data-price="0.05" data-unit="/张" data-size="sm"></span><span data-price="0" data-unit="限免 30 天"></span>
+        <span data-stars="4.8"></span><span class="rate"><i data-icon="star"></i>4.9</span>
+      </div>
+      <div class="mt-6" style="max-width:360px"><div class="sum-row"><span>商品金额</span><span class="num t-1">¥12,460.00</span></div><div class="sum-row"><span>优惠券</span><span class="num t-price">−¥500.00</span></div><div class="sum-row total"><span>应付金额</span><span data-price="11960.00" data-size="lg"></span></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="nav"><h2 class="sec-title">导航 Navigation</h2><p class="sec-sub">分区标题（带细竖条）、Tab、面包屑、分页、步骤条</p>
+      <div class="sg-box"><h6>分区标题 <code>.sec-head &gt; .sec-title</code>（竖条色：默认 / .gold / .hot / .cyan）</h6>
+        <div class="sec-head"><div><h2 class="sec-title">为你推荐 <span class="tag tag-ai tag-lg"><i data-icon="sparkles"></i>AI 猜你需要</span></h2><p class="sec-sub">根据企业画像、已装应用与同行选择</p></div><a class="sec-more" href="#">查看全部<i data-icon="chevron-right"></i></a></div>
+        <div class="row gap-7"><h3 class="sec-title sec-title-sm gold">热销榜单</h3><h3 class="sec-title sec-title-sm hot">限时活动</h3><h3 class="sec-title sec-title-sm cyan">物联网硬件</h3></div></div>
+      <div class="sg-box"><h6>Tab <code>.tabs[data-tabs]</code> / <code>.tabs-pill</code></h6>
+        <div class="tabs" data-tabs><a class="tab active" data-tab="tp1">商品介绍</a><a class="tab" data-tab="tp2">栏目与字段<span class="count">42</span></a><a class="tab" data-tab="tp3">用户评价<span class="count">1,286</span></a><a class="tab" data-tab="tp4">更新日志</a></div>
+        <div class="mt-4"><div class="tab-pane active t-body" id="tp1">面板一：商品介绍内容。切换带淡入上移动效。</div><div class="tab-pane t-body" id="tp2">面板二：栏目与字段可视化。</div><div class="tab-pane t-body" id="tp3">面板三：用户评价。</div><div class="tab-pane t-body" id="tp4">面板四：更新日志。</div></div>
+        <div class="tabs-pill mt-5" data-tabs><a class="tab active">全部</a><a class="tab">待支付</a><a class="tab">安装中</a><a class="tab">已完成</a><a class="tab">售后</a></div></div>
+      <div class="sg-box"><h6>面包屑 / 分页</h6><div class="row between"><nav class="crumb"><a href="#">应用市场</a><i data-icon="chevron-right"></i><a href="#">系统包</a><i data-icon="chevron-right"></i><a href="#">安全生产</a><i data-icon="chevron-right"></i><span>隐患随手拍</span></nav>
+        <div class="pager"><span>共 1,286 款</span><button><i data-icon="chevron-left"></i></button><a class="active">1</a><a>2</a><a>3</a><span>…</span><a>54</a><button><i data-icon="chevron-right"></i></button></div></div></div>
+      <div class="sg-box"><h6>步骤条 <code>.steps</code> / <code>.steps-inline</code></h6>
+        <div class="steps"><div class="step done"><span class="step-dot"><i data-icon="check"></i></span><span class="step-title">确认订单</span><span class="step-desc">12-06 10:21</span></div><div class="step done"><span class="step-dot"><i data-icon="check"></i></span><span class="step-title">余额支付</span><span class="step-desc">12-06 10:22</span></div><div class="step active"><span class="step-dot">3</span><span class="step-title">自动安装</span><span class="step-desc">预计 40 秒</span></div><div class="step"><span class="step-dot">4</span><span class="step-title">开始使用</span><span class="step-desc">　</span></div></div>
+        <div class="steps steps-inline mt-6"><div class="step done"><span class="step-dot"><i data-icon="check"></i></span><span class="step-title">购物车</span></div><div class="step active"><span class="step-dot">2</span><span class="step-title">确认订单</span></div><div class="step"><span class="step-dot">3</span><span class="step-title">收银台</span></div><div class="step"><span class="step-dot">4</span><span class="step-title">完成</span></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="data"><h2 class="sec-title">数据展示 Data</h2><p class="sec-sub">KPI 统计卡、进度、表格、时间线、描述列表</p>
+      <div class="grid g-4 mb-4">
+        <div class="kpi kpi-hero"><div class="kpi-label"><span class="kpi-ico"><i data-icon="wallet"></i></span>企业钱包余额</div><div class="kpi-value">28,460.00<small>元</small></div><div class="kpi-foot">含赠送金 ¥1,200.00</div></div>
+        <div class="kpi" data-spark="3,5,4,7,6,9,8,12" data-spark-color="#34d399"><div class="kpi-label"><span class="kpi-ico ok"><i data-icon="trending"></i></span>本月 GMV</div><div class="kpi-value">386.2<small>万</small></div><div class="kpi-foot"><span class="trend up"><i data-icon="arrow-up"></i>18.6%</span>较上月</div></div>
+        <div class="kpi" data-spark="9,8,8,6,7,5,4,4" data-spark-color="#fb7185"><div class="kpi-label"><span class="kpi-ico err"><i data-icon="refresh"></i></span>退款率</div><div class="kpi-value">1.24<small>%</small></div><div class="kpi-foot"><span class="trend down"><i data-icon="arrow-down"></i>0.3pt</span>较上月</div></div>
+        <div class="kpi"><div class="kpi-label"><span class="kpi-ico gold"><i data-icon="crown"></i></span>套餐席位</div><div class="kpi-value">82<small>/ 200 账号</small></div><div class="progress mt-3"><i style="width:41%"></i></div></div>
+      </div>
+      <div class="sg-box"><h6>进度 <code>.progress</code> / <code>.ring</code></h6><div class="grid g-4 gap-5" style="align-items:center"><div class="progress"><i style="width:72%"></i></div><div class="progress ok progress-sm"><i style="width:100%"></i></div><div class="progress gold progress-lg"><i style="width:46%"></i></div><div class="row gap-4"><div class="ring" style="--p:68"><span>68%</span></div><div class="ring" style="--p:92;--sz:56px;--w:6px"><span style="font-size:12px">92</span></div></div></div></div>
+      <div class="table-wrap mb-4"><div class="table-tool"><b class="t-h5">表格 .table-wrap &gt; .table</b><div class="tabs-pill ml-auto" data-tabs><a class="tab active">全部</a><a class="tab">待支付</a><a class="tab">已完成</a></div><button class="btn btn-secondary btn-sm"><i data-icon="download"></i>导出</button></div>
+        <table class="table"><thead><tr><th>订单号</th><th>商品</th><th>下单时间</th><th class="r">实付金额</th><th>状态</th><th class="r">操作</th></tr></thead><tbody>
+          <tr><td class="mono">JD20261206000318</td><td><div class="cell-prod"><div class="cover" data-cover="system" data-hue="rose" data-icon="camera"></div><div><b>隐患随手拍 · 排查治理</b><small>津点云官方 · 1 年</small></div></div></td><td>2026-12-06 10:22</td><td class="r strong num">¥2,480.00</td><td><span class="tag tag-ok">已完成</span></td><td><div class="actions"><a class="btn-text btn">详情</a><a class="btn-text btn">开票</a></div></td></tr>
+          <tr><td class="mono">JD20261205000291</td><td><div class="cell-prod"><div class="cover" data-cover="hardware" data-hue="cyan" data-device="terminal"></div><div><b>智能巡检终端 P60 × 3</b><small>津点云官方 · 曜石黑</small></div></div></td><td>2026-12-05 16:40</td><td class="r strong num">¥6,117.45</td><td><span class="tag tag-info">待发货</span></td><td><div class="actions"><a class="btn-text btn">详情</a><a class="btn-text btn">查看物流</a></div></td></tr>
+          <tr><td class="mono">JD20261203000207</td><td><div class="cell-prod"><div class="cover" data-cover="solution" data-hue="blue"></div><div><b>装备制造 · 数字工厂</b><small>明策软件 · 方案套装</small></div></div></td><td>2026-12-03 09:15</td><td class="r strong num">¥58,000.00</td><td><span class="tag tag-warn">待支付</span></td><td><div class="actions"><a class="btn-text btn">去支付</a><a class="btn-text btn t-3">取消</a></div></td></tr>
+        </tbody></table></div>
+      <div class="grid g-2"><div class="sg-box"><h6>时间线 <code>.timeline</code></h6><div class="timeline"><div class="tl-item active"><div class="tl-title">正在安装栏目与表单（4/6）</div><div class="tl-time">12-06 10:22:41</div><div class="tl-desc">已创建「隐患随手拍」「整改任务」「复查验收」「逾期预警」</div></div><div class="tl-item done"><div class="tl-title">余额支付成功</div><div class="tl-time">12-06 10:22:08 · 扣款 ¥2,480.00</div></div><div class="tl-item done"><div class="tl-title">提交订单</div><div class="tl-time">12-06 10:21:30 · 王海涛</div></div></div></div>
+        <div class="sg-box"><h6>描述列表 <code>.desc-list</code> / 头像 <code>.avatar</code> / 服务商 logo <code>.vlogo</code></h6><dl class="desc-list"><div><dt>发票抬头</dt><dd>滨海新材料科技有限公司</dd></div><div><dt>发票类型</dt><dd>增值税专用发票</dd></div><div><dt>开票金额</dt><dd class="num">¥2,480.00</dd></div></dl>
+          <div class="sg-row mt-6"><span class="avatar avatar-xl">滨</span><span class="avatar avatar-lg">陈</span><span class="avatar">周</span><span class="avatar avatar-sm">李</span><span class="avatar-stack"><span class="avatar">孙</span><span class="avatar" style="background:var(--grad-gold);color:#3a2706">赵</span><span class="avatar" style="background:var(--grad-hot)">林</span></span>
+            <span data-vlogo="津点云官方" class="vlogo-lg"></span><span data-vlogo="安盾数科"></span><span data-vlogo="明策软件"></span><span data-vlogo="海拓物联" class="vlogo-sm"></span><span data-vlogo="智衡咨询" class="vlogo-xs"></span></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="feedback"><h2 class="sec-title">反馈 Feedback</h2><p class="sec-sub">弹窗、抽屉、Toast、提示条、空状态、骨架屏</p>
+      <div class="sg-box"><div class="sg-row"><button class="btn btn-primary" data-open="#m1">打开弹窗 data-open="#m1"</button><button class="btn btn-secondary" data-open="#d1">打开抽屉</button>
+        <button class="btn btn-secondary" data-toast="已加入购物车">Toast 成功</button><button class="btn btn-secondary" data-toast="余额不足，请先充值" data-toast-type="err">Toast 错误</button><button class="btn btn-secondary" data-toast="发票申请已提交，预计 1 个工作日开具" data-toast-type="info">Toast 信息</button><span class="btn btn-ghost tooltip" data-tip="这是 Tooltip 提示">悬停 Tooltip</span></div>
+        <div class="grid g-2 gap-4 mt-5"><div class="alert"><i data-icon="info"></i><div><b>余额支付更优惠</b>：使用企业钱包余额支付，系统包立享 98 折。</div></div><div class="alert alert-warn"><i data-icon="alert"></i><div><b>套餐将于 14 天后到期</b>，到期后已装应用进入只读状态。</div></div><div class="alert alert-ok"><i data-icon="check-circle"></i><div><b>安装完成</b>，已为 82 位成员开通访问权限。</div></div><div class="alert alert-err"><i data-icon="alert"></i><div><b>开票失败</b>：纳税人识别号校验未通过，请修改后重新提交。</div></div></div></div>
+      <div class="grid g-2"><div class="sg-box"><h6>空状态 <code>.empty</code></h6><div class="empty"><div class="empty-art" id="empty-art"></div><h4>购物车还是空的</h4><p>去应用市场逛逛，1,286 款系统包与 86 个 AI 工具等你挑选</p><a class="btn btn-primary btn-round" href="../market/index.html">去逛应用市场</a></div></div>
+        <div class="sg-box"><h6>骨架屏 <code>.sk</code></h6><div class="sk sk-cover"></div><div class="sk sk-title mt-4"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:70%"></div><div class="row gap-3 mt-4"><div class="sk sk-avatar"></div><div class="f-1"><div class="sk sk-line" style="width:40%;margin:0 0 8px"></div><div class="sk sk-line" style="width:24%;margin:0"></div></div></div></div></div>
+    </section>
+
+    <section class="sg-sec" id="promo"><h2 class="sec-title hot">营销 Marketing</h2><p class="sec-sub">优惠券、倒计时、Banner、Hero（Hero 完整用法见 market/index.html）</p>
+      <div class="grid g-3 gap-4 mb-4"><div class="coupon"><div class="coupon-amt"><b><small>¥</small>500</b><span>满 3,000 可用</span></div><div class="coupon-info"><b>系统包通用券</b><span>12.31 前有效</span></div><div class="coupon-act"><button class="btn btn-hot btn-sm btn-round">领取</button></div></div>
+        <div class="coupon gold"><div class="coupon-amt"><b><small>¥</small>1,200</b><span>满 10,000 可用</span></div><div class="coupon-info"><b>行业方案专享券</b><span>.coupon.gold</span></div><div class="coupon-act"><button class="btn btn-gold btn-sm btn-round">领取</button></div></div>
+        <div class="coupon brand used"><div class="coupon-amt"><b><small>¥</small>50</b><span>无门槛</span></div><div class="coupon-info"><b>AI 体验金</b><span>.coupon.brand.used 已使用</span></div><div class="coupon-act"><span class="t-xs">已使用</span></div></div></div>
+      <div class="sg-box"><div class="sg-row"><span class="t-sm">倒计时 data-countdown="秒数"</span><span data-countdown="93784"></span></div></div>
+      <div class="banner" style="min-height:220px;display:flex;flex-direction:column;justify-content:center"><div class="banner-bg cover cover-fill" data-cover="hardware" data-device="sensor" data-hue="teal" data-wide></div><div style="position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,8,12,.9),transparent 70%)"></div>
+        <span class="tag tag-solid tag-hw tag-lg" style="align-self:flex-start"><i data-icon="cpu"></i>.banner + 宽幅封面</span><h3 class="t-h1 mt-3">环境监测套装 · 买 10 送 1</h3><p class="mt-2" style="color:rgba(255,255,255,.65)">Banner 文案区在左，艺术图主体在右；左侧叠一层 90° 渐变遮罩保证可读性。</p></div>
+    </section>
+
+    <section class="sg-sec" id="shell"><h2 class="sec-title">页面骨架 Shell</h2><p class="sec-sub">三种骨架的完整模板见 README-设计规范.md</p>
+      <pre>&lt;!-- 商城前台（暗色） --&gt;                     &lt;!-- 控制台 / 后台（亮色） --&gt;
+&lt;html data-theme="dark"&gt;                      &lt;html data-theme="light"&gt;
+&lt;body&gt;                                        &lt;body&gt;
+  &lt;div class="aurora"&gt;&lt;/div&gt;                    &lt;div class="app"&gt;
+  &lt;main class="page"&gt;                             &lt;aside class="side" id="ds-side"&gt;&lt;/aside&gt;
+    &lt;section class="wrap section"&gt;…               &lt;div class="app-main"&gt;
+  &lt;/main&gt;                                           &lt;header class="app-top" id="ds-top"&gt;&lt;/header&gt;
+  &lt;script src="../assets/ds.js"&gt;&lt;/script&gt;           &lt;main class="app-body"&gt;&lt;div class="inner"&gt;…
+  &lt;script&gt;                                    &lt;script&gt;
+    DS.mountNav({ active: 'system' });            DS.mountApp({ kind: 'console', active: 'wallet',
+    DS.mountFooter();                                            crumb: ['企业钱包'] });
+  &lt;/script&gt;                                   &lt;/script&gt;</pre>
+    </section>
+  </main>
+</div>
+
+<!-- 弹窗 / 抽屉 实例 -->
+<div class="mask" id="m1"><div class="modal"><div class="modal-hd"><h3>确认使用余额支付？</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd"><p>将从企业钱包扣除 <b class="t-price num">¥2,480.00</b>，支付后系统将自动安装到「滨海新材料科技」。</p><div class="alert mt-4"><i data-icon="shield-check"></i><div>支付后 7 天内未使用可无理由退款，原路退回钱包。</div></div></div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>再想想</button><button class="btn btn-primary" data-close data-toast="支付成功，正在安装…">确认支付</button></div></div></div>
+<div class="mask drawer-mask" id="d1"><div class="drawer"><div class="modal-hd"><h3>订单详情</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd"><dl class="desc-list" style="grid-template-columns:repeat(2,1fr)"><div><dt>订单号</dt><dd class="num">JD20261206000318</dd></div><div><dt>下单人</dt><dd>王海涛</dd></div><div><dt>支付方式</dt><dd>企业余额</dd></div><div><dt>实付金额</dt><dd class="num t-price">¥2,480.00</dd></div></dl><hr class="divider" /><p class="t-body">抽屉用于不离开列表查看详情：订单、发票、合同、客户 360 等。宽度 520，可加 style 调整。</p></div>
+  <div class="modal-ft"><button class="btn btn-secondary" data-close>关闭</button><button class="btn btn-primary">申请开票</button></div></div></div>
+
+<script src="ds.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); }, ic = DS.icon;
+  $('logo-mark').innerHTML = document.createRange().createContextualFragment(DS.logo()).querySelector('.brand-mark').innerHTML;
+  function sw(list) { return list.map(function (s) { return '<div class="sw"><i style="background:' + s[1] + '"></i><div>' + s[0] + '<b>' + s[2] + '</b></div></div>'; }).join(''); }
+  $('sw-brand').innerHTML = sw([['品牌主色', 'var(--brand)', '--brand'], ['品牌浅', 'var(--brand-2)', '--brand-2'], ['品牌辅色', 'var(--brand-3)', '--brand-3'], ['品牌渐变', 'var(--grad-brand)', '--grad-brand'], ['极光渐变', 'var(--grad-aurora)', '--grad-aurora'], ['鎏金渐变', 'var(--grad-gold)', '--grad-gold']]);
+  $('sw-bg').innerHTML = sw([['页面底', 'var(--bg)', '--bg'], ['卡片', 'var(--bg-1)', '--bg-1'], ['抬升', 'var(--bg-2)', '--bg-2'], ['凹槽', 'var(--bg-3)', '--bg-3'], ['强调', 'var(--bg-4)', '--bg-4'], ['描边', 'var(--line)', '--line'], ['描边强', 'var(--line-2)', '--line-2'], ['品牌柔底', 'var(--brand-soft)', '--brand-soft']]);
+  $('sw-tx').innerHTML = sw([['主文字', 'var(--tx-1)', '--tx-1'], ['次文字', 'var(--tx-2)', '--tx-2'], ['辅助', 'var(--tx-3)', '--tx-3'], ['禁用', 'var(--tx-4)', '--tx-4'], ['价格', 'var(--price)', '--price'], ['成功', 'var(--ok)', '--ok'], ['警告', 'var(--warn)', '--warn'], ['错误', 'var(--err)', '--err']]);
+  $('sw-hue').innerHTML = Object.keys(DS.hues).map(function (k) { var c = DS.hues[k]; return '<div class="sw"><i style="background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ' 55%,' + c[2] + ')"></i><div>' + k + '<b>' + c[0] + '</b></div></div>'; }).join('');
+  $('sp').innerHTML = [4, 8, 12, 16, 20, 24, 32, 40, 56, 80, 120].map(function (v, i) { return '<div><i style="width:' + v + 'px"></i><span class="t-xs">s-' + (i + 1) + ' · ' + v + '</span></div>'; }).join('');
+  $('radius').innerHTML = [['xs', 6], ['sm', 8], ['md', 12], ['lg', 16], ['xl', 20], ['2xl', 28]].map(function (r) { return '<div style="width:88px;height:64px;border:1px solid var(--line-2);background:var(--bg-2);border-radius:' + r[1] + 'px;display:grid;place-items:center" class="t-xs">r-' + r[0] + ' · ' + r[1] + '</div>'; }).join('');
+  $('icons').innerHTML = DS.icons.map(function (n) { return '<div class="ico-cell" data-name="' + n + '">' + ic(n) + '<span>' + n + '</span></div>'; }).join('');
+  $('icons').addEventListener('click', function (e) { var c = e.target.closest('.ico-cell'); if (!c) return; var n = c.getAttribute('data-name'); if (navigator.clipboard) navigator.clipboard.writeText(n).catch(function () {}); DS.toast('已复制图标名：' + n); });
+  var kinds = ['official', 'hot', 'new', 'vendor', 'hw', 'ai', 'solution', 'service'];
+  $('tags-soft').innerHTML = kinds.map(function (k) { return DS.tag(k); }).join('');
+  $('tags-solid').innerHTML = kinds.slice(0, 7).map(function (k) { return DS.tag(k, { solid: true }); }).join('');
+  $('cards-a').innerHTML = [
+    { type: 'system', title: '隐患随手拍 · 排查治理', desc: '手机拍照上报，自动派单整改、逾期升级、复查闭环，台账与看板自动生成。', price: 2980, orig: 3980, unit: '/年', coupon: true, rating: 4.9, installs: '3,268 家企业安装', vendor: '津点云官方', tags: ['official', 'hot'], hue: 'rose', icon: 'camera', reason: '同行业 87% 的化工企业在用' },
+    { type: 'system', title: '客户 CRM · 销售管理', desc: '线索、商机、报价、合同到回款全流程，销售漏斗与业绩看板开箱即用。', price: 3980, unit: '/年', rating: 4.8, installs: '5,412 家企业安装', vendor: '明策软件', tags: ['vendor'], hue: 'blue', icon: 'users' },
+    { type: 'hardware', title: '智能巡检终端 P60', desc: '5.5 英寸防爆手持终端，NFC 打卡、红外测温、离线巡检，预装津点云。', price: 2399, orig: 2799, unit: '/台', rating: 4.9, installs: '已售 8,420 台', vendor: '津点云官方', tags: ['hw', 'hot'], hue: 'cyan', device: 'terminal', chips: ['Ex ib 防爆', 'IP68', 'NFC'] },
+    { type: 'hardware', title: 'AI 智能安全帽 H3', desc: '第一视角视频回传、跌落与静止报警、北斗定位，联动作业许可现场监护。', price: 1299, unit: '/顶', rating: 4.8, installs: '已售 5,680 顶', vendor: '津点云官方', tags: ['hw', 'new'], hue: 'amber', device: 'helmet', chips: ['视频通话', '跌落报警', '北斗'] }
+  ].map(DS.card).join('');
+  $('cards-b').innerHTML = [
+    { type: 'ai', title: '合同智能审查', desc: '上传合同自动识别风险条款，对照企业模板给出修改建议与审查报告。', price: '0.80', unit: '/次', rating: 4.9, installs: '286 万次调用', hue: 'violet', icon: 'pen', tags: ['hot'] },
+    { type: 'ai', title: '发票识别与验真', desc: '增值税发票、火车票、行程单一拍即录，联网验真查重，自动回填报销单。', price: '0.05', unit: '/张', rating: 4.9, installs: '1,940 万次调用', hue: 'emerald', icon: 'receipt', tags: ['official'] },
+    { type: 'solution', title: '化工安全生产 · 双重预防', desc: '风险分级管控与隐患排查治理一体化，对标应急管理部验收标准。', price: 39800, orig: 58600, unit: '/年起', rating: 4.9, installs: '412 家企业已上线', vendor: '津点云官方', tags: ['official', 'solution'], hue: 'rose', icons: ['shield-check', 'camera', 'chart'], chips: ['7 套系统', '3 个 AI 工具', '2 款硬件'] }
+  ].map(DS.card).join('');
+  $('rank-demo').innerHTML = [['合同管理', 'indigo', 'pen', 1], ['费用报销', 'emerald', 'receipt', 2], ['采购管理', 'orange', 'cart', 4]].map(function (r) {
+    return '<a class="rank" href="#"><span class="rank-no' + (r[3] <= 3 ? ' top' : '') + '">' + r[3] + '</span><div class="cover">' + DS.cover({ type: 'system', hue: r[1], icon: r[2] }) + '</div><div class="f-1"><b style="font-size:14px">' + r[0] + '</b><div class="t-xs"><span class="rate">' + ic('star') + '4.8</span> · 津点云官方</div></div>' + DS.price(2680, { size: 'sm', unit: '/年' }) + '</a>';
+  }).join('');
+  $('empty-art').innerHTML = '<svg viewBox="0 0 140 110" fill="none"><ellipse cx="70" cy="98" rx="48" ry="6" fill="var(--bg-3)"/><rect x="30" y="30" width="80" height="56" rx="12" fill="var(--bg-3)" stroke="var(--line-2)"/><path d="M30 46h80" stroke="var(--line-2)"/><rect x="42" y="56" width="34" height="6" rx="3" fill="var(--line-2)"/><rect x="42" y="68" width="22" height="6" rx="3" fill="var(--line-2)"/><circle cx="102" cy="30" r="16" fill="url(#eg)"/><path d="M96 30h12M102 24v12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M22 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--brand-2)"/><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8f7bff"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs></svg>';
+  $('toc').innerHTML = Array.prototype.map.call(document.querySelectorAll('.sg-sec'), function (s) { return '<a href="#' + s.id + '">' + s.querySelector('h2').textContent + '</a>'; }).join('');
+  DS.hydrate();
+</script>
+</body>
+</html>

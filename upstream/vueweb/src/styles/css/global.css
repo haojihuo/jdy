@@ -1,0 +1,100 @@
+@import './reset.css';
+@import './nprogress.css';
+@import './transition.css';
+
+/* 所有模块共享反馈提示样式，颜色跟随 Element Plus 全局主题。 */
+.el-message {
+  max-width: calc(100vw - 32px);
+  padding: 12px 16px;
+  border-radius: var(--el-border-radius-base);
+  box-shadow: var(--el-box-shadow-light);
+  align-items: flex-start;
+}
+
+/* 状态浅色叠在实色底上，保留主题色且不透出后方页面。 */
+.el-message:not(.is-plain) {
+  background-color: var(--el-bg-color-overlay);
+  background-image: linear-gradient(var(--el-message-bg-color), var(--el-message-bg-color));
+}
+
+.el-message .el-message__content {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.el-message .el-message__icon {
+  flex-shrink: 0;
+  height: 22px;
+}
+
+.el-notification {
+  max-width: calc(100vw - 32px);
+  border-radius: var(--el-border-radius-base);
+  box-shadow: var(--el-box-shadow-light);
+}
+
+.el-notification .el-notification__group {
+  min-width: 0;
+}
+
+.el-notification .el-notification__content {
+  line-height: 22px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.el-message-box {
+  --el-messagebox-width: 420px;
+  width: var(--el-messagebox-width);
+  max-width: calc(100vw - 32px);
+}
+
+.el-message-box__message {
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* 删除确认立即出现，避免遮罩已显示而正文仍在淡入、滑动。 */
+.confirm-delete-overlay {
+  --el-transition-duration: 0s;
+  --el-transition-duration-fast: 0s;
+}
+
+.confirm-delete-overlay.fade-in-linear-enter-active,
+.confirm-delete-overlay.fade-in-linear-leave-active {
+  transition: none;
+}
+
+.confirm-delete-overlay .el-overlay-message-box {
+  animation: none;
+}
+
+.confirm-delete-detail p,
+.confirm-delete-detail ul {
+  margin: 0 0 8px;
+}
+
+.confirm-delete-detail ul {
+  padding-left: 1.2em;
+}
+
+.confirm-delete-detail p:last-child,
+.confirm-delete-detail ul:last-child {
+  margin-bottom: 0;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  font-size: 14px;
+}
+
+html {
+  overflow-x: hidden;
+}

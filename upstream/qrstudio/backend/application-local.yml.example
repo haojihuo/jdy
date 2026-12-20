@@ -1,0 +1,50 @@
+# 复制为 application-local.yml 后按本机修改（application-local.yml 已被 gitignore）。
+spring:
+  datasource:
+    # QRStudio 主库 qrstudio_registry；用户名/密码按本机 MySQL 填写
+    username: root
+    password: your-local-password
+
+qrstudio:
+  database:
+    # 租户数据统一使用津点云已有的 company_{companyId}；本地也连本机津点云库
+    tenant-jdbc-url-template: jdbc:mysql://127.0.0.1:3306/%s?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    tenant-username: root
+    tenant-password: your-local-password
+  cors:
+    # 必须允许实际发 API 的页面 Origin：
+    # - 二维码静态页（iframe / 本地预览）
+    # - 津点云 vueweb（打印模板侧栏直接调 /api/v1/qr-configs）
+    # - 手机端 H5（字段码详情接口）
+    allowed-origins:
+      - http://127.0.0.1:5500
+      - http://localhost:5500
+      - http://127.0.0.1:6058
+      - http://localhost:6058
+      - http://127.0.0.1:8089
+      - http://localhost:8089
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+    allowed-origin-patterns:
+      - http://127.0.0.1:*
+      - http://localhost:*
+  scan:
+    public-base-url: http://127.0.0.1:18080
+  mobile-h5:
+    # 移动 H5 站点，与上面的短链域名分开。本地 UniApp 默认 5173，子目录部署再填 deploy-path（如 /m）
+    origin: http://127.0.0.1:5173
+    deploy-path: ""
+  cube:
+    # 接通津点云系统列表：填网关根地址（不要带 /api）
+    enabled: true
+    base-url: http://127.0.0.1:8088
+    # 无 iframe 本地测时可临时填写；iframe 联调成功后优先用宿主 postMessage Token
+    # local-bearer-token: your-login-token
+  auth:
+    # Token-only：复用津点云 Bearer + /auth/me + 进门权限；不建 Session/Cookie
+    # 前端 iframe 内会先等宿主 AUTH，再 POST /api/v1/auth/bootstrap
+    enabled: true
+    required-permission: qrCodeSettings
+    required-menu-route-key: basic-settings_qr-code
+    identity-cache-ttl-seconds: 30
+    identity-cache-max-entries: 1000

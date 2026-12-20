@@ -1,0 +1,36 @@
+# 敏感配置（保留本地，仓库用 *.example）
+configs/db.php
+mqtt/config.php
+
+# SSL 证书与私钥（保留 nginx/cert 目录占位）
+nginx/cert/*
+!nginx/cert/.gitkeep
+*.key
+*.pem
+*.crt
+*.csr
+
+# 运行时与上传
+runtime/
+upload/
+crontab/
+
+# 依赖安装产物（可选：若需离线部署可去掉本行并提交 vendor）
+# vendor/
+
+# 日志与临时文件
+*.log
+*.tmp
+*.cache
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# 本地临时克隆（勿提交）
+.tmp_repos/
+.tmp_ssh_mqtt.py

@@ -1,0 +1,20 @@
+{
+  "name": "安全管理系统",
+  "slug": "safety",
+  "version": "1.0.0",
+  "description": "隐患上报 → 整改 → 复查闭环，按部门统计。第 1 批手写样板，也是 AI 流水线的产物范例。",
+  "resources": { "cpus": 1, "memory_mb": 2048, "pids_limit": 512 },
+  "permissions": [
+    { "key": "hazard.view", "label": "查看隐患", "default": { "levels": ["super_admin", "admin", "employee"], "data_scope": { "employee": "dept", "admin": "all" } } },
+    { "key": "hazard.report", "label": "上报隐患", "default": { "levels": ["super_admin", "admin", "employee"], "data_scope": { "employee": "self", "admin": "all" } } },
+    { "key": "hazard.rectify", "label": "整改隐患", "default": { "levels": ["super_admin", "admin", "employee"], "data_scope": { "employee": "dept", "admin": "all" } } },
+    { "key": "hazard.review", "label": "复查隐患", "default": { "levels": ["super_admin", "admin"], "data_scope": { "admin": "all" } } },
+    { "key": "hazard.stats", "label": "统计分析", "default": { "levels": ["super_admin", "admin", "employee"], "data_scope": { "employee": "dept", "admin": "all" } } }
+  ],
+  "menus": [
+    { "key": "hazards", "title": "隐患台账", "path": "/hazards", "icon": "Warning", "permission": "hazard.view" },
+    { "key": "rectify", "title": "我的整改", "path": "/rectify", "icon": "Tools", "permission": "hazard.rectify" },
+    { "key": "review", "title": "复查", "path": "/review", "icon": "CircleCheck", "permission": "hazard.review" },
+    { "key": "stats", "title": "统计", "path": "/stats", "icon": "DataAnalysis", "permission": "hazard.stats" }
+  ]
+}

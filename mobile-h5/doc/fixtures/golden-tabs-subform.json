@@ -1,0 +1,119 @@
+{
+  "formSchema": {
+    "title": "Golden Tabs + Subform",
+    "layoutMode": "triple",
+    "buttonConfig": {
+      "submit": true
+    },
+    "fieldCodeSeq": 6
+  },
+  "fieldSchema": [
+    {
+      "id": "field_root_name",
+      "parentId": null,
+      "order": 1,
+      "code": "field_1",
+      "label": "标题",
+      "type": "input_text",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {
+        "placeholder": "请输入标题"
+      }
+    },
+    {
+      "id": "field_tabs_main",
+      "parentId": null,
+      "order": 2,
+      "code": "field_2",
+      "label": "多标签",
+      "type": "tabs",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {
+        "tabs": [
+          { "id": "tab_a", "label": "标签A" },
+          { "id": "tab_b", "label": "标签B" }
+        ],
+        "enableCustomColor": true,
+        "customColor": "#ffa061"
+      }
+    },
+    {
+      "id": "field_tab_a_text",
+      "parentId": "field_tabs_main",
+      "tabId": "tab_a",
+      "order": 1,
+      "code": "field_3",
+      "label": "标签A文本",
+      "type": "input_text",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {
+        "placeholder": "标签A"
+      }
+    },
+    {
+      "id": "field_tab_b_num",
+      "parentId": "field_tabs_main",
+      "tabId": "tab_b",
+      "order": 1,
+      "code": "field_4",
+      "label": "标签B数字",
+      "type": "number",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {}
+    },
+    {
+      "id": "field_root_subform",
+      "parentId": null,
+      "order": 3,
+      "code": "field_5",
+      "label": "明细子表",
+      "type": "subform",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {
+        "addable": true,
+        "deletable": true,
+        "addButtonText": "新增明细",
+        "emptyText": "暂无明细",
+        "defaultRows": 1,
+        "minRows": 1,
+        "maxRows": 5
+      }
+    },
+    {
+      "id": "field_sf_item",
+      "parentId": "field_root_subform",
+      "order": 1,
+      "code": "field_6",
+      "label": "品名",
+      "type": "input_text",
+      "required": true,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {
+        "placeholder": "请输入品名"
+      }
+    },
+    {
+      "id": "field_sf_qty",
+      "parentId": "field_root_subform",
+      "order": 2,
+      "code": "field_7",
+      "label": "数量",
+      "type": "number",
+      "required": false,
+      "readonly": false,
+      "visible": true,
+      "specialSettings": {}
+    }
+  ]
+}

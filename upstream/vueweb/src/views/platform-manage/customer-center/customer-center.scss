@@ -1,0 +1,134 @@
+/* 客户中心公共样式（非 scoped，全部以 .cc- 前缀，只在 index.vue 引一次） */
+.cc-page {
+  .cc-page-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .cc-page-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+  }
+
+  .cc-page-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .cc-muted {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .cc-money {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cc-section-title {
+    margin: 16px 0 8px;
+    padding-left: 8px;
+    border-left: 3px solid rgb(var(--primary-color));
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .cc-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .cc-card {
+    padding: 12px 14px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 6px;
+    background: var(--el-fill-color-lighter);
+  }
+
+  .cc-card.is-clickable {
+    cursor: pointer;
+  }
+
+  .cc-card.is-clickable:hover {
+    border-color: rgb(var(--primary-color));
+  }
+
+  .cc-stat-label {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+
+  .cc-stat-value {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--el-text-color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cc-health {
+    display: inline-block;
+    min-width: 36px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-align: center;
+    color: #fff;
+  }
+
+  .cc-health--green {
+    background: #3fae63;
+  }
+
+  .cc-health--yellow {
+    background: #e6a23c;
+  }
+
+  .cc-health--red {
+    background: #f56c6c;
+  }
+
+  .cc-health--gray,
+  .cc-health--none {
+    background: var(--el-text-color-placeholder);
+  }
+
+  .cc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .cc-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 1100px) {
+    .cc-grid-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* 只读打印预览：隐藏「浏览器打印 / 导出 PDF」等头部操作按钮，只留全屏和关闭（弹窗挂在 body 上，不在 .cc-page 内） */
+.cc-readonly-print .standard-dialog__actions > .el-button:not(.standard-dialog__icon-btn),
+.cc-readonly-print .standard-dialog__actions > .el-radio-group {
+  display: none !important;
+}
+
+/* 只读流程图：隐藏节点 / 分支重命名的笔，禁用双击改名 */
+.cc-readonly-flow .editable-text {
+  pointer-events: none;
+}
+
+.cc-readonly-flow .editable-text__pen {
+  display: none !important;
+}

@@ -1,0 +1,31 @@
+/* 区块：服务/业务宫格 service_grid（图标四列 / 左图右文 / 卡片） */
+.s-svc-grid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:22px}
+.s-svc-item h3{font-size:18px;margin-bottom:10px;color:var(--tx)}
+.s-svc-item p{color:var(--tx2);line-height:1.7;font-size:14px}
+.s-svc-item .lk{display:inline-block;margin-top:14px;color:var(--p);font-size:14px}
+.s-svc.v-icon4 .s-svc-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px 22px;text-align:center;transition:box-shadow .25s,transform .25s}
+.s-svc.v-icon4 .s-svc-item:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.s-svc .ic{width:58px;height:58px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:26px}
+.s-svc-side{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.s-svc.v-side .s-svc-item{display:flex;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.s-svc.v-side .pic{width:200px;height:140px;flex-shrink:0}
+.s-svc.v-side .pic>*{height:100%}
+.s-svc.v-side .tx{align-self:center}
+.s-svc.v-card .s-svc-item{background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.06);transition:box-shadow .25s,transform .25s}
+.s-svc.v-card .s-svc-item:hover{box-shadow:var(--shadow);transform:translateY(-5px)}
+.s-svc.v-card .pic{position:relative;height:170px}
+.s-svc.v-card .pic>.s-img,.s-svc.v-card .pic>img{height:100%;border-radius:0}
+.s-svc.v-card .badge{position:absolute;left:18px;bottom:-22px;width:46px;height:46px;border-radius:50%;background:var(--p);color:var(--on-p);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.s-svc.v-card .tx{padding:32px 20px 22px}
+@media (max-width:768px){
+  .s-svc-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  .s-svc.v-icon4 .s-svc-item{padding:18px 10px}
+  .s-svc-item h3{font-size:16px;margin-bottom:6px}
+  .s-svc-item p{font-size:13px}
+  .s-svc .ic{width:48px;height:48px;font-size:22px;margin-bottom:10px}
+  .s-svc-side{grid-template-columns:1fr;gap:12px}
+  .s-svc.v-side .s-svc-item{padding:10px;gap:12px}
+  .s-svc.v-side .pic{width:38%;height:100px}
+  .s-svc.v-card .pic{height:110px}
+  .s-svc.v-card .tx{padding:28px 12px 14px}
+}

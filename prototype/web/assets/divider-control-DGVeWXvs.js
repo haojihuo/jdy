@@ -1,0 +1,1 @@
+import{D as o}from"./designer-divider-Cw4rm0tx.js";import{cR as r,h8 as i,cg as d,b1 as n}from"./index-BeOBKMcP.js";const t=r({name:"DividerControl",__name:"divider-control",props:{field:{},mode:{}},setup(s){return(e,a)=>(i(),d(o,{field:e.field,class:"form-runtime-divider-control"},null,8,["field"]))}}),p=n(t,[["__scopeId","data-v-d96688a8"]]);export{p as default};

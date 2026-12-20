@@ -1,0 +1,400 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Data Factory Service API",
+    "version": "1.0.0",
+    "description": "数据工厂原子服务。经 backend 网关时路径前缀为 /api/v1/data-factory/*（透传至本服务 /api/v1/*）。本文档 paths 使用网关对外路径，便于前端消费 gateway.v1.json。直连服务时去掉 /data-factory 段（例如 /api/v1/flows/quota）。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/api/v1/data-factory/flows/quota": {
+      "get": {
+        "tags": ["数据工厂"],
+        "summary": "数据工厂卡片用量（新建预检）",
+        "description": "按 X-Company-Id 统计该公司 df_flows 数量，并对比套餐额度 data_factory_cards。列表页「新建数据流 / 复制」前置校验使用；can_create=false 时 message 含中文超限说明。无法从 company-service 读取套餐限额时返回 503。直连服务路径：GET /api/v1/flows/quota。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FlowQuotaResponse" },
+                "examples": {
+                  "ok": {
+                    "summary": "未超限",
+                    "value": {
+                      "ok": true,
+                      "message": "\u6570\u636e\u6d41\u914d\u989d",
+                      "data": {
+                        "used": 0,
+                        "limit": 1,
+                        "can_create": true,
+                        "unlimited": false,
+                        "message": null
+                      }
+                    }
+                  },
+                  "full": {
+                    "summary": "已满",
+                    "value": {
+                      "ok": true,
+                      "message": "\u6570\u636e\u6d41\u914d\u989d",
+                      "data": {
+                        "used": 1,
+                        "limit": 1,
+                        "can_create": false,
+                        "unlimited": false,
+                        "message": "数据流数量已达到当前套餐上限（1个），请删除现有数据流或升级套餐"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "缺少企业上下文（require_company_header 开启时）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DfSimpleMessage" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/PlanQuotaUnavailable" }
+        }
+      }
+    },
+    "/api/v1/data-factory/flows/save": {
+      "post": {
+        "tags": ["数据工厂"],
+        "summary": "保存数据流画布",
+        "description": "新建（无 flow_id）或更新（有 flow_id）数据流画布与节点配置。新建时按套餐 data_factory_cards 校验；超限返回 409（code=PLAN_DATA_FACTORY_QUOTA_EXCEEDED）；套餐目录不可用返回 503。更新已有流不校验数量。直连服务路径：POST /api/v1/flows/save。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FlowCanvasSaveRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FlowSaveSuccessResponse" }
+              }
+            }
+          },
+          "409": { "$ref": "#/components/responses/DataFactoryCardQuotaExceeded" },
+          "422": {
+            "description": "参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LaravelValidationError" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/PlanQuotaUnavailable" }
+        }
+      }
+    },
+    "/api/v1/data-factory/flows/{flowId}/copy": {
+      "post": {
+        "tags": ["数据工厂"],
+        "summary": "复制数据流",
+        "description": "复制源数据流为新流（新编码、节点/连线重映射）。始终占用一张数据工厂卡片额度；超限返回 409（code=PLAN_DATA_FACTORY_QUOTA_EXCEEDED）。直连服务路径：POST /api/v1/flows/{flowId}/copy。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderXCompanyId" },
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          {
+            "name": "flowId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "源数据流 ID"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FlowCopyRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "复制成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FlowCopySuccessResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "源数据流不存在或不属于当前应用/企业",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DfOkFalseMessage" },
+                "example": { "ok": false, "message": "数据流不存在或不属于当前应用" }
+              }
+            }
+          },
+          "409": { "$ref": "#/components/responses/DataFactoryCardQuotaExceeded" },
+          "422": {
+            "description": "复制未通过校验（如源流无节点）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DfOkFalseValidation" }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/PlanQuotaUnavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "HeaderXCompanyId": {
+        "name": "X-Company-Id",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "example": "1" },
+        "description": "企业 ID"
+      },
+      "HeaderAuthorizationBearer": {
+        "name": "Authorization",
+        "in": "header",
+        "required": false,
+        "schema": { "type": "string", "example": "Bearer 1|xxxxxxxx" },
+        "description": "Bearer Token（经网关时通常必填）"
+      },
+      "HeaderContentTypeJson": {
+        "name": "Content-Type",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "enum": ["application/json"] }
+      }
+    },
+    "schemas": {
+      "DfSimpleMessage": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "DfOkFalseMessage": {
+        "type": "object",
+        "required": ["ok", "message"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [false] },
+          "message": { "type": "string" }
+        }
+      },
+      "DfOkFalseValidation": {
+        "type": "object",
+        "required": ["ok", "message"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [false] },
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      },
+      "LaravelValidationError": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      },
+      "FlowQuotaData": {
+        "type": "object",
+        "required": ["used", "can_create", "unlimited"],
+        "properties": {
+          "used": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "当前企业已有数据流数量（df_flows）"
+          },
+          "limit": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "套餐上限；unlimited=true 时为 null"
+          },
+          "can_create": {
+            "type": "boolean",
+            "description": "是否还可新建/复制"
+          },
+          "unlimited": {
+            "type": "boolean",
+            "description": "平台公司等不限量"
+          },
+          "message": {
+            "type": ["string", "null"],
+            "description": "超限时的中文提示；可创建时为 null"
+          }
+        }
+      },
+      "FlowQuotaResponse": {
+        "type": "object",
+        "required": ["ok", "data"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/FlowQuotaData" }
+        }
+      },
+      "FlowCanvasSaveRequest": {
+        "type": "object",
+        "required": ["app_id", "flow_name", "nodes", "edges"],
+        "properties": {
+          "app_id": { "type": "integer", "minimum": 1, "description": "所属应用 ID" },
+          "flow_id": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "已有流 ID；省略或空表示新建（触发额度校验）"
+          },
+          "flow_code": { "type": "string", "maxLength": 64, "description": "可选编码；新建时可省略由服务端生成" },
+          "flow_name": { "type": "string", "maxLength": 128 },
+          "canvas_json": { "type": ["object", "null"] },
+          "nodes": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "object", "description": "画布节点（client_id/type/name/config 等）" }
+          },
+          "edges": {
+            "type": "array",
+            "items": { "type": "object", "description": "画布连线" }
+          }
+        }
+      },
+      "FlowSaveSuccessResponse": {
+        "type": "object",
+        "required": ["ok", "data"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "message": { "type": "string", "example": "保存成功" },
+          "data": {
+            "type": "object",
+            "required": ["flow_id", "flow_code", "flow_name"],
+            "properties": {
+              "flow_id": { "type": "integer" },
+              "flow_code": { "type": "string" },
+              "flow_name": { "type": "string" }
+            }
+          }
+        }
+      },
+      "FlowCopyRequest": {
+        "type": "object",
+        "required": ["app_id"],
+        "properties": {
+          "app_id": { "type": "integer", "minimum": 1 },
+          "flow_name": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "新流名称；省略则「源名称_副本」"
+          }
+        }
+      },
+      "FlowCopySuccessResponse": {
+        "type": "object",
+        "required": ["ok"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [true] },
+          "message": { "type": "string" },
+          "data": { "type": "object", "description": "新流摘要字段" }
+        }
+      },
+      "PlanDataFactoryQuotaExceeded": {
+        "type": "object",
+        "required": ["ok", "code", "message", "used", "limit"],
+        "properties": {
+          "ok": { "type": "boolean", "enum": [false] },
+          "code": {
+            "type": "string",
+            "enum": ["PLAN_DATA_FACTORY_QUOTA_EXCEEDED"]
+          },
+          "message": {
+            "type": "string",
+            "description": "中文说明，如「数据流数量已达到当前套餐上限（1个），请删除现有数据流或升级套餐」"
+          },
+          "used": { "type": "integer", "minimum": 0 },
+          "limit": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "responses": {
+      "DataFactoryCardQuotaExceeded": {
+        "description": "套餐数据工厂卡片数量超限（code=PLAN_DATA_FACTORY_QUOTA_EXCEEDED）",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/PlanDataFactoryQuotaExceeded" },
+            "example": {
+              "ok": false,
+              "code": "PLAN_DATA_FACTORY_QUOTA_EXCEEDED",
+              "message": "数据流数量已达到当前套餐上限（1个），请删除现有数据流或升级套餐",
+              "used": 1,
+              "limit": 1
+            }
+          }
+        }
+      },
+      "PlanQuotaUnavailable": {
+        "description": "无法从 company-service / rules 获取套餐数据工厂权益配置",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/DfOkFalseMessage" },
+            "example": {
+              "ok": false,
+              "message": "无法获取套餐数据工厂权益配置，请稍后重试"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum"
+      }
+    }
+  },
+  "x-tagGroups": [
+    {
+      "name": "数据工厂",
+      "tags": ["数据工厂"]
+    }
+  ]
+}

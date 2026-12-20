@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 仅测试用的固定 APP_KEY：线上各服务的 key 由部署脚本各自生成，与此值无关（审计 Z-165） -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="SANDBOX_DRIVER" value="podman"/>
+        <!-- 现有流水线用例走的是「宿主机工具链开 + 自动发布」的完整链路（进程是假的，不会真执行）；默认值（关 / 要确认）另有专门用例覆盖 -->
+        <env name="HS_HOST_TOOLCHAIN" value="true"/>
+        <env name="HS_PUBLISH_CONFIRM" value="false"/>
+        <env name="SANDBOX_RUNTIME_DIR" value="/run/user/1000"/>
+        <env name="DEEPSEEK_API_KEY_A" value="test-ds-a"/>
+        <env name="DEEPSEEK_API_KEY_B" value="test-ds-b"/>
+        <env name="ZHIPU_API_KEY_A" value="test-zp-a"/>
+        <env name="ZHIPU_API_KEY_B" value="test-zp-b"/>
+        <env name="MOONSHOT_API_KEY_A" value="test-km-a"/>
+        <env name="MOONSHOT_API_KEY_B" value=""/>
+        <env name="ARK_API_KEY_A" value="test-ark-a"/>
+        <env name="ARK_API_KEY_B" value="test-ark-b"/>
+        <env name="DASHSCOPE_API_KEY_A" value="test-qw-a"/>
+        <env name="DASHSCOPE_API_KEY_B" value="test-qw-b"/>
+        <env name="BOCHA_API_KEY" value="test-bocha"/>
+        <env name="AI_INTERNAL_TOKEN" value="test-ai-internal"/>
+        <env name="LLM_MAX_ATTEMPTS" value="3"/>
+        <env name="LLM_BACKOFF_MS" value="0"/>
+    </php>
+</phpunit>

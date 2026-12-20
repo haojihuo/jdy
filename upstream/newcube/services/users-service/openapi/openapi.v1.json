@@ -1,0 +1,2235 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Users Service API",
+    "version": "1.0.0",
+    "description": "用户微服务 API，含用户注册、最小登录（用户名+密码+公司选择）、用户 CRUD 等。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "用户注册",
+        "description": "使用用户名、手机号、密码自助注册。注册成功后不会自动绑定公司，需管理员维护 user_companies 后才能登录。当前不校验短信验证码 code。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "注册成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthRegisterResponse"
+                },
+                "example": {
+                  "user_id": 10,
+                  "username": "newuser01",
+                  "mobile": "13800138000"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/companies": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "查询可登录公司列表",
+        "description": "校验用户名、密码，返回可登录的公司列表；选定 company_id 后调用登录接口。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthCompaniesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回用户 ID 及可登录公司列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthCompaniesResponse"
+                },
+                "example": {
+                  "user_id": 5,
+                  "companies": [
+                    {
+                      "company_id": 1,
+                      "company_name": "示例公司甲"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "登录并签发 Token",
+        "description": "选定 company_id 登录；可选 client=pc|h5 写入 Token name。再次登录不吊销其它端 Token。响应中的 token 用于后续 Authorization: Bearer {token}。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthLoginResponse"
+                },
+                "example": {
+                  "user_id": 5,
+                  "company_id": 1,
+                  "token": "1|xxxxxxxx",
+                  "token_type": "Bearer"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/authorize-url": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "生成公众号网页授权 URL",
+        "description": "Call company-service GET /api/v1/internal/weixin-credentials (Header X-Company-Id) for appid/appsecret (secret server-side only) and token, then build WeChat OAuth2 authorize_url. Frontend redirects the user to authorize_url; WeChat callback appends one-time code and state to redirect_uri.",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatAuthorizeUrlRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功返回授权 URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatAuthorizeUrlResponse"
+                },
+                "example": {
+                  "authorize_url": "https://open.weixin.qq.com/connect/oauth2/authorize?appid=wxAPPID&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcallback&response_type=code&scope=snsapi_userinfo&state=csrf#wechat_redirect",
+                  "appid": "wxAPPID",
+                  "scope": "snsapi_userinfo",
+                  "state": "csrf",
+                  "company_id": 1
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "company_id 对应企业不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u4f01\u4e1a 1 \u4e0d\u5b58\u5728"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          },
+          "503": {
+            "description": "company-service unavailable, or appid/appsecret not configured for this company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u8be5\u4f01\u4e1a\u5c1a\u672a\u914d\u7f6e\u5fae\u4fe1\u516c\u4f17\u53f7"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/openid": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "公众号网页授权换取 openid",
+        "description": "Call company-service GET /api/v1/internal/weixin-credentials (Header X-Company-Id) for appid/appsecret, then exchange OAuth code via WeChat sns/oauth2/access_token for openid. Does not persist or issue Token; response excludes access_token/refresh_token. code is one-time.",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatOpenidRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功返回 openid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidResponse"
+                },
+                "example": {
+                  "openid": "oABC123",
+                  "unionid": "uXYZ789"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "微信返回业务错误（如 code 无效或已使用）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u5fae\u4fe1\u6388\u6743\u7801\u65e0\u6548\u6216\u5df2\u8fc7\u671f\uff0c\u8bf7\u91cd\u65b0\u6388\u6743",
+                  "wechat_errcode": 40029
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          },
+          "502": {
+            "description": "微信 API 不可用或响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u5fae\u4fe1\u670d\u52a1\u6682\u65f6\u4e0d\u53ef\u7528\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "company-service unavailable, or appid/appsecret not configured for this company",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u8be5\u4f01\u4e1a\u5c1a\u672a\u914d\u7f6e\u5fae\u4fe1\u516c\u4f17\u53f7"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "company_id 对应企业不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                },
+                "example": {
+                  "message": "\u4f01\u4e1a 1 \u4e0d\u5b58\u5728"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/bind": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "已登录用户绑定微信",
+        "description": "当前用户已完成账号密码登录并携带 Bearer Token。前端经微信公众号网页授权或微信开放平台网站应用扫码取得一次性 code 后，由本服务换取 openid/unionid 并写入 users 表。Body 字段 channel 默认 oa（公众号）；个人中心 PC 扫码绑定传 open_platform。channel 为 oa 时 company_id 必填；channel 为 open_platform 时无需 company_id。若该微信身份已被其他用户绑定，返回 422。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" },
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatBindRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "绑定成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatBindResponse"
+                },
+                "example": {
+                  "user_id": 5,
+                  "wechat_bound": true,
+                  "wechat_bound_at": "2026-06-23T08:00:00+00:00"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "微信返回业务错误（如 code 无效或已使用）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/companies": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "微信扫码登录第一步：换取可登录公司列表",
+        "description": "登录页 PC 扫码完成后，前端将开放平台 OAuth 一次性 code 提交本接口。服务端用 WECHAT_OPEN_APP_ID / WECHAT_OPEN_APP_SECRET 换取 openid/unionid，按 users 表已绑定微信身份定位平台用户，返回可登录公司列表及短期 wechat_login_ticket（默认 300 秒有效）。未绑定微信的平台账号返回 422。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatLoginCompaniesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功返回公司列表与短期 ticket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatLoginCompaniesResponse"
+                },
+                "example": {
+                  "user_id": 5,
+                  "companies": [
+                    { "company_id": 1, "company_name": "示例企业" }
+                  ],
+                  "wechat_login_ticket": "550e8400-e29b-41d4-a716-446655440000",
+                  "expires_in": 300
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "微信返回业务错误（如 code 无效或已使用）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          },
+          "503": {
+            "description": "服务端未配置 WECHAT_OPEN_APP_ID / WECHAT_OPEN_APP_SECRET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatOpenidErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/login": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "微信扫码登录第二步：签发 Bearer Token",
+        "description": "用户在登录页选择 company_id 后，携带第一步返回的 wechat_login_ticket 调用本接口。ticket 一次性有效，成功后签发与 POST /api/v1/auth/login 相同结构的 Bearer Token。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthLoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/bind/status": {
+      "get": {
+        "tags": ["认证"],
+        "summary": "查询当前用户微信绑定与开放平台配置状态",
+        "description": "已登录用户查询 wechat_bound 及服务端 WECHAT_OPEN_* 是否已配置（不返回 Secret）。用于个人中心扫码绑定前自检。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatBindStatusResponse"
+                }
+              }
+            }
+          },
+          "401": { "description": "未提供或无效的 Token" }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/unbind": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "已登录用户解绑微信",
+        "description": "清除当前用户在 users 表中的 wechat_unionid、wechat_openid、wechat_bound_at 字段。解绑后该微信无法用于扫码登录。若当前账号未绑定微信，返回 422，errors.wechat 为「当前账号未绑定微信。」。无请求体。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "解绑成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatBindResponse"
+                },
+                "example": {
+                  "user_id": 5,
+                  "wechat_bound": false,
+                  "wechat_bound_at": null
+                }
+              }
+            }
+          },
+          "401": { "description": "未提供或无效的 Token" },
+          "422": {
+            "$ref": "#/components/responses/AuthValidationFailed"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/member-bind-ticket": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "管理员为成员创建微信代绑 ticket",
+        "description": "企业管理员或超级管理员为指定成员（平台 users.id）生成一次性代绑票据，用于内部组织页展示二维码。target_user_id 须为 OrgMemberDetail.user_id，不是 iam_user.id。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatMemberBindTicketRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatMemberBindTicketResponse"
+                }
+              }
+            }
+          },
+          "401": { "description": "未提供或无效的 Token" },
+          "403": {
+            "description": "非管理员或目标不在当前企业",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" },
+          "503": {
+            "description": "微信开放平台未配置",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WechatOpenidErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/wechat/member-bind-confirm": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "管理员确认成员微信代绑",
+        "description": "内部组织页在成员扫码后，携带 member-bind-ticket 返回的 bind_ticket 与微信 OAuth code 完成绑定。绑定目标是 ticket 中的 target_user_id，不是当前登录用户。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatMemberBindConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "绑定成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WechatMemberBindConfirmResponse"
+                }
+              }
+            }
+          },
+          "401": { "description": "未提供或无效的 Token" },
+          "403": {
+            "description": "无权使用该代绑票据",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MessageResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" },
+          "503": {
+            "description": "微信开放平台未配置",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WechatOpenidErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "登出",
+        "description": "吊销当前 Token；无请求体。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已登出",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthLogoutResponse"
+                },
+                "example": {
+                  "message": "\u5df2\u9000\u51fa\u767b\u5f55"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未提供或无效的 Token"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sms/send": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "发送短信验证码",
+        "description": "向指定手机号发送 6 位验证码。scene 取值：register（注册）、reset_password（找回密码）、change_password（短信改密）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthSmsSendRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发送成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthSmsSendResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "tags": ["认证"],
+        "summary": "修改密码（已登录）",
+        "description": "须携带 Authorization: Bearer {token}。支持两种方式二选一：① 短信改密：Body 传 mobile、code、password；② 首次/强制改密：Body 传 current_password、password（用于代开户默认密码须改密场景，无需短信）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthChangePasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "修改成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthChangePasswordResponse" }
+              }
+            }
+          },
+          "401": { "description": "未提供或无效的 Token" },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/users/lookup": {
+      "get": {
+        "tags": ["服务间调用"],
+        "summary": "按手机号查找平台用户",
+        "description": "company-service 添加/导入成员前解析 user_id。不经 Sanctum；由微服务内网调用。Query 参数 mobile 为完整 11 位手机号；company_id 可选，用于返回 member_status。",
+        "parameters": [
+          {
+            "name": "mobile",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 20 },
+            "description": "11 位大陆手机号"
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "企业 ID；传入时在响应中附带该企业下的 member_status"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "找到用户",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformUserProfile" }
+              }
+            }
+          },
+          "404": {
+            "description": "用户不存在",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LaravelValidationError" },
+                "example": { "message": "\u7528\u6237\u4e0d\u5b58\u5728" }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 mobile",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LaravelValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/batch": {
+      "get": {
+        "tags": ["服务间调用"],
+        "summary": "批量查询平台用户摘要",
+        "description": "company-service 列表/详情聚合手机号与微信绑定。不经 Sanctum。ids 为逗号分隔的 user_id，最多 100 个。",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "平台用户 ID 列表，逗号分隔，如 1,2,3"
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "企业 ID；传入时返回各用户在该企业下的 member_status"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PlatformUserProfileList" }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 ids 或超过上限",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LaravelValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/search-mobile": {
+      "get": {
+        "tags": ["服务间调用"],
+        "summary": "按手机号片段搜索企业内用户 ID",
+        "description": "company-service 成员列表 keyword 搜索时调用。从 keyword 提取连续数字（至少 3 位），在 users.mobile 上 LIKE 匹配，且用户须属于指定 company_id 的 user_companies。返回 user_ids 供 iam_user.user_id 过滤。",
+        "parameters": [
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "企业 ID"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 20 },
+            "description": "手机号数字片段（可含非数字，服务端会提取数字），至少 3 位"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 100 },
+            "description": "最多返回的用户 ID 数量"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserSearchMobileResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/users/provision-by-mobile": {
+      "post": {
+        "tags": ["服务间调用"],
+        "summary": "企业管理员代开户",
+        "description": "手机号不存在则创建平台用户（默认密码须首次改密），并确保 user_companies 关系。导入成员时由 company-service 在 lookup 404 后调用。不经 Sanctum。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserProvisionByMobileRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "用户已存在，仅确保企业关系",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProvisionByMobileResponse" }
+              }
+            }
+          },
+          "201": {
+            "description": "新用户创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProvisionByMobileResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" }
+        }
+      }
+    },
+    "/api/v1/user-companies/ensure": {
+      "post": {
+        "tags": ["服务间调用"],
+        "summary": "确保用户企业成员关系",
+        "description": "company-service 添加成员时调用，确保 user_companies 存在且为 active。不经 Sanctum。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserCompanyEnsureRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserCompanyEnsureResponse" }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/AuthValidationFailed" }
+        }
+      }
+    },
+    "/v1/users/menu": {
+      "get": {
+        "summary": "Get menu tree",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuTreeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/users": {
+      "get": {
+        "summary": "List users",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "email"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/UserEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UserListEnvelope"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/UserNotFound"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserStoreRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      }
+    },
+    "/v1/users/{id}": {
+      "get": {
+        "summary": "Get user detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/UserNotFound"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/UserNotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete user",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/UserNotFound"
+          }
+        }
+      }
+    }
+    ,
+    "/v1/role": {
+      "get": {
+        "summary": "List roles (paged)",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "pageSize", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "name", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "code", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "status", "in": "query", "required": false, "schema": { "type": "integer", "enum": [0, 1] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RoleListResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create role",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RoleStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Role" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/role/{id}": {
+      "put": {
+        "summary": "Update role",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RoleUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Role" }
+              }
+            }
+          },
+          "404": { "description": "Role not found" }
+        }
+      },
+      "delete": {
+        "summary": "Delete role",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "Deleted" },
+          "404": { "description": "Role not found" }
+        }
+      }
+    },
+    "/v1/role/batch-delete": {
+      "post": {
+        "summary": "Batch delete roles",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RoleBatchDeleteRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string" },
+                    "deleted": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BaseEnvelope": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "UserEnvelope": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        ]
+      },
+      "UserListEnvelope": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/UserListData"
+              }
+            }
+          }
+        ]
+      },
+      "UserListData": {
+        "type": "object",
+        "required": [
+          "list",
+          "meta"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "page",
+              "page_size",
+              "total",
+              "total_pages"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "page_size": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "total_pages": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "email_verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "UserStoreRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        }
+      },
+      "UserUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        }
+      },
+      "ErrorEnvelope": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEnvelope"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "MenuTreeResponse": {
+        "type": "object",
+        "required": [
+          "menus"
+        ],
+        "properties": {
+          "menus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            }
+          }
+        }
+      },
+      "MenuItem": {
+        "type": "object",
+        "required": [
+          "routeKey",
+          "i18nKey",
+          "icon"
+        ],
+        "properties": {
+          "routeKey": {
+            "type": "string"
+          },
+          "i18nKey": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuItem"
+            }
+          }
+        }
+      }
+      ,
+      "Role": {
+        "type": "object",
+        "required": ["id", "name", "code", "status"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "code": { "type": "string" },
+          "status": { "type": "integer", "enum": [0, 1] },
+          "description": { "type": ["string", "null"] },
+          "created_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" },
+          "deleted_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "RoleListResponse": {
+        "type": "object",
+        "required": ["list", "total", "page", "pageSize"],
+        "properties": {
+          "list": { "type": "array", "items": { "$ref": "#/components/schemas/Role" } },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" }
+        }
+      },
+      "RoleStoreRequest": {
+        "type": "object",
+        "required": ["name", "code", "status"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 64 },
+          "code": { "type": "string", "maxLength": 64 },
+          "status": { "type": "integer", "enum": [0, 1] },
+          "description": { "type": ["string", "null"], "maxLength": 255 }
+        }
+      },
+      "RoleUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "maxLength": 64 },
+          "code": { "type": "string", "maxLength": 64 },
+          "status": { "type": "integer", "enum": [0, 1] },
+          "description": { "type": ["string", "null"], "maxLength": 255 }
+        }
+      },
+      "RoleBatchDeleteRequest": {
+        "type": "object",
+        "required": ["ids"],
+        "properties": {
+          "ids": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "integer", "minimum": 1 } }
+        }
+      },
+      "AuthRegisterRequest": {
+        "type": "object",
+        "required": ["username", "mobile", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 16,
+            "pattern": "^[\\u4e00-\\u9fa5a-zA-Z0-9_-]+$",
+            "description": "用户名，4–16 位；中文、字母、数字、下划线、连字符；全局唯一"
+          },
+          "mobile": {
+            "type": "string",
+            "maxLength": 20,
+            "pattern": "^1((3[0-9])|(4[01456789])|(5[012356789])|(6[2567])|(7[0-8])|(8[0-9])|(9[012356789]))[0-9]{8}$",
+            "description": "中国大陆 11 位手机号；全局唯一"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 18,
+            "pattern": "^\\w+$",
+            "description": "密码，6–18 位；字母、数字、下划线"
+          }
+        }
+      },
+      "AuthRegisterResponse": {
+        "type": "object",
+        "required": ["user_id", "username", "mobile"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "新注册用户 ID"
+          },
+          "username": {
+            "type": "string",
+            "description": "注册用户名"
+          },
+          "mobile": {
+            "type": "string",
+            "description": "注册手机号"
+          }
+        }
+      },
+      "AuthCompaniesRequest": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "登录名，最长 128"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "密码，最长 255"
+          }
+        }
+      },
+      "AuthCompanyItem": {
+        "type": "object",
+        "required": ["company_id"],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "公司 ID"
+          },
+          "company_name": {
+            "type": ["string", "null"],
+            "description": "公司名称，来自 companies.name；若 user_companies 有关联但 companies 表无对应行则为 null"
+          }
+        }
+      },
+      "AuthCompaniesResponse": {
+        "type": "object",
+        "required": ["user_id", "companies"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "用户 ID"
+          },
+          "companies": {
+            "type": "array",
+            "description": "该用户可登录的公司列表",
+            "items": {
+              "$ref": "#/components/schemas/AuthCompanyItem"
+            }
+          }
+        }
+      },
+      "AuthLoginRequest": {
+        "type": "object",
+        "required": ["username", "password", "company_id"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "登录名，最长 128"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "密码，最长 255"
+          },
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "公司 ID，须属于该用户的 user_companies"
+          },
+          "client": {
+            "type": "string",
+            "enum": ["pc", "h5"],
+            "description": "端标识，写入 Sanctum token name（auth:pc / auth:h5）。未传时按 User-Agent 猜测"
+          }
+        }
+      },
+      "WechatAuthorizeUrlRequest": {
+        "type": "object",
+        "required": ["company_id", "redirect_uri"],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Company ID; loads OA credentials via company-service GET /api/v1/internal/weixin-credentials"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "微信 OAuth 授权完成后的前端回调地址，须与公众号后台配置一致"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "可选 CSRF 状态参数，原样回传到 redirect_uri"
+          },
+          "scope": {
+            "type": "string",
+            "enum": ["snsapi_base", "snsapi_userinfo"],
+            "description": "OAuth 授权范围；省略时使用服务默认 WECHAT_OA_OAUTH_SCOPE（默认 snsapi_userinfo）"
+          }
+        }
+      },
+      "WechatAuthorizeUrlResponse": {
+        "type": "object",
+        "required": ["authorize_url", "appid", "scope", "state", "company_id"],
+        "properties": {
+          "authorize_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "微信网页授权跳转 URL，前端引导用户打开"
+          },
+          "appid": {
+            "type": "string",
+            "description": "Enterprise WeChat OA AppID (from company-service internal weixin-credentials.appid)"
+          },
+          "scope": {
+            "type": "string",
+            "description": "实际使用的 OAuth scope"
+          },
+          "state": {
+            "type": "string",
+            "description": "回传 state 参数"
+          },
+          "company_id": {
+            "type": "integer",
+            "description": "请求中的企业 ID"
+          }
+        }
+      },
+      "WechatOpenidRequest": {
+        "type": "object",
+        "required": ["company_id", "code"],
+        "properties": {
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Company ID; used to load appid/appsecret via company-service GET /api/v1/internal/weixin-credentials"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "微信 OAuth 回调中的临时 code，一次性有效；用于公众号网页授权换取 openid"
+          }
+        }
+      },
+      "WechatBindRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "微信 OAuth 回调中的临时 code，一次性有效；来源为公众号网页授权或开放平台网站应用 PC 扫码"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["oa", "open_platform"],
+            "default": "open_platform",
+            "description": "Auth channel. oa = Official Account web OAuth (requires company_id). open_platform = website-app QR bind (WECHAT_OPEN_*); default open_platform."
+          },
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Company ID. Required when channel=oa (credentials from internal weixin-credentials). Optional for open_platform."
+          }
+        }
+      },
+      "WechatLoginCompaniesRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "微信 OAuth 回调中的临时 code，一次性有效；登录页 PC 扫码由开放平台网站应用返回"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["oa", "open_platform"],
+            "default": "open_platform",
+            "description": "授权渠道。登录页 PC 扫码默认 open_platform"
+          }
+        }
+      },
+      "WechatOpenidResponse": {
+        "type": "object",
+        "required": ["openid"],
+        "properties": {
+          "openid": {
+            "type": "string",
+            "description": "微信用户在该公众号下的唯一标识"
+          },
+          "unionid": {
+            "type": "string",
+            "description": "若用户已绑定微信开放平台且满足返回条件，则附带 unionid"
+          }
+        }
+      },
+      "WechatBindResponse": {
+        "type": "object",
+        "required": ["user_id", "wechat_bound"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "绑定成功的平台用户 ID"
+          },
+          "wechat_bound": {
+            "type": "boolean",
+            "description": "绑定完成后为 true；解绑完成后为 false"
+          },
+          "wechat_bound_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "微信绑定时间（ISO 8601）"
+          }
+        }
+      },
+      "WechatMemberBindTicketRequest": {
+        "type": "object",
+        "required": ["target_user_id"],
+        "properties": {
+          "target_user_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "目标成员平台用户 ID（users.id）"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["open_platform"],
+            "default": "open_platform",
+            "description": "授权渠道，管理员代绑固定为 open_platform"
+          }
+        }
+      },
+      "WechatMemberBindTicketResponse": {
+        "type": "object",
+        "required": [
+          "bind_ticket",
+          "expires_in",
+          "channel",
+          "target_user_id",
+          "target_display_name",
+          "target_mobile_masked",
+          "oauth_state",
+          "redirect_path"
+        ],
+        "properties": {
+          "bind_ticket": {
+            "type": "string",
+            "description": "代绑票据，confirm 时必传"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "票据有效秒数"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["open_platform"],
+            "description": "授权渠道"
+          },
+          "target_user_id": {
+            "type": "integer",
+            "description": "绑定目标平台用户 ID"
+          },
+          "target_display_name": {
+            "type": "string",
+            "description": "目标成员展示名"
+          },
+          "target_mobile_masked": {
+            "type": "string",
+            "description": "目标成员脱敏手机号"
+          },
+          "oauth_state": {
+            "type": "string",
+            "description": "传给微信 WxLogin 的 state 参数，与 bind_ticket 同值"
+          },
+          "redirect_path": {
+            "type": "string",
+            "description": "OAuth 回调路径（不含 origin）"
+          }
+        }
+      },
+      "WechatMemberBindConfirmRequest": {
+        "type": "object",
+        "required": ["bind_ticket", "code"],
+        "properties": {
+          "bind_ticket": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "member-bind-ticket 接口返回的票据"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "微信 OAuth 一次性 code"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["open_platform"],
+            "default": "open_platform",
+            "description": "授权渠道，须与 ticket 一致"
+          }
+        }
+      },
+      "WechatMemberBindConfirmResponse": {
+        "type": "object",
+        "required": ["user_id", "wechat_bound", "bind_source", "operator_user_id"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "实际绑定成功的目标用户 ID"
+          },
+          "wechat_bound": {
+            "type": "boolean",
+            "description": "绑定完成后为 true"
+          },
+          "wechat_bound_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "微信绑定时间（ISO 8601）"
+          },
+          "bind_source": {
+            "type": "string",
+            "enum": ["admin_delegate"],
+            "description": "绑定来源，固定 admin_delegate"
+          },
+          "operator_user_id": {
+            "type": "integer",
+            "description": "发起代绑的管理员平台用户 ID"
+          }
+        }
+      },
+      "WechatLoginCompaniesResponse": {
+        "type": "object",
+        "required": ["user_id", "companies", "wechat_login_ticket", "expires_in"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "已绑定该微信身份的平台用户 ID"
+          },
+          "companies": {
+            "type": "array",
+            "description": "该用户 member_status=active 的可登录公司列表",
+            "items": {
+              "$ref": "#/components/schemas/AuthCompanyItem"
+            }
+          },
+          "wechat_login_ticket": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "短期登录票据，供 POST /api/v1/auth/wechat/login 使用，一次性有效"
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "ticket 有效秒数"
+          }
+        }
+      },
+      "WechatLoginRequest": {
+        "type": "object",
+        "required": ["wechat_login_ticket", "company_id"],
+        "properties": {
+          "wechat_login_ticket": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "POST /api/v1/auth/wechat/companies 返回的短期票据"
+          },
+          "company_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "用户选择登录的公司 ID，须属于该用户且 member_status=active"
+          },
+          "client": {
+            "type": "string",
+            "enum": ["pc", "h5"],
+            "description": "端标识，PC 扫码传 pc。未传时默认 pc"
+          }
+        }
+      },
+      "WechatBindStatusResponse": {
+        "type": "object",
+        "required": ["wechat_bound", "open_platform", "redirect_path"],
+        "properties": {
+          "wechat_bound": {
+            "type": "boolean",
+            "description": "当前用户是否已绑定微信"
+          },
+          "wechat_bound_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "微信绑定时间（ISO 8601）"
+          },
+          "open_platform": {
+            "type": "object",
+            "required": ["app_id_configured", "secret_configured"],
+            "properties": {
+              "app_id_configured": {
+                "type": "boolean",
+                "description": "WECHAT_OPEN_APP_ID 是否已配置"
+              },
+              "secret_configured": {
+                "type": "boolean",
+                "description": "WECHAT_OPEN_APP_SECRET 是否已配置"
+              },
+              "app_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "已配置的网站应用 AppId（未配置时为 null）"
+              }
+            }
+          },
+          "redirect_path": {
+            "type": "string",
+            "description": "个人中心扫码绑定 OAuth 回调路径（不含 origin）"
+          }
+        }
+      },
+      "WechatOpenidErrorResponse": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "错误说明"
+          },
+          "wechat_errcode": {
+            "type": "integer",
+            "description": "微信 API 返回的 errcode（若有）"
+          }
+        }
+      },
+      "AuthLoginResponse": {
+        "type": "object",
+        "required": ["user_id", "company_id", "token", "token_type"],
+        "properties": {
+          "user_id": {
+            "type": "integer",
+            "description": "用户 ID"
+          },
+          "company_id": {
+            "type": "integer",
+            "description": "本次会话绑定的公司 ID（写入 personal_access_tokens.company_id）"
+          },
+          "token": {
+            "type": "string",
+            "description": "Sanctum 明文 Token，仅本次响应返回一次"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": ["Bearer"],
+            "description": "Token 类型，固定为 Bearer"
+          }
+        }
+      },
+      "AuthLogoutResponse": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "\u5df2\u9000\u51fa\u767b\u5f55",
+            "description": "登出结果提示"
+          }
+        }
+      },
+      "AuthSmsSendRequest": {
+        "type": "object",
+        "required": ["mobile", "scene"],
+        "properties": {
+          "mobile": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "11 位大陆手机号"
+          },
+          "scene": {
+            "type": "string",
+            "enum": ["register", "reset_password", "change_password"],
+            "description": "验证码场景"
+          }
+        }
+      },
+      "AuthSmsSendResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "description": "发送结果提示" }
+        }
+      },
+      "AuthChangePasswordRequest": {
+        "type": "object",
+        "description": "二选一：短信改密传 mobile+code+password；强制改密传 current_password+password",
+        "properties": {
+          "mobile": { "type": "string", "maxLength": 20, "description": "11 位大陆手机号（短信改密）" },
+          "code": { "type": "string", "pattern": "^\\d{6}$", "description": "6 位短信验证码（短信改密）" },
+          "current_password": { "type": "string", "maxLength": 255, "description": "当前密码（强制/首次改密）" },
+          "password": { "type": "string", "minLength": 6, "maxLength": 18, "description": "新密码，6～18 位字母数字下划线" }
+        }
+      },
+      "AuthChangePasswordResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "\u5bc6\u7801\u4fee\u6539\u6210\u529f" }
+        }
+      },
+      "PlatformUserProfile": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer", "description": "平台 users.id" },
+          "mobile": { "type": ["string", "null"], "description": "手机号" },
+          "wechat_bound": { "type": "boolean", "description": "是否绑定微信" },
+          "member_status": {
+            "type": ["string", "null"],
+            "enum": ["active", "invited", "frozen", "disabled", null],
+            "description": "指定 company_id 下的成员状态"
+          }
+        }
+      },
+      "PlatformUserProfileList": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PlatformUserProfile" }
+          }
+        }
+      },
+      "UserSearchMobileResponse": {
+        "type": "object",
+        "required": ["user_ids"],
+        "properties": {
+          "user_ids": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "匹配的手机号对应平台用户 ID 列表"
+          }
+        }
+      },
+      "UserProvisionByMobileRequest": {
+        "type": "object",
+        "required": ["mobile", "company_id", "display_name"],
+        "properties": {
+          "mobile": { "type": "string", "maxLength": 20, "description": "11 位大陆手机号" },
+          "company_id": { "type": "integer", "minimum": 1, "description": "企业 ID" },
+          "display_name": { "type": "string", "maxLength": 64, "description": "展示姓名" },
+          "operator_user_id": { "type": "integer", "minimum": 1, "description": "操作人 platform user_id，可选" }
+        }
+      },
+      "UserProvisionByMobileResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PlatformUserProfile" },
+          {
+            "type": "object",
+            "required": ["created"],
+            "properties": {
+              "created": { "type": "boolean", "description": "true 表示本次新建用户；false 表示用户已存在" }
+            }
+          }
+        ]
+      },
+      "UserCompanyEnsureRequest": {
+        "type": "object",
+        "required": ["user_id", "company_id"],
+        "properties": {
+          "user_id": { "type": "integer", "minimum": 1, "description": "平台 users.id" },
+          "company_id": { "type": "integer", "minimum": 1, "description": "企业 ID" }
+        }
+      },
+      "UserCompanyEnsureResponse": {
+        "type": "object",
+        "properties": {
+          "user_id": { "type": "integer" },
+          "company_id": { "type": "integer" },
+          "member_status": { "type": "string" }
+        }
+      },
+      "LaravelValidationError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "\u8bf7\u6c42\u53c2\u6570\u6709\u8bef"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "HeaderContentTypeJson": {
+        "name": "Content-Type",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": ["application/json"],
+          "default": "application/json"
+        },
+        "example": "application/json"
+      },
+      "HeaderAuthorizationBearer": {
+        "name": "Authorization",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "Bearer 1|xxxxxxxx"
+        },
+        "description": "Bearer {登录接口返回的 token}"
+      }
+    },
+    "responses": {
+      "UserNotFound": {
+        "description": "\u7528\u6237\u4e0d\u5b58\u5728",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            "example": {
+              "code": 10001001,
+              "message": "\u7528\u6237\u4e0d\u5b58\u5728",
+              "data": null,
+              "request_id": "3f5b51e6-4932-4cb2-b6de-f85ce9fca9a4"
+            }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "\u6821\u9a8c\u5931\u8d25",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            },
+            "example": {
+              "code": 90000002,
+              "message": "\u6821\u9a8c\u5931\u8d25",
+              "data": {
+                "errors": {
+                  "email": [
+                    "\u90ae\u7bb1\u5b57\u6bb5\u4e0d\u80fd\u4e3a\u7a7a"
+                  ]
+                }
+              },
+              "request_id": "3f5b51e6-4932-4cb2-b6de-f85ce9fca9a4"
+            }
+          }
+        }
+      },
+      "AuthValidationFailed": {
+        "description": "校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/LaravelValidationError"
+            },
+            "examples": {
+              "wrongCredentials": {
+                "summary": "用户名或密码错误",
+                "value": {
+                  "message": "\u8bf7\u6c42\u53c2\u6570\u6709\u8bef",
+                  "errors": {
+                    "username": ["\u7528\u6237\u540d\u6216\u5bc6\u7801\u9519\u8bef"]
+                  }
+                }
+              },
+              "wrongCompany": {
+                "summary": "用户不属于所选公司",
+                "value": {
+                  "message": "\u8bf7\u6c42\u53c2\u6570\u6709\u8bef",
+                  "errors": {
+                    "company_id": ["\u8be5\u8d26\u53f7\u4e0d\u5c5e\u4e8e\u6b64\u4f01\u4e1a"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum"
+      }
+    }
+  }
+}

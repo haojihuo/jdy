@@ -1,0 +1,18 @@
+{
+  "name": "jdy2-page-toolchain",
+  "version": "1.0.0",
+  "private": true,
+  "description": "自定义页面：把一份 Vue 单文件源码检查并编译成能在沙箱框里跑的脚本；另外构建沙箱里的运行库（Vue、ECharts、页面 SDK、组件包）。版本都钉死，装依赖只在安装时做（npm ci），编译时不联网。",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "build-runtime": "node build-runtime.mjs"
+  },
+  "dependencies": {
+    "@babel/parser": "7.26.5",
+    "@vue/compiler-sfc": "3.5.13",
+    "echarts": "5.6.0",
+    "esbuild": "0.24.2",
+    "vue": "3.5.13"
+  }
+}

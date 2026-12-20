@@ -1,0 +1,52 @@
+{
+  "stage": "prototype",
+  "note": "原型页面生成评测 v1（第 3 批）：system prompt 直接取 ProtoGenerator::pageSystem()（system_ref），三种页面各一例（列表 / 看板 / 表单）。评：JSON 顶层 files、路径白名单 + ProtoLint 全绿（proto_lint）、用了 HsPage / HsTable / v-can / @/proto/data（regex）、按钮文案与规格一致（coverage）、没写死颜色与请求（not_contains）、篇幅上限。",
+  "defaults": {
+    "system_ref": "App\\Proto\\ProtoGenerator::pageSystem",
+    "json": true, "max_tokens": 16000
+  },
+  "cases": [
+    {
+      "id": "proto-list",
+      "prompt": "## 系统\n安全管理系统（主色 #2F7BFF，由壳注入，页面不用管）\n\n## 本页任务\n文件：src/pages/Hazards.vue\n{\"key\":\"hazards\",\"path\":\"/hazards\",\"title\":\"隐患台账\",\"kind\":\"list\",\"icon\":\"Warning\",\"permission\":\"hazard.view\",\"entity\":\"hazard\",\"description\":\"安全员与管理员查看全部隐患：按状态 / 等级 / 责任部门筛选，关键字搜标题与单号；列：单号、标题、等级（tag）、状态（tag）、责任部门、整改责任人、整改期限、上报时间；点击标题右侧抽屉看详情；「上报隐患」弹窗新增（标题、等级、位置、描述必填，责任部门 DeptPicker，整改责任人 UserPicker）；状态为待整改的行可「指派整改」。\",\"columns\":[\"no\",\"title\",\"level\",\"status\",\"dept_id\",\"owner_id\",\"deadline\",\"reported_at\"],\"filters\":[\"status\",\"level\",\"dept_id\"],\"actions\":[{\"key\":\"report\",\"label\":\"上报隐患\",\"permission\":\"hazard.report\",\"kind\":\"primary\"},{\"key\":\"assign\",\"label\":\"指派整改\",\"permission\":\"hazard.assign\",\"kind\":\"default\"}],\"in_menu\":true,\"refs\":[\"PG-03\",\"FL-01\"]}\n\n## 角色（原型可切换视角；按钮用 v-can 控制可见）\n[{\"key\":\"admin\",\"name\":\"安全管理员\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"hazard.view\",\"hazard.report\",\"hazard.assign\",\"hazard.review\"]},{\"key\":\"safety\",\"name\":\"安全员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"hazard.view\",\"hazard.report\"]}]\n\n## 其它页面（可用 router.push 跳转）\n[{\"key\":\"home\",\"path\":\"/home\",\"title\":\"工作台\"},{\"key\":\"hazards\",\"path\":\"/hazards\",\"title\":\"隐患台账\"},{\"key\":\"review\",\"path\":\"/review\",\"title\":\"复查\"}]\n\n## 实体 hazard（隐患）字段\n[{\"key\":\"no\",\"label\":\"单号\",\"type\":\"string\"},{\"key\":\"title\",\"label\":\"标题\",\"type\":\"string\"},{\"key\":\"level\",\"label\":\"等级\",\"type\":\"enum\",\"options\":[{\"value\":\"normal\",\"label\":\"一般\",\"type\":\"info\"},{\"value\":\"major\",\"label\":\"重大\",\"type\":\"danger\"}]},{\"key\":\"status\",\"label\":\"状态\",\"type\":\"enum\",\"options\":[{\"value\":\"open\",\"label\":\"待整改\",\"type\":\"warning\"},{\"value\":\"fixing\",\"label\":\"整改中\",\"type\":\"primary\"},{\"value\":\"review\",\"label\":\"待复查\",\"type\":\"\"},{\"value\":\"done\",\"label\":\"已闭环\",\"type\":\"success\"}]},{\"key\":\"location\",\"label\":\"位置\",\"type\":\"string\"},{\"key\":\"dept_id\",\"label\":\"责任部门\",\"type\":\"dept\"},{\"key\":\"owner_id\",\"label\":\"整改责任人\",\"type\":\"user\"},{\"key\":\"deadline\",\"label\":\"整改期限\",\"type\":\"date\"},{\"key\":\"reported_at\",\"label\":\"上报时间\",\"type\":\"datetime\"},{\"key\":\"description\",\"label\":\"描述\",\"type\":\"text\"}]\n### 示例数据（前 3 行；全部通过 rows('hazard') 取，共 16 行）\n[{\"id\":1,\"no\":\"YH-2026-0001\",\"title\":\"配电房门锁损坏\",\"level\":\"normal\",\"status\":\"open\",\"location\":\"一车间配电房\",\"dept_id\":2,\"owner_id\":3,\"deadline\":\"2026-10-25\",\"reported_at\":\"2026-10-18 09:12:00\",\"description\":\"门锁锁舌断裂\"},{\"id\":2,\"no\":\"YH-2026-0002\",\"title\":\"灭火器压力不足\",\"level\":\"major\",\"status\":\"fixing\",\"location\":\"仓库 B 区\",\"dept_id\":3,\"owner_id\":4,\"deadline\":\"2026-10-21\",\"reported_at\":\"2026-10-17 15:40:00\",\"description\":\"3 具灭火器压力表指针在红区\"},{\"id\":3,\"no\":\"YH-2026-0003\",\"title\":\"安全出口指示灯不亮\",\"level\":\"normal\",\"status\":\"done\",\"location\":\"办公楼二层\",\"dept_id\":1,\"owner_id\":2,\"deadline\":\"2026-10-15\",\"reported_at\":\"2026-10-12 10:05:00\",\"description\":\"已更换灯管\"}]",
+      "expect": {
+        "json_keys": ["files"],
+        "proto_lint": {"path": "files"},
+        "min_items": {"path": "files", "n": 1},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": ["/<HsPage\\b/", "/<HsTable\\b/", "/v-can=/", "/@\\/proto\\/data/", "/UserPicker|DeptPicker/", "/el-drawer|el-dialog/", "/tagType\\(/"],
+        "coverage_groups": [["上报隐患"], ["指派整改"], ["hazard.report"], ["hazard.assign"], ["ElMessage"], ["rules", "required"]],
+        "not_contains": ["axios", "XMLHttpRequest", "console.log", "https://", "#2F7BFF"],
+        "max_chars": 24000
+      }
+    },
+    {
+      "id": "proto-board",
+      "prompt": "## 系统\n安全管理系统（主色 #2F7BFF，由壳注入，页面不用管）\n\n## 本页任务\n文件：src/pages/Home.vue\n{\"key\":\"home\",\"path\":\"/home\",\"title\":\"工作台\",\"kind\":\"board\",\"icon\":\"HomeFilled\",\"permission\":null,\"entity\":null,\"description\":\"所有角色的首页：顶部四张指标卡（本月上报、待整改、超期未整改、本月闭环率）；中部隐患状态分布（countBy status）与等级分布（countBy level）；下方「我的待办」表（当前用户为整改责任人且状态非已闭环的隐患，按期限升序，超期标红）；右上角「去上报」按钮跳 /hazards。\",\"columns\":[],\"filters\":[],\"actions\":[{\"key\":\"go_report\",\"label\":\"去上报\",\"permission\":\"hazard.report\",\"kind\":\"primary\"}],\"in_menu\":true,\"refs\":[\"PG-01\",\"PG-04\"]}\n\n## 角色（原型可切换视角；按钮用 v-can 控制可见）\n[{\"key\":\"admin\",\"name\":\"安全管理员\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"hazard.view\",\"hazard.report\",\"hazard.assign\",\"hazard.review\"]},{\"key\":\"safety\",\"name\":\"安全员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"hazard.view\",\"hazard.report\"]}]\n\n## 其它页面（可用 router.push 跳转）\n[{\"key\":\"home\",\"path\":\"/home\",\"title\":\"工作台\"},{\"key\":\"hazards\",\"path\":\"/hazards\",\"title\":\"隐患台账\"},{\"key\":\"review\",\"path\":\"/review\",\"title\":\"复查\"}]\n\n## 可用实体\n[{\"key\":\"hazard\",\"name\":\"隐患\",\"fields\":[\"no\",\"title\",\"level\",\"status\",\"location\",\"dept_id\",\"owner_id\",\"deadline\",\"reported_at\",\"description\"],\"rows\":16}]",
+      "expect": {
+        "json_keys": ["files"],
+        "proto_lint": {"path": "files"},
+        "min_items": {"path": "files", "n": 1},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": ["/<HsPage\\b/", "/el-statistic/", "/countBy\\(/", "/el-progress|el-row/", "/router\\.push\\(['\"]\\/hazards['\"]\\)|to=['\"]\\/hazards['\"]/", "/useHsStore\\(\\)/"],
+        "coverage_groups": [["去上报"], ["待整改"], ["超期"], ["闭环率", "闭环"], ["我的待办"]],
+        "not_contains": ["axios", "XMLHttpRequest", "console.log", "https://", "echarts", "chart.js", "#2F7BFF"],
+        "max_chars": 24000
+      }
+    },
+    {
+      "id": "proto-form",
+      "prompt": "## 系统\n安全管理系统（主色 #2F7BFF，由壳注入，页面不用管）\n\n## 本页任务\n文件：src/pages/Settings.vue\n{\"key\":\"settings\",\"path\":\"/settings\",\"title\":\"系统设置\",\"kind\":\"settings\",\"icon\":\"Setting\",\"permission\":\"system.manage\",\"entity\":null,\"description\":\"管理员维护系统参数：整改默认期限（一般 / 重大，天数，必填 1~90）、超期提醒提前天数、提醒方式（站内通知 / 企业微信，多选）、复查人默认（UserPicker）、安全部门（DeptPicker）、是否允许匿名上报（开关）。分两组：整改规则 / 通知与人员。「保存」校验通过后 ElMessage.success；「恢复默认」ElMessageBox.confirm 后重置。\",\"columns\":[],\"filters\":[],\"actions\":[{\"key\":\"save\",\"label\":\"保存\",\"permission\":\"system.manage\",\"kind\":\"primary\"},{\"key\":\"reset\",\"label\":\"恢复默认\",\"permission\":\"system.manage\",\"kind\":\"default\"}],\"in_menu\":true,\"refs\":[\"OQ-02\",\"FL-03\"]}\n\n## 角色（原型可切换视角；按钮用 v-can 控制可见）\n[{\"key\":\"admin\",\"name\":\"安全管理员\",\"level\":\"admin\",\"data_scope\":\"all\",\"permissions\":[\"hazard.view\",\"hazard.report\",\"hazard.assign\",\"hazard.review\",\"system.manage\"]},{\"key\":\"safety\",\"name\":\"安全员\",\"level\":\"employee\",\"data_scope\":\"dept\",\"permissions\":[\"hazard.view\",\"hazard.report\"]}]\n\n## 其它页面（可用 router.push 跳转）\n[{\"key\":\"home\",\"path\":\"/home\",\"title\":\"工作台\"},{\"key\":\"hazards\",\"path\":\"/hazards\",\"title\":\"隐患台账\"},{\"key\":\"settings\",\"path\":\"/settings\",\"title\":\"系统设置\"}]\n\n## 可用实体\n[{\"key\":\"hazard\",\"name\":\"隐患\",\"fields\":[\"no\",\"title\",\"level\",\"status\",\"location\",\"dept_id\",\"owner_id\",\"deadline\",\"reported_at\",\"description\"],\"rows\":16}]",
+      "expect": {
+        "json_keys": ["files"],
+        "proto_lint": {"path": "files"},
+        "min_items": {"path": "files", "n": 1},
+        "items_have": {"path": "files", "keys": ["path", "content"]},
+        "regex": ["/<HsPage\\b/", "/<el-form\\b/", "/label-width=\"120px\"/", "/el-divider/", "/<UserPicker\\b/", "/<DeptPicker\\b/", "/el-switch/", "/ElMessageBox\\.confirm/", "/rules/"],
+        "coverage_groups": [["保存"], ["恢复默认"], ["整改规则"], ["通知与人员"], ["匿名上报"], ["system.manage"]],
+        "not_contains": ["axios", "XMLHttpRequest", "console.log", "https://", "#2F7BFF"],
+        "max_chars": 24000
+      }
+    }
+  ]
+}

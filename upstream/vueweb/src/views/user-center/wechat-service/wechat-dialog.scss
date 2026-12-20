@@ -1,0 +1,126 @@
+.wechat-message-dialog-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  background: #fff;
+}
+
+.wechat-message-dialog-form__alert {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid #bedaff;
+  border-radius: 4px;
+  background: #e8f3ff;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.wechat-message-dialog-form__alert-icon {
+  margin-right: 8px;
+  color: #165dff;
+  font-size: 14px;
+}
+
+.wechat-message-dialog-form__alert-title {
+  color: #4e5969;
+  font-weight: 400;
+}
+
+.wechat-message-dialog-form__alert-dot {
+  margin: 0 8px;
+  color: #4e5969;
+}
+
+.wechat-message-dialog-form__alert-item {
+  color: #4e5969;
+}
+
+.wechat-message-dialog-form__alert-asterisk {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
+
+.wechat-message-dialog-form__shell {
+  min-height: 0;
+  max-height: min(62vh, 720px);
+  overflow: auto;
+  background: #fff;
+}
+
+.wechat-message-dialog-form__form :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.wechat-message-dialog-form__form :deep(.el-form-item:last-child) {
+  margin-bottom: 0;
+}
+
+.wechat-message-dialog-form__form :deep(.el-form-item__label) {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #1f2937;
+  line-height: 1.35;
+}
+
+.wechat-message-dialog-form__form :deep(.el-input__wrapper),
+.wechat-message-dialog-form__form :deep(.el-textarea__inner) {
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #e5e7eb inset;
+}
+
+.wechat-message-dialog-form__form :deep(.el-input__wrapper) {
+  min-height: 38px;
+}
+
+.wechat-message-dialog-form__form :deep(.el-textarea__inner) {
+  min-height: 96px;
+}
+
+.wechat-message-dialog-form__form :deep(.el-input__wrapper:hover),
+.wechat-message-dialog-form__form :deep(.el-textarea__inner:hover) {
+  box-shadow: 0 0 0 1px #d1d5db inset;
+}
+
+.wechat-message-dialog-form__form :deep(.el-input__wrapper.is-focus),
+.wechat-message-dialog-form__form :deep(.el-textarea__inner:focus) {
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset;
+}
+
+.wechat-message-dialog-form__richtext-item :deep(.el-form-item__content) {
+  width: 100%;
+}
+
+.wechat-message-dialog-form__richtext {
+  width: 100%;
+}
+
+:deep(.standard-dialog.el-dialog.is-fullscreen) .wechat-message-dialog-form__shell {
+  max-height: none;
+  overflow: visible;
+}
+
+.wechat-image-preview-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 8px 0;
+}
+
+.wechat-image-preview-dialog__image {
+  width: 100%;
+  max-height: 60vh;
+
+  .el-image__inner {
+    width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+  }
+}

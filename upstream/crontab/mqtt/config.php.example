@@ -1,0 +1,78 @@
+<?php
+
+require('phpMQTT.php');
+
+$mqttConfig = array(
+    'server' => '127.0.0.1',
+    'port' => 1883,
+    'username' => 'mqtt_user',
+    'password' => 'your_mqtt_password',
+    'topic_prefix' => 'admin/push'
+);
+
+/**
+ * 根据 adminid 生成点对点推送主题
+ *
+ * @param string|int $adminid
+ * @return string
+ */
+function getAdminTopic($adminid)
+{
+    global $mqttConfig;
+    return $mqttConfig['topic_prefix'] . '/' . $adminid;
+}
+
+/**
+ * 生成 MQTT 客户端 ID
+ *
+ * @param string|int $adminid
+ * @param string $role
+ * @return string
+ */
+function getAdminClientId($adminid, $role)
+{
+    return 'phpMQTT-' . $role . '-' . $adminid . '-' . getmypid();
+}
+
+/**
+ * 校验 adminid 参数
+ *
+ * @param mixed $adminid
+ * @return bool
+ */
+function isValidAdminId($adminid)
+{
+    return $adminid !== null && $adminid !== '' && preg_match('/^[a-zA-Z0-9_-]+$/', $adminid);
+}
+
+/**
+ * 创建并连接 MQTT 客户端
+ *
+ * @param string|int $adminid
+ * @param string $role
+ * @return Bluerhinos\phpMQTT|false
+ */
+function createMqttClient($adminid, $role)
+{
+    global $mqttConfig;
+
+    $clientId = getAdminClientId($adminid, $role);
+    $mqtt = new Bluerhinos\phpMQTT($mqttConfig['server'], $mqttConfig['port'], $clientId);
+
+    if (!$mqtt->connect(true, null, $mqttConfig['username'], $mqttConfig['password'])) {
+        return false;
+    }
+
+    return $mqtt;
+}
+
+/**
+ * 打印脚本用法
+ *
+ * @param string $script
+ * @param string $usage
+ */
+function printUsage($script, $usage)
+{
+    echo "用法: php {$script} {$usage}\n";
+}

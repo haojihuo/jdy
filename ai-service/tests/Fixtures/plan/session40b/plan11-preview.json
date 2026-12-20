@@ -1,0 +1,1515 @@
+{
+ "cards": [
+  {
+   "form": "frm_node_3",
+   "kind": "form",
+   "name": "巡检单",
+   "group": "门店基础",
+   "lines": [
+    "「门店名称」：手写一行字 → 从「门店档案」里选",
+    "删掉「整改期限」",
+    "删掉「备注」",
+    "打印样式「巡检单打印模板」跟着变"
+   ],
+   "state": "changed",
+   "badges": [
+    "3 处"
+   ],
+   "counts": {
+    "add": 0,
+    "change": 1,
+    "delete": 2,
+    "invalid": 0
+   },
+   "is_new": false,
+   "is_removed": false,
+   "related_only": false,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  },
+  {
+   "form": "frm_node_4",
+   "kind": "form",
+   "name": "整改单",
+   "group": "门店基础",
+   "lines": [
+    "「关联巡检单」自动带出的内容改了",
+    "「门店名称」：从「巡检单」自动带出，不用填 → 从「巡检单」自动带出，不用填",
+    "「整改期限」会失效，要你定",
+    "删掉「巡检备注」",
+    "打印样式「整改单打印模板」跟着变"
+   ],
+   "state": "changed",
+   "badges": [
+    "4 处",
+    "要你定"
+   ],
+   "counts": {
+    "add": 0,
+    "change": 2,
+    "delete": 1,
+    "invalid": 1
+   },
+   "is_new": false,
+   "is_removed": false,
+   "related_only": false,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  },
+  {
+   "form": "frm_recheck",
+   "kind": "form",
+   "name": "复查单",
+   "group": "门店基础",
+   "lines": [
+    "整张新单据：复查单号、关联整改单、门店名称……（预计）"
+   ],
+   "state": "new",
+   "badges": [
+    "新的"
+   ],
+   "counts": {
+    "add": 8,
+    "change": 0,
+    "delete": 0,
+    "invalid": 0
+   },
+   "is_new": true,
+   "is_removed": false,
+   "related_only": false,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  },
+  {
+   "form": "frm_store_archive",
+   "kind": "form",
+   "name": "门店档案",
+   "group": "门店基础",
+   "lines": [],
+   "state": "related",
+   "badges": [
+    "关联 · 不改"
+   ],
+   "counts": {
+    "add": 0,
+    "change": 0,
+    "delete": 0,
+    "invalid": 0
+   },
+   "is_new": false,
+   "is_removed": false,
+   "related_only": true,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  },
+  {
+   "form": "df:generic_4b7a4cd8d2",
+   "kind": "report",
+   "name": "巡检单统计",
+   "group": "报表",
+   "lines": [],
+   "state": "related",
+   "badges": [
+    "关联 · 不改"
+   ],
+   "counts": {
+    "add": 0,
+    "change": 0,
+    "delete": 0,
+    "invalid": 0
+   },
+   "is_new": false,
+   "is_removed": false,
+   "related_only": true,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  },
+  {
+   "form": "df:generic_6998a44fc2",
+   "kind": "report",
+   "name": "整改单统计",
+   "group": "报表",
+   "lines": [],
+   "state": "related",
+   "badges": [
+    "关联 · 不改"
+   ],
+   "counts": {
+    "add": 0,
+    "change": 0,
+    "delete": 0,
+    "invalid": 0
+   },
+   "is_new": false,
+   "is_removed": false,
+   "related_only": true,
+   "changed_since_view": false,
+   "changed_since_previous": false
+  }
+ ],
+ "forms": {
+  "frm_node_3": {
+   "flow": null,
+   "kind": "form",
+   "name": "巡检单",
+   "group": "门店基础",
+   "state": "changed",
+   "fields": [
+    {
+     "id": "frm_node_3:fld_1",
+     "ref": "fld_1",
+     "type": {
+      "tech": "流水号",
+      "plain": "自动编号"
+     },
+     "label": "巡检单号",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_2",
+     "ref": "fld_2",
+     "text": "「门店名称」：手写一行字 → 从「门店档案」里选",
+     "type": {
+      "tech": "选择数据",
+      "plain": "从「门店档案」里选"
+     },
+     "warn": "老单子上已经填的内容改完后怎么显示，以实际试过为准",
+     "label": "门店名称",
+     "before": {
+      "tech": "单行文本",
+      "plain": "手写一行字"
+     },
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "change",
+     "changes": [
+      {
+       "text": "「门店名称」：手写一行字 → 从「门店档案」里选",
+       "what": "type",
+       "after": "从「门店档案」里选",
+       "before": "手写一行字"
+      }
+     ],
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_3",
+     "ref": "fld_3",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "巡检日期",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_4",
+     "ref": "fld_4",
+     "type": {
+      "tech": "成员单选",
+      "plain": "选一个人"
+     },
+     "label": "巡检督导",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_5",
+     "ref": "fld_5",
+     "type": {
+      "tech": "下拉框",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "巡检类型",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_6",
+     "ref": "fld_6",
+     "type": {
+      "tech": "单选按钮组",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "巡检结果",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_8",
+     "ref": "fld_8",
+     "type": {
+      "tech": "子表单",
+      "plain": "一行一行填的明细"
+     },
+     "label": "检查项目明细",
+     "parent": null,
+     "status": "same",
+     "children": [
+      {
+       "id": "frm_node_3:fld_9",
+       "ref": "fld_9",
+       "type": {
+        "tech": "下拉框",
+        "plain": "从几个固定选项里选一个"
+       },
+       "label": "检查模块",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": true
+      },
+      {
+       "id": "frm_node_3:fld_10",
+       "ref": "fld_10",
+       "type": {
+        "tech": "单行文本",
+        "plain": "手写一行字"
+       },
+       "label": "检查项目",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": true
+      },
+      {
+       "id": "frm_node_3:fld_11",
+       "ref": "fld_11",
+       "type": {
+        "tech": "数字",
+        "plain": "填数字"
+       },
+       "label": "标准分值",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": true
+      },
+      {
+       "id": "frm_node_3:fld_12",
+       "ref": "fld_12",
+       "type": {
+        "tech": "数字",
+        "plain": "填数字"
+       },
+       "label": "得分",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": true
+      },
+      {
+       "id": "frm_node_3:fld_13",
+       "ref": "fld_13",
+       "type": {
+        "tech": "单选按钮组",
+        "plain": "从几个固定选项里选一个"
+       },
+       "label": "检查结果",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": true
+      },
+      {
+       "id": "frm_node_3:fld_14",
+       "ref": "fld_14",
+       "type": {
+        "tech": "图片",
+        "plain": "拍照或传图片"
+       },
+       "label": "现场照片",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": false,
+       "required": false
+      },
+      {
+       "id": "frm_node_3:fld_15",
+       "ref": "fld_15",
+       "type": {
+        "tech": "单行文本",
+        "plain": "手写一行字"
+       },
+       "label": "问题描述",
+       "parent": "fld_8",
+       "status": "same",
+       "full_row": true,
+       "required": false
+      }
+     ],
+     "full_row": true,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_16",
+     "ref": "fld_16",
+     "type": {
+      "tech": "数字·公式",
+      "plain": "自动计算"
+     },
+     "label": "巡检总分",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_3:fld_17",
+     "ref": "fld_17",
+     "type": {
+      "tech": "数字·公式",
+      "plain": "自动计算"
+     },
+     "label": "不合格项数",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_3:fld_18",
+     "ref": "fld_18",
+     "type": {
+      "tech": "图片",
+      "plain": "拍照或传图片"
+     },
+     "label": "现场照片",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": false
+    },
+    {
+     "id": "frm_node_3:fld_7",
+     "ref": "fld_7",
+     "text": "删掉「整改期限」",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "整改期限",
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "delete",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_3:fld_19",
+     "ref": "fld_19",
+     "text": "删掉「备注」",
+     "type": {
+      "tech": "多行文本",
+      "plain": "写一段话"
+     },
+     "label": "备注",
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "delete",
+     "full_row": true,
+     "required": false
+    }
+   ],
+   "prints": [
+    {
+     "name": "巡检单打印模板",
+     "cause": "因为巡检单的「整改期限」删了，打印样式里这一格会空着",
+     "status": "affected"
+    }
+   ],
+   "records": {
+    "status": "pending"
+   },
+   "estimated": false,
+   "header_note": null
+  },
+  "frm_node_4": {
+   "flow": null,
+   "kind": "form",
+   "name": "整改单",
+   "group": "门店基础",
+   "state": "changed",
+   "fields": [
+    {
+     "id": "frm_node_4:fld_1",
+     "ref": "fld_1",
+     "type": {
+      "tech": "流水号",
+      "plain": "自动编号"
+     },
+     "label": "整改单编号",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_2",
+     "ref": "fld_2",
+     "text": "「关联巡检单」自动带出的内容改了",
+     "type": {
+      "tech": "选择数据",
+      "plain": "从「巡检单」里选"
+     },
+     "label": "关联巡检单",
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "change",
+     "changes": [
+      {
+       "text": "「关联巡检单」自动带出的内容改了",
+       "what": "relation",
+       "after": "",
+       "before": ""
+      }
+     ],
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_4:fld_3",
+     "ref": "fld_3",
+     "text": "「门店名称」：从「巡检单」自动带出，不用填 → 从「巡检单」自动带出，不用填",
+     "type": {
+      "tech": "选择数据·带入",
+      "plain": "从「巡检单」自动带出，不用填"
+     },
+     "warn": "老单子上已经填的内容改完后怎么显示，以实际试过为准",
+     "label": "门店名称",
+     "before": {
+      "tech": "单行文本·带入",
+      "plain": "从「巡检单」自动带出，不用填"
+     },
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "change",
+     "changes": [
+      {
+       "text": "「门店名称」：从「巡检单」自动带出，不用填 → 从「巡检单」自动带出，不用填",
+       "what": "type",
+       "after": "从「巡检单」自动带出，不用填",
+       "before": "从「巡检单」自动带出，不用填"
+      }
+     ],
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_4",
+     "ref": "fld_4",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "巡检日期",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_5",
+     "ref": "fld_5",
+     "text": "「整改期限」会失效，要你定",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "cause": {
+      "form": "frm_node_3",
+      "item": "frm_node_3:fld_7",
+      "text": "因为巡检单的「整改期限」删了"
+     },
+     "label": "整改期限",
+     "before": {
+      "tech": "日期时间·带入",
+      "plain": "从「巡检单」自动带出，不用填"
+     },
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "invalid",
+     "changes": [
+      {
+       "text": "「整改期限」改成必填",
+       "what": "required",
+       "after": "必填",
+       "before": "可以不填"
+      }
+     ],
+     "full_row": false,
+     "required": true,
+     "invalid_id": "inv_e_48215e"
+    },
+    {
+     "id": "frm_node_4:fld_7",
+     "ref": "fld_7",
+     "type": {
+      "tech": "下拉框",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "整改状态",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_4:fld_8",
+     "ref": "fld_8",
+     "type": {
+      "tech": "成员单选",
+      "plain": "选一个人"
+     },
+     "label": "整改责任人",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_node_4:fld_9",
+     "ref": "fld_9",
+     "type": {
+      "tech": "部门单选",
+      "plain": "选一个部门"
+     },
+     "label": "所属门店部门",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_10",
+     "ref": "fld_10",
+     "type": {
+      "tech": "多行文本",
+      "plain": "写一段话"
+     },
+     "label": "整改情况",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": true
+    },
+    {
+     "id": "frm_node_4:fld_11",
+     "ref": "fld_11",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "整改完成日期",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_12",
+     "ref": "fld_12",
+     "type": {
+      "tech": "数字",
+      "plain": "填数字"
+     },
+     "label": "超期天数",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_13",
+     "ref": "fld_13",
+     "type": {
+      "tech": "图片",
+      "plain": "拍照或传图片"
+     },
+     "label": "整改照片",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_14",
+     "ref": "fld_14",
+     "type": {
+      "tech": "多行文本",
+      "plain": "写一段话"
+     },
+     "label": "整改备注",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": false
+    },
+    {
+     "id": "frm_node_4:fld_6",
+     "ref": "fld_6",
+     "text": "删掉「巡检备注」",
+     "type": {
+      "tech": "多行文本·带入",
+      "plain": "从「巡检单」自动带出，不用填"
+     },
+     "label": "巡检备注",
+     "impact": {
+      "status": "pending"
+     },
+     "parent": null,
+     "status": "delete",
+     "full_row": true,
+     "required": false
+    }
+   ],
+   "prints": [
+    {
+     "name": "整改单打印模板",
+     "cause": "因为整改单的「巡检备注」删了，打印样式里这一格会空着",
+     "status": "affected"
+    }
+   ],
+   "records": {
+    "status": "pending"
+   },
+   "estimated": false,
+   "header_note": null
+  },
+  "frm_recheck": {
+   "flow": null,
+   "kind": "form",
+   "name": "复查单",
+   "group": "门店基础",
+   "state": "new",
+   "fields": [
+    {
+     "id": "frm_recheck:fld_1",
+     "ref": "fld_1",
+     "text": "加「复查单号」",
+     "type": {
+      "tech": "流水号",
+      "plain": "自动编号"
+     },
+     "label": "复查单号",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": true,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_2",
+     "ref": "fld_2",
+     "text": "加「关联整改单」",
+     "type": {
+      "tech": "选择数据",
+      "plain": "从「整改单」里选"
+     },
+     "label": "关联整改单",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": true,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_3",
+     "ref": "fld_3",
+     "text": "加「门店名称」",
+     "type": {
+      "tech": "选择数据",
+      "plain": "从「门店档案」里选"
+     },
+     "label": "门店名称",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": false,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_4",
+     "ref": "fld_4",
+     "text": "加「复查日期」",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "复查日期",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": true,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_5",
+     "ref": "fld_5",
+     "text": "加「复查人」",
+     "type": {
+      "tech": "成员单选",
+      "plain": "选一个人"
+     },
+     "label": "复查人",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": true,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_6",
+     "ref": "fld_6",
+     "text": "加「复查结论」",
+     "type": {
+      "tech": "单选按钮组",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "复查结论",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": true,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_7",
+     "ref": "fld_7",
+     "text": "加「复查说明」",
+     "type": {
+      "tech": "多行文本",
+      "plain": "写一段话"
+     },
+     "label": "复查说明",
+     "parent": null,
+     "status": "add",
+     "full_row": true,
+     "required": false,
+     "estimated": true
+    },
+    {
+     "id": "frm_recheck:fld_8",
+     "ref": "fld_8",
+     "text": "加「复查照片」",
+     "type": {
+      "tech": "图片",
+      "plain": "拍照或传图片"
+     },
+     "label": "复查照片",
+     "parent": null,
+     "status": "add",
+     "full_row": false,
+     "required": false,
+     "estimated": true
+    }
+   ],
+   "prints": [],
+   "records": {
+    "text": "新单据，还没有数据",
+    "status": "none"
+   },
+   "estimated": true,
+   "header_note": "新的单据。下面的填写项是预计的，搭好后可能多几项或少几项。"
+  },
+  "frm_store_archive": {
+   "flow": null,
+   "kind": "form",
+   "name": "门店档案",
+   "group": "门店基础",
+   "state": "related",
+   "fields": [
+    {
+     "id": "frm_store_archive:fld_1",
+     "ref": "fld_1",
+     "type": {
+      "tech": "流水号",
+      "plain": "自动编号"
+     },
+     "label": "门店编号",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_2",
+     "ref": "fld_2",
+     "type": {
+      "tech": "单行文本",
+      "plain": "手写一行字"
+     },
+     "label": "门店名称",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_3",
+     "ref": "fld_3",
+     "type": {
+      "tech": "下拉框",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "门店状态",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_4",
+     "ref": "fld_4",
+     "type": {
+      "tech": "成员单选",
+      "plain": "选一个人"
+     },
+     "label": "店长",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_5",
+     "ref": "fld_5",
+     "type": {
+      "tech": "单行文本",
+      "plain": "手写一行字"
+     },
+     "label": "店长电话",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_6",
+     "ref": "fld_6",
+     "type": {
+      "tech": "部门单选",
+      "plain": "选一个部门"
+     },
+     "label": "所属区域",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_7",
+     "ref": "fld_7",
+     "type": {
+      "tech": "成员单选",
+      "plain": "选一个人"
+     },
+     "label": "负责督导",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_8",
+     "ref": "fld_8",
+     "type": {
+      "tech": "单行文本",
+      "plain": "手写一行字"
+     },
+     "label": "门店地址",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": true
+    },
+    {
+     "id": "frm_store_archive:fld_9",
+     "ref": "fld_9",
+     "type": {
+      "tech": "下拉框",
+      "plain": "从几个固定选项里选一个"
+     },
+     "label": "经营业态",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_10",
+     "ref": "fld_10",
+     "type": {
+      "tech": "单行文本",
+      "plain": "手写一行字"
+     },
+     "label": "食品经营许可证号",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_11",
+     "ref": "fld_11",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "许可证有效期至",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_12",
+     "ref": "fld_12",
+     "type": {
+      "tech": "数字",
+      "plain": "填数字"
+     },
+     "label": "座位数",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_13",
+     "ref": "fld_13",
+     "type": {
+      "tech": "数字",
+      "plain": "填数字"
+     },
+     "label": "员工人数",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_14",
+     "ref": "fld_14",
+     "type": {
+      "tech": "日期时间",
+      "plain": "选日期"
+     },
+     "label": "开业日期",
+     "parent": null,
+     "status": "same",
+     "full_row": false,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_15",
+     "ref": "fld_15",
+     "type": {
+      "tech": "图片",
+      "plain": "拍照或传图片"
+     },
+     "label": "门店照片",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": false
+    },
+    {
+     "id": "frm_store_archive:fld_16",
+     "ref": "fld_16",
+     "type": {
+      "tech": "多行文本",
+      "plain": "写一段话"
+     },
+     "label": "备注",
+     "parent": null,
+     "status": "same",
+     "full_row": true,
+     "required": false
+    }
+   ],
+   "prints": [
+    {
+     "name": "门店档案打印模板",
+     "status": "same"
+    }
+   ],
+   "records": {
+    "status": "pending"
+   },
+   "estimated": false,
+   "header_note": "这张不改，只是和这次改的单据有关联。"
+  },
+  "df:generic_4b7a4cd8d2": {
+   "flow": null,
+   "kind": "report",
+   "name": "巡检单统计",
+   "group": "报表",
+   "state": "related",
+   "fields": [],
+   "prints": [],
+   "records": {
+    "status": "pending"
+   },
+   "estimated": false,
+   "header_note": "这张不改，只是和这次改的单据有关联。"
+  },
+  "df:generic_6998a44fc2": {
+   "flow": null,
+   "kind": "report",
+   "name": "整改单统计",
+   "group": "报表",
+   "state": "related",
+   "fields": [],
+   "prints": [],
+   "records": {
+    "status": "pending"
+   },
+   "estimated": false,
+   "header_note": "这张不改，只是和这次改的单据有关联。"
+  }
+ },
+ "links": [
+  {
+   "id": "l_3a746792",
+   "to": "frm_node_4",
+   "from": "frm_node_3",
+   "kind": "select_data",
+   "label": "整改单从巡检单里选（有变化）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": null,
+     "status": "changed"
+    }
+   ],
+   "status": "changed"
+  },
+  {
+   "id": "l_007b1482",
+   "to": "frm_node_4",
+   "from": "frm_node_3",
+   "kind": "carry",
+   "label": "整改单从巡检单自动带出（有变化）",
+   "fields": [
+    {
+     "to": "fld_3",
+     "from": "fld_2",
+     "status": "changed"
+    },
+    {
+     "to": "fld_6",
+     "from": "fld_19",
+     "status": "removed"
+    },
+    {
+     "to": "fld_5",
+     "from": "fld_7",
+     "status": "removed"
+    }
+   ],
+   "status": "changed"
+  },
+  {
+   "id": "l_6258225b",
+   "to": "frm_node_4",
+   "from": "frm_node_3",
+   "kind": "display",
+   "label": "选巡检单时显示几项（有变化）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": "fld_1",
+     "status": "changed"
+    },
+    {
+     "to": "fld_2",
+     "from": "fld_2",
+     "status": "changed"
+    }
+   ],
+   "status": "changed"
+  },
+  {
+   "id": "l_d755fa15",
+   "to": "df:generic_6c232e0a91",
+   "from": "frm_store_archive",
+   "kind": "data_flow_source",
+   "label": "按门店档案统计",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_1",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_3",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_12",
+     "status": "unchanged"
+    }
+   ],
+   "status": "unchanged"
+  },
+  {
+   "id": "l_f630f890",
+   "to": "df:generic_4b7a4cd8d2",
+   "from": "frm_node_3",
+   "kind": "data_flow_source",
+   "label": "按巡检单统计",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_1",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_5",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_16",
+     "status": "unchanged"
+    }
+   ],
+   "status": "unchanged"
+  },
+  {
+   "id": "l_e6864ba6",
+   "to": "df:generic_6998a44fc2",
+   "from": "frm_node_4",
+   "kind": "data_flow_source",
+   "label": "按整改单统计",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_1",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_7",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_12",
+     "status": "unchanged"
+    }
+   ],
+   "status": "unchanged"
+  },
+  {
+   "id": "l_60aa3bb7",
+   "to": "frm_cockpit",
+   "from": "frm_store_archive",
+   "kind": "dashboard",
+   "label": "看板用门店档案的数据",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_12",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_1",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": null,
+     "status": "unchanged"
+    }
+   ],
+   "status": "unchanged"
+  },
+  {
+   "id": "l_3a2a332a",
+   "to": "frm_cockpit",
+   "from": "frm_node_3",
+   "kind": "dashboard",
+   "label": "看板用巡检单的数据",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_16",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_1",
+     "status": "unchanged"
+    }
+   ],
+   "status": "unchanged"
+  },
+  {
+   "id": "l_3e2a7171",
+   "to": "frm_cockpit",
+   "from": "frm_node_4",
+   "kind": "dashboard",
+   "label": "看板用整改单的数据（有变化）",
+   "fields": [
+    {
+     "to": null,
+     "from": "fld_12",
+     "status": "unchanged"
+    },
+    {
+     "to": null,
+     "from": "fld_2",
+     "status": "changed"
+    }
+   ],
+   "status": "changed"
+  },
+  {
+   "id": "l_87c27feb",
+   "to": "frm_node_3",
+   "from": "frm_store_archive",
+   "kind": "select_data",
+   "label": "巡检单从门店档案里选（新加）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": null,
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_14f2f7ec",
+   "to": "frm_node_3",
+   "from": "frm_store_archive",
+   "kind": "display",
+   "label": "选门店档案时显示几项（新加）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": "fld_2",
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_f787c65a",
+   "to": "frm_node_4",
+   "from": "frm_store_archive",
+   "kind": "select_data",
+   "label": "整改单从门店档案里选（新加）",
+   "fields": [
+    {
+     "to": "fld_3",
+     "from": null,
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_c467c04b",
+   "to": "frm_node_4",
+   "from": "frm_store_archive",
+   "kind": "display",
+   "label": "选门店档案时显示几项（新加）",
+   "fields": [
+    {
+     "to": "fld_3",
+     "from": "fld_2",
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_6df46a28",
+   "to": "frm_recheck",
+   "from": "frm_node_4",
+   "kind": "select_data",
+   "label": "复查单从整改单里选（新加）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": null,
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_4436a87b",
+   "to": "frm_recheck",
+   "from": "frm_node_4",
+   "kind": "display",
+   "label": "选整改单时显示几项（新加）",
+   "fields": [
+    {
+     "to": "fld_2",
+     "from": "fld_1",
+     "status": "added"
+    },
+    {
+     "to": "fld_2",
+     "from": "fld_3",
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_b546d168",
+   "to": "frm_recheck",
+   "from": "frm_store_archive",
+   "kind": "select_data",
+   "label": "复查单从门店档案里选（新加）",
+   "fields": [
+    {
+     "to": "fld_3",
+     "from": null,
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_bfe35be1",
+   "to": "frm_recheck",
+   "from": "frm_store_archive",
+   "kind": "display",
+   "label": "选门店档案时显示几项（新加）",
+   "fields": [
+    {
+     "to": "fld_3",
+     "from": "fld_2",
+     "status": "added"
+    }
+   ],
+   "status": "added"
+  },
+  {
+   "id": "l_679f25a0",
+   "to": "frm_recheck",
+   "from": "frm_node_4",
+   "kind": "doc_rule",
+   "label": "「整改完了自动生成复查单」★ 这版做不到",
+   "fields": [],
+   "status": "unmet"
+  }
+ ],
+ "order": [
+  "frm_node_3",
+  "frm_node_4",
+  "frm_recheck",
+  "frm_store_archive",
+  "df:generic_4b7a4cd8d2",
+  "df:generic_6998a44fc2"
+ ],
+ "unmet": [
+  "「整改完了自动生成复查单」这一步要在平台的「生成规则」里配，这版方案做不到，系统里没有设。平台的「单据生成」能做：在来源单据的「生成规则」里配，要审批的单据可以在流程结束后自动生成，普通单据只能勾选记录后手动生成（基础版及以上）。"
+ ],
+ "counts": {
+  "add": 8,
+  "forms": 3,
+  "items": 15,
+  "change": 3,
+  "delete": 3,
+  "invalid": 1
+ },
+ "losses": [
+  "巡检单的「整改期限」：删掉后已填的内容不再显示",
+  "巡检单的「备注」：删掉后已填的内容不再显示",
+  "整改单的「巡检备注」：删掉后已填的内容不再显示"
+ ],
+ "invalid": [
+  {
+   "id": "inv_e_48215e",
+   "form": "frm_node_4",
+   "item": "frm_node_4:fld_5",
+   "text": "巡检单的「整改期限」删了以后，整改单的「整改期限」会失效：它是从巡检单带过来的，新单子会带不出东西。",
+   "cause": {
+    "form": "frm_node_3",
+    "item": "frm_node_3:fld_7",
+    "text": "因为巡检单的「整改期限」删了"
+   },
+   "label": "整改期限",
+   "source": "blueprint",
+   "options": [
+    {
+     "key": "drop",
+     "label": "一起删掉",
+     "effect": "整改单的「整改期限」也删掉，已带过来的内容不再显示",
+     "recommended": true
+    },
+    {
+     "key": "manual",
+     "label": "留着，改成手填",
+     "effect": "不再自动带，改成手写，已有内容保留",
+     "recommended": false
+    },
+    {
+     "key": "keep_source",
+     "label": "巡检单的「整改期限」不删了",
+     "effect": "巡检单的「整改期限」保留，两边都不变",
+     "recommended": false
+    }
+   ],
+   "resolved": null,
+   "edge_kind": "carry",
+   "previous_choice": null
+  }
+ ],
+ "coverage": {
+  "note": "可能还有平台里手工设置的关联未列出（流程结束自动生成的单据、手工加的报表、打印模板、审批设置），改完请到平台里看一眼。",
+  "blueprint": "read",
+  "doc_rules": "not_checked",
+  "unresolved": [
+   {
+    "what": "打印样式里的「整改期限」在单据里找不到"
+   },
+   {
+    "what": "打印样式里的「巡检备注」在单据里找不到"
+   }
+  ],
+  "manual_flows": "not_checked",
+  "manual_prints": "not_checked",
+  "platform_forms": "pending",
+  "manual_data_flows": "not_checked"
+ },
+ "headline": "这次会动 3 张：巡检单、整改单、新建的复查单；门店档案、巡检单统计、整改单统计只被引用，不改。",
+ "folded_related": 0,
+ "since_previous": null
+}

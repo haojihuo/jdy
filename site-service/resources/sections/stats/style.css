@@ -1,0 +1,17 @@
+/* 区块：数据亮点 stats（横排数字 / 带图标） */
+.s-stats.s-pad{padding:40px 0}
+.s-stats-row{display:grid;grid-template-columns:repeat(var(--n,4),1fr);text-align:center;gap:16px}
+.s-stats b{display:block;font-size:38px;line-height:1.2;color:var(--p);font-family:var(--hf);font-weight:700}
+.s-stats sup{font-size:.45em;vertical-align:super;margin-left:2px}
+.s-stats span{color:var(--tx2)}
+.s-stats.v-inline li+li{border-left:1px solid var(--line)}
+.s-stats.v-icon li{display:flex;align-items:center;justify-content:center;gap:14px;text-align:left}
+.s-stats-ic{width:58px;height:58px;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:26px;font-style:normal;flex-shrink:0}
+@media (max-width:768px){
+  .s-stats.s-pad{padding:28px 0}
+  .s-stats-row{grid-template-columns:repeat(2,1fr);gap:18px 12px}
+  .s-stats b{font-size:26px}
+  .s-stats.v-inline li+li{border-left:0}
+  .s-stats.v-icon li{flex-direction:column;text-align:center;gap:8px}
+  .s-stats-ic{width:46px;height:46px;font-size:22px}
+}

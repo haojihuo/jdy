@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "页脚",
+  "description": "页面最底部：公司信息、快速链接、二维码、版权和备案号。ICP 备案号在「站点设置」里填写（必填）。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "footer",
+    "category": "structure",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "footer",
+    "default_variant": "columns",
+    "variants": [
+      {
+        "key": "simple",
+        "title": "简洁",
+        "description": "一两行版权与备案信息，适合内容少的网站"
+      },
+      {
+        "key": "columns",
+        "title": "多列",
+        "description": "公司信息 + 多列快速链接 + 二维码"
+      }
+    ],
+    "data": {
+      "site": [
+        "name",
+        "contact",
+        "footer.icp",
+        "footer.police",
+        "footer.copyright"
+      ]
+    }
+  },
+  "properties": {
+    "about": {
+      "type": "string",
+      "title": "公司简介",
+      "maxLength": 200,
+      "description": "显示在公司名称下方，可留空"
+    },
+    "columns": {
+      "type": "array",
+      "title": "链接分组",
+      "minItems": 0,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "分组标题",
+            "maxLength": 12
+          },
+          "links": {
+            "type": "array",
+            "title": "链接",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "title": "文字",
+                  "maxLength": 20
+                },
+                "link": {
+                  "type": "string",
+                  "title": "链接",
+                  "maxLength": 500,
+                  "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+                  "format": "site-link",
+                  "x-widget": "link"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "description": "仅「多列」变体"
+    },
+    "show_contact": {
+      "type": "boolean",
+      "title": "显示联系方式",
+      "default": true
+    },
+    "qr_image": {
+      "type": "string",
+      "title": "二维码",
+      "maxLength": 500,
+      "description": "公众号或小程序二维码",
+      "format": "image",
+      "x-widget": "image"
+    },
+    "qr_label": {
+      "type": "string",
+      "title": "二维码说明",
+      "maxLength": 20,
+      "default": "微信公众号"
+    },
+    "copyright": {
+      "type": "string",
+      "title": "版权文字",
+      "maxLength": 120,
+      "description": "留空用「Copyright © 年份 公司名 版权所有」"
+    },
+    "show_support": {
+      "type": "boolean",
+      "title": "显示「技术支持：津点云」",
+      "default": true
+    }
+  }
+}

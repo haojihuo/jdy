@@ -1,0 +1,18 @@
+/* 区块：合作伙伴 partners（logo 墙 / 滚动条） */
+.s-plogos{display:grid;grid-template-columns:repeat(var(--n,6),1fr);gap:16px}
+.s-plogo{height:72px;border:1px solid var(--line);border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:13px;background:var(--card);padding:10px;text-align:center}
+.s-plogo img{max-height:100%;max-width:100%;object-fit:contain}
+.s-partners.gray .s-plogo img{filter:grayscale(1);opacity:.75;transition:filter .3s,opacity .3s}
+.s-partners.gray .s-plogo:hover img{filter:none;opacity:1}
+.s-mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.s-mq-track{display:flex;width:max-content;animation:s-mq var(--sp,40s) linear infinite}
+.s-mq:hover .s-mq-track{animation-play-state:paused}
+.s-mq-set{display:flex;gap:16px;padding-right:16px}
+.s-mq .s-plogo{width:180px;flex-shrink:0}
+@keyframes s-mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.s-mq-track{animation:none}.s-mq{overflow-x:auto}}
+@media (max-width:768px){
+  .s-plogos{grid-template-columns:repeat(3,1fr);gap:8px}
+  .s-plogo{height:56px;font-size:12px}
+  .s-mq .s-plogo{width:130px}
+}

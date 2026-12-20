@@ -1,0 +1,210 @@
+{
+ "system": "进销存",
+ "roles": [
+  {
+   "key": "role:warehouse",
+   "name": "仓管员"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "g_base",
+   "type": "group",
+   "name": "基础资料"
+  },
+  {
+   "key": "goods",
+   "type": "form",
+   "name": "商品档案",
+   "parent": "g_base",
+   "fields": [
+    {
+     "code": "sku_no",
+     "type": "serial_number",
+     "label": "商品编号"
+    },
+    {
+     "code": "goods_name",
+     "type": "input_text",
+     "label": "商品名称",
+     "maxLength": 100
+    },
+    {
+     "code": "unit",
+     "type": "select",
+     "label": "单位",
+     "options": [
+      "个",
+      "箱",
+      "件",
+      "千克"
+     ]
+    },
+    {
+     "code": "price",
+     "type": "number",
+     "label": "参考单价"
+    }
+   ]
+  },
+  {
+   "key": "supplier",
+   "type": "form",
+   "name": "供应商",
+   "parent": "g_base",
+   "fields": [
+    {
+     "code": "sup_no",
+     "type": "serial_number",
+     "label": "供应商编号"
+    },
+    {
+     "code": "sup_name",
+     "type": "input_text",
+     "label": "供应商名称"
+    },
+    {
+     "code": "contact",
+     "type": "input_text",
+     "label": "联系人"
+    }
+   ]
+  },
+  {
+   "key": "purchase",
+   "type": "flow_form",
+   "name": "采购入库",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "入库说明"
+    },
+    {
+     "code": "supplier",
+     "type": "select_data",
+     "label": "供应商",
+     "source": "supplier"
+    },
+    {
+     "code": "goods",
+     "type": "select_data",
+     "label": "商品",
+     "source": "goods",
+     "map": {
+      "goods_name": "goods_name"
+     }
+    },
+    {
+     "code": "goods_name",
+     "type": "input_text",
+     "label": "商品名称"
+    },
+    {
+     "code": "qty",
+     "type": "number",
+     "label": "数量"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "金额"
+    },
+    {
+     "code": "in_date",
+     "type": "date",
+     "label": "入库日期"
+    }
+   ],
+   "approval": [
+    {
+     "name": "仓管确认",
+     "mode": "role",
+     "role": "role:warehouse"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "入库单",
+    "fields": [
+     "title",
+     "goods_name",
+     "qty",
+     "amount"
+    ]
+   },
+   "publish": "roles",
+   "roles": [
+    "role:warehouse",
+    "role:finance"
+   ]
+  },
+  {
+   "key": "sales",
+   "type": "flow_form",
+   "name": "销售出库",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "出库说明"
+    },
+    {
+     "code": "goods",
+     "type": "select_data",
+     "label": "商品",
+     "source": "goods"
+    },
+    {
+     "code": "qty",
+     "type": "number",
+     "label": "数量"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "金额"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "出库单",
+    "fields": [
+     "title",
+     "qty",
+     "amount"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "库存看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "purchase",
+     "field": "amount"
+    },
+    {
+     "type": "stat",
+     "source": "sales",
+     "field": "amount"
+    }
+   ]
+  }
+ ]
+}

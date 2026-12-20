@@ -1,0 +1,65 @@
+{
+ "ops": [
+  {
+   "op": "remove_column",
+   "key": "frm_boring_inspection",
+   "reply": "镗刀检验记录已删除，厂里不做这类刀具。"
+  },
+  {
+   "op": "remove_column",
+   "key": "frm_broach_inspection",
+   "reply": "拉刀检验记录已删除，厂里不做这类刀具。"
+  },
+  {
+   "op": "remove_column",
+   "key": "frm_hob_inspection",
+   "reply": "齿轮滚刀检验记录已删除，厂里不做这类刀具。"
+  },
+  {
+   "op": "remove_column",
+   "key": "frm_superhard_inspection",
+   "reply": "超硬刀具检验记录已删除，厂里不做这类刀具。"
+  },
+  {
+   "op": "remove_column",
+   "key": "frm_heat_treat_furnace",
+   "reply": "委外炉次与装架已删除，涂层外协仍由送外与回厂对账单管。"
+  },
+  {
+   "op": "remove_column",
+   "key": "frm_sample_flow",
+   "reply": "样品流转与留样卡已删除，小厂用不上这张表。"
+  }
+ ],
+ "plan": {
+  "items": [
+   {
+    "title": "去掉镗刀、拉刀、滚刀、超硬四张检验记录",
+    "detail": "这四类刀具厂里不生产，记录表留着容易误填，整张删除。"
+   },
+   {
+    "title": "去掉委外炉次与装架",
+    "detail": "涂层外协已有送外与回厂对账单在管，炉次装架这张小厂基本不填，删掉减负。"
+   },
+   {
+    "title": "去掉样品流转与留样卡",
+    "detail": "小厂不做样品流转和留样管理，这张表用不上，删掉。"
+   }
+  ],
+  "summary": "删掉不做的四个品类检验记录，再删两张小厂用不上的边缘表，总数压到 40 张。"
+ },
+ "said": "等等，镗刀、拉刀、滚刀、超硬这些我们根本不做啊，就钻头丝锥立铣刀三样，去掉吧。另外表是不是太多了，砍到四十张以内",
+ "answers": null,
+ "questions": [
+  {
+   "id": "q1",
+   "text": "还差两张，我打算删「委外炉次与装架」和「样品流转与留样卡」，您看行不行？",
+   "options": [
+    "行，就删这两张（推荐）",
+    "留「委外炉次与装架」，改删「交付文件记录」",
+    "留「样品流转与留样卡」，改删「工艺条件与设备点检」"
+   ],
+   "recommended": "行，就删这两张（推荐）"
+  }
+ ]
+}

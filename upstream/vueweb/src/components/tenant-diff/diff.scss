@@ -1,0 +1,32 @@
+// 差异视图样式片段（从 G 的 delegation-review/modules/review.scss 复制）：增绿 / 改橙 / 删红，未变灰。
+@mixin td-op-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+
+  &.is-added {
+    background: var(--el-color-success-light-8);
+    color: var(--el-color-success);
+  }
+
+  &.is-modified {
+    background: var(--el-color-warning-light-8);
+    color: var(--el-color-warning);
+  }
+
+  &.is-removed {
+    background: var(--el-color-danger-light-8);
+    color: var(--el-color-danger);
+  }
+
+  &.is-unchanged {
+    background: var(--el-fill-color);
+    color: var(--el-text-color-placeholder);
+  }
+}

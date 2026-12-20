@@ -1,0 +1,147 @@
+{
+ "system": "人事花名册",
+ "roles": [
+  {
+   "key": "role:hr",
+   "name": "人事专员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "employee",
+   "type": "form",
+   "name": "员工档案",
+   "fields": [
+    {
+     "code": "emp_no",
+     "type": "serial_number",
+     "label": "工号"
+    },
+    {
+     "code": "emp_name",
+     "type": "input_text",
+     "label": "姓名"
+    },
+    {
+     "code": "member",
+     "type": "member_picker",
+     "label": "系统账号"
+    },
+    {
+     "code": "join_date",
+     "type": "date",
+     "label": "入职日期"
+    },
+    {
+     "code": "status",
+     "type": "select",
+     "label": "状态",
+     "options": [
+      "试用",
+      "正式",
+      "离职"
+     ]
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:hr"
+   ]
+  },
+  {
+   "key": "regular",
+   "type": "flow_form",
+   "name": "转正申请",
+   "fields": [
+    {
+     "code": "employee",
+     "type": "select_data",
+     "label": "员工",
+     "source": "employee",
+     "map": {
+      "emp_name": "emp_name"
+     }
+    },
+    {
+     "code": "emp_name",
+     "type": "input_text",
+     "label": "姓名"
+    },
+    {
+     "code": "regular_date",
+     "type": "date",
+     "label": "转正日期"
+    },
+    {
+     "code": "summary",
+     "type": "input_text",
+     "label": "试用期总结"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事审核",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ],
+   "print": {
+    "name": "转正审批表",
+    "fields": [
+     "emp_name",
+     "regular_date"
+    ]
+   }
+  },
+  {
+   "key": "resign",
+   "type": "flow_form",
+   "name": "离职申请",
+   "fields": [
+    {
+     "code": "employee",
+     "type": "select_data",
+     "label": "员工",
+     "source": "employee"
+    },
+    {
+     "code": "last_day",
+     "type": "date",
+     "label": "最后工作日"
+    },
+    {
+     "code": "reason",
+     "type": "input_text",
+     "label": "离职原因"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事审核",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "人事看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "employee",
+     "field": "emp_no"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,141 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "合作伙伴",
+  "description": "展示客户或合作伙伴的 logo。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "partners",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "wall",
+    "variants": [
+      {
+        "key": "wall",
+        "title": "logo 墙",
+        "description": "整齐的 logo 网格"
+      },
+      {
+        "key": "marquee",
+        "title": "滚动条",
+        "description": "logo 一行缓慢横向滚动"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "partners",
+      "default_sort": "sort",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "name": {
+          "title": "名称",
+          "type": "string",
+          "required": true
+        },
+        "logo": {
+          "title": "logo",
+          "type": "image",
+          "required": false
+        },
+        "url": {
+          "title": "官网链接",
+          "type": "link",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "per_row": {
+      "type": "integer",
+      "title": "每行几个",
+      "minimum": 3,
+      "maximum": 8,
+      "default": 6,
+      "description": "手机上固定三个"
+    },
+    "grayscale": {
+      "type": "boolean",
+      "title": "灰度显示（悬停恢复彩色）",
+      "default": true
+    },
+    "speed": {
+      "type": "integer",
+      "title": "滚动一圈秒数",
+      "minimum": 20,
+      "maximum": 120,
+      "default": 40,
+      "description": "仅「滚动条」变体"
+    },
+    "items": {
+      "type": "array",
+      "title": "合作伙伴",
+      "minItems": 0,
+      "maxItems": 48,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "名称",
+            "maxLength": 40
+          },
+          "logo": {
+            "type": "string",
+            "title": "标志图片",
+            "maxLength": 500,
+            "description": "上传或从素材库选择；留空显示主题色占位",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "link": {
+            "type": "string",
+            "title": "链接",
+            "maxLength": 500,
+            "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+            "format": "site-link",
+            "x-widget": "link"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

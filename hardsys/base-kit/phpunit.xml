@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Hs">
+            <directory>tests/Hs</directory>
+        </testsuite>
+        <testsuite name="Biz">
+            <directory>tests/Biz</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- 仅测试用的固定 APP_KEY：线上各服务的 key 由部署脚本各自生成，与此值无关（审计 Z-165） -->
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="LOG_CHANNEL" value="null"/>
+        <env name="HS_SLUG" value="demo"/>
+        <env name="HS_SYSTEM_ID" value="1"/>
+        <env name="HS_COMPANY_ID" value="7"/>
+        <env name="HS_BASE_PATH" value=""/>
+        <env name="HS_IDENTITY_SECRET" value="test-identity-secret"/>
+        <env name="HS_SIGN_TTL" value="300"/>
+        <env name="HS_PLATFORM_SOCKET" value=""/>
+        <env name="HS_SERVICE_TOKEN" value="hs_demo.testtoken"/>
+    </php>
+</phpunit>

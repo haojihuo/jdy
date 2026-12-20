@@ -1,0 +1,152 @@
+{
+ "system": "合同管理",
+ "roles": [
+  {
+   "key": "role:legal",
+   "name": "法务"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "party",
+   "type": "form",
+   "name": "相对方",
+   "fields": [
+    {
+     "code": "party_no",
+     "type": "serial_number",
+     "label": "编号"
+    },
+    {
+     "code": "party_name",
+     "type": "input_text",
+     "label": "相对方名称"
+    },
+    {
+     "code": "party_type",
+     "type": "select",
+     "label": "类型",
+     "options": [
+      "客户",
+      "供应商",
+      "其他"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "contract",
+   "type": "flow_form",
+   "name": "合同审批",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "合同名称"
+    },
+    {
+     "code": "party",
+     "type": "select_data",
+     "label": "相对方",
+     "source": "party",
+     "map": {
+      "party_name": "party_name"
+     }
+    },
+    {
+     "code": "party_name",
+     "type": "input_text",
+     "label": "相对方名称"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "合同金额"
+    },
+    {
+     "code": "sign_date",
+     "type": "date",
+     "label": "签订日期"
+    },
+    {
+     "code": "end_date",
+     "type": "date",
+     "label": "到期日期"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "法务审核",
+     "mode": "role",
+     "role": "role:legal"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "合同审批单",
+    "fields": [
+     "title",
+     "party_name",
+     "amount"
+    ]
+   },
+   "publish": "roles",
+   "roles": [
+    "role:legal",
+    "role:finance"
+   ]
+  },
+  {
+   "key": "receipt",
+   "type": "form",
+   "name": "回款记录",
+   "fields": [
+    {
+     "code": "contract",
+     "type": "select_data",
+     "label": "合同",
+     "source": "contract"
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "回款金额"
+    },
+    {
+     "code": "pay_date",
+     "type": "date",
+     "label": "回款日期"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "合同看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "contract",
+     "field": "amount"
+    },
+    {
+     "type": "stat",
+     "source": "receipt",
+     "field": "amount"
+    }
+   ]
+  }
+ ]
+}

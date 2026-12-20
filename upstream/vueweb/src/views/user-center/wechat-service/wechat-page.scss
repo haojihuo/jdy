@@ -1,0 +1,228 @@
+.wechat-service-table :deep(.el-table__body),
+.wechat-service-table :deep(.el-table__header) {
+  table-layout: fixed;
+}
+
+.wechat-service-table
+  :deep(.el-table__body td.el-table__cell:not(.el-table-fixed-column--right) .cell) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wechat-service-table :deep(.el-table__header th .cell) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wechat-service-table__ellipsis {
+  display: block;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wechat-service-table__user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wechat-service-table__user-cell-name {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wechat-service-table__users {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wechat-service-table__user-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.wechat-service-table__user-item-name {
+  overflow: hidden;
+  max-width: 72px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wechat-service-table__image-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.wechat-service-table__image-link {
+  padding: 0;
+}
+
+.wechat-service-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.wechat-service-page__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.wechat-service-page__filters {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 12px;
+}
+
+.wechat-service-page__filters > .el-button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d9e1ea;
+  border-radius: 4px;
+  color: #303133;
+  font-size: 13px;
+  background: #fff;
+
+  &:hover,
+  &:focus {
+    border-color: #409eff;
+    color: #409eff;
+    background: #f5f9ff;
+  }
+}
+
+.wechat-service-page__toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.wechat-service-page__create-btn.el-button--primary {
+  flex-shrink: 0;
+  border-color: #2563eb;
+  background: #2563eb;
+
+  &:hover,
+  &:focus {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
+  }
+
+  &:active {
+    border-color: #1e40af;
+    background: #1e40af;
+  }
+}
+
+.wechat-service-page__table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wechat-service-page__table {
+  width: 100%;
+  --el-table-border-color: #f0f0f0;
+  --el-table-header-bg-color: #fafafa;
+}
+
+.wechat-service-page__table :deep(.el-table__header th) {
+  height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #4e5969;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fafafa;
+}
+
+.wechat-service-page__table :deep(.el-table__body td.el-table__cell) {
+  padding: 10px 16px;
+  border-bottom: 1px solid #f2f3f5;
+}
+
+.wechat-service-page__table :deep(.el-table__inner-wrapper::before),
+.wechat-service-page__table :deep(.el-table__border-left-patch) {
+  display: none;
+}
+
+.wechat-service-page__table :deep(.el-table__row:hover > td.el-table__cell) {
+  background: #fafbfc;
+}
+
+.wechat-service-page__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wechat-service-page__empty-text {
+  color: var(--el-text-color-placeholder);
+}
+
+.wechat-service-page__pager {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  margin-top: 16px;
+}
+
+.wechat-service-page__user-avatar {
+  flex-shrink: 0;
+}
+
+.wechat-search-input {
+  display: inline-flex;
+  align-items: stretch;
+  width: 360px;
+  flex-shrink: 0;
+}
+
+.wechat-search-input__field {
+  flex: 1;
+  min-width: 0;
+
+  .el-input__wrapper {
+    min-height: 32px;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 0 0 1px #dcdfe6 inset;
+    transition: box-shadow 0.15s ease;
+  }
+
+  .el-input__wrapper:hover,
+  .el-input__wrapper.is-focus {
+    z-index: 1;
+    box-shadow: 0 0 0 1px var(--el-color-primary) inset;
+  }
+
+  .el-input__inner {
+    font-size: 13px;
+  }
+}

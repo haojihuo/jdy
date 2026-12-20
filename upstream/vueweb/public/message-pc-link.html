@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>请在电脑端查看</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f5f7fb;
+        color: #1d2939;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(100%, 480px);
+        padding: 32px 28px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 12px 36px rgba(16, 24, 40, 0.08);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 22px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: #667085;
+      }
+      button,
+      a {
+        display: inline-block;
+        padding: 10px 18px;
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        background: #2563eb;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      #destination {
+        overflow-wrap: anywhere;
+        margin-top: 16px;
+        font-size: 13px;
+        color: #98a2b3;
+      }
+      #desktop-action {
+        display: none;
+        margin-left: 8px;
+      }
+      #feedback {
+        min-height: 24px;
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>请在电脑端查看</h1>
+      <p>这条服务号消息配置的是电脑端链接。请在电脑上打开或复制链接查看。</p>
+      <button id="copy-action" type="button">复制链接</button>
+      <a id="desktop-action" target="_blank" rel="noopener noreferrer">在电脑端打开</a>
+      <div id="destination"></div>
+      <p id="feedback" role="status" aria-live="polite"></p>
+    </main>
+    <script>
+      const raw = new URLSearchParams(location.search).get('target');
+      let target;
+      try {
+        if (raw) {
+          const parsed = new URL(raw);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') target = parsed;
+        }
+      } catch {
+        /* 链接无效时不开放操作 */
+      }
+      const copy = document.getElementById('copy-action');
+      const desktop = document.getElementById('desktop-action');
+      const destination = document.getElementById('destination');
+      const feedback = document.getElementById('feedback');
+      if (target) {
+        destination.textContent = target.href;
+        desktop.href = target.href;
+        if (!/MicroMessenger|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          desktop.style.display = 'inline-block';
+        }
+        copy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(target.href);
+            feedback.textContent = '链接已复制，请在电脑端打开。';
+          } catch {
+            feedback.textContent = '复制失败，请长按上方链接手动复制。';
+          }
+        });
+      } else {
+        copy.disabled = true;
+        feedback.textContent = '链接无效，请联系发送方。';
+      }
+    </script>
+  </body>
+</html>

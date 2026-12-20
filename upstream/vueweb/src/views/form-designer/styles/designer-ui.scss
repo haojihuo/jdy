@@ -1,0 +1,129 @@
+/* 表单设计器共享 UI：卡片、按钮、滚动条、Tab、提示文本 */
+.form-designer {
+  .fd-scrollable {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fd-scrollbar-thumb) var(--fd-scrollbar-track);
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: var(--fd-scrollbar-track);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: var(--fd-radius-pill);
+      background: var(--fd-scrollbar-thumb);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background: var(--fd-scrollbar-thumb-hover);
+    }
+  }
+
+  .fd-panel-card {
+    border: 1px solid var(--fd-border);
+    border-radius: var(--fd-radius-md);
+    background: var(--fd-bg-card);
+  }
+
+  .fd-section-title {
+    margin: 0 0 var(--fd-space-sm);
+    font-size: var(--fd-font-sm);
+    font-weight: 700;
+    color: var(--fd-text-section);
+    letter-spacing: 0.01em;
+  }
+
+  .fd-hint-text {
+    margin: 0;
+    font-size: var(--fd-font-sm);
+    line-height: 1.5;
+    color: var(--fd-text-sub);
+  }
+
+  .fd-muted-text {
+    font-size: var(--fd-font-xs);
+    line-height: 1.45;
+    color: var(--fd-text-muted);
+  }
+
+  .fd-chip-btn {
+    border: 1px solid var(--fd-border-chip);
+    border-radius: var(--fd-radius-pill);
+    padding: 6px 14px;
+    background: rgb(255 255 255 / 88%);
+    color: var(--fd-text-muted);
+    font-size: var(--fd-font-sm);
+    line-height: 1.4;
+    cursor: pointer;
+    transition:
+      border-color var(--fd-transition-normal),
+      color var(--fd-transition-normal),
+      box-shadow var(--fd-transition-normal),
+      background-color var(--fd-transition-normal),
+      transform var(--fd-transition-normal);
+  }
+
+  .fd-chip-btn:hover:not(:disabled) {
+    border-color: var(--fd-border-chip-hover);
+    color: var(--fd-primary-hover);
+    box-shadow: var(--fd-shadow-md);
+  }
+
+  .fd-chip-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .fd-chip-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .fd-chip-btn--primary {
+    border-color: var(--fd-border-chip-hover);
+    color: var(--fd-primary-hover);
+    background: var(--fd-primary-soft);
+  }
+
+  .fd-designer-tabs {
+    --el-color-primary: var(--fd-primary);
+  }
+
+  .fd-designer-tabs .el-tabs__header {
+    margin: 0 0 var(--fd-space-md);
+    border-bottom: none;
+  }
+
+  .fd-designer-tabs .el-tabs__nav-wrap::after {
+    display: none;
+  }
+
+  .fd-designer-tabs .el-tabs__nav {
+    width: 100%;
+  }
+
+  .fd-designer-tabs .el-tabs__item {
+    justify-content: center;
+    text-align: center;
+    height: 40px;
+    padding: 0 var(--fd-space-sm);
+    font-size: var(--fd-font-lg);
+    font-weight: 500;
+    color: var(--fd-text-tab);
+    transition: color var(--fd-transition-fast);
+  }
+
+  .fd-designer-tabs .el-tabs__item.is-active {
+    color: var(--fd-primary);
+    font-weight: 600;
+  }
+
+  .fd-designer-tabs .el-tabs__active-bar {
+    height: 3px;
+    border-radius: 2px 2px 0 0;
+    background-color: var(--fd-primary);
+  }
+}

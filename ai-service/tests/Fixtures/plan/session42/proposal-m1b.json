@@ -1,0 +1,362 @@
+{
+ "said": "在危险化学品管理下面加一张危化品储存区专项检查表",
+ "plan": {
+  "items": [
+   {
+    "title": "新增危化品储存区专项检查表",
+    "detail": "放在危险化学品管理分组下，表头记检查编号、检查日期、受检区域（储罐区/库房/气瓶间）、具体位置、检查人员、安全管理员和检查结论。"
+   },
+   {
+    "title": "检查项逐条记录并拍照",
+    "detail": "主体是检查项明细，每条记检查类别、检查内容、检查结果、问题描述、问题等级、整改期限、整改责任人和问题照片，问题逐条拍，便于整改时对照。"
+   },
+   {
+    "title": "检查完由安全管理员确认",
+    "detail": "检查记录提交后由安全管理员确认留痕，符合安全检查记录的管理惯例，也便于执法检查时出示。"
+   },
+   {
+    "title": "配一张检查表打印样式",
+    "detail": "按检查表样式出打印件，表头少量场次信息、主体是检查项清单加签字行，现场检查时可以直接拿着纸填。"
+   }
+  ],
+  "summary": "在危险化学品管理下新增危化品储存区专项检查表，按检查项逐条记录并拍照，检查完由安全管理员确认。"
+ },
+ "ops": [
+  {
+   "op": "add_form",
+   "key": "frm_hazchem_storage_inspection",
+   "name": "危化品储存区专项检查",
+   "purpose": "记录储罐区、库房、气瓶间等危化品储存场所的专项检查情况，逐条记录检查项与问题并拍照留证",
+   "nodeType": "flow_form",
+   "parentKey": "grp_hazchem_management",
+   "needsPrint": true
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "record_no",
+    "type": "serial_number",
+    "label": "检查编号",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspect_date",
+    "type": "date_time",
+    "label": "检查日期",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "storage_area",
+    "type": "select",
+    "label": "受检区域",
+    "options": [
+     {
+      "label": "储罐区"
+     },
+     {
+      "label": "库房"
+     },
+     {
+      "label": "气瓶间"
+     }
+    ],
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "location_detail",
+    "type": "input_text",
+    "label": "具体位置"
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspect_type",
+    "type": "select",
+    "label": "检查类型",
+    "default": "专项检查",
+    "options": [
+     {
+      "label": "日常检查"
+     },
+     {
+      "label": "专项检查"
+     },
+     {
+      "label": "季节性检查"
+     },
+     {
+      "label": "节假日检查"
+     }
+    ]
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "inspectors",
+    "type": "member_multi",
+    "label": "检查人员",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "safety_officer",
+    "type": "member_picker",
+    "label": "安全管理员",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "checklist",
+    "type": "subform",
+    "label": "检查项与结果",
+    "children": [
+     {
+      "key": "check_category",
+      "type": "select",
+      "label": "检查类别",
+      "options": [
+       {
+        "label": "罐区围堰与液位"
+       },
+       {
+        "label": "防雷防静电"
+       },
+       {
+        "label": "可燃有毒气体报警"
+       },
+       {
+        "label": "消防设施"
+       },
+       {
+        "label": "气瓶存放与防倾倒"
+       },
+       {
+        "label": "通风与防爆电气"
+       },
+       {
+        "label": "MSDS与安全标识"
+       },
+       {
+        "label": "出入库与双人双锁"
+       },
+       {
+        "label": "个体防护与应急器材"
+       },
+       {
+        "label": "现场环境与通道"
+       }
+      ],
+      "required": true
+     },
+     {
+      "key": "check_item",
+      "type": "input_text",
+      "label": "检查内容",
+      "required": true
+     },
+     {
+      "key": "check_result",
+      "type": "radio",
+      "label": "检查结果",
+      "options": [
+       {
+        "label": "符合"
+       },
+       {
+        "label": "不符合"
+       },
+       {
+        "label": "不适用"
+       }
+      ],
+      "required": true
+     },
+     {
+      "key": "problem_desc",
+      "type": "textarea",
+      "label": "问题描述"
+     },
+     {
+      "key": "problem_level",
+      "type": "radio",
+      "label": "问题等级",
+      "options": [
+       {
+        "label": "一般隐患"
+       },
+       {
+        "label": "重大隐患"
+       }
+      ]
+     },
+     {
+      "key": "rectify_deadline",
+      "type": "date_time",
+      "label": "整改期限"
+     },
+     {
+      "key": "rectify_owner",
+      "type": "member_picker",
+      "label": "整改责任人"
+     },
+     {
+      "key": "problem_photo",
+      "type": "image_upload",
+      "label": "问题照片"
+     }
+    ],
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "problem_count",
+    "type": "number",
+    "label": "发现问题数"
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "major_problem_count",
+    "type": "number",
+    "label": "重大隐患数"
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "conclusion",
+    "type": "textarea",
+    "label": "检查结论",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "rectify_required",
+    "type": "radio",
+    "label": "是否需整改",
+    "options": [
+     {
+      "label": "是"
+     },
+     {
+      "label": "否"
+     }
+    ]
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "related_hazard",
+    "type": "select_data",
+    "label": "关联隐患记录",
+    "relation": {
+     "displayFields": [
+      "隐患编号",
+      "隐患描述"
+     ],
+     "targetFormKey": "frm_hazard_ledger"
+    }
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "site_photos",
+    "type": "image_upload",
+    "label": "现场照片"
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "attachments",
+    "type": "attachment",
+    "label": "检查附件"
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "applicant",
+    "type": "member_picker",
+    "label": "申请人",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "apply_date",
+    "type": "date_time",
+    "label": "申请日期",
+    "required": true
+   },
+   "formKey": "frm_hazchem_storage_inspection"
+  },
+  {
+   "op": "set_pattern",
+   "params": {
+    "secondMemberFieldKey": "safety_officer"
+   },
+   "formKey": "frm_hazchem_storage_inspection",
+   "patternCode": "safety_confirm_only"
+  },
+  {
+   "op": "regenerate_print",
+   "params": {
+    "titleText": "危化品储存区专项检查表",
+    "footerFieldKeys": [
+     "conclusion",
+     "safety_officer"
+    ],
+    "headerFieldKeys": [
+     "record_no",
+     "inspect_date",
+     "storage_area",
+     "location_detail",
+     "inspectors"
+    ],
+    "subformFieldKey": "checklist"
+   },
+   "formKey": "frm_hazchem_storage_inspection",
+   "patternCode": "inspection_checklist"
+  }
+ ]
+}

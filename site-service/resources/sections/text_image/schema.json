@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "图文介绍",
+  "description": "一段文字配一张图，常用于公司简介、业务介绍。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "text_image",
+    "category": "content",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "left",
+    "variants": [
+      {
+        "key": "left",
+        "title": "左图右文",
+        "description": "图片在左，文字在右"
+      },
+      {
+        "key": "right",
+        "title": "右图左文",
+        "description": "文字在左，图片在右"
+      },
+      {
+        "key": "full",
+        "title": "通栏",
+        "description": "大图通栏，文字居中在上"
+      }
+    ]
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "body": {
+      "type": "string",
+      "title": "正文",
+      "maxLength": 20000,
+      "description": "支持加粗、列表、链接、图片；不能放脚本",
+      "format": "richtext",
+      "x-widget": "richtext"
+    },
+    "image": {
+      "type": "string",
+      "title": "图片",
+      "maxLength": 500,
+      "description": "上传或从素材库选择；留空显示主题色占位",
+      "format": "image",
+      "x-widget": "image"
+    },
+    "image_alt": {
+      "type": "string",
+      "title": "图片说明",
+      "maxLength": 80,
+      "description": "给读屏软件和搜索引擎看的图片描述"
+    },
+    "button": {
+      "type": "object",
+      "title": "按钮",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "按钮文字",
+          "maxLength": 12
+        },
+        "link": {
+          "type": "string",
+          "title": "链接",
+          "maxLength": 500,
+          "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+          "format": "site-link",
+          "x-widget": "link"
+        }
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

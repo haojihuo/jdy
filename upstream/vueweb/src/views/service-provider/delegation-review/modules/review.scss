@@ -1,0 +1,64 @@
+// 差异审核页共用样式片段：沿用费用中心的卡片观感（白底、细边、柔和投影、圆角），颜色一律取 Element Plus 变量，暗色主题自动跟随。
+
+@mixin dr-card {
+  background: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgb(31 45 61 / 3%),
+    0 10px 30px -18px rgb(31 45 61 / 18%);
+}
+
+@mixin dr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+// 操作徽标：新增绿 / 修改橙 / 删除红，未变灰
+@mixin dr-op-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+
+  &.is-added {
+    background: var(--el-color-success-light-8);
+    color: var(--el-color-success);
+  }
+
+  &.is-modified {
+    background: var(--el-color-warning-light-8);
+    color: var(--el-color-warning);
+  }
+
+  &.is-removed {
+    background: var(--el-color-danger-light-8);
+    color: var(--el-color-danger);
+  }
+
+  &.is-unchanged {
+    background: var(--el-fill-color);
+    color: var(--el-text-color-placeholder);
+  }
+}

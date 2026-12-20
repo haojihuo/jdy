@@ -1,0 +1,163 @@
+<!-- 使用 vue3+vant3 的用户信息-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+    <title>用户信息</title>
+    <!-- 引入Vue3 -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script> -->
+    <!-- 引入Vant组件 -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/vant.min.js"></script> -->
+    <!-- <link href="https://cdn.jsdelivr.net/npm/vant@4.9.21/lib/index.min.css" rel="stylesheet"> -->
+
+    <!-- 引入Vue3 -->
+    <script src="./static/js/vue.global.js"></script>
+    <!-- 引入Vant组件 -->
+    <script src="./static/js/vant.min.js"></script>
+    <link href="./static/js/index.min.css" rel="stylesheet">
+
+    <!-- axios -->
+    <script src="./static/js/axios.min.js"></script>
+
+    <style>
+        .app {
+            font-family: Arial, sans-serif;
+            font-size: 0.8rem;
+            overflow: auto;
+            height: 100vh;
+            background: #fff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        html,
+        body,
+        img {
+            width: 100%;
+            height: 100%;
+        }
+
+        .content{
+            /* height: 86vh; */
+            /* width: calc(100vw - 2rem); */
+            margin: 1rem;
+            background: #fff;
+        }
+        .avatar-icon{
+            text-align: center;
+            padding-top: 6vh;
+            padding-bottom: 1vh;
+        }
+        .submit-btn {
+            margin: 1.5rem 1rem 0;
+            /* position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            margin: 16px; */
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="app">
+        <van-icon name="" />
+            <van-form @submit="onSubmit">
+                <div class="content">
+                    <div class="avatar-icon"><van-icon name="user-circle-o"  size="160px" color="#cfcfcf"/></div>
+                    <van-cell-group inset>
+                        <van-cell>
+                            <!-- 输入真实姓名 -->
+                            <van-field v-model="name" label="真实姓名" placeholder="真实姓名"
+                             :rules="[{ required: true, message: '请填写真实姓名' }]"/>
+                        </van-cell>
+                        <van-cell>
+                            <!-- 输入手机号，调起手机号键盘 -->
+                            <van-field v-model="tel" type="tel" label="手机号"  placeholder="手机号"
+                            :rules="[{ required: true, message: '请填写手机号' }]"/>
+                        </van-cell>
+                        <van-cell>
+                            <!-- 通过 pattern 进行正则校验 -->
+                            <van-field v-model="number" label="工号" placeholder="工号"
+                            :rules="[{ required: true, message: '请填写工号' }]"/>
+                        </van-cell>
+                    </van-cell-group>
+                </div>
+                <div class="submit-btn">
+                    <van-button round block type="primary" native-type="submit">提交</van-button>
+                </div>
+            </van-form>
+        </div>
+    </div>
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+        // 从Vant中解构出Toast组件
+        const { showToast } = vant;
+        let baseUrl = "https://mp.diandianjfb.cn/web";
+        createApp({
+            setup() {
+
+                const name = ref('');
+                const tel = ref('');
+                const number =ref('');
+                const onSubmit = (values) => {                    
+                    let url = baseUrl + '/flowdata.DoBindUser';
+                    let parameters = {
+                        name: name.value,    // 真实姓名
+                        tel: tel.value,       // 手机号
+                        number:number.value,    // 工号
+                        openid: '',         // 公众号的唯一标识
+                        company_id: '1',  //测试
+                        user_id: '14'  //测试
+                    };
+                        
+                    axios({
+                        method: 'post',
+                        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                        timeout: 5000,
+                        url: url,
+                        data: parameters,
+                    }).then((response) => {
+                        console.log("返回结果:", response.data);
+                        if (response.data.code == 200) {
+                           showToast(response.data.message); 
+                          // 页面跳转
+                           window.location.href = 'home.html';
+                        } else {
+                            showToast(response.data.message);
+                        }
+                       
+                    }).catch(function (error) {
+                        showToast('网络错误');
+                        console.log(error);
+                    })
+
+                };
+
+
+                onMounted(() => {
+
+                });
+                return {
+                    name,
+                    tel,
+                    number,
+                    onSubmit,
+
+                };
+            }
+        }).use(vant).mount('#app');
+    </script>
+</body>
+
+</html>

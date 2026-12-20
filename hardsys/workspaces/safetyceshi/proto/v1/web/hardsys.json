@@ -1,0 +1,322 @@
+{
+    "name": "安全管理系统（人工测试）",
+    "slug": "safetyceshi",
+    "version": "0.1.0-proto",
+    "description": "设计级原型（第 3 批）：纯前端静态站，假数据。",
+    "resources": {
+        "cpus": 1,
+        "memory_mb": 1024,
+        "pids_limit": 256
+    },
+    "permissions": [
+        {
+            "key": "hazard.view",
+            "label": "查看隐患",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.report",
+            "label": "上报隐患",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.level",
+            "label": "隐患定级/作废",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "hazard.verify",
+            "label": "隐患验收",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "risk.edit",
+            "label": "风险管控编辑",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "task.config",
+            "label": "排查清单配置",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "task.exec",
+            "label": "执行排查任务",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "permit.apply",
+            "label": "作业票申请",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "permit.sign",
+            "label": "作业票签发",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "equip.maint",
+            "label": "设备维保管理",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "train.mgmt",
+            "label": "培训管理",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "emergency.mgmt",
+            "label": "应急管理",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "accident.handle",
+            "label": "事故处理",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "doc.mgmt",
+            "label": "制度法规维护",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "duty.mgmt",
+            "label": "责任制维护",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "self.eval",
+            "label": "五要素自评",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "report.export",
+            "label": "报表导出",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "sys.config",
+            "label": "系统配置",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        },
+        {
+            "key": "audit.view",
+            "label": "审计日志",
+            "default": {
+                "levels": [
+                    "super_admin",
+                    "admin",
+                    "employee"
+                ]
+            }
+        }
+    ],
+    "menus": [
+        {
+            "key": "dashboard",
+            "title": "安全工作台",
+            "path": "/dashboard",
+            "icon": "Odometer",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "risks",
+            "title": "风险管控",
+            "path": "/risks",
+            "icon": "Aim",
+            "permission": "risk.edit"
+        },
+        {
+            "key": "inspections",
+            "title": "排查管理",
+            "path": "/inspections",
+            "icon": "Calendar",
+            "permission": "task.exec"
+        },
+        {
+            "key": "hazards",
+            "title": "隐患管理",
+            "path": "/hazards",
+            "icon": "Warning",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "permits",
+            "title": "作业票",
+            "path": "/permits",
+            "icon": "Stamp",
+            "permission": "permit.apply"
+        },
+        {
+            "key": "equipment",
+            "title": "设备管理",
+            "path": "/equipment",
+            "icon": "Box",
+            "permission": "equip.maint"
+        },
+        {
+            "key": "training",
+            "title": "培训管理",
+            "path": "/training",
+            "icon": "School",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "emergency",
+            "title": "应急管理",
+            "path": "/emergency",
+            "icon": "FirstAidKit",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "accidents",
+            "title": "事故管理",
+            "path": "/accidents",
+            "icon": "Histogram",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "docs",
+            "title": "制度文档与法规库",
+            "path": "/docs",
+            "icon": "Files",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "duty",
+            "title": "责任制与考核",
+            "path": "/duty",
+            "icon": "Briefcase",
+            "permission": "hazard.view"
+        },
+        {
+            "key": "compliance",
+            "title": "符合性核对",
+            "path": "/compliance",
+            "icon": "Checked",
+            "permission": "self.eval"
+        },
+        {
+            "key": "reports",
+            "title": "统计报表",
+            "path": "/reports",
+            "icon": "DataAnalysis",
+            "permission": "report.export"
+        },
+        {
+            "key": "system",
+            "title": "系统管理",
+            "path": "/system",
+            "icon": "Setting",
+            "permission": "sys.config"
+        }
+    ]
+}

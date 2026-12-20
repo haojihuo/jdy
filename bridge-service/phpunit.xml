@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:zZaTLnW4hNaYzLsT2FphS+LTxA9z98cU9V42UP9OumQ="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="BRIDGE_SELF_CODE" value="jdy2"/>
+        <env name="BRIDGE_PEER_CODE" value="yinhuan-bridge"/>
+        <!-- 以下 APP_KEY 与 BRIDGE_* 密钥都只是单元测试用的假值（审计 Z-157 / Z-165），不得用于任何真实环境；线上值由部署脚本从 jdy2.conf 写入 -->
+        <env name="BRIDGE_INBOUND_SECRET" value="test-inbound-secret-B"/>
+        <env name="BRIDGE_OUTBOUND_SECRET" value="test-outbound-secret-A"/>
+        <env name="BRIDGE_INTERNAL_TOKEN" value="test-internal-token"/>
+        <env name="BRIDGE_PUBLIC_BASE" value="http://jdy.test:5174"/>
+        <env name="BRIDGE_PEER_LANDING" value="https://yh.test/partner/sso/landing"/>
+        <env name="USERS_SERVICE_URL" value="http://users.test"/>
+        <env name="COMPANY_SERVICE_URL" value="http://company.test"/>
+        <env name="GATEWAY_URL" value="http://gateway.test"/>
+    </php>
+</phpunit>

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>我的订单与售后 · 津点云企业控制台</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 od-）：交易单分组列表、订单详情抽屉、售后申请与进度 ===== */
+  .app-body { position: relative; isolation: isolate; }
+  .app-body::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 380px; z-index: -1; pointer-events: none;
+    background: radial-gradient(36% 70% at 12% 0%, rgba(124,108,255,.11), transparent 70%), radial-gradient(30% 60% at 80% 0%, rgba(76,201,255,.09), transparent 70%); }
+
+  .od-kpis { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 20px; margin-bottom: var(--s-7); }
+  .od-kpis .kpi-value { font-size: 28px; }
+  .od-kpis .kpi-hero .kpi-value { font-size: 30px; }
+  .od-mini-bars { position: absolute; right: 22px; bottom: 20px; display: flex; align-items: flex-end; gap: 5px; height: 48px; opacity: .9; }
+  .od-mini-bars i { width: 8px; border-radius: 3px 3px 1px 1px; background: rgba(255,255,255,.28); }
+  .od-mini-bars i:last-child { background: #fff; box-shadow: 0 0 12px rgba(255,255,255,.6); }
+
+  .od-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .od-bar .search { width: 260px; height: 36px; } .od-bar .search:focus-within { width: 300px; }
+  .od-bar .select { width: 132px; height: 36px; font-size: 13px; border-radius: 10px; }
+  .od-bar .tabs-pill .tab { padding: 6px 13px; }
+  .od-bar .tabs-pill .tab b { font: 600 11px var(--font-num); margin-left: 4px; opacity: .55; }
+
+  /* 交易单分组 */
+  .od-trade { position: relative; margin-bottom: 16px; border-radius: var(--r-xl); background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); overflow: hidden; transition: box-shadow var(--t) var(--ease), border-color var(--t); }
+  .od-trade:hover { box-shadow: var(--sh-2); border-color: var(--line-2); }
+  .od-trade-hd { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--bg-2); border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--tx-3); white-space: nowrap; }
+  .od-trade-hd b { color: var(--tx-1); font-weight: 600; }
+  .od-trade-hd .mono { font: 500 12px var(--font-mono); color: var(--tx-2); }
+  .od-trade-hd .divider-v { height: 12px; }
+  .od-merge { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+  .od-merge .tag { height: 20px; }
+  .od-merge .num { color: var(--tx-1); font-weight: 650; font-size: 13px; }
+  .od-orders { position: relative; }
+  .od-trade.multi .od-orders::before { content: ""; position: absolute; left: 20px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, var(--brand-line), rgba(76,201,255,.4)); opacity: .55; }
+  .od-trade.multi .od-order { padding-left: 40px; }
+  .od-trade.multi .od-order::before { content: ""; position: absolute; left: 16px; top: 34px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg-1); border: 2px solid var(--brand); }
+  .od-order { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px 124px 184px 120px; gap: 16px; align-items: center; padding: 18px 20px; border-bottom: 1px dashed var(--line-2); transition: background var(--t-fast); cursor: pointer; }
+  .od-order:last-child { border-bottom: 0; }
+  .od-order:hover { background: var(--bg-hover); }
+  .od-no { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--tx-3); }
+  .od-no .mono { font: 500 12px var(--font-mono); color: var(--tx-2); }
+  .od-no .tag { height: 20px; font-size: 10.5px; }
+  .od-items { display: flex; flex-direction: column; gap: 10px; }
+  .od-items .cell-prod .cover { width: 60px; }
+  .od-items .cell-prod b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .od-seller { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tx-2); min-width: 0; }
+  .od-seller span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .od-amt { text-align: right; }
+  .od-amt b { display: block; font: 650 16px var(--font-num); color: var(--tx-1); letter-spacing: -.01em; }
+  .od-amt small { display: block; font-size: 11.5px; color: var(--tx-3); margin-top: 2px; white-space: nowrap; }
+  .od-st { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .od-st .tag { height: 24px; font-size: 12px; padding: 0 10px; }
+  .od-st small { font-size: 12px; color: var(--tx-3); line-height: 1.45; }
+  .od-st .progress { width: 100%; }
+  .od-st .countdown b, .kpi-foot .countdown b { min-width: 22px; height: 22px; font-size: 12px; border-radius: 6px; }
+  .od-act { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .od-act .btn-sm { --h: 32px; }
+  .od-act .btn-text { font-size: 12.5px; }
+  .od-hint { display: flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 12px; color: var(--tx-3); background: linear-gradient(90deg, var(--brand-soft), transparent 70%); border-top: 1px solid var(--line); }
+  .od-hint .ico { color: var(--brand-tx); font-size: 14px; }
+
+  /* 订单详情抽屉 */
+  .od-drawer { width: 640px; }
+  .od-banner { position: relative; overflow: hidden; isolation: isolate; padding: 20px 22px; border-radius: 18px; color: #fff; background: linear-gradient(125deg, #2b21a8, #5b4bff 55%, #2f8fe0); box-shadow: 0 20px 40px -24px rgba(91,75,255,.8); }
+  .od-banner.ok { background: linear-gradient(125deg, #04694a, #10a36c 55%, #2bb7a6); box-shadow: 0 20px 40px -24px rgba(16,163,108,.8); }
+  .od-banner.warn { background: linear-gradient(125deg, #8a4b05, #d98a07 60%, #e9a93a); box-shadow: 0 20px 40px -24px rgba(217,138,7,.7); }
+  .od-banner.err { background: linear-gradient(125deg, #8f1f3c, #e5484d 60%, #f07a5a); }
+  .od-banner::after { content: ""; position: absolute; right: -40px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.28), transparent 65%); z-index: -1; }
+  .od-banner h4 { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+  .od-banner p { margin-top: 4px; font-size: 13px; color: rgba(255,255,255,.78); }
+  .od-banner .steps { margin-top: 18px; }
+  .od-banner .step-dot { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.7); width: 26px; height: 26px; font-size: 12px; }
+  .od-banner .step.done .step-dot { background: rgba(255,255,255,.95); color: #3b2fd6; border-color: transparent; }
+  .od-banner.ok .step.done .step-dot { color: #10a36c; } .od-banner.warn .step.done .step-dot { color: #b26e00; }
+  .od-banner .step.active .step-dot { background: #fff; color: #3b2fd6; box-shadow: 0 0 0 5px rgba(255,255,255,.22); }
+  .od-banner .step:not(:last-child)::after { top: 12px; left: calc(50% + 20px); right: calc(-50% + 20px); background: rgba(255,255,255,.22); }
+  .od-banner .step.done:not(:last-child)::after { background: rgba(255,255,255,.85); }
+  .od-banner .step-title { color: rgba(255,255,255,.65); font-size: 12px; } .od-banner .step.done .step-title, .od-banner .step.active .step-title { color: #fff; }
+  .od-banner .step-desc { color: rgba(255,255,255,.5); font-size: 11px; }
+  .od-sec { margin-top: 22px; }
+  .od-sec-t { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 650; color: var(--tx-1); }
+  .od-sec-t .ico { color: var(--brand-tx); font-size: 16px; }
+  .od-sec-t .sec-r { margin-left: auto; font-size: 12px; font-weight: 400; }
+  .od-box { padding: 14px 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .od-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line-2); }
+  .od-line:last-child { border-bottom: 0; padding-bottom: 0; } .od-line:first-child { padding-top: 0; }
+  .od-line .cell-prod { flex: 1; }
+  .od-line .num { font-size: 13px; color: var(--tx-1); font-weight: 600; white-space: nowrap; }
+  .od-split { display: flex; height: 10px; border-radius: 10px; overflow: hidden; margin: 12px 0 10px; background: var(--bg-3); }
+  .od-split i { display: block; height: 100%; }
+  .od-split .g { background: var(--grad-gold); } .od-split .c { background: var(--grad-brand); } .od-split .q { background: repeating-linear-gradient(135deg, var(--bg-4) 0 4px, var(--bg-3) 4px 8px); }
+  .od-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--tx-3); }
+  .od-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .od-legend i { width: 8px; height: 8px; border-radius: 3px; }
+  .od-legend b { color: var(--tx-1); font: 600 12.5px var(--font-num); }
+  .od-inv { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-1); }
+  .od-inv .ico-soft { width: 40px; height: 40px; }
+  .od-inv b { font-size: 13.5px; color: var(--tx-1); font-weight: 600; }
+  .od-inv small { display: block; font-size: 12px; color: var(--tx-3); margin-top: 2px; }
+  .od-ship { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .od-ship .ico-soft { background: var(--info-soft); color: var(--info); }
+
+  /* 售后申请 */
+  .od-as { width: 760px; }
+  .od-as-prod { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+  .od-as-prod .cell-prod { flex: 1; }
+  .od-rules { margin-top: 16px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .od-rule { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: flex-start; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--tx-2); line-height: 1.6; }
+  .od-rule:last-child { border-bottom: 0; }
+  .od-rule .ico { font-size: 16px; margin-top: 2px; color: var(--tx-4); }
+  .od-rule b { color: var(--tx-1); font-weight: 600; }
+  .od-rule.hit { background: linear-gradient(90deg, var(--ok-soft), transparent 80%); }
+  .od-rule.hit .ico { color: var(--ok); }
+  .od-rule.no .ico { color: var(--err); }
+  .od-rule .tag { margin-top: 1px; }
+  .od-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .od-types .opt { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; }
+  .od-types .opt b { font-size: 13.5px; color: var(--tx-1); }
+  .od-types .opt span { font-size: 11.5px; color: var(--tx-3); line-height: 1.45; }
+  .od-types .opt.is-off { opacity: .45; pointer-events: none; }
+  .od-upload { display: flex; gap: 10px; }
+  .od-upload > div { width: 76px; height: 76px; border-radius: 12px; border: 1.5px dashed var(--line-3); display: grid; place-items: center; color: var(--tx-3); font-size: 11px; text-align: center; cursor: pointer; transition: all var(--t-fast); }
+  .od-upload > div:hover { border-color: var(--brand); color: var(--brand-tx); background: var(--brand-soft); }
+  .od-upload > div .ico { font-size: 20px; display: block; margin: 0 auto 2px; }
+  .od-upload .shot { border: 0; overflow: hidden; position: relative; }
+  .od-upload .shot .cover { width: 100%; height: 100%; border-radius: 12px; aspect-ratio: auto; }
+  .od-addr { display: flex; gap: 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--info-soft), transparent 70%), var(--bg-1); }
+  .od-addr .ico-soft { background: var(--info-soft); color: var(--info); }
+  .od-addr b { font-size: 13.5px; color: var(--tx-1); }
+  .od-addr p { font-size: 12.5px; color: var(--tx-2); margin-top: 3px; line-height: 1.6; }
+  .od-refund { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); margin-top: 16px; }
+  .od-refund b.num { font-size: 22px; font-weight: 700; color: var(--price); letter-spacing: -.02em; }
+
+  /* 售后进度卡 */
+  .od-as-card { padding: 20px 22px; border-radius: var(--r-xl); margin-bottom: 16px; }
+  .od-as-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .od-as-top .mono { font: 500 12px var(--font-mono); color: var(--tx-2); }
+  .od-as-body { display: grid; grid-template-columns: 300px minmax(0, 1fr) 160px; gap: 24px; align-items: center; margin-top: 16px; }
+  .od-as-body .steps { padding-top: 2px; }
+  .od-as-body .step-title { font-size: 12px; } .od-as-body .step-desc { font-size: 11px; }
+  .od-as-body .step-dot { width: 26px; height: 26px; font-size: 12px; }
+  .od-as-body .step:not(:last-child)::after { top: 12px; left: calc(50% + 18px); right: calc(-50% + 18px); }
+  .od-as-msg { margin-top: 16px; display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; color: var(--tx-2); background: var(--bg-2); border: 1px solid var(--line); line-height: 1.6; }
+  .od-as-msg .ico { font-size: 16px; color: var(--tx-3); margin-top: 2px; }
+  .od-as-msg.warn { background: var(--warn-soft); border-color: rgba(217,138,7,.25); } .od-as-msg.warn .ico { color: var(--warn); }
+  .od-as-msg.err { background: var(--err-soft); border-color: rgba(229,72,77,.2); } .od-as-msg.err .ico { color: var(--err); }
+  .od-as-acts { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+
+  @media (max-width: 1360px) {
+    .od-order { grid-template-columns: minmax(0, 1fr) 116px 112px 168px 108px; gap: 12px; padding: 16px; }
+    .od-trade.multi .od-order { padding-left: 36px; }
+    .od-trade-hd { gap: 10px; padding: 12px 16px; }
+    .od-trade-hd .hide-sm { display: none; }
+    .od-as-body { grid-template-columns: 260px minmax(0, 1fr) 140px; gap: 18px; }
+    .od-kpis { gap: 16px; }
+    .od-bar .tabs-pill .tab { padding: 6px 10px; }
+    .od-bar .search { width: 190px; } .od-bar .search:focus-within { width: 220px; }
+    .od-bar .select { width: 112px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div><h1 class="page-title">我的订单与售后</h1><p class="page-desc">一次支付生成一个交易单，按卖家与履约方式拆为子订单；子订单是履约、售后与开票的单位</p></div>
+        <div class="row gap-3">
+          <a class="btn btn-ghost" href="#" data-toast="《应用市场售后政策》v2026.10 已在新窗口打开" data-toast-type="info"><i data-icon="shield-check"></i>售后政策</a>
+          <button class="btn btn-secondary" data-toast="已导出近 3 个月订单（11 笔）" data-toast-type="info"><i data-icon="download"></i>导出订单</button>
+        </div>
+      </div>
+
+      <div class="od-kpis">
+        <div class="kpi kpi-hero reveal">
+          <div class="kpi-label"><span class="kpi-ico"><i data-icon="coins"></i></span>2026 年累计采购</div>
+          <div class="kpi-value">186,420.35<small>元</small></div>
+          <div class="kpi-foot">共 37 笔订单 · 其中赠送金抵扣 ¥3,200.00</div>
+          <div class="od-mini-bars"><i style="height:34%"></i><i style="height:46%"></i><i style="height:28%"></i><i style="height:58%"></i><i style="height:52%"></i><i style="height:74%"></i><i style="height:100%"></i></div>
+        </div>
+        <div class="kpi reveal" style="--d:.05s">
+          <div class="kpi-label"><span class="kpi-ico warn"><i data-icon="wallet"></i></span>待支付</div>
+          <div class="kpi-value">15,588.00<small>元</small></div>
+          <div class="kpi-foot" style="white-space:nowrap"><span class="t-warn">1 笔</span>· 关单倒计时 <span data-countdown="742"></span></div>
+        </div>
+        <div class="kpi reveal" style="--d:.1s" data-spark="2,3,2,4,3,5,3" data-spark-color="#5b4bff">
+          <div class="kpi-label"><span class="kpi-ico"><i data-icon="truck"></i></span>履约中</div>
+          <div class="kpi-value">3<small>笔</small></div>
+          <div class="kpi-foot">安装中 1 · 待发货 1 · 已发货 1</div>
+        </div>
+        <div class="kpi reveal" style="--d:.15s">
+          <div class="kpi-label"><span class="kpi-ico err"><i data-icon="headset"></i></span>售后进行中</div>
+          <div class="kpi-value">3<small>单</small></div>
+          <div class="kpi-foot">待你操作 2 · 卖家处理 1</div>
+        </div>
+      </div>
+
+      <div class="tabs mb-6" data-tabs id="main-tabs">
+        <a class="tab active" data-tab="pane-orders">全部订单<span class="count">11</span></a>
+        <a class="tab" data-tab="pane-as">售后单<span class="count">4</span></a>
+      </div>
+
+      <div>
+        <div class="tab-pane active" id="pane-orders">
+          <div class="od-bar">
+            <div class="tabs-pill" data-tabs id="st-tabs">
+              <a class="tab active" data-st="all">全部</a><a class="tab" data-st="待支付">待支付<b>1</b></a><a class="tab" data-st="安装中">安装中<b>1</b></a><a class="tab" data-st="已交付">已交付<b>2</b></a>
+              <a class="tab" data-st="待发货">待发货<b>1</b></a><a class="tab" data-st="已发货">已发货<b>1</b></a><a class="tab" data-st="已完成">已完成<b>4</b></a><a class="tab" data-st="售后中">售后中<b>1</b></a>
+            </div>
+            <label class="search ml-auto"><i data-icon="search"></i><input type="text" id="od-q" placeholder="订单号 / 商品 / 卖家" /></label>
+            <select class="select"><option>近 3 个月</option><option>近 6 个月</option><option>2026 全年</option></select>
+          </div>
+          <div id="od-list"></div>
+          <div class="empty hide card" id="od-empty">
+            <div class="empty-art"><svg viewBox="0 0 140 110"><defs><linearGradient id="eg" x1="0" x2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs><rect x="34" y="16" width="72" height="84" rx="12" fill="none" stroke="url(#eg)" stroke-width="2"/><path d="M50 40h40M50 54h40M50 68h24" stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round" opacity=".6"/><circle cx="100" cy="84" r="14" fill="#fff" stroke="url(#eg)" stroke-width="2"/><path d="m110 94 8 8" stroke="url(#eg)" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+            <h4>没有找到相关订单</h4><p>试试其他关键词，或调整时间范围</p>
+          </div>
+          <div class="row between mt-6"><span class="t-xs">订单列表按子订单展示，同一交易单的子订单用紫色关联线串起</span>
+            <div class="pager"><span>共 11 笔</span><button><i data-icon="chevron-left"></i></button><a class="active">1</a><a>2</a><button><i data-icon="chevron-right"></i></button></div></div>
+        </div>
+
+        <div class="tab-pane" id="pane-as">
+          <div class="row gap-3 mb-5">
+            <div class="tabs-pill" data-tabs><a class="tab active">全部 4</a><a class="tab">进行中 3</a><a class="tab">已完成 1</a></div>
+            <span class="t-xs ml-auto">卖家 48 小时未响应将自动同意（退款类）或升级平台处理</span>
+          </div>
+          <div id="as-list"></div>
+        </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- ============ 订单详情抽屉 ============ -->
+<div class="mask drawer-mask" id="d-order"><div class="drawer od-drawer">
+  <div class="modal-hd"><h3>订单详情</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="od-body"></div>
+  <div class="modal-ft" id="od-ft"></div>
+</div></div>
+
+<!-- ============ 申请售后 ============ -->
+<div class="mask" id="m-as"><div class="modal od-as">
+  <div class="modal-hd"><div><h3>申请售后</h3><p class="t-xs mt-1" id="as-sub"></p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="as-body"></div>
+  <div class="modal-ft" style="border-top:1px solid var(--line);padding-top:16px;align-items:center">
+    <label class="check t-sm" style="margin-right:auto"><input type="checkbox" checked /><i></i>我已阅读《应用市场售后政策》</label>
+    <button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" id="as-submit">提交申请</button>
+  </div>
+</div></div>
+
+<!-- ============ 取消订单 ============ -->
+<div class="mask" id="m-cancel"><div class="modal modal-sm">
+  <div class="modal-hd"><h3>取消订单？</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd"><p class="t-sm">取消后将释放预占库存，已锁定的优惠券退回券包。智能安全帽 H3 当前库存紧张，确认取消吗？</p>
+    <div class="field mt-4"><label class="label">取消原因</label><select class="select"><option>需要调整采购数量</option><option>暂不需要了</option><option>重复下单</option><option>其他</option></select></div></div>
+  <div class="modal-ft"><button class="btn btn-ghost" data-close>再想想</button><button class="btn btn-danger" data-close data-toast="订单 JD20261206000301 已取消，库存已释放" data-toast-type="info">确认取消</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountApp({ kind: 'console', active: 'orders', crumb: ['我的订单与售后'] });
+  var ic = DS.icon;
+  function $(id) { return document.getElementById(id); }
+  function money(n) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cp(it) {
+    var cover = it.t === 'hw' ? '<div class="cover" data-cover="hardware" data-hue="' + it.hue + '" data-device="' + it.d + '"></div>' : it.t === 'ai' ? '<div class="cover" data-cover="ai" data-hue="' + it.hue + '" data-icon="' + it.i + '"></div>' : it.t === 'svc' ? '<div class="cover" data-cover="solution" data-hue="' + it.hue + '" data-icons="wrench,users,check"></div>' : '<div class="cover" data-cover="system" data-hue="' + it.hue + '" data-icon="' + it.i + '"></div>';
+    return '<div class="cell-prod">' + cover + '<div style="min-width:0"><b>' + it.n + '</b><small>' + it.s + '</small></div></div>';
+  }
+
+  /* ---------------- 交易单 / 子订单数据 ---------------- */
+  var TRADES = [
+    { no: 'JT20261206000318', at: '2026-12-06 10:21', by: '王海涛', total: 9280, gift: 480, orders: [
+      { no: 'JD20261206000318', kind: 'digital', seller: '津点云官方', st: '安装中', amt: 2480, orig: 2980, coupon: 500, gift: 480, items: [{ t: 'sys', n: '隐患随手拍 · 排查治理', s: '专业版 · 1 年 · 80 账号', hue: 'rose', i: 'camera', p: 2980, q: 1 }], inv: { st: 'wait', can: 2000 } },
+      { no: 'JD20261206000319', kind: 'hw', seller: '海拓物联', st: '待发货', amt: 6800, orig: 6800, gift: 0, items: [{ t: 'hw', n: '环境传感器 E20 × 10', s: '可燃气体型 · 含物联卡 1 年', hue: 'emerald', d: 'sensor', p: 680, q: 10 }], inv: { st: 'wait', can: 6800 } }
+    ] },
+    { no: 'JT20261206000301', at: '2026-12-06 10:05', by: '王海涛', total: 15588, gift: 0, orders: [
+      { no: 'JD20261206000301', kind: 'hw', seller: '海拓物联', st: '待支付', amt: 15588, orig: 15588, gift: 0, items: [{ t: 'hw', n: '智能安全帽 H3 × 12', s: '安全橙 · UWB 定位 · 含配套系统授权', hue: 'amber', d: 'helmet', p: 1299, q: 12 }], inv: { st: 'none' } }
+    ] },
+    { no: 'JT20261205000291', at: '2026-12-05 16:40', by: '王海涛', total: 6617.45, gift: 720, orders: [
+      { no: 'JD20261205000291', kind: 'hw', seller: '津点云官方', st: '已发货', amt: 6117.45, orig: 7197, promo: 1079.55, gift: 720, items: [{ t: 'hw', n: '智能巡检终端 P60 × 3', s: '曜石黑 · 双 12 预热 85 折', hue: 'cyan', d: 'terminal', p: 2399, q: 3 }], inv: { st: 'can', can: 5397.45 } },
+      { no: 'JD20261205000292', kind: 'digital', seller: '津点云官方', st: '已交付', amt: 500, orig: 500, gift: 0, items: [{ t: 'ai', n: '发票识别 · 预购 10,000 张', s: '¥0.05/张 · 12 个月内有效', hue: 'emerald', i: 'receipt', p: 500, q: 1 }], inv: { st: 'can', can: 500 } }
+    ] },
+    { no: 'JT20261201000188', at: '2026-12-01 14:18', by: '孙浩', total: 4800, gift: 0, orders: [
+      { no: 'JD20261201000188', kind: 'digital', seller: '安盾数科', st: '已交付', amt: 4800, orig: 4800, gift: 0, items: [{ t: 'sys', n: '作业许可 · 专业版', s: '1 年 · 50 账号 · 托管（设计保护）', hue: 'amber', i: 'key', p: 4800, q: 1 }], inv: { st: 'can', can: 4800 } }
+    ] },
+    { no: 'JT20261128000156', at: '2026-11-28 09:47', by: '王海涛', total: 2788, gift: 0, orders: [
+      { no: 'JD20261128000156', kind: 'digital', seller: '津点云官方', st: '已完成', amt: 2788, orig: 2788, gift: 0, items: [{ t: 'ai', n: '数据洞察 · 12 个月', s: '¥199/月 · 管理层 9 人', hue: 'indigo', i: 'chart', p: 2388, q: 1 }, { t: 'ai', n: '合同智能审查 · 预购 500 次', s: '¥0.80/次', hue: 'violet', i: 'pen', p: 400, q: 1 }], inv: { st: 'done', no: '26127000000184562731', kind: '数电普票' } }
+    ] },
+    { no: 'JT20261120000098', at: '2026-11-20 11:02', by: '刘思雨', total: 2720, gift: 0, orders: [
+      { no: 'JD20261120000098', kind: 'hw', seller: '海拓物联', st: '售后中', amt: 2720, orig: 2720, gift: 0, items: [{ t: 'hw', n: '环境传感器 E20 × 4', s: '温湿度型 · 退货退款处理中', hue: 'teal', d: 'sensor', p: 680, q: 4 }], inv: { st: 'red', no: '26127000000179930415', kind: '数电专票' } }
+    ] },
+    { no: 'JT20261115000071', at: '2026-11-15 15:30', by: '吴昊', total: 3280, gift: 0, orders: [
+      { no: 'JD20261115000071', kind: 'digital', seller: '明策软件', st: '已完成', amt: 3280, orig: 3280, gift: 0, items: [{ t: 'sys', n: '采购管理', s: '标准版 · 1 年 · 20 账号', hue: 'teal', i: 'cart', p: 3280, q: 1 }], inv: { st: 'ing', kind: '数电专票' } }
+    ] },
+    { no: 'JT20261102000033', at: '2026-11-02 10:12', by: '刘思雨', total: 7920, gift: 0, orders: [
+      { no: 'JD20261102000033', kind: 'hw', seller: '海拓物联', st: '已完成', amt: 7920, orig: 7920, gift: 0, items: [{ t: 'hw', n: '工业网关 G500 × 4', s: '4G 全网通 · 8 路 RS485', hue: 'indigo', d: 'gateway', p: 1980, q: 4 }], inv: { st: 'done', no: '26127000000168204176', kind: '数电专票' } }
+    ] },
+    { no: 'JT20261016000052', at: '2026-10-16 17:26', by: '王海涛', total: 6000, gift: 0, orders: [
+      { no: 'JD20261016000052', kind: 'svc', seller: '智衡咨询', st: '已完成', amt: 6000, orig: 6000, gift: 0, items: [{ t: 'svc', n: '设备巡检上线陪跑服务', s: '3 人天 · 2 个里程碑已验收', hue: 'violet', p: 6000, q: 1 }], inv: { st: 'done', no: '26127000000151377802', kind: '数电专票' } }
+    ] }
+  ];
+  var KIND = { digital: ['数字订单', 'tag-brand'], hw: ['实物订单', 'tag-hw'], svc: ['服务订单', 'tag-service'] };
+  var STT = { '待支付': 'tag-warn', '安装中': 'tag-info', '已交付': 'tag-ok', '待发货': 'tag-warn', '已发货': 'tag-info', '已完成': 'tag-mute', '售后中': 'tag-err' };
+
+  function stCell(o) {
+    var s = '<span class="tag ' + STT[o.st] + '">' + o.st + '</span>';
+    if (o.st === '待支付') s += '<small>剩余 <span data-countdown="742"></span><br/>超时自动关闭并释放库存</small>';
+    if (o.st === '安装中') s += '<small>正在安装栏目与表单 4/6</small><div class="progress progress-sm ok"><i style="width:67%"></i></div>';
+    if (o.st === '待发货') s += '<small>卖家承诺 48h 内发货<br/>预计 12-07 发出</small>';
+    if (o.st === '已发货') s += '<small>顺丰 SF1428 6620 3317<br/>预计 12-08 送达</small>';
+    if (o.st === '已交付') s += '<small>' + (o.no === 'JD20261205000292' ? '已开通 · 余量 7,154 张' : '已安装 v1.6.2 · 12-08 自动完成') + '</small>';
+    if (o.st === '售后中') s += '<small>退货退款 · 待卖家验收</small>';
+    if (o.st === '已完成') s += '<small>' + (o.inv.st === 'done' ? '已开票' : o.inv.st === 'ing' ? '开票中' : '可开票') + '</small>';
+    return s;
+  }
+  function actCell(o) {
+    var a = '';
+    if (o.st === '待支付') a = '<a class="btn btn-primary btn-sm" href="../market/cashier.html?trade=JT20261206000301" data-stop>去支付</a><a class="btn btn-text" data-open="#m-cancel" data-stop>取消订单</a>';
+    else if (o.st === '安装中') a = '<a class="btn btn-secondary btn-sm" href="apps.html" data-stop>查看应用</a><a class="btn btn-text" data-detail="' + o.no + '">安装记录</a>';
+    else if (o.st === '已发货') a = '<button class="btn btn-secondary btn-sm" data-stop data-toast="已确认收货，设备可扫码激活">确认收货</button><a class="btn btn-text" data-detail="' + o.no + '">查看物流</a>';
+    else if (o.st === '售后中') a = '<button class="btn btn-secondary btn-sm" data-goas data-stop>售后进度</button><a class="btn btn-text" data-detail="' + o.no + '">详情</a>';
+    else if (o.inv.st === 'can') a = '<a class="btn btn-secondary btn-sm" href="invoice.html?order=' + o.no + '" data-stop>申请开票</a><a class="btn btn-text" data-as="' + o.no + '">申请售后</a>';
+    else a = '<button class="btn btn-secondary btn-sm" data-detail="' + o.no + '">查看详情</button>' + (o.st === '已完成' ? '<a class="btn btn-text" data-stop data-toast="感谢评价！已同步至商品口碑">评价</a>' : '<a class="btn btn-text" data-as="' + o.no + '">申请售后</a>');
+    return a;
+  }
+  function orderRow(o) {
+    var amtSub = o.gift ? '含赠送金 ' + money(o.gift) : o.coupon ? '券 −' + money(o.coupon) : o.promo ? '活动 −' + money(o.promo) : '现金支付';
+    if (o.coupon && o.gift) amtSub = '券与赠送金抵扣 ¥980.00';
+    return '<div class="od-order" data-detail="' + o.no + '">' +
+      '<div style="min-width:0"><div class="od-no"><span class="mono">' + o.no + '</span><span class="tag ' + KIND[o.kind][1] + '">' + KIND[o.kind][0] + '</span></div><div class="od-items">' + o.items.map(cp).join('') + '</div></div>' +
+      '<div class="od-seller">' + DS.vlogo(o.seller, 'vlogo-xs') + '<span>' + o.seller + '</span></div>' +
+      '<div class="od-amt"><b>' + money(o.amt) + '</b><small>' + amtSub + '</small></div>' +
+      '<div class="od-st">' + stCell(o) + '</div>' +
+      '<div class="od-act">' + actCell(o) + '</div></div>';
+  }
+  function render(st, q) {
+    var html = '', n = 0;
+    TRADES.forEach(function (t) {
+      var os = t.orders.filter(function (o) {
+        var hay = o.no + t.no + o.seller + o.items.map(function (i) { return i.n; }).join('');
+        return (st === 'all' || o.st === st) && (!q || hay.indexOf(q) > -1);
+      });
+      if (!os.length) return;
+      n += os.length;
+      var multi = t.orders.length > 1;
+      html += '<div class="od-trade' + (multi ? ' multi' : '') + '"><div class="od-trade-hd"><span>交易单</span><span class="mono">' + t.no + '</span><span class="divider-v"></span><span class="num">' + t.at + '</span><span class="divider-v hide-sm"></span><span class="hide-sm">' + t.by + ' 下单</span>' +
+        '<span class="od-merge">' + (multi ? '<span class="tag tag-brand">合并支付 · 共 ' + t.orders.length + ' 单</span>' : '') + (t.orders[0].st === '待支付' ? '应付' : '实付') + '<span class="num">' + money(t.total) + '</span>' + (t.gift ? '<span class="t-xs">（赠送金 ' + money(t.gift) + ' + 现金 ' + money(t.total - t.gift) + '）</span>' : '') + '</span></div>' +
+        '<div class="od-orders">' + os.map(orderRow).join('') + '</div>' +
+        (t.no === 'JT20261206000318' && st === 'all' ? '<div class="od-hint">' + ic('link') + '本交易单含软件与硬件，已按履约方式拆为 2 个子订单：软件自动安装，硬件由海拓物联发货，可分别售后与开票</div>' : '') + '</div>';
+    });
+    $('od-list').innerHTML = html;
+    $('od-empty').classList.toggle('hide', n > 0);
+    DS.hydrate($('od-list'));
+  }
+  render('all');
+  $('st-tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) render(t.getAttribute('data-st'), $('od-q').value.trim()); });
+  $('od-q').addEventListener('input', function () { var t = document.querySelector('#st-tabs .tab.active'); render(t.getAttribute('data-st'), this.value.trim()); });
+
+  function findOrder(no) { var r; TRADES.forEach(function (t) { t.orders.forEach(function (o) { if (o.no === no) r = { o: o, t: t }; }); }); return r; }
+
+  /* ---------------- 订单详情 ---------------- */
+  function steps(list, cur) {
+    return '<div class="steps">' + list.map(function (s, i) { return '<div class="step ' + (i < cur ? 'done' : i === cur ? 'active' : '') + '"><span class="step-dot">' + (i < cur ? ic('check') : i + 1) + '</span><span class="step-title">' + s[0] + '</span><span class="step-desc">' + (s[1] || '') + '</span></div>'; }).join('') + '</div>';
+  }
+  function openDetail(no) {
+    var r = findOrder(no), o = r.o, t = r.t, html = '', cls = '', title = o.st, desc = '';
+    var flowD = [['提交订单', t.at.slice(5, 10)], ['支付成功', t.at.slice(5, 10)], ['自动安装', ''], ['已交付', ''], ['已完成', '']];
+    var flowH = [['提交订单', t.at.slice(5, 10)], ['支付成功', t.at.slice(5, 10)], ['卖家发货', ''], ['确认收货', ''], ['已完成', '']];
+    var cur = 0, flow = o.kind === 'hw' ? flowH : flowD;
+    if (o.kind === 'svc') flow = [['提交订单', '10-16'], ['卖家接单', '10-17'], ['里程碑 1 验收', '10-24'], ['里程碑 2 验收', '11-06'], ['已完成', '11-06']];
+    if (o.st === '待支付') { cls = 'warn'; desc = '请在 12 分钟内完成支付，超时订单自动关闭'; cur = 1; }
+    if (o.st === '安装中') { desc = '正在安装到「滨海新材料科技」，预计 40 秒完成'; cur = 2; }
+    if (o.st === '已交付') { cls = 'ok'; desc = '已开通可用，交付后 7 天自动完成（12-08）'; cur = 4; flow[2][1] = '12-01'; flow[3][1] = '12-01'; }
+    if (o.st === '待发货') { desc = '海拓物联承诺 48 小时内发货'; cur = 2; }
+    if (o.st === '已发货') { desc = '顺丰速运运输中，预计 12-08 送达'; cur = 3; flow[2][1] = '12-06'; }
+    if (o.st === '已完成') { cls = 'ok'; desc = '交易已完成，感谢你的信任'; cur = 5; }
+    if (o.st === '售后中') { cls = 'err'; desc = '退货退款处理中，商品已寄回，待卖家验收'; cur = 4; flow[2][1] = '11-21'; flow[3][1] = '11-24'; }
+    html += '<div class="od-banner ' + cls + '"><h4>' + ic(o.st === '已完成' || o.st === '已交付' ? 'check-circle' : o.st === '待支付' ? 'clock' : o.kind === 'hw' ? 'truck' : 'refresh') + title + '</h4><p>' + desc + '</p>' + steps(flow, cur) + '</div>';
+
+    html += '<div class="od-sec"><div class="od-sec-t">' + ic('box') + '商品清单<span class="sec-r t-3">' + DS.vlogo(o.seller, 'vlogo-xs') + '</span><span class="t-xs" style="margin-left:-2px">' + o.seller + '</span></div><div class="od-box">' +
+      o.items.map(function (it) { return '<div class="od-line">' + cp(it) + '<span class="t-xs">× ' + it.q + '</span><span class="num">' + money(it.p * it.q) + '</span></div>'; }).join('') + '</div></div>';
+
+    var gift = o.gift || 0, disc = (o.coupon || 0) + (o.promo || 0), cash = o.amt - gift, base = o.orig;
+    html += '<div class="od-sec"><div class="od-sec-t">' + ic('wallet') + '支付拆分<span class="sec-r t-3">' + (o.st === '待支付' ? '待支付' : '企业余额支付 · ' + t.at.slice(5) ) + '</span></div><div class="od-box">' +
+      '<div class="sum-row"><span>商品金额</span><span class="num t-1">' + money(base) + '</span></div>' +
+      (o.coupon ? '<div class="sum-row"><span>系统包通用券（满 2,000 减 500）</span><span class="num t-price">−' + money(o.coupon) + '</span></div>' : '') +
+      (o.promo ? '<div class="sum-row"><span>双 12 预热 · 硬件 85 折</span><span class="num t-price">−' + money(o.promo) + '</span></div>' : '') +
+      '<div class="sum-row total"><span>' + (o.st === '待支付' ? '应付金额' : '实付金额') + '</span><span class="num" style="font-size:18px">' + money(o.amt) + '</span></div>' +
+      '<div class="od-split"><i class="q" style="width:' + (disc / base * 100) + '%"></i><i class="g" style="width:' + (gift / base * 100) + '%"></i><i class="c" style="width:' + (o.st === '待支付' ? 0 : cash / base * 100) + '%"></i></div>' +
+      '<div class="od-legend">' + (disc ? '<span><i style="background:var(--bg-4)"></i>优惠抵扣 <b>' + money(disc) + '</b></span>' : '') + '<span><i style="background:var(--grad-gold)"></i>赠送金 <b>' + money(gift) + '</b></span><span><i style="background:var(--grad-brand)"></i>现金余额 <b>' + money(o.st === '待支付' ? 0 : cash) + '</b></span></div>' +
+      '<p class="t-xs mt-3">' + ic('info') + ' 赠送金与优惠券抵扣部分不可开票；退款时赠送金退回原批次，现金退回企业钱包。</p></div></div>';
+
+    var inv = o.inv, invHtml;
+    if (inv.st === 'can') invHtml = '<div class="od-inv"><span class="ico-soft" style="background:var(--ok-soft);color:var(--ok)">' + ic('file-text') + '</span><div class="f-1"><b>可开票 ' + money(inv.can) + '</b><small>开票主体：天津津点云科技有限公司 · ' + (o.kind === 'hw' ? '税率 13%' : '税率 6%') + ' · 额度 12 个月内有效</small></div><a class="btn btn-outline btn-sm" href="invoice.html?order=' + o.no + '">去开票</a></div>';
+    else if (inv.st === 'wait') invHtml = '<div class="od-inv"><span class="ico-soft">' + ic('clock') + '</span><div class="f-1"><b>' + (o.kind === 'hw' ? '发货后' : '交付后') + '自动进入可开票额度 ' + money(inv.can) + '</b><small>按实际消费开票，' + (gift ? '赠送金 ' + money(gift) + ' 与优惠券部分不可开' : '全部为现金支付') + '</small></div></div>';
+    else if (inv.st === 'done') invHtml = '<div class="od-inv"><span class="ico-soft" style="background:var(--ok-soft);color:var(--ok)">' + ic('check-circle') + '</span><div class="f-1"><b>已开具 · ' + inv.kind + '</b><small class="num">发票号码 ' + inv.no + '</small></div><a class="btn btn-secondary btn-sm" href="invoice.html?tab=records">查看发票</a></div>';
+    else if (inv.st === 'ing') invHtml = '<div class="od-inv"><span class="ico-soft" style="background:var(--info-soft);color:var(--info)">' + ic('refresh') + '</span><div class="f-1"><b>开具中 · ' + inv.kind + '</b><small>平台已审核通过，预计 12-08 前开具，开具后发送至 caiwu@binhai-nm.com</small></div><a class="btn btn-secondary btn-sm" href="invoice.html?tab=records">查看进度</a></div>';
+    else if (inv.st === 'red') invHtml = '<div class="od-inv" style="border-color:rgba(217,138,7,.3);background:var(--warn-soft)"><span class="ico-soft" style="background:#fff;color:var(--warn)">' + ic('alert') + '</span><div class="f-1"><b>红冲中 · 待购方确认红字信息确认单</b><small class="num">原票 ' + inv.no + ' · 红冲完成后放行退款</small></div><a class="btn btn-secondary btn-sm" href="invoice.html?tab=records">去确认</a></div>';
+    else invHtml = '<div class="od-inv"><span class="ico-soft">' + ic('file-text') + '</span><div class="f-1"><b>支付并发货后可开票</b><small>硬件开票税率 13%</small></div></div>';
+    html += '<div class="od-sec"><div class="od-sec-t">' + ic('file-text') + '发票</div>' + invHtml + '</div>';
+
+    if (o.kind === 'hw' && o.st !== '待支付') {
+      var tl = o.st === '待发货'
+        ? '<div class="tl-item active"><div class="tl-title">等待卖家发货</div><div class="tl-time">海拓物联 · 天津西青仓 · 承诺 12-08 10:22 前发出</div></div><div class="tl-item done"><div class="tl-title">支付成功，已扣减库存</div><div class="tl-time">2026-12-06 10:22:08</div></div>'
+        : o.st === '已发货'
+          ? '<div class="tl-item active"><div class="tl-title">运输中 · 离开【天津武清分拨中心】，发往【滨海新区营业部】</div><div class="tl-time">2026-12-06 10:05</div></div><div class="tl-item done"><div class="tl-title">已揽收，顺丰速运 SF1428 6620 3317</div><div class="tl-time">2026-12-06 09:12</div><div class="tl-desc">设备序列号 HT-P60-2612-00418 ~ 00420 已扫码出库，签收后可扫码激活</div></div><div class="tl-item done"><div class="tl-title">卖家已发货 · 津点云官方天津仓</div><div class="tl-time">2026-12-06 08:40</div></div><div class="tl-item done"><div class="tl-title">支付成功</div><div class="tl-time">2026-12-05 16:41</div></div>'
+          : '<div class="tl-item done"><div class="tl-title">已签收 · 本人签收（刘思雨）</div><div class="tl-time">' + (o.st === '售后中' ? '2026-11-23 14:20' : '2026-11-05 10:16') + '</div></div><div class="tl-item done"><div class="tl-title">运输中 · 到达【滨海新区营业部】</div><div class="tl-time">' + (o.st === '售后中' ? '2026-11-23 08:02' : '2026-11-05 07:44') + '</div></div><div class="tl-item done"><div class="tl-title">卖家已发货 · 顺丰速运</div><div class="tl-time">' + (o.st === '售后中' ? '2026-11-21 16:30' : '2026-11-03 17:10') + '</div></div>';
+      html += '<div class="od-sec"><div class="od-sec-t">' + ic('truck') + '物流跟踪</div><div class="od-box"><div class="timeline">' + tl + '</div></div></div>';
+    }
+    if (o.kind === 'digital') {
+      var itl = o.st === '安装中'
+        ? '<div class="tl-item active"><div class="tl-title">正在安装栏目与表单（4/6）</div><div class="tl-time">2026-12-06 10:22:41</div><div class="tl-desc">已创建「隐患上报」「整改任务」「复查验收」「逾期预警」，正在写入审批流与打印模板</div></div><div class="tl-item done"><div class="tl-title">可安装性预检通过</div><div class="tl-time">2026-12-06 10:22:12 · 应用名额 13/20 · 字段编码保留线 10000</div></div><div class="tl-item done"><div class="tl-title">授权已发放 · 订阅至 2027-12-06</div><div class="tl-time">2026-12-06 10:22:09</div></div><div class="tl-item done"><div class="tl-title">余额支付成功</div><div class="tl-time">2026-12-06 10:22:08 · 扣款 ¥2,480.00</div></div>'
+        : '<div class="tl-item done"><div class="tl-title">安装完成，已为 ' + (o.no === 'JD20261201000188' ? '36' : '9') + ' 位成员开通访问</div><div class="tl-time">' + t.at.slice(0, 10) + ' ' + t.at.slice(11) + ':52</div><div class="tl-desc">安装版本 ' + (o.no === 'JD20261201000188' ? 'v1.6.2 · 6 个栏目 · 14 张表单 · 5 条审批流' : '工具已开通，可在「我的应用 · AI 工具」中使用') + '</div></div><div class="tl-item done"><div class="tl-title">授权已发放</div><div class="tl-time">' + t.at + ':41</div></div><div class="tl-item done"><div class="tl-title">余额支付成功</div><div class="tl-time">' + t.at + ':38</div></div>';
+      html += '<div class="od-sec"><div class="od-sec-t">' + ic('layers') + '安装记录</div><div class="od-box"><div class="timeline">' + itl + '</div></div></div>';
+    }
+    html += '<div class="od-sec"><div class="od-sec-t">' + ic('clipboard') + '订单信息</div><dl class="desc-list" style="grid-template-columns:repeat(2,1fr)"><div><dt>订单号</dt><dd class="num">' + o.no + '</dd></div><div><dt>所属交易单</dt><dd class="num">' + t.no + '</dd></div><div><dt>下单人</dt><dd>' + t.by + '</dd></div><div><dt>下单时间</dt><dd class="num">' + t.at + '</dd></div><div><dt>卖家</dt><dd>' + o.seller + '</dd></div><div><dt>关联合同</dt><dd>' + (o.no === 'JD20261016000052' ? '<a class="btn btn-text" href="contract.html">JDY-CD-202610-0012</a>' : '<a class="btn btn-text" href="contract.html?order=' + o.no + '">申请合同</a>') + '</dd></div></dl></div>';
+    $('od-body').innerHTML = html;
+    var ft = '';
+    if (o.st === '待支付') ft = '<button class="btn btn-ghost" data-open="#m-cancel">取消订单</button><a class="btn btn-primary" href="../market/cashier.html?trade=' + t.no + '">去支付 ' + money(o.amt) + '</a>';
+    else ft = '<button class="btn btn-ghost" data-as="' + o.no + '">' + ic('headset') + '申请售后</button><a class="btn btn-secondary" href="contract.html?order=' + o.no + '">' + ic('pen') + '申请合同</a>' + (o.inv.st === 'can' ? '<a class="btn btn-primary" href="invoice.html?order=' + o.no + '">' + ic('file-text') + '申请开票</a>' : '<button class="btn btn-secondary" data-close>关闭</button>');
+    $('od-ft').innerHTML = ft;
+    DS.hydrate($('d-order'));
+    DS.open('#d-order');
+  }
+
+  /* ---------------- 申请售后 ---------------- */
+  function openAS(no) {
+    var r = findOrder(no), o = r.o, it = o.items[0], html = '';
+    $('as-sub').innerHTML = '订单 <span class="num">' + o.no + '</span> · ' + o.seller;
+    html += '<div class="od-as-prod">' + cp(it) + '<div style="text-align:right"><b class="num t-1">' + money(o.amt) + '</b><div class="t-xs">' + (o.kind === 'hw' ? '签收于 12-08（预计）' : '交付于 ' + r.t.at.slice(5, 10)) + '</div></div></div>';
+    if (o.kind === 'hw') {
+      html += '<div class="field mt-5"><label class="label">售后类型</label><div class="od-types" data-group><div class="opt is-off"><b>仅退款</b><span>未发货时可用</span></div><div class="opt active"><b>退货退款</b><span>签收 7 天内无理由<br/>质量问题 15 天</span></div><div class="opt"><b>换货</b><span>质量问题或发错型号</span></div><div class="opt"><b>维修</b><span>保修 12 个月<br/>保内往返运费卖家承担</span></div></div></div>' +
+        '<div class="form-grid mt-5"><div class="field"><label class="label">退货原因<span class="req">*</span></label><select class="select"><option>七天无理由（买家承担退回运费）</option><option>质量问题（卖家承担运费）</option><option>与描述不符</option><option>少件 / 破损（签收 48h 内）</option></select></div>' +
+        '<div class="field"><label class="label">退货数量</label><div class="row gap-3"><span class="stepper"><button type="button"><i data-icon="minus"></i></button><input value="3" /><button type="button" data-inc><i data-icon="plus"></i></button></span><span class="t-xs">最多 3 台 · 设备需未激活 / 未绑定</span></div></div></div>' +
+        '<div class="field mt-5"><label class="label">凭证（照片 / 视频，最多 6 个）</label><div class="od-upload"><div class="shot"><div class="cover" data-cover="hardware" data-hue="cyan" data-device="terminal"></div></div><div>' + ic('camera') + '上传</div></div></div>' +
+        '<div class="field mt-5"><label class="label">退货地址（卖家同意后寄回）</label><div class="od-addr"><span class="ico-soft">' + ic('map-pin') + '</span><div><b>津点云官方 · 硬件售后中心　王工 022-5866 3120</b><p>天津市西青区赛达工业园 兴华七支路 9 号 2 号库 售后收货组（邮编 300385）<br/>请在包裹内附上订单号与序列号，寄回后 7 天内填写运单号，逾期售后单自动关闭</p></div></div></div>' +
+        '<div class="od-refund"><div><span class="t-sm">预计退款</span><div class="t-xs mt-1">赠送金 ¥720.00 退回原批次 · 现金 ¥5,397.45 退回钱包 · 无理由退货运费由你承担</div></div><b class="num">¥6,117.45</b></div>';
+    } else {
+      var installed = o.st !== '待安装';
+      html += '<div class="t-h5 mt-5" style="font-size:14px">软件售后规则 · 系统已为你自动匹配</div><div class="od-rules">' +
+        '<div class="od-rule' + (installed ? ' no' : ' hit') + '">' + ic(installed ? 'x' : 'check-circle') + '<div><b>支付后未安装 / 未开通</b>：7 天内全额退款，自动通过，秒退钱包</div><span class="tag tag-mute">不适用 · 已安装</span></div>' +
+        '<div class="od-rule">' + ic('minus') + '<div><b>试用转正后</b>：试用期已充分体验，不支持无理由退款（质量问题除外）</div><span class="tag tag-mute">未试用</span></div>' +
+        '<div class="od-rule hit">' + ic('check-circle') + '<div><b>托管模式 · 已安装 7 天内且业务数据 ≤ 20 条</b>：可无理由退款一次（每企业每应用限 1 次），退款即卸载，数据导出包保留 30 天</div><span class="tag tag-ok">符合 · 已装 5 天 · 14 条</span></div>' +
+        '<div class="od-rule">' + ic('shield') + '<div><b>安装失败 / 无法使用 / 与描述严重不符</b>：15 天内先由卖家修复（48h），修复不了全额退</div><span class="tag tag-mute">可选</span></div>' +
+        '<div class="od-rule">' + ic('calendar') + '<div><b>年付中途退订</b>：已用月份按月付标价折算扣除，余额退回</div><span class="tag tag-mute">可选</span></div></div>' +
+        '<div class="form-grid mt-5"><div class="field"><label class="label">退款原因<span class="req">*</span></label><select class="select"><option>无理由退款（已安装 7 天内）</option><option>与描述严重不符</option><option>安装后无法使用</option><option>年付中途退订</option></select></div><div class="field"><label class="label">问题描述</label><input class="input" placeholder="选填，帮助卖家改进产品" /></div></div>' +
+        '<div class="alert alert-warn mt-4"><i data-icon="alert"></i><div><b>退款成功后授权立即回收并卸载应用。</b>系统将先生成数据导出包（14 条记录 + 附件），下载链接保留 30 天。' + (o.inv.st === 'can' ? '' : '') + '</div></div>' +
+        '<div class="od-refund"><div><span class="t-sm">预计退款</span><div class="t-xs mt-1">原路退回企业钱包 · 自动审核，通常 1 分钟内到账</div></div><b class="num">' + money(o.amt) + '</b></div>';
+    }
+    $('as-body').innerHTML = html;
+    DS.hydrate($('as-body'));
+    DS.close('#d-order');
+    DS.open('#m-as');
+  }
+  $('as-submit').onclick = function () {
+    var b = this; b.classList.add('is-loading');
+    setTimeout(function () { b.classList.remove('is-loading'); DS.close('#m-as'); DS.toast('售后申请已提交，卖家将在 48 小时内处理', 'ok'); document.querySelector('[data-tab="pane-as"]').click(); }, 900);
+  };
+
+  /* ---------------- 售后单 ---------------- */
+  var AS = [
+    { no: 'AS20261202000012', type: '退货退款', order: 'JD20261120000098', item: { t: 'hw', n: '环境传感器 E20 × 4', s: '质量问题 · 读数持续漂移', hue: 'teal', d: 'sensor' }, amt: 2720, st: ['待卖家收货', 'tag-info'],
+      flow: [['提交申请', '12-02'], ['卖家同意', '12-03'], ['寄回商品', '12-04'], ['卖家验收', ''], ['红冲后退款', '']], cur: 3,
+      msg: ['warn', 'alert', '该订单已开具数电专票 ¥2,720.00，退款前须先红冲。请财务在电子税务局确认《红字发票信息确认单》，确认后系统自动放行退款。'],
+      acts: '<a class="btn btn-secondary btn-sm" href="invoice.html?tab=records">去确认红字单</a><button class="btn btn-ghost btn-sm" data-toast="顺丰 SF1428 6630 1185 · 已签收（海拓物联售后组）" data-toast-type="info">寄回物流</button>' },
+    { no: 'AS20261204000015', type: '维修', order: 'JD20261102000033', item: { t: 'hw', n: '工业网关 G500 × 1', s: 'HT-G500-2511-00061 · 网口 2 无法通讯', hue: 'indigo', d: 'gateway' }, amt: 0, st: ['待买家寄回', 'tag-warn'],
+      flow: [['提交申请', '12-04'], ['卖家同意', '12-05'], ['寄回设备', ''], ['检测维修', ''], ['寄回签收', '']], cur: 2,
+      msg: ['', 'map-pin', '保修期内（至 2027-11-05），往返运费由海拓物联承担。请于 12-12 前寄回：天津市西青区赛达工业园 海拓物联售后部 收（022-2365 8870）。'],
+      acts: '<button class="btn btn-primary btn-sm" data-toast="运单号已提交，卖家收货后开始检测">填写寄回运单</button><button class="btn btn-ghost btn-sm" data-toast="已撤销售后申请" data-toast-type="info">撤销申请</button>' },
+    { no: 'AS20261203000013', type: '退款（质量问题）', order: 'JD20261201000188', item: { t: 'sys', n: '作业许可 · 专业版', s: '动火作业票打印不符合新国标', hue: 'amber', i: 'key' }, amt: 4800, st: ['卖家已拒绝', 'tag-err'],
+      flow: [['提交申请', '12-03'], ['卖家处理', '12-04'], ['平台介入', ''], ['退款', '']], cur: 2,
+      msg: ['err', 'message', '安盾数科：该问题已在 v1.7.0 修复（作业票适配 GB 30871-2022 新版式），升级后即可使用，故不予退款。你可在 7 天内（12-11 前）申请平台介入。'],
+      acts: '<a class="btn btn-secondary btn-sm" href="apps.html">去升级 v1.7.0</a><button class="btn btn-ghost btn-sm" data-toast="已申请平台介入，平台客服将在 1 个工作日内联系你" data-toast-type="info">申请平台介入</button>' },
+    { no: 'AS20261130000010', type: '仅退款', order: 'JD20261128000156', item: { t: 'ai', n: '合同智能审查 · 未消耗额度', s: '预购 500 次 · 未使用 188 次', hue: 'violet', i: 'pen' }, amt: 150.40, st: ['已完成', 'tag-ok'],
+      flow: [['提交申请', '11-30'], ['自动通过', '11-30'], ['已退款', '11-30']], cur: 3,
+      msg: ['', 'check-circle', '按量类未消耗额度可退：188 次 × ¥0.80 = ¥150.40，已原路退回企业钱包；已开发票将按退款金额部分红冲（已完成）。'],
+      acts: '<button class="btn btn-ghost btn-sm" data-toast="退款流水 RF20261130000044 · ¥150.40 已入账" data-toast-type="info">退款流水</button>' }
+  ];
+  $('as-list').innerHTML = AS.map(function (a) {
+    return '<div class="card od-as-card"><div class="od-as-top"><span class="tag ' + a.st[1] + ' tag-lg">' + a.st[0] + '</span><b class="t-1" style="font-size:14px">' + a.type + '</b><span class="mono">' + a.no + '</span><span class="t-xs">关联订单 <a class="btn btn-text" data-detail="' + a.order + '">' + a.order + '</a></span>' +
+      '<span class="ml-auto t-xs">' + (a.amt ? '退款金额 <b class="num t-1" style="font-size:15px">' + money(a.amt) + '</b>' : '保内免费维修') + '</span></div>' +
+      '<div class="od-as-body">' + cp(a.item) + steps(a.flow, a.cur) + '<div class="od-as-acts">' + a.acts + '</div></div>' +
+      '<div class="od-as-msg ' + a.msg[0] + '">' + ic(a.msg[1]) + '<div>' + a.msg[2] + '</div></div></div>';
+  }).join('');
+  DS.hydrate($('as-list'));
+
+  /* ---------------- 事件 ---------------- */
+  document.addEventListener('click', function (e) {
+    var el;
+    if (e.target.closest('[data-stop]')) { if (e.target.closest('[data-goas]')) document.querySelector('[data-tab="pane-as"]').click(); return; }
+    if ((el = e.target.closest('[data-as]'))) { e.preventDefault(); openAS(el.getAttribute('data-as')); return; }
+    if ((el = e.target.closest('[data-detail]'))) { e.preventDefault(); openDetail(el.getAttribute('data-detail')); }
+  });
+
+  /* URL 参数：?order=JD... 打开详情；?aftersale=JD... 打开售后 */
+  var m = location.search.match(/order=(JD\d+)/), m2 = location.search.match(/aftersale=(JD\d+)/);
+  if (m && findOrder(m[1])) openDetail(m[1]);
+  if (m2 && findOrder(m2[1])) openAS(m2[1]);
+</script>
+</body>
+</html>

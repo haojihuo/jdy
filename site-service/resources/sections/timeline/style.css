@@ -1,0 +1,23 @@
+/* 区块：发展历程 timeline（竖向 / 横向） */
+.s-tl h3{font-size:17px;color:var(--tx);margin-top:4px}
+.s-tl p{color:var(--tx2);font-size:14px;line-height:1.7;margin-top:6px}
+.s-tl .yr{font-family:var(--hf);font-size:26px;font-weight:700;color:var(--p);line-height:1.2}
+.s-tl-v{position:relative;max-width:900px;margin:0 auto}
+.s-tl-v::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--line);transform:translateX(-1px)}
+.s-tl-v li{position:relative;width:50%;padding:0 40px 30px 0;text-align:right}
+.s-tl-v li:nth-child(even){margin-left:50%;padding:0 0 30px 40px;text-align:left}
+.s-tl-v li::after{content:"";position:absolute;top:10px;right:-8px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--p)}
+.s-tl-v li:nth-child(even)::after{right:auto;left:-6px}
+.s-tl-v .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;display:inline-block;text-align:left;max-width:100%}
+.s-tl-h{position:relative;padding-top:4px}
+.s-tl-h li{width:230px;position:relative;padding-right:10px}
+.s-tl-h li::before{content:"";position:absolute;left:0;right:-22px;top:46px;height:2px;background:var(--line)}
+.s-tl-h li:last-child::before{right:0}
+.s-tl-h .dot{display:block;position:relative;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--p);margin:6px 0 12px}
+@media (max-width:768px){
+  .s-tl-v::before{left:7px}
+  .s-tl-v li,.s-tl-v li:nth-child(even){width:auto;margin-left:0;padding:0 0 20px 32px;text-align:left}
+  .s-tl-v li::after,.s-tl-v li:nth-child(even)::after{left:0;right:auto}
+  .s-tl .yr{font-size:22px}
+  .s-tl-h li{width:62vw}
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "资质证书",
+  "description": "展示资质、荣誉证书，可点击放大。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "certificates",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "gallery",
+    "variants": [
+      {
+        "key": "gallery",
+        "title": "画廊",
+        "description": "证书网格排列"
+      },
+      {
+        "key": "carousel",
+        "title": "轮播",
+        "description": "一行横向滑动"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "certificates",
+      "default_sort": "sort",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "title": {
+          "title": "证书名称",
+          "type": "string",
+          "required": true
+        },
+        "image": {
+          "title": "证书图片",
+          "type": "image",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "limit": {
+      "type": "integer",
+      "title": "显示条数",
+      "minimum": 1,
+      "maximum": 40,
+      "default": 8
+    },
+    "per_row": {
+      "type": "integer",
+      "title": "每行几个",
+      "minimum": 3,
+      "maximum": 5,
+      "default": 4
+    },
+    "zoom": {
+      "type": "boolean",
+      "title": "点击放大",
+      "default": true
+    },
+    "items": {
+      "type": "array",
+      "title": "证书（未绑定表单时使用）",
+      "minItems": 0,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "证书名称",
+            "maxLength": 40
+          },
+          "image": {
+            "type": "string",
+            "title": "证书图片",
+            "maxLength": 500,
+            "description": "上传或从素材库选择；留空显示主题色占位",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "image_alt": {
+            "type": "string",
+            "title": "图片说明",
+            "maxLength": 80,
+            "description": "给读屏软件和搜索引擎看的图片描述"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

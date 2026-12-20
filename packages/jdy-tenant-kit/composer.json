@@ -1,0 +1,25 @@
+{
+    "name": "jdy2/tenant-kit",
+    "description": "jdy2 租户对象工具包：读出逻辑包、引用登记表、两方差异、合并、快照与回滚、沙箱克隆（installer-service 与以后的 ai-service 共用）",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "ext-pdo": "*"
+    },
+    "suggest": {
+        "ext-mongodb": "MongoDocumentStore 需要（读表单定义、打印模板正文）"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "autoload": {
+        "psr-4": { "Jdy2\\TenantKit\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Jdy2\\TenantKit\\Tests\\": "tests/" }
+    },
+    "config": { "sort-packages": true, "platform": { "php": "8.2.0" } },
+    "minimum-stability": "stable"
+}

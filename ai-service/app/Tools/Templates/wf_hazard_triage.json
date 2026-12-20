@@ -1,0 +1,118 @@
+{
+  "key": "wf_hazard_triage",
+  "name": "隐患随手拍 · 分级处置",
+  "description": "工作流：先看照片判断隐患和风险等级；重大、较大隐患再出一份临时管控措施；整改期限按等级用规则算（重大 1 天、较大 3 天、一般 7 天、低 15 天），不让模型猜日期。",
+  "icon": "Share",
+  "category": "check",
+  "level": "L3",
+  "scenes": ["隐患上报", "日常巡检", "安全检查"],
+  "order": 31,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "现场照片", "type": "images", "required": true },
+      { "key": "note", "label": "现场说明", "type": "text", "required": false, "description": "上报人随手写的一句话" },
+      { "key": "location", "label": "所在位置", "type": "text", "required": false }
+    ],
+    "outputs": [
+      { "key": "description", "label": "隐患描述", "type": "long_text" },
+      { "key": "category", "label": "隐患类别", "type": "enum", "enum": ["消防安全", "用电安全", "机械伤害", "高处坠落", "物体打击", "起重伤害", "危化品", "职业健康", "现场管理", "其他"] },
+      { "key": "risk_level", "label": "风险等级", "type": "enum", "enum": ["重大", "较大", "一般", "低"] },
+      { "key": "suggestion", "label": "整改建议", "type": "long_text" },
+      { "key": "control_measures", "label": "临时管控措施", "type": "long_text" },
+      { "key": "deadline", "label": "整改期限", "type": "date" }
+    ],
+    "logic": {
+      "mode": "workflow",
+      "workflow": {
+        "nodes": [
+          { "id": "start", "type": "start", "name": "开始", "pos": [40, 200] },
+          {
+            "id": "judge", "type": "llm", "name": "看图判断隐患", "pos": [320, 200],
+            "inputs": [
+              { "key": "photo", "from": "start.photo" },
+              { "key": "note", "from": "start.note" },
+              { "key": "location", "from": "start.location" }
+            ],
+            "config": {
+              "model_tier": "auto",
+              "system": "你是企业安全生产检查员的助手，依据《安全生产法》《企业安全生产标准化基本规范》及常见行业规范判断现场照片中的隐患。只描述照片里看得见的事实，不臆测照片外情况；风险等级倾向保守（拿不准时取较高一级），并在 notes 里说明判断依据。",
+              "template": "现场照片见附件。位置：{{location}}。上报人说明：{{note}}。请判断是否存在安全隐患并填写字段。"
+            },
+            "outputs": [
+              { "key": "description", "label": "隐患描述", "type": "long_text", "description": "客观描述看到了什么、违反了什么要求，80 字以内" },
+              { "key": "category", "label": "隐患类别", "type": "enum", "enum": ["消防安全", "用电安全", "机械伤害", "高处坠落", "物体打击", "起重伤害", "危化品", "职业健康", "现场管理", "其他"] },
+              { "key": "risk_level", "label": "风险等级", "type": "enum", "enum": ["重大", "较大", "一般", "低"], "description": "参考可能造成的后果与发生概率" },
+              { "key": "position", "label": "涉及部位", "type": "text", "description": "设备 / 区域 / 部件" },
+              { "key": "suggestion", "label": "整改建议", "type": "long_text", "description": "可操作的具体措施，分条" }
+            ]
+          },
+          {
+            "id": "level", "type": "condition", "name": "是否重大或较大", "pos": [620, 200],
+            "branches": [
+              {
+                "id": "high", "name": "重大 / 较大", "match": "all",
+                "conditions": [{ "left": "judge.risk_level", "op": "in", "right": { "const": ["重大", "较大"] } }]
+              }
+            ]
+          },
+          {
+            "id": "control", "type": "llm", "name": "出临时管控措施", "pos": [900, 80],
+            "inputs": [
+              { "key": "description", "from": "judge.description" },
+              { "key": "category", "from": "judge.category" },
+              { "key": "risk_level", "from": "judge.risk_level" },
+              { "key": "position", "from": "judge.position" },
+              { "key": "location", "from": "start.location" }
+            ],
+            "config": {
+              "model_tier": "fast",
+              "system": "你是企业安全管理人员的助手。针对已经判定为重大或较大的隐患，给出整改完成之前必须立即采取的临时管控措施：停用 / 断电 / 隔离 / 警戒 / 专人监护 / 上报对象等，每条一句话、可直接执行，3～5 条。只依据给出的隐患描述，不要编造现场没有的设备。",
+              "template": "隐患描述：{{description}}\n类别：{{category}}，风险等级：{{risk_level}}\n涉及部位：{{position}}，位置：{{location}}"
+            },
+            "outputs": [
+              { "key": "measures", "label": "临时管控措施", "type": "long_text", "description": "分条写，每条一行" }
+            ]
+          },
+          {
+            "id": "plan", "type": "transform", "name": "算整改期限", "pos": [1180, 200],
+            "assigns": [
+              {
+                "key": "days", "label": "整改天数", "op": "case", "type": "number",
+                "cases": [
+                  { "match": "all", "conditions": [{ "left": "judge.risk_level", "op": "eq", "right": { "const": "重大" } }], "then": { "const": 1 } },
+                  { "match": "all", "conditions": [{ "left": "judge.risk_level", "op": "eq", "right": { "const": "较大" } }], "then": { "const": 3 } },
+                  { "match": "all", "conditions": [{ "left": "judge.risk_level", "op": "eq", "right": { "const": "一般" } }], "then": { "const": 7 } }
+                ],
+                "else": { "const": 15 }
+              },
+              { "key": "deadline", "label": "整改期限", "op": "date_add", "date": { "today": 0 }, "days": "plan.days" },
+              {
+                "key": "control_text", "label": "临时管控措施", "op": "coalesce",
+                "values": ["control.measures", { "const": "风险等级为一般或低，按常规流程限期整改，无需临时管控。" }]
+              }
+            ]
+          },
+          {
+            "id": "end", "type": "end", "name": "结束", "pos": [1460, 200],
+            "outputs": {
+              "description": ["judge.description"],
+              "category": ["judge.category"],
+              "risk_level": ["judge.risk_level"],
+              "suggestion": ["judge.suggestion"],
+              "control_measures": ["plan.control_text"],
+              "deadline": ["plan.deadline"]
+            }
+          }
+        ],
+        "edges": [
+          { "from": "start", "to": "judge" },
+          { "from": "judge", "to": "level" },
+          { "from": "level", "to": "control", "port": "high" },
+          { "from": "level", "to": "plan", "port": "else" },
+          { "from": "control", "to": "plan" },
+          { "from": "plan", "to": "end" }
+        ]
+      }
+    }
+  }
+}

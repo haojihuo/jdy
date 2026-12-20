@@ -1,0 +1,1 @@
+A 包第 1 步已完成（2026-12-06）：overlay/patch-upstream.mjs 已带 patches.d 加载器（契约同修复计划第 1 节，ctx 另多给了 fs；default 可以是 async），F13 已修；在当前 upstream/ 上于服务器临时目录验证两遍退出码都是 0，不再需要 JDY2_PATCH_TOLERATE。注意：--check 只适用于已打过的工作副本，在干净上游上 --check 会因「补丁叠补丁」的既有写法报 1 处失败（table.vue，原有行为，与加载器无关）。A 包整体交接见 audit/fix-handoff/A.md。

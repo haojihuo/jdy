@@ -1,0 +1,1156 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Workflow Service API (Gateway)",
+    "version": "1.0.0",
+    "description": "审批流设计器与审批执行 API。对外经 backend 网关：须先登录获取 Bearer Token；网关校验后转发 workflow-service 并附带 X-Company-Id、X-User-Id。数据存于租户库。启流、栏目就绪检查、审批中改表单等服务间接口由 forms-service 直调，不在本契约。"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "网关路径前缀；Apifox 请配置环境 baseUrl 为网关根地址"
+    }
+  ],
+  "tags": [
+    {
+      "name": "审批流",
+      "description": "按栏目多版本的流程设计：列表、当前版本、保存、新建版本、启用、删除"
+    },
+    {
+      "name": "审批执行",
+      "description": "待办 / 我发起的 / 抄送我的 / 我处理的，以及同意拒绝退回转交加签、撤回、详情"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "系统应用",
+      "tags": ["审批流", "审批执行"]
+    }
+  ],
+  "paths": {
+    "/api/v1/approval-flows": {
+      "get": {
+        "tags": ["审批流"],
+        "summary": "审批流版本列表",
+        "description": "按系统应用 + 栏目返回该栏目的全部审批流版本（按版本号倒序，不含流程结构）。用于设计器版本下拉与审批流设置页详情。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/QuerySystemId" },
+          { "$ref": "#/components/parameters/QueryColumnId" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "post": {
+        "tags": ["审批流"],
+        "summary": "保存审批流（设计中版本）",
+        "description": "保存设计器产出的流程结构到租户库。传 id 则更新该版本；不传则更新该栏目现有的设计中版本，没有则新建版本。node_count 由服务端按流程结构递归统计。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalFlowSaveRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "保存成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowVersionDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-flows/current": {
+      "get": {
+        "tags": ["审批流"],
+        "summary": "取当前应打开的审批流版本",
+        "description": "进入设计器时调用：优先返回启用中版本，其次设计中版本，再次最新版本；该栏目从未配置时返回 id=null 与空流程。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/QuerySystemId" },
+          { "$ref": "#/components/parameters/QueryColumnId" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowVersionDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-flows/versions": {
+      "post": {
+        "tags": ["审批流"],
+        "summary": "新增审批流版本",
+        "description": "在该栏目下新增一个版本（version = 当前最大值 + 1，状态为设计中），可从指定版本复制流程结构。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalFlowCreateVersionRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowVersionDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-flows/{id}": {
+      "get": {
+        "tags": ["审批流"],
+        "summary": "审批流版本详情",
+        "description": "按版本记录 id 返回详情（含流程结构）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathApprovalFlowId" },
+          { "$ref": "#/components/parameters/QuerySystemId" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowVersionDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalFlowNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      },
+      "delete": {
+        "tags": ["审批流"],
+        "summary": "删除审批流版本",
+        "description": "删除该栏目下的指定版本。启用中的版本不可删除（需先启用其它版本），否则返回 422。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathApprovalFlowId" },
+          { "$ref": "#/components/parameters/QuerySystemId" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowDeleted" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalFlowNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-flows/{id}/enable": {
+      "post": {
+        "tags": ["审批流"],
+        "summary": "启用审批流版本",
+        "description": "将该版本置为启用中，并把同栏目原启用版本降为历史（事务内完成，保证同栏目至多一个启用中版本），记录发布人与发布时间。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathApprovalFlowId" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalFlowEnableRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "启用成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalFlowVersionDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalFlowNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/tasks/mine": {
+      "get": {
+        "tags": ["审批执行"],
+        "summary": "我的任务列表（待办 / 抄送 / 已处理）",
+        "description": "当前登录人的任务。四个审批应用页签里有三个走本接口，靠 query 区分：我的待办 status=pending 且 task_type=approve（另可再拉 task_type=resubmit 合并退回重提）；抄送我的 task_type=cc 且 status=all；我处理的 status=done 且 task_type=approve。任务按系统分表，用 system_ids 一次跨系统取，避免前端按系统逐个请求；结果按创建时间倒序合并。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/QuerySystemIdOptional" },
+          { "$ref": "#/components/parameters/QuerySystemIds" },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "done", "cancelled", "all"],
+              "default": "pending"
+            },
+            "description": "任务状态。pending=未完成；done=已处理；cancelled=已取消；all=不限"
+          },
+          {
+            "name": "task_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["approve", "cc", "resubmit"],
+              "default": "approve"
+            },
+            "description": "approve=审批待办；cc=抄送知会；resubmit=退回给发起人后的重新提交待办"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalTaskListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/tasks/mine/count": {
+      "get": {
+        "tags": ["审批执行"],
+        "summary": "我的待办条数（跨系统汇总）",
+        "description": "当前登录人待审 + 退回重提的总条数。不传 system_id / system_ids 时，在租户库已有审批任务表上汇总，供首页角标一次取数，避免按系统逐个拉列表。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "system_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "只统计指定系统；与 system_ids 可同时传，结果会去重合并"
+          },
+          {
+            "name": "system_ids",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "逗号分隔的系统 id，如 1,2,6；都不传则扫描租户库全部已建审批任务表"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalTodoCountResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/instances/mine": {
+      "get": {
+        "tags": ["审批执行"],
+        "summary": "我发起的实例列表",
+        "description": "当前登录人作为发起人的审批实例，对应审批应用「我发起的」。实例按系统分表，用 system_ids 一次跨系统取；结果按发起时间倒序合并。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/QuerySystemIdOptional" },
+          { "$ref": "#/components/parameters/QuerySystemIds" },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["running", "approved", "rejected", "revoked", "cancelled", "paused", "returned", "all"],
+              "default": "all"
+            },
+            "description": "实例状态。returned=已退回给发起人待重提；revoked=发起人撤回；cancelled=管理员终止"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalInstanceListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/instances/by-forms": {
+      "get": {
+        "tags": ["审批执行"],
+        "summary": "按表单实例批量查审批状态",
+        "description": "供流程表单栏目的数据列表按页展示「流程状态 / 当前节点 / 当前审批人」。传入一页数据的表单实例 id，每张表单只返回最近一条审批实例；没有发起过审批的表单不出现在 items 中。不返回表单数据与字段权限。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/QuerySystemId" },
+          {
+            "name": "form_instance_ids",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "example": "6650a1b2c3d4e5f601234567,6650a1b2c3d4e5f601234568" },
+            "description": "表单实例 id（数据行的 Mongo id），英文逗号分隔；空项与重复项会被忽略。一次最多 100 个，单个 id 最长 64 个字符，超出返回 422。"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "description": "每张已发起审批的表单一项；顺序不保证与入参一致，调用方按 form_instance_id 对应。",
+                      "items": {
+                        "type": "object",
+                        "required": ["form_instance_id", "instance_id", "status", "current_node_id", "current_node_name", "pending_assignee_ids"],
+                        "properties": {
+                          "form_instance_id": { "type": "string", "description": "表单实例 id，与入参中的某一项相同" },
+                          "instance_id": { "type": "integer", "description": "该表单最近一条审批实例的 id" },
+                          "status": {
+                            "type": "string",
+                            "enum": ["running", "approved", "rejected", "revoked", "cancelled", "paused", "returned"],
+                            "description": "流程状态。running=进行中；approved=已通过；rejected=已拒绝；revoked=发起人撤回；cancelled=管理员终止；paused=已暂停；returned=已退回给发起人待重提"
+                          },
+                          "current_node_id": { "type": "string", "nullable": true, "description": "当前所在节点 id；流程已结束或尚未进入节点时为 null" },
+                          "current_node_name": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "当前所在节点名称。节点记录里没有名称时按状态给出说明文案（如「流程结束」「已拒绝」「已撤回」）；进行中或已暂停且取不到名称时为 null"
+                          },
+                          "pending_assignee_ids": {
+                            "type": "array",
+                            "items": { "type": "integer" },
+                            "description": "当前待办中的审批人平台 user_id，只计审批类待办，不含抄送与退回重提；没有在办审批人时为空数组"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/instances/{id}": {
+      "get": {
+        "tags": ["审批执行"],
+        "summary": "审批实例详情",
+        "description": "返回实例、时间线、待办任务、退回/转交/加签候选人，以及按当前查看人裁剪后的表单字段权限。传入 task_id 时按该任务所在节点裁剪 form_data。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathInstanceId" },
+          { "$ref": "#/components/parameters/QuerySystemId" },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "当前打开的任务 id；用于按该节点字段权限剪裁 form_data"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalInstanceDetail" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalInstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/instances/{id}/revoke": {
+      "post": {
+        "tags": ["审批执行"],
+        "summary": "发起人撤回实例",
+        "description": "发起人撤回自己发起、且仍在进行中的实例。不走任务动作接口：撤回的人此时没有待办。是否允许由流程设置的撤回规则判定。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathInstanceId" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalRevokeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "撤回成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalRevokeResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalInstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/tasks/{id}/actions": {
+      "post": {
+        "tags": ["审批执行"],
+        "summary": "处理审批任务",
+        "description": "对当前人的待办执行动作：approve 同意、reject 拒绝、rollback 退回、transfer 转交、addsign 加签。退回目标节点由 target_node_id 指定，退回发起人传 __initiator__。转交/加签候选人必须在实例详情下发的名单内。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathTaskId" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalTaskActionRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "处理成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalTaskActionResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalTaskNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/tasks/{id}/read": {
+      "post": {
+        "tags": ["审批执行"],
+        "summary": "抄送任务标为已读",
+        "description": "抄送知会打开详情后调用。不走任务动作接口：抄送人不能推动流程。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/PathTaskId" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalTaskReadRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已读成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalTaskReadResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/ApprovalTaskNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    },
+    "/api/v1/approval-runtime/start": {
+      "post": {
+        "tags": ["审批执行"],
+        "summary": "启动审批实例",
+        "description": "按栏目当前启用中的流程模板启流。网关已暴露；线上表单提交后多由 forms-service 直调。栏目未启用流程或不可启时返回 skipped。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApprovalStartRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已启流或已有进行中实例；也可能 skipped",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApprovalStartResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SimpleMessage": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "ApprovalFlowGraph": {
+        "type": "object",
+        "description": "流程结构；nodes 为主链，条件分支节点的 branches[].children 为嵌套子链",
+        "required": ["nodes"],
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": { "type": "object", "additionalProperties": true },
+            "description": "节点数组（审核节点 / 条件分支节点）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ApprovalFlowVersion": {
+        "type": "object",
+        "description": "审批流版本（列表项，不含流程结构）",
+        "properties": {
+          "id": { "type": "integer", "description": "版本记录 id" },
+          "system_id": { "type": "integer", "description": "系统应用 id" },
+          "column_id": { "type": "integer", "description": "栏目 id（一个栏目一套审批流，多版本）" },
+          "version": { "type": "integer", "description": "版本号，从 1 递增" },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "history"],
+            "description": "draft=设计中 / active=启用中 / history=历史；同栏目至多一个 active"
+          },
+          "node_count": { "type": "integer", "description": "流程节点数（含条件分支内的节点）" },
+          "created_by": { "type": "integer" },
+          "published_by": { "type": "integer", "nullable": true, "description": "启用人" },
+          "published_at": { "type": "string", "nullable": true, "description": "启用时间" },
+          "created_at": { "type": "string", "nullable": true },
+          "updated_at": { "type": "string", "nullable": true }
+        }
+      },
+      "ApprovalFlowVersionDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApprovalFlowVersion" },
+          {
+            "type": "object",
+            "properties": {
+              "flow": { "$ref": "#/components/schemas/ApprovalFlowGraph" }
+            }
+          }
+        ]
+      },
+      "ApprovalFlowListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovalFlowVersion" }
+          }
+        }
+      },
+      "ApprovalFlowSaveRequest": {
+        "type": "object",
+        "required": ["system_id", "column_id", "flow"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 },
+          "column_id": { "type": "integer", "minimum": 1 },
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "指定要保存的版本 id；不传则更新该栏目现有的设计中版本，没有则新建版本"
+          },
+          "flow": { "$ref": "#/components/schemas/ApprovalFlowGraph" }
+        }
+      },
+      "ApprovalFlowCreateVersionRequest": {
+        "type": "object",
+        "required": ["system_id", "column_id"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 },
+          "column_id": { "type": "integer", "minimum": 1 },
+          "copy_from_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "从该版本复制流程结构；不传则新建空流程"
+          }
+        }
+      },
+      "ApprovalFlowEnableRequest": {
+        "type": "object",
+        "required": ["system_id"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "ApprovalFlowDeleted": {
+        "type": "object",
+        "properties": {
+          "deleted": { "type": "boolean" }
+        }
+      },
+      "ApprovalInstanceStatus": {
+        "type": "string",
+        "enum": ["running", "approved", "rejected", "revoked", "cancelled", "paused", "returned"],
+        "description": "running=进行中；approved=已通过；rejected=已拒绝；revoked=发起人撤回；cancelled=管理员终止；paused=暂停；returned=已退回发起人"
+      },
+      "ApprovalRuntimeTask": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "instance_id": { "type": "integer" },
+          "system_id": { "type": "integer" },
+          "node_id": { "type": "string" },
+          "node_name": { "type": "string" },
+          "assignee_id": { "type": "integer", "description": "处理人平台 user_id" },
+          "task_type": { "type": "string", "enum": ["approve", "cc", "resubmit"] },
+          "status": { "type": "string" },
+          "action": { "type": "string", "nullable": true },
+          "comment": { "type": "string", "nullable": true },
+          "signature_file_id": { "type": "integer", "nullable": true, "description": "手写签名图片的 OSS 文件 id" },
+          "transferred_to": { "type": "integer", "nullable": true, "description": "转交受让人；action 为 transfer 时才有" },
+          "sign_mode": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["before", "after", "parallel"],
+            "description": "非空说明本任务由加签产生"
+          },
+          "parent_task_id": { "type": "integer", "nullable": true },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["rollback", "transfer"],
+            "description": "rollback=退回打回；transfer=别人转交过来"
+          },
+          "read_at": { "type": "string", "nullable": true, "description": "抄送已读时刻；审批任务不用" },
+          "seq": { "type": "integer" },
+          "created_at": { "type": "string", "nullable": true },
+          "completed_at": { "type": "string", "nullable": true },
+          "form_instance_id": { "type": "string" },
+          "column_id": { "type": "integer" },
+          "instance_status": { "$ref": "#/components/schemas/ApprovalInstanceStatus" },
+          "initiator_id": { "type": "integer" },
+          "form_data": { "type": "object", "additionalProperties": true },
+          "flow_version_id": { "type": "integer", "nullable": true },
+          "flow_version": { "type": "integer", "nullable": true }
+        }
+      },
+      "ApprovalTaskListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovalRuntimeTask" }
+          }
+        }
+      },
+      "ApprovalTodoCountResponse": {
+        "type": "object",
+        "required": ["count"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "待审 + 退回重提的待办条数"
+          }
+        }
+      },
+      "ApprovalRollbackTarget": {
+        "type": "object",
+        "properties": {
+          "node_id": { "type": "string", "description": "目标节点 id；发起人哨兵值为 __initiator__" },
+          "node_name": { "type": "string" }
+        }
+      },
+      "ApprovalInstanceDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "system_id": { "type": "integer" },
+          "column_id": { "type": "integer" },
+          "form_instance_id": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/ApprovalInstanceStatus" },
+          "current_node_id": { "type": "string", "nullable": true },
+          "current_node_name": { "type": "string", "nullable": true },
+          "initiator_id": { "type": "integer" },
+          "started_at": { "type": "string", "nullable": true },
+          "ended_at": { "type": "string", "nullable": true },
+          "result_comment": { "type": "string", "nullable": true },
+          "created_at": { "type": "string", "nullable": true },
+          "form_data": { "type": "object", "additionalProperties": true },
+          "flow_version_id": { "type": "integer", "nullable": true },
+          "flow_version": { "type": "integer", "nullable": true },
+          "flow_snapshot": { "$ref": "#/components/schemas/ApprovalFlowGraph" },
+          "form_definition_id": { "type": "integer", "nullable": true },
+          "hidden_field_ids": { "type": "array", "items": { "type": "string" } },
+          "editable_field_ids": { "type": "array", "items": { "type": "string" } },
+          "node_runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "node_id": { "type": "string" },
+                "node_type": { "type": "string" },
+                "node_name": { "type": "string", "nullable": true },
+                "status": { "type": "string" },
+                "result_action": { "type": "string", "nullable": true },
+                "started_at": { "type": "string", "nullable": true },
+                "ended_at": { "type": "string", "nullable": true }
+              }
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovalRuntimeTask" }
+          },
+          "add_signs": {
+            "type": "array",
+            "description": "每一次加签操作，含加签时的意见与签名",
+            "items": { "$ref": "#/components/schemas/ApprovalAddSignRecord" }
+          },
+          "pending_assignee_ids": { "type": "array", "items": { "type": "integer" } },
+          "rollback_targets": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovalRollbackTarget" }
+          },
+          "transfer_candidates": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "可转交的平台 user_id"
+          },
+          "add_sign_candidates": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "可加签的平台 user_id"
+          },
+          "add_sign_modes": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["before", "after", "parallel"] }
+          },
+          "can_revoke": { "type": "boolean" },
+          "resume_mode": { "type": "string", "nullable": true, "enum": ["restart", "current"] }
+        }
+      },
+      "ApprovalAddSignRecord": {
+        "type": "object",
+        "properties": {
+          "task_id": { "type": "integer", "description": "发起加签的那条待办" },
+          "actor_id": { "type": "integer" },
+          "node_id": { "type": "string" },
+          "mode": { "type": "string", "nullable": true, "enum": ["before", "after", "parallel"] },
+          "to_user_ids": { "type": "array", "items": { "type": "integer" } },
+          "comment": { "type": "string", "nullable": true },
+          "signature_file_id": { "type": "integer", "nullable": true },
+          "created_at": { "type": "string", "nullable": true }
+        }
+      },
+      "ApprovalInstanceListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ApprovalInstanceDetail" }
+          }
+        }
+      },
+      "ApprovalRevokeRequest": {
+        "type": "object",
+        "required": ["system_id"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 },
+          "comment": { "type": "string", "nullable": true, "maxLength": 1000 }
+        }
+      },
+      "ApprovalRevokeResponse": {
+        "type": "object",
+        "properties": {
+          "instance_status": { "$ref": "#/components/schemas/ApprovalInstanceStatus" }
+        }
+      },
+      "ApprovalTaskActionRequest": {
+        "type": "object",
+        "required": ["system_id", "action"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 },
+          "action": {
+            "type": "string",
+            "enum": ["approve", "reject", "rollback", "transfer", "addsign"]
+          },
+          "comment": { "type": "string", "nullable": true, "maxLength": 1000 },
+          "target_node_id": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 64,
+            "description": "退回目标节点 id；退回发起人传 __initiator__"
+          },
+          "resume_mode": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["restart", "current"],
+            "description": "节点配了「由退回操作人选择」时，当场选的重提走向"
+          },
+          "assignee_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "转交受让人平台 user_id"
+          },
+          "assignee_ids": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 },
+            "description": "加签人平台 user_id 列表"
+          },
+          "sign_mode": {
+            "type": "string",
+            "enum": ["before", "after", "parallel"]
+          },
+          "signature_file_id": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "手写签名图片的 OSS 文件 id；节点开启签名且必填时不传会被拒"
+          }
+        }
+      },
+      "ApprovalTaskActionResponse": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "#/components/schemas/ApprovalRuntimeTask" },
+          "instance_status": { "$ref": "#/components/schemas/ApprovalInstanceStatus" },
+          "node_status": { "type": "string", "nullable": true }
+        }
+      },
+      "ApprovalTaskReadRequest": {
+        "type": "object",
+        "required": ["system_id"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 }
+        }
+      },
+      "ApprovalTaskReadResponse": {
+        "type": "object",
+        "properties": {
+          "read_at": { "type": "string", "nullable": true }
+        }
+      },
+      "ApprovalStartRequest": {
+        "type": "object",
+        "required": ["system_id", "column_id", "form_instance_id"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1 },
+          "column_id": { "type": "integer", "minimum": 1 },
+          "form_instance_id": { "type": "string", "maxLength": 64 },
+          "form_data": { "type": "object", "additionalProperties": true },
+          "field_map": { "type": "object", "additionalProperties": true },
+          "form_definition_id": { "type": "integer", "minimum": 1 },
+          "initiator_id": { "type": "integer", "minimum": 1, "description": "不传则用网关解析的当前用户" }
+        }
+      },
+      "ApprovalStartResponse": {
+        "type": "object",
+        "properties": {
+          "skipped": { "type": "boolean" },
+          "reason": { "type": "string" },
+          "instance": { "$ref": "#/components/schemas/ApprovalInstanceDetail" }
+        }
+      }
+    },
+    "parameters": {
+      "HeaderAuthorizationBearer": {
+        "name": "Authorization",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "example": "Bearer 1|xxxxxxxx" },
+        "description": "Bearer {POST /api/v1/auth/login 返回的 token}；经 backend 网关访问时必填"
+      },
+      "HeaderContentTypeJson": {
+        "name": "Content-Type",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": ["application/json"],
+          "default": "application/json"
+        },
+        "description": "POST 请求体为 JSON 时必填；含中文建议 charset=utf-8"
+      },
+      "QuerySystemId": {
+        "name": "system_id",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "系统应用 id"
+      },
+      "QuerySystemIdOptional": {
+        "name": "system_id",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "只查该系统应用；不传时必须传 system_ids"
+      },
+      "QuerySystemIds": {
+        "name": "system_ids",
+        "in": "query",
+        "required": false,
+        "schema": { "type": "string" },
+        "description": "逗号分隔的系统应用 id，如 1,2,6，一次跨系统返回合并结果；传空串表示租户库里全部已建审批表的系统。传本参数时 system_id 可省略"
+      },
+      "QueryColumnId": {
+        "name": "column_id",
+        "in": "query",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "栏目 id"
+      },
+      "PathApprovalFlowId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "审批流版本记录 id"
+      },
+      "PathInstanceId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "审批实例 id"
+      },
+      "PathTaskId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "description": "审批任务 id"
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未登录或缺少租户上下文",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "参数校验失败（含缺少 X-Company-Id）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": { "type": "string" },
+                "errors": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ApprovalFlowNotFound": {
+        "description": "审批流版本不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "approval flow not found" }
+          }
+        }
+      },
+      "ApprovalInstanceNotFound": {
+        "description": "审批实例不存在或当前人不可见",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "approval instance not found" }
+          }
+        }
+      },
+      "ApprovalTaskNotFound": {
+        "description": "审批任务不存在或当前人不是处理人",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "approval task not found" }
+          }
+        }
+      },
+      "NotImplementedRemote": {
+        "description": "网关未启用 remote 模式（atomic.mode），审批流接口不可用",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "Approval runtime APIs require atomic.mode=remote." }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "租户库未就绪或 workflow-service 不可用",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "服务器内部错误",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum",
+        "description": "与登录接口签发的 Token 一致；登录公司决定租户库"
+      }
+    }
+  }
+}

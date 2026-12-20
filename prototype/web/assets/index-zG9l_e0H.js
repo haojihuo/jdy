@@ -1,0 +1,1 @@
+import{_ as o}from"./look-forward.vue_vue_type_script_setup_true_lang-BR_t8cVz.js";import{cR as e,h8 as a,cg as n,j9 as r,$ as c}from"./index-BeOBKMcP.js";const l=e({name:"platform-manage_product-listing",__name:"index",setup(s){return(_,m)=>{const t=o;return a(),n(t,{title:r(c)("route.platform-manage_product-listing")},null,8,["title"])}}});export{l as default};

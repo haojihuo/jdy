@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "导航栏",
+  "description": "页面顶部的 logo、菜单与联系电话。菜单项来自「站点设置 → 导航」，这里只调外观。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "nav",
+    "category": "structure",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "header",
+    "default_variant": "bar",
+    "variants": [
+      {
+        "key": "bar",
+        "title": "通栏",
+        "description": "白底通栏，logo 左、菜单右，适合大多数网站"
+      },
+      {
+        "key": "transparent",
+        "title": "透明悬浮",
+        "description": "叠在首屏大图上，滚动后变为实底；页面第一个区块应为首屏大图"
+      },
+      {
+        "key": "center",
+        "title": "居中 logo",
+        "description": "logo 居中、菜单在下一行居中，偏品牌感"
+      }
+    ],
+    "data": {
+      "site": [
+        "name",
+        "brand",
+        "nav",
+        "contact.phone"
+      ]
+    }
+  },
+  "properties": {
+    "sticky": {
+      "type": "boolean",
+      "title": "滚动时固定在顶部",
+      "default": true
+    },
+    "show_name": {
+      "type": "boolean",
+      "title": "显示公司名称",
+      "description": "上传了横版 logo 时可以关闭",
+      "default": true
+    },
+    "show_phone": {
+      "type": "boolean",
+      "title": "显示电话",
+      "default": true
+    },
+    "phone": {
+      "type": "string",
+      "title": "电话",
+      "description": "留空则用站点联系电话",
+      "maxLength": 30
+    },
+    "button": {
+      "type": "object",
+      "title": "右侧按钮",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "按钮文字",
+          "maxLength": 12
+        },
+        "link": {
+          "type": "string",
+          "title": "链接",
+          "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+          "format": "site-link",
+          "maxLength": 500
+        }
+      },
+      "description": "可留空"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+/* jdy2 官网 · 公共基础样式（三套主题共用；颜色/圆角/字体全部来自主题 tokens.css 的 CSS 变量） */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+body{margin:0;font-family:var(--bf);font-size:15px;line-height:1.6;color:var(--tx);background:var(--bg)}
+h1,h2,h3,h4,h5,h6,p,ul,ol,figure,dl,dd,blockquote{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit;text-decoration:none}
+a:hover{color:var(--p)}
+img,video{max-width:100%;display:block}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:absolute;left:8px;top:-60px;z-index:100;background:var(--p);color:#fff;padding:8px 14px;border-radius:var(--r)}
+.skip-link:focus{top:8px;color:#fff}
+
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.s-pad{padding:64px 0}
+.s-alt{background:var(--bg2)}
+
+/* 区块标题 */
+.s-title{text-align:center;margin-bottom:38px}
+.s-title h2{font-family:var(--hf);font-size:30px;font-weight:700;color:var(--tx);line-height:1.35}
+.s-title small{display:block;color:var(--tx2);letter-spacing:3px;font-size:12px;margin-top:6px;text-transform:uppercase}
+.s-title p{color:var(--tx2);margin-top:10px}
+
+/* 按钮 */
+.btn{display:inline-block;background:var(--a);color:var(--on-a);padding:12px 30px;border-radius:var(--r);font-size:15px;font-weight:600;border:0;cursor:pointer;line-height:1.4}
+.btn:hover{color:var(--on-a);filter:brightness(1.06)}
+.btn-p{background:var(--p);color:var(--on-p)}
+.btn-p:hover{color:var(--on-p)}
+.btn-o{display:inline-block;border:1px solid var(--p);color:var(--p);padding:8px 26px;border-radius:var(--r);font-size:14px;background:transparent}
+.btn-o:hover{background:var(--p);color:var(--on-p)}
+.s-more{text-align:center;margin-top:28px}
+
+/* 图片占位（客户未上传图片时） */
+.s-img{border-radius:var(--r);background:linear-gradient(135deg,color-mix(in srgb,var(--p) 35%,#ccc),color-mix(in srgb,var(--a) 30%,#eee));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.95);font-size:13px;min-height:60px;text-align:center;padding:8px}
+img.s-pic{width:100%;height:100%;object-fit:cover;border-radius:var(--r)}
+.s-ic{display:inline-flex;align-items:center;justify-content:center}
+.s-ic svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 富文本（内容来自 S1 白名单过滤） */
+.rich{color:var(--tx2);line-height:1.9}
+.rich p,.rich ul,.rich ol,.rich blockquote,.rich table,.rich h2,.rich h3,.rich h4{margin-bottom:12px}
+.rich h2,.rich h3,.rich h4{color:var(--tx);font-family:var(--hf)}
+.rich ul{list-style:disc;padding-left:1.4em}.rich ol{list-style:decimal;padding-left:1.4em}
+.rich a{color:var(--p);text-decoration:underline}
+.rich img{height:auto;border-radius:var(--r);margin:8px 0}
+.rich blockquote{border-left:3px solid var(--p);padding-left:14px}
+.rich table{border-collapse:collapse;width:100%}.rich td,.rich th{border:1px solid var(--line);padding:6px 8px}
+
+/* 横向滚动条（案例/证书轮播共用） */
+.hs{position:relative}
+.hs-track{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;padding-bottom:8px}
+.hs-track>*{scroll-snap-align:start;flex:0 0 auto}
+.hs-btn{position:absolute;top:40%;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--p);box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;font-size:18px;z-index:2}
+.hs-btn.prev{left:-14px}.hs-btn.next{right:-14px}
+
+/* 图片放大 */
+.lb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border-radius:4px}
+
+@media (max-width:768px){
+  body{font-size:14px}
+  .wrap{padding:0 16px}
+  .s-pad{padding:36px 0}
+  .s-title{margin-bottom:24px}
+  .s-title h2{font-size:22px}
+  .hs-btn{display:none}
+  .hs-track{gap:12px}
+}

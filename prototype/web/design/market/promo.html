@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>年终数智焕新季 · 活动会场与领券中心 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（pm- 前缀）：会场 Hero、竖版票券、楼层头、点数包、充值阶梯、券包浮标 =====
+     说明：竖版票券 .pm-cpn 与「领取飞入」动效为本页新增组件，如需复用请由设计系统负责人合并到 ds.css */
+
+  /* ---------- Hero ---------- */
+  .pm-hero { position: relative; height: 668px; margin-top: 20px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; color: #fff;
+    background: #0a0710; border: 1px solid rgba(255,138,92,.22); box-shadow: var(--sh-3), 0 80px 140px -70px rgba(255,77,109,.55); }
+  .pm-hero-bg { position: absolute; inset: 0; z-index: -2; }
+  .pm-hero-bg svg { width: 100%; height: 100%; }
+  .pm-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(10,7,16,.94) 0%, rgba(10,7,16,.7) 34%, rgba(10,7,16,0) 60%), linear-gradient(0deg, rgba(10,7,16,.9) 0%, transparent 30%); }
+  .pm-ring-spin { transform-origin: 940px 300px; animation: spin 60s linear infinite; }
+  .pm-ring-spin2 { transform-origin: 940px 300px; animation: spin 90s linear infinite reverse; }
+
+  .pm-copy { position: absolute; left: 64px; top: 56px; width: 600px; }
+  .pm-copy > * { opacity: 0; transform: translateY(18px); animation: fadeUp .9s var(--ease-out) forwards; }
+  .pm-copy > :nth-child(2) { animation-delay: .08s; } .pm-copy > :nth-child(3) { animation-delay: .16s; }
+  .pm-copy > :nth-child(4) { animation-delay: .24s; } .pm-copy > :nth-child(5) { animation-delay: .32s; }
+  .pm-eyebrow { display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 16px 0 5px; border-radius: var(--r-full); font-size: 13px; color: rgba(255,255,255,.82);
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .pm-eyebrow b { height: 22px; padding: 0 10px; border-radius: 11px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: var(--grad-hot); box-shadow: 0 6px 16px -6px rgba(255,77,109,.9); }
+  .pm-title { margin-top: 26px; font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -.045em; }
+  .pm-title span { display: block; }
+  .pm-title .l2 { background: linear-gradient(100deg, #fff 0%, #ffe2b0 30%, #ffa070 62%, #ff4d6d 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 12px 40px rgba(255,96,96,.35)); }
+  .pm-sub { margin-top: 22px; display: flex; align-items: center; gap: 14px; font-size: 17px; color: rgba(255,255,255,.72); }
+  .pm-sub i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,.35); }
+  .pm-sub b { color: #fff; font-weight: 600; }
+  .pm-cd { margin-top: 34px; display: flex; align-items: center; gap: 18px; }
+  .pm-cd-lb { font-size: 12px; letter-spacing: .2em; color: rgba(255,255,255,.5); writing-mode: vertical-rl; text-orientation: upright; line-height: 1; padding: 2px 0; border-right: 1px solid rgba(255,255,255,.18); padding-right: 14px; }
+  .pm-cd .countdown { gap: 8px; font-size: 20px; }
+  .pm-cd .countdown b { min-width: 64px; height: 72px; padding: 0 10px; border-radius: 16px; font: 700 40px/1 var(--font-num); letter-spacing: -.02em; color: #fff;
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.16); position: relative; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 18px 40px -18px rgba(0,0,0,.9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .pm-cd .countdown b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.35); }
+  .pm-cd .countdown i { color: rgba(255,255,255,.4); font-size: 15px; }
+  .pm-cta { margin-top: 36px; display: flex; gap: 12px; }
+
+  /* 右侧悬浮票券组 */
+  .pm-stage { position: absolute; right: 40px; top: 36px; width: 560px; height: 490px; perspective: 1400px; }
+  .pm-tk { position: absolute; border-radius: 22px; color: #fff; -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); overflow: hidden; }
+  .pm-tk::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(140deg, rgba(255,255,255,.55), rgba(255,255,255,.08) 40%, rgba(255,255,255,.02) 60%, rgba(255,255,255,.3));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .pm-tk-main { left: 64px; top: 118px; width: 410px; height: 248px; display: flex; z-index: 3;
+    background: linear-gradient(120deg, rgba(255,128,96,.55), rgba(214,52,104,.48) 55%, rgba(124,52,150,.5)); box-shadow: 0 50px 90px -30px rgba(255,77,109,.7), inset 0 1px 0 rgba(255,255,255,.3);
+    animation: pmFloatA 7s ease-in-out infinite; }
+  .pm-tk-main .amt { width: 236px; padding: 30px 0 0 30px; position: relative; border-right: 2px dashed rgba(255,255,255,.28); }
+  .pm-tk-main .amt::before, .pm-tk-main .amt::after { content: ""; position: absolute; right: -13px; width: 24px; height: 24px; border-radius: 50%; background: #120a16; }
+  .pm-tk-main .amt::before { top: -12px; } .pm-tk-main .amt::after { bottom: -12px; }
+  .pm-tk-main .amt small { font: 600 13px var(--font); letter-spacing: .12em; color: rgba(255,255,255,.7); }
+  .pm-tk-main .amt b { display: block; margin-top: 8px; font: 800 96px/1 var(--font-num); letter-spacing: -.06em;
+    background: linear-gradient(180deg, #fff 20%, #ffd2a8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pm-tk-main .amt b em { font-style: normal; font-size: 40px; margin-right: 4px; vertical-align: 38px; }
+  .pm-tk-main .amt p { margin-top: 12px; font-size: 14px; color: rgba(255,255,255,.82); }
+  .pm-tk-main .side { background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03)); flex: 1; padding: 28px 20px 22px; display: flex; flex-direction: column; }
+  .pm-tk-main .side b { font-size: 17px; font-weight: 650; line-height: 1.4; }
+  .pm-tk-main .side span { font-size: 12px; color: rgba(255,255,255,.62); margin-top: 6px; }
+  .pm-tk-main .side .go { margin-top: auto; height: 34px; border-radius: 17px; background: #fff; color: #2a0f1c; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .pm-tk-main .shine { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%); transform: translateX(-120%); animation: pmShine 5.5s 1.2s ease-in-out infinite; pointer-events: none; }
+  .pm-tk-cyan { right: 0; top: 0; width: 230px; height: 128px; padding: 16px 22px; z-index: 2; transform: rotate(9deg);
+    background: linear-gradient(140deg, rgba(34,211,238,.38), rgba(14,40,70,.6)); box-shadow: 0 40px 70px -30px rgba(34,211,238,.6); animation: pmFloatB 8s ease-in-out infinite; }
+  .pm-tk-violet { left: 0; bottom: 0; width: 268px; height: 124px; padding: 20px 22px; z-index: 4; transform: rotate(-7deg);
+    background: linear-gradient(140deg, rgba(167,139,250,.5), rgba(40,24,90,.66)); box-shadow: 0 40px 70px -30px rgba(124,108,255,.8); animation: pmFloatC 9s ease-in-out infinite; }
+  .pm-tk-gold { right: 16px; bottom: 30px; width: 232px; height: 104px; padding: 18px 20px; z-index: 4; transform: rotate(5deg);
+    background: linear-gradient(140deg, rgba(255,226,166,.42), rgba(90,58,14,.62)); box-shadow: 0 40px 70px -30px rgba(242,200,121,.65); animation: pmFloatB 7.5s .8s ease-in-out infinite; }
+  .pm-tk-s small { font-size: 11px; letter-spacing: .14em; color: rgba(255,255,255,.66); display: block; }
+  .pm-tk-s b { display: block; margin-top: 6px; font: 800 40px/1 var(--font-num); letter-spacing: -.04em; }
+  .pm-tk-s b em { font-style: normal; font-size: 17px; margin-left: 2px; font-weight: 700; }
+  .pm-tk-s span { display: block; margin-top: 8px; font-size: 12px; color: rgba(255,255,255,.72); }
+  .pm-spk { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px rgba(255,200,160,.8); animation: pmTwinkle 3s ease-in-out infinite; }
+
+  .pm-bene { position: absolute; left: 64px; right: 64px; bottom: 28px; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 20px; overflow: hidden;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .pm-bene a { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-right: 1px solid rgba(255,255,255,.08); transition: background var(--t); }
+  .pm-bene a:last-child { border-right: 0; } .pm-bene a:hover { background: rgba(255,255,255,.06); }
+  .pm-bene a:hover .ico-tile { transform: scale(1.08) rotate(-5deg); }
+  .pm-bene b { display: block; font-size: 15px; font-weight: 600; } .pm-bene span { font-size: 12px; color: rgba(255,255,255,.55); }
+  .pm-bene .arr { margin-left: auto; color: rgba(255,255,255,.4); font-size: 16px; transition: transform var(--t); } .pm-bene a:hover .arr { transform: translateX(3px); color: #fff; }
+
+  /* ---------- 吸顶楼层导航 ---------- */
+  .pm-fnav-wrap { position: sticky; top: calc(var(--nav-h) + 12px); z-index: 30; margin-top: 28px; display: flex; justify-content: center; pointer-events: none; }
+  .pm-fnav { pointer-events: auto; display: inline-flex; gap: 2px; padding: 5px; border-radius: var(--r-full); background: var(--bg-glass); border: 1px solid var(--line-2);
+    -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--sh-2); }
+  .pm-fnav a { height: 36px; padding: 0 18px; border-radius: var(--r-full); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--tx-3); transition: all var(--t-fast) var(--ease); white-space: nowrap; }
+  .pm-fnav a .ico { font-size: 15px; }
+  .pm-fnav a:hover { color: var(--tx-1); background: var(--bg-hover); }
+  .pm-fnav a.on { color: #fff; background: linear-gradient(135deg, rgba(255,138,92,.28), rgba(255,77,109,.22)); box-shadow: inset 0 0 0 1px rgba(255,138,92,.4); }
+
+  /* ---------- 楼层头 ---------- */
+  .pm-fhd { display: flex; align-items: flex-end; gap: 22px; margin-bottom: 28px; }
+  .pm-fno { font: 800 72px/.8 var(--font-num); letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,.22);
+    background: linear-gradient(180deg, rgba(255,255,255,.14), transparent 80%); -webkit-background-clip: text; background-clip: text; }
+  .pm-fhd h2 { font-size: 28px; font-weight: 700; letter-spacing: -.025em; display: flex; align-items: center; gap: 12px; }
+  .pm-fhd p { margin-top: 6px; font-size: 14px; color: var(--tx-3); }
+  .pm-fhd .sec-more { margin-left: auto; }
+
+  /* ---------- 领券中心 ---------- */
+  .pm-cc { position: relative; padding: 28px; border-radius: var(--r-2xl); overflow: hidden; border: 1px solid var(--line-2);
+    background: radial-gradient(60% 90% at 0% 0%, rgba(255,106,82,.12), transparent 60%), radial-gradient(50% 80% at 100% 100%, rgba(124,108,255,.12), transparent 60%), var(--bg-1); }
+  .pm-cc-top { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .pm-redeem { display: flex; align-items: center; height: 40px; width: 300px; border-radius: var(--r-full); background: var(--bg-hover); border: 1px solid var(--line-2); padding-left: 14px; transition: all var(--t) var(--ease); }
+  .pm-redeem:focus-within { border-color: var(--brand-line); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .pm-redeem .ico { color: var(--tx-3); font-size: 16px; }
+  .pm-redeem input { flex: 1; min-width: 0; height: 100%; padding: 0 10px; border: 0; background: none; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  .pm-redeem input::placeholder { letter-spacing: 0; text-transform: none; color: var(--tx-3); }
+  .pm-redeem .btn { margin-right: 4px; }
+
+  .pm-cgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+  .pm-cpn { --c1: #ff8a5c; --c2: #ff4d6d; position: relative; display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; isolation: isolate;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 15%, var(--bg-2)) 0%, var(--bg-2) 62%); border: 1px solid color-mix(in srgb, var(--c1) 26%, transparent);
+    transition: transform var(--t) var(--ease), box-shadow var(--t) var(--ease), border-color var(--t); }
+  .pm-cpn:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--c1) 50%, transparent); box-shadow: 0 30px 50px -26px color-mix(in srgb, var(--c2) 75%, transparent); }
+  .pm-cpn.gold { --c1: #ffe2a6; --c2: #e0a542; } .pm-cpn.vio { --c1: #a78bfa; --c2: #5b8dff; } .pm-cpn.cyan { --c1: #5eead4; --c2: #22b8f0; } .pm-cpn.pink { --c1: #f9a8d4; --c2: #ec4899; }
+  .pm-cpn-hd { position: relative; padding: 20px 20px 18px; }
+  .pm-cpn-hd::after { content: ""; position: absolute; right: -40px; top: -50px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(color-mix(in srgb, var(--c1) 40%, transparent), transparent 70%); z-index: -1; }
+  .pm-cpn-type { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    color: var(--c1); background: color-mix(in srgb, var(--c1) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 28%, transparent); }
+  .pm-cpn-amt { margin-top: 14px; display: flex; align-items: baseline; gap: 2px; font: 800 44px/1 var(--font-num); letter-spacing: -.045em;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pm-cpn-amt small { font-size: 20px; font-weight: 700; } .pm-cpn-amt em { font-style: normal; font-size: 18px; margin-left: 2px; }
+  .pm-cpn-cond { margin-top: 8px; font-size: 13px; color: var(--tx-2); }
+  .pm-cpn-cut { position: relative; height: 0; border-top: 1px dashed color-mix(in srgb, var(--c1) 34%, var(--line-2)); margin: 0 14px; }
+  .pm-cpn-cut::before, .pm-cpn-cut::after { content: ""; position: absolute; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-1); border: 1px solid color-mix(in srgb, var(--c1) 26%, transparent); }
+  .pm-cpn-cut::before { left: -24px; } .pm-cpn-cut::after { right: -24px; }
+  .pm-cpn-bd { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .pm-cpn-bd b { font-size: 14px; font-weight: 600; color: var(--tx-1); }
+  .pm-cpn-bd span { font-size: 12px; color: var(--tx-3); display: flex; align-items: center; gap: 6px; }
+  .pm-cpn-bd span .ico { font-size: 13px; flex: none; }
+  .pm-cpn-left { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--tx-3); font-family: var(--font-num); }
+  .pm-cpn-left .progress { flex: 1; height: 4px; }
+  .pm-cpn-left .progress > i { background: linear-gradient(90deg, var(--c2), var(--c1)); }
+  .pm-cpn-act { margin-top: auto; padding-top: 14px; }
+  .pm-cpn-act .btn { width: 100%; }
+  .pm-cpn .btn-claim { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #1a0d12; font-weight: 700; box-shadow: 0 10px 24px -12px var(--c2); }
+  .pm-cpn .btn-claim:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .pm-cpn .btn-got { background: color-mix(in srgb, var(--c1) 12%, transparent); color: var(--c1); border: 1px solid color-mix(in srgb, var(--c1) 30%, transparent); }
+  .pm-stamp { position: absolute; right: 14px; top: 52px; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; z-index: 3; pointer-events: none;
+    border: 2px solid currentColor; color: var(--c1); font: 800 15px/1 var(--font); letter-spacing: .1em; transform: rotate(-18deg); opacity: .85; }
+  .pm-stamp::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px dashed currentColor; }
+  .pm-stamp.in { animation: pmStamp .55s var(--ease-spring) both; }
+  .pm-cpn.is-out { filter: grayscale(1); opacity: .55; } .pm-cpn.is-out:hover { transform: none; box-shadow: none; }
+  .pm-cpn.is-out .pm-stamp { color: var(--tx-3); }
+  .pm-cpn.is-locked .pm-cpn-act .btn { opacity: .7; }
+
+  /* ---------- 楼层：爆款系统包 ---------- */
+  .pm-sys { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 24px; }
+  .pm-sys-hero { grid-row: span 2; position: relative; display: flex; flex-direction: column; padding: 14px; }
+  .pm-sys-hero .cover { aspect-ratio: 16/9.6; }
+  .pm-quota { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(255,106,82,.08); border: 1px solid rgba(255,106,82,.2); }
+  .pm-quota .progress > i { background: var(--grad-hot); }
+  .pm-flag { position: absolute; left: 26px; top: 26px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 10px;
+    background: var(--grad-hot); color: #fff; font: 700 13px var(--font); box-shadow: 0 10px 24px -8px rgba(255,77,109,.8); }
+
+  /* ---------- 楼层：AI 点数包 ---------- */
+  .pm-ai { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr); gap: 20px; }
+  .pm-pack { position: relative; padding: 24px; display: flex; flex-direction: column; overflow: hidden; }
+  .pm-pack .gem { width: 88px; height: 88px; margin-bottom: 18px; }
+  .pm-pack .gem svg { width: 100%; height: 100%; filter: drop-shadow(0 16px 26px rgba(124,108,255,.55)); animation: float 6s ease-in-out infinite; }
+  .pm-pack h4 { font: 700 36px/1 var(--font-num); letter-spacing: -.035em; display: flex; align-items: baseline; gap: 6px; }
+  .pm-pack h4 small { font: 500 14px var(--font); color: var(--tx-3); letter-spacing: 0; }
+  .pm-plus { margin-top: 12px; display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    color: #c4b5fd; background: linear-gradient(135deg, rgba(167,139,250,.2), rgba(76,201,255,.12)); border: 1px solid rgba(167,139,250,.36); }
+  .pm-pack ul { margin: 18px 0 20px; display: flex; flex-direction: column; gap: 8px; }
+  .pm-pack li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tx-2); }
+  .pm-pack li .ico { color: var(--ok); font-size: 15px; }
+  .pm-pack .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .pm-pack .per { font-size: 12px; color: var(--tx-3); margin-top: 4px; font-family: var(--font-num); }
+  .pm-pack .pop { position: absolute; right: 18px; top: 18px; }
+  .pm-ai-info { position: relative; padding: 28px; border-radius: var(--r-xl); overflow: hidden; isolation: isolate; color: #fff; display: flex; flex-direction: column; }
+  .pm-ai-info > .cover { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
+  .pm-ai-info::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,11,18,.25), rgba(10,11,18,.9) 58%); }
+  .pm-ai-info .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .pm-ai-info .chips span { height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.12); }
+
+  /* ---------- 楼层：软硬一体 ---------- */
+  .pm-hw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .pm-bd { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  .pm-bd .cover { aspect-ratio: 16/9; border-radius: 0; }
+  .pm-bd-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+  .pm-bd-list { margin-top: 14px; padding: 4px 0; border-block: 1px solid var(--line); }
+  .pm-bd-list li { display: flex; align-items: center; gap: 10px; height: 36px; font-size: 13px; color: var(--tx-2); }
+  .pm-bd-list li .ico-soft { width: 26px; height: 26px; border-radius: 8px; font-size: 14px; }
+  .pm-bd-list li em { margin-left: auto; font-style: normal; font-family: var(--font-num); color: var(--tx-3); font-size: 12px; }
+  .pm-bd-foot { margin-top: auto; padding-top: 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .pm-sum { font-size: 12px; color: var(--tx-3); margin-top: 4px; }
+  .pm-sum s { font-family: var(--font-num); }
+  .pm-save { color: var(--ok); font-weight: 600; font-family: var(--font-num); }
+
+  /* ---------- 楼层：续费特惠 ---------- */
+  .pm-renew { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 24px; }
+  .pm-mine { position: relative; padding: 28px; border-radius: var(--r-xl); overflow: hidden; isolation: isolate; color: #fff;
+    background: linear-gradient(140deg, #2a1f8f 0%, #5b3fd6 52%, #1d6fb8 120%); border: 1px solid rgba(167,139,250,.35); box-shadow: 0 30px 60px -30px rgba(91,75,255,.8); }
+  .pm-mine::before { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.22), transparent 65%); z-index: -1; }
+  .pm-mine .ring { --sz: 92px; --w: 8px; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.18) 0); font-size: 13px; color: #fff; }
+  .pm-mine .ring::before { background: #4a36c4; }
+  .pm-mine .ring b { display: block; font: 700 24px/1 var(--font-num); text-align: center; } .pm-mine .ring span { font-size: 11px; opacity: .7; display: block; text-align: center; margin-top: 2px; }
+  .pm-mine-meta { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 0; border-block: 1px solid rgba(255,255,255,.14); }
+  .pm-mine-meta dt { font-size: 12px; color: rgba(255,255,255,.6); } .pm-mine-meta dd { margin-top: 4px; font: 600 15px var(--font-num); }
+  .pm-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .pm-per { position: relative; padding: 24px; display: flex; flex-direction: column; }
+  .pm-per h4 { font-size: 18px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .pm-per .price-row { margin-top: 18px; }
+  .pm-per .eq { margin-top: 6px; font-size: 12px; color: var(--tx-3); font-family: var(--font-num); }
+  .pm-per ul { margin: 18px 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--tx-2); }
+  .pm-per li { display: flex; gap: 8px; align-items: center; } .pm-per li .ico { color: var(--ok); }
+  .pm-per .btn { margin-top: auto; }
+  .pm-renew-strip { margin-top: 20px; grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 18px 24px; border-radius: var(--r-xl); background: var(--bg-1); border: 1px solid var(--line); }
+
+  /* ---------- 充值赠送阶梯 ---------- */
+  .pm-rc { position: relative; padding: 36px 40px 32px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; border: 1px solid rgba(242,200,121,.22);
+    background: radial-gradient(60% 100% at 100% 0%, rgba(242,200,121,.12), transparent 60%), radial-gradient(40% 80% at 0% 100%, rgba(255,138,92,.08), transparent 60%), var(--bg-1); }
+  .pm-steps { margin-top: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: end; }
+  .pm-st { position: relative; display: flex; flex-direction: column; border-radius: 20px; padding: 22px; background: var(--bg-2); border: 1px solid var(--line-2); transition: all var(--t) var(--ease); cursor: pointer; }
+  .pm-st:hover { transform: translateY(-4px); border-color: rgba(242,200,121,.4); box-shadow: 0 24px 50px -26px rgba(242,200,121,.5); }
+  .pm-st .bar { height: var(--h); margin: -22px -22px 18px; border-radius: 19px 19px 0 0; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(242,200,121,.22), rgba(242,200,121,.02)); border-bottom: 1px solid rgba(242,200,121,.16); }
+  .pm-st .bar::after { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 2px, transparent 2px 10px); }
+  .pm-st .bar span { position: absolute; left: 22px; bottom: 14px; font: 700 13px var(--font-num); color: var(--gold); letter-spacing: .02em; }
+  .pm-st small { font-size: 12px; color: var(--tx-3); }
+  .pm-st .pay { font: 700 30px/1.1 var(--font-num); letter-spacing: -.03em; margin-top: 4px; }
+  .pm-st .gift { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--tx-2); }
+  .pm-st .gift b { font: 700 20px var(--font-num); color: var(--gold); }
+  .pm-st .btn { margin-top: 18px; }
+  .pm-st.hot { border-color: rgba(242,200,121,.45); background: linear-gradient(180deg, rgba(242,200,121,.08), var(--bg-2)); }
+  .pm-st .badge { position: absolute; right: 16px; top: 16px; z-index: 2; }
+  .pm-rc-note { margin-top: 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .pm-rc-note div { display: flex; gap: 10px; font-size: 12px; color: var(--tx-3); line-height: 1.6; }
+  .pm-rc-note .ico { flex: none; font-size: 16px; color: var(--tx-2); margin-top: 1px; }
+
+  /* ---------- 规则 ---------- */
+  .pm-rules { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; }
+  .pm-ol { counter-reset: r; display: flex; flex-direction: column; }
+  .pm-ol li { counter-increment: r; position: relative; padding: 14px 0 14px 44px; font-size: 13px; line-height: 1.75; color: var(--tx-2); border-bottom: 1px solid var(--line); }
+  .pm-ol li:last-child { border-bottom: 0; }
+  .pm-ol li::before { content: counter(r, decimal-leading-zero); position: absolute; left: 0; top: 14px; width: 30px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+    font: 700 11px var(--font-num); color: var(--tx-3); background: var(--bg-3); }
+  .pm-ol b { color: var(--tx-1); font-weight: 600; }
+  .pm-pdemo { padding: 22px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); }
+  .pm-pdemo .anno { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+  .pm-pdemo .anno div { padding: 10px 12px; border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); font-size: 12px; color: var(--tx-3); line-height: 1.6; }
+  .pm-pdemo .anno b { display: block; font-size: 12px; color: var(--tx-1); margin-bottom: 2px; }
+  .pm-faq details { border-bottom: 1px solid var(--line); }
+  .pm-faq details:last-child { border-bottom: 0; }
+  .pm-faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px 0; font-size: 14px; font-weight: 550; color: var(--tx-1); }
+  .pm-faq summary::-webkit-details-marker { display: none; }
+  .pm-faq summary .ico { margin-left: auto; color: var(--tx-3); transition: transform var(--t) var(--ease); }
+  .pm-faq details[open] summary .ico { transform: rotate(180deg); }
+  .pm-faq details p { padding: 0 0 16px; font-size: 13px; line-height: 1.75; color: var(--tx-3); }
+
+  /* ---------- 券包浮标 & 飞入 ---------- */
+  .pm-dock { position: fixed; right: 28px; bottom: 32px; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 68px; padding: 12px 0 10px; border-radius: 20px;
+    background: var(--bg-glass); border: 1px solid var(--line-2); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--sh-pop);
+    font-size: 11px; color: var(--tx-2); transition: transform var(--t) var(--ease-spring); }
+  .pm-dock:hover { transform: translateY(-3px); color: var(--tx-1); }
+  .pm-dock .ico-tile { width: 40px; height: 40px; border-radius: 13px; font-size: 20px; --c1: #ff8a5c; --c2: #ff4d6d; }
+  .pm-dock .badge-num { position: absolute; right: 8px; top: 6px; }
+  .pm-dock.bump { animation: pmBump .5s var(--ease-spring); }
+  .pm-fly { position: fixed; z-index: 400; width: 54px; height: 34px; border-radius: 9px; pointer-events: none; display: grid; place-items: center; font: 800 13px var(--font-num); color: #1a0d12;
+    background: linear-gradient(135deg, #ffd2a8, #ff6b7d); box-shadow: 0 10px 30px -6px rgba(255,77,109,.8); transition: transform .8s cubic-bezier(.5,-0.3,.4,1), opacity .8s; }
+  .pm-mycpn { display: flex; flex-direction: column; gap: 12px; }
+  .pm-mycpn .coupon-amt { width: 104px; }
+
+  @keyframes pmFloatA { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-12px); } }
+  @keyframes pmFloatB { 0%, 100% { transform: rotate(9deg) translateY(0); } 50% { transform: rotate(7deg) translateY(-10px); } }
+  @keyframes pmFloatC { 0%, 100% { transform: rotate(-7deg) translateY(0); } 50% { transform: rotate(-9deg) translateY(-8px); } }
+  @keyframes pmShine { 0% { transform: translateX(-120%); } 40%, 100% { transform: translateX(120%); } }
+  @keyframes pmTwinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+  @keyframes pmStamp { from { opacity: 0; transform: rotate(-18deg) scale(2.2); } to { opacity: .85; transform: rotate(-18deg) scale(1); } }
+  @keyframes pmBump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+  @media (max-width: 1360px) {
+    .pm-title { font-size: 72px; } .pm-copy { width: 540px; }
+    .pm-stage { right: 8px; transform: scale(.88); transform-origin: right top; }
+    .pm-cgrid { gap: 14px; } .pm-cpn-hd, .pm-cpn-bd { padding-left: 16px; padding-right: 16px; } .pm-cpn-amt { font-size: 38px; }
+    .pm-fnav a { padding: 0 13px; }
+    .pm-renew { grid-template-columns: 360px minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><span>年终数智焕新季</span></nav>
+  </section>
+
+  <!-- ============ Hero ============ -->
+  <section class="wrap">
+    <div class="pm-hero" id="top">
+      <div class="pm-hero-bg" id="hero-bg"></div>
+      <div class="pm-copy">
+        <span class="pm-eyebrow"><b><i data-icon="fire"></i>年终大促</b>2026.12.01 – 12.10 · 全部认证企业可参与</span>
+        <h1 class="pm-title"><span>年终数智</span><span class="l2">焕新季</span></h1>
+        <p class="pm-sub"><span>系统包低至 <b>7.5 折</b></span><i></i><span>AI 点数加赠 <b>20%</b></span><i></i><span>充值最高赠 <b>12%</b></span></p>
+        <div class="pm-cd"><span class="pm-cd-lb">距结束</span><span data-countdown="372840"></span></div>
+        <div class="pm-cta">
+          <a class="btn btn-white btn-xl btn-round" href="#coupons"><i data-icon="ticket"></i>先领券，再下单<i data-icon="arrow-right" class="arrow"></i></a>
+          <a class="btn btn-glass btn-xl btn-round" href="#rules"><i data-icon="file-text"></i>活动规则</a>
+        </div>
+      </div>
+
+      <div class="pm-stage" aria-hidden="true">
+        <div class="pm-tk pm-tk-cyan pm-tk-s"><small>硬件专区</small><b>8.5<em>折</em></b><span>最高减 ¥2,000</span></div>
+        <div class="pm-tk pm-tk-main">
+          <div class="amt"><small>系统包通用券</small><b><em>¥</em>500</b><p>满 ¥3,000 可用 · 12.31 前有效</p></div>
+          <div class="side"><b>年终焕新<br />企业专享</b><span>可与活动价叠加<br />每家企业限领 1 张</span><span class="go">立即领取</span></div>
+          <i class="shine"></i>
+        </div>
+        <div class="pm-tk pm-tk-violet pm-tk-s"><small>AI 点数包</small><b>+20<em>%</em></b><span>10 万点包加赠 2 万点</span></div>
+        <div class="pm-tk pm-tk-gold pm-tk-s"><small>充值赠送</small><b style="font-size:26px;white-space:nowrap">充 1 万赠 1,000</b></div>
+        <i class="pm-spk" style="left:52px;top:70px"></i><i class="pm-spk" style="right:250px;top:20px;animation-delay:.8s"></i>
+        <i class="pm-spk" style="right:20px;top:220px;animation-delay:1.6s;width:4px;height:4px"></i><i class="pm-spk" style="left:280px;bottom:0;animation-delay:2.2s;width:4px;height:4px"></i>
+      </div>
+
+      <div class="pm-bene">
+        <a href="#coupons"><span class="ico-tile ico-tile-sm" style="--c1:#ff8a5c;--c2:#ff4d6d"><i data-icon="ticket"></i></span><span><b>10 张企业券</b><span>满减 · 折扣 · 品类 · 续费</span></span><i data-icon="chevron-right" class="arr"></i></a>
+        <a href="#f-sys"><span class="ico-tile ico-tile-sm" style="--c1:#6a5cff;--c2:#4cc9ff"><i data-icon="grid"></i></span><span><b>爆款系统包 7.5 折起</b><span>限量 200 家 · 先到先得</span></span><i data-icon="chevron-right" class="arr"></i></a>
+        <a href="#f-hw"><span class="ico-tile ico-tile-sm" style="--c1:#0891b2;--c2:#5eead4"><i data-icon="cpu"></i></span><span><b>软硬一体套装</b><span>比单买最高省 ¥3,597</span></span><i data-icon="chevron-right" class="arr"></i></a>
+        <a href="#recharge"><span class="ico-tile ico-tile-sm" style="--c1:#d99a3d;--c2:#ffe2a6"><i data-icon="coins"></i></span><span><b>充值赠送金</b><span>充 1,000 起赠 · 最高 12%</span></span><i data-icon="chevron-right" class="arr"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 楼层导航 ============ -->
+  <div class="pm-fnav-wrap">
+    <nav class="pm-fnav" id="fnav">
+      <a href="#coupons" class="on"><i data-icon="ticket"></i>领券中心</a>
+      <a href="#f-sys"><i data-icon="grid"></i>爆款系统包</a>
+      <a href="#f-ai"><i data-icon="sparkles"></i>AI 点数包</a>
+      <a href="#f-hw"><i data-icon="cpu"></i>软硬一体</a>
+      <a href="#f-renew"><i data-icon="refresh"></i>续费特惠</a>
+      <a href="#recharge"><i data-icon="coins"></i>充值赠送</a>
+      <a href="#rules"><i data-icon="file-text"></i>活动规则</a>
+    </nav>
+  </div>
+
+  <!-- ============ 领券中心 ============ -->
+  <section class="wrap section reveal" id="coupons" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">00</span>
+      <div><h2>领券中心 <span class="tag tag-hot tag-lg"><i data-icon="fire"></i>今日已发 2,186 张</span></h2><p>券发放到企业账户，企业内有采购权限的成员均可使用；每单最多叠加 1 张平台券 + 1 张服务商券</p></div>
+    </div>
+    <div class="pm-cc">
+      <div class="pm-cc-top">
+        <div class="tabs-pill" data-tabs id="cpn-tabs">
+          <a class="tab active" data-f="all">全部 <span class="num t-4" style="margin-left:2px">10</span></a>
+          <a class="tab" data-f="platform">平台通用</a>
+          <a class="tab" data-f="cat">品类券</a>
+          <a class="tab" data-f="new">新客专享</a>
+          <a class="tab" data-f="renew">续费券</a>
+          <a class="tab" data-f="vendor">服务商券</a>
+        </div>
+        <label class="pm-redeem ml-auto"><i data-icon="key"></i><input id="redeem" placeholder="输入兑换码，如 JDY-2026-XXXX" maxlength="18" /><button class="btn btn-secondary btn-xs btn-round" type="button" id="redeem-btn">兑换</button></label>
+        <button class="btn btn-hot btn-round" type="button" id="claim-all"><i data-icon="gift"></i>一键领取全部</button>
+      </div>
+      <div class="pm-cgrid" id="cpn-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ F1 爆款系统包 ============ -->
+  <section class="wrap section reveal" id="f-sys" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">01</span>
+      <div><h2>爆款系统包 · 年终价</h2><p>活动价 = 年付标价直降，可再叠加平台满减券；划线价为活动前 7 日内最低成交价</p></div>
+      <a class="sec-more" href="category.html?type=system&amp;promo=yearend">全部 126 款活动商品<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="pm-sys">
+      <a class="card card-glow card-hover pm-sys-hero" href="system.html">
+        <span class="pm-flag"><i data-icon="bolt"></i>限量 200 家 · 7.5 折</span>
+        <div class="cover" data-cover="system" data-hue="rose" data-icon="camera" data-seed="pm"></div>
+        <div style="padding:18px 10px 6px" class="col f-1">
+          <div class="row gap-2"><span class="tag tag-official"><i data-icon="shield-check"></i>官方</span><span class="tag tag-hot"><i data-icon="fire"></i>连续 6 个月热销榜首</span></div>
+          <h3 class="t-h3 mt-3">隐患随手拍 · 排查治理</h3>
+          <p class="t-sm t-3 mt-2 clamp-2">一线员工手机拍照上报，自动派单整改、逾期升级、复查闭环，隐患台账与月度看板自动生成。</p>
+          <div class="pm-quota">
+            <div class="row between t-xs"><span>活动限量 200 家</span><span class="num"><b class="t-1">156</b> / 200 已售</span></div>
+            <div class="progress progress-sm mt-2"><i style="width:78%"></i></div>
+          </div>
+          <div class="row between" style="margin-top:auto;padding-top:20px">
+            <span data-price="2980" data-orig="3980" data-unit="/年" data-coupon="年终价" data-size="lg"></span>
+            <span class="btn btn-primary btn-round">立即抢购<i data-icon="arrow-right" class="arrow"></i></span>
+          </div>
+        </div>
+      </a>
+      <div id="sys-grid" style="display:contents"></div>
+    </div>
+  </section>
+
+  <!-- ============ F2 AI 点数包 ============ -->
+  <section class="wrap section reveal" id="f-ai" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">02</span>
+      <div><h2>AI 点数包 · 加赠 20% <span class="tag tag-ai tag-lg"><i data-icon="sparkles"></i>免费版也可购买</span></h2><p>点数包固定 12 个月有效，不随套餐到期作废；套餐月额度用完后按「先到期先用」自动消耗</p></div>
+      <a class="sec-more" href="../console/plan.html#addons">查看我的点数余额<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="pm-ai" id="ai-grid"></div>
+  </section>
+
+  <!-- ============ F3 软硬一体 ============ -->
+  <section class="wrap section reveal" id="f-hw" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">03</span>
+      <div><h2>软硬一体套装</h2><p>硬件出厂预装津点云，扫码绑定企业即用；套装价以「单买合计」作对比，不使用划线价</p></div>
+      <a class="sec-more" href="category.html?type=hardware">全部硬件<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="pm-hw" id="hw-grid"></div>
+  </section>
+
+  <!-- ============ F4 续费特惠 ============ -->
+  <section class="wrap section reveal" id="f-renew" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">04</span>
+      <div><h2>续费特惠 · 多年付锁价</h2><p>活动期内续费 2 年及以上，额外加赠 5,000 AI 点数；续费从当前到期日接续，不损失剩余天数</p></div>
+      <a class="sec-more" href="../console/plan.html">前往套餐中心<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="pm-renew">
+      <div class="pm-mine">
+        <div class="row between">
+          <div>
+            <span class="tag tag-glass tag-lg"><i data-icon="crown"></i>你的当前套餐</span>
+            <h3 class="t-h2 mt-4">专业版 · 年付</h3>
+            <p class="mt-2" style="font-size:13px;color:rgba(255,255,255,.7)">滨海新材料科技 · 已开启自动续费</p>
+          </div>
+          <div class="ring" style="--p:73"><span><b>268</b><span>天后到期</span></span></div>
+        </div>
+        <dl class="pm-mine-meta">
+          <div><dt>到期日</dt><dd>2027-08-31</dd></div>
+          <div><dt>上期实付</dt><dd>¥9,800.00</dd></div>
+          <div><dt>成员席位</dt><dd>82 / 200</dd></div>
+          <div><dt>早鸟续费</dt><dd style="font-size:13px">2027-08-01 起享 9 折</dd></div>
+        </dl>
+        <a class="btn btn-white btn-round btn-block mt-5" href="../console/plan.html#renew"><i data-icon="refresh"></i>续费专业版</a>
+      </div>
+      <div class="pm-periods" id="per-grid"></div>
+      <div class="pm-renew-strip">
+        <span class="ico-tile ico-tile-sm" style="--c1:#059669;--c2:#5eead4"><i data-icon="receipt"></i></span>
+        <div class="f-1"><b style="font-size:14px">系统包续费 8.5 折</b><div class="t-xs mt-1">已安装的平台自营系统包（隐患随手拍、作业许可、合同管理等 5 款）活动期内续费 1 年享 8.5 折，可叠加续费券</div></div>
+        <a class="btn btn-secondary btn-round" href="../console/apps.html">去我的应用续费<i data-icon="chevron-right"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 充值赠送 ============ -->
+  <section class="wrap section reveal" id="recharge" style="scroll-margin-top:140px">
+    <div class="pm-rc">
+      <div class="row between" style="align-items:flex-end">
+        <div>
+          <span class="t-over" style="color:var(--gold)">Recharge Bonus</span>
+          <h2 class="t-h1 mt-3">充值赠送金，<span class="t-grad-gold">预算提前锁定</span></h2>
+          <p class="t-body mt-2" style="max-width:640px">年末预算可先充入企业钱包，按阶梯一次性赠送赠送金（只取最高一档）。对公转账到账确认后自动发放，可用于套餐、AI 点数与平台自营应用。</p>
+        </div>
+        <div class="row gap-3 f-none">
+          <a class="btn btn-secondary btn-round" href="../console/wallet.html"><i data-icon="wallet"></i>可用余额 ¥28,460.00</a>
+        </div>
+      </div>
+      <div class="pm-steps" id="rc-steps"></div>
+      <div class="pm-rc-note">
+        <div><i data-icon="clock"></i><span>赠送金自发放日起 <b class="t-2">12 个月</b>有效，到期自动作废，到期前 30 天站内信提醒</span></div>
+        <div><i data-icon="receipt"></i><span>赠送金<b class="t-2">不开发票、不可退、不可转让</b>；发票按实付现金开具</span></div>
+        <div><i data-icon="store"></i><span>仅限<b class="t-2">平台自营商品</b>使用，不可用于服务商商品与物联网硬件</span></div>
+        <div><i data-icon="shield"></i><span>单笔 ≥ ¥50,000 需企业已实名、对公付款，赠送金经人工复核后发放</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 活动规则 ============ -->
+  <section class="wrap section reveal" id="rules" style="scroll-margin-top:140px">
+    <div class="pm-fhd">
+      <span class="pm-fno">05</span>
+      <div><h2>活动规则与价格说明</h2><p>依据《明码标价和禁止价格欺诈规定》展示价格，所有限量、已售数据由系统实时生成</p></div>
+    </div>
+    <div class="pm-rules">
+      <div class="card card-pad">
+        <h3 class="card-title row gap-2"><i data-icon="file-text" class="t-brand"></i>活动规则</h3>
+        <ol class="pm-ol mt-3">
+          <li><b>活动时间：</b>2026 年 12 月 1 日 00:00 至 12 月 10 日 23:59（北京时间），以订单支付成功时间为准；活动结束后价格自动恢复，会场保留并显示「活动已结束」。</li>
+          <li><b>参与对象：</b>已完成企业实名认证的津点云企业客户；新客券仅限从未产生实付订单的企业（按统一社会信用代码去重）。</li>
+          <li><b>优惠叠加：</b>单品活动价只取一个最优价；优惠券在活动价之后计算，门槛按活动后金额判断；每单最多 1 张平台券 + 1 张服务商券。</li>
+          <li><b>限量规则：</b>「限量 200 家」按企业计，每家企业限购 1 份；下单后 15 分钟未支付自动释放名额。</li>
+          <li><b>赠品规则：</b>AI 点数加赠与订单同步到账；发生退款时，加赠点数未使用部分扣回，已使用部分按点数包单价从退款中扣除。</li>
+          <li><b>退款与券：</b>整单全额退款时券未过期则退回原券；部分退款不退券，按分摊后的实付金额退款。</li>
+          <li><b>发票：</b>按实付现金开具发票，优惠券抵扣与赠送金支付部分不开票；所有价格均为含税价。</li>
+          <li><b>硬件说明：</b>物联网硬件不参与平台全场通用券，仅可使用「硬件专区折扣券」；硬件支持 7 天无理由与 1 年质保。</li>
+        </ol>
+      </div>
+      <div class="col gap-5" style="gap:24px">
+        <div class="card card-pad">
+          <div class="row between"><h3 class="card-title row gap-2"><i data-icon="tag" class="t-brand"></i>价格怎么看</h3><button class="btn btn-text" data-open="#m-price">完整说明<i data-icon="chevron-right"></i></button></div>
+          <div class="pm-pdemo mt-4">
+            <div class="row gap-3"><span data-price="2980" data-orig="3980" data-unit="/年" data-coupon="年终价" data-size="lg"></span><span class="tag tag-mute">含税</span></div>
+            <div class="anno">
+              <div><b>¥2,980 年终价</b>本次活动期间的实际售价，计费周期为 1 年</div>
+              <div><b>¥3,980 划线价</b>活动开始前 7 日内该商品的最低成交价</div>
+              <div><b>新品价</b>无历史成交记录的新品不显示划线价</div>
+            </div>
+          </div>
+        </div>
+        <div class="card card-pad pm-faq">
+          <h3 class="card-title row gap-2 mb-2"><i data-icon="help" class="t-brand"></i>常见问题</h3>
+          <details open><summary>领了券但下单时不能用？<i data-icon="chevron-down"></i></summary><p>请检查订单金额是否达到门槛（按活动价后金额计算）、商品是否在券的适用范围内，以及你是否拥有企业的「采购 / 支付」权限。结算页会逐张显示不可用原因。</p></details>
+          <details><summary>员工可以领券吗？<i data-icon="chevron-down"></i></summary><p>可以领取，券会发放到企业账户。员工在市场看到商品后可发起「申请购买」，由有支付权限的管理员下单并使用企业券。</p></details>
+          <details><summary>对公转账充值什么时候送赠送金？<i data-icon="chevron-down"></i></summary><p>平台财务确认到账并复核入账后，赠送金自动发放到企业钱包，通常为转账后 1 个工作日内。活动截止前提交充值单、12 月 17 日前到账的均按本次档位赠送。</p></details>
+          <details><summary>套餐升级能用活动价吗？<i data-icon="chevron-down"></i></summary><p>升级按剩余天数补差价，补差金额可使用平台满减券，但不参与单品活动价；多年付续费享 2 年 9 折、3 年 8 折锁价。</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 底部 ============ -->
+  <section class="wrap section">
+    <div class="banner banner-brand row between" style="padding:44px 56px">
+      <div class="banner-bg cover cover-fill" data-cover="plain" data-hue="rose" data-wide style="opacity:.45"></div>
+      <div><h2 class="t-h1">还没想好买什么？</h2><p class="mt-3" style="color:rgba(255,255,255,.72);font-size:16px">告诉顾问你的行业与预算，30 分钟内给出年终采购组合方案与可用券清单。</p></div>
+      <div class="row gap-3 f-none"><button class="btn btn-white btn-xl btn-round" data-toast="已预约，顾问将在 30 分钟内电话联系你"><i data-icon="headset"></i>预约采购顾问</button><a class="btn btn-glass btn-xl btn-round" href="cart.html"><i data-icon="cart"></i>去购物车结算</a></div>
+    </div>
+  </section>
+</main>
+
+<!-- 券包浮标 -->
+<button class="pm-dock" type="button" data-open="#d-mycpn" id="dock"><span class="ico-tile"><i data-icon="ticket"></i></span>我的券包<span class="badge-num" id="dock-n">1</span></button>
+
+<!-- 我的券包 抽屉 -->
+<div class="mask drawer-mask" id="d-mycpn">
+  <div class="drawer">
+    <div class="modal-hd"><h3>我的券包 · 本次活动</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <div class="alert mb-4"><i data-icon="info"></i><div>券已发放到 <b>滨海新材料科技</b> 企业账户，企业内有采购权限的成员均可在结算页使用。</div></div>
+      <div class="pm-mycpn" id="my-list"></div>
+    </div>
+    <div class="modal-ft"><a class="btn btn-secondary" href="../console/orders.html#coupons">查看全部卡券</a><a class="btn btn-primary" href="category.html?promo=yearend">去使用<i data-icon="arrow-right"></i></a></div>
+  </div>
+</div>
+
+<!-- 价格说明弹窗 -->
+<div class="mask" id="m-price">
+  <div class="modal">
+    <div class="modal-hd"><h3>价格展示说明</h3><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+    <div class="modal-bd">
+      <ol class="pm-ol">
+        <li><b>划线价：</b>为本次促销开始前 7 日内该商品的最低成交价，系统根据价格变更历史自动计算，运营不可手工填写。</li>
+        <li><b>新品价：</b>无历史成交记录的新上架商品不显示划线价，仅标注「新品价」。</li>
+        <li><b>立省金额：</b>「年付立省 X 元」= 月付价 × 12 − 年付价；「多年付立省」= 年付价 × 年数 − 多年付价。</li>
+        <li><b>单买合计：</b>套装展示各组成商品当前单独购买价格之和，用于对比，不代表原价。</li>
+        <li><b>计价口径：</b>所有价格均为含税价，并标明计费周期（/年、/月、/台、/次）及是否含实施服务。</li>
+      </ol>
+    </div>
+    <div class="modal-ft"><button class="btn btn-primary" data-close>我知道了</button></div>
+  </div>
+</div>
+
+<script src="../assets/ds.js"></script>
+<script>
+  DS.mountNav({ active: 'promo' });
+  DS.mountFooter();
+  var $ = function (id) { return document.getElementById(id); };
+  var ic = DS.icon;
+
+  /* ---------- Hero 背景（内联 SVG：光束、透视地面、能量环） ---------- */
+  (function () {
+    var W = 1480, H = 640, vx = 940, vy = 300, s = '';
+    s += '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>' +
+      '<radialGradient id="hg1" cx="70%" cy="40%" r="55%"><stop offset="0" stop-color="#ff4d6d" stop-opacity=".55"/><stop offset=".45" stop-color="#7a1f6a" stop-opacity=".35"/><stop offset="1" stop-color="#0a0710" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="hg2" cx="20%" cy="0%" r="60%"><stop offset="0" stop-color="#6a5cff" stop-opacity=".45"/><stop offset="1" stop-color="#0a0710" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="hg3" cx="64%" cy="100%" r="40%"><stop offset="0" stop-color="#ffb070" stop-opacity=".45"/><stop offset="1" stop-color="#0a0710" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="hbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd2a8" stop-opacity=".22"/><stop offset="1" stop-color="#ffd2a8" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="hring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".5" stop-color="#ff4d6d"/><stop offset="1" stop-color="#7c6cff"/></linearGradient>' +
+      '<linearGradient id="hfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".9"/></linearGradient>' +
+      '<mask id="hfm"><rect x="0" y="' + vy + '" width="' + W + '" height="' + (H - vy) + '" fill="url(#hfloor)"/></mask></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="#0a0710"/><rect width="' + W + '" height="' + H + '" fill="url(#hg2)"/><rect width="' + W + '" height="' + H + '" fill="url(#hg1)"/><rect width="' + W + '" height="' + H + '" fill="url(#hg3)"/>';
+    /* 光束 */
+    [[-160, 70], [-60, 50], [60, 60], [170, 44]].forEach(function (b) { s += '<polygon points="' + (vx + b[0] * .3) + ',-20 ' + (vx + b[0] * .3 + 14) + ',-20 ' + (vx + b[0] * 2.4 + b[1]) + ',' + H + ' ' + (vx + b[0] * 2.4 - b[1]) + ',' + H + '" fill="url(#hbeam)" opacity=".55"/>'; });
+    /* 透视地面 */
+    var g = '<g mask="url(#hfm)" stroke="#ffb3a0" stroke-opacity=".28" stroke-width="1">';
+    for (var i = -16; i <= 16; i++) g += '<line x1="' + vx + '" y1="' + vy + '" x2="' + (vx + i * 130) + '" y2="' + H + '"/>';
+    for (var k = 1; k <= 9; k++) { var y = vy + Math.pow(k / 9, 2.1) * (H - vy); g += '<line x1="0" y1="' + y.toFixed(1) + '" x2="' + W + '" y2="' + y.toFixed(1) + '"/>'; }
+    s += g + '</g>';
+    /* 能量环 */
+    s += '<g fill="none">' +
+      '<circle cx="' + vx + '" cy="' + vy + '" r="300" stroke="url(#hring)" stroke-opacity=".18"/>' +
+      '<circle cx="' + vx + '" cy="' + vy + '" r="236" stroke="url(#hring)" stroke-opacity=".32" stroke-width="1.4"/>' +
+      '<g class="pm-ring-spin"><circle cx="' + vx + '" cy="' + vy + '" r="268" stroke="#ffd2a8" stroke-opacity=".5" stroke-width="2" stroke-dasharray="2 14" stroke-linecap="round"/><circle cx="' + (vx + 268) + '" cy="' + vy + '" r="4" fill="#ffd2a8"/></g>' +
+      '<g class="pm-ring-spin2"><circle cx="' + vx + '" cy="' + vy + '" r="180" stroke="#a99dff" stroke-opacity=".4" stroke-dasharray="60 30 4 30"/><circle cx="' + vx + '" cy="' + (vy - 180) + '" r="3" fill="#a99dff"/></g>' +
+      '<circle cx="' + vx + '" cy="' + vy + '" r="130" fill="url(#hg1)" opacity=".6"/></g>';
+    /* 星点 */
+    for (var j = 0; j < 46; j++) { var x = (j * 197) % W, yy = (j * 89) % (vy + 40); s += '<circle cx="' + x + '" cy="' + yy + '" r="' + (j % 5 === 0 ? 1.4 : .8) + '" fill="#fff" opacity="' + (.15 + (j % 4) * .12).toFixed(2) + '"/>'; }
+    $('hero-bg').innerHTML = s + '</svg>';
+  })();
+
+  /* ---------- 领券中心 ---------- */
+  var CPN = [
+    { id: 'c1', f: 'platform', type: '满减券', c: '', amt: 500, cond: '满 ¥3,000 可用', name: '系统包通用券', scope: '全部系统包（不含硬件）', exp: '领取后至 12.31 有效', left: 64, st: 'got' },
+    { id: 'c2', f: 'platform', type: '满减券', c: 'gold', amt: 1200, cond: '满 ¥10,000 可用', name: '行业方案专享券', scope: '行业解决方案 · 可叠加套餐折扣', exp: '至 2027.01.15 有效', left: 41 },
+    { id: 'c3', f: 'cat', type: '折扣券', c: 'cyan', rate: '8.5', cond: '最高减 ¥2,000', name: '硬件专区折扣券', scope: '巡检终端 / 传感器 / 网关 / 安全帽', exp: '领取后 30 天内有效', left: 72 },
+    { id: 'c4', f: 'cat', type: '品类券', c: 'vio', amt: 40, cond: '满 ¥200 可用', name: 'AI 点数包券', scope: '仅限 AI 点数包', exp: '领取后 15 天内有效', left: 83 },
+    { id: 'c5', f: 'platform', type: '折扣券', c: 'vio', rate: '9', cond: '最高减 ¥800', name: '系统包 9 折券', scope: '平台自营系统包', exp: '至 12.31 有效', left: 27 },
+    { id: 'c6', f: 'new', type: '新客券', c: 'pink', amt: 50, cond: '无门槛', name: '新客首单立减', scope: '首次实付订单可用', exp: '领取后 30 天内有效', left: 58, st: 'lock', why: '贵企业已有实付订单' },
+    { id: 'c7', f: 'new', type: '新客券', c: 'pink', amt: 200, cond: '满 ¥1,000 可用', name: '新客套餐首购券', scope: '基础版 / 专业版首购', exp: '领取后 30 天内有效', left: 46, st: 'lock', why: '贵企业已有实付订单' },
+    { id: 'c8', f: 'renew', type: '续费券', c: 'cyan', amt: 300, cond: '满 ¥2,000 可用', name: '续费专享券', scope: '套餐与系统包续费订单', exp: '至 2027.01.31 有效', left: 35 },
+    { id: 'c9', f: 'vendor', type: '服务商券', c: '', amt: 600, cond: '满 ¥5,000 可用', name: '安盾数科 · 安全生产券', scope: '安盾数科全部商品', exp: '至 12.31 有效', left: 19, vendor: '安盾数科' },
+    { id: 'c10', f: 'vendor', type: '服务商券', c: 'gold', amt: 800, cond: '满 ¥8,000 可用', name: '智衡咨询 · 实施服务券', scope: '上门实施与培训服务', exp: '至 12.31 有效', left: 0, st: 'out', vendor: '智衡咨询' }
+  ];
+  function cpnHTML(c) {
+    var amt = c.rate ? c.rate + '<em>折</em>' : '<small>¥</small>' + DS.fmt(c.amt);
+    var used = 100 - c.left, btn;
+    if (c.st === 'got') btn = '<button class="btn btn-sm btn-round btn-got" type="button" data-use>' + ic('check') + '已领取 · 去使用</button>';
+    else if (c.st === 'out') btn = '<button class="btn btn-sm btn-round btn-secondary" type="button" disabled>已抢光 · 明日 10:00 补发</button>';
+    else if (c.st === 'lock') btn = '<button class="btn btn-sm btn-round btn-secondary tooltip" type="button" data-tip="' + c.why + '" data-lock>' + ic('lock') + '仅限新客</button>';
+    else btn = '<button class="btn btn-sm btn-round btn-claim" type="button" data-claim>立即领取</button>';
+    var stamp = c.st === 'got' ? '<span class="pm-stamp">已领取</span>' : c.st === 'out' ? '<span class="pm-stamp">已抢光</span>' : '';
+    return '<div class="pm-cpn ' + c.c + (c.st === 'out' ? ' is-out' : '') + (c.st === 'lock' ? ' is-locked' : '') + '" data-id="' + c.id + '" data-f="' + c.f + '">' + stamp +
+      '<div class="pm-cpn-hd"><span class="pm-cpn-type">' + (c.vendor ? ic('store') : c.f === 'new' ? ic('gift') : c.f === 'renew' ? ic('refresh') : ic('ticket')) + c.type + '</span>' +
+      '<div class="pm-cpn-amt">' + amt + '</div><div class="pm-cpn-cond">' + c.cond + '</div></div><div class="pm-cpn-cut"></div>' +
+      '<div class="pm-cpn-bd"><b class="ellipsis">' + c.name + '</b><span class="ellipsis">' + ic('layers') + c.scope + '</span><span>' + ic('clock') + c.exp + '</span>' +
+      '<div class="pm-cpn-left"><div class="progress"><i style="width:' + used + '%"></i></div>' + (c.left ? '剩 ' + c.left + '%' : '已抢光') + '</div>' +
+      '<div class="pm-cpn-act">' + btn + '</div></div></div>';
+  }
+  $('cpn-grid').innerHTML = CPN.map(cpnHTML).join('');
+
+  var mine = ['c1'];
+  function renderMine() {
+    $('dock-n').textContent = mine.length;
+    $('my-list').innerHTML = mine.map(function (id) {
+      var c = CPN.filter(function (x) { return x.id === id; })[0];
+      var cls = c.c === 'gold' ? 'gold' : c.c === 'cyan' ? 'cyan' : c.c === 'vio' || c.c === 'pink' ? 'brand' : '';
+      return '<div class="coupon ' + cls + '"><div class="coupon-amt"><b>' + (c.rate ? c.rate + '<small style="margin-left:2px">折</small>' : '<small>¥</small>' + DS.fmt(c.amt)) + '</b><span>' + c.cond + '</span></div>' +
+        '<div class="coupon-info"><b>' + c.name + '</b><span>' + c.scope + '</span><span>' + c.exp + '</span></div></div>';
+    }).join('');
+  }
+  renderMine();
+
+  function flyTo(fromEl, label) {
+    var r = fromEl.getBoundingClientRect(), d = $('dock').getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'pm-fly'; f.textContent = label; f.style.left = (r.left + r.width / 2 - 27) + 'px'; f.style.top = (r.top - 4) + 'px';
+    document.body.appendChild(f);
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      f.style.transform = 'translate(' + (d.left + d.width / 2 - r.left - r.width / 2) + 'px,' + (d.top + 20 - r.top) + 'px) scale(.4) rotate(18deg)'; f.style.opacity = '.3';
+    }); });
+    setTimeout(function () { f.remove(); var dk = $('dock'); dk.classList.remove('bump'); void dk.offsetWidth; dk.classList.add('bump'); }, 820);
+  }
+  function claim(card, quiet) {
+    var c = CPN.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
+    if (!c || c.st) return false;
+    var btn = card.querySelector('[data-claim]');
+    btn.classList.add('is-loading'); btn.disabled = true;
+    setTimeout(function () {
+      c.st = 'got';
+      card.insertAdjacentHTML('afterbegin', '<span class="pm-stamp in">已领取</span>');
+      btn.outerHTML = '<button class="btn btn-sm btn-round btn-got" type="button" data-use>' + ic('check') + '已领取 · 去使用</button>';
+      flyTo(card.querySelector('.pm-cpn-act'), c.rate ? c.rate + '折' : '¥' + c.amt);
+      mine.push(c.id); setTimeout(renderMine, 800);
+      if (!quiet) DS.toast('领取成功，「' + c.name + '」已放入企业券包', 'ok');
+    }, 420);
+    return true;
+  }
+  $('cpn-grid').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var card = b.closest('.pm-cpn');
+    if (b.hasAttribute('data-claim')) claim(card);
+    else if (b.hasAttribute('data-use')) location.href = 'category.html?promo=yearend&coupon=' + card.getAttribute('data-id');
+    else if (b.hasAttribute('data-lock')) DS.toast('新客券仅限从未产生实付订单的企业领取', 'warn');
+  });
+  $('claim-all').addEventListener('click', function () {
+    var n = 0;
+    document.querySelectorAll('#cpn-grid .pm-cpn').forEach(function (card, i) {
+      if (card.style.display === 'none') return;
+      var c = CPN.filter(function (x) { return x.id === card.getAttribute('data-id'); })[0];
+      if (!c.st) { n++; setTimeout(function () { claim(card, true); }, n * 160); }
+    });
+    if (n) setTimeout(function () { DS.toast('已一键领取 ' + n + ' 张券，新客券与已抢光的券已自动跳过', 'ok', 3000); }, n * 160 + 500);
+    else DS.toast('当前分类下可领的券都已领取', 'info');
+  });
+  $('cpn-tabs').addEventListener('click', function (e) {
+    var t = e.target.closest('.tab'); if (!t) return;
+    var f = t.getAttribute('data-f');
+    document.querySelectorAll('#cpn-grid .pm-cpn').forEach(function (card) { card.style.display = (f === 'all' || card.getAttribute('data-f') === f) ? '' : 'none'; });
+  });
+  $('redeem-btn').addEventListener('click', function () {
+    var v = $('redeem').value.trim().toUpperCase();
+    if (!v) { DS.toast('请输入兑换码', 'warn'); $('redeem').focus(); return; }
+    if (!/^JDY-\d{4}-[A-Z0-9]{4,8}$/.test(v)) { DS.toast('兑换码格式不正确，或已被使用', 'err'); return; }
+    DS.toast('兑换成功：获得「AI 点数包券 满 ¥200 减 ¥40」', 'ok'); $('redeem').value = '';
+  });
+
+  /* ---------- F1 系统包 ---------- */
+  $('sys-grid').innerHTML = [
+    { title: '作业许可 · 八大特殊作业', desc: '动火、受限空间等作业票电子化，线上会签、气体检测记录、现场扫码核验。', price: 3840, orig: 4800, unit: '/年', coupon: '年终价', rating: 4.9, installs: '1,576 家企业安装', vendor: '津点云官方', tags: ['official'], hue: 'amber', icon: 'clipboard', reason: '限量 200 家 · 已售 92' },
+    { title: '设备巡检与点检', desc: 'NFC / 二维码到位打卡，巡检路线与标准项可配，异常自动转维修工单。', price: 2880, orig: 3600, unit: '/年', coupon: '年终价', rating: 4.8, installs: '2,104 家企业安装', vendor: '安盾数科', tags: ['vendor'], hue: 'cyan', icon: 'scan', reason: '可叠加安盾数科服务商券' },
+    { title: '合同管理', desc: '合同起草、会签、用印、履约与收付款节点全流程，到期与回款自动提醒。', price: 2144, orig: 2680, unit: '/年', coupon: '年终价', rating: 4.8, installs: '4,120 家企业安装', vendor: '津点云官方', tags: ['official', 'hot'], hue: 'indigo', icon: 'pen', reason: '近 7 天 186 家企业购买' },
+    { title: '费用报销', desc: '发票拍照识别验真，预算管控与多级审批，对接余额与银行付款。', price: 1980, orig: 2480, unit: '/年', coupon: '年终价', rating: 4.8, installs: '6,035 家企业安装', vendor: '明策软件', tags: ['vendor'], hue: 'emerald', icon: 'receipt', reason: '满 ¥3,000 可再减 ¥500' }
+  ].map(function (d) { d.type = 'system'; d.href = 'system.html'; return DS.card(d); }).join('');
+
+  /* ---------- F2 AI 点数包 ---------- */
+  function gem(c1, c2) {
+    return '<svg viewBox="0 0 88 88"><defs><linearGradient id="gm' + c1.slice(1) + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+      '<polygon points="44,6 78,26 78,62 44,82 10,62 10,26" fill="url(#gm' + c1.slice(1) + ')"/><polygon points="44,6 78,26 44,44 10,26" fill="#fff" opacity=".32"/>' +
+      '<polygon points="44,44 78,26 78,62 44,82" fill="#000" opacity=".16"/><polygon points="44,20 62,31 44,42 26,31" fill="#fff" opacity=".35"/>' +
+      '<circle cx="66" cy="16" r="3" fill="#fff"/><path d="M66 9v14M59 16h14" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".8"/></svg>';
+  }
+  $('ai-grid').innerHTML = [
+    ['5,000', '+500 点', 99, '¥18.00', '#a78bfa', '#5b8dff', ['单次 AI 一句话生成约 120 点', '适合 30 人以内团队试用']],
+    ['20,000', '+3,000 点', 349, '¥15.17', '#c084fc', '#6366f1', ['约可审查合同 1,150 份', '适合 1~3 个部门日常使用'], true],
+    ['100,000', '+20,000 点', 1499, '¥12.49', '#5eead4', '#6a5cff', ['约可识别发票 24 万张', '适合全员 AI 化的中大型企业']]
+  ].map(function (p) {
+    return '<div class="card card-hover pm-pack' + (p[7] ? ' card-glow' : '') + '">' + (p[7] ? '<span class="tag tag-solid tag-ai pop" style="background:var(--grad-brand)">最受欢迎</span>' : '') +
+      '<div class="gem">' + gem(p[4], p[5]) + '</div><h4>' + p[0] + '<small>点</small></h4><span class="pm-plus">' + ic('gift') + '活动加赠 ' + p[1] + '</span>' +
+      '<ul><li>' + ic('check-circle') + '固定 12 个月有效</li>' + p[6].map(function (t) { return '<li>' + ic('check-circle') + t + '</li>'; }).join('') + '</ul>' +
+      '<div class="foot"><div>' + DS.price(p[2], { size: 'lg' }) + '<div class="per">含加赠约 ' + p[3] + ' / 千点</div></div><a class="btn btn-primary btn-round btn-sm" href="cashier.html?sku=ai-points-' + p[0].replace(',', '') + '">立即购买</a></div></div>';
+  }).join('') +
+  '<div class="pm-ai-info"><div class="cover" data-cover="plain" data-hue="violet" data-wide></div>' +
+    '<span class="tag tag-glass tag-lg" style="align-self:flex-start">' + ic('bolt') + '一个点数 · 全平台通用</span>' +
+    '<h3 class="t-h3" style="margin-top:auto">1 点 ≈ 1,000 tokens<br />按模型系数折算</h3>' +
+    '<p class="mt-2" style="font-size:13px;color:rgba(255,255,255,.7)">专业版每月含 10,000 点，用完后自动消耗点数包，不会因额度不足中断审批流中的 AI 节点。</p>' +
+    '<div class="chips"><span>AI 一句话生成</span><span>AI 问数</span><span>合同审查</span><span>隐患图片识别</span><span>会议纪要</span><span>标书生成</span></div>' +
+    '<a class="btn btn-white btn-round btn-block mt-5" href="../console/plan.html#usage">' + ic('chart') + '查看本月点数用量</a></div>';
+
+  /* ---------- F3 软硬一体 ---------- */
+  $('hw-grid').innerHTML = [
+    { n: '巡检一体化套装', d: '终端 + 系统 + 实施，工程师上门部署点位与 NFC 标签。', hue: 'cyan', dev: 'terminal', p: 9800, sum: 13397, items: [['phone', '智能巡检终端 P60', '× 3 台', '#22d3ee'], ['scan', '设备巡检与点检系统', '1 年', '#a99dff'], ['wrench', '上门实施与培训', '2 人天', '#2dd4bf']] },
+    { n: '环境监测套装', d: '车间温湿度、VOC、可燃气体实时监测，超限自动生成隐患单。', hue: 'emerald', dev: 'sensor', p: 9600, sum: 11980, items: [['sensor', '多合一环境传感器 E20', '× 10 个', '#34d399'], ['router', '工业物联网关 G500', '× 1 台', '#60a5fa'], ['bolt', '能耗监测看板', '1 年', '#fbbf24']] },
+    { n: '特殊作业安全套装', d: '作业票电子化 + 第一视角视频监护，动火、受限空间全程留痕。', hue: 'amber', dev: 'helmet', p: 8980, sum: 11295, items: [['helmet', 'AI 智能安全帽 H3', '× 5 顶', '#fbbf24'], ['clipboard', '作业许可 · 八大特殊作业', '1 年', '#a99dff'], ['headset', '远程上线辅导', '3 次', '#2dd4bf']] }
+  ].map(function (b) {
+    var save = b.sum - b.p;
+    return '<a class="card card-hover pm-bd" href="hardware.html"><div class="cover" data-cover="hardware" data-device="' + b.dev + '" data-hue="' + b.hue + '"></div>' +
+      '<div class="pm-bd-body"><div class="row gap-2"><span class="tag tag-hw">' + ic('cpu') + '软硬一体</span><span class="tag tag-ok">' + ic('truck') + '48 小时发货</span></div>' +
+      '<h3 class="t-h4 mt-3">' + b.n + '</h3><p class="t-sm t-3 mt-1 clamp-2">' + b.d + '</p>' +
+      '<ul class="pm-bd-list">' + b.items.map(function (it) { return '<li><span class="ico-soft" style="background:color-mix(in srgb,' + it[3] + ' 16%,transparent);color:' + it[3] + '">' + ic(it[0]) + '</span>' + it[1] + '<em>' + it[2] + '</em></li>'; }).join('') + '</ul>' +
+      '<div class="pm-bd-foot"><div>' + DS.price(b.p, { size: 'lg', coupon: '套装价' }) + '<div class="pm-sum">单买合计 <s>¥' + DS.fmt(b.sum) + '</s> · 省 <span class="pm-save">¥' + DS.fmt(save) + '</span></div></div>' +
+      '<span class="btn btn-secondary btn-round btn-sm">查看套装</span></div></div></a>';
+  }).join('');
+
+  /* ---------- F4 续费 ---------- */
+  $('per-grid').innerHTML = [
+    ['续 1 年', 9800, '', '¥26.85 / 天', ['到期日顺延至 2028-08-31', '容量加量包可随主套餐续费'], 'btn-secondary'],
+    ['续 2 年', 17640, 1960, '¥24.16 / 天 · 9 折', ['到期日顺延至 2029-08-31', '活动加赠 5,000 AI 点数', '续费期内锁定当前价格'], 'btn-primary', '推荐'],
+    ['续 3 年', 23520, 5880, '¥21.48 / 天 · 8 折', ['到期日顺延至 2030-08-31', '活动加赠 5,000 AI 点数', '续费期内锁定当前价格'], 'btn-secondary']
+  ].map(function (p) {
+    return '<div class="card card-hover pm-per' + (p[6] ? ' card-glow' : '') + '"><h4>' + p[0] + (p[6] ? '<span class="tag tag-brand">' + p[6] + '</span>' : '') + '</h4>' +
+      DS.price(p[1], { size: 'lg' }) + '<div class="eq">' + p[3] + (p[2] ? ' · <span class="pm-save">立省 ¥' + DS.fmt(p[2]) + '</span>' : '') + '</div>' +
+      '<ul>' + p[4].map(function (t) { return '<li>' + ic('check') + t + '</li>'; }).join('') + '</ul>' +
+      '<a class="btn ' + p[5] + ' btn-round btn-block" href="../console/plan.html#renew">选择' + p[0] + '</a></div>';
+  }).join('');
+
+  /* ---------- 充值赠送阶梯 ---------- */
+  $('rc-steps').innerHTML = [
+    [1000, 50, '5%', 60], [5000, 400, '8%', 100], [10000, 1000, '10%', 140, true], [50000, 6000, '12%', 180]
+  ].map(function (t) {
+    return '<a class="pm-st' + (t[4] ? ' hot' : '') + '" href="../console/wallet.html?amount=' + t[0] + '#recharge">' + (t[4] ? '<span class="tag tag-official badge">' + ic('crown') + '多数企业选择</span>' : '') +
+      '<div class="bar" style="--h:' + t[3] + 'px"><span>赠送比例 ' + t[2] + '</span></div>' +
+      '<small>充值</small><div class="pay num">¥' + DS.fmt(t[0]) + '</div><div class="gift">赠 <b>¥' + DS.fmt(t[1]) + '</b> 赠送金</div>' +
+      (t[0] >= 50000 ? '<div class="t-xs mt-2">需人工复核后发放</div>' : '<div class="t-xs mt-2">到账后自动发放</div>') +
+      '<span class="btn ' + (t[4] ? 'btn-gold' : 'btn-secondary') + ' btn-round btn-block">去充值</span></a>';
+  }).join('');
+
+  DS.hydrate(document.querySelector('main'));
+
+  /* ---------- 楼层导航 scroll-spy ---------- */
+  (function () {
+    var links = document.querySelectorAll('#fnav a'), ids = Array.prototype.map.call(links, function (a) { return a.getAttribute('href').slice(1); });
+    function spy() {
+      var cur = ids[0];
+      ids.forEach(function (id) { var el = document.getElementById(id); if (el && el.getBoundingClientRect().top < 220) cur = id; });
+      links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + cur); });
+    }
+    window.addEventListener('scroll', spy, { passive: true }); spy();
+  })();
+</script>
+</body>
+</html>

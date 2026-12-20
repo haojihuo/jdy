@@ -1,0 +1,232 @@
+{
+ "instruction": "巡检单里的整改期限挪到整改单里，再加个复查单，整改完了自动生成复查单，店名都改成从门店档案里选，巡检单的备注删了",
+ "analysis": "您要的是把「巡检—整改—复查」这条线走完整：巡检单只负责查，整改单负责改，复查单负责验收。落到系统上会牵动三张单据：巡检单去掉整改期限和备注、店名改成从门店档案里选；整改单自己填整改期限、店名也改成从门店档案里选；再新建一张复查单，记录复查人、复查日期、复查结论和复查照片。整改完成后自动生成复查单，平台是支持的，但要在发布后到表单的「生成规则」里设成流程结束后自动生成，这次对话里我没法替您点，我会先把复查单建好、内容备齐，您发布后按提示点两下就能生效。另外，整改单的「门店名称」原来是从巡检单带过来的，改成直接选门店档案后，这条带过来的关系会失效，需要一并处理。",
+ "assumptions": [
+  "「店名都改成从门店档案里选」指巡检单和整改单的门店名称都改成从门店档案里选，门店档案本身不动。",
+  "整改单的整改期限由整改责任人在整改单上自己填，不再从巡检单带过来。",
+  "复查单由整改单整改完成后生成，复查人默认是门店的负责督导，复查结论分「合格/不合格」两档。",
+  "巡检单的备注删掉后，整改单里从它带过来的「巡检备注」也一并删掉，两边都不再留这一项。"
+ ],
+ "plan": {
+  "items": [
+   {
+    "title": "巡检单去掉整改期限和备注",
+    "detail": "整改期限挪到整改单上填，巡检单不再保留这一项；备注也删掉，避免两边重复记录。"
+   },
+   {
+    "title": "巡检单的店名改成从门店档案里选",
+    "detail": "巡检单的门店名称改为从门店档案里选，同一家店不会再写出好几种名字。"
+   },
+   {
+    "title": "整改单自己填整改期限",
+    "detail": "整改期限改由整改责任人在整改单上填写，不再从巡检单带过来。"
+   },
+   {
+    "title": "整改单的店名改成从门店档案里选",
+    "detail": "整改单的门店名称改为直接选门店档案，不再从巡检单带过来，避免巡检单改名后整改单跟着变。"
+   },
+   {
+    "title": "整改单去掉巡检备注",
+    "detail": "巡检单的备注已删，整改单里从它带过来的「巡检备注」也一并去掉。"
+   },
+   {
+    "title": "新建复查单",
+    "detail": "新建一张复查单，记录关联整改单、门店名称、复查人、复查日期、复查结论、复查说明和复查照片，承接整改后的验收。"
+   }
+  ],
+  "summary": "把巡检—整改—复查的闭环补齐：巡检单去掉整改期限和备注、店名改从门店档案选；整改单自己填整改期限、店名改从门店档案选；新建复查单承接验收。"
+ },
+ "ops": [
+  {
+   "op": "remove_field",
+   "reply": "巡检单的整改期限已去掉，改由整改单填写。",
+   "fieldId": "fld_7",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "remove_field",
+   "reply": "巡检单的备注已删掉。",
+   "fieldId": "fld_19",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "update_field",
+   "set": {
+    "type": "select_data",
+    "relation": {
+     "displayFields": [
+      "门店名称"
+     ],
+     "targetFormKey": "frm_store_archive"
+    }
+   },
+   "reply": "巡检单的门店名称已改成从门店档案里选。",
+   "fieldId": "fld_2",
+   "formKey": "frm_node_3"
+  },
+  {
+   "op": "update_field",
+   "set": {
+    "required": true
+   },
+   "reply": "整改单的整改期限改为必填，由整改责任人自己填。",
+   "fieldId": "fld_5",
+   "formKey": "frm_node_4"
+  },
+  {
+   "op": "update_field",
+   "set": {
+    "type": "select_data",
+    "relation": {
+     "displayFields": [
+      "门店名称"
+     ],
+     "targetFormKey": "frm_store_archive"
+    }
+   },
+   "reply": "整改单的门店名称已改成直接选门店档案，不再从巡检单带过来。",
+   "fieldId": "fld_3",
+   "formKey": "frm_node_4"
+  },
+  {
+   "op": "remove_field",
+   "reply": "整改单的巡检备注已去掉，巡检单那边也不再留这一项。",
+   "fieldId": "fld_6",
+   "formKey": "frm_node_4"
+  },
+  {
+   "op": "add_form",
+   "key": "frm_recheck",
+   "name": "复查单",
+   "reply": "已新建复查单，承接整改后的验收。",
+   "purpose": "整改完成后的复查验收记录",
+   "nodeType": "form",
+   "parentKey": "grp_store",
+   "needsPrint": false
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_no",
+    "type": "serial_number",
+    "label": "复查单号",
+    "required": true
+   },
+   "reply": "复查单加了复查单号。",
+   "formKey": "frm_recheck"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "rectify_ref",
+    "type": "select_data",
+    "label": "关联整改单",
+    "relation": {
+     "displayFields": [
+      "整改单编号",
+      "门店名称"
+     ],
+     "targetFormKey": "frm_node_4"
+    },
+    "required": true
+   },
+   "reply": "复查单加了关联整改单，选整改单时能看到编号和门店。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_1"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "store_name",
+    "type": "select_data",
+    "label": "门店名称",
+    "relation": {
+     "displayFields": [
+      "门店名称"
+     ],
+     "targetFormKey": "frm_store_archive"
+    }
+   },
+   "reply": "复查单的门店名称也从门店档案里选。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_2"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_date",
+    "type": "date_time",
+    "label": "复查日期",
+    "required": true
+   },
+   "reply": "复查单加了复查日期。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_3"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "rechecker",
+    "type": "member_picker",
+    "label": "复查人",
+    "required": true
+   },
+   "reply": "复查单加了复查人。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_4"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_result",
+    "type": "radio",
+    "label": "复查结论",
+    "options": [
+     {
+      "label": "合格"
+     },
+     {
+      "label": "不合格"
+     }
+    ],
+    "required": true
+   },
+   "reply": "复查单加了复查结论，分合格和不合格。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_5"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_remark",
+    "type": "textarea",
+    "label": "复查说明"
+   },
+   "reply": "复查单加了复查说明。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_6"
+  },
+  {
+   "op": "add_field",
+   "field": {
+    "key": "recheck_photos",
+    "type": "image_upload",
+    "label": "复查照片"
+   },
+   "reply": "复查单加了复查照片。",
+   "formKey": "frm_recheck",
+   "afterFieldId": "fld_7"
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "text": "整改单的门店名称改成从门店档案里选之后，原来从巡检单带过来的那条关系就失效了，怎么处理？",
+   "options": [
+    "改成直接选门店档案，不再从巡检单带（推荐）",
+    "保留从巡检单带过来，不改"
+   ],
+   "recommended": "改成直接选门店档案，不再从巡检单带（推荐）"
+  }
+ ]
+}

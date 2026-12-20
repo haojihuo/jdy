@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "项目公示",
+  "description": "按规定公开技术服务项目信息，数据来自「项目公示」表单（可来自业务系统）。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "disclosure",
+    "category": "collection",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "table",
+    "variants": [
+      {
+        "key": "table",
+        "title": "表格",
+        "description": "标准公示表格，手机上可隐藏次要列"
+      }
+    ],
+    "source": {
+      "supported": true,
+      "required": false,
+      "collection": "disclosure",
+      "default_sort": "-date",
+      "description": "可绑定低代码表单作为数据来源（表单 + 筛选 + 排序 + 条数），字段映射到下列标准字段；不绑定时使用参数里的 items",
+      "item_fields": {
+        "name": {
+          "title": "项目名称",
+          "type": "string",
+          "required": true
+        },
+        "client": {
+          "title": "委托单位",
+          "type": "string",
+          "required": false
+        },
+        "category": {
+          "title": "服务类别",
+          "type": "string",
+          "required": false
+        },
+        "date": {
+          "title": "完成时间",
+          "type": "date",
+          "required": false
+        },
+        "report_no": {
+          "title": "报告编号",
+          "type": "string",
+          "required": false
+        },
+        "status": {
+          "title": "状态",
+          "type": "string",
+          "required": false
+        },
+        "remark": {
+          "title": "备注",
+          "type": "string",
+          "required": false
+        }
+      }
+    }
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "columns": {
+      "type": "array",
+      "title": "显示的列",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "字段",
+            "enum": [
+              "name",
+              "client",
+              "category",
+              "date",
+              "report_no",
+              "status",
+              "remark"
+            ],
+            "x-enumNames": [
+              "项目名称",
+              "委托单位",
+              "服务类别",
+              "完成时间",
+              "报告编号",
+              "状态",
+              "备注"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "列标题",
+            "maxLength": 12
+          },
+          "hide_mobile": {
+            "type": "boolean",
+            "title": "手机上隐藏",
+            "default": false
+          }
+        },
+        "required": [
+          "key"
+        ]
+      }
+    },
+    "limit": {
+      "type": "integer",
+      "title": "显示条数",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 10
+    },
+    "paginate": {
+      "type": "boolean",
+      "title": "分页",
+      "default": false,
+      "description": "条数多时在页面内分页"
+    },
+    "page_size": {
+      "type": "integer",
+      "title": "每页条数",
+      "minimum": 5,
+      "maximum": 50,
+      "default": 10
+    },
+    "more": {
+      "type": "object",
+      "title": "查看更多按钮",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "按钮文字",
+          "maxLength": 12
+        },
+        "link": {
+          "type": "string",
+          "title": "链接",
+          "maxLength": 500,
+          "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+          "format": "site-link",
+          "x-widget": "link"
+        }
+      },
+      "description": "留空不显示"
+    },
+    "items": {
+      "type": "array",
+      "title": "公示记录（未绑定表单时使用）",
+      "minItems": 0,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "项目名称",
+            "maxLength": 80
+          },
+          "client": {
+            "type": "string",
+            "title": "委托单位",
+            "maxLength": 80
+          },
+          "category": {
+            "type": "string",
+            "title": "服务类别",
+            "maxLength": 80
+          },
+          "date": {
+            "type": "string",
+            "title": "完成时间",
+            "maxLength": 80
+          },
+          "report_no": {
+            "type": "string",
+            "title": "报告编号",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "title": "状态",
+            "maxLength": 80
+          },
+          "remark": {
+            "type": "string",
+            "title": "备注",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$comment": "AI / 业务代码不许改动的文件清单（流水线按此校验 diff；装配脚本每次用 base-kit 覆盖）。glob 相对工作区根。",
+  "locked": [
+    "artisan",
+    "composer.json",
+    "server.php",
+    "ai-locked.json",
+    "bootstrap/**",
+    "config/hs.php",
+    "public/index.php",
+    "routes/api.php",
+    "app/Hs/**",
+    "app/Exceptions/HsExceptionRenderer.php",
+    "app/Http/Controllers/Hs/**",
+    "app/Providers/HsServiceProvider.php",
+    "database/migrations/0001_01_01_000000_create_hs_base_tables.php",
+    "tests/TestCase.php",
+    "tests/Hs/**",
+    "runtime/**",
+    "web/src/hs/**",
+    "web/src/main.ts",
+    "web/src/App.vue",
+    "web/vite.config.ts"
+  ],
+  "business": {
+    "$comment": "业务代码应当只出现在这些位置",
+    "allowed": [
+      "hardsys.json",
+      "routes/business.php",
+      "routes/console.php",
+      "app/Domain/**",
+      "app/Models/**",
+      "app/Http/Controllers/Biz/**",
+      "app/Http/Requests/**",
+      "app/Providers/AppServiceProvider.php",
+      "database/migrations/2*_*.php",
+      "database/seeders/**",
+      "tests/Biz/**",
+      "web/src/pages/**",
+      "web/src/components/**",
+      "web/src/router.ts"
+    ]
+  },
+  "platform": {
+    "$comment": "业务代码访问平台只能经 App\\Hs\\PlatformClient（容器注入），不许自己 Http::get 控制面 / 微服务。方法 → scope；标 pending 的现在回 501（HsException::isNotImplemented()），业务侧必须容错：记日志 + 给用户「稍后在平台里处理」提示，不能让主流程失败。",
+    "methods": {
+      "whoami(): array": "—",
+      "users(?Identity $onBehalf, string $keyword = '', ?int $deptId = null, array $ids = [], int $limit = 50): array{items}": "platform.users.read",
+      "orgTree(?Identity $onBehalf = null): array{items}": "platform.org.read",
+      "resolvePermissions(int $userId): array{user, permissions, ttl}": "platform.perms.read",
+      "notify(array $userIds, string $title, string $content, array{link?, level?, ref_type?, ref_id?} $opts = []): string": "platform.messages.send (pending)",
+      "startApproval(string $flowKey, array $payload, int $applicantId): string": "platform.workflow.start (pending)",
+      "myTasks(int $userId, array{status?, flow_key?, page?, page_size?} $filter = []): array{items, total, page, page_size}": "platform.workflow.tasks (pending)",
+      "actTask(string $taskId, 'approve'|'reject'|'transfer'|'addsign' $action, array{comment?, to_user_id?} $opts = []): void": "platform.workflow.tasks (pending)"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# jdy2：沙箱企业租户库授权助手。由 /opt/jdy2/bin/25-installer-service.sh 生成，别手改。root 所有，经 sudo 由 nginx 调用。
+#   jdy2-sandbox-grant grant  <company_id>   查 jdy2_newcube_company.jdy2_sandbox_companies 确认是未销毁的沙箱、租户库存在，再给 jdy2_installer_rw 授该库读写
+#   jdy2-sandbox-grant revoke <company_id>   收回该库的逐库授权（不查沙箱标记：销毁后也要能收回）
+#   jdy2-sandbox-grant check                 自检用，打印 OK
+# 安全：sudo 会清掉调用方的环境；参数只认十进制正整数（最多 10 位）；不接受多余参数；库名由这里拼，不来自调用方。
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LOG=/opt/jdy2/logs/sandbox-grant.log
+CNF=/opt/jdy2/mysql-root.cnf
+if [[ -f "$CNF" ]]; then MY=(mysql "--defaults-extra-file=$CNF"); else MY=(mysql -uroot); fi
+say() { printf '%s %s uid=%s sudo_user=%s\n' "$(date '+%F %T')" "$*" "$(id -u)" "${SUDO_USER:-}" >> "$LOG" 2>/dev/null || true; }
+[[ $# -ge 1 ]] || { echo "用法：jdy2-sandbox-grant {grant|revoke} <company_id> | check" >&2; exit 2; }
+op=$1
+if [[ "$op" == check && $# -eq 1 ]]; then echo OK; exit 0; fi
+[[ $# -eq 2 ]] || { echo "参数个数不对" >&2; exit 2; }
+id=$2
+[[ "$id" =~ ^[1-9][0-9]{0,9}$ ]] || { say "REJECT op=$op id=(非法)"; echo "企业号必须是正整数" >&2; exit 2; }
+db="jdy2_company_$id"
+db_esc="${db//_/\\_}"
+case "$op" in
+  grant)
+    n=$("${MY[@]}" -N -e "SELECT COUNT(*) FROM \`jdy2_newcube_company\`.jdy2_sandbox_companies WHERE company_id=$id AND destroyed_at IS NULL" 2>/dev/null || echo ERR)
+    [[ "$n" =~ ^[1-9][0-9]*$ ]] || { say "DENY grant $id（不是未销毁的沙箱：$n）"; echo "企业 $id 不是未销毁的沙箱企业" >&2; exit 3; }
+    e=$("${MY[@]}" -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$db'" 2>/dev/null || echo 0)
+    [[ "$e" == 1 ]] || { say "DENY grant $id（租户库不存在）"; echo "租户库 $db 不存在" >&2; exit 3; }
+    for h in localhost 127.0.0.1; do
+      "${MY[@]}" -e "GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP, CREATE TEMPORARY TABLES, LOCK TABLES, REFERENCES ON \`$db_esc\`.* TO 'jdy2_installer_rw'@'$h'"
+    done
+    say "GRANT $id"; echo OK ;;
+  revoke)
+    for h in localhost 127.0.0.1; do
+      "${MY[@]}" -e "REVOKE ALL PRIVILEGES ON \`$db_esc\`.* FROM 'jdy2_installer_rw'@'$h'" 2>/dev/null || true
+    done
+    say "REVOKE $id"; echo OK ;;
+  *) echo "未知操作 $op" >&2; exit 2 ;;
+esac

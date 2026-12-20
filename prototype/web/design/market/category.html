@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>分类与搜索 · 津点云应用市场</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（cg- 前缀）：分类与搜索结果 ===== */
+  .cg-head { position: relative; margin-top: 20px; padding: 32px 36px 0; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; border: 1px solid var(--line-2);
+    background: radial-gradient(70% 140% at 0% 0%, rgba(124,108,255,.22), transparent 60%), radial-gradient(50% 120% at 100% 0%, rgba(76,201,255,.14), transparent 60%), var(--bg-1); box-shadow: var(--sh-2); }
+  .cg-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); mask-image: linear-gradient(180deg, #000, transparent 70%); }
+  .cg-title { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+  .cg-title q { quotes: "“" "”"; }
+  .cg-search { display: flex; gap: 12px; margin-top: 20px; }
+  .cg-search .search { flex: 1; }
+  .cg-search .search .tag { margin-right: 6px; }
+  .cg-hot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 12px; color: var(--tx-3); }
+  .cg-hot a { padding: 3px 10px; border-radius: var(--r-full); background: var(--bg-hover); border: 1px solid var(--line); color: var(--tx-2); transition: all var(--t-fast); }
+  .cg-hot a:hover { color: var(--tx-1); border-color: var(--line-3); }
+  .cg-hot a b { color: #ff8261; font-weight: 600; margin-right: 4px; font-family: var(--font-num); }
+  .cg-syn { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 8px 14px; border-radius: 12px; font-size: 12.5px; color: var(--tx-2); background: rgba(94,234,212,.08); border: 1px solid rgba(94,234,212,.22); }
+  .cg-syn .ico { color: #5eead4; font-size: 15px; }
+  .cg-syn b { color: #5eead4; font-weight: 600; }
+  .cg-types { display: flex; gap: 4px; margin-top: 24px; border-top: 1px solid var(--line); }
+  .cg-type { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 16px 18px; font-size: 14px; color: var(--tx-3); cursor: pointer; transition: color var(--t-fast); }
+  .cg-type:hover { color: var(--tx-1); }
+  .cg-type .ico { font-size: 17px; }
+  .cg-type em { font: 500 11px var(--font-num); font-style: normal; padding: 1px 7px; border-radius: 8px; background: var(--bg-3); color: var(--tx-3); }
+  .cg-type.active { color: var(--tx-1); font-weight: 600; }
+  .cg-type.active em { background: var(--brand-soft); color: var(--brand-tx); }
+  .cg-type.active::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--grad-brand); box-shadow: 0 0 12px rgba(124,108,255,.9); }
+
+  .cg-body { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 28px; align-items: start; margin-top: 28px; }
+  .cg-side { position: sticky; top: calc(var(--nav-h) + 16px); max-height: calc(100vh - var(--nav-h) - 32px); overflow-y: auto; padding: 8px 20px 20px; scrollbar-width: thin; }
+  .cg-side::-webkit-scrollbar { width: 6px; }
+  .cg-fhd { display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; }
+  .cg-fhd h4 { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .cg-fg { padding: 16px 0; border-top: 1px solid var(--line); }
+  .cg-fg:first-of-type { border-top: 0; }
+  .cg-fg > h5 { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--tx-1); margin-bottom: 12px; }
+  .cg-fg > h5 span { font-weight: 400; font-size: 12px; color: var(--tx-4); }
+  .cg-list { display: flex; flex-direction: column; gap: 2px; }
+  .cg-list .check { justify-content: flex-start; height: 34px; padding: 0 8px; margin: 0 -8px; border-radius: 10px; font-size: 13px; transition: background var(--t-fast); }
+  .cg-list .check:hover { background: var(--bg-hover); }
+  .cg-list .check em { margin-left: auto; font: 400 12px var(--font-num); font-style: normal; color: var(--tx-4); }
+  .cg-list .check .vlogo { margin-right: -2px; }
+  .cg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cg-chips .chip { height: 28px; padding: 0 12px; font-size: 12px; }
+  .cg-range { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .cg-range .input { height: 32px; font-size: 12px; padding: 0 10px; border-radius: 9px; }
+  .cg-range i { width: 8px; height: 1px; background: var(--line-3); flex: none; }
+  .cg-sw { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 13px; color: var(--tx-2); }
+  .cg-sw span { display: inline-flex; align-items: center; gap: 8px; }
+  .cg-sw .ico { font-size: 16px; }
+  .cg-stars { display: flex; flex-direction: column; gap: 2px; }
+  .cg-stars .radio { height: 32px; font-size: 13px; }
+  .cg-stars .radio .rate { margin-left: 2px; }
+
+  .cg-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .cg-meta { font-size: 13px; color: var(--tx-3); }
+  .cg-meta b { color: var(--tx-1); font-family: var(--font-num); font-weight: 650; margin: 0 2px; }
+  .cg-sort .tab { display: inline-flex; align-items: center; gap: 4px; }
+  .cg-sort .tab .ico { font-size: 13px; transition: transform var(--t); }
+  .cg-sort .tab.desc .ico { transform: rotate(180deg); }
+  .cg-active { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 0; }
+  .cg-active:not(:empty) { margin-top: 16px; }
+  .cg-active .tag { height: 28px; padding: 0 6px 0 10px; border-radius: var(--r-full); cursor: pointer; font-weight: 500; }
+  .cg-active .tag .ico { font-size: 12px; opacity: .7; }
+  .cg-active .tag:hover .ico { opacity: 1; }
+  .cg-active .btn-text { font-size: 12px; }
+
+  /* 按字段搜索命中说明条 */
+  .cg-field { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; margin-top: 20px; padding: 16px 20px; border-radius: var(--r-xl);
+    background: linear-gradient(100deg, rgba(124,108,255,.16), rgba(76,201,255,.06) 60%, transparent), var(--bg-1); border: 1px solid var(--brand-line); }
+  .cg-field h5 { font-size: 14px; font-weight: 600; }
+  .cg-field p { font-size: 12.5px; color: var(--tx-3); margin-top: 2px; }
+  .cg-field-forms { display: flex; gap: 6px; }
+  .cg-field-forms span { height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-2); background: var(--bg-3); border: 1px solid var(--line); white-space: nowrap; }
+  .cg-field-forms span .ico { color: var(--brand-tx); }
+
+  .cg-grid { margin-top: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cg-grid .pcard--ai { padding: 18px; }
+  .cg-hit { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.55; color: var(--tx-2); background: rgba(124,108,255,.08); border: 1px dashed rgba(167,139,250,.35); }
+  .cg-hit > .ico { flex: none; margin-top: 2px; color: var(--brand-tx); font-size: 14px; }
+  .cg-hit small { display: block; color: var(--tx-4); font-size: 11px; }
+  mark { background: linear-gradient(180deg, transparent 52%, rgba(242,200,121,.42) 52%); color: var(--tx-1); font-weight: 600; padding: 0 1px; border-radius: 2px; }
+  .cg-hit mark { background: rgba(242,200,121,.18); color: var(--gold); padding: 0 4px; border-radius: 4px; }
+  .cg-grid .pcard { animation: fadeUp .5s var(--ease-out) both; }
+
+  /* 列表视图 */
+  .cg-grid.is-list { grid-template-columns: 1fr; gap: 12px; }
+  .cg-grid.is-list .pcard:not(.pcard--ai) { flex-direction: row; gap: 20px; align-items: stretch; }
+  .cg-grid.is-list .pcard:not(.pcard--ai) > .cover { width: 260px; flex: none; aspect-ratio: 16/10; }
+  .cg-grid.is-list .pcard-desc { min-height: 0; }
+
+  /* AI 生成引导 */
+  .cg-ai { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 32px; align-items: center; margin-top: 32px; padding: 32px 36px; border-radius: var(--r-2xl); overflow: hidden; isolation: isolate; color: #fff; border: 1px solid rgba(167,139,250,.32); }
+  .cg-ai > .cover { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; border-radius: 0; }
+  .cg-ai::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,9,24,.9), rgba(10,9,24,.55) 60%, rgba(10,9,24,.35)); }
+  .cg-ai h3 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .cg-ai p { margin-top: 8px; font-size: 14px; color: rgba(255,255,255,.66); }
+  .cg-ai-box { padding: 14px; border-radius: 20px; background: rgba(16,16,32,.66); border: 1px solid rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 0 0 1px rgba(124,108,255,.3), 0 24px 60px -20px rgba(124,108,255,.6); }
+  .cg-ai-box textarea { width: 100%; height: 64px; resize: none; background: none; border: 0; color: #fff; font-size: 14px; line-height: 1.6; }
+  .cg-ai-box textarea::placeholder { color: rgba(255,255,255,.4); }
+  .cg-ai-box .row { margin-top: 8px; }
+  .cg-ai-box .chip { height: 26px; padding: 0 10px; font-size: 11.5px; color: rgba(255,255,255,.75); background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); }
+
+  .cg-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .cg-sk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 20px; }
+  .cg-sk > div { padding: 10px; border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--bg-1); }
+  .cg-empty { margin-top: 20px; border: 1px dashed var(--line-2); border-radius: var(--r-2xl); background: var(--bg-1); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<main class="page">
+  <section class="wrap" style="padding-top:24px">
+    <nav class="crumb"><a href="index.html">应用市场</a><i data-icon="chevron-right"></i><a href="category.html" id="crumb-type">全部商品</a><i data-icon="chevron-right"></i><span id="crumb-q">搜索结果</span></nav>
+
+    <!-- ============ 搜索头 ============ -->
+    <div class="cg-head">
+      <div class="row between" style="align-items:flex-end">
+        <div>
+          <span class="t-over">Search · 按名称、表单与字段检索</span>
+          <h1 class="cg-title mt-2" id="cg-title">“<span class="t-grad">隐患等级</span>” 的搜索结果</h1>
+        </div>
+        <div class="row gap-2 t-xs"><i data-icon="sparkles" style="color:#a99dff;font-size:15px"></i>支持搜表单名、字段名、审批节点、打印模板</div>
+      </div>
+      <form class="cg-search" id="cg-form">
+        <label class="search search-lg"><i data-icon="search"></i><input id="cg-q" type="text" value="隐患等级" placeholder="搜索系统、AI 工具、硬件，或直接输入字段名（如：整改期限、流水号、会签）" autocomplete="off" /><span class="tag tag-ai">字段搜索已开启</span></label>
+        <button class="btn btn-primary btn-xl" type="submit"><i data-icon="search"></i>搜索</button>
+      </form>
+      <div class="row between" style="align-items:flex-start">
+        <div class="cg-hot"><span>热门搜索</span><a href="#" data-q="隐患随手拍"><b>1</b>隐患随手拍</a><a href="#" data-q="整改期限"><b>2</b>整改期限</a><a href="#" data-q="巡检"><b>3</b>巡检</a><a href="#" data-q="动火作业"><b>4</b>动火作业</a><a href="#" data-q="发票识别">发票识别</a><a href="#" data-q="网关">网关</a><a href="#" data-q="会签">会签</a></div>
+        <div class="cg-syn" id="cg-syn"><i data-icon="wand"></i>已按同义词扩展：<b>隐患</b> = 安全检查 = 随手拍 = 风险点</div>
+      </div>
+      <div class="cg-types" id="cg-types"></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="cg-body">
+      <!-- ============ 左侧筛选 ============ -->
+      <aside class="card cg-side" id="cg-side">
+        <div class="cg-fhd"><h4><i data-icon="filter"></i>筛选</h4><button class="btn btn-text t-xs" type="button" id="cg-reset">重置全部</button></div>
+
+        <div class="cg-fg">
+          <h5>商品类型</h5>
+          <div class="cg-list" data-f="type"></div>
+        </div>
+        <div class="cg-fg">
+          <h5>适用行业<span>单选</span></h5>
+          <div class="cg-chips" data-f="industry"></div>
+        </div>
+        <div class="cg-fg">
+          <h5>价格区间</h5>
+          <div class="cg-chips" data-f="price"></div>
+          <div class="cg-range"><input class="input" id="pmin" placeholder="¥ 最低" /><i></i><input class="input" id="pmax" placeholder="¥ 最高" /><button class="btn btn-secondary btn-xs" type="button" id="prange">确定</button></div>
+        </div>
+        <div class="cg-fg">
+          <h5>计费方式</h5>
+          <div class="cg-chips" data-f="bill"></div>
+        </div>
+        <div class="cg-fg">
+          <h5>服务商</h5>
+          <div class="cg-list" data-f="vendor"></div>
+        </div>
+        <div class="cg-fg">
+          <h5>评分</h5>
+          <div class="cg-stars" id="cg-rate">
+            <label class="radio"><input type="radio" name="rate" value="0" checked /><i></i>不限</label>
+            <label class="radio"><input type="radio" name="rate" value="4.8" /><i></i><span class="rate">4.8 分以上</span></label>
+            <label class="radio"><input type="radio" name="rate" value="4.5" /><i></i><span class="rate">4.5 分以上</span></label>
+          </div>
+        </div>
+        <div class="cg-fg">
+          <div class="cg-sw"><span><i data-icon="shield-check" class="t-gold"></i>官方认证</span><label class="switch"><input type="checkbox" id="f-official" /><i></i></label></div>
+          <div class="cg-sw"><span><i data-icon="clock" class="t-ok"></i>支持免费试用</span><label class="switch"><input type="checkbox" id="f-trial" /><i></i></label></div>
+          <div class="cg-sw"><span><i data-icon="sparkles" class="t-brand"></i>含 AI 能力</span><label class="switch"><input type="checkbox" id="f-ai" /><i></i></label></div>
+        </div>
+      </aside>
+
+      <!-- ============ 右侧结果 ============ -->
+      <div style="min-width:0">
+        <div class="cg-bar">
+          <div class="cg-meta" id="cg-meta"></div>
+          <div class="row gap-3">
+            <div class="tabs-pill cg-sort" id="cg-sort">
+              <a class="tab active" data-s="mix">综合</a><a class="tab" data-s="sales">销量</a><a class="tab" data-s="new">新品</a><a class="tab" data-s="price">价格<i data-icon="arrow-up"></i></a><a class="tab" data-s="rate">评分</a>
+            </div>
+            <div class="btn-group" id="cg-view"><button class="btn active tooltip" data-tip="网格" type="button" data-v="grid"><i data-icon="grid"></i></button><button class="btn tooltip" data-tip="列表" type="button" data-v="list"><i data-icon="menu"></i></button></div>
+          </div>
+        </div>
+        <div class="cg-active" id="cg-active"></div>
+
+        <div class="cg-field" id="cg-field"></div>
+
+        <div class="grid cg-grid" id="cg-grid"></div>
+        <div class="cg-sk hide" id="cg-sk"></div>
+        <div class="cg-empty hide" id="cg-empty"></div>
+
+        <!-- AI 生成引导 -->
+        <div class="cg-ai reveal" id="cg-ai">
+          <div class="cover" data-cover="ai" data-hue="violet" data-icon="sparkles" data-wide></div>
+          <div>
+            <span class="tag tag-glass tag-lg"><i data-icon="sparkles"></i>津点云 AI 3.0</span>
+            <h3 class="mt-4" id="cg-ai-title">没找到合适的？一句话让 AI 生成</h3>
+            <p>描述你的管理需求，AI 自动完成栏目、表单、审批流、打印模板与看板，平均 3 分钟交付；生成后仍可用低代码自由修改。</p>
+            <div class="row gap-5 mt-5" style="font-size:13px;color:rgba(255,255,255,.6)"><span class="row gap-2"><i data-icon="check-circle" style="color:#5eead4"></i>新企业赠 ¥50 体验金</span><span class="row gap-2"><i data-icon="check-circle" style="color:#5eead4"></i>不满意可重新生成</span></div>
+          </div>
+          <div class="cg-ai-box">
+            <textarea id="cg-ai-text">帮我搭一个隐患排查治理系统：隐患等级分一般 / 较大 / 重大，重大隐患要经安全总监审批，整改逾期自动升级提醒</textarea>
+            <div class="row between">
+              <div class="row gap-2"><span class="chip">+ 整改期限</span><span class="chip">+ 复查验收</span><span class="chip">+ 月度看板</span></div>
+              <a class="btn btn-white btn-sm btn-round" href="aitool.html"><i data-icon="sparkles"></i>立即生成</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="cg-pager" id="cg-pager-wrap">
+          <span class="t-xs" id="cg-pinfo"></span>
+          <div class="pager" id="cg-pager"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 大家还在看 ============ -->
+  <section class="wrap section reveal">
+    <div class="sec-head">
+      <div><h2 class="sec-title">搜索“隐患”的企业还看了</h2><p class="sec-sub">同行业企业近 30 天的搜索后安装行为</p></div>
+      <a class="sec-more" href="solution.html">化工安全生产方案<i data-icon="chevron-right"></i></a>
+    </div>
+    <div class="grid g-4" id="cg-also"></div>
+  </section>
+</main>
+
+<script src="../assets/ds.js"></script>
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var ic = DS.icon;
+  var params = new URLSearchParams(location.search);
+  var NAVMAP = { system: 'system', ai: 'ai', hardware: 'hardware', service: 'service', solution: 'solution' };
+  DS.mountNav({ active: NAVMAP[params.get('type')] || 'system' });
+  DS.mountFooter();
+
+  /* ---------------- 数据：商品 + 结构字段（用于按字段搜索） ---------------- */
+  // f: [表单名, 字段名, 字段说明]
+  var DATA = [
+    { id: 1, type: 'system', title: '隐患随手拍 · 排查治理', desc: '一线员工手机拍照上报，自动派单整改、逾期升级、复查闭环，隐患台账与月度看板自动生成。', price: 2980, orig: 3980, unit: '/年', coupon: true, rating: 4.9, sales: 3268, date: 20250318, vendor: '津点云官方', tags: ['official', 'hot'], hue: 'rose', icon: 'camera', industry: '化工', bill: '订阅', trial: 1, ai: 1, f: [['隐患上报与治理', '隐患等级', '单选 · 一般 / 较大 / 重大'], ['隐患上报与治理', '整改期限', '日期'], ['复查验收单', '复查结论', '单选']] },
+    { id: 2, type: 'system', title: '安全检查与巡查', desc: '日常、专项、季节性检查表在线执行，发现问题一键转隐患，检查覆盖率自动统计。', price: 2580, unit: '/年', rating: 4.8, sales: 1864, date: 20250906, vendor: '安盾数科', tags: ['vendor'], hue: 'orange', icon: 'clipboard', industry: '化工', bill: '订阅', trial: 1, f: [['检查记录', '隐患等级', '单选 · 四级分类'], ['检查表模板', '检查依据', '多行文本']] },
+    { id: 3, type: 'solution', title: '化工安全生产 · 双重预防', desc: '风险分级管控与隐患排查治理一体化，对标应急管理部验收标准。', price: 39800, orig: 58600, unit: '/年起', rating: 4.9, sales: 412, date: 20250501, vendor: '津点云官方', tags: ['official', 'solution'], hue: 'rose', icons: ['shield-check', 'camera', 'chart'], chips: ['7 套系统', '3 个 AI 工具', '含上门实施'], industry: '化工', bill: '订阅', ai: 1, f: [['风险点台账', '风险等级', '单选 · 红橙黄蓝'], ['隐患排查记录', '隐患等级', '单选 · 一般 / 重大']] },
+    { id: 4, type: 'ai', title: '隐患图片识别', desc: '识别未戴安全帽、通道堵塞、灭火器缺失等 40 类隐患，自动回填隐患描述与隐患等级。', price: '0.12', unit: '/张', rating: 4.8, sales: 7300, date: 20261102, installs: '累计调用 730 万次', vendor: '津点云官方', tags: ['new'], hue: 'rose', icon: 'eye', industry: '通用', bill: '按量', trial: 1, ai: 1, f: [['输出参数', '隐患等级', '可回填任意单选字段']] },
+    { id: 5, type: 'system', title: '设备巡检与点检', desc: 'NFC / 二维码到位打卡，巡检路线与标准项可配，异常自动转维修工单。', price: 3600, unit: '/年', rating: 4.8, sales: 2104, date: 20250212, vendor: '安盾数科', tags: ['vendor'], hue: 'cyan', icon: 'scan', industry: '制造', bill: '订阅', trial: 1, f: [['巡检异常上报', '隐患等级', '单选 · 关联维修优先级'], ['巡检路线', '点位编码', 'NFC 标签']] },
+    { id: 6, type: 'hardware', title: '多合一环境传感器 E20', desc: '温湿度、VOC、可燃气体四合一监测，超限自动生成隐患单并推送责任人。', price: 680, unit: '/个', rating: 4.8, sales: 21300, date: 20250720, installs: '已售 21,300 个', vendor: '海拓物联', tags: ['hw'], hue: 'emerald', device: 'sensor', chips: ['LoRa / 4G', '3 年续航'], industry: '化工', bill: '一次性', f: [['超限告警 → 隐患单', '隐患等级', '按超限幅度自动判级']] },
+    { id: 7, type: 'system', title: '作业许可 · 八大特殊作业', desc: '动火、受限空间等作业票电子化，线上会签、气体检测记录、现场扫码核验。', price: 4800, unit: '/年', rating: 4.9, sales: 1576, date: 20251015, vendor: '津点云官方', tags: ['official'], hue: 'amber', icon: 'clipboard', industry: '化工', bill: '订阅', trial: 1, f: [['作业现场监护', '隐患等级', '单选 · 发现即停工'], ['动火作业票', '动火等级', '单选']] },
+    { id: 8, type: 'hardware', title: 'AI 智能安全帽 H3', desc: '第一视角视频回传、跌落与静止报警、北斗定位，现场抓拍隐患一键上报。', price: 1299, unit: '/顶', rating: 4.8, sales: 5680, date: 20261020, installs: '已售 5,680 顶', vendor: '津点云官方', tags: ['hw', 'new'], hue: 'amber', device: 'helmet', chips: ['视频通话', '北斗定位'], industry: '建筑', bill: '一次性', ai: 1, f: [['现场抓拍上报', '隐患等级', '语音选择']] },
+    { id: 9, type: 'system', title: '承包商与相关方管理', desc: '资质审查、入厂培训、人员黑名单与作业评价一体管理，到期自动提醒。', price: 2400, unit: '/年', rating: 4.7, sales: 982, date: 20250610, vendor: '安盾数科', tags: ['vendor'], hue: 'teal', icon: 'users', industry: '化工', bill: '订阅', trial: 1, f: [['违章与隐患记录', '隐患等级', '单选 · 计入承包商评分']] },
+    { id: 10, type: 'system', title: '安全生产标准化自评', desc: '按 13 个一级要素在线自评打分，问题项自动生成整改计划，导出自评报告。', price: 1980, unit: '/年', rating: 4.6, sales: 638, date: 20260810, vendor: '智衡咨询', tags: ['vendor', 'new'], hue: 'violet', icon: 'medal', industry: '化工', bill: '订阅', f: [['自评问题项', '隐患等级', '单选'], ['要素评分', '得分', '数字']] },
+    { id: 11, type: 'system', title: '重大危险源在线监测', desc: '液位、压力、温度实时接入，报警分级处置与处置记录留痕，满足属地监管联网要求。', price: 6800, unit: '/年', rating: 4.7, sales: 286, date: 20260915, vendor: '海拓物联', tags: ['vendor'], hue: 'blue', icon: 'thermometer', industry: '化工', bill: '订阅', ai: 1, f: [['报警处置单', '隐患等级', '按报警级别联动']] },
+    { id: 12, type: 'service', title: '双重预防体系上门实施', desc: '注册安全工程师驻场 3 人天：风险辨识、隐患分级标准本地化、系统配置与全员培训。', price: 9600, unit: '/次', rating: 5.0, sales: 168, date: 20250902, vendor: '智衡咨询', tags: ['service'], hue: 'teal', icon: 'wrench', industry: '化工', bill: '一次性', f: [['交付物', '隐患分级标准', '文档 + 系统配置']] },
+    { id: 13, type: 'ai', title: '整改报告自动生成', desc: '汇总隐患照片、整改前后对比与复查结论，一键生成符合检查要求的整改报告。', price: '2.00', unit: '/份', rating: 4.7, sales: 2140, date: 20261118, installs: '累计生成 21.4 万份', vendor: '津点云官方', tags: ['new'], hue: 'indigo', icon: 'file-text', industry: '通用', bill: '按量', trial: 1, ai: 1, f: [['读取字段', '隐患等级', '按等级分章节']] },
+    { id: 14, type: 'system', title: '应急预案与演练', desc: '预案编制评审、演练计划、演练记录与评估改进全流程，物资台账联动。', price: 0, unit: '首发限免 30 天', rating: 4.8, sales: 96, date: 20261201, vendor: '津点云官方', tags: ['new', 'official'], hue: 'rose', icon: 'alert', industry: '通用', bill: '免费', trial: 1, f: [['演练评估', '问题等级', '单选']] },
+    { id: 15, type: 'system', title: '合同管理', desc: '合同起草、会签、用印、履约与收付款节点全流程，到期与回款自动提醒。', price: 2680, unit: '/年', rating: 4.8, sales: 4120, date: 20240805, vendor: '津点云官方', tags: ['official'], hue: 'indigo', icon: 'pen', industry: '通用', bill: '订阅', trial: 1, f: [['合同审批', '会签部门', '多选']] },
+    { id: 16, type: 'system', title: '费用报销', desc: '发票拍照识别验真，预算管控与多级审批，对接余额与银行付款。', price: 1980, orig: 2480, unit: '/年', coupon: true, rating: 4.8, sales: 6035, date: 20240312, vendor: '明策软件', tags: ['vendor', 'hot'], hue: 'emerald', icon: 'receipt', industry: '通用', bill: '订阅', ai: 1, f: [['报销单', '流水号', '自动编号']] },
+    { id: 17, type: 'hardware', title: '智能巡检终端 P60', desc: '5.5 英寸防爆手持终端，NFC 打卡、红外测温、离线巡检，预装津点云。', price: 2399, orig: 2799, unit: '/台', rating: 4.9, sales: 8420, date: 20250118, installs: '已售 8,420 台', vendor: '津点云官方', tags: ['hw', 'hot'], hue: 'cyan', device: 'terminal', chips: ['Ex ib 防爆', 'IP68'], industry: '化工', bill: '一次性', f: [['离线巡检', '点位编码', 'NFC']] },
+    { id: 18, type: 'hardware', title: '工业物联网关 G500', desc: '采集 PLC、仪表与传感器数据直连看板，支持断网续传与边缘计算。', price: 1980, unit: '/台', rating: 4.7, sales: 3150, date: 20250428, installs: '已售 3,150 台', vendor: '海拓物联', tags: ['hw'], hue: 'indigo', device: 'gateway', chips: ['Modbus', 'OPC UA'], industry: '制造', bill: '一次性', f: [['数据点位', '采集周期', '数字']] },
+    { id: 19, type: 'ai', title: '合同智能审查', desc: '上传合同自动识别风险条款，对照企业模板给出修改建议与审查报告。', price: '0.80', unit: '/次', rating: 4.9, sales: 28600, date: 20250226, installs: '累计调用 286 万次', vendor: '津点云官方', tags: ['hot'], hue: 'violet', icon: 'pen', industry: '通用', bill: '按量', ai: 1, f: [['输出参数', '风险等级', '高 / 中 / 低']] },
+    { id: 20, type: 'system', title: '客户 CRM · 销售管理', desc: '线索、商机、报价到回款全流程，销售漏斗与业绩看板，企业微信触达。', price: 3980, unit: '/年', rating: 4.8, sales: 5104, date: 20240615, vendor: '明策软件', tags: ['vendor'], hue: 'blue', icon: 'users', industry: '零售', bill: '订阅', trial: 1, f: [['商机', '赢单概率', '百分比']] },
+    { id: 21, type: 'system', title: '仓储出入库', desc: '扫码入库、领料出库、库存盘点与安全库存预警，支持多仓与批次管理。', price: 2280, unit: '/年', rating: 4.7, sales: 386, date: 20261124, vendor: '明策软件', tags: ['new', 'vendor'], hue: 'orange', icon: 'box', industry: '制造', bill: '订阅', f: [['出库单', '流水号', '自动编号']] }
+  ];
+  var TYPES = [['all', '全部', 'grid'], ['system', '系统包', 'layers'], ['ai', 'AI 工具', 'sparkles'], ['hardware', '物联网硬件', 'cpu'], ['solution', '行业方案', 'store'], ['service', '实施服务', 'wrench']];
+  var TYPE_NAME = { system: '系统包', ai: 'AI 小工具', hardware: '物联网硬件', solution: '行业方案', service: '实施服务' };
+  var INDUSTRY = ['不限', '化工', '制造', '建筑', '零售', '通用'];
+  var PRICES = [['不限', 0, Infinity], ['免费', 0, 0], ['¥1,000 以下', 0.01, 999], ['¥1,000–3,000', 1000, 3000], ['¥3,000–10,000', 3000, 10000], ['¥10,000 以上', 10000, Infinity]];
+  var BILLS = ['订阅', '按量', '一次性', '免费'];
+  var VENDORS = ['津点云官方', '安盾数科', '明策软件', '海拓物联', '智衡咨询'];
+
+  var S = { q: params.get('q') != null ? params.get('q') : (location.search ? '' : '隐患等级'), type: params.get('type') || 'all', industry: '不限', price: 0, pmin: null, pmax: null, bills: [], vendors: params.get('vendor') ? [params.get('vendor')] : [], rate: 0, official: false, trial: false, ai: false, sort: params.get('sort') === 'new' ? 'new' : params.get('sort') === 'hot' ? 'sales' : 'mix', desc: false, page: 1, view: 'grid' };
+  var PAGE = 9;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function hl(s) { if (!S.q) return s; var q = S.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return s.replace(new RegExp(q, 'g'), '<mark>$&</mark>'); }
+  function num(p) { return parseFloat(p) || 0; }
+  function textHit(d) { return !S.q || (d.title + d.desc + d.vendor + (TYPE_NAME[d.type] || '')).indexOf(S.q) > -1; }
+  function fieldHit(d) { if (!S.q) return null; for (var i = 0; i < d.f.length; i++) if (d.f[i][1].indexOf(S.q) > -1 || d.f[i][0].indexOf(S.q) > -1) return d.f[i]; return null; }
+  function baseMatch(d) { return textHit(d) || !!fieldHit(d); }
+
+  function passFilters(d, skipType) {
+    if (!skipType && S.type !== 'all' && d.type !== S.type) return false;
+    if (S.industry !== '不限' && d.industry !== S.industry && d.industry !== '通用') return false;
+    var p = num(d.price), pr = PRICES[S.price];
+    if (S.pmin != null || S.pmax != null) { if (S.pmin != null && p < S.pmin) return false; if (S.pmax != null && p > S.pmax) return false; }
+    else if (S.price && (p < pr[1] || p > pr[2])) return false;
+    if (S.bills.length && S.bills.indexOf(d.bill) < 0) return false;
+    if (S.vendors.length && S.vendors.indexOf(d.vendor) < 0) return false;
+    if (S.rate && d.rating < S.rate) return false;
+    if (S.official && d.vendor !== '津点云官方') return false;
+    if (S.trial && !d.trial) return false;
+    if (S.ai && !d.ai) return false;
+    return true;
+  }
+
+  function result() {
+    var r = DATA.filter(function (d) { return baseMatch(d) && passFilters(d); });
+    var by = { sales: function (a, b) { return b.sales - a.sales; }, 'new': function (a, b) { return b.date - a.date; }, rate: function (a, b) { return b.rating - a.rating || b.sales - a.sales; }, price: function (a, b) { return S.desc ? num(b.price) - num(a.price) : num(a.price) - num(b.price); } }[S.sort];
+    if (by) r.sort(by);
+    else r.sort(function (a, b) { return (fieldHit(b) ? 1 : 0) - (fieldHit(a) ? 1 : 0) || a.id - b.id; });
+    return r;
+  }
+
+  /* ---------------- 渲染：类型 Tab ---------------- */
+  function renderTypes() {
+    var pool = DATA.filter(function (d) { return baseMatch(d) && passFilters(d, true); });
+    $('cg-types').innerHTML = TYPES.map(function (t) {
+      var n = t[0] === 'all' ? pool.length : pool.filter(function (d) { return d.type === t[0]; }).length;
+      return '<a class="cg-type' + (S.type === t[0] ? ' active' : '') + '" data-type="' + t[0] + '">' + ic(t[2]) + t[1] + '<em>' + n + '</em></a>';
+    }).join('');
+  }
+
+  /* ---------------- 渲染：左侧筛选 ---------------- */
+  function renderSide() {
+    var pool = DATA.filter(baseMatch);
+    document.querySelector('[data-f="type"]').innerHTML = TYPES.slice(1).map(function (t) {
+      var n = pool.filter(function (d) { return d.type === t[0]; }).length;
+      return '<label class="check"><input type="radio" name="ftype" value="' + t[0] + '"' + (S.type === t[0] ? ' checked' : '') + ' /><i></i>' + t[1] + '<em>' + n + '</em></label>';
+    }).join('');
+    document.querySelector('[data-f="industry"]').innerHTML = INDUSTRY.map(function (x) { return '<span class="chip' + (S.industry === x ? ' active' : '') + '" data-ind="' + x + '">' + x + '</span>'; }).join('');
+    document.querySelector('[data-f="price"]').innerHTML = PRICES.map(function (x, i) { return '<span class="chip' + (S.price === i && S.pmin == null && S.pmax == null ? ' active' : '') + '" data-pr="' + i + '">' + x[0] + '</span>'; }).join('');
+    document.querySelector('[data-f="bill"]').innerHTML = BILLS.map(function (x) { return '<span class="chip' + (S.bills.indexOf(x) > -1 ? ' active' : '') + '" data-bill="' + x + '">' + x + '</span>'; }).join('');
+    document.querySelector('[data-f="vendor"]').innerHTML = VENDORS.map(function (v) {
+      var n = pool.filter(function (d) { return d.vendor === v; }).length;
+      return '<label class="check"><input type="checkbox" value="' + v + '"' + (S.vendors.indexOf(v) > -1 ? ' checked' : '') + ' /><i></i>' + DS.vlogo(v, 'vlogo-xs') + v + '<em>' + n + '</em></label>';
+    }).join('');
+  }
+
+  /* ---------------- 渲染：卡片 ---------------- */
+  function card(d) {
+    var o = {}; for (var k in d) o[k] = d[k];
+    o.title = hl(esc(d.title)); o.desc = hl(esc(d.desc));
+    if (!o.installs) o.installs = DS.fmt(d.sales) + ' 家企业' + (d.type === 'solution' ? '已上线' : d.type === 'service' ? '已采购' : '安装');
+    if (d.trial && d.type !== 'ai') o.reason = '支持 15 天免费试用';
+    o.href = d.type === 'system' || d.type === 'service' ? 'system.html' : null;
+    var html = DS.card(o), fh = fieldHit(d);
+    if (fh) {
+      var hit = '<div class="cg-hit">' + ic('form') + '<span>含表单《' + fh[0] + '》· 字段 ' + hl(fh[1]) + '<small>' + fh[2] + '</small></span></div>';
+      html = html.replace('<div class="pcard-title">', hit + '<div class="pcard-title">');
+    }
+    return html;
+  }
+
+  var AI_EMPTY_ART = '<svg class="empty-art" viewBox="0 0 140 110"><defs><linearGradient id="eg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#4cc9ff"/></linearGradient></defs><ellipse cx="70" cy="98" rx="46" ry="6" fill="#7c6cff" opacity=".18"/><rect x="28" y="18" width="84" height="64" rx="14" fill="none" stroke="url(#eg1)" stroke-width="2"/><circle cx="64" cy="48" r="14" fill="none" stroke="#a99dff" stroke-width="2.4"/><path d="m74 58 12 12" stroke="#a99dff" stroke-width="2.4" stroke-linecap="round"/><path d="M102 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#5eead4"/></svg>';
+
+  function render(withLoading) {
+    renderTypes(); renderSide(); renderActive();
+    var all = result(), total = all.length, pages = Math.max(1, Math.ceil(total / PAGE));
+    if (S.page > pages) S.page = pages;
+    var list = all.slice((S.page - 1) * PAGE, S.page * PAGE);
+    var fieldN = all.filter(fieldHit).length;
+    $('cg-meta').innerHTML = (S.q ? '找到 <b>' + total + '</b> 个与「' + esc(S.q) + '」相关的结果' : '共 <b>' + total + '</b> 个商品') + '<span class="t-4"> · 用时 0.08 秒</span>';
+    $('cg-title').innerHTML = S.q ? '“<span class="t-grad">' + esc(S.q) + '</span>” 的搜索结果' : '<span class="t-grad">' + (S.type === 'all' ? '全部商品' : TYPE_NAME[S.type]) + '</span>';
+    $('crumb-q').textContent = S.q ? '搜索：' + S.q : (S.type === 'all' ? '全部' : TYPE_NAME[S.type]);
+    $('crumb-type').textContent = S.type === 'all' ? '全部商品' : TYPE_NAME[S.type];
+    $('cg-syn').style.display = S.q.indexOf('隐患') > -1 ? '' : 'none';
+    var fbox = $('cg-field');
+    if (fieldN && S.q) {
+      var forms = []; all.forEach(function (d) { var f = fieldHit(d); if (f && forms.indexOf(f[0]) < 0) forms.push(f[0]); });
+      fbox.classList.remove('hide');
+      fbox.innerHTML = '<span class="ico-tile ico-tile-sm" style="--c1:#6a5cff;--c2:#4cc9ff">' + ic('form') + '</span><div><h5>按字段搜索：<span class="t-brand">' + fieldN + '</span> 个商品的表单中包含字段「' + esc(S.q) + '」</h5><p>结构字段来自商品的预览清单（表单 / 字段 / 审批节点 / 打印模板），安装后即可直接使用，无需再配置</p></div>' +
+        '<div class="cg-field-forms">' + forms.slice(0, 3).map(function (f) { return '<span>' + ic('file-text') + f + '</span>'; }).join('') + (forms.length > 3 ? '<span>+' + (forms.length - 3) + '</span>' : '') + '</div>';
+    } else fbox.classList.add('hide');
+
+    $('cg-ai-title').textContent = S.q ? '没找到满意的？一句话让 AI 生成「' + S.q + '」相关系统' : '没找到合适的？一句话让 AI 生成';
+    var grid = $('cg-grid'), sk = $('cg-sk'), empty = $('cg-empty');
+    function paint() {
+      sk.classList.add('hide');
+      if (!total) {
+        grid.classList.add('hide'); empty.classList.remove('hide'); $('cg-pager-wrap').classList.add('hide');
+        empty.innerHTML = '<div class="empty">' + AI_EMPTY_ART + '<h4>没有找到与「' + esc(S.q || '当前筛选') + '」匹配的商品</h4><p>试试放宽筛选条件，或者直接让 AI 按你的描述生成一套专属系统</p><div class="row gap-3"><button class="btn btn-secondary" type="button" id="cg-clear">' + ic('refresh') + '清除筛选</button><a class="btn btn-outline" href="#cg-ai">' + ic('sparkles') + '让 AI 生成</a></div></div>';
+        return;
+      }
+      empty.classList.add('hide'); grid.classList.remove('hide'); $('cg-pager-wrap').classList.remove('hide');
+      grid.classList.toggle('is-list', S.view === 'list');
+      grid.innerHTML = list.map(card).join('');
+      grid.querySelectorAll('.pcard').forEach(function (el, i) { el.style.animationDelay = (i * 0.04) + 's'; });
+      $('cg-pinfo').textContent = '第 ' + ((S.page - 1) * PAGE + 1) + '–' + Math.min(S.page * PAGE, total) + ' 条，共 ' + total + ' 条';
+      var pg = '<button type="button" data-pg="' + (S.page - 1) + '"' + (S.page === 1 ? ' disabled style="opacity:.35"' : '') + '>' + ic('chevron-left') + '</button>';
+      for (var i = 1; i <= pages; i++) pg += '<a data-pg="' + i + '" class="' + (i === S.page ? 'active' : '') + '">' + i + '</a>';
+      pg += '<button type="button" data-pg="' + (S.page + 1) + '"' + (S.page === pages ? ' disabled style="opacity:.35"' : '') + '>' + ic('chevron-right') + '</button>';
+      $('cg-pager').innerHTML = pg;
+    }
+    if (withLoading) {
+      grid.classList.add('hide'); empty.classList.add('hide'); sk.classList.remove('hide');
+      sk.innerHTML = Array(6).join('<div><div class="sk sk-cover"></div><div class="sk sk-line" style="width:70%;margin-top:16px"></div><div class="sk sk-line"></div><div class="sk sk-line" style="width:40%"></div></div>') + '<div><div class="sk sk-cover"></div><div class="sk sk-line" style="width:70%;margin-top:16px"></div><div class="sk sk-line"></div></div>';
+      setTimeout(paint, 420);
+    } else paint();
+  }
+
+  /* ---------------- 已选条件 ---------------- */
+  function renderActive() {
+    var a = [];
+    if (S.type !== 'all') a.push(['type', TYPE_NAME[S.type]]);
+    if (S.industry !== '不限') a.push(['industry', '行业：' + S.industry]);
+    if (S.pmin != null || S.pmax != null) a.push(['range', '¥' + (S.pmin || 0) + ' – ' + (S.pmax == null ? '不限' : S.pmax)]);
+    else if (S.price) a.push(['price', PRICES[S.price][0]]);
+    S.bills.forEach(function (b) { a.push(['bill:' + b, b]); });
+    S.vendors.forEach(function (v) { a.push(['vendor:' + v, v]); });
+    if (S.rate) a.push(['rate', S.rate + ' 分以上']);
+    if (S.official) a.push(['official', '官方认证']);
+    if (S.trial) a.push(['trial', '支持试用']);
+    if (S.ai) a.push(['ai', '含 AI 能力']);
+    $('cg-active').innerHTML = a.length ? '<span class="t-xs">已选：</span>' + a.map(function (x) { return '<span class="tag tag-brand" data-rm="' + x[0] + '">' + x[1] + ic('x') + '</span>'; }).join('') + '<button class="btn btn-text" type="button" id="cg-clear2">清除全部</button>' : '';
+  }
+
+  function reset() { S.type = 'all'; S.industry = '不限'; S.price = 0; S.pmin = S.pmax = null; S.bills = []; S.vendors = []; S.rate = 0; S.official = S.trial = S.ai = false; S.page = 1; $('pmin').value = $('pmax').value = '';
+    ['f-official', 'f-trial', 'f-ai'].forEach(function (id) { $(id).checked = false; }); document.querySelector('#cg-rate input[value="0"]').checked = true; }
+  function go(loading) { S.page = 1; render(loading !== false); }
+
+  /* ---------------- 交互 ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target, el;
+    if ((el = t.closest('.cg-type'))) { S.type = el.dataset.type; go(); }
+    else if ((el = t.closest('[data-ind]'))) { S.industry = el.dataset.ind; go(); }
+    else if ((el = t.closest('[data-pr]'))) { S.price = +el.dataset.pr; S.pmin = S.pmax = null; $('pmin').value = $('pmax').value = ''; go(); }
+    else if ((el = t.closest('[data-bill]'))) { var b = el.dataset.bill, i = S.bills.indexOf(b); i > -1 ? S.bills.splice(i, 1) : S.bills.push(b); go(); }
+    else if ((el = t.closest('[data-rm]'))) {
+      var k = el.dataset.rm;
+      if (k === 'type') S.type = 'all'; else if (k === 'industry') S.industry = '不限'; else if (k === 'price') S.price = 0; else if (k === 'range') { S.pmin = S.pmax = null; $('pmin').value = $('pmax').value = ''; }
+      else if (k === 'rate') { S.rate = 0; document.querySelector('#cg-rate input[value="0"]').checked = true; }
+      else if (k === 'official' || k === 'trial' || k === 'ai') { S[k] = false; $('f-' + k).checked = false; }
+      else if (k.indexOf('bill:') === 0) S.bills.splice(S.bills.indexOf(k.slice(5)), 1);
+      else if (k.indexOf('vendor:') === 0) S.vendors.splice(S.vendors.indexOf(k.slice(7)), 1);
+      go();
+    }
+    else if (t.closest('#cg-clear2') || t.closest('#cg-reset')) { reset(); go(); }
+    else if (t.closest('#cg-clear')) { reset(); if (!DATA.some(baseMatch)) { S.q = ''; $('cg-q').value = ''; } go(); }
+    else if ((el = t.closest('[data-pg]'))) { var p = +el.dataset.pg; if (p >= 1) { S.page = p; render(true); window.scrollTo({ top: document.querySelector('.cg-body').offsetTop - 80, behavior: 'smooth' }); } }
+    else if ((el = t.closest('#cg-sort .tab'))) {
+      var s = el.dataset.s;
+      if (s === 'price' && S.sort === 'price') S.desc = !S.desc; else S.desc = false;
+      S.sort = s; el.classList.toggle('desc', S.desc); go();
+    }
+    else if ((el = t.closest('#cg-view .btn'))) { S.view = el.dataset.v; render(false); }
+    else if ((el = t.closest('[data-q]'))) { e.preventDefault(); S.q = el.dataset.q; $('cg-q').value = S.q; reset(); go(); }
+    else if ((el = t.closest('.cg-ai-box .chip'))) { $('cg-ai-text').value += '，' + el.textContent.replace('+ ', '加上'); el.style.opacity = .4; }
+  });
+  $('cg-side').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'ftype') S.type = t.value;
+    else if (t.closest('[data-f="vendor"]')) S.vendors = Array.prototype.map.call(document.querySelectorAll('[data-f="vendor"] input:checked'), function (x) { return x.value; });
+    else if (t.name === 'rate') S.rate = +t.value;
+    else if (t.id === 'f-official') S.official = t.checked; else if (t.id === 'f-trial') S.trial = t.checked; else if (t.id === 'f-ai') S.ai = t.checked;
+    else return;
+    go();
+  });
+  $('prange').addEventListener('click', function () {
+    var a = parseFloat($('pmin').value), b = parseFloat($('pmax').value);
+    if (isNaN(a) && isNaN(b)) { DS.toast('请输入价格区间', 'warn'); return; }
+    if (!isNaN(a) && !isNaN(b) && a > b) { DS.toast('最低价不能高于最高价', 'err'); return; }
+    S.pmin = isNaN(a) ? null : a; S.pmax = isNaN(b) ? null : b; go();
+  });
+  $('cg-form').addEventListener('submit', function (e) { e.preventDefault(); S.q = $('cg-q').value.trim(); reset(); go(); history.replaceState(null, '', '?q=' + encodeURIComponent(S.q)); });
+
+  // 修正评分星标占位
+  document.querySelectorAll('#cg-rate .rate').forEach(function (r) { r.innerHTML = ic('star') + r.textContent; });
+
+  /* ---------------- 还看了 ---------------- */
+  $('cg-also').innerHTML = [
+    { type: 'system', title: '安全培训与考试', desc: '三级安全教育档案、在线学习、随机组卷考试，培训学时自动统计。', price: 1880, unit: '/年', rating: 4.8, installs: '1,342 家企业安装', vendor: '智衡咨询', tags: ['vendor'], hue: 'violet', icon: 'book', reason: '搜索后 23% 的企业安装' },
+    { type: 'system', title: '访客预约登记', desc: '访客线上预约、入厂安全须知签署、门卫扫码核验，访客记录自动归档。', price: 980, unit: '/年', rating: 4.7, installs: '214 家企业安装', vendor: '安盾数科', tags: ['new'], hue: 'teal', icon: 'qrcode', reason: '化工园区入厂管理常用' },
+    { type: 'hardware', title: '智能巡检终端 P60', desc: '5.5 英寸防爆手持终端，NFC 打卡、红外测温、离线巡检，预装津点云。', price: 2399, orig: 2799, unit: '/台', rating: 4.9, installs: '已售 8,420 台', vendor: '津点云官方', tags: ['hw', 'hot'], hue: 'cyan', device: 'terminal', reason: '与隐患随手拍零配置对接' },
+    { type: 'ai', title: '会议纪要助手', desc: '录音实时转写，自动提炼决议与待办，一键生成任务并指派责任人。', price: '9.90', unit: '/小时', rating: 4.8, installs: '累计 42 万小时', hue: 'blue', icon: 'mic' }
+  ].map(DS.card).join('');
+
+  $('cg-q').value = S.q;
+  if (S.sort !== 'mix') document.querySelectorAll('#cg-sort .tab').forEach(function (t) { t.classList.toggle('active', t.dataset.s === S.sort); });
+  render(false);
+  DS.hydrate();
+</script>
+</body>
+</html>

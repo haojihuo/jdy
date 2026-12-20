@@ -1,0 +1,473 @@
+/* 页面组件包的样式。页面自己的样式里可以用这些 --pg-* 变量，颜色不要写死。 */
+:root {
+  --pg-primary: #2f6bff;
+  --pg-primary-soft: #eaf1ff;
+  --pg-success: #1f9d6b;
+  --pg-success-soft: #e6f6ef;
+  --pg-warning: #d9850b;
+  --pg-warning-soft: #fdf3e1;
+  --pg-danger: #e04848;
+  --pg-danger-soft: #fdecec;
+  --pg-text: #1f2733;
+  --pg-text-2: #5b6676;
+  --pg-text-3: #8c96a5;
+  --pg-line: #e6e9ef;
+  --pg-bg: #f4f6fa;
+  --pg-card: #ffffff;
+  --pg-hover: #f6f8fc;
+  --pg-radius: 8px;
+  --pg-gap: 16px;
+  --pg-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--pg-bg);
+  color: var(--pg-text);
+  font: 14px/1.6 var(--pg-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* 页面 */
+.pg-page {
+  padding: 20px 24px 28px;
+  max-width: 1680px;
+  margin: 0 auto;
+}
+.pg-page__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.pg-page__title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pg-page__sub {
+  margin-top: 2px;
+  color: var(--pg-text-3);
+  font-size: 13px;
+}
+.pg-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.pg-page__body > * + * {
+  margin-top: var(--pg-gap);
+}
+
+/* 栅格 */
+.pg-grid {
+  display: grid;
+  align-items: stretch;
+}
+.pg-grid > * {
+  min-width: 0;
+}
+
+/* 卡片 */
+.pg-card {
+  background: var(--pg-card);
+  border: 1px solid var(--pg-line);
+  border-radius: var(--pg-radius);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pg-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 0;
+}
+.pg-card__titles {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-card__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pg-card__sub {
+  color: var(--pg-text-3);
+  font-size: 12px;
+}
+.pg-card__extra {
+  flex: none;
+  color: var(--pg-text-2);
+  font-size: 13px;
+}
+.pg-card__body {
+  padding: 14px 18px 18px;
+  flex: 1;
+  min-width: 0;
+}
+.pg-card--flush .pg-card__body {
+  padding: 10px 0 0;
+}
+
+/* 数字 */
+.pg-stat {
+  background: var(--pg-card);
+  border: 1px solid var(--pg-line);
+  border-radius: var(--pg-radius);
+  padding: 16px 18px;
+  min-width: 0;
+}
+.pg-stat__label {
+  color: var(--pg-text-2);
+  font-size: 13px;
+}
+.pg-stat__value {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.pg-stat__num {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.pg-stat__unit {
+  color: var(--pg-text-3);
+  font-size: 13px;
+}
+.pg-stat__hint {
+  margin-top: 6px;
+  color: var(--pg-text-3);
+  font-size: 12px;
+}
+.pg-stat--primary .pg-stat__num {
+  color: var(--pg-primary);
+}
+.pg-stat--success .pg-stat__num {
+  color: var(--pg-success);
+}
+.pg-stat--warning .pg-stat__num {
+  color: var(--pg-warning);
+}
+.pg-stat--danger .pg-stat__num {
+  color: var(--pg-danger);
+}
+
+/* 表格 */
+.pg-table__scroll {
+  overflow: auto;
+}
+.pg-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.pg-table th,
+.pg-table td {
+  padding: 10px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--pg-line);
+  vertical-align: top;
+  word-break: break-word;
+}
+.pg-table th {
+  position: sticky;
+  top: 0;
+  background: #fafbfd;
+  color: var(--pg-text-2);
+  font-weight: 500;
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 1;
+}
+.pg-table tbody tr:hover td {
+  background: var(--pg-hover);
+}
+.pg-table__row--click {
+  cursor: pointer;
+}
+.pg-table .pg-al-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pg-table .pg-al-center {
+  text-align: center;
+}
+.pg-table__empty,
+.pg-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--pg-text-3);
+  font-size: 13px;
+}
+.pg-table--loading tbody {
+  opacity: 0.55;
+}
+.pg-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 18px;
+  color: var(--pg-text-2);
+  font-size: 13px;
+}
+.pg-pager__total {
+  margin-right: auto;
+  color: var(--pg-text-3);
+}
+
+/* 排行 */
+.pg-rank__row {
+  display: grid;
+  grid-template-columns: 24px minmax(72px, 30%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+.pg-rank__no {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #eef1f6;
+  color: var(--pg-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.pg-rank__no--top {
+  background: var(--pg-primary);
+  color: #fff;
+}
+.pg-rank__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-rank__bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #eef1f6;
+  overflow: hidden;
+}
+.pg-rank__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pg-primary);
+}
+.pg-rank__value {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.pg-rank__value em {
+  margin-left: 2px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--pg-text-3);
+  font-size: 12px;
+}
+
+/* 图表 */
+.pg-chart {
+  position: relative;
+  min-width: 0;
+}
+.pg-chart__box {
+  position: absolute;
+  inset: 0;
+}
+.pg-chart__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pg-text-3);
+  font-size: 13px;
+  background: var(--pg-card);
+}
+
+/* 筛选条 */
+.pg-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--pg-card);
+  border: 1px solid var(--pg-line);
+  border-radius: var(--pg-radius);
+  padding: 12px 18px;
+}
+.pg-filter__items {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.pg-filter__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-field__label {
+  color: var(--pg-text-2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.pg-input {
+  height: 32px;
+  width: 180px;
+  padding: 0 10px;
+  border: 1px solid #d5dae3;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--pg-text);
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.pg-input:hover {
+  border-color: #b9c1cf;
+}
+.pg-input:focus {
+  border-color: var(--pg-primary);
+  box-shadow: 0 0 0 2px var(--pg-primary-soft);
+}
+.pg-select {
+  padding-right: 4px;
+}
+
+/* 按钮 */
+.pg-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d5dae3;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--pg-text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pg-btn:hover:not(:disabled) {
+  border-color: var(--pg-primary);
+  color: var(--pg-primary);
+}
+.pg-btn:disabled {
+  cursor: not-allowed;
+  color: var(--pg-text-3);
+  background: #f6f7f9;
+}
+.pg-btn--primary {
+  border-color: var(--pg-primary);
+  background: var(--pg-primary);
+  color: #fff;
+}
+.pg-btn--primary:hover:not(:disabled) {
+  color: #fff;
+  filter: brightness(1.06);
+}
+.pg-btn--text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pg-primary);
+  padding: 0 6px;
+}
+.pg-btn--small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* 标记 */
+.pg-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #eef1f6;
+  color: var(--pg-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.pg-tag--primary {
+  background: var(--pg-primary-soft);
+  color: var(--pg-primary);
+}
+.pg-tag--success {
+  background: var(--pg-success-soft);
+  color: var(--pg-success);
+}
+.pg-tag--warning {
+  background: var(--pg-warning-soft);
+  color: var(--pg-warning);
+}
+.pg-tag--danger {
+  background: var(--pg-danger-soft);
+  color: var(--pg-danger);
+}
+
+/* 运行库自己的：装载中、出错 */
+.pg-boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  color: var(--pg-text-3);
+  font-size: 13px;
+}
+.pg-crash {
+  margin: 24px;
+  padding: 16px 18px;
+  border: 1px solid #f3c9c9;
+  border-radius: var(--pg-radius);
+  background: var(--pg-danger-soft);
+  color: #a12b2b;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.pg-crash b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}

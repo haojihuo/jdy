@@ -1,0 +1,364 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>消息推送设置 - 企业端</title>
+  <link rel="stylesheet" href="../assets/message-push/enterprise/styles.css">
+</head>
+
+<body>
+  <main class="page">
+    <div class="head">
+      <div><span class="title">消息推送设置</span><span class="head-sub">基础设置 / 企业端</span></div><a class="back-link"
+        href="../云平台主页.html">返回云平台首页</a>
+    </div>
+    <section class="workbench-hero">
+      <div>
+        <h1>给企业成员发通知</h1>
+      </div>
+      <div class="hero-actions">
+        <button class="btn soft" type="button" data-tab-shortcut="records">查看消息流</button>
+        <button class="btn primary" type="button" data-tab-shortcut="announce">新建公告/通知</button>
+      </div>
+    </section>
+    <div class="tabs"><button class="tab active" type="button" data-tab="announce">发布通知</button><button class="tab"
+        type="button" data-tab="records">消息流</button><button class="tab" type="button" data-tab="auto">提醒与规则</button>
+    </div>
+
+    <section class="page-panel active" id="announcePanel">
+      <div class="layout">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">发布企业公告</div>
+            </div>
+            <div> <button class="btn primary"
+                id="publishBtn">发布公告</button></div>
+          </div>
+          <div class="body">
+            <div class="section">
+              <div class="section-title">1. 基础信息</div>
+              <div class="form-grid">
+                <div class="field full"><label>标题</label><input class="input" id="titleInput" value="端午节放假安排通知"></div>
+                <div class="field"><label>推送级别</label><select class="select" id="priority">
+                    <option selected>普通</option>
+                    <option>重要</option>
+                    <option>紧急</option>
+                  </select>
+                  <div class="hint" id="priorityNote"></div>
+                </div>
+                <div class="field"><label>操作人</label><input class="input" id="operator" value="张三（当前登录用户）" readonly>
+                </div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="section-title">2. 消息内容 <button class="btn soft" type="button" id="varHelpBtn"
+                  hidden>变量说明</button></div>
+              <div class="form-grid two">
+                <div class="field"><label>内容类型</label><select class="select" id="contentType">
+                    <option value="text" selected>纯文字</option>
+                    <option value="template">预置模板(预留)</option>
+                    <option value="custom">自定义正文（支持变量）</option>
+                  </select>
+                  <div class="hint" id="typeNote"></div>
+                </div>
+                <div class="field" id="templateField"><label>模板场景</label><select class="select" id="templateSelect">
+                    <option value="notice" selected>企业公告通用模板</option>
+                    <option value="formDeadline">表单填报提醒模板</option>
+                    <option value="dataStatus">数据处理提醒模板</option>
+                    <option value="approval">审批/待办提醒模板</option>
+                    <option value="policy">制度变更通知模板</option>
+                  </select></div>
+              </div>
+              <div class="field full" style="margin-top:12px"><label>正文</label><textarea class="textarea"
+                  id="contentInput"></textarea></div>
+              <div class="field full" style="margin-top:12px"><label>图片</label>
+                <div class="upload-box has-image" id="uploadBox">已选择演示封面图（点击切换）</div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="section-title">3. 接收范围</div>
+              <div class="form-grid">
+                <div class="field"><label>接收方式</label><select class="select" id="receiverRange">
+                    <option value="all" selected>企业全员</option>
+                    <option value="org">按组织树选择</option>
+                    <option value="role">指定角色权限</option>
+                    <option value="member">指定人员</option>
+                  </select></div>
+                <div class="field full"><label>已选对象</label>
+                  <div class="selector">
+                    <div class="selected-list" id="receiverText"><span class="selected-chip">企业全员</span></div><button
+                      class="btn soft" type="button" id="openReceiverPicker">选择</button>
+                  </div>
+                </div>
+              </div>
+              <div class="logic-note keep-note business-only">
+                <strong>发送对象规则：</strong>接收范围先圈定候选成员；若配置筛选/触发条件，系统只发送给候选成员中满足条件的人。
+              </div>
+              <div class="business-condition-box receiver-condition-box business-only">
+                <div class="business-condition-head"><strong>筛选/触发条件</strong><button class="btn soft" type="button"
+                    id="addBusinessConditionBtn">添加条件</button></div>
+                <div class="hint keep-note">条件是可选项；不设置时，系统会按接收范围直接发送。需要筛选时，只能选择当前表单已有字段。</div>
+                <div id="businessConditionRows"></div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="section-title">4. 发送设置</div>
+              <div class="form-grid">
+                <div class="field business-only" id="triggerSourceField"><label>触发来源</label><input class="input"
+                    id="triggerSource" value="企业公告手动发布" readonly></div>
+                <div class="field"><label>点击后打开</label><select class="select" id="jumpType">
+                    <option>公告详情</option>
+                    <option>无跳转</option>
+                  </select></div>
+                <div class="field send-time-mode"><label>定时方式</label><select class="select" id="sendTime">
+                    <option value="absolute">按固定时间发送</option>
+                    <option value="relative" selected>按业务时间发送</option>
+                  </select></div>
+                <div class="field absolute-time-field" id="scheduleField" hidden><label>固定发送时间</label><input
+                    class="input" id="scheduleAt" type="datetime-local" value="2026-06-15T18:00"></div>
+                <div class="field relative-time-field" id="relativeTimeField"><label>开始提醒时间</label>
+                  <div class="relative-time-row" id="relativeTimeRow"><select class="select" id="relativeBaseTime">
+                      <option value="training_date" selected>培训日期</option>
+                      <option value="signup_deadline">报名截止时间</option>
+                      <option value="contract_due_date">合同到期时间</option>
+                      <option value="inventory_date">盘点日期</option>
+                    </select><select class="select" id="relativeDirection">
+                      <option value="current">当前</option>
+                      <option value="before" selected>之前</option>
+                      <option value="after">之后</option>
+                    </select><input class="input relative-offset" id="relativeOffsetValue" type="number" min="1"
+                      value="1"><select class="select relative-offset" id="relativeOffsetUnit">
+                      <option value="minute">分钟</option>
+                      <option value="hour">小时</option>
+                      <option value="day" selected>天</option>
+                    </select></div>
+                  <div class="hint">这里显示所选表单中的日期/日期时间字段，例如“报名截止时间 之前 1
+                    天”。选择“当前”则在该字段时间点发送。（可删说明）提示：若被提醒人不在相关权限组中，收到提醒时也无法查看数据。</div>
+                </div>
+                <div class="field"><label>推送渠道</label>
+                  <div class="check-row"><label><input type="checkbox" checked disabled> 站内信</label><label><input
+                        type="checkbox" id="wecomCheck" checked> 服务号</label></div>
+                </div>
+                <div class="field"><label>确认机制</label><select class="select" id="readConfirm">
+                    <option value="none" selected>不要求确认</option>
+                    <option value="read">要求确认已读</option>
+                    <option value="sign">手机端签字确认</option>
+                  </select></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="panel preview-panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">手机端预览</div>
+            </div>
+          </div>
+          <div class="phone">
+            <div class="phone-head">站内信 / 服务号预览</div>
+            <div class="message-card">
+              <div class="message-title" id="previewTitle"></div>
+              <div class="image-slot" id="imageSlot">封面图预览</div>
+              <div class="message-text" id="previewText"></div>
+              <div class="message-link">打开详情</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <div class="assist-strip">
+        <div class="assist-card">
+          <h3>表单截止提醒</h3>
+          <button class="btn soft" type="button" data-tab-shortcut="auto">去配置提醒</button>
+        </div>
+        <div class="assist-card">
+          <h3>自动触发规则</h3>
+          <button class="btn soft" type="button" data-tab-shortcut="auto">查看规则</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-panel" id="autoPanel">
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">表单截止提醒配置</div>
+          </div>
+          <button class="btn primary" id="saveAutoBtn">保存配置</button>
+        </div>
+        <div class="body">
+          <div class="form-grid">
+            <div class="field full">
+              <label>选择表单</label>
+              <div class="selector">
+                <div class="selected-list" id="reminderFormText"><span class="selected-chip">培训管理系统 / Q2 季度数据填报</span>
+                </div><button class="btn soft" type="button" id="openFormPicker">选择表单</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>启用提醒</label>
+              <select class="select" id="reminderEnabled">
+                <option selected>启用</option>
+                <option>停用</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>提醒天数</label>
+              <input class="input" id="reminderDays" type="number" min="1" max="30" value="3">
+            </div>
+            <div class="field">
+              <label>提醒渠道</label>
+              <input class="input" value="站内信 + 服务号" readonly>
+            </div>
+            <div class="field">
+              <label>接收对象</label>
+              <input class="input" value="未填报人员" readonly>
+            </div>
+            <div class="field">
+              <label>定时任务</label>
+              <input class="input" value="每日扫描启用提醒的表单，按截止日期去重发送" readonly>
+            </div>
+            <div class="field full">
+              <label>提醒内容模板</label>
+              <textarea class="textarea"
+                id="reminderTemplate">【{{enterpriseName}}】{{formName}} 即将截止，请未填报人员在截止日期前完成提交。</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-panel" id="recordsPanel">
+      <div class="panel" style="margin-top:10px">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">企业消息流</div>
+          </div>
+          <button class="btn primary" type="button" data-tab-shortcut="announce">新建公告/通知</button>
+        </div>
+        <div class="toolbar">
+          <div class="filters"><input class="input" id="recordKeyword" placeholder="搜索标题/来源/接收范围/操作人"><input
+              type="hidden" id="recordType" value=""><select class="select" id="recordDateRange">
+              <option value="">全部时间</option>
+              <option value="today">今天发布</option>
+              <option value="yesterday">昨天发布</option>
+              <option value="7d">近 7 天</option>
+              <option value="30d">近 30 天</option>
+            </select><select class="select" id="recordStatus">
+              <option value="">全部状态</option>
+              <option value="success">已发布</option>
+              <option value="pending">待确认/待发送</option>
+              <option value="failed">发送异常</option>
+            </select><button class="btn" id="recordResetBtn">重置</button></div>
+        </div>
+        <div class="record-list" id="recordCards"></div>
+        <table class="table-view">
+          <thead>
+            <tr>
+              <th>消息</th>
+              <th style="width:130px">接收范围</th>
+              <th style="width:80px">类型</th>
+              <th style="width:120px">渠道</th>
+              <th style="width:165px">渠道状态</th>
+              <th style="width:125px">触发来源</th>
+              <th style="width:105px">已读统计</th>
+              <th style="width:90px">状态</th>
+              <th style="width:145px">时间</th>
+              <th style="width:80px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="recordBody"></tbody>
+        </table>
+        <div class="empty" id="recordEmpty">暂无匹配记录</div>
+        <div class="pager"><select class="page-size" id="recordPageSize">
+            <option>10</option>
+            <option>20</option>
+            <option>50</option>
+          </select><span id="recordPageInfo"></span><button class="btn" id="recordPrevBtn">上一页</button><button
+            class="btn" id="recordNextBtn">下一页</button></div>
+      </div>
+    </section>
+
+    <div class="modal-mask" id="confirmModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">确认发布公告</div><button class="modal-close" data-close-confirm>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="summary-grid" id="confirmSummary"></div>
+        </div>
+        <div class="modal-foot"><button class="btn" data-close-confirm>取消</button><button class="btn primary"
+            id="confirmPublishBtn">确认发布</button></div>
+      </div>
+    </div>
+    <div class="modal-mask" id="receiverModal">
+      <div class="modal" style="width:820px">
+        <div class="modal-head">
+          <div class="modal-title">选择接收对象</div><button class="modal-close" data-close-receiver>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="picker-layout">
+            <div class="picker-side">
+              <div class="picker-title">组织树</div>
+              <div id="receiverTree"></div>
+            </div>
+            <div class="picker-main">
+              <div class="picker-title">成员列表</div>
+              <div id="receiverList"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot"><button class="btn" data-close-receiver>取消</button><button class="btn primary"
+            id="receiverConfirmBtn">确定</button></div>
+      </div>
+    </div>
+    <div class="modal-mask" id="formModal">
+      <div class="modal" style="width:820px">
+        <div class="modal-head">
+          <div class="modal-title">选择表单</div><button class="modal-close" data-close-form>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="picker-layout">
+            <div class="picker-side">
+              <div class="picker-title">CUBE 系统</div>
+              <div id="formSystemTree"></div>
+            </div>
+            <div class="picker-main">
+              <div class="picker-title">表单列表</div>
+              <div id="formList"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot"><button class="btn" data-close-form>取消</button><button class="btn primary"
+            id="formConfirmBtn">确定</button></div>
+      </div>
+    </div>
+    <div class="modal-mask" id="varModal">
+      <div class="modal">
+        <div class="modal-head">
+          <div class="modal-title">变量说明</div><button class="modal-close" data-close-var>×</button>
+        </div>
+        <div class="modal-body">
+          <div class="var-list" id="varList"></div>
+        </div>
+        <div class="modal-foot"><button class="btn primary" data-close-var>知道了</button></div>
+      </div>
+    </div>
+    <div class="drawer-mask" id="detailDrawer">
+      <div class="drawer">
+        <div class="modal-head">
+          <div class="modal-title" id="drawerTitle">推送详情</div><button class="modal-close" data-close-drawer>×</button>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </main>
+  <script src="../assets/message-push/enterprise/detail-data.js?v=7"></script>
+  <script src="../assets/message-push/enterprise/app.js?v=7"></script>
+  <script src="../assets/message-push/enterprise/recovery.js"></script>
+</body>
+
+</html>

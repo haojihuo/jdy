@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Client">
+            <directory>../packages/jdy-log-client/tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <!-- APP_KEY 和各口令都是仅测试用的假值，不是任何环境的真实密钥；线上的值由 31-log-service.sh 单独生成 -->
+        <env name="APP_KEY" value="base64:Jq0YQ2m9pGg8b3R3c1V2b0x6T2t1d2l0aE1vY2tLZXk="/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="APP_TIMEZONE" value="UTC"/>
+        <env name="LOG_INTERNAL_TOKEN" value="test-log-internal-token"/>
+        <env name="LOG_GATEWAY_TOKEN" value="test-log-gateway-token"/>
+        <env name="LOG_HASH_KEY" value="test-log-hash-key"/>
+        <!-- X1 来源专属口令（测试假值）：gateway = sha256("test-log-source-gateway")，log-digest = sha256("test-log-source-digest") -->
+        <env name="LOG_SOURCE_TOKENS" value="gateway:10135a51cb8d6b5ace4a51a6cb52a9ba68b98862e0606d0c862b5be3c70676fc,log-digest:48569da70fe0c92778d8f3a6efb40590a65e5a3d042109c946e80148744fca2f"/>
+        <env name="LOG_TAIL_DIR" value="/nonexistent-jdy2-logtail"/>
+        <env name="LOG_BF_IP_THRESHOLD" value="4"/>
+        <env name="LOG_BF_ACCOUNT_THRESHOLD" value="3"/>
+    </php>
+</phpunit>

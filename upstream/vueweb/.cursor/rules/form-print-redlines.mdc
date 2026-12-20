@@ -1,0 +1,56 @@
+---
+description: Form Print 打印功能开发红线（必须遵守）
+globs: src/views/form-print/**/*
+alwaysApply: true
+---
+
+# Form Print 开发红线
+
+你负责【Form Print 打印功能】。打印是独立业务模块：`src/views/form-print`。只做打印能力，不要借打印重构项目。
+
+## 目标范围
+
+只实现：打印模板设计 / 管理 / 预览 / 批量打印。业务逻辑必须留在 `form-print`，不要扩散到 Cube、FormRuntime 或其他模块。
+
+## 开发前
+
+先只读分析，再说明：当前结构、拟新增/修改文件、是否影响已有功能。未经确认不要大范围修改。
+
+## 禁止修改
+
+| 区域 | 路径 | 说明 |
+|------|------|------|
+| FormRuntime | `src/views/form-designer/modules/runtime/**` | 只能调用，不能改引擎适配打印 |
+| Cube 核心 | `src/views/cube/**` | 仅允许入口调用（如打开 `FormPrintBatchPrintDialog`）；禁止写入打印逻辑/新建 cube-print/改 Cube 数据流 |
+| 公共组件 | `src/components/common/**` | 除非确认公共 bug；不要为打印重封装 Dialog/Table/Pagination/Button |
+
+## 必须复用
+
+- 弹框：`standard-dialog.vue`（禁止另起一套 ElDialog 弹框体系）
+- 列表样式：`src/styles/scss/list-table.scss`（禁止新建 common-table / print-table / pagination）
+- 列设置：`column-setting.vue` + `column-setting.ts`
+- 人员/组织：`member-picker` / `department-picker`
+
+## 允许修改
+
+- `src/views/form-print/**`（页面、组件、类型、内部 service）
+- `src/service/api/form-print.ts` + 在 `api/index.ts` 导出
+- 禁止把打印接口写进 `use-system-manage-page.ts`
+
+目录优先放 `form-print`；逻辑简单可单文件，不要为拆而拆、不要堆大量小组件。
+
+## 技术要求
+
+优先：数据 → 模板渲染 → HTML → `print-js` / `window.print`。不要引入大型打印框架、不要改 webpack/全局构建。
+
+## 修改原则
+
+小范围；不删未知代码；不新增通用打印框架/全局状态/新 feature 层；保持现有风格。
+
+## Cube 关系
+
+Cube 只负责入口；打印模块负责取数、模板、执行打印。
+
+## 提交前自检
+
+列出修改文件与原因；确认未改 FormRuntime、Cube 核心、公共组件、无关页面；未新增无关公共能力。

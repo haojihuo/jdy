@@ -1,0 +1,1 @@
+import{_ as o}from"./exception-base.vue_vue_type_script_setup_true_lang-BdviRuaL.js";import{bl as n,cr as t,aX as a}from"./vendor-core-DiDbyZ75.js";import"./index-C_IYyk9Q.js";const i=n({name:"403",__name:"index",setup(c){return(r,_)=>{const e=o;return t(),a(e,{type:"403"})}}});export{i as default};

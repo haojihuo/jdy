@@ -1,0 +1,22 @@
+---
+description: 表单实例写入值的统一预处理（只读剔除、数字字段转数值）
+globs: services/forms-service/**
+alwaysApply: false
+---
+
+# 表单实例写入值
+
+## 必须遵守
+
+- `FormInstanceService` 中任何把 `root_values`、子表行 `values` 写入 Mongo 的方法，写入前必须经过：
+  - 整单写入：`prepareWriteValues($fieldSchema, $rootValues, $subformValues, 'create'|'update'|'none')`
+  - 单行子表写入：`prepareSubformLineValues(...)`
+- 不要在新方法里直接调用 `insertDocument` / `updateById` 写表单值而绕过上述方法。
+- 单测 `tests/Unit/FormInstanceWriteValuesTest.php` 会扫描所有公开写入方法，漏接会直接失败；新增写入方法后同步更新该测试里的方法清单。
+
+## 数字字段约定
+
+- 数字字段（`number` / `currency` / `percent`）最多 15 位有效数字，统一以数值（int / float）落库。
+- 数字字符串由 `FormNumberValueNormalizer` 转换。超过 15 位的数字字符串原样保留，不得截断。
+- 本次提交里无法解析为数字的文本，由 `FormSubmittedValueChecker` 拒绝，不得落库。单行文本超过 `maxLength` 同样拒绝。只校验请求里出现的字段，不回看库里已有值。
+- 历史数据可能仍是数字字符串：读取、比较、排序、统计必须用 `$convert` 转 double 兼容，不要直接按原值排序或比较。

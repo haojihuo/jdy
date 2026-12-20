@@ -1,0 +1,17 @@
+{
+  "_comment": "ai outline-set <session_id> --file 本文件：改 AI 规划出来的目录树后再 confirm。node_type 只能是 group / form / flow_form；parent_key 指向同一列表里的 group。",
+  "app_name": "设备点检管理",
+  "confirm": true,
+  "columns": [
+    {"key": "grp_base", "name": "基础资料", "node_type": "group", "parent_key": null, "purpose": "", "needs_print": false},
+    {"key": "frm_equipment", "name": "设备台账", "node_type": "form", "parent_key": "grp_base", "module": "equipment",
+     "purpose": "登记设备编号、名称、类型、责任人、位置、购入日期与状态", "needs_print": false},
+    {"key": "frm_standard", "name": "点检标准", "node_type": "form", "parent_key": "grp_base", "module": "standard",
+     "purpose": "按设备类型维护点检项目、方法、判定标准与周期", "needs_print": false},
+    {"key": "grp_exec", "name": "点检执行", "node_type": "group", "parent_key": null, "purpose": "", "needs_print": false},
+    {"key": "frm_record", "name": "日常点检记录", "node_type": "form", "parent_key": "grp_exec", "module": "record",
+     "purpose": "点检人按标准逐项记录结果、异常描述与照片", "needs_print": true},
+    {"key": "frm_abnormal", "name": "异常处理单", "node_type": "flow_form", "parent_key": "grp_exec", "module": "abnormal",
+     "purpose": "点检异常后发起处理，主管审批，记录处理结果", "needs_print": true}
+  ]
+}

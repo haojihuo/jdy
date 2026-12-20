@@ -1,0 +1,9 @@
+# 片段：挂到各原子/编排服务的 *-nginx 上（与 docker-compose.yml 中现网一致）
+# 使用 wget（nginx:alpine 镜像自带）探测 Laravel 暴露的 /health
+#
+# healthcheck:
+#   test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health || exit 1"]
+#   interval: 20s
+#   timeout: 5s
+#   retries: 5
+#   start_period: 40s

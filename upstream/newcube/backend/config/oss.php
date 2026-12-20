@@ -1,0 +1,11 @@
+<?php
+
+return [
+    'default_driver' => env('OSS_DEFAULT_DRIVER', 'local'),
+    'local_disk' => env('OSS_LOCAL_DISK', 'public'),
+    'object_disk' => env('OSS_OBJECT_DISK', 's3'),
+    // 网关拉取合同附件时携带。与 oss-service config/oss.php 保持一致，生产用 OSS_RAW_TOKEN 同时覆盖两边。
+    'raw_token' => env('OSS_RAW_TOKEN', 'newcube-oss-raw'),
+    // jdy2-audit: Z-039 no default raw token —— 覆盖上一行的字面量缺省值；没配 OSS_RAW_TOKEN 时取原文件一律被 oss-service 拒绝
+    'raw_token' => (string) env('OSS_RAW_TOKEN', ''),
+];

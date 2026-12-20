@@ -1,0 +1,309 @@
+//（cube-system 栏目预览）为基准：栏目预览、设计器预览抽屉、CUBE 行编辑弹框、/cube/system-manage 主内容区
+// 修改此处即可统一间距与预览壳层观感
+
+:root {
+  /* 多标签：内容区内边距（上 右 下 左） */
+  --cube-form-tab-content-padding: 20px 18px 35px 18px;
+  --cube-form-tab-pane-padding-top: 2px;
+
+  /* 主表单栅格 + 12 列画布（与栏目预览 runtime 一致：20 × 14） */
+  --cube-form-grid-row-gap: 20px;
+  --cube-form-grid-col-gap: 14px;
+
+  /* 列表 / 工具栏 / 弹层圆角（与主题 6px 控件、8px 容器一致） */
+  --cube-ui-radius-sm: var(--el-border-radius-base, 6px);
+  --cube-ui-radius-md: 8px;
+
+  /* 输入类控件 */
+  --cube-form-control-radius: var(--cube-ui-radius-sm);
+  --cube-form-control-inset-shadow: 0 0 0 1px #e5e7eb inset;
+  --cube-form-control-inset-shadow-hover: 0 0 0 1px #d1d5db inset;
+
+  /* ：浅灰底 + 白卡片预览壳 */
+  --cube-form-preview-chrome-bg: #f1f5f9;
+  --cube-form-preview-card-bg: #ffffff;
+  --cube-form-preview-card-radius: var(--cube-ui-radius-md);
+  --cube-form-preview-card-padding: 16px 18px 28px;
+  --cube-form-preview-card-shadow: none;
+  --cube-form-preview-canvas-padding: 4px 0 12px;
+
+  /* 弹框 body 内边距（灰底上留白） */
+  --cube-form-preview-dialog-body-padding: 12px 16px 28px;
+
+  /* 栏目预览工具栏按钮 */
+  --cube-toolbar-btn-height: 32px;
+  --cube-toolbar-btn-radius: 6px;
+  --cube-toolbar-btn-padding-x: 14px;
+  --cube-toolbar-btn-font-size: 14px;
+  --cube-toolbar-btn-icon-gap: 6px;
+  --cube-toolbar-print-bg: #ffffff;
+  --cube-toolbar-print-border: #d9e2f3;
+  --cube-toolbar-print-text: #5b6b82;
+  --cube-toolbar-print-hover: #eff6ff;
+  --cube-toolbar-primary-bg: #409eff;
+  --cube-toolbar-primary-border: #409eff;
+  --cube-toolbar-primary-hover: #66b1ff;
+  --cube-toolbar-primary-active: #3a8ee6;
+  --cube-toolbar-primary-text: #fff;
+  --cube-toolbar-edit-border: #2a65e2;
+  --cube-toolbar-edit-bg: #4d8ef7;
+  --cube-toolbar-edit-text: #fff;
+  --cube-toolbar-publish-border: #529b2e;
+  --cube-toolbar-publish-bg: #529b2e;
+  --cube-toolbar-publish-hover: #67c23a;
+  --cube-toolbar-publish-active: #3d7a22;
+}
+
+/* 表单预览/编辑区说明条（浅灰底，栏目预览与 CUBE 行编辑弹框共用） */
+.cube-form-preview-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #e8ecf0;
+  border-radius: var(--cube-ui-radius-md);
+  background: #fafbfc;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.cube-form-preview-notice__emphasis {
+  color: var(--el-color-danger);
+  font-weight: 600;
+}
+
+/* 表单底部操作区：提交 / 保存草稿等按钮居中 */
+.cube-form-action-footer {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 全页表单（create-only / 分享页）：内容与按钮区横向分隔 + 留白 */
+.cube-form-action-footer--separated {
+  margin-top: 12px;
+  padding: 20px 0 4px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+/* 白卡片：表单画布外壳（与 column-page 预览壳一致） */
+.cube-form-preview-shell {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: var(--cube-form-preview-card-padding);
+  border: none;
+  border-radius: var(--cube-form-preview-card-radius);
+  background: var(--cube-form-preview-card-bg);
+  box-shadow: var(--cube-form-preview-card-shadow);
+}
+
+/* 12 栅格画布（与 column-page__preview-canvas--runtime 一致） */
+.cube-form-preview-canvas {
+  display: grid;
+  align-content: start;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cube-form-preview-canvas-padding);
+  gap: var(--cube-form-grid-row-gap) var(--cube-form-grid-col-gap);
+}
+
+.cube-form-preview-canvas.cube-form-preview-canvas--grid12 {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+/* 浅灰页面底（主栏、弹框 body 等） */
+.cube-form-preview-chrome {
+  border-radius: 0 8px 8px 0;
+  border: 1px solid #e8ecf0;
+  background-color: var(--cube-form-preview-chrome-bg);
+}
+
+/* 多标签：border-card 卡片式（设计器预览），CUBE 弹框 + 设计器 runtime 共用（须配合 type="border-card"） */
+.cube-form-preview-tabs {
+  width: 100%;
+  min-width: 0;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card {
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--cube-ui-radius-md);
+  background: var(--el-fill-color-light);
+  box-shadow: none;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__header {
+  margin: 0;
+  background-color: var(--el-fill-color-light);
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__header .el-tabs__nav-wrap::after {
+  display: none;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__header .el-tabs__active-bar {
+  display: none;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__header .el-tabs__item {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__header .el-tabs__item.is-active {
+  font-weight: 600;
+  color: var(--cube-form-accent, var(--el-color-primary));
+  background-color: var(--el-bg-color);
+  border-bottom-color: var(--el-bg-color);
+}
+
+.cube-form-preview-tabs.el-tabs--border-card > .el-tabs__content {
+  padding: var(--cube-form-tab-content-padding);
+  background-color: var(--el-bg-color);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.cube-form-preview-tabs.el-tabs--border-card .el-tab-pane {
+  padding-top: var(--cube-form-tab-pane-padding-top);
+}
+
+.cube-form-preview-tabs.cube-form-preview-tabs--custom.el-tabs--border-card
+  > .el-tabs__header
+  .el-tabs__item.is-active {
+  color: var(--tabs-accent);
+}
+
+/* 子视图工具栏：返回（描边按钮） */
+.cube-subview-back-btn.el-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--el-border-radius-base);
+  border-color: var(--el-border-color);
+  background-color: var(--el-bg-color);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+
+  &:hover:not(.is-disabled),
+  &:focus:not(.is-disabled) {
+    border-color: var(--el-border-color);
+    color: var(--el-text-color-regular);
+    background-color: var(--el-bg-color);
+  }
+
+  &.is-disabled {
+    opacity: 0.45;
+  }
+}
+
+/* 栏目预览工具栏：通用规范（仅 .cube-toolbar-btn，不影响全局按钮） */
+.cube-toolbar-btn.el-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--cube-toolbar-btn-height);
+  margin: 0;
+  padding: 0 var(--cube-toolbar-btn-padding-x);
+  border-radius: var(--cube-toolbar-btn-radius);
+  font-size: var(--cube-toolbar-btn-font-size);
+  font-weight: 400;
+  line-height: 1;
+  box-shadow: none;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease,
+    background-image 0.2s ease;
+
+  &.is-disabled {
+    opacity: 0.45;
+  }
+}
+
+.cube-toolbar-btn__icon {
+  margin-right: var(--cube-toolbar-btn-icon-gap);
+  font-size: var(--cube-toolbar-btn-font-size);
+  vertical-align: -0.125em;
+  color: inherit;
+}
+
+/* 打印模板：白底描边辅助按钮 */
+.cube-toolbar-btn--default.el-button {
+  border: 1px solid var(--cube-toolbar-print-border);
+  background-color: var(--cube-toolbar-print-bg);
+  background-image: none;
+  color: var(--cube-toolbar-print-text);
+  font-weight: 400;
+
+  &:hover:not(.is-disabled),
+  &:focus:not(.is-disabled) {
+    border-color: var(--cube-toolbar-print-border);
+    background-color: var(--cube-toolbar-print-hover);
+    background-image: none;
+    color: var(--cube-toolbar-print-text);
+  }
+
+  &:active:not(.is-disabled) {
+    border-color: #c5d4eb;
+    background-color: #e3efff;
+    background-image: none;
+    color: #4a5a72;
+  }
+}
+
+/* 编辑：参考蓝渐变（#4D8EF7 → #2A65E2） */
+.cube-toolbar-btn--edit.el-button {
+  border: 1px solid var(--cube-toolbar-edit-border);
+  background-color: var(--cube-toolbar-edit-bg);
+  background-image: linear-gradient(180deg, #4d8ef7 0%, #2a65e2 100%);
+  color: var(--cube-toolbar-edit-text);
+  font-weight: 500;
+  box-shadow: 0 2px 6px rgb(42 101 226 / 22%);
+
+  &:hover:not(.is-disabled),
+  &:focus:not(.is-disabled) {
+    border-color: #3570e8;
+    background-color: #5c98f8;
+    background-image: linear-gradient(180deg, #5c98f8 0%, #3570e8 100%);
+    color: #fff;
+    box-shadow: 0 3px 8px rgb(42 101 226 / 28%);
+  }
+
+  &:active:not(.is-disabled) {
+    border-color: #1f52c8;
+    background-color: #2a65e2;
+    background-image: linear-gradient(180deg, #3570e8 0%, #1f52c8 100%);
+    color: #fff;
+    box-shadow: 0 1px 4px rgb(42 101 226 / 18%);
+  }
+}
+
+/* 发布表单：绿色渐变主按钮 */
+.cube-toolbar-btn--primary.el-button {
+  border: 1px solid var(--cube-toolbar-publish-border);
+  background-color: var(--cube-toolbar-publish-bg);
+  background-image: linear-gradient(180deg, #85ce61 0%, #529b2e 50%, #3d7a22 100%);
+  color: #fff;
+  font-weight: 500;
+
+  &:hover:not(.is-disabled),
+  &:focus:not(.is-disabled) {
+    border-color: #67c23a;
+    background-color: var(--cube-toolbar-publish-hover);
+    background-image: linear-gradient(180deg, #95d475 0%, #67c23a 50%, #529b2e 100%);
+    color: #fff;
+  }
+
+  &:active:not(.is-disabled) {
+    border-color: var(--cube-toolbar-publish-active);
+    background-color: var(--cube-toolbar-publish-active);
+    background-image: linear-gradient(180deg, #529b2e 0%, #3d7a22 100%);
+    color: #fff;
+  }
+}

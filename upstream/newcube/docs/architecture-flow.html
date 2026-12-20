@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Newcube 架构流程图</title>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "base",
+      securityLevel: "loose",
+      flowchart: {
+        htmlLabels: true,
+        curve: "basis",
+        padding: 20,
+        nodeSpacing: 55,
+        rankSpacing: 70,
+        useMaxWidth: false,
+      },
+      themeVariables: {
+        fontFamily: "system-ui, Segoe UI, Microsoft YaHei, sans-serif",
+        fontSize: "15px",
+        primaryColor: "#e8f0fe",
+        primaryTextColor: "#0f172a",
+        primaryBorderColor: "#2563eb",
+        lineColor: "#334155",
+        secondaryColor: "#ecfdf5",
+        tertiaryColor: "#fff7ed",
+        mainBkg: "#ffffff",
+        nodeBorder: "#475569",
+        clusterBkg: "#f8fafc",
+        clusterBorder: "#94a3b8",
+        titleColor: "#0f172a",
+        edgeLabelBackground: "#ffffff",
+      },
+    });
+  </script>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 1.5rem 1.25rem 3rem; font-family: system-ui, Segoe UI, Microsoft YaHei, sans-serif; font-size: 16px; line-height: 1.55; color: #0f172a; background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%); min-height: 100vh; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { font-size: 1.65rem; font-weight: 700; margin: 0 0 0.35rem; }
+    .sub { color: #475569; margin-bottom: 1.75rem; font-size: 0.95rem; }
+    section { background: #fff; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0; overflow-x: auto; }
+    section h2 { font-size: 1.2rem; margin: 0 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 2px solid #2563eb; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-top: 1rem; padding: 0.75rem 1rem; background: #f8fafc; border-radius: 8px; font-size: 0.9rem; border: 1px solid #e2e8f0; }
+    .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+    .swatch { width: 28px; height: 4px; border-radius: 2px; flex-shrink: 0; }
+    .swatch.dash { background: repeating-linear-gradient(90deg, #64748b 0, #64748b 4px, transparent 4px, transparent 7px); height: 3px; }
+    .diagram {
+      overflow-x: auto;
+      overflow-y: visible;
+      padding: 0.75rem 0.5rem;
+      min-height: 120px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .diagram .mermaid {
+      display: block;
+      width: max-content;
+      max-width: none;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .diagram .mermaid svg {
+      max-width: none !important;
+      width: auto !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    .diagram .mermaid .node foreignObject {
+      overflow: visible;
+    }
+    .diagram .mermaid .node foreignObject > div {
+      white-space: normal;
+      word-break: break-word;
+      overflow: visible;
+      max-width: none !important;
+    }
+    .note { color: #475569; font-size: 0.9rem; margin-top: 0.75rem; }
+    code { font-size: 0.88em; background: #f1f5f9; padding: 0.12em 0.35em; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Newcube 架构流程图</h1>
+    <p class="sub">在浏览器中打开本文件即可查看（需联网加载 Mermaid）。可缩放浏览器或使用横向滚动查看大图。</p>
+    <section>
+      <h2>1. 总览：平台网关、双模式、原子服务与基础设施</h2>
+      <p class="note">总览图将 7 个原子服务合并为单节点，避免横向过宽被裁切；各服务名称与端口见 README。</p>
+      <div class="diagram diagram-overview"><pre class="mermaid">
+flowchart TB
+  subgraph client_layer ["客户端"]
+    Browser["浏览器 / App"]
+  end
+  subgraph edge ["接入层"]
+    Nginx["Nginx 入口 :8080"]
+  end
+  subgraph platform ["平台网关 backend"]
+    Routes["路由 /api/v1"]
+    Ctrl["控制器 Api V1"]
+    Mode{"ATOMIC_MODE"}
+    LowCode["LowCode 进程内"]
+    HttpOut["HTTP 调原子服务"]
+  end
+  subgraph atoms ["原子微服务 x7"]
+    Atomic["metadata · forms · workflow · rules · users · company · orders"]
+  end
+  subgraph orch ["编排"]
+    OrchSvc["orchestration-service"]
+  end
+  subgraph data ["基础设施"]
+    MySQL[("MySQL")]
+    Mongo[("MongoDB")]
+    MQTT["MQTT"]
+    Nacos["Nacos"]
+  end
+  Browser --> Nginx --> Routes --> Ctrl --> Mode
+  Mode -->|local| LowCode
+  Mode -->|remote| HttpOut
+  HttpOut --> Atomic
+  Ctrl -->|编排 remote| OrchSvc
+  OrchSvc --> Atomic
+  LowCode --> MySQL
+  LowCode --> Mongo
+  Atomic --> MySQL
+  LowCode --> MQTT
+  Atomic --> Nacos
+  OrchSvc --> Nacos
+  Ctrl --> Nacos
+  linkStyle 0,1,2,3 stroke:#2563eb,stroke-width:3px
+  linkStyle 4,9,10,12 stroke:#16a34a,stroke-width:2.5px
+  linkStyle 5,6 stroke:#ea580c,stroke-width:2.5px
+  linkStyle 7,8 stroke:#9333ea,stroke-width:2.5px
+  linkStyle 11 stroke:#0d9488,stroke-width:2px
+  linkStyle 13,14,15 stroke:#64748b,stroke-width:2px,stroke-dasharray:6 4
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#2563eb"></i>主请求链</span>
+        <span><i class="swatch" style="background:#16a34a"></i>local / 进程内与存储、消息</span>
+        <span><i class="swatch" style="background:#ea580c"></i>remote 转发原子服务</span>
+        <span><i class="swatch" style="background:#9333ea"></i>编排调用链</span>
+        <span><i class="swatch" style="background:#0d9488"></i>原子服务写 MySQL</span>
+        <span><i class="swatch dash"></i>注册/配置 Nacos（灰虚线）</span>
+      </div>
+    </section>
+    <section>
+      <h2>2. 网关元数据 API（示例）</h2>
+      <p class="note">配置：<code>backend/config/atomic.php</code></p>
+      <div class="diagram"><pre class="mermaid">
+flowchart LR
+  Req["客户端 /api/v1/metadata"]
+  GW["MetadataController"]
+  Check{"atomic.mode"}
+  Local["EntityMetadataService"]
+  Remote["HTTP 转发"]
+  Atom["metadata-service"]
+  Req --> GW --> Check
+  Check -->|local| Local
+  Check -->|remote| Remote --> Atom
+  linkStyle 0,1 stroke:#2563eb,stroke-width:3px
+  linkStyle 2 stroke:#16a34a,stroke-width:2.5px
+  linkStyle 3,4 stroke:#ea580c,stroke-width:2.5px
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#2563eb"></i>入口链</span>
+        <span><i class="swatch" style="background:#16a34a"></i>local</span>
+        <span><i class="swatch" style="background:#ea580c"></i>remote 到原子服务</span>
+      </div>
+    </section>
+    <section>
+      <h2>3. 原子服务内部（users-service 示例）</h2>
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+  R2["HTTP 请求"]
+  C2["UsersController"]
+  V2["validate 数组"]
+  S2["UserInfoService"]
+  M2["User 模型"]
+  DB2[("数据库")]
+  R2 --> C2 --> V2 --> S2 --> M2 --> DB2
+  linkStyle 0,1 stroke:#2563eb,stroke-width:2.5px
+  linkStyle 2 stroke:#0891b2,stroke-width:2.5px
+  linkStyle 3 stroke:#16a34a,stroke-width:2.5px
+  linkStyle 4 stroke:#64748b,stroke-width:2.5px
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#2563eb"></i>Web 层</span>
+        <span><i class="swatch" style="background:#0891b2"></i>校验</span>
+        <span><i class="swatch" style="background:#16a34a"></i>领域逻辑</span>
+        <span><i class="swatch" style="background:#64748b"></i>持久化</span>
+      </div>
+    </section>
+    <section>
+      <h2>4. 编排示例：POST orchestrate/demo-order</h2>
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+  P["客户端编排请求\nPOST /api/v1/orchestrate/demo-order\n演示：订单上下文 + 规则 + 可选流程定义"]
+  Proxy["平台网关控制器 OrchestrationProxyController\n对外统一入口，校验入参\n按模式转发或本地执行"]
+  Branch{"运行模式 ATOMIC_MODE\nlocal=进程内 / remote=HTTP 编排服务"}
+  InProc["本地编排 local\n网关内 LowCode 串联\n元数据列表 → 规则求值 → 流程启实例\n一次响应聚合各步结果"]
+  Forward["远程第一步：HTTP POST\n目标为 config 中编排服务基址\n路径与网关相同（/api/v1/...）"]
+  Pipe["编排微服务 orchestration-service\n独立进程，只做 HTTP 组合\n不承载核心业务表持久化"]
+  A1["原子 HTTP 组合\n编排服务内按代码顺序调用\n多个原子 API（如元数据、规则、流程）"]
+  P --> Proxy --> Branch
+  Branch -->|本地模式| InProc
+  Branch -->|远程模式| Forward --> Pipe --> A1
+  linkStyle 0,1 stroke:#2563eb,stroke-width:3px
+  linkStyle 2 stroke:#16a34a,stroke-width:2.5px
+  linkStyle 3,4,5 stroke:#9333ea,stroke-width:2.5px
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#2563eb"></i>网关入口</span>
+        <span><i class="swatch" style="background:#16a34a"></i>本地编排</span>
+        <span><i class="swatch" style="background:#9333ea"></i>远程编排链</span>
+      </div>
+    </section>
+    <section>
+      <h2>5. 使用 Metadata（元数据）的端到端流程</h2>
+      <p class="note">接口：<code>GET/POST /api/v1/metadata/entities</code>。配置：<code>backend/config/atomic.php</code>、环境变量 <code>ATOMIC_MODE</code>、<code>ATOMIC_METADATA_URL</code>。</p>
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+  U["调用方\n浏览器 · Postman · 编排内步骤等"]
+  R["backend 路由\n/api/v1/metadata/entities"]
+  MC["MetadataController\n校验 POST 请求体"]
+  M{"ATOMIC_MODE"}
+
+  subgraph Lpath ["local：不经 metadata-service 容器"]
+    LC["EntityMetadataService\nbackend App/LowCode/Metadata"]
+    CB[("Laravel Cache\nmetadata:entities:v1")]
+  end
+
+  subgraph Rpath ["remote：独立微服务"]
+    HR["Http 请求\nATOMIC_METADATA_URL + 同源路径"]
+    MSC["metadata-service\nMetadataController"]
+    DS["EntityMetadataService\nApp/Domain/Metadata"]
+    CM[("Laravel Cache\n微服务进程内")]
+  end
+
+  OUT["JSON 响应\n列表或登记结果"]
+
+  U --> R --> MC --> M
+  M -->|local| LC
+  LC --> CB --> OUT
+  M -->|remote| HR --> MSC --> DS --> CM --> OUT
+
+  linkStyle 0,1,2 stroke:#2563eb,stroke-width:3px
+  linkStyle 3,4,5 stroke:#16a34a,stroke-width:2.5px
+  linkStyle 6,7,8,9,10 stroke:#ea580c,stroke-width:2.5px
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#2563eb"></i>进入网关</span>
+        <span><i class="swatch" style="background:#16a34a"></i>local：LowCode + 网关进程 Cache</span>
+        <span><i class="swatch" style="background:#ea580c"></i>remote：HTTP → metadata-service + 其 Cache</span>
+      </div>
+      <p class="note">骨架用 Cache 演示；生产可改持久化，调用链仍是「网关按模式分支」。</p>
+    </section>
+    <section>
+      <h2>6. Metadata 业务流程（场景：订单列表页）</h2>
+      <p class="note"><strong>场景设定</strong>：公司已用低代码登记过「订单主表 + 订单行」实体；业务员每天在浏览器里打开订单列表。Metadata 只在「知道对象落在哪」这一步出现，<strong>不查、不改真实订单数据</strong>。</p>
+      <div class="diagram"><pre class="mermaid">
+flowchart TD
+  subgraph phase1 ["阶段 A：配置期（实施/开发，偶尔）"]
+    R1["登记业务对象\n如「销售订单」「订单行」"]
+    R2["写入 Metadata\nPOST /api/v1/metadata/entities\n或代码内置 + 发版"]
+    R3["平台保存逻辑说明\n主表 MySQL、子表 Mongo、外键关系等"]
+    R1 --> R2 --> R3
+  end
+  subgraph phase2 ["阶段 B：运行期（业务员，频繁）"]
+    U1["打开订单列表页"]
+    U2["前端 GET Metadata\n/api/v1/metadata/entities"]
+    U3["拿到实体目录\n确认表/集合名与主从关系\n仍无具体订单行"]
+    U4["前端 GET 业务接口\n如 /api/v1/orders"]
+    U5["订单服务访问数据库\n与 Metadata 服务无关"]
+    U6["返回列表数据并渲染"]
+    U1 --> U2 --> U3 --> U4 --> U5 --> U6
+  end
+  R3 -.->|"配置已就绪"| U1
+  linkStyle 0,1 stroke:#64748b,stroke-width:2.5px
+  linkStyle 2,3,4,5,6 stroke:#2563eb,stroke-width:2.5px
+  linkStyle 7 stroke:#0d9488,stroke-width:2.5px,stroke-dasharray:6 4
+      </pre></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#64748b"></i>配置期：写入 Metadata 定义</span>
+        <span><i class="swatch" style="background:#2563eb"></i>运行期：读 Metadata + 调业务 API + 查库</span>
+        <span><i class="swatch" style="background:#0d9488"></i>虚线：两阶段衔接（时间上先后）</span>
+      </div>
+      <p class="note"><strong>对照现实</strong>：阶段 A 类似「在系统里注册数据对象」；阶段 B 里第 2 步像查「通讯录里部门在哪个办公楼」，第 4～5 步才是「去那个办公室办业务」。若只做阶段 B 而从未做阶段 A，前端仍可能从默认/缓存里看到演示实体，但生产上应保证登记与真实表结构一致。</p>
+    </section>
+  </div>
+</body>
+</html>

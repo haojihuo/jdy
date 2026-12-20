@@ -1,0 +1,141 @@
+{
+ "system": "项目管理",
+ "roles": [
+  {
+   "key": "role:pm",
+   "name": "项目经理"
+  }
+ ],
+ "columns": [
+  {
+   "key": "project",
+   "type": "flow_form",
+   "name": "立项申请",
+   "fields": [
+    {
+     "code": "proj_no",
+     "type": "serial_number",
+     "label": "项目编号"
+    },
+    {
+     "code": "proj_name",
+     "type": "input_text",
+     "label": "项目名称"
+    },
+    {
+     "code": "manager",
+     "type": "member_picker",
+     "label": "项目经理"
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "预算"
+    },
+    {
+     "code": "start",
+     "type": "date",
+     "label": "开始日期"
+    },
+    {
+     "code": "end",
+     "type": "date",
+     "label": "计划完成"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "立项单",
+    "fields": [
+     "proj_name",
+     "budget"
+    ]
+   }
+  },
+  {
+   "key": "task",
+   "type": "form",
+   "name": "任务",
+   "fields": [
+    {
+     "code": "project",
+     "type": "select_data",
+     "label": "所属项目",
+     "source": "project",
+     "map": {
+      "proj_name": "proj_name"
+     }
+    },
+    {
+     "code": "proj_name",
+     "type": "input_text",
+     "label": "项目名称"
+    },
+    {
+     "code": "task_name",
+     "type": "input_text",
+     "label": "任务名称"
+    },
+    {
+     "code": "status",
+     "type": "select",
+     "label": "状态",
+     "options": [
+      "未开始",
+      "进行中",
+      "已完成"
+     ]
+    },
+    {
+     "code": "hours",
+     "type": "number",
+     "label": "工时"
+    }
+   ],
+   "publish": "roles",
+   "roles": [
+    "role:pm"
+   ]
+  },
+  {
+   "key": "weekly",
+   "type": "form",
+   "name": "项目周报",
+   "fields": [
+    {
+     "code": "project",
+     "type": "select_data",
+     "label": "项目",
+     "source": "project"
+    },
+    {
+     "code": "progress",
+     "type": "number",
+     "label": "进度百分比"
+    },
+    {
+     "code": "risk",
+     "type": "input_text",
+     "label": "风险"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "项目看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "task",
+     "field": "hours"
+    }
+   ]
+  }
+ ]
+}

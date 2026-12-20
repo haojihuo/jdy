@@ -1,0 +1,670 @@
+/**
+ * 单据生成的界面样式。对话框都是 teleport 到 body 的，所以不用 scoped，类名一律带 dg- 前缀。
+ * 颜色只用 Element Plus 的变量：蓝 = 主要操作，绿 = 已生成 / 已启用，橙 = 要人留意，红 = 不能生成。
+ */
+.dg-dialog {
+  .el-dialog__body {
+    padding-top: 12px;
+  }
+}
+
+.dg-hint {
+  margin: 0;
+  max-width: 640px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+
+  &--center {
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  &--pad {
+    padding: 20px 16px;
+  }
+}
+
+.dg-block {
+  margin-bottom: 12px;
+}
+
+.dg-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+  list-style: disc;
+}
+
+.dg-muted {
+  color: var(--el-text-color-placeholder);
+}
+
+/* 数据列表工具栏里原来放「新增」的位置：这张表单只能由规则生成时说明一句 */
+.dg-locked-note {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin-right: 12px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.dg-static {
+  color: var(--el-text-color-primary);
+  font-weight: 500;
+}
+
+.dg-unit {
+  margin-left: 8px;
+  color: var(--el-text-color-regular);
+}
+
+.dg-field-note {
+  width: 100%;
+  margin: 6px 0 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.dg-warn-text {
+  margin: 10px 0 0;
+  color: var(--el-color-warning-dark-2);
+  font-size: 13px;
+}
+
+.dg-option-note {
+  float: right;
+  margin-left: 16px;
+  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+}
+
+.dg-select-wide {
+  width: 320px;
+  max-width: 100%;
+}
+
+.dg-select-narrow {
+  width: 200px;
+  margin-left: 16px;
+}
+
+.dg-select-full {
+  width: 100%;
+}
+
+.dg-footer-left {
+  margin-right: auto;
+}
+
+/* 状态标记：不用 ElTag（平台把 info 色配成了主题蓝，分不出轻重） */
+.dg-tag {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  line-height: 22px;
+  white-space: nowrap;
+
+  &--enabled,
+  &--done {
+    background: var(--el-color-success-light-9);
+    color: var(--el-color-success-dark-2);
+  }
+
+  &--new {
+    background: var(--el-color-primary-light-9);
+    color: var(--el-color-primary);
+  }
+
+  &--running,
+  &--warn {
+    background: var(--el-color-warning-light-9);
+    color: var(--el-color-warning-dark-2);
+  }
+
+  &--bad {
+    background: var(--el-color-danger-light-9);
+    color: var(--el-color-danger);
+  }
+
+  &--draft,
+  &--disabled {
+    background: var(--el-fill-color);
+    color: var(--el-text-color-secondary);
+  }
+
+  /* 跟在链接后面的小计数（「3 条没成」） */
+  &--count {
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    line-height: 20px;
+    vertical-align: middle;
+  }
+}
+
+/* 规则列表「运行记录」那一格：自动生成、回写各占一行 */
+.dg-runs {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.dg-table {
+  width: 100%;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+
+  th.el-table__cell {
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-regular);
+    font-weight: 500;
+  }
+
+  /* 平台的表格默认整列居中；这里的内容是长短不一的文字，靠左才好一行一行对着看 */
+  .el-table__cell:not(.is-center):not(.is-right) {
+    text-align: left;
+  }
+}
+
+/* ---------- 规则列表 ---------- */
+.dg-rules {
+  min-height: 260px;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 14px;
+  }
+}
+
+/* ---------- 规则编辑 ---------- */
+.dg-editor {
+  min-height: 320px;
+
+  // 字段清单取回来之前占住位置，遮罩有地方落，对话框不会先矮后高地跳一下
+  &__waiting {
+    height: 320px;
+  }
+}
+
+.dg-form {
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+}
+
+.dg-section {
+  margin: 4px 0 18px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  &__title {
+    color: var(--el-text-color-primary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__meta {
+    margin-left: 12px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+}
+
+.dg-mapping {
+  min-height: 72px;
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+
+  .dg-table {
+    background: var(--el-bg-color);
+  }
+}
+
+/* 什么时候生成：两个开关一行一个，自动生成的触发时机缩进在它下面 */
+.dg-when {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+
+  .el-checkbox {
+    height: 32px;
+    margin-right: 0;
+  }
+
+  &__sub {
+    padding-left: 24px;
+  }
+}
+
+/* 生成条件：一行一个「字段 · 怎么比 · 值」 */
+.dg-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) 120px minmax(0, 1fr) 32px;
+    gap: 8px;
+    align-items: center;
+  }
+
+  &__field,
+  &__op,
+  &__value {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.dg-actor {
+  .el-radio {
+    margin-right: 24px;
+  }
+}
+
+/* ---------- 自动生成记录 ---------- */
+.dg-triggers {
+  min-height: 300px;
+}
+
+.dg-reason {
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+
+  &--bad {
+    color: var(--el-color-danger);
+  }
+}
+
+.dg-field-name {
+  color: var(--el-text-color-primary);
+}
+
+.dg-field-type {
+  margin-left: 8px;
+  color: var(--el-text-color-placeholder);
+  font-size: 12px;
+}
+
+.dg-required {
+  margin-left: 6px;
+  color: var(--el-color-danger);
+  font-size: 12px;
+}
+
+/* ---------- 生成 ---------- */
+.dg-generate {
+  &__rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  &__label {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  &__target {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  &__body {
+    min-height: 220px;
+  }
+}
+
+.dg-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+
+  b {
+    margin: 0 2px;
+    color: var(--el-text-color-primary);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__item--new b {
+    color: var(--el-color-primary);
+  }
+
+  &__item--warn b {
+    color: var(--el-color-warning-dark-2);
+  }
+
+  &__item--bad b {
+    color: var(--el-color-danger);
+  }
+}
+
+.dg-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--el-text-color-primary);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dg-problems {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--el-color-danger);
+  font-size: 12px;
+  line-height: 1.6;
+  list-style: disc;
+
+  &--plain {
+    padding-left: 0;
+    list-style: none;
+  }
+}
+
+/* 并单的预览：主表的汇总数 + 每条来源记录占的那一行 */
+.dg-merge {
+  margin-top: 8px;
+
+  &__totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0 0 8px;
+  }
+
+  &__total {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13px;
+
+    dt {
+      color: var(--el-text-color-secondary);
+    }
+
+    dd {
+      margin: 0;
+      color: var(--el-text-color-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__scroll {
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 4px;
+  }
+
+  &__rows {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    line-height: 1.5;
+
+    caption {
+      padding: 5px 8px;
+      background: var(--el-fill-color-light);
+      color: var(--el-text-color-secondary);
+      text-align: left;
+      caption-side: top;
+    }
+
+    th,
+    td {
+      max-width: 180px;
+      padding: 5px 8px;
+      overflow: hidden;
+      border-top: 1px solid var(--el-border-color-lighter);
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--el-bg-color);
+      color: var(--el-text-color-secondary);
+      font-weight: 500;
+    }
+
+    tbody th {
+      color: var(--el-text-color-primary);
+      font-weight: 500;
+    }
+
+    td {
+      color: var(--el-text-color-regular);
+    }
+  }
+}
+
+/* 跟随更新的记录里「说明」那一格：一行一条 */
+.dg-follow-lines {
+  margin: 0;
+  padding: 0;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.6;
+  list-style: none;
+  white-space: normal;
+}
+
+.dg-progress {
+  margin-bottom: 14px;
+
+  &__text {
+    margin: 8px 0 0;
+    color: var(--el-text-color-regular);
+    font-size: 13px;
+  }
+}
+
+/* ---------- 关联单据 ---------- */
+.dg-links {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+  background: var(--el-bg-color);
+
+  &__head {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+
+  &__title {
+    margin-right: auto;
+    color: var(--el-text-color-primary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__hidden {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  /* 并单出来的单据：「按来源更新」；不能更新时（比如已封账）在同一个位置说为什么 */
+  &__follow {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+  }
+
+  &__follow-off {
+    max-width: 420px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* 上一次「按来源更新」的结果 */
+  &__note {
+    margin: 6px 0 2px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.6;
+
+    &--done {
+      background: var(--el-color-success-light-9);
+      color: var(--el-color-success-dark-2);
+    }
+
+    &--warn {
+      background: var(--el-color-warning-light-9);
+      color: var(--el-color-warning-dark-2);
+    }
+  }
+
+  &__group {
+    margin-top: 8px;
+  }
+
+  &__group-title {
+    color: var(--el-text-color-regular);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  &__group-hint {
+    margin-left: 8px;
+    color: var(--el-text-color-placeholder);
+    font-weight: 400;
+  }
+
+  &__list {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: center;
+    padding: 7px 0;
+    border-top: 1px dashed var(--el-border-color-lighter);
+    font-size: 13px;
+
+    &:first-child {
+      border-top: none;
+    }
+
+    &.is-void .dg-links__doc {
+      color: var(--el-text-color-secondary);
+      text-decoration: line-through;
+    }
+  }
+
+  &__main {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__column {
+    flex: none;
+    color: var(--el-text-color-secondary);
+  }
+
+  &__doc {
+    overflow: hidden;
+    color: var(--el-text-color-primary);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__meta {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    white-space: nowrap;
+  }
+}
+
+.dg-viewer {
+  &__body {
+    min-height: 320px;
+  }
+
+  &__form {
+    max-height: 62vh;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .dg-links__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dg-links__actions {
+    justify-content: flex-start;
+  }
+
+  .dg-rules__head {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dg-conditions__row {
+    grid-template-columns: minmax(0, 1fr) 32px;
+
+    .dg-conditions__field {
+      grid-column: 1 / -1;
+    }
+  }
+}

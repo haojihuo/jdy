@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "发展历程",
+  "description": "按年份展示公司大事记。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "timeline",
+    "category": "content",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "vertical",
+    "variants": [
+      {
+        "key": "vertical",
+        "title": "竖向",
+        "description": "竖线时间轴，左右交错"
+      },
+      {
+        "key": "horizontal",
+        "title": "横向",
+        "description": "横向时间轴，可左右滑动"
+      }
+    ]
+  },
+  "properties": {
+    "title": {
+      "type": "string",
+      "title": "标题",
+      "maxLength": 40
+    },
+    "subtitle": {
+      "type": "string",
+      "title": "英文小标题",
+      "maxLength": 60,
+      "description": "显示在标题下方，可留空"
+    },
+    "intro": {
+      "type": "string",
+      "title": "导语",
+      "maxLength": 200
+    },
+    "items": {
+      "type": "array",
+      "title": "节点",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "year": {
+            "type": "string",
+            "title": "年份",
+            "maxLength": 10
+          },
+          "title": {
+            "type": "string",
+            "title": "事件",
+            "maxLength": 40
+          },
+          "desc": {
+            "type": "string",
+            "title": "说明",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "year",
+          "title"
+        ]
+      }
+    },
+    "background": {
+      "type": "string",
+      "title": "背景",
+      "enum": [
+        "default",
+        "alt"
+      ],
+      "x-enumNames": [
+        "默认底色",
+        "浅色衬底"
+      ],
+      "default": "default"
+    }
+  }
+}

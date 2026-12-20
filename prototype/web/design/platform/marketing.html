@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>营销中心 · 津点云平台管理</title>
+<link rel="stylesheet" href="../assets/ds.css" />
+<style>
+  /* ===== 本页私有样式（前缀 pf- 平台通用 / mk- 营销）；通用组件一律来自 ds.css ===== */
+
+  .mk-tabs-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .mk-tabs-bar .tabs { border-bottom: 0; gap: 28px; }
+  .mk-tabs-bar .tab { padding: 14px 2px; font-size: 15px; }
+  .mk-budget .progress { height: 6px; margin-top: 12px; }
+
+  /* 日历 */
+  .mk-cal { overflow: hidden; }
+  .mk-cal-hd { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+  .mk-cal-hd h3 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .mk-dow { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); background: var(--bg-2); border-bottom: 1px solid var(--line); }
+  .mk-dow span { padding: 8px 12px; font-size: 11.5px; font-weight: 600; color: var(--tx-3); letter-spacing: .06em; }
+  .mk-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); min-height: 128px; border-bottom: 1px solid var(--line); }
+  .mk-week:last-child { border-bottom: 0; }
+  .mk-day { padding: 8px 10px; border-right: 1px solid var(--line); font: 600 12.5px var(--font-num); color: var(--tx-2); }
+  .mk-day:last-child { border-right: 0; }
+  .mk-day.out { color: var(--tx-4); background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(22,28,56,.02) 8px 16px); }
+  .mk-day.wk { background-color: rgba(22,28,56,.015); }
+  .mk-day.today b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--grad-brand); color: #fff; box-shadow: 0 4px 10px -3px rgba(91,75,255,.7); }
+  .mk-day.today::after { content: "今天"; margin-left: 6px; font: 500 11px var(--font); color: var(--brand-tx); }
+  .mk-bar { position: absolute; height: 22px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 7px; font-size: 11.5px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; cursor: pointer; z-index: 1;
+    background: linear-gradient(90deg, var(--c1), var(--c2)); box-shadow: 0 6px 14px -8px var(--c1); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast); }
+  .mk-bar:hover { transform: translateY(-1px); box-shadow: 0 10px 20px -8px var(--c1); z-index: 2; }
+  .mk-bar.cont { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .mk-bar.open { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .mk-bar .ico { font-size: 13px; }
+  .mk-bar.soft { background: color-mix(in srgb, var(--c1) 12%, #fff); color: var(--c1); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c1) 30%, transparent); }
+  .mk-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--tx-3); }
+  .mk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* 券 */
+  .mk-cpns { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-bottom: 20px; }
+  .mk-cpn-card { padding: 14px; border-radius: 20px; background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); }
+  .mk-cpn-card .coupon { height: 84px; }
+  .mk-cpn-card .coupon-amt { width: 96px; }
+  .mk-cpn-card .coupon-amt b { font-size: 26px; }
+  .mk-cpn-stat { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; text-align: center; }
+  .mk-cpn-stat b { display: block; font: 650 15px var(--font-num); color: var(--tx-1); }
+  .mk-cpn-stat span { font-size: 11px; color: var(--tx-3); }
+  .mk-cpn-stat > div + div { border-left: 1px solid var(--line); }
+  .mk-use { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+  .mk-use .progress { flex: 1; height: 6px; }
+
+  /* 创建券向导 */
+  .mk-wiz { width: 1000px; }
+  .mk-wiz-bd { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; padding: 0 !important; }
+  .mk-wiz-form { padding: 8px 28px 24px; max-height: calc(100vh - 220px); overflow-y: auto; }
+  .mk-wiz-pv { padding: 24px; background: radial-gradient(80% 60% at 50% 0%, rgba(91,75,255,.1), transparent 70%), var(--bg-3); border-left: 1px solid var(--line); border-bottom-right-radius: 28px; }
+  .mk-wsec { padding: 18px 0; border-bottom: 1px dashed var(--line-2); }
+  .mk-wsec:last-child { border-bottom: 0; }
+  .mk-wsec h5 { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 12px; }
+  .mk-wsec h5 i { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 650 11px var(--font-num); font-style: normal; background: var(--brand-soft); color: var(--brand-tx); }
+  .mk-types { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .mk-types .opt { padding: 10px 12px; flex-direction: column; align-items: flex-start; gap: 2px; border-radius: 12px; }
+  .mk-types .opt b { font-size: 13px; }
+  .mk-types .opt span { font-size: 11px; color: var(--tx-3); }
+  .mk-sw { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-size: 13px; color: var(--tx-2); }
+  .mk-sw + .mk-sw { margin-top: 6px; }
+  .mk-wsec .radio { white-space: nowrap; }
+  .mk-sw small { display: block; font-size: 11px; color: var(--tx-3); }
+  .mk-pv-card { padding: 18px; border-radius: 18px; background: var(--bg-1); box-shadow: var(--sh-2); }
+  .mk-pv-rules li { display: flex; gap: 8px; font-size: 12px; color: var(--tx-2); padding: 5px 0; }
+  .mk-pv-rules li .ico { color: var(--ok); font-size: 14px; margin-top: 2px; }
+  .mk-cost { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #2a1f8f, #5b3fd6); color: #fff; }
+  .mk-cost span { font-size: 12px; color: rgba(255,255,255,.7); }
+  .mk-cost b { display: block; font: 700 24px var(--font-num); letter-spacing: -.02em; margin-top: 2px; }
+
+  /* 价格引擎 */
+  .mk-pe { padding: 28px; overflow: hidden; position: relative; }
+  .mk-pe::before { content: ""; position: absolute; inset: 0; background: radial-gradient(50% 80% at 0% 0%, rgba(91,75,255,.07), transparent 60%), radial-gradient(40% 80% at 100% 100%, rgba(76,201,255,.07), transparent 60%); pointer-events: none; }
+  .mk-flow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 10px; margin-top: 24px; }
+  .mk-flow::before { content: ""; position: absolute; left: 6%; right: 6%; top: 21px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #5b4bff, #9a6bff 40%, #4cc9ff 80%, #10a36c); opacity: .9; }
+  .mk-st { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .mk-st .dot { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 19px; color: #fff; background: linear-gradient(140deg, var(--c1), var(--c2)); box-shadow: 0 10px 22px -10px var(--c1), inset 0 1px 0 rgba(255,255,255,.4); position: relative; z-index: 1; transition: transform var(--t) var(--ease-spring); }
+  .mk-st:hover .dot { transform: translateY(-3px) scale(1.06); }
+  .mk-st.skip .dot { background: var(--bg-1); color: var(--tx-4); box-shadow: inset 0 0 0 1.5px var(--line-3); }
+  .mk-st .nm { margin-top: 12px; font-size: 13px; font-weight: 650; color: var(--tx-1); white-space: nowrap; }
+  .mk-st .no { font: 600 10px var(--font-num); color: var(--tx-4); letter-spacing: .1em; }
+  .mk-st .box { margin-top: 12px; width: 100%; padding: 12px 10px; border-radius: 14px; background: var(--bg-1); border: 1px solid var(--line); box-shadow: var(--sh-1); min-height: 104px; display: flex; flex-direction: column; gap: 4px; transition: all var(--t) var(--ease); }
+  .mk-st:hover .box { border-color: var(--line-2); box-shadow: var(--sh-2); }
+  .mk-st .box .d { font: 700 15px var(--font-num); color: var(--ok); }
+  .mk-st .box .d.neg { color: var(--err); }
+  .mk-st .box .p { font: 600 12px var(--font-num); color: var(--tx-1); }
+  .mk-st .box .why { font-size: 11px; color: var(--tx-3); line-height: 1.45; }
+  .mk-st.skip .box { background: var(--bg-2); border-style: dashed; }
+  .mk-st.skip .box .d { color: var(--tx-4); font-size: 12px; }
+  .mk-st.final .box { background: linear-gradient(160deg, rgba(16,163,108,.08), rgba(76,201,255,.06)), var(--bg-1); border-color: rgba(16,163,108,.35); }
+  .mk-pay { display: flex; height: 10px; border-radius: 10px; overflow: hidden; gap: 2px; margin-top: 6px; }
+  .mk-pay i { display: block; }
+  .mk-wf { height: 220px; }
+  .mk-wf svg { width: 100%; height: 100%; overflow: visible; }
+  .mk-rules li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; color: var(--tx-2); line-height: 1.55; }
+  .mk-rules li:last-child { border-bottom: 0; }
+  .mk-rules code { flex: none; font: 600 10.5px var(--font-mono); color: var(--brand-tx); background: var(--brand-soft); padding: 2px 6px; border-radius: 5px; height: fit-content; }
+  .mk-rules li.on { color: var(--tx-1); }
+  .mk-rules li.on code { background: var(--brand); color: #fff; }
+
+  /* 旅程画布 */
+  .mk-jr { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+  @media (max-width: 1360px) { .mk-jr { grid-template-columns: 210px minmax(0, 1fr) 248px; } }
+  .mk-jlist a { display: block; padding: 12px; border-radius: 14px; cursor: pointer; transition: background var(--t-fast); border: 1px solid transparent; }
+  .mk-jlist a + a { margin-top: 4px; }
+  .mk-jlist a:hover { background: var(--bg-hover); }
+  .mk-jlist a.active { background: var(--brand-soft); border-color: var(--brand-line); }
+  .mk-jlist .jn { display: flex; align-items: center; gap: 8px; }
+  .mk-jlist .jn code { font: 700 11px var(--font-num); padding: 2px 6px; border-radius: 6px; background: var(--bg-3); color: var(--tx-2); }
+  .mk-jlist a.active .jn code { background: var(--grad-brand); color: #fff; }
+  .mk-jlist .jn b { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; }
+  .mk-jlist .jm { display: flex; gap: 10px; margin-top: 6px; font-size: 11.5px; color: var(--tx-3); }
+  .mk-canvas { position: relative; padding: 24px 16px 28px; border-radius: 20px; border: 1px solid var(--line); overflow: hidden;
+    background: radial-gradient(rgba(22,28,56,.09) 1px, transparent 1.2px) 0 0 / 18px 18px, linear-gradient(180deg, #fbfbfe, #f4f5fa); }
+  .mk-canvas-tool { position: absolute; right: 12px; top: 12px; z-index: 3; display: flex; gap: 6px; }
+  .mk-graph { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); column-gap: 14px; row-gap: 26px; }
+  .mk-graph svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+  .mk-node { position: relative; z-index: 1; padding: 10px 12px; border-radius: 14px; background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: 0 1px 2px rgba(22,28,56,.05), 0 10px 24px -16px rgba(22,28,56,.3); cursor: pointer; transition: all var(--t-fast) var(--ease); min-width: 0; }
+  .mk-node:hover { transform: translateY(-2px); border-color: var(--line-3); }
+  .mk-node.sel { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft), 0 14px 28px -14px rgba(91,75,255,.6); }
+  .mk-node .hd { display: flex; align-items: center; gap: 8px; }
+  .mk-node .ic { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; color: #fff; background: linear-gradient(140deg, var(--c1), var(--c2)); flex: none; }
+  .mk-node .k { font-size: 10.5px; font-weight: 650; letter-spacing: .06em; color: var(--c1); }
+  .mk-node .t { font-size: 12.5px; font-weight: 600; color: var(--tx-1); margin-top: 6px; line-height: 1.4; }
+  .mk-node .s { font-size: 11px; color: var(--tx-3); margin-top: 2px; line-height: 1.4; }
+  .mk-node .m { display: flex; align-items: center; gap: 6px; margin-top: 8px; font: 600 11px var(--font-num); color: var(--tx-2); }
+  .mk-node .m .progress { flex: 1; height: 4px; }
+  .mk-node.cond { border-style: dashed; border-color: rgba(217,138,7,.5); background: linear-gradient(180deg, #fffaf0, #fff); }
+  .mk-node.exit { background: linear-gradient(180deg, #f0fbf6, #fff); border-color: rgba(16,163,108,.35); }
+  .mk-elbl { position: absolute; z-index: 2; font-size: 10.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; transform: translate(-50%, -50%); white-space: nowrap; }
+  .mk-elbl.y { background: var(--ok-soft); color: var(--ok); } .mk-elbl.n { background: var(--err-soft); color: var(--err); }
+  .mk-cfg .field + .field { margin-top: 14px; }
+  .mk-ch { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+  .mk-ch .check { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); }
+
+  /* 看板 */
+  .mk-chart { height: 260px; }
+  .mk-chart svg { width: 100%; height: 100%; overflow: visible; }
+  .mk-funnel li { position: relative; display: flex; align-items: center; gap: 12px; height: 46px; margin: 0 auto 6px; padding: 0 16px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 600;
+    background: linear-gradient(90deg, var(--c1), var(--c2)); box-shadow: 0 10px 20px -14px var(--c1); }
+  .mk-funnel li b { margin-left: auto; font: 700 16px var(--font-num); }
+  .mk-funnel li small { font: 500 11px var(--font-num); opacity: .8; margin-left: 6px; }
+  .mk-hbar { display: grid; grid-template-columns: 150px minmax(0,1fr) 56px; align-items: center; gap: 12px; padding: 8px 0; font-size: 12.5px; color: var(--tx-2); }
+  .mk-hbar .tr { height: 10px; border-radius: 10px; background: var(--bg-3); overflow: hidden; }
+  .mk-hbar .tr i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5b4bff, #4cc9ff); }
+  .mk-hbar b { font: 700 14px var(--font-num); color: var(--tx-1); text-align: right; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="ds-side"></aside>
+  <div class="app-main">
+    <header class="app-top" id="ds-top"></header>
+    <main class="app-body"><div class="inner">
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">营销中心</h1>
+          <p class="page-desc">活动、优惠券、价格与优惠计算引擎、自动化触达旅程与效果分析（M07 · 08 篇）</p>
+        </div>
+        <div class="row gap-3">
+          <button class="btn btn-secondary" data-open="#m-cpn"><i data-icon="ticket"></i>创建优惠券</button>
+          <button class="btn btn-primary" data-open="#d-act" id="new-act"><i data-icon="plus"></i>创建活动</button>
+        </div>
+      </div>
+
+      <div class="grid g-4 mb-6">
+        <div class="kpi kpi-hero" data-spark="12,14,13,18,17,22,26,31" data-spark-color="#ffffff">
+          <div class="kpi-label"><span class="kpi-ico"><i data-icon="trending"></i></span>本月营销带来 GMV</div>
+          <div class="kpi-value">¥<b data-count-to="2148600">0</b><small>.00</small></div>
+          <div class="kpi-foot">占平台 23.1% · 环比 ↑ 31.6%</div>
+        </div>
+        <div class="kpi" data-spark="3.6,3.9,4.1,3.8,4.4,4.6,4.7,4.82" data-spark-color="#10a36c">
+          <div class="kpi-label"><span class="kpi-ico ok"><i data-icon="chart"></i></span>营销 ROI</div>
+          <div class="kpi-value">4.82<small>倍</small></div>
+          <div class="kpi-foot"><span class="trend up"><i data-icon="arrow-up"></i>0.36</span>较上月</div>
+        </div>
+        <div class="kpi" data-spark="31,33,30,35,34,36,37,38.6" data-spark-color="#d98a07">
+          <div class="kpi-label"><span class="kpi-ico warn"><i data-icon="ticket"></i></span>券核销率</div>
+          <div class="kpi-value">38.6<small>%</small></div>
+          <div class="kpi-foot">发放 12,480 张 · 核销 4,817 张</div>
+        </div>
+        <div class="kpi mk-budget">
+          <div class="kpi-label"><span class="kpi-ico gold"><i data-icon="coins"></i></span>营销费用 / 预算</div>
+          <div class="kpi-value">¥445,760<small>/ ¥600,000</small></div>
+          <div class="progress warn"><i style="width:74.3%"></i></div>
+          <div class="kpi-foot">已用 74.3% · 80% 自动告警</div>
+        </div>
+      </div>
+
+      <div class="mk-tabs-bar">
+        <div class="tabs" data-tabs id="mk-tabs">
+          <a class="tab active" data-tab="p-act"><i data-icon="calendar"></i>活动<span class="count">8</span></a>
+          <a class="tab" data-tab="p-cpn"><i data-icon="ticket"></i>优惠券<span class="count">16</span></a>
+          <a class="tab" data-tab="p-pe"><i data-icon="flow"></i>价格引擎</a>
+          <a class="tab" data-tab="p-jr"><i data-icon="send"></i>触达旅程<span class="count">6</span></a>
+          <a class="tab" data-tab="p-dash"><i data-icon="chart"></i>效果看板</a>
+        </div>
+        <span class="ml-auto t-xs">营销预算周期 2026 Q4 · 运营经理 宋楠</span>
+      </div>
+
+      <div>
+      <!-- ============== 活动 ============== -->
+      <div class="tab-pane active" id="p-act">
+        <div class="card mk-cal" id="cal-card">
+          <div class="mk-cal-hd">
+            <div class="row gap-2"><button class="btn btn-ghost btn-icon btn-sm" data-toast="2026 年 11 月" data-toast-type="info"><i data-icon="chevron-left"></i></button><h3>2026 年 12 月</h3><button class="btn btn-ghost btn-icon btn-sm" data-toast="2027 年 1 月 · 开工季活动排期中" data-toast-type="info"><i data-icon="chevron-right"></i></button></div>
+            <span class="tag tag-ok"><span class="status status-live" style="font-size:11px">进行中 3</span></span><span class="tag tag-info">即将开始 4</span>
+            <div class="mk-legend ml-auto" id="cal-legend"></div>
+            <div class="btn-group" id="view-sw"><button class="btn active" data-v="cal"><i data-icon="calendar"></i>日历</button><button class="btn" data-v="list"><i data-icon="menu"></i>列表</button></div>
+          </div>
+          <div id="cal-view">
+            <div class="mk-dow"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div>
+            <div id="cal-body"></div>
+          </div>
+          <div id="list-view" class="hide">
+            <table class="table">
+              <thead><tr><th>活动</th><th>类型</th><th>时间</th><th>目标人群</th><th>预算消耗</th><th class="r">带来 GMV</th><th class="r">ROI</th><th>状态</th></tr></thead>
+              <tbody id="act-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== 优惠券 ============== -->
+      <div class="tab-pane" id="p-cpn">
+        <div class="mk-cpns" id="cpn-feature"></div>
+        <div class="table-wrap">
+          <div class="table-tool">
+            <div class="tabs-pill" data-tabs><a class="tab active">全部批次 16</a><a class="tab">发放中 9</a><a class="tab">待审核 2</a><a class="tab">已结束 5</a></div>
+            <label class="search ml-auto" style="width:240px;height:36px"><i data-icon="search"></i><input type="text" placeholder="券名 / 批次号" /></label>
+            <button class="btn btn-secondary btn-sm" data-open="#m-cpn"><i data-icon="plus"></i>创建券</button>
+          </div>
+          <table class="table">
+            <thead><tr><th>券批次</th><th>类型 · 门槛 / 面额</th><th>有效期</th><th>适用范围</th><th>叠加</th><th>发放 → 核销</th><th class="r">带来 GMV</th><th>状态</th><th></th></tr></thead>
+            <tbody id="cpn-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ============== 价格引擎 ============== -->
+      <div class="tab-pane" id="p-pe">
+        <div class="card mk-pe">
+          <div class="row between" style="position:relative">
+            <div><h3 class="t-h4">价格与优惠扣减顺序</h3><p class="t-xs mt-1">POST /api/v1/mkt/price/quote · 报价结果带 quote_id，15 分钟有效；订单级优惠按行实付比例分摊（最后一行吃尾差）</p></div>
+            <div class="row gap-2" data-group id="pe-sc"><span class="chip active" data-s="0">标准客户 · 购物车</span><span class="chip" data-s="1">协议客户 · 方案</span><span class="chip" data-s="2">新客首购</span></div>
+          </div>
+          <div class="row gap-3 mt-5" style="position:relative" id="pe-ctx"></div>
+          <div class="mk-flow" id="pe-flow"></div>
+        </div>
+        <div class="grid g-12 mt-6">
+          <div class="card card-pad col-8">
+            <div class="row between"><h3 class="card-title">金额瀑布</h3><span class="t-xs" id="pe-sum"></span></div>
+            <div class="mk-wf mt-4" id="pe-wf"></div>
+          </div>
+          <div class="card card-pad col-4">
+            <h3 class="card-title">计算规则 R-PRICE</h3><p class="t-xs mt-1 mb-2">当前场景命中的规则高亮</p>
+            <ul class="mk-rules" id="pe-rules"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== 旅程 ============== -->
+      <div class="tab-pane" id="p-jr">
+        <div class="mk-jr">
+          <div class="card" style="padding:8px">
+            <div class="row between" style="padding:10px 10px 8px"><b style="font-size:14px">自动化旅程</b><span class="t-xs">MVP 内置 6 条</span></div>
+            <div class="mk-jlist" id="j-list"></div>
+            <div class="alert mt-2" style="margin:8px;font-size:12px"><i data-icon="info"></i><div>每家企业同时最多在 2 条营销旅程中；旅程消息同样受频控。</div></div>
+          </div>
+          <div class="mk-canvas">
+            <div class="row gap-2 mb-5 wrap-f" style="position:relative;z-index:2"><b style="font-size:15px" id="j-title"></b><span class="row gap-2 ml-auto"><span class="tag tag-ok"><span class="status status-live" style="font-size:11px">运行中</span></span><span class="tag tag-mute">对照组 10%</span></span></div>
+            <div class="mk-graph" id="j-graph"></div>
+          </div>
+          <div class="card card-pad mk-cfg" style="position:sticky;top:80px">
+            <div class="row between"><h3 class="card-title">节点配置</h3><span class="tag tag-brand" id="cfg-kind"></span></div>
+            <div id="cfg"></div>
+            <div class="row gap-2 mt-5"><button class="btn btn-secondary btn-sm f-1" data-toast="模拟企业「天津港联物流」已走完旅程：命中 6 个节点，发送 3 条消息（均在频控内）" data-toast-type="info"><i data-icon="play"></i>模拟一家企业</button><button class="btn btn-outline btn-sm f-1" data-toast="旅程 v4 已发布，对新进入企业生效" data-toast-type="ok"><i data-icon="send"></i>发布</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============== 看板 ============== -->
+      <div class="tab-pane" id="p-dash">
+        <div class="grid g-12">
+          <div class="card card-pad col-8">
+            <div class="row between"><div><h3 class="card-title">近 30 天 GMV 构成</h3><p class="t-xs mt-1">营销带来（活动 / 券 / 旅程归因）vs 自然成交</p></div>
+              <div class="mk-legend"><span><i style="background:#5b4bff"></i>营销带来</span><span><i style="background:#c9cde0"></i>自然成交</span></div></div>
+            <div class="mk-chart mt-4" id="ch-gmv"></div>
+          </div>
+          <div class="card card-pad col-4">
+            <h3 class="card-title">券转化漏斗</h3><p class="t-xs mt-1 mb-5">12 月全部批次</p>
+            <ul class="mk-funnel" id="funnel"></ul>
+            <div class="row between t-xs mt-4"><span>核销率（核销 ÷ 发放）</span><b class="t-1 num" style="font-size:16px">38.6%</b></div>
+          </div>
+          <div class="card card-pad col-6">
+            <div class="row between"><h3 class="card-title">活动 ROI 排行</h3><span class="t-xs">GMV ÷ 营销费用</span></div>
+            <div class="mt-3" id="roi"></div>
+          </div>
+          <div class="card col-6" style="overflow:hidden">
+            <div class="card-hd"><h3>旅程转化</h3><span class="t-xs">对照组增量 = 实验组 − 对照组</span></div>
+            <table class="table"><thead><tr><th>旅程</th><th class="r">进入</th><th class="r">转化</th><th class="r">增量</th></tr></thead><tbody id="j-table"></tbody></table>
+          </div>
+        </div>
+      </div>
+      </div>
+
+    </div></main>
+  </div>
+</div>
+
+<!-- 创建券向导 -->
+<div class="mask" id="m-cpn"><div class="modal mk-wiz">
+  <div class="modal-hd" style="padding-bottom:16px;border-bottom:1px solid var(--line)"><div><h3>创建优惠券</h3><p class="t-xs mt-1">模板 → 批次 → 券实例；券发给企业，不发给个人</p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd mk-wiz-bd">
+    <div class="mk-wiz-form">
+      <div class="mk-wsec"><h5><i>1</i>券类型</h5>
+        <div class="mk-types" data-group id="w-type">
+          <div class="opt active" data-t="full"><b>满减券</b><span>满 X 减 Y</span></div>
+          <div class="opt" data-t="rate"><b>折扣券</b><span>N 折，可设最高减免</span></div>
+          <div class="opt" data-t="free"><b>无门槛券</b><span>直接减，建议 ≤ ¥50</span></div>
+          <div class="opt" data-t="cat"><b>品类券</b><span>限类目 / 商品 / 服务商</span></div>
+          <div class="opt" data-t="new"><b>新客券</b><span>从未实付的企业</span></div>
+          <div class="opt" data-t="renew"><b>续费券</b><span>仅续费订单可用</span></div>
+        </div>
+      </div>
+      <div class="mk-wsec"><h5><i>2</i>门槛与面额</h5>
+        <div class="grid g-3 gap-3">
+          <div class="field"><label class="label">使用门槛（活动后金额）</label><div class="input-wrap"><input class="input input-sm num" id="w-th" value="3000" /><span class="suffix">元</span></div></div>
+          <div class="field" id="f-amt"><label class="label">面额</label><div class="input-wrap"><input class="input input-sm num" id="w-amt" value="300" /><span class="suffix">元</span></div></div>
+          <div class="field hide" id="f-rate"><label class="label">折扣 / 最高减免</label><div class="row gap-2"><div class="input-wrap f-1"><input class="input input-sm num" id="w-rate" value="85" /><span class="suffix">折扣</span></div><div class="input-wrap f-1"><input class="input input-sm num" id="w-max" value="500" /><span class="suffix">元</span></div></div></div>
+          <div class="field"><label class="label">名称</label><input class="input input-sm" id="w-name" value="年终采购满减券" /></div>
+        </div>
+      </div>
+      <div class="mk-wsec"><h5><i>3</i>有效期</h5>
+        <div class="row gap-4"><label class="radio"><input type="radio" name="vt" checked /><i></i>固定时段</label><label class="radio"><input type="radio" name="vt" /><i></i>领取后 N 天</label>
+          <input class="input input-sm num" style="width:200px" id="w-date" value="2026-12-08 至 2026-12-31" /><span class="t-xs">过期前 3 天提醒（服务通知）</span></div>
+      </div>
+      <div class="mk-wsec"><h5><i>4</i>适用范围</h5>
+        <div class="row gap-2 wrap-f" id="w-scope"><span class="chip active">系统包</span><span class="chip active">AI 小工具</span><span class="chip">行业方案</span><span class="chip">实施服务</span><span class="chip">物联网硬件 · 需显式勾选</span><span class="chip">指定服务商</span></div>
+      </div>
+      <div class="mk-wsec"><h5><i>5</i>叠加规则与成本</h5>
+        <div class="mk-sw"><label class="switch"><input type="checkbox" checked /><i></i></label><div class="f-1">可与单品活动价叠加<small>券在所有活动之后计算，门槛按活动后金额判断</small></div></div>
+        <div class="mk-sw"><label class="switch"><input type="checkbox" /><i></i></label><div class="f-1">协议价订单可用<small>协议价命中时默认跳过公开活动与券</small></div></div>
+        <div class="mk-sw"><label class="switch"><input type="checkbox" checked disabled /><i></i></label><div class="f-1">每单最多 1 张平台券 + 1 张服务商券<small>R-PRICE-04 · 同类券不叠加（系统强制）</small></div></div>
+        <div class="grid g-3 gap-3 mt-4">
+          <div class="field"><label class="label">成本承担</label><select class="select input-sm" id="w-bear"><option>平台承担</option><option>服务商承担</option><option>共担 50%</option></select></div>
+          <div class="field"><label class="label">发放数量</label><div class="input-wrap"><input class="input input-sm num" id="w-qty" value="2000" /><span class="suffix">张</span></div></div>
+          <div class="field"><label class="label">每企业限领</label><div class="input-wrap"><input class="input input-sm num" value="1" /><span class="suffix">张</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="mk-wiz-pv">
+      <div class="t-over mb-3">实时预览</div>
+      <div class="mk-pv-card">
+        <div class="coupon brand" id="pv-cpn"></div>
+        <ul class="mk-pv-rules mt-4" id="pv-rules"></ul>
+      </div>
+      <div class="mk-cost"><span>最大成本（预算上限）</span><b id="pv-cost">¥600,000.00</b><span id="pv-cost2"></span></div>
+      <div class="alert alert-warn mt-4" style="font-size:12px"><i data-icon="alert"></i><div>预算消耗 80% 自动告警运营，超预算自动停发。</div></div>
+    </div>
+  </div>
+  <div class="modal-ft" style="border-top:1px solid var(--line);padding-top:16px"><span class="t-xs">保存后进入审核，审核通过方可发放</span><button class="btn btn-ghost ml-auto" data-close>取消</button><button class="btn btn-primary" data-close data-toast="券批次 CB20261206-017 已创建，等待运营经理审核">保存并提交审核</button></div>
+</div></div>
+
+<!-- 活动详情抽屉 -->
+<div class="mask drawer-mask" id="d-act"><div class="drawer" style="width:560px">
+  <div class="modal-hd"><div><h3 id="act-title">创建活动</h3><p class="t-xs mt-1" id="act-sub">限时特价 · 满减满赠 · 组合优惠 · 首购礼 · 续费优惠</p></div><button class="x-btn" data-close><i data-icon="x"></i></button></div>
+  <div class="modal-bd" id="act-detail"></div>
+  <div class="modal-ft"><button class="btn btn-secondary" data-close>关闭</button><button class="btn btn-primary" data-close data-toast="活动已保存为草稿，提交后进入审核">保存</button></div>
+</div></div>
+
+<script src="../assets/ds.js"></script>
+<script>
+DS.mountApp({ kind: 'platform', active: 'marketing', crumb: ['营销中心'] });
+
+var I = DS.icon, $ = function (id) { return document.getElementById(id); };
+function money(n, d) { return '¥' + Number(n).toLocaleString('en-US', { minimumFractionDigits: d === 0 ? 0 : 2, maximumFractionDigits: d === 0 ? 0 : 2 }); }
+
+/* ---------- 活动日历 ---------- */
+var TYPES = { flash: ['限时特价', '#e5484d', '#ff8a5c', 'fire'], full: ['满减满赠', '#5b4bff', '#9a6bff', 'gift'], bundle: ['组合优惠', '#0d9488', '#5eead4', 'layers'], first: ['首购礼', '#d98a07', '#f2c879', 'crown'], renew: ['续费优惠', '#2f7cf6', '#4cc9ff', 'refresh'] };
+// [名称, 类型, 开始(相对 11-30 的天序), 结束, 泳道, 人群, 预算, 已用, GMV, 状态]
+var ACT = [
+  ['年终数智焕新季', 'full', 1, 10, 0, '全部认证企业', 200000, 168400, 892400, 'live'],
+  ['开工季预热 · 系统包 8 折', 'flash', 26, 34, 0, '试用中 / 已过期 30 天内', 80000, 0, 0, 'soon'],
+  ['新客首购礼 · 首年 8 折 + 赠 AI 点数', 'first', 1, 31, 1, '从未实付企业', 60000, 38600, 286200, 'live'],
+  ['双 12 年终采购节 · 安全生产三件套', 'bundle', 8, 14, 2, '化工 / 制造行业', 90000, 41260, 412800, 'live'],
+  ['安全生产月 · AI 工具满 500 减 80', 'full', 15, 24, 2, 'AI 工具使用企业', 40000, 0, 0, 'soon'],
+  ['跨年续费季 · 早鸟续费赠 1 个月', 'renew', 25, 31, 2, '30 天内到期企业', 50000, 0, 0, 'soon'],
+  ['巡检终端 P60 限量特价 · 前 200 家', 'flash', 12, 13, 3, '已装巡检系统企业', 30000, 0, 0, 'soon'],
+  ['充值赠送 · 充 1 万赠 1,000', 'full', 18, 20, 3, '全部认证企业', 50000, 0, 0, 'soon']
+];
+$('cal-legend').innerHTML = Object.keys(TYPES).map(function (k) { return '<span><i style="background:linear-gradient(135deg,' + TYPES[k][1] + ',' + TYPES[k][2] + ')"></i>' + TYPES[k][0] + '</span>'; }).join('');
+(function cal() {
+  var h = '';
+  for (var w = 0; w < 5; w++) {
+    var cells = '', bars = '';
+    for (var d = 0; d < 7; d++) {
+      var idx = w * 7 + d, day = idx === 0 ? 30 : idx > 31 ? idx - 31 : idx, out = idx === 0 || idx > 31;
+      cells += '<div class="mk-day' + (out ? ' out' : '') + (d > 4 ? ' wk' : '') + (idx === 6 ? ' today' : '') + '"><b>' + day + '</b></div>';
+    }
+    ACT.forEach(function (a, i) {
+      var s = Math.max(a[2], w * 7), e = Math.min(a[3], w * 7 + 6);
+      if (s > e) return;
+      var t = TYPES[a[1]], left = (s - w * 7) / 7 * 100, width = (e - s + 1) / 7 * 100;
+      bars += '<div class="mk-bar' + (a[2] < w * 7 ? ' cont' : '') + (a[3] > w * 7 + 6 ? ' open' : '') + (a[9] === 'soon' ? ' soft' : '') + '" data-act="' + i + '" style="--c1:' + t[1] + ';--c2:' + t[2] + ';left:calc(' + left + '% + 4px);width:calc(' + width + '% - 8px);top:' + (36 + a[4] * 25) + 'px">' + (s === a[2] || s === w * 7 ? I(t[3]) + a[0] : '') + '</div>';
+    });
+    h += '<div class="mk-week">' + cells + bars + '</div>';
+  }
+  $('cal-body').innerHTML = h;
+})();
+$('act-body').innerHTML = ACT.map(function (a, i) {
+  var t = TYPES[a[1]], pct = Math.round(a[7] / a[6] * 100);
+  var md = function (n) { return n === 0 ? '11-30' : n > 31 ? '01-' + ('0' + (n - 31)).slice(-2) : '12-' + ('0' + n).slice(-2); };
+  return '<tr data-act="' + i + '" style="cursor:pointer"><td><div class="row gap-3"><span class="ico-tile ico-tile-sm" style="--c1:' + t[1] + ';--c2:' + t[2] + ';width:32px;height:32px;border-radius:10px;font-size:15px">' + I(t[3]) + '</span><b class="t-1" style="font-weight:600">' + a[0] + '</b></div></td><td><span class="tag tag-mute">' + t[0] + '</span></td><td class="num">' + md(a[2]) + ' → ' + md(a[3]) + '</td><td>' + a[5] + '</td>' +
+    '<td><div class="mk-use"><div class="progress ' + (pct > 80 ? 'warn' : '') + '"><i style="width:' + pct + '%"></i></div><span class="num t-xs">' + pct + '%</span></div></td><td class="r num strong">' + (a[8] ? money(a[8], 0) : '—') + '</td><td class="r num">' + (a[7] ? (a[8] / a[7]).toFixed(2) : '—') + '</td><td>' + (a[9] === 'live' ? '<span class="status status-live">进行中</span>' : '<span class="status status-info">待开始</span>') + '</td></tr>';
+}).join('');
+$('view-sw').addEventListener('click', function (e) { var b = e.target.closest('.btn'); if (!b) return; var cal = b.dataset.v === 'cal'; $('cal-view').classList.toggle('hide', !cal); $('list-view').classList.toggle('hide', cal); });
+function openAct(i) {
+  var a = ACT[i], t = TYPES[a[1]], pct = Math.round(a[7] / a[6] * 100);
+  $('act-title').textContent = a[0]; $('act-sub').textContent = t[0] + ' · ' + a[5];
+  $('act-detail').innerHTML = '<div class="banner" style="padding:22px;border-radius:20px;border:0;background:linear-gradient(120deg,' + t[1] + ',' + t[2] + ')"><div class="row gap-3"><span class="ico-tile" style="--c1:rgba(255,255,255,.3);--c2:rgba(255,255,255,.1)">' + I(t[3]) + '</span><div><b style="font-size:17px">' + a[0] + '</b><div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:2px">' + (a[9] === 'live' ? '进行中' : '待开始') + ' · 预算 ' + money(a[6], 0) + '</div></div></div>' +
+    '<div class="grid g-3 gap-3 mt-5"><div><div style="font-size:11px;color:rgba(255,255,255,.7)">带来 GMV</div><b class="num" style="font-size:20px">' + (a[8] ? money(a[8], 0) : '—') + '</b></div><div><div style="font-size:11px;color:rgba(255,255,255,.7)">已用预算</div><b class="num" style="font-size:20px">' + money(a[7], 0) + '</b></div><div><div style="font-size:11px;color:rgba(255,255,255,.7)">ROI</div><b class="num" style="font-size:20px">' + (a[7] ? (a[8] / a[7]).toFixed(2) : '—') + '</b></div></div></div>' +
+    '<div class="label mt-5 mb-2">预算消耗</div><div class="progress ' + (pct > 80 ? 'warn' : '') + '"><i style="width:' + pct + '%"></i></div><div class="t-xs mt-2">' + pct + '% · 消耗 80% 告警运营，超预算自动停止</div>' +
+    '<div class="label mt-5 mb-2">活动规则</div><ul class="mk-rules"><li><code>R-PRICE-01</code>单品层只取一个最优活动价，不同单品活动之间不叠加</li><li><code>R-PRICE-02</code>组合优惠与订单满减默认互斥，可配置 stackable_with 放开</li><li><code>R-PRICE-09</code>硬件默认不参与平台全场券，需显式勾选</li><li><code>合规</code>划线价为真实原价并标注含义；剩余名额为真实数据</li></ul>';
+  DS.open('#d-act');
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-act]'); if (b) openAct(+b.dataset.act); });
+$('new-act').addEventListener('click', function () {
+  $('act-title').textContent = '创建活动'; $('act-sub').textContent = '选择活动类型，配置时间、人群与预算';
+  $('act-detail').innerHTML = '<div class="label mb-2">活动类型</div><div class="mk-types" data-group>' + Object.keys(TYPES).map(function (k, i) { return '<div class="opt' + (i ? '' : ' active') + '"><b>' + TYPES[k][0] + '</b><span>' + ['限时 / 限量特价', '阶梯满减只取最高一档', '套餐 + 应用组合', '首单立减 + 赠点数', '早鸟 / 挽回 / 多年付'][i] + '</span></div>'; }).join('') + '</div>' +
+    '<div class="field mt-4"><label class="label">活动名称</label><input class="input" value="开工季 · 系统包年付 8 折" /></div><div class="form-grid mt-4"><div class="field"><label class="label">开始</label><input class="input num" value="2027-01-04 00:00" /></div><div class="field"><label class="label">结束</label><input class="input num" value="2027-01-31 23:59" /></div><div class="field"><label class="label">目标人群</label><select class="select"><option>试用中 + 已过期 30 天内</option><option>全部认证企业</option></select></div><div class="field"><label class="label">预算上限</label><div class="input-wrap"><input class="input num" value="80000" /><span class="suffix">元</span></div></div></div>';
+});
+
+/* ---------- 优惠券 ---------- */
+var CPN = [
+  ['CB20261201-011', '年终采购满减券', 'full', '满 3,000 减 300', '12-01 → 12-31', '系统包 · AI 工具', '可叠单品活动', 4000, 2860, 1124, 1286400, 'brand', '发放中'],
+  ['CB20261201-012', '新客首单券', 'new', '满 1,000 减 200', '领取后 30 天', '全部（硬件除外）', '与首购礼二选一', 3000, 1842, 806, 468200, 'gold', '发放中'],
+  ['CB20261125-009', 'AI 工具 85 折券', 'rate', '85 折 · 最高减 500', '11-25 → 12-25', 'AI 小工具', '可叠单品活动', 2000, 1690, 712, 186900, 'cyan', '发放中'],
+  ['CB20261120-007', '续费早鸟券', 'renew', '满 2,000 减 260', '到期前 30 天内', '续费订单', '不可叠续费活动', 1800, 1206, 598, 382600, '', '发放中'],
+  ['CB20261206-016', '安盾数科店铺券', 'cat', '满 2,980 减 200', '12-08 → 12-14', '指定服务商 · 安盾数科', '服务商券 1 张', 1000, 0, 0, 0, '', '待审核'],
+  ['CB20261118-005', '客服补偿券', 'free', '无门槛减 50', '领取后 14 天', '全部', '—', 300, 168, 121, 28600, '', '发放中'],
+  ['CB20261110-003', '双 11 年付券', 'full', '满 5,000 减 600', '11-01 → 11-15', '系统包', '可叠单品活动', 1500, 1500, 892, 1068400, '', '已结束'],
+  ['CB20261201-013', '园区团购兑换码', 'cat', '兑换 专业版 3 个月', '12-01 → 2027-03-31', '泰达园区 50 家', '一码一次', 50, 22, 18, 0, '', '发放中']
+];
+var CT = { full: '满减', new: '新客', rate: '折扣', renew: '续费', cat: '品类', free: '无门槛' };
+$('cpn-feature').innerHTML = CPN.slice(0, 4).map(function (c) {
+  var m = c[3].match(/减 ([\d,]+)/), amt = c[2] === 'rate' ? '8.5<small>折</small>' : '<small>¥</small>' + (m ? m[1] : '');
+  return '<div class="mk-cpn-card"><div class="coupon ' + c[11] + '"><div class="coupon-amt"><b>' + amt + '</b><span>' + c[3].split(' ')[0] + ' ' + (c[2] === 'rate' ? '' : c[3].split(' ')[1]) + '</span></div><div class="coupon-info"><b>' + c[1] + '</b><span>' + c[5] + '</span><span>' + c[4] + '</span></div></div>' +
+    '<div class="mk-cpn-stat"><div><b>' + DS.fmt(c[8]) + '</b><span>已领</span></div><div><b>' + Math.round(c[9] / c[8] * 100) + '%</b><span>核销率</span></div><div><b>' + (c[10] / 10000).toFixed(1) + '万</b><span>带来 GMV</span></div></div></div>';
+}).join('');
+$('cpn-body').innerHTML = CPN.map(function (c) {
+  var used = c[8] ? Math.round(c[9] / c[7] * 100) : 0, got = Math.round(c[8] / c[7] * 100);
+  return '<tr><td><b class="t-1" style="font-weight:600">' + c[1] + '</b><div class="mono">' + c[0] + '</div></td><td><span class="tag tag-brand">' + CT[c[2]] + '</span> <span class="t-1">' + c[3] + '</span></td><td class="num">' + c[4] + '</td><td>' + c[5] + '</td><td class="t-xs">' + c[6] + '</td>' +
+    '<td><div class="mk-use"><div class="progress" style="background:var(--bg-3)"><i style="width:' + got + '%;background:var(--brand-soft)"></i><i style="width:' + used + '%"></i></div><span class="num t-xs" style="white-space:nowrap">' + DS.fmt(c[9]) + ' / ' + DS.fmt(c[7]) + '</span></div></td>' +
+    '<td class="r num strong">' + (c[10] ? money(c[10], 0) : '—') + '</td><td><span class="tag ' + (c[12] === '发放中' ? 'tag-ok' : c[12] === '待审核' ? 'tag-warn' : 'tag-mute') + '">' + c[12] + '</span></td>' +
+    '<td class="r"><div class="actions"><a class="btn-text" data-toast="定向发放：将发给 1,286 家企业，最大成本 ¥385,800.00（二次确认）" data-toast-type="info">发放</a></div></td></tr>';
+}).join('');
+
+/* 向导预览 */
+function pv() {
+  var t = ($('w-type').querySelector('.opt.active') || {}).dataset.t || 'full', th = +$('w-th').value || 0, amt = +$('w-amt').value || 0, rate = +$('w-rate').value || 0, mx = +$('w-max').value || 0, qty = +$('w-qty').value || 0;
+  $('f-amt').classList.toggle('hide', t === 'rate'); $('f-rate').classList.toggle('hide', t !== 'rate');
+  var big = t === 'rate' ? (rate / 10) + '<small>折</small>' : '<small>¥</small>' + amt, cond = t === 'free' ? '无门槛' : '满 ' + DS.fmt(th) + ' 可用';
+  var scope = Array.prototype.map.call($('w-scope').querySelectorAll('.chip.active'), function (c) { return c.textContent.split(' ·')[0]; }).join('、') || '未选择';
+  $('pv-cpn').innerHTML = '<div class="coupon-amt"><b>' + big + '</b><span>' + cond + '</span></div><div class="coupon-info"><b>' + ($('w-name').value || '未命名') + '</b><span>' + scope + '</span><span>' + $('w-date').value + '</span></div>';
+  var per = t === 'rate' ? mx : amt, cost = per * qty;
+  $('pv-rules').innerHTML = ['券在所有活动之后计算，门槛按活动后金额判断', '整单全额退款且券未过期：退回原券', '券抵扣部分不开票（发票按实付现金）', '成本：' + $('w-bear').value + (t === 'free' && amt > 50 ? '（面额 > ¥50 需风控复核）' : '')].map(function (r) { return '<li>' + I('check-circle') + r + '</li>'; }).join('');
+  $('pv-cost').textContent = money(cost); $('pv-cost2').textContent = DS.fmt(qty) + ' 张 × 单张最高 ' + money(per, 0);
+}
+['w-th', 'w-amt', 'w-rate', 'w-max', 'w-qty', 'w-name', 'w-date', 'w-bear'].forEach(function (id) { $(id).addEventListener('input', pv); $(id).addEventListener('change', pv); });
+$('w-type').addEventListener('click', function () { setTimeout(pv); });
+$('w-scope').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) { c.classList.toggle('active'); pv(); } });
+pv();
+
+/* ---------- 价格引擎 ---------- */
+var STAGES = [['标价', 'list_price', 'tag', '#64748b', '#94a3b8'], ['协议价', 'contract', 'pen', '#2f7cf6', '#4cc9ff'], ['单品活动', 'item_promo', 'fire', '#e5484d', '#ff8a5c'], ['组合优惠', 'bundle', 'layers', '#0d9488', '#5eead4'], ['满减 / 满赠', 'full_reduction', 'gift', '#7c3aed', '#a78bfa'], ['优惠券', 'coupon', 'ticket', '#d98a07', '#f2c879'], ['支付手段', 'payable', 'wallet', '#10a36c', '#34d399']];
+var SC = [
+  { who: '滨海新材料科技', ctx: ['购物车 6 件：隐患随手拍、作业许可、设备巡检与点检、P60 等', '钱包 ¥28,460.00（含赠送金 ¥1,780.00）'],
+    s: [[15060, '4 件商品目录价合计'], [0, '未命中协议价', 1], [-1000, '隐患随手拍 限时特价 ¥2,980（取最优一个）'], [-600, '安全生产三件套 组合减 ¥600'], [0, '与组合优惠互斥（R-PRICE-02）', 1], [-500, '平台券 满 3,000 减 300 + 安盾数科店铺券 ¥200']],
+    pay: [['赠送金', 1200, '#d98a07'], ['现金余额', 11760, '#5b4bff'], ['在线支付', 0, '#2f7cf6']], rules: [1, 2, 3, 4, 6, 8] },
+  { who: '华北重工装备集团', ctx: ['化工安全生产双重预防方案 · 首年', '大客户合同 JDY-FRM-202611-0003 协议价'],
+    s: [[39800, '方案标价 ¥39,800 / 年'], [-4000, '框架协议价 ¥35,800（命中后跳过公开活动）'], [0, '协议价命中，跳过公开活动', 1], [0, '协议价命中，跳过', 1], [0, '协议价命中，跳过', 1], [-500, '平台券 满 30,000 减 500（协议价可用）']],
+    pay: [['赠送金', 0, '#d98a07'], ['现金余额', 5300, '#5b4bff'], ['对公转账', 30000, '#2f7cf6']], rules: [3, 4, 6, 7] },
+  { who: '天津港联物流（新客）', ctx: ['客户 CRM ¥3,980 + 数据洞察 3 个月 ¥597', '从未有过实付订单 · 已认证'],
+    s: [[4577, '2 件商品目录价合计'], [0, '未命中协议价', 1], [-796, '首购礼：客户 CRM 首年 8 折'], [0, '无可用组合', 1], [-200, '满 3,000 减 200（活动后金额 ¥3,781）'], [0, '新客券与首购礼二选一，已取最优', 1]],
+    pay: [['赠送金', 0, '#d98a07'], ['现金余额', 0, '#5b4bff'], ['在线支付', 3581, '#2f7cf6']], rules: [1, 2, 3, 5, 6] }
+];
+var RULES = [['R-PRICE-01', '单品层只取一个最优活动价，不同单品活动不叠加'], ['R-PRICE-02', '组合优惠与订单满减默认互斥'], ['R-PRICE-03', '券在所有活动之后计算，门槛按活动后金额'], ['R-PRICE-04', '每单最多 1 张平台券 + 1 张服务商券'], ['R-PRICE-05', '单行最低应付 1 分；0 元走免费领取'], ['R-PRICE-06', '订单级优惠按行实付比例分摊，尾差最后一行'], ['R-PRICE-07', 'quote_id 15 分钟有效，价格变化需重新确认'], ['R-PRICE-08', '服务商券由服务商承担，分账时扣减']];
+function renderPE(k) {
+  var sc = SC[k], run = 0, pts = [];
+  $('pe-ctx').innerHTML = '<span class="tag tag-lg tag-brand">' + I('building') + sc.who + '</span>' + sc.ctx.map(function (c) { return '<span class="tag tag-lg tag-mute">' + c + '</span>'; }).join('');
+  var h = '';
+  STAGES.forEach(function (st, i) {
+    var last = i === 6, d = last ? 0 : sc.s[i][0], skip = !last && sc.s[i][2];
+    run = i === 0 ? d : run + d; pts.push([st[0], d, run, skip]);
+    var box;
+    if (i === 0) box = '<span class="p" style="font-size:16px">' + money(run) + '</span><span class="why">' + sc.s[0][1] + '</span>';
+    else if (last) {
+      var tot = sc.pay.reduce(function (s, p) { return s + p[1]; }, 0);
+      box = '<span class="p" style="font-size:16px;color:var(--ok)">' + money(run) + '</span><span class="why">应付金额 payable</span><div class="mk-pay">' + sc.pay.filter(function (p) { return p[1]; }).map(function (p) { return '<i style="flex:' + p[1] / tot + ';background:' + p[2] + '"></i>'; }).join('') + '</div>' +
+        sc.pay.map(function (p) { return '<span class="why row between" style="gap:4px"><span><i style="display:inline-block;width:6px;height:6px;border-radius:2px;background:' + p[2] + ';margin-right:4px"></i>' + p[0] + '</span><b class="num" style="color:var(--tx-1)">' + money(p[1], 0) + '</b></span>'; }).join('') +
+        '<span class="why" style="color:var(--brand-tx)">可开票 ' + money(tot - sc.pay[0][1]) + '</span>';
+    } else box = '<span class="d' + (d < 0 ? ' neg' : '') + '">' + (skip ? '跳过' : (d < 0 ? '−' + money(-d) : '±0')) + '</span><span class="p">→ ' + money(run) + '</span><span class="why">' + sc.s[i][1] + '</span>';
+    h += '<div class="mk-st' + (skip ? ' skip' : '') + (last ? ' final' : '') + '" style="--c1:' + st[3] + ';--c2:' + st[4] + '"><span class="dot">' + I(st[2]) + '</span><span class="nm">' + st[0] + '</span><span class="no">0' + (i + 1) + ' · ' + st[1].toUpperCase() + '</span><div class="box">' + box + '</div></div>';
+  });
+  $('pe-flow').innerHTML = h;
+  // 瀑布
+  var W = 760, H = 200, max = pts[0][2], x0 = 30, bw = (W - x0) / 7;
+  var y = function (v) { return 10 + (1 - v / max) * (H - 30); };
+  var g = '<svg viewBox="0 0 ' + W + ' ' + (H + 20) + '"><defs><linearGradient id="wfb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c6cff"/><stop offset="1" stop-color="#5b4bff"/></linearGradient><linearGradient id="wfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#10a36c"/></linearGradient></defs>';
+  [0, .25, .5, .75, 1].forEach(function (f) { var v = max * f; g += '<line x1="' + x0 + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(22,28,56,.07)" stroke-dasharray="3 4"/>'; });
+  var prev = 0;
+  pts.forEach(function (p, i) {
+    var bx = x0 + i * bw + bw * .2, w = bw * .6, top, bot, fill, lab;
+    if (i === 0) { top = y(p[2]); bot = y(0); fill = 'url(#wfb)'; lab = money(p[2], 0); }
+    else if (i === 6) { top = y(p[2]); bot = y(0); fill = 'url(#wfg)'; lab = money(p[2], 0); }
+    else if (p[3] || !p[1]) { top = y(prev); bot = top + 1.5; fill = '#c9cde0'; lab = '跳过'; }
+    else { top = y(prev); bot = y(p[2]); fill = '#e5484d'; lab = '−' + money(-p[1], 0); }
+    g += '<rect x="' + bx + '" y="' + top + '" width="' + w + '" height="' + Math.max(1.5, bot - top) + '" rx="5" fill="' + fill + '" opacity="' + (fill === '#e5484d' ? .85 : 1) + '"/>';
+    if (i < 6) g += '<line x1="' + (bx + w) + '" x2="' + (bx + bw) + '" y1="' + y(p[2]) + '" y2="' + y(p[2]) + '" stroke="#b3b8ca" stroke-dasharray="2 3"/>';
+    g += '<text x="' + (bx + w / 2) + '" y="' + (top - 7) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (fill === '#e5484d' ? '#e5484d' : '#12152b') + '">' + lab + '</text><text x="' + (bx + w / 2) + '" y="' + (H + 14) + '" text-anchor="middle" font-size="11" fill="#8389a1">' + p[0] + '</text>';
+    prev = p[2];
+  });
+  $('pe-wf').innerHTML = g + '</svg>';
+  $('pe-sum').textContent = '优惠合计 ' + money(pts[0][2] - run) + ' · 优惠率 ' + ((1 - run / pts[0][2]) * 100).toFixed(1) + '%';
+  $('pe-rules').innerHTML = RULES.map(function (r, i) { return '<li class="' + (sc.rules.indexOf(i + 1) >= 0 ? 'on' : '') + '"><code>' + r[0].slice(2) + '</code>' + r[1] + '</li>'; }).join('');
+}
+$('pe-sc').addEventListener('click', function (e) { var c = e.target.closest('.chip'); if (c) renderPE(+c.dataset.s); });
+renderPE(0);
+
+/* ---------- 旅程 ---------- */
+var NT = { trig: ['触发器', 'bolt', '#5b4bff', '#9a6bff'], wait: ['等待', 'clock', '#64748b', '#94a3b8'], act: ['动作', 'send', '#0d9488', '#5eead4'], cpn: ['发券', 'ticket', '#d98a07', '#f2c879'], cond: ['条件分支', 'flow', '#d98a07', '#fbbf24'], exit: ['退出', 'check-circle', '#10a36c', '#34d399'], crm: ['分配 CSM', 'headset', '#2f7cf6', '#4cc9ff'] };
+// 节点：[id, 行, 列(1-3), 类型, 标题, 说明, 人数, 比例]；边：[from, to, 标签]
+var J = [
+  { k: 'J1', n: '新企业激活', trig: 'company_created', in: 2416, cv: '41.2%', nodes: [['a', 1, 2, 'trig', '企业创建', 'company_created', 2416, 100], ['b', 2, 2, 'act', 'D0 欢迎站内信 + 新手任务', '站内信', 2416, 100], ['c', 3, 2, 'cond', 'D3 是否已生成系统？', '', 2380, 98], ['d', 4, 1, 'exit', '已激活 · 退出', '', 996, 41], ['e', 4, 3, 'cpn', '短信推教程 + 赠 AI 点数 200', '营销短信 · 频控内', 1384, 57], ['f', 5, 3, 'crm', 'D7 未激活 → 分配 CSM 回访', '线索打标', 612, 25]], edges: [['a', 'b'], ['b', 'c'], ['c', 'd', '是'], ['c', 'e', '否'], ['e', 'f']] },
+  { k: 'J2', n: '试用转付费', trig: 'subscription_trial_started', in: 1286, cv: '27.5%', nodes: [['a', 1, 2, 'trig', '试用开始', 'subscription_trial_started', 1286, 100], ['b', 2, 2, 'wait', '等待 7 天', '', 1286, 100], ['c', 3, 2, 'act', '价值回顾 + 首购礼', '站内信 · 邮件', 1204, 94], ['d', 4, 2, 'cond', '是否已付费？', '', 1204, 94], ['e', 5, 1, 'exit', '已付费 · 退出旅程', '', 236, 18], ['f', 5, 3, 'wait', '等待至试用剩 3 天', '', 968, 75], ['g', 6, 3, 'act', '到期提醒：控台横幅 + 短信', '服务通知 · 不受营销频控', 952, 74], ['h', 7, 3, 'cond', '到期当天已付费？', '', 952, 74], ['i', 8, 1, 'exit', '已付费 · 退出', '', 118, 9], ['j', 8, 3, 'cpn', '发首购券 ¥300 · 7 天有效', '核销 31.2%', 834, 65], ['k', 9, 2, 'act', '宽限期结束前 1 天「数据将只读」提醒', '过期 7 天后转入 J5', 576, 45]],
+    edges: [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e', '是'], ['d', 'f', '否'], ['f', 'g'], ['g', 'h'], ['h', 'i', '是'], ['h', 'j', '否'], ['j', 'k']] },
+  { k: 'J3', n: '配额预警', trig: 'quota ≥ 80%', in: 642, cv: '22.4%', nodes: [['a', 1, 2, 'trig', '配额用量 ≥ 80%', 'quota_threshold', 642, 100], ['b', 2, 2, 'act', '通知管理员 + 升级推荐', '服务通知', 642, 100], ['c', 3, 2, 'cond', '7 天内是否升级 / 加购？', '', 642, 100], ['d', 4, 1, 'exit', '已升级 · 退出', '', 144, 22], ['e', 4, 3, 'crm', '分配客户成功跟进', '', 498, 78]], edges: [['a', 'b'], ['b', 'c'], ['c', 'd', '是'], ['c', 'e', '否']] },
+  { k: 'J4', n: '续费', trig: '到期前 30 天', in: 1862, cv: '68.9%', nodes: [['a', 1, 2, 'trig', '订阅到期前 30 天', 'subscription_expiring', 1862, 100], ['b', 2, 2, 'cpn', '早鸟续费优惠 · 赠 1 个月', '站内信 · 邮件', 1862, 100], ['c', 3, 2, 'cond', '是否开启自动续费？', '', 1862, 100], ['d', 4, 1, 'act', '扣费前 5 日显著提醒', '短信 + 站内信 + 邮件（合规）', 486, 26], ['e', 4, 3, 'act', '15 / 7 / 3 / 1 天提醒', '服务通知', 1376, 74], ['f', 5, 2, 'exit', '已续费 · 退出', '', 1283, 69]], edges: [['a', 'b'], ['b', 'c'], ['c', 'd', '是'], ['c', 'e', '否'], ['d', 'f'], ['e', 'f']] },
+  { k: 'J5', n: '流失召回', trig: '过期 30 天', in: 486, cv: '8.6%', nodes: [['a', 1, 2, 'trig', '订阅过期 30 天', 'subscription_expired_30d', 486, 100], ['b', 2, 2, 'cpn', '召回券 + 数据保留期提醒', '营销短信 · 退订可用', 486, 100], ['c', 3, 2, 'wait', '等待 30 天', '', 452, 93], ['d', 4, 2, 'act', '60 天二次召回', '', 431, 89], ['e', 5, 2, 'act', '90 天最终通知', '数据删除倒计时', 418, 86]], edges: [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e']] },
+  { k: 'J6', n: '邀请奖励通知', trig: 'referral_reward_granted', in: 318, cv: '35.2%', nodes: [['a', 1, 2, 'trig', '邀请奖励发放', 'referral_reward_granted', 318, 100], ['b', 2, 2, 'act', '告知邀请方奖励到账', '站内信', 318, 100], ['c', 3, 2, 'act', '引导继续邀请 · 专属邀请码', '邮件', 296, 93]], edges: [['a', 'b'], ['b', 'c']] }
+];
+var jCur = J[1], nSel = 'c';
+$('j-list').innerHTML = J.map(function (j) { return '<a data-j="' + j.k + '" class="' + (j === jCur ? 'active' : '') + '"><div class="jn"><code>' + j.k + '</code><b class="ellipsis">' + j.n + '</b><span class="status status-ok" style="font-size:0"></span></div><div class="jm"><span>进入 <b class="num t-1">' + DS.fmt(j.in) + '</b></span><span>转化 <b class="num t-ok">' + j.cv + '</b></span></div></a>'; }).join('');
+$('j-list').addEventListener('click', function (e) { var a = e.target.closest('[data-j]'); if (!a) return; jCur = J.filter(function (j) { return j.k === a.dataset.j; })[0]; nSel = 'b'; this.querySelectorAll('a').forEach(function (x) { x.classList.toggle('active', x === a); }); renderJ(); });
+function renderJ() {
+  $('j-title').innerHTML = '<code class="num" style="color:var(--brand-tx);margin-right:6px">' + jCur.k + '</code>' + jCur.n + '<div class="t-xs" style="font-weight:400;margin-top:2px">触发 ' + jCur.trig + '</div>';
+  var g = $('j-graph');
+  g.innerHTML = jCur.nodes.map(function (n) {
+    var t = NT[n[3]];
+    return '<div class="mk-node ' + n[3] + (n[0] === nSel ? ' sel' : '') + '" data-n="' + n[0] + '" style="grid-row:' + n[1] + ';grid-column:' + n[2] + ';--c1:' + t[2] + ';--c2:' + t[3] + '"><div class="hd"><span class="ic">' + I(t[1]) + '</span><span class="k">' + t[0] + '</span></div><div class="t">' + n[4] + '</div>' + (n[5] ? '<div class="s">' + n[5] + '</div>' : '') +
+      '<div class="m"><span>' + DS.fmt(n[6]) + '</span><div class="progress' + (n[3] === 'exit' ? ' ok' : '') + '"><i style="width:' + n[7] + '%"></i></div><span>' + n[7] + '%</span></div></div>';
+  }).join('');
+  requestAnimationFrame(drawEdges);
+  renderCfg();
+}
+function drawEdges() {
+  var g = $('j-graph'), gr = g.getBoundingClientRect(), svg = '<svg class="edges"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9aa0b8"/></marker></defs>', lbl = '';
+  jCur.edges.forEach(function (e) {
+    var a = g.querySelector('[data-n="' + e[0] + '"]').getBoundingClientRect(), b = g.querySelector('[data-n="' + e[1] + '"]').getBoundingClientRect();
+    var x1 = a.left + a.width / 2 - gr.left, y1 = a.bottom - gr.top, x2 = b.left + b.width / 2 - gr.left, y2 = b.top - gr.top - 2, my = (y1 + y2) / 2;
+    var col = e[2] === '是' ? '#10a36c' : e[2] === '否' ? '#e5484d' : '#9aa0b8';
+    svg += '<path d="M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2 + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-opacity=".75"' + (e[2] ? ' stroke-dasharray="5 4"' : '') + ' marker-end="url(#ar)"/>';
+    if (e[2]) lbl += '<span class="mk-elbl ' + (e[2] === '是' ? 'y' : 'n') + '" style="left:' + ((x1 + x2) / 2) + 'px;top:' + my + 'px">' + e[2] + '</span>';
+  });
+  g.insertAdjacentHTML('beforeend', svg + '</svg>' + lbl);
+}
+function renderCfg() {
+  var n = jCur.nodes.filter(function (x) { return x[0] === nSel; })[0] || jCur.nodes[0], t = NT[n[3]];
+  $('cfg-kind').textContent = t[0];
+  var body = '<div class="field mt-4"><label class="label">节点名称</label><input class="input input-sm" value="' + n[4] + '" /></div>';
+  if (n[3] === 'act' || n[3] === 'cpn') body += '<div class="field"><label class="label">触达通道</label><div class="mk-ch"><label class="check"><input type="checkbox" checked /><i></i>站内信</label><label class="check"><input type="checkbox"' + (n[5].indexOf('短信') >= 0 ? ' checked' : '') + ' /><i></i>短信</label><label class="check"><input type="checkbox"' + (n[5].indexOf('邮件') >= 0 ? ' checked' : '') + ' /><i></i>邮件</label><label class="check"><input type="checkbox" /><i></i>公众号</label></div></div>' +
+    '<div class="field"><label class="label">消息模板</label><select class="select input-sm"><option>' + (n[3] === 'cpn' ? 'MKT-COUPON-03 · 首购券到账' : 'MKT-TRIAL-07 · 价值回顾') + '</option><option>MKT-TRIAL-08 · 到期提醒</option></select></div>' +
+    (n[3] === 'cpn' ? '<div class="field"><label class="label">发放券批次</label><select class="select input-sm"><option>CB20261201-012 · 新客首单券</option></select></div>' : '');
+  if (n[3] === 'wait') body += '<div class="field"><label class="label">等待方式</label><div class="row gap-3"><label class="radio"><input type="radio" name="wt" checked /><i></i>固定时长</label><label class="radio"><input type="radio" name="wt" /><i></i>直到事件</label></div></div>';
+  if (n[3] === 'cond') body += '<div class="field"><label class="label">判断条件</label><div class="iv" style="padding:10px 12px;border-radius:10px;background:var(--bg-2);font:500 12px var(--font-mono);color:var(--tx-2)">order.paid_count &gt; 0<br/>AND company.status = active</div></div>';
+  body += '<div class="field"><label class="label">节点表现</label><div class="grid g-2 gap-2"><div class="pt" style="padding:10px 12px;border-radius:10px;background:var(--bg-2)"><div class="t-xs">进入</div><b class="num" style="font-size:18px">' + DS.fmt(n[6]) + '</b></div><div style="padding:10px 12px;border-radius:10px;background:var(--bg-2)"><div class="t-xs">占旅程</div><b class="num" style="font-size:18px">' + n[7] + '%</b></div></div></div>' +
+    '<div class="alert mt-4" style="font-size:12px"><i data-icon="shield"></i><div>营销消息每企业每周 ≤ 2 条，22:00–08:00 静默；服务通知不受营销频控。</div></div>';
+  $('cfg').innerHTML = body; DS.hydrate($('cfg'));
+}
+$('j-graph').addEventListener('click', function (e) { var n = e.target.closest('.mk-node'); if (!n) return; nSel = n.dataset.n; this.querySelectorAll('.mk-node').forEach(function (x) { x.classList.toggle('sel', x === n); }); renderCfg(); });
+document.getElementById('mk-tabs').addEventListener('ds:tab', function (e) { if (e.detail.tab === 'p-jr') renderJ(); if (e.detail.tab === 'p-dash') renderDash(); });
+window.addEventListener('resize', function () { if ($('p-jr').classList.contains('active')) renderJ(); });
+
+/* ---------- 看板 ---------- */
+var dashDone = false;
+function renderDash() {
+  if (dashDone) return; dashDone = true;
+  var mk = [42, 48, 45, 52, 58, 50, 46, 55, 61, 66, 59, 72, 78, 70, 64, 69, 75, 82, 88, 80, 76, 84, 92, 104, 118, 126, 112, 98, 108, 121], nat = [160, 172, 168, 175, 182, 150, 142, 178, 186, 190, 184, 192, 160, 148, 188, 196, 200, 194, 206, 170, 158, 204, 212, 218, 226, 208, 182, 176, 214, 222];
+  var W = 760, H = 230, n = mk.length, max = 360, x = function (i) { return 36 + i / (n - 1) * (W - 46); }, y = function (v) { return 10 + (1 - v / max) * (H - 30); };
+  var area = function (arr, base) { var d = ''; arr.forEach(function (v, i) { d += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v + (base ? base[i] : 0)).toFixed(1); }); return d; };
+  var g = '<svg viewBox="0 0 ' + W + ' ' + (H + 18) + '"><defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4bff" stop-opacity=".45"/><stop offset="1" stop-color="#5b4bff" stop-opacity=".05"/></linearGradient></defs>';
+  [0, 90, 180, 270, 360].forEach(function (v) { g += '<line x1="36" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="rgba(22,28,56,.07)" stroke-dasharray="3 4"/><text x="28" y="' + (y(v) + 4) + '" text-anchor="end" font-size="10" fill="#8389a1">' + v + 'k</text>'; });
+  var top = area(mk, nat), natL = area(nat);
+  g += '<path d="' + natL + ' L' + x(n - 1) + ' ' + y(0) + ' L' + x(0) + ' ' + y(0) + 'Z" fill="#e4e7ef"/>';
+  var rev = ''; for (var i = n - 1; i >= 0; i--) rev += 'L' + x(i).toFixed(1) + ' ' + y(nat[i]).toFixed(1);
+  g += '<path d="' + top + rev + 'Z" fill="url(#gm)"/><path d="' + top + '" fill="none" stroke="#5b4bff" stroke-width="2.2" stroke-linejoin="round"/>';
+  [0, 7, 14, 21, 29].forEach(function (i) { var d = new Date(2026, 10, 7 + i); g += '<text x="' + x(i) + '" y="' + (H + 14) + '" text-anchor="middle" font-size="10" fill="#8389a1">' + (d.getMonth() + 1) + '-' + ('0' + d.getDate()).slice(-2) + '</text>'; });
+  g += '<circle cx="' + x(25) + '" cy="' + y(mk[25] + nat[25]) + '" r="5" fill="#fff" stroke="#5b4bff" stroke-width="2.4"/><g transform="translate(' + (x(25) - 70) + ',' + (y(mk[25] + nat[25]) - 50) + ')"><rect width="140" height="38" rx="10" fill="#12152b"/><text x="12" y="16" font-size="10" fill="rgba(255,255,255,.6)">12-02 · 年终焕新季首日</text><text x="12" y="31" font-size="12" font-weight="700" fill="#fff">营销 ¥126k · 自然 ¥208k</text></g></svg>';
+  $('ch-gmv').innerHTML = g;
+  var F = [['发放', 12480, '#5b4bff', '#7c6cff', 100], ['领取', 9236, '#6a5cff', '#9a6bff', 86], ['下单锁定', 5402, '#2f7cf6', '#4cc9ff', 70], ['支付核销', 4817, '#10a36c', '#34d399', 58]];
+  $('funnel').innerHTML = F.map(function (f, i) { return '<li style="width:' + f[4] + '%;--c1:' + f[2] + ';--c2:' + f[3] + '">' + f[0] + '<b>' + DS.fmt(f[1]) + '<small>' + (i ? Math.round(f[1] / F[i - 1][1] * 100) + '%' : '') + '</small></b></li>'; }).join('');
+  var R = [['双 12 安全生产三件套', 10.0], ['新客首购礼', 7.41], ['年终数智焕新季', 5.30], ['续费早鸟券', 4.86], ['AI 工具 85 折券', 3.12], ['客服补偿券', 1.92]];
+  $('roi').innerHTML = R.map(function (r) { return '<div class="mk-hbar"><span class="ellipsis">' + r[0] + '</span><div class="tr"><i style="width:' + r[1] / 10.5 * 100 + '%"></i></div><b>' + r[1].toFixed(2) + '</b></div>'; }).join('');
+  $('j-table').innerHTML = J.map(function (j, i) { return '<tr><td><code class="num" style="color:var(--brand-tx);font-weight:700;margin-right:6px">' + j.k + '</code><span class="t-1">' + j.n + '</span></td><td class="r num">' + DS.fmt(j.in) + '</td><td class="r num strong">' + j.cv + '</td><td class="r num t-ok">+' + [6.8, 9.4, 4.1, 5.2, 3.6, 2.2][i] + 'pt</td></tr>'; }).join('');
+}
+</script>
+</body>
+</html>

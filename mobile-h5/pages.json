@@ -1,0 +1,328 @@
+{
+	"pages": [
+		{
+			"path": "pages/home/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "津点云"
+			}
+		},
+		{
+			"path": "pages/work/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "工作台"
+			}
+		},
+		{
+			"path": "pages/mine/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "我的"
+			}
+		},
+		// #ifdef H5
+		// 公众号网页授权回调（微信里入口带 cid 且后台 h5-entry 说开了才会用到）。不放第一页：H5 入口 /m/ 直接进首页，未登录由路由守卫转登录页
+		{
+			"path": "pages/login/wechat-callback",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": ""
+			}
+		},
+		// #endif
+		{
+			"path": "pages/login/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "登录"
+			}
+		},
+		{
+			"path": "pages/system/list",
+			"style": {
+				"navigationBarTitleText": "系统列表"
+			}
+		},
+		{
+			"path": "pages/search/index",
+			"style": {
+				"navigationBarTitleText": "搜索"
+			}
+		},
+		{
+			"path": "pages/column/list",
+			"style": {
+				"navigationBarTitleText": "栏目列表"
+			}
+		},
+		{
+			"path": "pages/single/form/page",
+			"style": {
+				"navigationBarTitleText": "表单"
+			}
+		},
+		{
+			"path": "pages/single/form/list",
+			"style": {
+				"navigationBarTitleText": "列表"
+			}
+		},
+		{
+			"path": "pages/single/dashboard/index",
+			"style": {
+				"navigationBarTitleText": "仪表盘",
+				"disableScroll": true,
+				"backgroundColor": "#eef3fb"
+			}
+		},
+		{
+			"path": "pages/single/aggregate/index",
+			"style": {
+				"navigationBarTitleText": "聚合",
+				"disableScroll": true
+			}
+		},
+		{
+			"path": "pages/runtime/form/index",
+			"style": {
+				"navigationBarTitleText": "表单",
+				"backgroundColor": "#f4f7fa"
+			}
+		},
+		{
+			"path": "pages/runtime/dashboard/index",
+			"style": {
+				"navigationBarTitleText": "仪表盘",
+				"disableScroll": true,
+				"backgroundColor": "#eef3fb"
+			}
+		},
+		{
+			"path": "pages/runtime/aggregate/index",
+			"style": {
+				"navigationBarTitleText": "聚合",
+				"disableScroll": true
+			}
+		},
+		// #ifdef H5
+		// 公众号向导「扫码试一下」的结果页（免登录，不登录任何账号）
+		{
+			"path": "pages/login/wechat-test",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "扫码测试"
+			}
+		},
+		{
+			"path": "pages/login/wechat-bind",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": ""
+			}
+		},
+		// 服务商推广落地页（PR 包）：/r/<邀请码> 302 到这里，免登录
+		{
+			"path": "pages/invite/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "邀请注册"
+			}
+		},
+		// 注册 / 建企业（PR2 包）：落地页「注册」→ 注册 → 自动登录 → 建企业 → 首页，免登录（建企业页用注册后的建企前会话）
+		{
+			"path": "pages/register/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "注册"
+			}
+		},
+		{
+			"path": "pages/create-company/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "创建企业"
+			}
+		},
+		// #endif
+		{
+			"path": "pages/error/404",
+			"style": {
+				"navigationBarTitleText": "页面不存在"
+			}
+		}
+	],
+	"subPackages": [
+		{
+			"root": "pages/approval",
+			"pages": [
+				{
+					"path": "list",
+					"style": {
+						"navigationBarTitleText": "审批列表",
+						"disableScroll": true
+					}
+				},
+				{
+					"path": "detail",
+					"style": {
+						"navigationBarTitleText": "审批详情",
+						"navigationBarBackgroundColor": "#1989fa",
+						"navigationBarTextStyle": "white",
+						"disableScroll": true
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/user",
+			"pages": [
+				{
+					"path": "info",
+					"style": {
+						"navigationBarTitleText": "个人信息"
+					}
+				},
+				{
+					"path": "settings",
+					"style": {
+						"navigationBarTitleText": "设置"
+					}
+				},
+				{
+					"path": "change-password",
+					"style": {
+						"navigationBarTitleText": "修改密码",
+						"navigationBarBackgroundColor": "#ffffff",
+						"backgroundColor": "#f5f6f8",
+						"backgroundColorTop": "#f5f6f8",
+						"backgroundColorBottom": "#f5f6f8",
+						"app-plus": {
+							"titleNView": {
+								"splitLine": false
+							}
+						}
+					}
+				},
+				{
+					"path": "company",
+					"style": {
+						"navigationStyle": "custom"
+					}
+				},
+				{
+					"path": "permissions",
+					"style": {
+						"navigationStyle": "custom"
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/message",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "通知公告",
+						"disableScroll": true
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/ai",
+			"pages": [
+				{
+					"path": "build",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "AI 搭建系统"
+					}
+				},
+				{
+					"path": "insight",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "AI 问数",
+						"disableScroll": true
+					}
+				},
+				{
+					"path": "reports",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "报告管理"
+					}
+				},
+				{
+					"path": "report-detail",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "报告预览"
+					}
+				},
+				{
+					"path": "points",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "AI 点数"
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/survey",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "问卷与考试"
+					}
+				},
+				{
+					"path": "fill",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "填写问卷"
+					}
+				},
+				{
+					"path": "stats",
+					"style": {
+						"navigationStyle": "custom",
+						"navigationBarTitleText": "问卷统计"
+					}
+				}
+			]
+		}
+	],
+	"preloadRule": {
+		"pages/home/index": {
+			"network": "all",
+			"packages": ["pages/approval", "pages/message", "pages/ai"]
+		},
+		"pages/work/index": {
+			"network": "all",
+			"packages": ["pages/survey"]
+		}
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "津点云",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	},
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^app-image$": "@/components/app-image/app-image.vue",
+			"^app-icon$": "@/components/app-icon/app-icon.vue",
+			"^app-nav-bar$": "@/components/app-nav-bar/app-nav-bar.vue",
+			"^app-tab-bar$": "@/components/app-tab-bar/app-tab-bar.vue"
+		}
+	},
+	"uniIdRouter": {}
+}

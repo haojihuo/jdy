@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "首屏大图",
+  "description": "页面最上方的大图区，放一句最重要的标语和按钮。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-section": {
+    "type": "hero",
+    "category": "banner",
+    "version": "1.0.0",
+    "owner": "platform",
+    "price_mode": "free",
+    "status": "listed",
+    "slot": "main",
+    "default_variant": "carousel",
+    "variants": [
+      {
+        "key": "carousel",
+        "title": "轮播",
+        "description": "多张大图自动切换"
+      },
+      {
+        "key": "single",
+        "title": "单图 + 标语",
+        "description": "一张大图配标语，最稳妥"
+      },
+      {
+        "key": "video",
+        "title": "视频背景",
+        "description": "静音循环视频做背景，需上传 mp4"
+      }
+    ]
+  },
+  "properties": {
+    "slides": {
+      "type": "array",
+      "title": "幻灯片",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "image": {
+            "type": "string",
+            "title": "背景图",
+            "maxLength": 500,
+            "description": "建议 1920×800 以上；留空显示主题渐变",
+            "format": "image",
+            "x-widget": "image"
+          },
+          "image_alt": {
+            "type": "string",
+            "title": "图片说明",
+            "maxLength": 80,
+            "description": "给读屏软件和搜索引擎看的图片描述"
+          },
+          "title": {
+            "type": "string",
+            "title": "标题",
+            "maxLength": 40
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "副标题",
+            "maxLength": 120
+          },
+          "button": {
+            "type": "object",
+            "title": "按钮",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string",
+                "title": "按钮文字",
+                "maxLength": 12
+              },
+              "link": {
+                "type": "string",
+                "title": "链接",
+                "maxLength": 500,
+                "description": "站内页面写 page:页面标识（如 page:contact），或 /站内路径，或 http(s):// 网址",
+                "format": "site-link",
+                "x-widget": "link"
+              }
+            }
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "description": "单图和视频变体只用第一张"
+    },
+    "height": {
+      "type": "integer",
+      "title": "高度（像素）",
+      "minimum": 300,
+      "maximum": 800,
+      "default": 520,
+      "description": "手机上自动按比例变矮"
+    },
+    "align": {
+      "type": "string",
+      "title": "文字位置",
+      "enum": [
+        "left",
+        "center"
+      ],
+      "x-enumNames": [
+        "居左",
+        "居中"
+      ],
+      "default": "left"
+    },
+    "overlay": {
+      "type": "integer",
+      "title": "图片遮罩深浅（%）",
+      "minimum": 0,
+      "maximum": 80,
+      "default": 35,
+      "description": "有背景图时加深色遮罩，保证文字看得清"
+    },
+    "autoplay": {
+      "type": "boolean",
+      "title": "自动播放",
+      "default": true
+    },
+    "interval": {
+      "type": "integer",
+      "title": "切换间隔（秒）",
+      "minimum": 3,
+      "maximum": 10,
+      "default": 5
+    },
+    "video": {
+      "type": "string",
+      "title": "背景视频",
+      "maxLength": 500,
+      "description": "mp4 地址（素材库上传），仅「视频背景」变体使用",
+      "format": "media",
+      "x-widget": "media"
+    },
+    "poster": {
+      "type": "string",
+      "title": "视频封面",
+      "maxLength": 500,
+      "description": "视频加载前显示的图片",
+      "format": "image",
+      "x-widget": "image"
+    }
+  },
+  "required": [
+    "slides"
+  ]
+}

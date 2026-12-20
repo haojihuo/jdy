@@ -1,0 +1,44 @@
+{
+  "$comment": "AI / 业务代码不许改动的文件清单（流水线按此校验 diff；装配脚本每次用 base-kit 覆盖）。glob 相对工作区根。",
+  "locked": [
+    "artisan",
+    "composer.json",
+    "server.php",
+    "ai-locked.json",
+    "bootstrap/**",
+    "config/hs.php",
+    "public/index.php",
+    "routes/api.php",
+    "app/Hs/**",
+    "app/Exceptions/HsExceptionRenderer.php",
+    "app/Http/Controllers/Hs/**",
+    "app/Providers/HsServiceProvider.php",
+    "database/migrations/0001_01_01_000000_create_hs_base_tables.php",
+    "tests/TestCase.php",
+    "tests/Hs/**",
+    "runtime/**",
+    "web/src/hs/**",
+    "web/src/main.ts",
+    "web/src/App.vue",
+    "web/vite.config.ts"
+  ],
+  "business": {
+    "$comment": "业务代码应当只出现在这些位置",
+    "allowed": [
+      "hardsys.json",
+      "routes/business.php",
+      "routes/console.php",
+      "app/Domain/**",
+      "app/Models/**",
+      "app/Http/Controllers/Biz/**",
+      "app/Http/Requests/**",
+      "app/Providers/AppServiceProvider.php",
+      "database/migrations/2*_*.php",
+      "database/seeders/**",
+      "tests/Biz/**",
+      "web/src/pages/**",
+      "web/src/components/**",
+      "web/src/router.ts"
+    ]
+  }
+}

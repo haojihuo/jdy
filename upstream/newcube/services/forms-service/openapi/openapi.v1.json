@@ -1,0 +1,1018 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Forms Service API (Gateway)",
+    "version": "1.0.0",
+    "description": "低代码表单设计器与表单实例数据 API。对外经 backend 网关调用：须先登录获取 Bearer Token（见 users-service 认证接口）；网关校验 Token 后解析 company_id、user_id，转发 forms-service 时附带 X-Company-Id、X-User-Id。数据存于租户库 company_{company_id}（MySQL 索引 + Mongo 文档）。"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "网关路径前缀；Apifox 请配置环境 baseUrl 为网关根地址"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "系统应用",
+      "tags": ["表单设计器"]
+    }
+  ],
+  "paths": {
+    "/api/v1/forms/designer/data-sources/display-fields": {
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "选择数据：数据源表单显示字段列表",
+        "description": "根据已选数据源表单定义，返回「选择数据时的显示字段」候选列表。字段按 fieldSchema 顺序排列；子表容器与其子字段通过 depth、display_path（如「产品需求明细.产品名称」）表达层级，供前端缩进展示。divider 不返回；tabs、subform 容器仅展示不可勾选。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "数据源表单定义 ID（form_designer_definitions.id）；与 data-sources 返回的 definition_id 一致"
+          },
+          {
+            "name": "system_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "系统应用 ID；与 column_id 组合使用时可替代 definition_id"
+          },
+          {
+            "name": "column_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "数据源栏目 ID（system_columns.id）；与 system_id 组合时取该栏目最新 definition"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormDesignerDisplayFieldsResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/forms/designer/data-sources": {
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "选择数据：表单数据源列表",
+        "description": "列举当前系统应用（system_id）下 node_type=form 的栏目，供「选择数据」组件配置数据源。可选附带各栏目最新 form_designer_definitions 摘要（definition_id、title 等）。聚合表（aggregate）不在本接口范围。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "system_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "系统应用 ID（system_apps.id），与 Cube 当前选中系统一致"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["form"], "default": "form" },
+            "description": "数据源类别；当前仅支持 form（表单栏目）"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "maxLength": 100 },
+            "description": "按栏目名称模糊搜索"
+          },
+          {
+            "name": "exclude_column_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "排除的栏目 ID（常用于编辑当前表单时排除自身栏目）"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormDesignerDataSourcesResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/forms/designer/definitions": {
+      "post": {
+        "tags": ["表单设计器"],
+        "summary": "保存表单定义（设计器 Schema）",
+        "description": "将表单设计器产出的完整 schema 写入租户库：Mongo 存原始 JSON，MySQL 存 definition 索引。需 Bearer Token；body 须含 system_id、column_id（与栏目/系统应用关联）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormDesignerDefinitionStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormDesignerDefinitionStoreResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "获取表单原始 Schema（查看/编辑回显）",
+        "description": "按 definition_id、mongo_object_id、或 system_id+column_id 三选一查询设计器 schema 与 definition 元信息。使用 system_id+column_id 时按 form_designer_definitions.id 降序取该栏目最新保存的定义；尚无保存记录时返回 404。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "MySQL form_designer_definitions.id（与保存接口返回的 id 一致）"
+          },
+          {
+            "name": "mongo_object_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24, "pattern": "^[0-9a-fA-F]{24}$" },
+            "description": "Mongo form_designer_schemas 文档 _id（24 位 hex）"
+          },
+          {
+            "name": "system_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "业务系统 ID；须与 column_id 同时传入，用于取该栏目最新保存的定义"
+          },
+          {
+            "name": "column_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "栏目 ID；须与 system_id 同时传入"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormDesignerDefinitionShowResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "404": { "$ref": "#/components/responses/DefinitionNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/forms/instances/detail": {
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "单条实例详情（编辑/查看回显）",
+        "description": "返回与提交实例一致的 root_values、subform_values 结构，用于数据管理弹框回显。子表总行数超过配置上限时返回 422，请改用子表分页接口。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "表单定义 ID"
+          },
+          {
+            "name": "mongo_instance_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24, "pattern": "^[0-9a-fA-F]{24}$" },
+            "description": "主单 Mongo ObjectId（列表接口返回）"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceDetailResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/forms/instances/subform-lines": {
+      "post": {
+        "tags": ["表单设计器"],
+        "summary": "子表新增一行",
+        "description": "在已有实例下为指定 subform_field_id 追加一行；values 的 key 为子表列 code（如 field_10）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormInstanceSubformLineStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceSubformLineStoreResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "patch": {
+        "tags": ["表单设计器"],
+        "summary": "子表修改一行",
+        "description": "按 mongo_line_id 更新该行 values（整行替换 values 对象）。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormInstanceSubformLineUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceSubformLineUpdateResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "delete": {
+        "tags": ["表单设计器"],
+        "summary": "子表删除一行",
+        "description": "按 mongo_line_id 物理删除子表行文档。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "表单定义 ID"
+          },
+          {
+            "name": "mongo_instance_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24 },
+            "description": "主单 Mongo ObjectId"
+          },
+          {
+            "name": "mongo_line_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24 },
+            "description": "子表行 Mongo ObjectId"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "子表行分页（弹窗列表）",
+        "description": "数据管理页子表列点击图标后，按子表字段 id 分页查询该行数据下的子表明细。subform_field_id 与设计器 fieldSchema 中 type=subform 的字段 id、提交时 subform_values 的外层 key 一致。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "表单定义 ID"
+          },
+          {
+            "name": "mongo_instance_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24, "pattern": "^[0-9a-fA-F]{24}$" },
+            "description": "主单 Mongo ObjectId"
+          },
+          {
+            "name": "subform_field_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "description": "子表容器字段 id（schema 中的 id，非 code）"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "description": "页码，默认 1"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 20 },
+            "description": "每页条数，默认 20，最大 500"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceSubformLinesResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    },
+    "/api/v1/forms/instances": {
+      "post": {
+        "tags": ["表单设计器"],
+        "summary": "提交表单实例数据（新增/保存草稿）",
+        "description": "用户填写表单后提交。root_values 的 key 为字段 code；subform_values 外层 key 为子表字段 id，行内 key 为子表列 code。submit_mode：draft=草稿，submit=正式提交。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormInstanceStoreRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceStoreResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "get": {
+        "tags": ["表单设计器"],
+        "summary": "实例主列表（数据管理分页）",
+        "description": "按 definition_id 分页返回实例列表。每条含 root_values 与各子表 line_count（subforms 对象），子表明细请调子表分页或详情接口。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "表单定义 ID"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "default": 1 },
+            "description": "页码，默认 1"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+            "description": "每页条数，默认 20，最大 100"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceListResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/ForbiddenMissingCompany" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "501": { "$ref": "#/components/responses/NotImplementedRemote" },
+          "503": { "$ref": "#/components/responses/ServiceUnavailable" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "patch": {
+        "tags": ["表单设计器"],
+        "summary": "修改主表实例",
+        "description": "合并更新 root_values（按 code 键覆盖/新增）；可选 submit_mode 同步 status（draft/submitted）。至少传 root_values 或 submit_mode 之一。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          { "$ref": "#/components/parameters/HeaderContentTypeJson" }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/FormInstanceUpdateRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功，返回与详情接口相同结构",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FormInstanceDetailResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      },
+      "delete": {
+        "tags": ["表单设计器"],
+        "summary": "删除主表实例（软删除）",
+        "description": "将实例 status 置为 deleted；列表与详情不再返回。子表行文档保留。",
+        "parameters": [
+          { "$ref": "#/components/parameters/HeaderAuthorizationBearer" },
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "表单定义 ID"
+          },
+          {
+            "name": "mongo_instance_id",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 24, "maxLength": 24 },
+            "description": "主单 Mongo ObjectId"
+          }
+        ],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/InstanceNotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "500": { "$ref": "#/components/responses/InternalError" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SimpleMessage": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "description": "错误或提示文案" },
+          "error": { "type": "string", "description": "异常详情（部分 500 响应）" }
+        }
+      },
+      "LaravelValidationError": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "The given data was invalid." },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "description": "字段级校验错误"
+          }
+        }
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "required": ["total", "page", "per_page", "last_page"],
+        "properties": {
+          "total": { "type": "integer", "minimum": 0, "description": "总条数" },
+          "page": { "type": "integer", "minimum": 1, "description": "当前页码" },
+          "per_page": { "type": "integer", "minimum": 1, "description": "每页条数" },
+          "last_page": { "type": "integer", "minimum": 1, "description": "总页数" }
+        }
+      },
+      "FormDesignerSchema": {
+        "type": "object",
+        "description": "设计器完整 schema；须含 formSchema（object）与 fieldSchema（array）",
+        "required": ["formSchema", "fieldSchema"],
+        "properties": {
+          "formSchema": {
+            "type": "object",
+            "description": "页面配置（标题、布局等）",
+            "additionalProperties": true
+          },
+          "fieldSchema": {
+            "type": "array",
+            "description": "扁平字段列表（含 parentId、code、type 等）",
+            "items": { "type": "object", "additionalProperties": true }
+          },
+          "runtimeState": {
+            "type": "object",
+            "description": "运行时状态（可选）",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "FormDesignerDefinitionMeta": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "description": "MySQL 定义主键" },
+          "system_id": { "type": "integer", "description": "所属业务系统 ID" },
+          "column_id": { "type": "integer", "description": "所属栏目 ID（system_columns 节点）" },
+          "mongo_object_id": { "type": "string", "description": "Mongo schema 文档 _id（24 位 hex）" },
+          "form_key": { "type": ["string", "null"], "description": "可选业务 key" },
+          "title": { "type": ["string", "null"], "description": "表单标题摘要" },
+          "version": { "type": "integer", "description": "版本号" },
+          "status": { "type": "string", "description": "定义状态，如 draft" }
+        }
+      },
+      "FormDesignerDataSourceItem": {
+        "type": "object",
+        "properties": {
+          "column_id": { "type": "integer", "description": "栏目 ID（system_columns.id）" },
+          "system_id": { "type": "integer", "description": "系统应用 ID" },
+          "parent_id": { "type": ["integer", "null"], "description": "父分组栏目 ID" },
+          "name": { "type": "string", "description": "栏目显示名称" },
+          "code": { "type": ["string", "null"], "description": "栏目编码 col_{id}" },
+          "node_type": { "type": "string", "enum": ["form"], "description": "固定为 form" },
+          "status": { "type": "string", "description": "draft 或 active" },
+          "definition_id": { "type": ["integer", "null"], "description": "最新表单定义 ID；未保存设计器时为 null" },
+          "definition_title": { "type": ["string", "null"], "description": "定义标题摘要" },
+          "form_key": { "type": ["string", "null"], "description": "表单业务 key" },
+          "mongo_object_id": { "type": ["string", "null"], "description": "定义 Mongo schema _id" },
+          "has_definition": { "type": "boolean", "description": "是否已有表单定义" }
+        }
+      },
+      "FormDesignerDataSourcesResponse": {
+        "type": "object",
+        "properties": {
+          "system_id": { "type": "integer", "description": "请求的系统应用 ID" },
+          "category": { "type": "string", "enum": ["form"], "description": "数据源类别" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FormDesignerDataSourceItem" }
+          }
+        }
+      },
+      "FormDesignerDisplayFieldItem": {
+        "type": "object",
+        "properties": {
+          "field_id": { "type": "string", "description": "字段 id（fieldSchema.id）" },
+          "code": { "type": "string", "description": "字段 code，实例数据中 root_values / 子表行内键名" },
+          "label": { "type": "string", "description": "字段显示名" },
+          "type": { "type": "string", "description": "字段类型，如 input_text、subform" },
+          "parent_field_id": { "type": ["string", "null"], "description": "父字段 id；子表子字段指向 subform 容器 id" },
+          "subform_field_id": { "type": ["string", "null"], "description": "所属子表容器字段 id；主表字段为 null" },
+          "depth": { "type": "integer", "minimum": 0, "description": "层级深度，0 为主表层级，子表子字段为 1 及以上，供前端缩进" },
+          "display_path": { "type": "string", "description": "展示路径，祖先 label 以点号连接，如「产品需求明细.产品名称」" },
+          "selectable": { "type": "boolean", "description": "是否可作为显示列勾选；divider/tabs/subform 容器为 false" },
+          "is_subform_container": { "type": "boolean", "description": "是否为子表容器行" },
+          "order": { "type": "integer", "description": "fieldSchema.order 排序值" }
+        }
+      },
+      "FormDesignerDisplayFieldsResponse": {
+        "type": "object",
+        "properties": {
+          "definition_id": { "type": ["integer", "null"], "description": "解析后的表单定义 ID" },
+          "column_id": { "type": ["integer", "null"], "description": "栏目 ID" },
+          "system_id": { "type": ["integer", "null"], "description": "系统应用 ID" },
+          "form_title": { "type": ["string", "null"], "description": "表单标题（formSchema.title 或 definition.title）" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FormDesignerDisplayFieldItem" }
+          }
+        }
+      },
+      "FormDesignerDefinitionStoreRequest": {
+        "type": "object",
+        "required": ["system_id", "column_id", "schema"],
+        "properties": {
+          "system_id": { "type": "integer", "minimum": 1, "description": "业务系统 ID（system_apps.id）" },
+          "column_id": { "type": "integer", "minimum": 1, "description": "栏目节点 ID（node_type=form 的 system_columns.id）" },
+          "form_key": { "type": ["string", "null"], "maxLength": 64, "description": "可选稳定 key，最长 64" },
+          "schema": { "$ref": "#/components/schemas/FormDesignerSchema" }
+        }
+      },
+      "FormDesignerDefinitionStoreResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "description": "definition 主键，后续实例接口使用" },
+          "mongo_object_id": { "type": "string", "description": "Mongo schema _id" },
+          "version": { "type": "integer", "description": "版本号" },
+          "tenant_mysql": { "type": "string", "description": "写入的租户 MySQL 库名，如 company_1" },
+          "tenant_mongodb": { "type": "string", "description": "写入的租户 MongoDB 库名" }
+        }
+      },
+      "FormDesignerDefinitionShowResponse": {
+        "type": "object",
+        "properties": {
+          "definition": { "$ref": "#/components/schemas/FormDesignerDefinitionMeta" },
+          "schema": { "$ref": "#/components/schemas/FormDesignerSchema" }
+        }
+      },
+      "FormInstanceStoreRequest": {
+        "type": "object",
+        "required": ["definition_id", "submit_mode", "root_values"],
+        "properties": {
+          "definition_id": { "type": "integer", "minimum": 1, "description": "表单定义 ID" },
+          "submit_mode": {
+            "type": "string",
+            "enum": ["draft", "submit"],
+            "description": "draft=草稿；submit=正式提交"
+          },
+          "root_values": {
+            "type": "object",
+            "description": "主表字段值，key 为字段 code",
+            "additionalProperties": true
+          },
+          "subform_values": {
+            "type": "object",
+            "description": "子表数据；外层 key 为子表字段 id，值为行对象数组",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "一行子表数据，key 为子表列 code",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "FormInstanceStoreResponse": {
+        "type": "object",
+        "properties": {
+          "instance_id": { "type": "string", "description": "实例 ID，同 mongo_instance_id" },
+          "definition_id": { "type": "integer", "description": "表单定义 ID" },
+          "mongo_instance_id": { "type": "string", "description": "Mongo 主单 _id（24 位 hex）" },
+          "lines_inserted": { "type": "integer", "description": "写入的子表行数" },
+          "tenant_mysql": { "type": "string", "description": "租户 MySQL 库名" },
+          "tenant_mongodb": { "type": "string", "description": "租户 MongoDB 库名" }
+        }
+      },
+      "FormInstanceListItem": {
+        "type": "object",
+        "properties": {
+          "index_id": { "type": "integer", "description": "MySQL form_instances_index 主键" },
+          "mongo_instance_id": { "type": "string", "description": "Mongo 主单 _id" },
+          "definition_id": { "type": "integer", "description": "表单定义 ID" },
+          "status": { "type": "string", "description": "draft 或 submitted" },
+          "created_by": { "type": "integer", "description": "创建人 users.id" },
+          "created_at": { "type": ["string", "null"], "format": "date-time", "description": "创建时间 ISO8601" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time", "description": "更新时间 ISO8601" },
+          "root_values": {
+            "type": "object",
+            "description": "主表字段值",
+            "additionalProperties": true
+          },
+          "subforms": {
+            "type": "object",
+            "description": "各子表行数统计；key 为 subform_field_id",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "line_count": { "type": "integer", "minimum": 0, "description": "该子表行数" }
+              }
+            }
+          }
+        }
+      },
+      "FormInstanceListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FormInstanceListItem" }
+          },
+          "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+        }
+      },
+      "FormInstanceDetailResponse": {
+        "type": "object",
+        "properties": {
+          "index_id": { "type": "integer", "description": "MySQL 索引主键" },
+          "mongo_instance_id": { "type": "string", "description": "Mongo 主单 _id" },
+          "definition_id": { "type": "integer", "description": "表单定义 ID" },
+          "status": { "type": "string", "description": "实例状态" },
+          "created_by": { "type": "integer", "description": "创建人" },
+          "created_at": { "type": ["string", "null"], "format": "date-time", "description": "创建时间" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time", "description": "更新时间" },
+          "root_values": {
+            "type": "object",
+            "description": "主表值，与提交结构一致",
+            "additionalProperties": true
+          },
+          "subform_values": {
+            "type": "object",
+            "description": "子表值；结构与 FormInstanceStoreRequest.subform_values 一致",
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "object", "additionalProperties": true }
+            }
+          }
+        }
+      },
+      "FormInstanceSubformLineItem": {
+        "type": "object",
+        "properties": {
+          "mongo_line_id": { "type": "string", "description": "子表行 Mongo _id" },
+          "line_no": { "type": "integer", "description": "行号（写入顺序）" },
+          "values": {
+            "type": "object",
+            "description": "该行字段键值",
+            "additionalProperties": true
+          }
+        }
+      },
+      "FormInstanceSubformLinesResponse": {
+        "type": "object",
+        "properties": {
+          "mongo_instance_id": { "type": "string", "description": "主单 _id" },
+          "definition_id": { "type": "integer", "description": "表单定义 ID" },
+          "subform_field_id": { "type": "string", "description": "当前子表字段 id" },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FormInstanceSubformLineItem" }
+          },
+          "pagination": { "$ref": "#/components/schemas/PaginationMeta" }
+        }
+      },
+      "FormInstanceUpdateRequest": {
+        "type": "object",
+        "required": ["definition_id", "mongo_instance_id"],
+        "properties": {
+          "definition_id": { "type": "integer", "minimum": 1 },
+          "mongo_instance_id": { "type": "string", "minLength": 24, "maxLength": 24 },
+          "root_values": {
+            "type": "object",
+            "description": "主表字段 code → 值，与已有 root_values 合并",
+            "additionalProperties": true
+          },
+          "submit_mode": { "type": "string", "enum": ["draft", "submit"] }
+        }
+      },
+      "FormInstanceSubformLineStoreRequest": {
+        "type": "object",
+        "required": ["definition_id", "mongo_instance_id", "subform_field_id", "values"],
+        "properties": {
+          "definition_id": { "type": "integer", "minimum": 1 },
+          "mongo_instance_id": { "type": "string", "minLength": 24, "maxLength": 24 },
+          "subform_field_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "values": {
+            "type": "object",
+            "description": "子表列 code → 值",
+            "additionalProperties": true
+          }
+        }
+      },
+      "FormInstanceSubformLineStoreResponse": {
+        "type": "object",
+        "properties": {
+          "mongo_line_id": { "type": "string" },
+          "line_no": { "type": "integer" },
+          "subform_field_id": { "type": "string" },
+          "mongo_instance_id": { "type": "string" },
+          "definition_id": { "type": "integer" }
+        }
+      },
+      "FormInstanceSubformLineUpdateRequest": {
+        "type": "object",
+        "required": ["definition_id", "mongo_instance_id", "mongo_line_id", "values"],
+        "properties": {
+          "definition_id": { "type": "integer", "minimum": 1 },
+          "mongo_instance_id": { "type": "string", "minLength": 24, "maxLength": 24 },
+          "mongo_line_id": { "type": "string", "minLength": 24, "maxLength": 24 },
+          "values": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "FormInstanceSubformLineUpdateResponse": {
+        "type": "object",
+        "properties": {
+          "mongo_line_id": { "type": "string" },
+          "line_no": { "type": "integer" },
+          "values": { "type": "object", "additionalProperties": true }
+        }
+      }
+    },
+    "parameters": {
+      "HeaderContentTypeJson": {
+        "name": "Content-Type",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": ["application/json"],
+          "default": "application/json"
+        },
+        "description": "POST 请求体为 JSON 时必填；含中文建议 charset=utf-8"
+      },
+      "HeaderAuthorizationBearer": {
+        "name": "Authorization",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "Bearer 1|xxxxxxxx"
+        },
+        "description": "Bearer {POST /api/v1/auth/login 返回的 token}；经 backend 网关访问时必填"
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未携带 Token、Token 无效或 auth/me 失败",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "Missing or invalid Authorization header" }
+          }
+        }
+      },
+      "ForbiddenMissingCompany": {
+        "description": "网关未解析到 company_id",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "company id missing in request context" }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "参数校验失败",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/LaravelValidationError" }
+          }
+        }
+      },
+      "DefinitionNotFound": {
+        "description": "表单定义或 schema 不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "definition not found" }
+          }
+        }
+      },
+      "InstanceNotFound": {
+        "description": "实例不存在或与 definition_id 不匹配",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "instance not found" }
+          }
+        }
+      },
+      "NotImplementedRemote": {
+        "description": "backend atomic.mode 非 remote",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" },
+            "example": { "message": "Forms designer/instance APIs require atomic.mode=remote." }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "租户库未就绪或 Mongo 不可用",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "服务端错误",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/SimpleMessage" }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Sanctum",
+        "description": "与最小登录接口签发的 Token 一致；登录公司决定租户库 company_{company_id}"
+      }
+    }
+  }
+}

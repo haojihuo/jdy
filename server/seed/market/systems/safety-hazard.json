@@ -1,0 +1,143 @@
+{
+ "system": "安全隐患排查",
+ "roles": [
+  {
+   "key": "role:safety",
+   "name": "安全员"
+  },
+  {
+   "key": "role:director",
+   "name": "安全总监"
+  }
+ ],
+ "columns": [
+  {
+   "key": "area",
+   "type": "form",
+   "name": "区域档案",
+   "fields": [
+    {
+     "code": "area_code",
+     "type": "serial_number",
+     "label": "区域编号"
+    },
+    {
+     "code": "area_name",
+     "type": "input_text",
+     "label": "区域名称"
+    },
+    {
+     "code": "manager",
+     "type": "member_picker",
+     "label": "区域负责人"
+    }
+   ]
+  },
+  {
+   "key": "hazard",
+   "type": "flow_form",
+   "name": "隐患登记",
+   "fields": [
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "隐患描述",
+     "maxLength": 200
+    },
+    {
+     "code": "level",
+     "type": "select",
+     "label": "隐患等级",
+     "options": [
+      "一般",
+      "较大",
+      "重大"
+     ]
+    },
+    {
+     "code": "area",
+     "type": "select_data",
+     "label": "所在区域",
+     "source": "area",
+     "map": {
+      "area_name": "area_name"
+     }
+    },
+    {
+     "code": "area_name",
+     "type": "input_text",
+     "label": "区域名称"
+    },
+    {
+     "code": "cost",
+     "type": "number",
+     "label": "整改费用"
+    },
+    {
+     "code": "deadline",
+     "type": "date",
+     "label": "整改期限"
+    }
+   ],
+   "approval": [
+    {
+     "name": "安全员复核",
+     "mode": "role",
+     "role": "role:safety"
+    },
+    {
+     "name": "安全总监审批",
+     "mode": "role",
+     "role": "role:director"
+    }
+   ],
+   "print": {
+    "name": "隐患整改通知书",
+    "fields": [
+     "title",
+     "level",
+     "cost"
+    ]
+   },
+   "publish": "roles",
+   "roles": [
+    "role:safety",
+    "role:director"
+   ]
+  },
+  {
+   "key": "accept",
+   "type": "form",
+   "name": "整改验收",
+   "fields": [
+    {
+     "code": "hazard",
+     "type": "select_data",
+     "label": "隐患",
+     "source": "hazard"
+    },
+    {
+     "code": "result",
+     "type": "radio",
+     "label": "验收结论",
+     "options": [
+      "通过",
+      "不通过"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "安全看板",
+   "widgets": [
+    {
+     "type": "stat",
+     "source": "hazard",
+     "field": "cost"
+    }
+   ]
+  }
+ ]
+}

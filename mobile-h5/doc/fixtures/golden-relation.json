@@ -1,0 +1,47 @@
+{
+  "formSchema": {
+    "title": "Golden relationConfig",
+    "layoutMode": "single",
+    "buttonConfig": { "submit": true, "draft": false }
+  },
+  "fieldSchema": [
+    {
+      "id": "field_type",
+      "parentId": null,
+      "order": 1,
+      "code": "field_1",
+      "label": "类型",
+      "type": "radio",
+      "required": true,
+      "visible": true,
+      "readonly": false,
+      "specialSettings": {
+        "direction": "horizontal",
+        "options": [
+          { "label": "显示关联", "value": "show" },
+          { "label": "隐藏关联", "value": "hide" }
+        ]
+      }
+    },
+    {
+      "id": "field_linked_text",
+      "parentId": null,
+      "order": 2,
+      "code": "field_2",
+      "label": "关联单行文本",
+      "type": "input_text",
+      "required": true,
+      "visible": true,
+      "readonly": false,
+      "relationConfig": {
+        "enabled": true,
+        "sourceFieldId": "field_type",
+        "sourceFieldKey": "field_1",
+        "value": "show"
+      },
+      "specialSettings": {
+        "placeholder": "仅类型=显示关联时出现"
+      }
+    }
+  ]
+}

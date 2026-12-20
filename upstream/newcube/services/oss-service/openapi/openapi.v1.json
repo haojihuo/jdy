@@ -1,0 +1,496 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OSS 文件服务 API",
+    "version": "1.0.0",
+    "description": "统一文件上传与管理（local/object 双模式存储）。对外经 backend 网关路径为 /api/v1/oss/*。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/api/v1/oss/files": {
+      "post": {
+        "tags": ["OSS文件管理"],
+        "summary": "上传文件",
+        "description": "multipart 上传；业务侧保存返回的 file id，勿存底层直链。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/OssFileUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "上传成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssFileRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/files/{id}": {
+      "get": {
+        "tags": ["OSS文件管理"],
+        "summary": "文件详情",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssFileDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "文件不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                },
+                "example": {
+                  "message": "File not found"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["OSS文件管理"],
+        "summary": "删除文件（进回收站）",
+        "description": "软删除，文件进入回收站，可 restore 恢复。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已移入回收站",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssFileStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "文件不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/files/{id}/temporary-url": {
+      "post": {
+        "tags": ["OSS文件管理"],
+        "summary": "获取临时访问链接",
+        "description": "用于私有文件短时访问，避免永久 URL 泄露。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OssTemporaryUrlRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssTemporaryUrlResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "文件不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "无法生成链接",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/files/{id}/restore": {
+      "post": {
+        "tags": ["OSS文件管理"],
+        "summary": "从回收站恢复",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "恢复成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssFileStatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "文件不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/files/{id}/purge": {
+      "post": {
+        "tags": ["OSS文件管理"],
+        "summary": "物理删除",
+        "description": "从存储与元数据中彻底删除，不可恢复。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "purge 结果（字段以实现为准）"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "文件不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/files/{id}/thumbnails": {
+      "post": {
+        "tags": ["OSS文件管理"],
+        "summary": "触发缩略图生成",
+        "description": "占位接口，接受任务后异步处理（当前返回 202）。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "oss_files 表主键"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "任务已接收",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OssThumbnailAccepted"
+                },
+                "example": {
+                  "file_id": 1,
+                  "accepted": true,
+                  "message": "Thumbnail job accepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oss/recycle-bin": {
+      "get": {
+        "tags": ["OSS文件管理"],
+        "summary": "回收站列表",
+        "parameters": [
+          {
+            "name": "enterprise_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "企业 ID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "description": "返回条数上限"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OssFileRecord"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "缺少 enterprise_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleMessage"
+                },
+                "example": {
+                  "message": "enterprise_id is required"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OssFileUploadRequest": {
+        "type": "object",
+        "required": ["enterprise_id", "file"],
+        "properties": {
+          "enterprise_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "企业 ID"
+          },
+          "biz_domain": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "业务域，可选"
+          },
+          "biz_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "业务关联 ID，可选"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": ["private", "public"],
+            "default": "private",
+            "description": "可见性"
+          },
+          "operator_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "操作人 ID，可选"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "文件，最大约 20MB"
+          }
+        }
+      },
+      "OssFileRecord": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "description": "文件 ID" },
+          "enterprise_id": { "type": "integer" },
+          "biz_domain": { "type": ["string", "null"] },
+          "biz_id": { "type": ["string", "null"] },
+          "driver": { "type": "string", "description": "local 或 object" },
+          "bucket": { "type": ["string", "null"] },
+          "object_key": { "type": "string" },
+          "origin_filename": { "type": "string" },
+          "mime_type": { "type": "string" },
+          "size": { "type": "integer" },
+          "checksum": { "type": ["string", "null"] },
+          "visibility": { "type": "string" },
+          "status": { "type": "string", "description": "如 active、recycled" },
+          "created_by": { "type": ["integer", "null"] },
+          "updated_by": { "type": ["integer", "null"] },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OssFileDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "enterprise_id": { "type": "integer" },
+          "biz_domain": { "type": ["string", "null"] },
+          "biz_id": { "type": ["string", "null"] },
+          "driver": { "type": "string" },
+          "origin_filename": { "type": "string" },
+          "mime_type": { "type": "string" },
+          "size": { "type": "integer" },
+          "status": { "type": "string" },
+          "access_url": { "type": "string", "description": "当前存储访问地址" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OssTemporaryUrlRequest": {
+        "type": "object",
+        "properties": {
+          "ttl_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400,
+            "default": 600,
+            "description": "链接有效秒数，默认 600"
+          }
+        }
+      },
+      "OssTemporaryUrlResponse": {
+        "type": "object",
+        "required": ["temporary_url"],
+        "properties": {
+          "temporary_url": {
+            "type": "string",
+            "description": "临时访问 URL"
+          }
+        }
+      },
+      "OssFileStatusResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "status": { "type": "string" }
+        }
+      },
+      "OssThumbnailAccepted": {
+        "type": "object",
+        "properties": {
+          "file_id": { "type": "integer" },
+          "accepted": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      },
+      "SimpleMessage": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string" }
+        }
+      }
+    }
+  }
+}
