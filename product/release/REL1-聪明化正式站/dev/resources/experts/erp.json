@@ -1,0 +1,2057 @@
+{
+  "__about": [
+    "内置 ERP 专家知识包（批次 1：商贸底座 + 离散 MTO 制造链），手写而非模型生成。",
+    "",
+    "依据：《ERP专家产品需求说明书 v1.0》(2026-10-03) 第 1~13 章，以及其中核验的公开资料",
+    "S1 简道云生产ERP、S2 简道云进销存、S3 Microsoft Production process overview、",
+    "S4 Microsoft Formulas and formula versions、S5 简道云自定义权限组、S7 ERPNext Production Plan、",
+    "S8 ERPNext Batch、S9 ERPNext Serial Number。",
+    "",
+    "为什么手写：生成质量的上限由知识包决定。模型从零编出来的 ERP 模块清单必然是",
+    "「看起来齐全、经不起对账」的那种 —— 它会把审批当过账、把经营台账当完整会计核算、",
+    "把预留和待检重复扣减。这一份的模块划分、单据来源关系与状态模型直接照需求说明书的",
+    "第 7~11 章走，所以「一句话生成 ERP」才可能真的达到可运行的程度。",
+    "",
+    "modules[].priority：core 必出，recommended 默认出，optional 看客户答了什么。",
+    "本包刻意让 core + recommended = 商贸基线（M01/M02/M03/M04/M05/M07/M22/M24）：",
+    "客户说「只买进卖出，不生产」时不应该冒出 BOM 和工序报工（验收用例 T01）。",
+    "制造链（产品工程/工艺资源/生产执行/质量/成本/批次追溯）一律 optional，答了才展开。",
+    "",
+    "forms[].fields 是**字段基线**，即下限 —— 生成时模型会在此基础上补充，但不能删。",
+    "approval_hint / print_hint 取自 PatternCatalog 的内置骨架编码，作为产物阶段的默认选型。",
+    "",
+    "已知表达边界（需求说明书要求、但当前知识包契约表达不了，不要误以为已实现）：",
+    "1. 模块的确定性组合与互斥检查：priority 只是给澄清阶段模型的建议，不是编排规则。",
+    "2. questions 没有条件表达式与未知值策略，affects 仅作说明。",
+    "3. 并发、幂等、事务、精度、期间锁定这类运行时约束无法写进知识包，属引擎与业务服务。",
+    "4. completeness_rules 是静态的，所以 field_required 只挂在必出模块上，",
+    "   否则纯商贸客户会被永远判为缺项。"
+  ],
+  "modules": [
+    {
+      "key": "org_control",
+      "name": "组织与权限",
+      "priority": "core",
+      "purpose": "维护法人、工厂、仓储中心等业务组织骨架，并把单据的审批策略定下来；账号、角色与数据范围由平台自带的权限体系管理，这里不重复建表",
+      "regulation_refs": ["需求说明书 5.M01", "需求说明书 14 权限基线"],
+      "forms": [
+        {
+          "key": "frm_org_unit",
+          "name": "组织与工厂",
+          "node_type": "form",
+          "purpose": "登记法人、工厂、仓储中心与部门，是数据隔离和跨组织交易判断的源头",
+          "fields": [
+            { "code": "org_code", "label": "组织编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "org_name", "label": "组织名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "org_type", "label": "组织类型", "type": "select", "required": true, "options": ["法人公司", "工厂", "仓储中心", "销售机构", "部门"] },
+            { "code": "parent_org", "label": "上级组织", "type": "input_text", "required": false, "options": [] },
+            { "code": "legal_person", "label": "法定代表人", "type": "input_text", "required": false, "options": [] },
+            { "code": "base_currency", "label": "记账币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "address", "label": "注册地址", "type": "input_text", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按组织类型统计组织数量"],
+          "alerts": ["存在上级组织已停用但自身仍启用的组织"]
+        },
+        {
+          "key": "frm_approval_policy",
+          "name": "审批策略",
+          "node_type": "flow_form",
+          "purpose": "把金额分级、信用超额、超领超收这类审批条件配置下来，避免默认全员超管",
+          "fields": [
+            { "code": "policy_code", "label": "策略编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "doc_type", "label": "适用单据", "type": "select", "required": true, "options": ["销售订单", "采购订单", "出库单", "入库单", "收付款单", "生产领料单", "不合格品处置"] },
+            { "code": "condition_field", "label": "判断字段", "type": "input_text", "required": true, "options": [] },
+            { "code": "threshold_amount", "label": "阈值", "type": "number", "required": false, "options": [] },
+            { "code": "approver_role", "label": "审批岗位", "type": "member_picker", "required": true, "options": [] },
+            { "code": "backup_approver", "label": "代理审批人", "type": "member_picker", "required": false, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "simple_record",
+          "reports": ["各单据类型的审批层级一览"],
+          "alerts": ["已启用但没有任何审批人的策略"]
+        }
+      ]
+    },
+    {
+      "key": "master_data",
+      "name": "基础资料",
+      "priority": "core",
+      "purpose": "物料、客户、供应商、价格与仓库库位的唯一权威来源；主数据变更不得覆盖历史单据上的快照",
+      "regulation_refs": ["需求说明书 5.M02", "需求说明书 7 基础实体和关系"],
+      "forms": [
+        {
+          "key": "frm_material",
+          "name": "物料档案",
+          "node_type": "form",
+          "purpose": "登记 SKU 的编码、计量单位、追溯方式与计划参数，决定后续库存、BOM 与采购的最小粒度",
+          "fields": [
+            { "code": "material_code", "label": "物料编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "material_name", "label": "物料名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "spec", "label": "规格型号", "type": "input_text", "required": false, "options": [] },
+            { "code": "category", "label": "物料分类", "type": "select", "required": true, "options": ["原材料", "辅料", "半成品", "成品", "包装物", "备件", "外购商品"] },
+            { "code": "base_unit", "label": "基本单位", "type": "select", "required": true, "options": ["个", "件", "套", "千克", "吨", "米", "升", "箱"] },
+            { "code": "material_type", "label": "供给方式", "type": "select", "required": true, "options": ["采购件", "自制件", "委外件", "采购或自制"] },
+            { "code": "track_mode", "label": "追溯方式", "type": "select", "required": true, "options": ["不追溯", "按批次", "按序列号", "批次加效期"] },
+            { "code": "purchase_lead_time", "label": "采购提前期（天）", "type": "number", "required": false, "options": [] },
+            { "code": "safety_stock", "label": "安全库存", "type": "number", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["按分类统计物料数量与启停状态"],
+          "alerts": ["追溯方式为批次但从未录入过批次的物料", "重复名称或重复规格的疑似重码物料"]
+        },
+        {
+          "key": "frm_customer",
+          "name": "客户档案",
+          "node_type": "form",
+          "purpose": "维护客户的结算条件、币种与信用额度，是销售订单与应收口径的依据",
+          "fields": [
+            { "code": "customer_code", "label": "客户编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer_name", "label": "客户名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer_type", "label": "客户类型", "type": "select", "required": true, "options": ["直销客户", "经销商", "门店", "电商平台", "出口客户"] },
+            { "code": "contact", "label": "联系人", "type": "input_text", "required": false, "options": [] },
+            { "code": "phone", "label": "联系电话", "type": "input_text", "required": false, "options": [] },
+            { "code": "address", "label": "收货地址", "type": "input_text", "required": false, "options": [] },
+            { "code": "settle_currency", "label": "结算币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "payment_terms", "label": "结算条件", "type": "select", "required": true, "options": ["现结", "月结30天", "月结60天", "月结90天", "预收款", "按里程碑"] },
+            { "code": "credit_limit", "label": "信用额度", "type": "number", "required": false, "options": [] },
+            { "code": "owner_user", "label": "客户负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用", "黑名单"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按客户类型与负责人统计客户数"],
+          "alerts": ["信用额度为空但结算条件是账期的客户"]
+        },
+        {
+          "key": "frm_supplier",
+          "name": "供应商档案",
+          "node_type": "form",
+          "purpose": "维护供应商的供货类别、结算条件与评级，是采购订单与应付口径的依据",
+          "fields": [
+            { "code": "supplier_code", "label": "供应商编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "supplier_name", "label": "供应商名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "supply_category", "label": "供货类别", "type": "multi_select", "required": true, "options": ["原材料", "辅料", "外协加工", "设备备件", "包装物", "服务"] },
+            { "code": "contact", "label": "联系人", "type": "input_text", "required": false, "options": [] },
+            { "code": "phone", "label": "联系电话", "type": "input_text", "required": false, "options": [] },
+            { "code": "address", "label": "供货地址", "type": "input_text", "required": false, "options": [] },
+            { "code": "settle_currency", "label": "结算币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "payment_terms", "label": "付款条件", "type": "select", "required": true, "options": ["现结", "月结30天", "月结60天", "月结90天", "预付款"] },
+            { "code": "tax_rate", "label": "默认税率（%）", "type": "number", "required": false, "options": [] },
+            { "code": "grade", "label": "供应商评级", "type": "select", "required": false, "options": ["A", "B", "C", "D"] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["合格", "试用", "限制采购", "淘汰"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按供货类别与评级统计供应商"],
+          "alerts": ["评级为 D 或已淘汰但仍有未结采购订单的供应商"]
+        },
+        {
+          "key": "frm_price_policy",
+          "name": "价格与折扣策略",
+          "node_type": "form",
+          "purpose": "集中维护销售价、采购价与阶梯价，单据取价后要留快照，策略改动不回溯历史单据",
+          "fields": [
+            { "code": "policy_code", "label": "策略编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "policy_type", "label": "策略类型", "type": "select", "required": true, "options": ["销售基准价", "采购基准价", "客户专属价", "供应商专属价", "阶梯价", "促销折扣"] },
+            { "code": "counterparty", "label": "适用客户或供应商", "type": "input_text", "required": false, "options": [] },
+            { "code": "material", "label": "适用物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "min_qty", "label": "起订量", "type": "number", "required": false, "options": [] },
+            { "code": "unit_price", "label": "单价", "type": "number", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "effective_range", "label": "有效期", "type": "date_range", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["同一物料的多条价格策略比对"],
+          "alerts": ["同一物料同一客户存在有效期重叠的价格策略"]
+        },
+        {
+          "key": "frm_warehouse",
+          "name": "仓库与库位",
+          "node_type": "form",
+          "purpose": "把物理地点、货权和质量状态拆成三个独立维度，可用库存的计算范围由它界定",
+          "fields": [
+            { "code": "warehouse_code", "label": "仓库编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse_name", "label": "仓库名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "org", "label": "所属组织", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse_type", "label": "仓库类型", "type": "select", "required": true, "options": ["原料仓", "半成品仓", "成品仓", "待检仓", "不良品仓", "委外仓", "在途虚仓"] },
+            { "code": "location_code", "label": "库位编码", "type": "input_text", "required": false, "options": [] },
+            { "code": "owner_party", "label": "货权归属", "type": "select", "required": true, "options": ["自有", "客户来料", "供应商寄售", "受托代管"] },
+            { "code": "allow_negative", "label": "是否允许负库存", "type": "radio", "required": true, "options": ["禁止", "授权后允许"] },
+            { "code": "keeper", "label": "仓管负责人", "type": "member_picker", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按仓库类型与货权统计仓库数"],
+          "alerts": ["非自有货权的仓库被计入了可用库存"]
+        }
+      ]
+    },
+    {
+      "key": "sales",
+      "name": "销售履约",
+      "priority": "core",
+      "purpose": "从报价、订单到发货、退货与信用控制的完整履约链；每一行都能追到来源行，分批交付与欠交必须算得清",
+      "regulation_refs": ["需求说明书 5.M03", "需求说明书 8 销售订单及明细", "需求说明书 9 订单到回款"],
+      "forms": [
+        {
+          "key": "frm_sales_quote",
+          "name": "销售报价单",
+          "node_type": "flow_form",
+          "purpose": "记录对客户的报价及有效期，转订单时作为来源单据留痕",
+          "fields": [
+            { "code": "quote_no", "label": "报价单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "quote_date", "label": "报价日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "valid_until", "label": "有效期至", "type": "date_time", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "items", "label": "报价明细", "type": "subform", "required": true, "options": [] },
+            { "code": "total_amount", "label": "报价总额", "type": "number", "required": true, "options": [] },
+            { "code": "sales_owner", "label": "销售负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "quote_status", "label": "报价状态", "type": "select", "required": true, "options": ["草稿", "已报价", "已转订单", "已失效"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["报价转订单转化率"],
+          "alerts": ["有效期已过但仍是已报价状态的报价单"]
+        },
+        {
+          "key": "frm_sales_order",
+          "name": "销售订单",
+          "node_type": "flow_form",
+          "purpose": "履约主链的起点，承载约定交期、已交未交数量与订单执行状态；已执行明细不能直接改量或取消",
+          "fields": [
+            { "code": "order_no", "label": "订单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "order_date", "label": "订单日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "promised_date", "label": "约定交期", "type": "date_time", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "payment_terms", "label": "结算条件", "type": "select", "required": true, "options": ["现结", "月结30天", "月结60天", "月结90天", "预收款", "按里程碑"] },
+            { "code": "delivery_address", "label": "交付地址", "type": "input_text", "required": false, "options": [] },
+            { "code": "sales_owner", "label": "销售负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "items", "label": "订单明细", "type": "subform", "required": true, "options": [] },
+            { "code": "order_amount", "label": "订单金额", "type": "number", "required": true, "options": [] },
+            { "code": "delivered_qty", "label": "已交数量", "type": "number", "required": false, "options": [] },
+            { "code": "undelivered_qty", "label": "未交数量", "type": "number", "required": true, "options": [] },
+            { "code": "order_status", "label": "执行状态", "type": "select", "required": true, "options": ["未执行", "部分执行", "完成", "关闭", "已取消"] }
+          ],
+          "approval_hint": "amount_threshold",
+          "print_hint": "standard_document",
+          "reports": ["按客户与月份统计订单金额与履约率", "未交订单金额与交期分布"],
+          "alerts": ["已过约定交期且仍有未交数量的订单", "订单金额超出客户可用信用额度"]
+        },
+        {
+          "key": "frm_delivery_note",
+          "name": "发货单",
+          "node_type": "flow_form",
+          "purpose": "把销售订单行按批次发出并记录签收，发运与签收是两个独立事实，不能用一个状态合并",
+          "fields": [
+            { "code": "delivery_no", "label": "发货单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_order_no", "label": "来源订单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "发货仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "delivery_date", "label": "发货日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "发货明细", "type": "subform", "required": true, "options": [] },
+            { "code": "delivery_qty", "label": "发货数量", "type": "number", "required": true, "options": [] },
+            { "code": "carrier", "label": "承运商", "type": "input_text", "required": false, "options": [] },
+            { "code": "tracking_no", "label": "运单号", "type": "input_text", "required": false, "options": [] },
+            { "code": "receiver", "label": "签收人", "type": "input_text", "required": false, "options": [] },
+            { "code": "sign_status", "label": "发运状态", "type": "select", "required": true, "options": ["待发运", "在途", "已签收", "签收异常"] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按月份与客户统计发货单数与发货数量"],
+          "alerts": ["在途超过约定时效仍未签收的发货单", "已发货但过账失败的单据"]
+        },
+        {
+          "key": "frm_sales_return",
+          "name": "销售退货单",
+          "node_type": "flow_form",
+          "purpose": "按原发货行冲销数量与往来金额，并决定退回品的质量状态去向",
+          "fields": [
+            { "code": "return_no", "label": "退货单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_delivery_no", "label": "原发货单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "return_date", "label": "退货日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "return_reason", "label": "退货原因", "type": "select", "required": true, "options": ["质量问题", "发错货", "多发", "客户取消", "超期交付", "其他"] },
+            { "code": "items", "label": "退货明细", "type": "subform", "required": true, "options": [] },
+            { "code": "return_qty", "label": "退货数量", "type": "number", "required": true, "options": [] },
+            { "code": "quality_status", "label": "退回品状态", "type": "select", "required": true, "options": ["可再销售", "待检", "降级处理", "报废"] },
+            { "code": "refund_amount", "label": "冲减金额", "type": "number", "required": true, "options": [] },
+            { "code": "return_status", "label": "处理状态", "type": "select", "required": true, "options": ["待收货", "已收货", "已冲账", "已关闭"] }
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按退货原因与客户统计退货数量与金额"],
+          "alerts": ["退货已收货但未冲减应收的单据"]
+        },
+        {
+          "key": "frm_credit_control",
+          "name": "信用与欠款控制",
+          "node_type": "form",
+          "purpose": "把客户的额度占用、逾期金额与控制动作记下来，超额发货必须有人批而不是系统默默放行",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "credit_limit", "label": "信用额度", "type": "number", "required": true, "options": [] },
+            { "code": "used_credit", "label": "已占用额度", "type": "number", "required": true, "options": [] },
+            { "code": "available_credit", "label": "可用额度", "type": "number", "required": true, "options": [] },
+            { "code": "overdue_amount", "label": "逾期金额", "type": "number", "required": false, "options": [] },
+            { "code": "overdue_days", "label": "最长逾期天数", "type": "number", "required": false, "options": [] },
+            { "code": "control_action", "label": "控制动作", "type": "select", "required": true, "options": ["正常", "预警", "暂停接单", "暂停发货", "恢复正常"] },
+            { "code": "reviewer", "label": "复核人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "review_date", "label": "复核日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["客户额度占用率排名"],
+          "alerts": ["可用额度为负但未触发控制动作的客户"]
+        }
+      ]
+    },
+    {
+      "key": "purchasing",
+      "name": "采购供应",
+      "priority": "core",
+      "purpose": "请购、采购、收货、退货与供应商评价闭环；分批收货、超收容差与价格差异都要能追到原始行",
+      "regulation_refs": ["需求说明书 5.M04", "需求说明书 8 采购订单及收货", "需求说明书 9 采购到付款"],
+      "forms": [
+        {
+          "key": "frm_purchase_request",
+          "name": "请购单",
+          "node_type": "flow_form",
+          "purpose": "把生产领用、备货补货与备件需求统一成采购的来源行，避免口头采购",
+          "fields": [
+            { "code": "request_no", "label": "请购单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "request_dept", "label": "申请部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "requester", "label": "申请人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "request_date", "label": "申请日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "required_date", "label": "需求日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "purpose", "label": "用途", "type": "select", "required": true, "options": ["生产领用", "备货补货", "设备备件", "研发试制", "办公行政", "其他"] },
+            { "code": "items", "label": "请购明细", "type": "subform", "required": true, "options": [] },
+            { "code": "est_amount", "label": "预估金额", "type": "number", "required": false, "options": [] },
+            { "code": "request_status", "label": "执行状态", "type": "select", "required": true, "options": ["未转采购", "部分转采购", "已转采购", "已关闭"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按部门与用途统计请购金额"],
+          "alerts": ["需求日期临近但仍未转采购的请购单"]
+        },
+        {
+          "key": "frm_purchase_order",
+          "name": "采购订单",
+          "node_type": "flow_form",
+          "purpose": "对供应商的正式承诺，承载要求到货日与已收未收数量，是应付与在途的来源",
+          "fields": [
+            { "code": "po_no", "label": "采购单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "supplier", "label": "供应商", "type": "input_text", "required": true, "options": [] },
+            { "code": "order_date", "label": "订单日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "required_date", "label": "要求到货日", "type": "date_time", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "payment_terms", "label": "付款条件", "type": "select", "required": true, "options": ["现结", "月结30天", "月结60天", "月结90天", "预付款"] },
+            { "code": "items", "label": "采购明细", "type": "subform", "required": true, "options": [] },
+            { "code": "order_amount", "label": "订单金额", "type": "number", "required": true, "options": [] },
+            { "code": "received_qty", "label": "已收数量", "type": "number", "required": false, "options": [] },
+            { "code": "unreceived_qty", "label": "未收数量", "type": "number", "required": true, "options": [] },
+            { "code": "buyer", "label": "采购员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "order_status", "label": "执行状态", "type": "select", "required": true, "options": ["未执行", "部分执行", "完成", "关闭", "已取消"] }
+          ],
+          "approval_hint": "amount_threshold",
+          "print_hint": "standard_document",
+          "reports": ["按供应商统计采购金额与到货准时率"],
+          "alerts": ["超过要求到货日仍有未收数量的采购单"]
+        },
+        {
+          "key": "frm_goods_receipt",
+          "name": "到货收货单",
+          "node_type": "flow_form",
+          "purpose": "记录实际到货与质量状态；到货、检验合格、入库是三个不同事实，口径只能有一套",
+          "fields": [
+            { "code": "receipt_no", "label": "收货单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_po_no", "label": "来源采购单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "supplier", "label": "供应商", "type": "input_text", "required": true, "options": [] },
+            { "code": "receipt_date", "label": "到货日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "warehouse", "label": "收货仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "items", "label": "收货明细", "type": "subform", "required": true, "options": [] },
+            { "code": "received_qty", "label": "实收数量", "type": "number", "required": true, "options": [] },
+            { "code": "over_tolerance", "label": "超收容差（%）", "type": "number", "required": false, "options": [] },
+            { "code": "quality_status", "label": "质量状态", "type": "select", "required": true, "options": ["待检", "合格", "不合格", "让步接收"] },
+            { "code": "inspector", "label": "验收人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按供应商统计到货批次与一次合格率"],
+          "alerts": ["实收数量超出采购数量加容差的收货单", "长期停留在待检状态的收货批次"]
+        },
+        {
+          "key": "frm_purchase_return",
+          "name": "采购退货单",
+          "node_type": "flow_form",
+          "purpose": "按原收货行退回并冲减应付，退货原因要能支撑供应商评价",
+          "fields": [
+            { "code": "return_no", "label": "退货单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_receipt_no", "label": "原收货单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "supplier", "label": "供应商", "type": "input_text", "required": true, "options": [] },
+            { "code": "return_date", "label": "退货日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "return_reason", "label": "退货原因", "type": "select", "required": true, "options": ["质量不合格", "数量短缺", "规格不符", "超期交付", "包装破损", "其他"] },
+            { "code": "items", "label": "退货明细", "type": "subform", "required": true, "options": [] },
+            { "code": "return_qty", "label": "退货数量", "type": "number", "required": true, "options": [] },
+            { "code": "deduct_amount", "label": "冲减金额", "type": "number", "required": true, "options": [] },
+            { "code": "return_status", "label": "处理状态", "type": "select", "required": true, "options": ["待退运", "已退运", "已冲账", "已关闭"] }
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按退货原因统计供应商退货率"],
+          "alerts": ["已退运但未冲减应付的退货单"]
+        },
+        {
+          "key": "frm_supplier_evaluation",
+          "name": "供应商评价",
+          "node_type": "form",
+          "purpose": "按周期对交付、质量、价格与服务打分，评价结果要能反作用于采购准入",
+          "fields": [
+            { "code": "eval_no", "label": "评价编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "supplier", "label": "供应商", "type": "input_text", "required": true, "options": [] },
+            { "code": "eval_period", "label": "评价周期", "type": "date_range", "required": true, "options": [] },
+            { "code": "on_time_rate", "label": "准时交付率（%）", "type": "number", "required": true, "options": [] },
+            { "code": "quality_pass_rate", "label": "来料合格率（%）", "type": "number", "required": true, "options": [] },
+            { "code": "price_score", "label": "价格得分", "type": "number", "required": false, "options": [] },
+            { "code": "service_score", "label": "服务得分", "type": "number", "required": false, "options": [] },
+            { "code": "total_score", "label": "综合得分", "type": "number", "required": true, "options": [] },
+            { "code": "grade", "label": "评定等级", "type": "select", "required": true, "options": ["A", "B", "C", "D"] },
+            { "code": "evaluator", "label": "评价人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "action", "label": "后续动作", "type": "select", "required": true, "options": ["继续合作", "增加份额", "限制采购", "要求整改", "淘汰"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["供应商综合得分排名与等级分布"],
+          "alerts": ["连续两期评为 D 但仍在下单的供应商"]
+        }
+      ]
+    },
+    {
+      "key": "inventory",
+      "name": "库存仓储",
+      "priority": "core",
+      "purpose": "出入库、调拨、盘点与库存流水；余额只能由已过账的库存事件汇总出来，不允许直接编辑",
+      "regulation_refs": ["需求说明书 5.M05", "需求说明书 9 库存规则与确定性计算"],
+      "forms": [
+        {
+          "key": "frm_stock_in",
+          "name": "入库单",
+          "node_type": "flow_form",
+          "purpose": "各类入库的统一入口，按来源单据类型区分业务含义并产生库存事件",
+          "fields": [
+            { "code": "in_no", "label": "入库单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "in_type", "label": "入库类型", "type": "select", "required": true, "options": ["采购入库", "生产完工入库", "销售退货入库", "调拨入库", "盘盈入库", "其他入库"] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "入库仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "in_date", "label": "入库日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "入库明细", "type": "subform", "required": true, "options": [] },
+            { "code": "in_qty", "label": "入库数量", "type": "number", "required": true, "options": [] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按入库类型与月份统计入库数量"],
+          "alerts": ["已审批超过约定时限仍未过账的入库单"]
+        },
+        {
+          "key": "frm_stock_out",
+          "name": "出库单",
+          "node_type": "flow_form",
+          "purpose": "各类出库的统一入口；扣减实存与释放预留必须是同一次受控操作",
+          "fields": [
+            { "code": "out_no", "label": "出库单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "out_type", "label": "出库类型", "type": "select", "required": true, "options": ["销售出库", "生产领料出库", "调拨出库", "采购退货出库", "报废出库", "盘亏出库", "其他出库"] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "出库仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "out_date", "label": "出库日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "出库明细", "type": "subform", "required": true, "options": [] },
+            { "code": "out_qty", "label": "出库数量", "type": "number", "required": true, "options": [] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按出库类型与月份统计出库数量"],
+          "alerts": ["出库数量超过可用库存且未经负库存授权的单据"]
+        },
+        {
+          "key": "frm_stock_transfer",
+          "name": "调拨单",
+          "node_type": "flow_form",
+          "purpose": "组织内或仓间移库，在途数量单列，不能一出一入直接双计",
+          "fields": [
+            { "code": "transfer_no", "label": "调拨单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "from_warehouse", "label": "调出仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "to_warehouse", "label": "调入仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "transfer_date", "label": "调出日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "调拨明细", "type": "subform", "required": true, "options": [] },
+            { "code": "transfer_qty", "label": "调拨数量", "type": "number", "required": true, "options": [] },
+            { "code": "in_transit_qty", "label": "在途数量", "type": "number", "required": true, "options": [] },
+            { "code": "receive_date", "label": "签收日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "transfer_status", "label": "调拨状态", "type": "select", "required": true, "options": ["已发出", "在途", "已签收", "差异待处理"] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["在途调拨数量与时长分布"],
+          "alerts": ["在途超过约定时长未签收的调拨单", "调入数量与调出数量不一致的调拨单"]
+        },
+        {
+          "key": "frm_stock_count",
+          "name": "盘点单",
+          "node_type": "flow_form",
+          "purpose": "记录账面快照时点与实盘结果；禁止用当前库存与不同时点实盘数直接相减",
+          "fields": [
+            { "code": "count_no", "label": "盘点单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "count_scope", "label": "盘点范围", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "盘点仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "snapshot_time", "label": "账面快照时点", "type": "date_time", "required": true, "options": [] },
+            { "code": "count_date", "label": "盘点日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "盘点明细", "type": "subform", "required": true, "options": [] },
+            { "code": "book_qty", "label": "账面数量", "type": "number", "required": true, "options": [] },
+            { "code": "actual_qty", "label": "实盘数量", "type": "number", "required": true, "options": [] },
+            { "code": "diff_qty", "label": "差异数量", "type": "number", "required": true, "options": [] },
+            { "code": "diff_reason", "label": "差异原因", "type": "select", "required": false, "options": ["账实差异", "报废未录", "错发错收", "计量误差", "盗损", "其他"] },
+            { "code": "recounter", "label": "复盘人", "type": "member_picker", "required": false, "options": [] },
+            { "code": "adjust_doc_no", "label": "调整单号", "type": "input_text", "required": false, "options": [] },
+            { "code": "count_status", "label": "盘点状态", "type": "select", "required": true, "options": ["盘点中", "待复盘", "待调整", "已调整", "已关闭"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "inspection_checklist",
+          "reports": ["按仓库统计盘点差异金额与差异率"],
+          "alerts": ["差异数量不为零但未生成调整单的盘点单"]
+        },
+        {
+          "key": "frm_stock_transaction",
+          "name": "库存流水",
+          "node_type": "form",
+          "purpose": "库存余额的唯一来源；每一笔都带来源单行、货权与批次，调整只能以事件和冲销留痕",
+          "fields": [
+            { "code": "txn_no", "label": "流水号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "txn_time", "label": "发生时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "txn_event", "label": "业务事件", "type": "select", "required": true, "options": ["入库", "出库", "调拨出", "调拨入", "盘盈", "盘亏", "冻结", "解冻", "预留", "释放预留", "冲销"] },
+            { "code": "material", "label": "物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "batch_no", "label": "批次号", "type": "input_text", "required": false, "options": [] },
+            { "code": "owner_party", "label": "货权归属", "type": "select", "required": true, "options": ["自有", "客户来料", "供应商寄售", "受托代管"] },
+            { "code": "change_qty", "label": "变动数量", "type": "number", "required": true, "options": [] },
+            { "code": "balance_qty", "label": "结存数量", "type": "number", "required": true, "options": [] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按物料、仓库、货主汇总结存数量", "指定期间的收发存明细"],
+          "alerts": ["结存数量为负的物料仓库组合"]
+        }
+      ]
+    },
+    {
+      "key": "settlement",
+      "name": "业务结算",
+      "priority": "core",
+      "purpose": "应收应付、收付款与核销；审批通过不等于款到账，核销不得超额，预收预付余额要能对出来",
+      "regulation_refs": ["需求说明书 5.M07", "需求说明书 8 收付款与核销", "需求说明书 11 财务边界"],
+      "forms": [
+        {
+          "key": "frm_receivable",
+          "name": "应收单",
+          "node_type": "form",
+          "purpose": "按发货或合同口径形成业务应收，账龄与核销状态都挂在它身上",
+          "fields": [
+            { "code": "ar_no", "label": "应收单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "bill_date", "label": "单据日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "due_date", "label": "到期日", "type": "date_time", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "ar_amount", "label": "应收金额", "type": "number", "required": true, "options": [] },
+            { "code": "received_amount", "label": "已收金额", "type": "number", "required": false, "options": [] },
+            { "code": "unsettled_amount", "label": "未核销金额", "type": "number", "required": true, "options": [] },
+            { "code": "aging_days", "label": "账龄天数", "type": "number", "required": false, "options": [] },
+            { "code": "ar_status", "label": "核销状态", "type": "select", "required": true, "options": ["未核销", "部分核销", "已核销", "坏账"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按客户与账龄区间统计未核销金额"],
+          "alerts": ["超过到期日仍未核销的应收单"]
+        },
+        {
+          "key": "frm_payable",
+          "name": "应付单",
+          "node_type": "form",
+          "purpose": "按收货或合同口径形成业务应付，付款计划与核销以它为准",
+          "fields": [
+            { "code": "ap_no", "label": "应付单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "supplier", "label": "供应商", "type": "input_text", "required": true, "options": [] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "bill_date", "label": "单据日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "due_date", "label": "到期日", "type": "date_time", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "ap_amount", "label": "应付金额", "type": "number", "required": true, "options": [] },
+            { "code": "paid_amount", "label": "已付金额", "type": "number", "required": false, "options": [] },
+            { "code": "unsettled_amount", "label": "未核销金额", "type": "number", "required": true, "options": [] },
+            { "code": "ap_status", "label": "核销状态", "type": "select", "required": true, "options": ["未核销", "部分核销", "已核销", "已作废"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按供应商与到期日统计待付金额"],
+          "alerts": ["已到期未付且无付款计划的应付单"]
+        },
+        {
+          "key": "frm_payment_record",
+          "name": "收付款单",
+          "node_type": "flow_form",
+          "purpose": "记录实际收付；审批通过只代表允许支付，到账与否必须有人工确认或接口回执",
+          "fields": [
+            { "code": "payment_no", "label": "收付款单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "direction", "label": "收付方向", "type": "select", "required": true, "options": ["收款", "付款"] },
+            { "code": "counterparty", "label": "往来单位", "type": "input_text", "required": true, "options": [] },
+            { "code": "account", "label": "收付账户", "type": "input_text", "required": true, "options": [] },
+            { "code": "currency", "label": "币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "amount", "label": "金额", "type": "number", "required": true, "options": [] },
+            { "code": "business_date", "label": "业务日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "payment_ref", "label": "支付参考号", "type": "input_text", "required": false, "options": [] },
+            { "code": "voucher", "label": "回单附件", "type": "attachment", "required": false, "options": [] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "confirm_status", "label": "到账确认", "type": "select", "required": true, "options": ["待确认", "已确认到账", "确认失败", "已退回"] }
+          ],
+          "approval_hint": "amount_threshold",
+          "print_hint": "standard_document",
+          "reports": ["按月份与方向统计收付款金额"],
+          "alerts": ["审批通过但长期未确认到账的收付款单"]
+        },
+        {
+          "key": "frm_settlement_offset",
+          "name": "核销记录",
+          "node_type": "form",
+          "purpose": "把收付款行与应收应付行按金额对应起来，支持部分核销并留住差额原因",
+          "fields": [
+            { "code": "offset_no", "label": "核销编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "payment_no", "label": "收付款单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "ar_ap_no", "label": "应收应付单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "offset_currency", "label": "核销币种", "type": "select", "required": true, "options": ["CNY", "USD", "EUR", "HKD", "JPY"] },
+            { "code": "offset_amount", "label": "核销金额", "type": "number", "required": true, "options": [] },
+            { "code": "offset_date", "label": "核销日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "diff_amount", "label": "差额", "type": "number", "required": false, "options": [] },
+            { "code": "diff_reason", "label": "差额原因", "type": "select", "required": false, "options": ["汇兑损益", "商业折让", "手续费", "尾差", "无差额"] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按期间统计核销金额与未分配余额"],
+          "alerts": ["核销金额合计超过原单金额的记录"]
+        }
+      ]
+    },
+    {
+      "key": "analytics",
+      "name": "分析与预警",
+      "priority": "core",
+      "purpose": "把经营指标的口径固定下来，并让库存、交期、质量、账龄这些异常落到具体责任人的待办上",
+      "regulation_refs": ["需求说明书 5.M22", "需求说明书 13 看板 预警与打印"],
+      "forms": [
+        {
+          "key": "frm_kpi_definition",
+          "name": "经营指标口径",
+          "node_type": "form",
+          "purpose": "每个指标都要说清来源单据、粒度、公式、刷新频率与可见范围，避免同名不同算法",
+          "fields": [
+            { "code": "kpi_code", "label": "指标编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "kpi_name", "label": "指标名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "kpi_category", "label": "指标分类", "type": "select", "required": true, "options": ["履约交付", "库存周转", "质量", "成本毛利", "资金账龄", "采购供应"] },
+            { "code": "source_form", "label": "来源单据", "type": "input_text", "required": true, "options": [] },
+            { "code": "granularity", "label": "统计粒度", "type": "select", "required": true, "options": ["单据", "日", "周", "月", "客户", "供应商", "物料", "订单"] },
+            { "code": "formula", "label": "计算公式", "type": "textarea", "required": true, "options": [] },
+            { "code": "refresh_cycle", "label": "刷新频率", "type": "select", "required": true, "options": ["实时", "每小时", "每日", "每周"] },
+            { "code": "visible_roles", "label": "可见岗位", "type": "multi_select", "required": true, "options": ["销售", "采购", "仓储", "计划", "生产", "质量", "财务", "管理层"] },
+            { "code": "owner", "label": "口径负责人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按分类统计已定义指标数量"],
+          "alerts": ["公式为空或来源单据已停用的指标"]
+        },
+        {
+          "key": "frm_exception_task",
+          "name": "异常待办",
+          "node_type": "form",
+          "purpose": "把各类预警收敛成一张有责任人、有时限、有结论的待办，异常不能只停在看板上",
+          "fields": [
+            { "code": "task_no", "label": "待办编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "task_source", "label": "异常来源", "type": "select", "required": true, "options": ["库存预警", "交期逾期", "质量异常", "接口失败", "账龄超期", "盘点差异", "信用超额"] },
+            { "code": "related_doc_no", "label": "关联单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "found_time", "label": "发现时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "severity", "label": "严重程度", "type": "select", "required": true, "options": ["紧急", "高", "中", "低"] },
+            { "code": "owner", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "due_date", "label": "要求完成日", "type": "date_time", "required": true, "options": [] },
+            { "code": "handle_result", "label": "处理结论", "type": "textarea", "required": false, "options": [] },
+            { "code": "task_status", "label": "处理状态", "type": "select", "required": true, "options": ["待处理", "处理中", "已关闭", "已升级"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按来源与责任人统计待办数量与超期率"],
+          "alerts": ["超过要求完成日仍未关闭的待办"]
+        }
+      ]
+    },
+    {
+      "key": "integration",
+      "name": "集成与迁移",
+      "priority": "recommended",
+      "purpose": "对接财务、MES、WMS 等既有系统，并管住上线切换；每类数据只能有一个权威来源，失败要可见可重试可对账",
+      "regulation_refs": ["需求说明书 5.M24", "需求说明书 14 集成规格"],
+      "forms": [
+        {
+          "key": "frm_interface_task",
+          "name": "接口任务配置",
+          "node_type": "form",
+          "purpose": "声明每个接口的数据所有者、方向、幂等键与重试策略，禁止无主次的双向覆盖",
+          "fields": [
+            { "code": "task_code", "label": "任务编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "task_name", "label": "任务名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "external_system", "label": "外部系统", "type": "select", "required": true, "options": ["财务软件", "MES", "WMS", "PLM", "电商平台", "物流平台", "其他"] },
+            { "code": "direction", "label": "同步方向", "type": "select", "required": true, "options": ["推送到外部", "从外部拉取", "双向"] },
+            { "code": "object_type", "label": "同步对象", "type": "input_text", "required": true, "options": [] },
+            { "code": "trigger_mode", "label": "触发方式", "type": "select", "required": true, "options": ["实时", "定时", "手工"] },
+            { "code": "owner_system", "label": "权威来源", "type": "select", "required": true, "options": ["本系统", "外部系统"] },
+            { "code": "idempotent_key", "label": "幂等键", "type": "input_text", "required": true, "options": [] },
+            { "code": "retry_policy", "label": "失败策略", "type": "select", "required": true, "options": ["不重试", "重试3次", "指数退避重试", "进入人工队列"] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按外部系统统计接口任务数与启用情况"],
+          "alerts": ["双向同步但未声明权威来源的任务"]
+        },
+        {
+          "key": "frm_sync_log",
+          "name": "同步日志",
+          "node_type": "form",
+          "purpose": "每次执行的成败与差异都要留下来，失败不能静默丢失或被标成成功",
+          "fields": [
+            { "code": "log_no", "label": "日志编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "task_code", "label": "任务编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "exec_time", "label": "执行时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "direction", "label": "同步方向", "type": "select", "required": true, "options": ["推送到外部", "从外部拉取"] },
+            { "code": "record_count", "label": "处理条数", "type": "number", "required": true, "options": [] },
+            { "code": "success_count", "label": "成功条数", "type": "number", "required": true, "options": [] },
+            { "code": "fail_count", "label": "失败条数", "type": "number", "required": true, "options": [] },
+            { "code": "error_message", "label": "错误信息", "type": "textarea", "required": false, "options": [] },
+            { "code": "retry_count", "label": "重试次数", "type": "number", "required": false, "options": [] },
+            { "code": "log_status", "label": "执行结果", "type": "select", "required": true, "options": ["成功", "部分失败", "失败", "重试后成功"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按任务统计失败条数与平均重试次数"],
+          "alerts": ["连续多次失败且未进入人工队列的接口任务"]
+        },
+        {
+          "key": "frm_migration_batch",
+          "name": "数据导入批次",
+          "node_type": "form",
+          "purpose": "主数据、期初库存与未结单据的导入都要分批留痕，先试导入再确认，可回退",
+          "fields": [
+            { "code": "batch_no", "label": "批次编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "data_type", "label": "数据类型", "type": "select", "required": true, "options": ["物料", "客户", "供应商", "期初库存", "未结销售订单", "未结采购订单", "期初应收应付"] },
+            { "code": "import_time", "label": "导入时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "source_file", "label": "源文件", "type": "attachment", "required": false, "options": [] },
+            { "code": "total_rows", "label": "总行数", "type": "number", "required": true, "options": [] },
+            { "code": "success_rows", "label": "成功行数", "type": "number", "required": true, "options": [] },
+            { "code": "fail_rows", "label": "失败行数", "type": "number", "required": true, "options": [] },
+            { "code": "checksum_result", "label": "对账结论", "type": "select", "required": true, "options": ["对平", "数量不平", "金额不平", "待核对"] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "batch_status", "label": "批次状态", "type": "select", "required": true, "options": ["试导入", "已确认", "已回退"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按数据类型统计导入成功率与对账结论"],
+          "alerts": ["对账未对平却已确认的导入批次"]
+        }
+      ]
+    },
+    {
+      "key": "traceability",
+      "name": "批次与序列追溯",
+      "priority": "optional",
+      "purpose": "批次、序列号与效期管理，支持拆批合批并保留投入产出谱系，能从客户反查到来料批",
+      "regulation_refs": ["需求说明书 5.M06", "需求说明书 9 批次追溯", "ERPNext Batch [S8]", "ERPNext Serial Number [S9]"],
+      "forms": [
+        {
+          "key": "frm_batch",
+          "name": "批次档案",
+          "node_type": "form",
+          "purpose": "批次的生产日期、效期与质量状态；过期或冻结批次不得出库",
+          "fields": [
+            { "code": "batch_no", "label": "批次号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material", "label": "物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "production_date", "label": "生产日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "expire_date", "label": "有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "supplier_batch", "label": "供应商批号", "type": "input_text", "required": false, "options": [] },
+            { "code": "inbound_doc_no", "label": "入库来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "quantity", "label": "入库数量", "type": "number", "required": true, "options": [] },
+            { "code": "remaining_qty", "label": "剩余数量", "type": "number", "required": true, "options": [] },
+            { "code": "warehouse", "label": "所在仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "quality_status", "label": "质量状态", "type": "select", "required": true, "options": ["待检", "合格", "不合格", "冻结", "已过期", "让步接收"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["按物料统计在库批次数与最早效期"],
+          "alerts": ["效期在 90 天内或已过期但仍有剩余数量的批次"]
+        },
+        {
+          "key": "frm_serial",
+          "name": "序列号档案",
+          "node_type": "form",
+          "purpose": "单件产品的位置、来源与保修信息，售后与返修都靠它定位",
+          "fields": [
+            { "code": "serial_no", "label": "序列号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material", "label": "物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "batch_no", "label": "所属批次", "type": "input_text", "required": false, "options": [] },
+            { "code": "inbound_date", "label": "入库日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "current_location", "label": "当前位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer", "label": "所属客户", "type": "input_text", "required": false, "options": [] },
+            { "code": "warranty_end", "label": "保修截止", "type": "date_time", "required": false, "options": [] },
+            { "code": "serial_status", "label": "序列状态", "type": "select", "required": true, "options": ["在库", "已发货", "安装中", "已退回", "返修中", "已报废"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["按状态统计序列号数量"],
+          "alerts": ["保修即将到期的已发货序列号"]
+        },
+        {
+          "key": "frm_trace_link",
+          "name": "追溯关系",
+          "node_type": "form",
+          "purpose": "记录投入批与产出批的多对多关系，拆批、合批与跨工段转换都要接得上",
+          "fields": [
+            { "code": "link_no", "label": "关系编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "event_type", "label": "事件类型", "type": "select", "required": true, "options": ["投料", "产出", "拆批", "合批", "调拨", "发货", "退回", "返工重投"] },
+            { "code": "input_batch", "label": "投入批次", "type": "input_text", "required": false, "options": [] },
+            { "code": "output_batch", "label": "产出批次", "type": "input_text", "required": false, "options": [] },
+            { "code": "related_doc_no", "label": "关联单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "quantity", "label": "数量", "type": "number", "required": true, "options": [] },
+            { "code": "unit", "label": "单位", "type": "select", "required": true, "options": ["个", "件", "套", "千克", "吨", "米", "升", "箱"] },
+            { "code": "event_time", "label": "发生时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["指定成品批次的正向与反向追溯链"],
+          "alerts": ["产出批次没有任何投入批次的追溯断链"]
+        }
+      ]
+    },
+    {
+      "key": "product_engineering",
+      "name": "产品工程",
+      "priority": "optional",
+      "purpose": "BOM 多层结构与版本、替代料与配置规则；BOM 不得成环，已下达工单保留快照不受后续改版影响",
+      "regulation_refs": ["需求说明书 5.M09", "需求说明书 8 BOM与生产工单"],
+      "forms": [
+        {
+          "key": "frm_bom",
+          "name": "BOM 物料清单",
+          "node_type": "flow_form",
+          "purpose": "产品与组件的用量关系及生效范围，是缺料计算与领料的依据",
+          "fields": [
+            { "code": "bom_no", "label": "BOM 编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "product", "label": "产品物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "bom_version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "factory", "label": "适用工厂", "type": "input_text", "required": false, "options": [] },
+            { "code": "base_qty", "label": "基准产量", "type": "number", "required": true, "options": [] },
+            { "code": "base_unit", "label": "基准单位", "type": "select", "required": true, "options": ["个", "件", "套", "千克", "吨", "米", "升", "箱"] },
+            { "code": "items", "label": "组件明细", "type": "subform", "required": true, "options": [] },
+            { "code": "effective_range", "label": "生效期间", "type": "date_range", "required": true, "options": [] },
+            { "code": "bom_status", "label": "审批状态", "type": "select", "required": true, "options": ["草稿", "审批中", "已生效", "已废止"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按产品统计 BOM 版本数与层级深度"],
+          "alerts": ["存在循环引用的 BOM", "生效期间相互重叠的同产品 BOM 版本"]
+        },
+        {
+          "key": "frm_bom_change",
+          "name": "BOM 变更申请",
+          "node_type": "flow_form",
+          "purpose": "替换料、用量调整与废止都走变更单，并标明影响到哪些在制订单",
+          "fields": [
+            { "code": "change_no", "label": "变更单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "bom_no", "label": "原 BOM 编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "change_type", "label": "变更类型", "type": "select", "required": true, "options": ["新增组件", "删除组件", "替换料", "用量调整", "工艺变更", "版本废止"] },
+            { "code": "before_content", "label": "变更前内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "after_content", "label": "变更后内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "change_reason", "label": "变更原因", "type": "textarea", "required": true, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "affected_orders", "label": "受影响订单", "type": "textarea", "required": false, "options": [] },
+            { "code": "applicant", "label": "申请人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "change_status", "label": "处理状态", "type": "select", "required": true, "options": ["草稿", "审批中", "已生效", "已驳回"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按变更类型统计变更频次"],
+          "alerts": ["已生效但受影响在制订单未处理的变更"]
+        },
+        {
+          "key": "frm_substitute_group",
+          "name": "替代料组",
+          "node_type": "form",
+          "purpose": "主料缺货时可用哪些替代料、换算比例与优先级，替换要能在工单上追溯",
+          "fields": [
+            { "code": "group_code", "label": "替代组编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "main_material", "label": "主料", "type": "input_text", "required": true, "options": [] },
+            { "code": "substitute_material", "label": "替代料", "type": "input_text", "required": true, "options": [] },
+            { "code": "substitute_ratio", "label": "替代比例", "type": "number", "required": true, "options": [] },
+            { "code": "priority", "label": "优先级", "type": "number", "required": true, "options": [] },
+            { "code": "apply_scope", "label": "适用范围", "type": "select", "required": true, "options": ["全部", "指定客户", "指定工单", "指定工厂"] },
+            { "code": "condition_note", "label": "使用条件说明", "type": "textarea", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按主料统计可用替代方案数"],
+          "alerts": ["替代料本身已停用的替代组"]
+        },
+        {
+          "key": "frm_product_config",
+          "name": "产品配置规则",
+          "node_type": "form",
+          "purpose": "按规则选配出产品变体（CTO），并校验选项之间是否兼容；不是所有定制都要重新设计",
+          "fields": [
+            { "code": "config_code", "label": "规则编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "product_family", "label": "产品族", "type": "input_text", "required": true, "options": [] },
+            { "code": "option_category", "label": "选项类别", "type": "select", "required": true, "options": ["规格尺寸", "颜色外观", "功率性能", "接口类型", "附件配置", "包装方式"] },
+            { "code": "option_value", "label": "选项值", "type": "input_text", "required": true, "options": [] },
+            { "code": "compatible_rule", "label": "兼容性规则", "type": "textarea", "required": false, "options": [] },
+            { "code": "price_delta", "label": "价格增减", "type": "number", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按产品族统计可选配置组合数"],
+          "alerts": ["互斥规则冲突导致无法生成合法配置的产品族"]
+        }
+      ]
+    },
+    {
+      "key": "routing_resources",
+      "name": "工艺与资源",
+      "priority": "optional",
+      "purpose": "工艺路线、工序、工作中心与资源日历；没有日历和产能就不能承诺容量校验或自动排程",
+      "regulation_refs": ["需求说明书 5.M11", "需求说明书 10 排程分三级"],
+      "forms": [
+        {
+          "key": "frm_routing",
+          "name": "工艺路线",
+          "node_type": "flow_form",
+          "purpose": "定义工序顺序、标准工时与外协标记，是报工与工序成本的依据",
+          "fields": [
+            { "code": "routing_no", "label": "路线编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "product", "label": "产品物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "routing_version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "operations", "label": "工序明细", "type": "subform", "required": true, "options": [] },
+            { "code": "total_std_hours", "label": "标准总工时", "type": "number", "required": true, "options": [] },
+            { "code": "effective_range", "label": "生效期间", "type": "date_range", "required": true, "options": [] },
+            { "code": "routing_status", "label": "审批状态", "type": "select", "required": true, "options": ["草稿", "审批中", "已生效", "已废止"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按产品统计工序数与标准工时"],
+          "alerts": ["有 BOM 但没有有效工艺路线的自制件"]
+        },
+        {
+          "key": "frm_work_center",
+          "name": "工作中心",
+          "node_type": "form",
+          "purpose": "设备、工位或产线的产能与费率，是产能校验与人工成本的基础",
+          "fields": [
+            { "code": "wc_code", "label": "工作中心编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "wc_name", "label": "工作中心名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "wc_type", "label": "类型", "type": "select", "required": true, "options": ["设备", "工位", "产线", "班组", "外协"] },
+            { "code": "department", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "capacity_per_day", "label": "日产能", "type": "number", "required": true, "options": [] },
+            { "code": "capacity_unit", "label": "产能单位", "type": "select", "required": true, "options": ["小时", "件", "千克", "批"] },
+            { "code": "hourly_rate", "label": "小时费率", "type": "number", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["启用", "停用", "维修停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计工作中心产能"],
+          "alerts": ["被工艺路线引用但已停用的工作中心"]
+        },
+        {
+          "key": "frm_resource_calendar",
+          "name": "资源日历",
+          "node_type": "form",
+          "purpose": "每个工作中心每天的可用工时与停机，没有它就谈不上有限产能排程",
+          "fields": [
+            { "code": "calendar_no", "label": "日历编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_center", "label": "工作中心", "type": "input_text", "required": true, "options": [] },
+            { "code": "calendar_date", "label": "日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "shift", "label": "班次", "type": "select", "required": true, "options": ["白班", "中班", "夜班", "全天"] },
+            { "code": "available_hours", "label": "可用工时", "type": "number", "required": true, "options": [] },
+            { "code": "downtime_hours", "label": "停机工时", "type": "number", "required": false, "options": [] },
+            { "code": "downtime_reason", "label": "停机原因", "type": "select", "required": false, "options": ["计划保养", "设备故障", "换型调试", "无订单", "缺料", "其他"] },
+            { "code": "remark", "label": "备注", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按工作中心统计可用工时与停机率"],
+          "alerts": ["停机工时超过可用工时的日历记录"]
+        }
+      ]
+    },
+    {
+      "key": "production",
+      "name": "生产执行",
+      "priority": "optional",
+      "purpose": "工单、领退补料、工序报工、完工入库与返工；领料、报工、入库的数量关系必须解释得通",
+      "regulation_refs": ["需求说明书 5.M13", "需求说明书 9 需求到生产", "需求说明书 16 机械加工企业示例"],
+      "forms": [
+        {
+          "key": "frm_production_order",
+          "name": "生产工单",
+          "node_type": "flow_form",
+          "purpose": "制造执行的主单据，下达时固化 BOM 与工艺快照，在制、完工、报废都挂在它下面",
+          "fields": [
+            { "code": "order_no", "label": "工单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "product", "label": "产品物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "plan_qty", "label": "计划数量", "type": "number", "required": true, "options": [] },
+            { "code": "source_order_no", "label": "需求来源单号", "type": "input_text", "required": false, "options": [] },
+            { "code": "factory", "label": "生产工厂", "type": "input_text", "required": true, "options": [] },
+            { "code": "bom_version", "label": "BOM 版本快照", "type": "input_text", "required": true, "options": [] },
+            { "code": "routing_version", "label": "工艺版本快照", "type": "input_text", "required": false, "options": [] },
+            { "code": "plan_start", "label": "计划开工日", "type": "date_time", "required": true, "options": [] },
+            { "code": "plan_finish", "label": "计划完工日", "type": "date_time", "required": true, "options": [] },
+            { "code": "order_priority", "label": "优先级", "type": "select", "required": true, "options": ["紧急", "高", "普通", "低"] },
+            { "code": "finished_qty", "label": "完工数量", "type": "number", "required": false, "options": [] },
+            { "code": "scrap_qty", "label": "报废数量", "type": "number", "required": false, "options": [] },
+            { "code": "wip_qty", "label": "在制数量", "type": "number", "required": false, "options": [] },
+            { "code": "owner", "label": "生产负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "order_status", "label": "工单状态", "type": "select", "required": true, "options": ["已下达", "生产中", "已完工", "已结案", "已取消"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按状态与产品统计工单数、计划量与完工量"],
+          "alerts": ["超过计划完工日仍未完工的工单", "完工加报废数量大于计划数量的工单"]
+        },
+        {
+          "key": "frm_material_issue",
+          "name": "生产领料单",
+          "node_type": "flow_form",
+          "purpose": "按工单领料、补料与退料，超领要走授权，领料数量进成本的直接材料",
+          "fields": [
+            { "code": "issue_no", "label": "领料单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "production_order_no", "label": "工单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "发料仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "issue_date", "label": "领料日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "领料明细", "type": "subform", "required": true, "options": [] },
+            { "code": "issue_qty", "label": "领料数量", "type": "number", "required": true, "options": [] },
+            { "code": "issue_type", "label": "领料类型", "type": "select", "required": true, "options": ["正常领料", "补料", "超额领料", "退料", "替代料领用"] },
+            { "code": "operator", "label": "领料人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按工单统计计划用量与实际领用量差异"],
+          "alerts": ["实际领用超过 BOM 应领量且未走超领审批的工单"]
+        },
+        {
+          "key": "frm_operation_report",
+          "name": "工序报工",
+          "node_type": "flow_form",
+          "purpose": "按工序记录合格、报废、返工数量与工时，是在制进度与人工成本的来源",
+          "fields": [
+            { "code": "report_no", "label": "报工单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "production_order_no", "label": "工单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "operation_name", "label": "工序名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_center", "label": "工作中心", "type": "input_text", "required": true, "options": [] },
+            { "code": "report_date", "label": "报工日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "qualified_qty", "label": "合格数量", "type": "number", "required": true, "options": [] },
+            { "code": "scrap_qty", "label": "报废数量", "type": "number", "required": false, "options": [] },
+            { "code": "rework_qty", "label": "返工数量", "type": "number", "required": false, "options": [] },
+            { "code": "labor_hours", "label": "人工工时", "type": "number", "required": false, "options": [] },
+            { "code": "machine_hours", "label": "机器工时", "type": "number", "required": false, "options": [] },
+            { "code": "operator", "label": "报工人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "report_status", "label": "报工状态", "type": "select", "required": true, "options": ["待确认", "已确认", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按工序与工作中心统计产出与工时"],
+          "alerts": ["同一工单同一工序重复提交的报工", "报工数量超过上道工序合格数量"]
+        },
+        {
+          "key": "frm_production_receipt",
+          "name": "完工入库单",
+          "node_type": "flow_form",
+          "purpose": "把合格完工品按批次入库，质量状态未放行的不得直接进可用库存",
+          "fields": [
+            { "code": "receipt_no", "label": "完工入库单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "production_order_no", "label": "工单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "product", "label": "产品物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "warehouse", "label": "入库仓库", "type": "input_text", "required": true, "options": [] },
+            { "code": "receipt_date", "label": "入库日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "receipt_qty", "label": "入库数量", "type": "number", "required": true, "options": [] },
+            { "code": "batch_no", "label": "产出批次号", "type": "input_text", "required": false, "options": [] },
+            { "code": "quality_status", "label": "质量状态", "type": "select", "required": true, "options": ["待检", "合格", "让步接收", "不合格"] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "post_status", "label": "过账状态", "type": "select", "required": true, "options": ["未过账", "处理中", "已过账", "过账失败", "已冲销"] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按产品与月份统计完工入库数量"],
+          "alerts": ["完工入库数量与报工合格数量不一致的工单"]
+        },
+        {
+          "key": "frm_rework_order",
+          "name": "返工单",
+          "node_type": "flow_form",
+          "purpose": "返工要追到原工单与原批次，并记录额外成本与最终去向，不能凭空多出一批合格品",
+          "fields": [
+            { "code": "rework_no", "label": "返工单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_order_no", "label": "原工单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "source_batch", "label": "原批次号", "type": "input_text", "required": false, "options": [] },
+            { "code": "product", "label": "产品物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "rework_qty", "label": "返工数量", "type": "number", "required": true, "options": [] },
+            { "code": "defect_type", "label": "缺陷类型", "type": "select", "required": true, "options": ["尺寸超差", "外观缺陷", "功能失效", "装配错误", "材质不符", "其他"] },
+            { "code": "rework_plan", "label": "返工方案", "type": "textarea", "required": true, "options": [] },
+            { "code": "extra_cost", "label": "额外成本", "type": "number", "required": false, "options": [] },
+            { "code": "rework_result", "label": "返工结果", "type": "select", "required": true, "options": ["返工合格", "降级使用", "报废", "待处理"] },
+            { "code": "handler", "label": "处理人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "rework_status", "label": "处理状态", "type": "select", "required": true, "options": ["待返工", "返工中", "已完成", "已关闭"] }
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按缺陷类型统计返工数量与额外成本"],
+          "alerts": ["返工合格但未回到原工单产出的记录"]
+        }
+      ]
+    },
+    {
+      "key": "quality",
+      "name": "质量管理",
+      "priority": "optional",
+      "purpose": "检验标准、各环节检验、不合格处置与纠正措施；检验结论要真的改变库存质量状态，不能靠改页面文字绕过",
+      "regulation_refs": ["需求说明书 5.M14", "需求说明书 8 质量检验与处置"],
+      "forms": [
+        {
+          "key": "frm_inspection_standard",
+          "name": "检验标准",
+          "node_type": "form",
+          "purpose": "按物料与检验环节定义检验项与判定规则，抽样方案由质量负责人确认",
+          "fields": [
+            { "code": "standard_no", "label": "标准编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material", "label": "适用物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "inspection_stage", "label": "检验环节", "type": "select", "required": true, "options": ["来料检验", "首件检验", "过程巡检", "完工检验", "出货检验"] },
+            { "code": "sampling_plan", "label": "抽样方案", "type": "input_text", "required": true, "options": [] },
+            { "code": "items", "label": "检验项明细", "type": "subform", "required": true, "options": [] },
+            { "code": "standard_version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["有效", "修订中", "已废止"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按环节统计已覆盖检验标准的物料比例"],
+          "alerts": ["需要检验但没有有效检验标准的物料"]
+        },
+        {
+          "key": "frm_inspection_record",
+          "name": "检验记录",
+          "node_type": "flow_form",
+          "purpose": "记录实测值与判定结论，放行动作直接改变对应批次的质量状态",
+          "fields": [
+            { "code": "inspection_no", "label": "检验单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_doc_no", "label": "来源单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material", "label": "物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "batch_no", "label": "批次号", "type": "input_text", "required": false, "options": [] },
+            { "code": "inspection_stage", "label": "检验环节", "type": "select", "required": true, "options": ["来料检验", "首件检验", "过程巡检", "完工检验", "出货检验"] },
+            { "code": "standard_no", "label": "依据标准", "type": "input_text", "required": true, "options": [] },
+            { "code": "inspect_qty", "label": "检验数量", "type": "number", "required": true, "options": [] },
+            { "code": "qualified_qty", "label": "合格数量", "type": "number", "required": true, "options": [] },
+            { "code": "defect_qty", "label": "不良数量", "type": "number", "required": true, "options": [] },
+            { "code": "pass_rate", "label": "合格率（%）", "type": "number", "required": false, "options": [] },
+            { "code": "conclusion", "label": "检验结论", "type": "select", "required": true, "options": ["合格", "不合格", "让步接收", "待复检"] },
+            { "code": "inspector", "label": "检验员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "inspect_date", "label": "检验日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "inspection_checklist",
+          "reports": ["按环节与月份统计一次合格率", "按供应商统计来料不良率"],
+          "alerts": ["结论为不合格但未生成处置单的检验记录"]
+        },
+        {
+          "key": "frm_nonconformance",
+          "name": "不合格品处置",
+          "node_type": "flow_form",
+          "purpose": "隔离、定责与处置去向；让步接收必须有独立授权，不能由检验员一人决定",
+          "fields": [
+            { "code": "nc_no", "label": "处置单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "inspection_no", "label": "来源检验单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material", "label": "物料", "type": "input_text", "required": true, "options": [] },
+            { "code": "batch_no", "label": "批次号", "type": "input_text", "required": false, "options": [] },
+            { "code": "nc_qty", "label": "不合格数量", "type": "number", "required": true, "options": [] },
+            { "code": "defect_category", "label": "问题类别", "type": "select", "required": true, "options": ["来料不良", "制程不良", "包装不良", "运输损坏", "存储变质", "其他"] },
+            { "code": "responsible_party", "label": "责任方", "type": "select", "required": true, "options": ["供应商", "生产", "仓储", "运输", "设计", "待定"] },
+            { "code": "disposition", "label": "处置方式", "type": "select", "required": true, "options": ["返工", "退货供应商", "报废", "让步接收", "降级使用"] },
+            { "code": "isolate_warehouse", "label": "隔离仓库", "type": "input_text", "required": false, "options": [] },
+            { "code": "approver", "label": "处置审批人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "recheck_result", "label": "复检结果", "type": "select", "required": false, "options": ["合格", "仍不合格", "未复检"] },
+            { "code": "nc_status", "label": "处置状态", "type": "select", "required": true, "options": ["待处置", "处置中", "已完成", "已关闭"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按责任方与处置方式统计不合格数量与损失"],
+          "alerts": ["隔离超过约定时限仍未处置的不合格品"]
+        },
+        {
+          "key": "frm_corrective_action",
+          "name": "纠正预防措施",
+          "node_type": "flow_form",
+          "purpose": "针对重复或重大质量问题做根因分析与改进验证，闭环前不得关闭",
+          "fields": [
+            { "code": "capa_no", "label": "措施单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_nc_no", "label": "来源处置单号", "type": "input_text", "required": false, "options": [] },
+            { "code": "problem_desc", "label": "问题描述", "type": "textarea", "required": true, "options": [] },
+            { "code": "root_cause", "label": "根本原因", "type": "textarea", "required": true, "options": [] },
+            { "code": "corrective_action", "label": "纠正措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "preventive_action", "label": "预防措施", "type": "textarea", "required": false, "options": [] },
+            { "code": "owner", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "due_date", "label": "完成期限", "type": "date_time", "required": true, "options": [] },
+            { "code": "verify_result", "label": "验证结果", "type": "select", "required": false, "options": ["有效", "部分有效", "无效", "待验证"] },
+            { "code": "capa_status", "label": "状态", "type": "select", "required": true, "options": ["进行中", "待验证", "已关闭", "已超期"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["措施按期完成率与有效性分布"],
+          "alerts": ["超过完成期限仍未验证的纠正措施"]
+        }
+      ]
+    },
+    {
+      "key": "costing",
+      "name": "成本管理",
+      "priority": "optional",
+      "purpose": "成本对象、材料工时费用归集与订单毛利；暂估与实际必须分别标识，不能用采购金额直接当生产成本",
+      "regulation_refs": ["需求说明书 5.M18", "需求说明书 11 成本与财务边界"],
+      "forms": [
+        {
+          "key": "frm_cost_object",
+          "name": "成本对象",
+          "node_type": "form",
+          "purpose": "按订单、产品、批次或工序归集材料、人工、制费与委外，并标明是暂估还是实际",
+          "fields": [
+            { "code": "object_code", "label": "成本对象编码", "type": "input_text", "required": true, "options": [] },
+            { "code": "object_type", "label": "成本对象类型", "type": "select", "required": true, "options": ["销售订单", "生产工单", "产品", "批次", "工序", "项目"] },
+            { "code": "related_doc_no", "label": "关联单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "cost_period", "label": "成本期间", "type": "input_text", "required": true, "options": [] },
+            { "code": "material_cost", "label": "直接材料", "type": "number", "required": true, "options": [] },
+            { "code": "labor_cost", "label": "直接人工", "type": "number", "required": false, "options": [] },
+            { "code": "overhead_cost", "label": "制造费用", "type": "number", "required": false, "options": [] },
+            { "code": "subcontract_cost", "label": "委外加工费", "type": "number", "required": false, "options": [] },
+            { "code": "total_cost", "label": "成本合计", "type": "number", "required": true, "options": [] },
+            { "code": "cost_status", "label": "成本状态", "type": "select", "required": true, "options": ["暂估", "实际", "已结算"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按成本对象类型统计成本构成"],
+          "alerts": ["长期停留在暂估状态未结算的成本对象"]
+        },
+        {
+          "key": "frm_cost_allocation",
+          "name": "费用分摊",
+          "node_type": "flow_form",
+          "purpose": "声明费用池、分摊驱动与分摊对象；随意平均分摊不能叫精确成本",
+          "fields": [
+            { "code": "allocation_no", "label": "分摊单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "cost_pool", "label": "费用池", "type": "select", "required": true, "options": ["制造费用", "人工费用", "能源费用", "折旧摊销", "质量成本", "管理费用"] },
+            { "code": "period", "label": "分摊期间", "type": "input_text", "required": true, "options": [] },
+            { "code": "total_amount", "label": "待分摊金额", "type": "number", "required": true, "options": [] },
+            { "code": "driver", "label": "分摊驱动", "type": "select", "required": true, "options": ["人工工时", "机器工时", "产量", "材料成本", "人数", "面积"] },
+            { "code": "allocation_detail", "label": "分摊明细", "type": "subform", "required": true, "options": [] },
+            { "code": "allocated_amount", "label": "已分摊金额", "type": "number", "required": true, "options": [] },
+            { "code": "operator", "label": "经办人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "allocation_status", "label": "状态", "type": "select", "required": true, "options": ["草稿", "已分摊", "已冲销"] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按费用池与期间统计分摊金额"],
+          "alerts": ["待分摊金额与已分摊金额不相等的分摊单"]
+        },
+        {
+          "key": "frm_order_margin",
+          "name": "订单毛利",
+          "node_type": "form",
+          "purpose": "按订单算收入减成本，发票未到或费用未分摊时必须标暂估，不能伪装成最终毛利",
+          "fields": [
+            { "code": "margin_no", "label": "毛利单号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_order_no", "label": "来源订单号", "type": "input_text", "required": true, "options": [] },
+            { "code": "customer", "label": "客户", "type": "input_text", "required": true, "options": [] },
+            { "code": "revenue_amount", "label": "收入金额", "type": "number", "required": true, "options": [] },
+            { "code": "return_amount", "label": "退货冲减", "type": "number", "required": false, "options": [] },
+            { "code": "material_cost", "label": "材料成本", "type": "number", "required": true, "options": [] },
+            { "code": "processing_cost", "label": "加工与费用", "type": "number", "required": false, "options": [] },
+            { "code": "gross_margin", "label": "毛利额", "type": "number", "required": true, "options": [] },
+            { "code": "margin_rate", "label": "毛利率（%）", "type": "number", "required": false, "options": [] },
+            { "code": "estimate_flag", "label": "数据口径", "type": "select", "required": true, "options": ["暂估", "实际"] },
+            { "code": "calc_date", "label": "计算日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按客户与月份统计收入、毛利与毛利率"],
+          "alerts": ["毛利率为负的订单", "已交付三个月仍为暂估口径的订单毛利"]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "key": "business_scope",
+      "title": "贵公司主要做什么业务？",
+      "type": "multiple",
+      "options": ["采购转售（商贸分销）", "自行生产制造", "委外加工生产", "项目交付或工程", "服务与售后为主"],
+      "recommended": ["采购转售（商贸分销）", "自行生产制造"],
+      "why": "这一题决定要不要生成 BOM、工单和报工。只买进卖出的企业生成制造模块纯属负担；既有自产又有外购转售是最常见的组合，先按这一档生成覆盖面最全，用不到的模块在目录确认时删掉比事后补要省事得多",
+      "affects": ["product_engineering", "production", "costing"]
+    },
+    {
+      "key": "product_forming",
+      "title": "你们的产品是怎样形成的？",
+      "type": "single",
+      "options": ["零件加工与装配（离散）", "配料反应发酵（流程）", "两者都有（混合）", "不生产，只做买卖"],
+      "recommended": "零件加工与装配（离散）",
+      "why": "离散用 BOM 和工艺路线组织生产，流程用配方和批次组织，两者的底层数据模型完全不同，改起来等于重做。先不要被行业名称带偏：五金厂也可能有热处理这种流程工段",
+      "affects": ["product_engineering", "routing_resources", "production"]
+    },
+    {
+      "key": "fulfillment_strategy",
+      "title": "什么时候开始备货或生产？",
+      "type": "multiple",
+      "options": ["先备成品再卖（MTS）", "接单后再生产（MTO）", "先备模块接单装配（ATO）", "接单后要重新设计（ETO）", "按规则选配变体（CTO）"],
+      "recommended": ["接单后再生产（MTO）"],
+      "why": "履约策略决定订单与生产单怎样关联、要不要做预测冲减。客户说「定制」时要继续区分是改规格、选配模块还是重新设计图纸——只有真的要出新图纸才算 ETO",
+      "affects": ["production", "product_engineering"]
+    },
+    {
+      "key": "first_phase_goal",
+      "title": "一期最想先解决哪些问题？",
+      "type": "multiple",
+      "options": ["库存要准", "交期要准", "成本要清", "回款要快", "批次可追溯"],
+      "recommended": ["库存要准", "交期要准"],
+      "why": "一期目标决定先演示哪条闭环。库存准和交期准是绝大多数企业上 ERP 的直接动因，也最容易在两周内看到效果；成本要清依赖领料报工数据齐备，通常排在第二期",
+      "affects": ["inventory", "analytics"]
+    },
+    {
+      "key": "org_warehouse_scale",
+      "title": "涉及多少个组织和仓库？",
+      "type": "single",
+      "options": ["单法人单仓", "单法人多仓", "多法人多工厂", "集团跨地区多分公司"],
+      "recommended": "单法人多仓",
+      "why": "组织维度必须一开始就留出来，后补要改所有单据和查询。但跨法人交易不是普通仓间调拨，涉及内部结算和转移价格，没有真实需求时不要提前引入",
+      "affects": ["org_control", "inventory"]
+    },
+    {
+      "key": "stock_ownership",
+      "title": "仓库里的货，货权都归谁？",
+      "type": "multiple",
+      "options": ["全部自有", "有客户来料", "有供应商寄售", "有多个货主需要分账"],
+      "recommended": ["全部自有"],
+      "why": "货权是独立于物理仓库的维度。客户来料和供应商寄售不能计入自己的可用库存，否则会出现「账上有货、实际不能用」的超卖。全部自有是最简结构，有来料时再加这一维",
+      "affects": ["inventory", "traceability"]
+    },
+    {
+      "key": "sales_channel",
+      "title": "要管哪些销售渠道？",
+      "type": "multiple",
+      "options": ["直销", "经销商", "门店", "电商平台", "出口"],
+      "recommended": ["直销", "经销商"],
+      "why": "渠道决定价格政策的层次和订单来源。多个电商平台还要处理订单去重，否则同一笔订单会被重复发货。先按直销加经销生成，后续接平台时再扩",
+      "affects": ["sales", "master_data"]
+    },
+    {
+      "key": "payment_terms_mode",
+      "title": "怎样收款和付款？",
+      "type": "multiple",
+      "options": ["现结", "账期月结", "预收或预付", "按里程碑分期"],
+      "recommended": ["账期月结", "预收或预付"],
+      "why": "账期决定账龄怎么算，预收预付决定要不要做余额和分配。预收预付如果不单独建模，后面会出现「钱收了但核销不上」的烂账，这是最难事后补的一块",
+      "affects": ["settlement"]
+    },
+    {
+      "key": "existing_systems",
+      "title": "哪些系统要保留并对接？",
+      "type": "multiple",
+      "options": ["财务软件", "MES", "WMS", "PLM", "电商平台", "都没有，全部新建"],
+      "recommended": ["财务软件"],
+      "why": "绝大多数企业的财务软件不会换，所以账务权威留在财务侧、本系统只做经营台账与凭证接口，是风险最低的分工。每类数据必须指定唯一权威来源，否则两边互相覆盖",
+      "affects": ["integration"]
+    },
+    {
+      "key": "bom_maturity",
+      "title": "BOM 或配方目前是怎样管理的？",
+      "type": "single",
+      "options": ["已有固定 BOM", "有多版本 BOM", "每单都要改", "还没整理过"],
+      "recommended": "有多版本 BOM",
+      "why": "多版本是制造企业的常态，而且工单必须固化下达时的版本快照，否则改一次 BOM 全部历史工单的用量都变了。如果还没整理，先提供整理模板，不能让系统替你虚构 BOM",
+      "affects": ["product_engineering"]
+    },
+    {
+      "key": "shopfloor_depth",
+      "title": "生产要管到哪一层？",
+      "type": "single",
+      "options": ["只管工单进度", "要工序报工", "要设备工时与产能", "要逐件详细追溯"],
+      "recommended": "要工序报工",
+      "why": "工序报工是在制进度和人工成本的最小可用粒度，也是车间愿意配合的上限。要管产能就必须先有工作中心、标准工时和资源日历，缺一样就谈不上有限产能排程",
+      "affects": ["production", "routing_resources"]
+    },
+    {
+      "key": "traceability_level",
+      "title": "要追踪到什么粒度？",
+      "type": "single",
+      "options": ["按批次", "按序列号单件", "批次加效期", "不需要逐件追溯"],
+      "recommended": "按批次",
+      "why": "批次是追溯与成本的通用粒度，覆盖绝大多数质量追查场景且现场负担可接受。序列号单件适合设备整机和有保修的产品；食品药品这类必须再加效期管控",
+      "affects": ["traceability", "quality"]
+    },
+    {
+      "key": "inspection_stage",
+      "title": "在哪些环节要做检验？",
+      "type": "multiple",
+      "options": ["来料检验", "首件检验", "过程巡检", "完工检验", "出货检验", "暂不做检验"],
+      "recommended": ["来料检验", "完工检验"],
+      "why": "来料和完工这两道卡住了「坏东西进厂」和「坏东西出厂」，投入产出比最高。只要启用了检验，对应库存就必须受质量状态控制，不能检完照样随便出库",
+      "affects": ["quality"]
+    },
+    {
+      "key": "defect_handling",
+      "title": "不合格品怎么处理？",
+      "type": "multiple",
+      "options": ["返工返修", "退货给供应商", "降级使用", "直接报废", "让步接收"],
+      "recommended": ["返工返修", "退货给供应商"],
+      "why": "处置方式决定不合格品的成本和库存去向。让步接收必须单独授权，不能由检验员一个人决定；返工要追回原工单和原批次，否则会凭空多出一批来历不明的合格品",
+      "affects": ["quality", "production"]
+    },
+    {
+      "key": "finance_depth",
+      "title": "财务要管到哪一步？",
+      "type": "single",
+      "options": ["只做经营应收应付台账", "与现有财务软件对接", "要完整总账与财务报表"],
+      "recommended": "与现有财务软件对接",
+      "why": "经营应收不等于会计收入确认，收支看板也不等于完整财务能力。把正式核算留在财务软件、本系统提供凭证接口与对账，既不越位也不丢数据。要做完整总账得另立范围和财务验收",
+      "affects": ["settlement", "integration"]
+    },
+    {
+      "key": "costing_object",
+      "title": "成本要算到什么粒度？",
+      "type": "single",
+      "options": ["只看采购销售毛利", "按订单核算", "按产品核算", "按批次或工序核算"],
+      "recommended": "按订单核算",
+      "why": "按订单算毛利是业务最关心、数据也最容易齐的一档。批次和工序成本要求领料、报工、费用分摊三套数据都准，通常得等车间数据稳定几个月后再上",
+      "affects": ["costing"]
+    },
+    {
+      "key": "approval_policy",
+      "title": "审批和职责怎样划分？",
+      "type": "multiple",
+      "options": ["按金额分级", "信用超额要审", "超领超收要审", "质量例外要审", "暂不设审批"],
+      "recommended": ["按金额分级", "信用超额要审"],
+      "why": "金额分级覆盖采购付款这类最高风险动作，信用超额拦住的是真金白银的坏账。小企业允许经办与审批兼岗，但必须记录授权和例外复核，不能默认全员超管",
+      "affects": ["org_control", "settlement"]
+    },
+    {
+      "key": "data_migration",
+      "title": "现有数据怎么切换过来？",
+      "type": "single",
+      "options": ["从 Excel 导入", "从旧 ERP 导入", "只导主数据与期初", "全新开始不导历史"],
+      "recommended": "只导主数据与期初",
+      "why": "只导主数据和期初（库存、在途、未结单据、应收应付）是切换成本最低且最容易对平的做法。历史明细留在旧系统查询即可；一定要试导入、按维度对账、确认切换日之后再上线",
+      "affects": ["integration"]
+    }
+  ],
+  "completeness_rules": [
+    { "kind": "module_required", "module": "org_control" },
+    { "kind": "module_required", "module": "master_data" },
+    { "kind": "module_required", "module": "sales" },
+    { "kind": "module_required", "module": "purchasing" },
+    { "kind": "module_required", "module": "inventory" },
+    { "kind": "module_required", "module": "settlement" },
+    { "kind": "module_required", "module": "analytics" },
+    { "kind": "module_required", "module": "integration" },
+    { "kind": "module_required", "module": "traceability" },
+    { "kind": "module_required", "module": "product_engineering" },
+    { "kind": "module_required", "module": "routing_resources" },
+    { "kind": "module_required", "module": "production" },
+    { "kind": "module_required", "module": "quality" },
+    { "kind": "module_required", "module": "costing" },
+
+    { "kind": "field_required", "form": "frm_material", "code": "base_unit" },
+    { "kind": "field_required", "form": "frm_material", "code": "track_mode" },
+    { "kind": "field_required", "form": "frm_material", "code": "material_type" },
+    { "kind": "field_required", "form": "frm_warehouse", "code": "owner_party" },
+    { "kind": "field_required", "form": "frm_warehouse", "code": "allow_negative" },
+    { "kind": "field_required", "form": "frm_customer", "code": "payment_terms" },
+    { "kind": "field_required", "form": "frm_customer", "code": "credit_limit" },
+    { "kind": "field_required", "form": "frm_supplier", "code": "payment_terms" },
+    { "kind": "field_required", "form": "frm_price_policy", "code": "effective_range" },
+
+    { "kind": "field_required", "form": "frm_sales_order", "code": "promised_date" },
+    { "kind": "field_required", "form": "frm_sales_order", "code": "undelivered_qty" },
+    { "kind": "field_required", "form": "frm_sales_order", "code": "order_status" },
+    { "kind": "field_required", "form": "frm_delivery_note", "code": "source_order_no" },
+    { "kind": "field_required", "form": "frm_delivery_note", "code": "sign_status" },
+    { "kind": "field_required", "form": "frm_delivery_note", "code": "post_status" },
+    { "kind": "field_required", "form": "frm_sales_return", "code": "source_delivery_no" },
+    { "kind": "field_required", "form": "frm_sales_return", "code": "return_reason" },
+    { "kind": "field_required", "form": "frm_credit_control", "code": "available_credit" },
+
+    { "kind": "field_required", "form": "frm_purchase_order", "code": "required_date" },
+    { "kind": "field_required", "form": "frm_purchase_order", "code": "unreceived_qty" },
+    { "kind": "field_required", "form": "frm_purchase_order", "code": "order_status" },
+    { "kind": "field_required", "form": "frm_goods_receipt", "code": "source_po_no" },
+    { "kind": "field_required", "form": "frm_goods_receipt", "code": "quality_status" },
+    { "kind": "field_required", "form": "frm_goods_receipt", "code": "post_status" },
+    { "kind": "field_required", "form": "frm_purchase_return", "code": "source_receipt_no" },
+
+    { "kind": "field_required", "form": "frm_stock_in", "code": "source_doc_no" },
+    { "kind": "field_required", "form": "frm_stock_in", "code": "post_status" },
+    { "kind": "field_required", "form": "frm_stock_out", "code": "source_doc_no" },
+    { "kind": "field_required", "form": "frm_stock_out", "code": "post_status" },
+    { "kind": "field_required", "form": "frm_stock_transfer", "code": "in_transit_qty" },
+    { "kind": "field_required", "form": "frm_stock_transfer", "code": "transfer_status" },
+    { "kind": "field_required", "form": "frm_stock_count", "code": "snapshot_time" },
+    { "kind": "field_required", "form": "frm_stock_count", "code": "diff_qty" },
+    { "kind": "field_required", "form": "frm_stock_transaction", "code": "txn_event" },
+    { "kind": "field_required", "form": "frm_stock_transaction", "code": "balance_qty" },
+    { "kind": "field_required", "form": "frm_stock_transaction", "code": "owner_party" },
+    { "kind": "field_required", "form": "frm_stock_transaction", "code": "source_doc_no" },
+
+    { "kind": "field_required", "form": "frm_receivable", "code": "due_date" },
+    { "kind": "field_required", "form": "frm_receivable", "code": "unsettled_amount" },
+    { "kind": "field_required", "form": "frm_receivable", "code": "ar_status" },
+    { "kind": "field_required", "form": "frm_payable", "code": "unsettled_amount" },
+    { "kind": "field_required", "form": "frm_payment_record", "code": "confirm_status" },
+    { "kind": "field_required", "form": "frm_settlement_offset", "code": "offset_amount" },
+    { "kind": "field_required", "form": "frm_settlement_offset", "code": "diff_reason" },
+
+    { "kind": "field_required", "form": "frm_kpi_definition", "code": "granularity" },
+    { "kind": "field_required", "form": "frm_kpi_definition", "code": "formula" },
+    { "kind": "field_required", "form": "frm_exception_task", "code": "owner" },
+    { "kind": "field_required", "form": "frm_exception_task", "code": "task_status" },
+
+    { "kind": "field_required", "form": "frm_interface_task", "code": "owner_system" },
+    { "kind": "field_required", "form": "frm_interface_task", "code": "idempotent_key" },
+    { "kind": "field_required", "form": "frm_sync_log", "code": "log_status" },
+    { "kind": "field_required", "form": "frm_migration_batch", "code": "checksum_result" }
+  ],
+  "glossary": [
+    { "term": "ERP", "explain": "围绕企业资源和核心业务形成统一数据与业务协同的系统。它的价值在于单据之间能互相追溯，不是把几张台账放进同一个系统" },
+    { "term": "BOM", "explain": "物料清单，描述产品与组件的用量关系。多层结构、版本生效期与替代料是三个必须分开管理的维度，且不得出现循环引用" },
+    { "term": "MPS 与 MRP", "explain": "主生产计划；物料需求计划。MRP 按需求、结构和供给算净需求，净需求大致为「需求加目标库存减可用供给」，实际要按时段净算并考虑预留、到货时间与批量" },
+    { "term": "MTS 与 MTO", "explain": "面向库存生产，先备货再销售；按订单生产，接单后才投产。两者决定预测与订单怎样配合、生产单关联哪张销售订单" },
+    { "term": "ATO 与 CTO", "explain": "按订单装配，提前备好模块、接单后装配；按配置规则形成产品变体。客户说「定制」时要先排除这两种，再考虑是不是真要重新设计" },
+    { "term": "ETO", "explain": "按订单开展工程设计后再采购生产交付。设计未定阶段只能用占位需求，基线冻结后变更要可追踪，不能伪造物料" },
+    { "term": "离散与流程制造", "explain": "离散按件加工装配，以零部件结构、BOM 和工艺路线组织；流程按配方投料，通过混合反应形成批次，关注收率、成分与物料平衡" },
+    { "term": "WIP 在制品", "explain": "已投料但尚未完工的产品及其对应成本。期末未完工的部分不能全算成成品，也不能全算成当期损失" },
+    { "term": "可用库存", "explain": "按物料、组织、仓库、货主、批次、质量状态等维度算出的可拣货数量。预留、冻结、待检要用互斥数量桶，禁止对同一份数量重复扣减；在途与计划产出单列" },
+    { "term": "货权", "explain": "库存的所有权归属，与物理存放地点、质量状态是三个独立维度。客户来料和供应商寄售不得计入自有可用库存" },
+    { "term": "过账与冲销", "explain": "把业务事件计入受控业务账叫过账；用关联的反向事件纠正原记账叫冲销。已过账的单据不能直接「取消审批」抹除影响" },
+    { "term": "三类状态", "explain": "审批状态（草稿/审批中/通过/拒绝）、执行状态（未执行/部分执行/完成/关闭）、过账状态（未过账/处理中/已过账/失败/已冲销）。界面可以合并展示，但不能用一个「已完成」替代三个" },
+    { "term": "幂等", "explain": "同一业务请求被重复处理时，业务结果只生效一次。重复提交、接口重复回调、重试都要靠业务事件 ID 加来源行构成的幂等键拦住" },
+    { "term": "来源单行关系", "explain": "下游单据每一行都要记住源单类型、源单 ID、源行 ID 与关联数量。一次入库来自多张采购单、一次发货覆盖多张销售订单时必须用关联分配表，不能只留一个来源字段" },
+    { "term": "暂估与实际成本", "explain": "发票未到、工时未齐或费用未分摊时算出的成本是暂估，必须显式标注。把暂估毛利当最终毛利展示，是经营看板最常见也最贵的错误" },
+    { "term": "权威来源", "explain": "某类主数据或业务事实的最终维护系统。接口必须指定方向与权威方，禁止无主次的双向覆盖，否则两个系统会互相把对方改回去" },
+    { "term": "一次合格率", "explain": "首次检验合格量除以首次检验量，要排除复检的重复计数。它反映的是过程能力，不是最终出货合格率" },
+    { "term": "账龄", "explain": "未核销往来余额按到期日分桶统计的结果。预收预付要单列，不能和应收应付轧差后再算账龄" }
+  ],
+  "print_templates": [],
+  "data_flows": [
+    {
+      "code": "sales_order_overdue_alert",
+      "name": "销售订单逾期预警",
+      "kind": "alert",
+      "priority": 10,
+      "schedule": "daily_1",
+      "description": "列出已过约定交期但仍有未交数量的销售订单，按逾期天数和未交金额排查。交期不准是客户投诉的第一来源，而逾期必须盯到销售负责人头上才有人跟。",
+      "source": {
+        "form_key": "frm_sales_order",
+        "form_name": "销售订单",
+        "slots": {
+          "no": { "code": "order_no", "label": "订单号", "aliases": ["单号"], "type": "string" },
+          "customer": { "code": "customer", "label": "客户", "aliases": ["客户名称"], "type": "string" },
+          "promised": { "code": "promised_date", "label": "约定交期", "aliases": ["交期", "交货日期"], "type": "date" },
+          "undelivered": { "code": "undelivered_qty", "label": "未交数量", "aliases": ["欠交数量"], "type": "number" },
+          "amount": { "code": "order_amount", "label": "订单金额", "aliases": ["金额"], "type": "number" },
+          "owner": { "code": "sales_owner", "label": "销售负责人", "aliases": ["业务员"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "订单号" },
+            { "slot": "customer", "as": "客户" },
+            { "slot": "undelivered", "as": "未交数量", "type": "number" },
+            { "slot": "amount", "as": "订单金额", "type": "number" },
+            { "slot": "owner", "as": "销售负责人" }
+          ],
+          "formulas": [
+            { "name": "逾期天数", "type": "integer", "expression": "DATEDIFF(TODAY(),[{{promised}}])" },
+            { "name": "预警级别", "type": "string", "expression": "IFS(DATEDIFF(TODAY(),[{{promised}}])>30,'严重逾期',DATEDIFF(TODAY(),[{{promised}}])>7,'逾期',TRUE(),'临期')" }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            { "column": "逾期天数", "operator": ">", "value": "0" },
+            { "column": "未交数量", "operator": ">", "value": "0" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "销售订单逾期预警" }
+    },
+    {
+      "code": "delivery_fulfillment_report",
+      "name": "发货履约月度统计",
+      "kind": "report",
+      "priority": 20,
+      "schedule": "weekly_mon_1",
+      "description": "按月份、客户与发运状态统计发货单数和发货数量，用于看履约节奏和签收异常集中在哪些客户。",
+      "source": {
+        "form_key": "frm_delivery_note",
+        "form_name": "发货单",
+        "slots": {
+          "no": { "code": "delivery_no", "label": "发货单号", "aliases": ["单号"], "type": "string" },
+          "customer": { "code": "customer", "label": "客户", "aliases": ["客户名称"], "type": "string" },
+          "date": { "code": "delivery_date", "label": "发货日期", "aliases": ["日期"], "type": "date" },
+          "qty": { "code": "delivery_qty", "label": "发货数量", "aliases": ["数量"], "type": "number" },
+          "sign": { "code": "sign_status", "label": "发运状态", "aliases": ["签收状态"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "发货单号" },
+            { "slot": "customer", "as": "客户" },
+            { "slot": "qty", "as": "发货数量", "type": "number" },
+            { "slot": "sign", "as": "发运状态" }
+          ],
+          "formulas": [
+            { "name": "月份", "type": "string", "expression": "DATE_FORMAT([{{date}}],'%Y-%m')" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "月份", "type": "string" },
+            { "column": "客户", "type": "string" },
+            { "column": "发运状态", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "count", "column": "发货单号", "type": "string", "as": "发货单数" },
+            { "func": "sum", "column": "发货数量", "type": "number", "as": "发货数量合计" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "发货履约月度统计" }
+    },
+    {
+      "code": "purchase_receipt_delay_alert",
+      "name": "采购到货逾期预警",
+      "kind": "alert",
+      "priority": 30,
+      "schedule": "daily_1",
+      "description": "列出超过要求到货日仍有未收数量的采购订单，供采购员催交或改走替代供应。缺料停线十次有八次能在这张表上提前看到。",
+      "source": {
+        "form_key": "frm_purchase_order",
+        "form_name": "采购订单",
+        "slots": {
+          "no": { "code": "po_no", "label": "采购单号", "aliases": ["单号"], "type": "string" },
+          "supplier": { "code": "supplier", "label": "供应商", "aliases": ["供方"], "type": "string" },
+          "required": { "code": "required_date", "label": "要求到货日", "aliases": ["到货日期"], "type": "date" },
+          "unreceived": { "code": "unreceived_qty", "label": "未收数量", "aliases": ["欠收数量"], "type": "number" },
+          "buyer": { "code": "buyer", "label": "采购员", "aliases": ["采购负责人"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "采购单号" },
+            { "slot": "supplier", "as": "供应商" },
+            { "slot": "unreceived", "as": "未收数量", "type": "number" },
+            { "slot": "buyer", "as": "采购员" }
+          ],
+          "formulas": [
+            { "name": "逾期天数", "type": "integer", "expression": "DATEDIFF(TODAY(),[{{required}}])" }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            { "column": "逾期天数", "operator": ">", "value": "0" },
+            { "column": "未收数量", "operator": ">", "value": "0" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "采购到货逾期预警" }
+    },
+    {
+      "code": "inventory_balance_report",
+      "name": "库存结存统计",
+      "kind": "report",
+      "priority": 40,
+      "schedule": "daily_1",
+      "description": "按物料、仓库、货主汇总库存流水的变动数量，得到结存。余额只能这样算出来，不能另立一张可被直接编辑的余额表。",
+      "source": {
+        "form_key": "frm_stock_transaction",
+        "form_name": "库存流水",
+        "slots": {
+          "material": { "code": "material", "label": "物料", "aliases": ["物料编码"], "type": "string" },
+          "warehouse": { "code": "warehouse", "label": "仓库", "aliases": ["仓库名称"], "type": "string" },
+          "owner": { "code": "owner_party", "label": "货权归属", "aliases": ["货主"], "type": "string" },
+          "event": { "code": "txn_event", "label": "业务事件", "aliases": ["事件"], "type": "string" },
+          "change": { "code": "change_qty", "label": "变动数量", "aliases": ["数量"], "type": "number" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "material", "as": "物料" },
+            { "slot": "warehouse", "as": "仓库" },
+            { "slot": "owner", "as": "货权归属" },
+            { "slot": "event", "as": "业务事件" },
+            { "slot": "change", "as": "变动数量", "type": "number" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "物料", "type": "string" },
+            { "column": "仓库", "type": "string" },
+            { "column": "货权归属", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "sum", "column": "变动数量", "type": "number", "as": "结存数量" },
+            { "func": "count", "column": "业务事件", "type": "string", "as": "流水笔数" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "库存结存统计" }
+    },
+    {
+      "code": "receivable_aging_report",
+      "name": "应收账龄分析",
+      "kind": "report",
+      "priority": 50,
+      "schedule": "daily_2",
+      "description": "按客户和账龄区间汇总未核销金额。账龄按到期日分桶，预收预付不参与轧差，否则会把「钱已经收了」误算成逾期。",
+      "source": {
+        "form_key": "frm_receivable",
+        "form_name": "应收单",
+        "slots": {
+          "no": { "code": "ar_no", "label": "应收单号", "aliases": ["单号"], "type": "string" },
+          "customer": { "code": "customer", "label": "客户", "aliases": ["客户名称"], "type": "string" },
+          "due": { "code": "due_date", "label": "到期日", "aliases": ["到期日期"], "type": "date" },
+          "unsettled": { "code": "unsettled_amount", "label": "未核销金额", "aliases": ["未核销"], "type": "number" },
+          "status": { "code": "ar_status", "label": "核销状态", "aliases": ["状态"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "应收单号" },
+            { "slot": "customer", "as": "客户" },
+            { "slot": "unsettled", "as": "未核销金额", "type": "number" },
+            { "slot": "status", "as": "核销状态" }
+          ],
+          "formulas": [
+            { "name": "账龄区间", "type": "string", "expression": "IFS(DATEDIFF(TODAY(),[{{due}}])<=0,'未到期',DATEDIFF(TODAY(),[{{due}}])<=30,'1-30天',DATEDIFF(TODAY(),[{{due}}])<=60,'31-60天',DATEDIFF(TODAY(),[{{due}}])<=90,'61-90天',TRUE(),'90天以上')" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "客户", "type": "string" },
+            { "column": "账龄区间", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "sum", "column": "未核销金额", "type": "number", "as": "未核销金额合计" },
+            { "func": "count", "column": "应收单号", "type": "string", "as": "应收单据数" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "应收账龄分析" }
+    },
+    {
+      "code": "production_order_progress_report",
+      "name": "生产工单进度统计",
+      "kind": "report",
+      "priority": 60,
+      "schedule": "daily_1",
+      "description": "按工单状态与产品汇总计划量、完工量和报废量。完工加报废对不上计划量时，说明领料报工入库三者之间有一环没闭合。",
+      "source": {
+        "form_key": "frm_production_order",
+        "form_name": "生产工单",
+        "slots": {
+          "no": { "code": "order_no", "label": "工单号", "aliases": ["单号"], "type": "string" },
+          "product": { "code": "product", "label": "产品物料", "aliases": ["产品"], "type": "string" },
+          "plan": { "code": "plan_qty", "label": "计划数量", "aliases": ["计划量"], "type": "number" },
+          "finished": { "code": "finished_qty", "label": "完工数量", "aliases": ["完工量"], "type": "number" },
+          "scrap": { "code": "scrap_qty", "label": "报废数量", "aliases": ["报废量"], "type": "number" },
+          "status": { "code": "order_status", "label": "工单状态", "aliases": ["状态"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "工单号" },
+            { "slot": "product", "as": "产品" },
+            { "slot": "plan", "as": "计划数量", "type": "number" },
+            { "slot": "finished", "as": "完工数量", "type": "number" },
+            { "slot": "scrap", "as": "报废数量", "type": "number" },
+            { "slot": "status", "as": "工单状态" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "工单状态", "type": "string" },
+            { "column": "产品", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "count", "column": "工单号", "type": "string", "as": "工单数" },
+            { "func": "sum", "column": "计划数量", "type": "number", "as": "计划数量合计" },
+            { "func": "sum", "column": "完工数量", "type": "number", "as": "完工数量合计" },
+            { "func": "sum", "column": "报废数量", "type": "number", "as": "报废数量合计" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "生产工单进度统计" }
+    },
+    {
+      "code": "quality_pass_rate_report",
+      "name": "检验合格率统计",
+      "kind": "report",
+      "priority": 70,
+      "schedule": "weekly_mon_1",
+      "description": "按月份与检验环节汇总检验数量、合格数量与不良数量。一次合格率要用首次检验数据算，复检不能重复计入分母。",
+      "source": {
+        "form_key": "frm_inspection_record",
+        "form_name": "检验记录",
+        "slots": {
+          "no": { "code": "inspection_no", "label": "检验单号", "aliases": ["单号"], "type": "string" },
+          "stage": { "code": "inspection_stage", "label": "检验环节", "aliases": ["环节"], "type": "string" },
+          "material": { "code": "material", "label": "物料", "aliases": ["物料编码"], "type": "string" },
+          "inspect": { "code": "inspect_qty", "label": "检验数量", "aliases": ["送检数量"], "type": "number" },
+          "qualified": { "code": "qualified_qty", "label": "合格数量", "aliases": ["合格量"], "type": "number" },
+          "defect": { "code": "defect_qty", "label": "不良数量", "aliases": ["不合格数量"], "type": "number" },
+          "date": { "code": "inspect_date", "label": "检验日期", "aliases": ["日期"], "type": "date" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "检验单号" },
+            { "slot": "stage", "as": "检验环节" },
+            { "slot": "material", "as": "物料" },
+            { "slot": "inspect", "as": "检验数量", "type": "number" },
+            { "slot": "qualified", "as": "合格数量", "type": "number" },
+            { "slot": "defect", "as": "不良数量", "type": "number" }
+          ],
+          "formulas": [
+            { "name": "月份", "type": "string", "expression": "DATE_FORMAT([{{date}}],'%Y-%m')" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "月份", "type": "string" },
+            { "column": "检验环节", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "count", "column": "检验单号", "type": "string", "as": "检验批次数" },
+            { "func": "sum", "column": "检验数量", "type": "number", "as": "检验数量合计" },
+            { "func": "sum", "column": "合格数量", "type": "number", "as": "合格数量合计" },
+            { "func": "sum", "column": "不良数量", "type": "number", "as": "不良数量合计" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "检验合格率统计" }
+    },
+    {
+      "code": "batch_expiry_alert",
+      "name": "批次效期预警",
+      "kind": "alert",
+      "priority": 80,
+      "schedule": "daily_1",
+      "description": "列出有效期在 90 天内（含已过期）且仍有剩余数量的批次。过期批次留在可用库存里，迟早会被发给客户。",
+      "source": {
+        "form_key": "frm_batch",
+        "form_name": "批次档案",
+        "slots": {
+          "batch": { "code": "batch_no", "label": "批次号", "aliases": ["批号"], "type": "string" },
+          "material": { "code": "material", "label": "物料", "aliases": ["物料编码"], "type": "string" },
+          "expire": { "code": "expire_date", "label": "有效期至", "aliases": ["到期日", "失效日期"], "type": "date" },
+          "remaining": { "code": "remaining_qty", "label": "剩余数量", "aliases": ["库存数量"], "type": "number" },
+          "warehouse": { "code": "warehouse", "label": "所在仓库", "aliases": ["仓库"], "type": "string" },
+          "status": { "code": "quality_status", "label": "质量状态", "aliases": ["状态"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "batch", "as": "批次号" },
+            { "slot": "material", "as": "物料" },
+            { "slot": "remaining", "as": "剩余数量", "type": "number" },
+            { "slot": "warehouse", "as": "仓库" },
+            { "slot": "status", "as": "质量状态" }
+          ],
+          "formulas": [
+            { "name": "剩余天数", "type": "integer", "expression": "DATEDIFF([{{expire}}],TODAY())" },
+            { "name": "预警级别", "type": "string", "expression": "IFS(DATEDIFF([{{expire}}],TODAY())<0,'已过期',DATEDIFF([{{expire}}],TODAY())<=30,'紧急',TRUE(),'关注')" }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            { "column": "剩余天数", "operator": "<=", "value": "90" },
+            { "column": "剩余数量", "operator": ">", "value": "0" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "批次效期预警" }
+    },
+    {
+      "code": "stock_count_diff_alert",
+      "name": "盘点差异跟踪",
+      "kind": "alert",
+      "priority": 90,
+      "schedule": "weekly_mon_1",
+      "description": "列出账实有差异的盘点单，按仓库和差异原因排查。差异不生成调整单就等于没盘，账还是错的。",
+      "source": {
+        "form_key": "frm_stock_count",
+        "form_name": "盘点单",
+        "slots": {
+          "no": { "code": "count_no", "label": "盘点单号", "aliases": ["单号"], "type": "string" },
+          "warehouse": { "code": "warehouse", "label": "盘点仓库", "aliases": ["仓库"], "type": "string" },
+          "book": { "code": "book_qty", "label": "账面数量", "aliases": ["账面量"], "type": "number" },
+          "actual": { "code": "actual_qty", "label": "实盘数量", "aliases": ["实盘量"], "type": "number" },
+          "diff": { "code": "diff_qty", "label": "差异数量", "aliases": ["差异"], "type": "number" },
+          "reason": { "code": "diff_reason", "label": "差异原因", "aliases": ["原因"], "type": "string" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "盘点单号" },
+            { "slot": "warehouse", "as": "仓库" },
+            { "slot": "book", "as": "账面数量", "type": "number" },
+            { "slot": "actual", "as": "实盘数量", "type": "number" },
+            { "slot": "diff", "as": "差异数量", "type": "number" },
+            { "slot": "reason", "as": "差异原因" }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            { "column": "差异数量", "operator": "!=", "value": "0" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "盘点差异跟踪" }
+    },
+    {
+      "code": "order_margin_report",
+      "name": "订单毛利统计",
+      "kind": "report",
+      "priority": 100,
+      "schedule": "weekly_mon_1",
+      "description": "按月份、客户与数据口径统计收入与毛利。暂估和实际必须分开看，把暂估当最终毛利会直接误导定价决策。",
+      "source": {
+        "form_key": "frm_order_margin",
+        "form_name": "订单毛利",
+        "slots": {
+          "no": { "code": "margin_no", "label": "毛利单号", "aliases": ["单号"], "type": "string" },
+          "customer": { "code": "customer", "label": "客户", "aliases": ["客户名称"], "type": "string" },
+          "revenue": { "code": "revenue_amount", "label": "收入金额", "aliases": ["收入"], "type": "number" },
+          "margin": { "code": "gross_margin", "label": "毛利额", "aliases": ["毛利"], "type": "number" },
+          "flag": { "code": "estimate_flag", "label": "数据口径", "aliases": ["暂估标记"], "type": "string" },
+          "date": { "code": "calc_date", "label": "计算日期", "aliases": ["日期"], "type": "date" }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            { "slot": "no", "as": "毛利单号" },
+            { "slot": "customer", "as": "客户" },
+            { "slot": "revenue", "as": "收入金额", "type": "number" },
+            { "slot": "margin", "as": "毛利额", "type": "number" },
+            { "slot": "flag", "as": "数据口径" }
+          ],
+          "formulas": [
+            { "name": "月份", "type": "string", "expression": "DATE_FORMAT([{{date}}],'%Y-%m')" }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            { "column": "月份", "type": "string" },
+            { "column": "客户", "type": "string" },
+            { "column": "数据口径", "type": "string" }
+          ],
+          "metrics": [
+            { "func": "count", "column": "毛利单号", "type": "string", "as": "订单数" },
+            { "func": "sum", "column": "收入金额", "type": "number", "as": "收入合计" },
+            { "func": "sum", "column": "毛利额", "type": "number", "as": "毛利合计" }
+          ]
+        }
+      ],
+      "output": { "name": "输出", "dataset_name": "订单毛利统计" }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "key": "write_copy",
+  "name": "生成文案",
+  "description": "按表单里已填的内容生成一段文字：整改通知、检查结论、工作总结、通知公告等。生成结果需人工确认后才写入。",
+  "icon": "EditPen",
+  "category": "generate",
+  "level": "L4",
+  "scenes": ["整改通知书", "检查结论", "工作总结"],
+  "order": 80,
+  "definition": {
+    "inputs": [
+      { "key": "facts", "label": "依据内容", "type": "json", "required": true, "description": "整张表单当前已填内容" },
+      { "key": "style", "label": "文风要求", "type": "text", "required": false, "description": "例如「正式公文，150 字以内」" }
+    ],
+    "outputs": [
+      { "key": "text", "label": "生成文案", "type": "long_text" }
+    ],
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "fast",
+      "system": "你是企业行政与安全管理文书助手。只依据给定内容写作，不添加未提供的事实、数字和人名；语言简洁，符合中文公文习惯。",
+      "template": "依据内容：\n{{facts}}\n\n文风要求：{{style}}"
+    }
+  }
+}

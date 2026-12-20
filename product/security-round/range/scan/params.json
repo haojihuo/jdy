@@ -1,0 +1,1162 @@
+{
+ "说明": "扫描用的参数表。值以 sql: 开头的从靶场库取（DB.库后缀.表）。path=路径参数，query/body/header=按清单里的路径，name=所有同名路径参数，field=所有同名字段",
+ "name": {
+  "cid": 11
+ },
+ "path": {
+  "/api/v1/market/products/{code}": {
+   "code": "RGP1"
+  },
+  "/api/v1/market/site-items/{code}": {
+   "code": "sql:select p.code from DB.market.mkt_products p join DB.market.mks_site_packages k on k.product_id=p.id limit 1"
+  },
+  "/api/v1/market/site-items/{code}/preview": {
+   "code": "sql:select p.code from DB.market.mkt_products p join DB.market.mks_site_packages k on k.product_id=p.id limit 1"
+  },
+  "/api/v1/ai/systems/{app}/access-members": {
+   "app": "sql:select target_system_app_id from DB.newcube_ai.ai_gen_sessions where company_id=11 limit 1"
+  },
+  "/api/v1/ai/systems/{app}/columns": {
+   "app": "sql:select target_system_app_id from DB.newcube_ai.ai_gen_sessions where company_id=11 limit 1"
+  },
+  "/api/v1/site-delegate/projects/{grantNo}": {
+   "grantNo": "sql:select grant_no from DB.site.site_delegate_grants limit 1"
+  },
+  "/api/v1/website/delegate/grants/{grantNo}/logs": {
+   "grantNo": "sql:select grant_no from DB.site.site_delegate_grants limit 1"
+  },
+  "/api/v1/website-admin/library/sections/{type}": {
+   "type": "hero"
+  },
+  "/api/v1/ai/platform-content/prompts/{slot}": {
+   "slot": "clarify"
+  },
+  "/qrstudio/{file}": {
+   "file": "index.html"
+  },
+  "/api/v1/market/admin/promotions/{no}": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/promotions/{no}/accept": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/promotions/{no}/cancel": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/promotions/{no}/approve": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/promotions/{no}/reject": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/promotions/{no}/pay": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}/accept": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}/cancel": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}/approve": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}/reject": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/partner/promotions/{no}/pay": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}/accept": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}/cancel": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}/approve": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}/reject": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/promotions/{no}/pay": {
+   "no": "sql:select campaign_no from DB.market.mkm_campaigns order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}/accept": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}/cancel": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}/approve": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}/reject": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/joint-bundles/{no}/pay": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}/accept": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}/cancel": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}/approve": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}/reject": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/partner/joint-bundles/{no}/pay": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}/accept": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}/cancel": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}/approve": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}/reject": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/joint-bundles/{no}/pay": {
+   "no": "sql:select agreement_no from DB.market.mkj_agreements order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}/accept": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}/cancel": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}/approve": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}/reject": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/quotes/{no}/pay": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}/accept": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}/cancel": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}/approve": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}/reject": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/partner/quotes/{no}/pay": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}/accept": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}/cancel": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}/approve": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}/reject": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/quotes/{no}/pay": {
+   "no": "sql:select request_no from DB.market.mkq_requests order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/services/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/services/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/services/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/admin/service-orders/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/partner/service-orders/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}/accept": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}/cancel": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}/approve": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}/reject": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/api/v1/market/service-orders/{no}/pay": {
+   "no": "sql:select order_no from DB.market.mkt_orders order by id limit 1"
+  },
+  "/qr/api/v1/scan/field-codes/{shortCode}": {
+   "shortCode": "sql:select short_code from DB.company_11.qr_code where config_id=2 limit 1"
+  },
+  "/qr/q/{shortCode}": {
+   "shortCode": "sql:select short_code from DB.company_11.qr_code order by id limit 1"
+  },
+  "/qr/q/{shortCode}/image": {
+   "shortCode": "sql:select short_code from DB.company_11.qr_code order by id limit 1"
+  },
+  "/api/v1/ai/platform-content/prompts/{slot}/effective": {
+   "slot": "clarify"
+  }
+ },
+ "query": {
+  "/api/v1/forms/designer/data-sources/display-fields": {
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_id": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1"
+  },
+  "/api/v1/forms/instances/history/recent": {
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_id": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1"
+  },
+  "/api/v1/forms/rules": {
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_id": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1"
+  },
+  "/api/v1/forms/rules/source-fields": {
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_id": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1"
+  },
+  "/api/v1/pages/by-column": {
+   "column_id": "sql:select column_id from DB.page.pg_pages where company_id=11 limit 1",
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1"
+  },
+  "/api/v1/market/qa": {
+   "product_id": 15
+  },
+  "/api/v1/market/reviews": {
+   "product_id": 15
+  },
+  "/api/v1/market/reviews/eligibility": {
+   "product_id": 15
+  },
+  "/api/v1/partner/score/targets/resolve": {
+   "target": "delegation:1"
+  },
+  "/api/v1/platform/support-view/grants": {
+   "company_id": 11
+  },
+  "/api/v1/connections/{connectionId}/tables": {
+   "database_name": "x"
+  },
+  "/api/v1/flows/{flowId}/output-data": {
+   "app_id": "sql:select id from DB.company_11.system_apps order by id limit 1"
+  },
+  "/api/v1/internal/bridge/companies": {
+   "id": 11
+  },
+  "/api/v1/internal/plan-quota-limits": {
+   "keys": "members"
+  },
+  "/api/v1/internal/market/docgen/resolve": {
+   "kind": "rule",
+   "id": 1
+  },
+  "/api/v1/internal/jdy2/forms/definition-scope": {
+   "definition_id": "sql:select id from DB.company_11.form_designer_definitions order by id limit 1"
+  },
+  "/api/v1/internal/docgen/finished-instances": {
+   "company_id": 11,
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_ids": "1",
+   "statuses": "approved",
+   "lookback": 60,
+   "limit": 10
+  },
+  "/api/v1/internal/partner/market/seller-context": {
+   "company_id": 21
+  },
+  "/api/v1/internal/partner/relations": {
+   "company_id": 11,
+   "partner_subject_id": 1
+  },
+  "/api/v1/internal/partner/relations/check": {
+   "company_a": 11,
+   "company_b": 21
+  },
+  "/api/v1/internal/jdy2/delegate/accessible-systems": {
+   "company_id": 11
+  },
+  "/api/v1/website-admin/library/preview": {
+   "type": "hero"
+  },
+  "/qr/api/v1/cube/forms/{formId}/fields": {
+   "systemId": "sql:select id from DB.company_11.system_apps order by id limit 1"
+  },
+  "/crontab/web/Api.companymessagechangerecordlist": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.companymessagedetail": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.companymessagelist": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.companymessagesendrecorddetail": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.companymessagesendrecordlist": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.crontaboperaterecordlist": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/crontab/web/Api.recipientpreview": {
+   "cid": 11,
+   "id": 1,
+   "taskid": 1
+  },
+  "/api/v1/forms/instances/history": {
+   "system_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "column_id": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1",
+   "mongo_instance_id": "sql:select mongo_instance_id from DB.company_11.form_instances_index where column_id=(select id from DB.company_11.system_columns where node_type='form' order by id limit 1) limit 1"
+  },
+  "/api/v1/connections/{connectionId}/tables/{table}/fields": {
+   "database_name": "x"
+  },
+  "/api/v1/partner/memberships/{id}/upgrade-quote": {
+   "to_plan_code": "sql:select code from DB.partner.pt_plans order by id desc limit 1"
+  },
+  "/qr/api/v1/cube/forms/{formId}/records/query": {
+   "systemId": "sql:select concat(id) from DB.company_11.system_apps order by id limit 1"
+  },
+  "/api/v1/internal/jdy2/forms/approval-payload": {
+   "system_id": 1,
+   "column_id": 2,
+   "mongo_instance_id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+   "form_instance_id": "aaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "/api/v1/internal/jdy2/approval/participation": {
+   "system_id": 1,
+   "column_id": 2,
+   "mongo_instance_id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+   "form_instance_id": "aaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "/api/v1/internal/ops/staff/check": {
+   "user_id": 1,
+   "perm": "ops.staff.view"
+  },
+  "/api/v1/internal/market/site-packages/{versionId}": {
+   "company_id": 11
+  },
+  "/api/v1/approval-runtime/instances/by-forms": {
+   "system_id": 1,
+   "form_instance_ids": [
+    "aaaaaaaaaaaaaaaaaaaaaaaa"
+   ]
+  }
+ },
+ "body": {
+  "/qr/api/v1/qr-configs/{id}/field-codes/issue-batch": {
+   "recordIds": [
+    "sql:select mongo_instance_id from DB.company_11.form_instances_index limit 1"
+   ]
+  },
+  "/qr/api/v1/qr-configs/{id}/preview-batch": {
+   "recordIds": [
+    "sql:select mongo_instance_id from DB.company_11.form_instances_index limit 1"
+   ]
+  },
+  "/qr/api/v1/qr-configs/{id}/print-payloads": {
+   "recordIds": [
+    "sql:select mongo_instance_id from DB.company_11.form_instances_index limit 1"
+   ]
+  },
+  "/qr/api/v1/qr-configs/{id}/field-codes/issue": {
+   "recordId": "sql:select mongo_instance_id from DB.company_11.form_instances_index limit 1"
+  },
+  "POST /qr/api/v1/qr-configs": {
+   "name": "扫描码",
+   "generationMode": "entry",
+   "purpose": "jump",
+   "jumpUrl": "https://range.invalid/scan",
+   "systemId": "sql:select concat(id) from DB.company_11.system_apps order by id limit 1",
+   "systemName": "A",
+   "formId": "1",
+   "formName": "x",
+   "expiryPolicy": "permanent",
+   "version": 1
+  },
+  "POST /qr/api/v1/qr-configs/validate": {
+   "name": "扫描码",
+   "generationMode": "entry",
+   "purpose": "jump",
+   "jumpUrl": "https://range.invalid/scan",
+   "systemId": "sql:select concat(id) from DB.company_11.system_apps order by id limit 1",
+   "systemName": "A",
+   "formId": "1",
+   "formName": "x",
+   "expiryPolicy": "permanent",
+   "version": 1
+  },
+  "PUT /qr/api/v1/qr-configs/{id}": {
+   "name": "扫描码",
+   "generationMode": "entry",
+   "purpose": "jump",
+   "jumpUrl": "https://range.invalid/scan",
+   "systemId": "sql:select concat(id) from DB.company_11.system_apps order by id limit 1",
+   "systemName": "A",
+   "formId": "1",
+   "formName": "x",
+   "expiryPolicy": "permanent",
+   "version": 1
+  },
+  "POST /qr/api/v1/qr-configs/{id}/enable": {
+   "version": 1
+  },
+  "POST /qr/api/v1/qr-configs/{id}/disable": {
+   "version": 1
+  },
+  "DELETE /qr/api/v1/qr-configs/{id}": {
+   "version": 1
+  },
+  "/qr/api/v1/cube/forms/{formId}/records/query": {
+   "systemId": "sql:select concat(id) from DB.company_11.system_apps order by id limit 1",
+   "page": 1,
+   "pageSize": 10
+  },
+  "/api/v1/auth/change-password": {
+   "current_password": "pw:101",
+   "new_password": "Range12345b",
+   "new_password_confirmation": "Range12345b",
+   "password": "Range12345b"
+  },
+  "/api/v1/auth/companies": {
+   "username": "19900020105",
+   "password": "pw:105"
+  },
+  "/api/v1/auth/login": {
+   "username": "19900020105",
+   "password": "pw:105",
+   "company_id": 11,
+   "client": "pc"
+  },
+  "/api/v1/auth/prelogin-session": {
+   "username": "19900020105",
+   "password": "pw:105"
+  },
+  "/api/v1/auth/register": {
+   "username": "rgscan",
+   "mobile": "19900098877",
+   "code": "123456",
+   "password": "Range12345a",
+   "password_confirmation": "Range12345a",
+   "name": "扫描"
+  },
+  "/api/v1/auth/reset-password": {
+   "mobile": "19900020105",
+   "code": "123456",
+   "password": "Range12345a",
+   "password_confirmation": "Range12345a"
+  },
+  "/api/v1/auth/sms/code": {
+   "mobile": "19900020105",
+   "scene": "login"
+  },
+  "/api/v1/auth/sms/companies": {
+   "mobile": "19900020105",
+   "code": "123456"
+  },
+  "/api/v1/auth/sms/login": {
+   "mobile": "19900020105",
+   "code": "123456",
+   "sms_login_ticket": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "company_id": 11
+  },
+  "/api/v1/auth/sms/register": {
+   "mobile": "19900098877",
+   "code": "123456",
+   "password": "Range12345a",
+   "password_confirmation": "Range12345a",
+   "name": "扫描"
+  },
+  "/api/v1/auth/sms/reset-password": {
+   "mobile": "19900020105",
+   "code": "123456",
+   "password": "Range12345a",
+   "password_confirmation": "Range12345a"
+  },
+  "/api/v1/auth/sms/send": {
+   "mobile": "19900020105",
+   "scene": "login"
+  },
+  "/api/v1/auth/create-enterprise": {
+   "company_name": "扫描企业",
+   "name": "扫描企业"
+  },
+  "POST /api/v1/forms/rules/dry-run": {
+   "system_id": 1,
+   "column_id": 2,
+   "kind": "submit_check",
+   "items": [],
+   "rule": {},
+   "values": {},
+   "ids": [
+    1
+   ],
+   "order": [
+    1
+   ]
+  },
+  "PUT /api/v1/forms/rules/order": {
+   "system_id": 1,
+   "column_id": 2,
+   "kind": "submit_check",
+   "items": [],
+   "rule": {},
+   "values": {},
+   "ids": [
+    1
+   ],
+   "order": [
+    1
+   ]
+  },
+  "PUT /api/v1/pages/admin/assist-access": {
+   "mode": "list",
+   "company_ids": [
+    11
+   ],
+   "version": 0,
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/pages/check": {
+   "system_id": 1,
+   "column_id": 2,
+   "source": "export default {}",
+   "manifest": {}
+  },
+  "POST /api/v1/website-admin/safety/check": {
+   "text": "靶场检查文字"
+  },
+  "POST /api/v1/website-admin/safety/domains": {
+   "domain": "example.com",
+   "reason": "靶场测试"
+  },
+  "POST /api/v1/website-admin/safety/words": {
+   "words": [
+    "靶场词"
+   ],
+   "reason": "靶场测试"
+  },
+  "POST /api/v1/website/ai/rewrite": {
+   "type": "hero",
+   "props": {
+    "title": "x"
+   },
+   "mode": "concise"
+  },
+  "POST /api/v1/website/site/validate": {
+   "config": {
+    "pages": []
+   }
+  },
+  "POST /api/v1/website/delegate/grants": {
+   "work_order_no": "sql:select wo_no from DB.market.mkv_work_orders where company_id=11"
+  },
+  "POST /api/v1/datasets/database": {
+   "app_id": 1,
+   "dataset_name": "靶场",
+   "connection_id": 1,
+   "database_name": "x",
+   "table_name": "t",
+   "fields": [
+    {
+     "source_column_name": "id",
+     "field_name": "id",
+     "field_type": "string"
+    }
+   ]
+  },
+  "POST /api/v1/flows/save": {
+   "app_id": "sql:select id from DB.company_11.system_apps order by id limit 1",
+   "flow_name": "靶场流",
+   "nodes": [
+    {
+     "client_id": "n1",
+     "type": "input",
+     "name": "输入",
+     "pos_x": 0,
+     "pos_y": 0,
+     "config": {}
+    },
+    {
+     "client_id": "n2",
+     "type": "output",
+     "name": "输出",
+     "pos_x": 1,
+     "pos_y": 1,
+     "config": {}
+    }
+   ],
+   "edges": [
+    {
+     "from_client_id": "n1",
+     "to_client_id": "n2"
+    }
+   ]
+  },
+  "PUT /api/v1/billing/admin/skus": {
+   "items": [
+    {
+     "code": "RANGE_M",
+     "edition_code": "BASIC",
+     "cycle": "MONTH",
+     "price_cents": 100,
+     "name": "x"
+    }
+   ],
+   "reason": "靶场测试原因说明"
+  },
+  "PUT /api/v1/billing/admin/editions": {
+   "items": [
+    {
+     "code": "RANGE_E",
+     "name": "x",
+     "sort": 99
+    }
+   ],
+   "reason": "靶场测试原因说明"
+  },
+  "PUT /api/v1/billing/admin/packs": {
+   "items": [
+    {
+     "code": "RANGE_P",
+     "name": "x",
+     "meter_key": "ai_points",
+     "amount": 10,
+     "price_cents": 100
+    }
+   ],
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/billing/admin/wallet-types": {
+   "code": "RANGE_W",
+   "name": "靶场钱包",
+   "nature": "PREPAID",
+   "reason": "靶场测试原因说明"
+  },
+  "PUT /api/v1/billing/admin/wallet-types": {
+   "code": "sql:select code from DB.billing.wallet_types limit 1",
+   "name": "改名",
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/market/admin/categories": {
+   "kind": "FRONT",
+   "code": "rangecat",
+   "name": "靶场类目"
+  },
+  "POST /api/v1/market/admin/compensations": {
+   "order_no": "RGO11",
+   "lines": [
+    {
+     "line_no": 1,
+     "amount_cents": 1
+    }
+   ],
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/market/admin/listing/plagiarism": {
+   "product_id": 1,
+   "level": "GENERAL",
+   "note": "x"
+  },
+  "POST /api/v1/market/admin/supervision/price-violations": {
+   "product_id": 1,
+   "level": "GENERAL",
+   "note": "x"
+  },
+  "POST /api/v1/market/admin/listing/security-updates": {
+   "product_id": 15,
+   "version_id": 1,
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/market/admin/products": {
+   "product_type": "TEMPLATE",
+   "title": "靶场商品",
+   "template_subtype": "form"
+  },
+  "POST /api/v1/market/admin/promo/campaigns": {
+   "kind": "FULL_REDUCTION",
+   "name": "靶场活动",
+   "rules": {
+    "tiers": [
+     {
+      "min_cents": 1000,
+      "off_cents": 10
+     }
+    ]
+   },
+   "budget_cents": 1000
+  },
+  "PUT /api/v1/market/admin/search/rank-weights": {
+   "weights": {
+    "text": 0.3,
+    "heat": 0.2
+   }
+  },
+  "POST /api/v1/market/admin/slots": {
+   "placement": "BANNER",
+   "title": "靶场"
+  },
+  "POST /api/v1/market/after-sales": {
+   "order_no": "RGO11",
+   "kind": "QUALITY",
+   "reason": "靶场测试"
+  },
+  "POST /api/v1/market/partner/apply": {
+   "contact_name": "x",
+   "contact_phone": "19900098877",
+   "intro": "靶场测试原因说明文字，凑够二十个字以上的正文内容",
+   "product_types": [
+    "APP_SYSTEM"
+   ]
+  },
+  "POST /api/v1/market/partner/bundles": {
+   "title": "靶场组合",
+   "bundle_kind": "SAME_OWNER",
+   "items": [
+    {
+     "child_product_id": 1
+    },
+    {
+     "child_product_id": 2
+    }
+   ],
+   "price_cents": 100
+  },
+  "POST /api/v1/market/partner/joint-bundles": {
+   "bundle_product_id": 1,
+   "parties": [
+    {
+     "child_product_id": 1,
+     "share_bp": 5000
+    },
+    {
+     "child_product_id": 2,
+     "share_bp": 5000
+    }
+   ]
+  },
+  "POST /api/v1/market/partner/marketplace/onboarding": {
+   "entity_name": "x",
+   "credit_code": "91350100M000100Y43",
+   "invoice_kind": "VAT_SPECIAL",
+   "contact_name": "x",
+   "contact_phone": "19900098877"
+  },
+  "POST /api/v1/partner/admin/coop/dicts": {
+   "kind": "industry",
+   "code": "rangeind",
+   "name": "靶场行业"
+  },
+  "POST /api/v1/partner/admin/coop/staff": {
+   "user_id": 3,
+   "name": "靶场"
+  },
+  "POST /api/v1/partner/admin/coop/promotions": {
+   "subject_id": 1,
+   "starts_at": "2026-12-17",
+   "ends_at": "2026-12-30"
+  },
+  "POST /api/v1/partner/admin/flow/flows": {
+   "flow_code": "RANGEFLOW",
+   "name": "靶场流程",
+   "purpose": "onboard"
+  },
+  "POST /api/v1/partner/admin/flow/thresholds": {
+   "code": "RANGE_T",
+   "name": "靶场门槛",
+   "rule_tree": {
+    "logic": "AND",
+    "items": []
+   }
+  },
+  "POST /api/v1/partner/admin/flow/thresholds/preview": {
+   "company_id": 11,
+   "rule_tree": {
+    "logic": "AND",
+    "items": []
+   }
+  },
+  "POST /api/v1/partner/admin/plans": {
+   "role_type_id": 1,
+   "code": "RANGE_PL",
+   "name": "靶场套餐",
+   "tier_rank": 9,
+   "prices": [
+    {
+     "months": 12,
+     "price_cents": 100
+    }
+   ]
+  },
+  "POST /api/v1/partner/admin/role-types": {
+   "code": "RANGE_RT",
+   "name": "靶场身份",
+   "subject_types": [
+    "ENTERPRISE"
+   ],
+   "capabilities": [
+    {
+     "code": "CAP_CONSOLE"
+    }
+   ]
+  },
+  "POST /api/v1/partner/admin/score/complaints": {
+   "subject_id": 1,
+   "type": "QUALITY",
+   "content": "靶场测试"
+  },
+  "POST /api/v1/partner/admin/score/score-events": {
+   "membership_id": 1,
+   "points": 1,
+   "reason": "靶场测试原因说明"
+  },
+  "POST /api/v1/partner/admin/score/tag-defs": {
+   "code": "RANGE_TAG",
+   "name": "靶场标签",
+   "kind": "MANUAL",
+   "max_valid_days": 30
+  },
+  "POST /api/v1/partner/coop/blocks": {
+   "subject_id": 1
+  },
+  "POST /api/v1/partner/coop/demands": {
+   "type_code": "training",
+   "budget_band": "lt5k",
+   "description": "靶场测试原因说明文字，凑够二十个字以上的正文内容"
+  },
+  "POST /api/v1/partner/coop/partner/blocks": {
+   "conversation_id": 1
+  },
+  "POST /api/v1/partner/coop/partner/reports": {
+   "category": "other",
+   "target_type": "message",
+   "target_id": 1,
+   "description": "靶场测试原因说明文字，凑够二十个字以上的正文内容"
+  },
+  "POST /api/v1/partner/coop/reports": {
+   "category": "other",
+   "target_type": "message",
+   "target_id": 1,
+   "description": "靶场测试原因说明文字，凑够二十个字以上的正文内容"
+  },
+  "POST /api/v1/partner/memberships": {
+   "role_type_code": "PARTNER",
+   "plan_code": "PT_BASIC",
+   "months": 12
+  },
+  "POST /api/v1/partner/score/complaints": {
+   "type": "QUALITY",
+   "subject_id": 1,
+   "content": "靶场测试原因说明文字，凑够二十个字以上的正文内容"
+  },
+  "POST /api/v1/partner/team": {
+   "user_id": 105,
+   "role": "FINANCE"
+  },
+  "POST /api/v1/partner/admin/promo/templates": {
+   "title": "靶场模板",
+   "aspect": "9:16",
+   "video_url": "https://range.invalid/v.mp4"
+  },
+  "POST /api/v1/partner/admin/sandbox/residuals/request": {
+   "delegation_id": 1,
+   "action": "DROP",
+   "ids": [
+    1
+   ],
+   "reason": "靶场测试原因说明"
+  }
+ },
+ "field": {
+  "username": "19900020105",
+  "current_password": "pw:105"
+ },
+ "header": {
+  "/zhenyin/v1/assets": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/assets/:id": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/renders": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/renders/:id": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/templates": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/templates/:id": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/templates/:id/versions": [
+   "Authorization: Bearer {zykey}"
+  ],
+  "/zhenyin/v1/templates/:id/versions/:version": [
+   "Authorization: Bearer {zykey}"
+  ]
+ },
+ "like": [
+  [
+   "market/topics",
+   {
+    "code": "sql:select code from DB.market.mks_topics where id=1"
+   }
+  ],
+  [
+   "complaints/",
+   {
+    "no": "sql:select complaint_no from DB.partner.ps_complaints where id=1"
+   }
+  ],
+  [
+   "partner/flow/",
+   {
+    "no": "sql:select instance_no from DB.partner.pf_instances where id=1",
+    "runId": 1
+   }
+  ],
+  [
+   "installer/tasks/",
+   {
+    "id": 1
+   }
+  ],
+  [
+   "installer/market/installations",
+   {
+    "id": 1
+   }
+  ],
+  [
+   "market/(admin/|partner/)?(services|service-orders)/",
+   {
+    "no": "sql:select wo_no from DB.market.mkv_work_orders where company_id=11"
+   }
+  ],
+  [
+   "market/(admin/|partner/)?tasks/",
+   {
+    "taskId": "sql:select task_id from DB.market.lic_tasks where company_id=11"
+   }
+  ],
+  [
+   "customer-center/customers/\\{id\\}",
+   {
+    "id": 11,
+    "tab": "members",
+    "service": "forms",
+    "kind": "form",
+    "defId": "sql:select id from DB.company_11.form_designer_definitions order by id limit 1"
+   }
+  ],
+  [
+   "customer-stats|customer-ops",
+   {
+    "cid": 11,
+    "colId": "sql:select id from DB.company_11.system_columns where node_type='form' order by id limit 1"
+   }
+  ],
+  [
+   "partner/admin/flow/\\{res\\}",
+   {
+    "res": "review-posts",
+    "code": "1",
+    "id": 1
+   }
+  ],
+  [
+   "admin/reports/\\{kind\\}",
+   {
+    "kind": "overview"
+   }
+  ],
+  [
+   "market/topics/\\{code\\}",
+   {
+    "code": "sql:select code from DB.market.mks_topics limit 1"
+   }
+  ],
+  [
+   "logs/\\{kind\\}",
+   {
+    "kind": "login"
+   }
+  ],
+  [
+   "promo/files/",
+   {
+    "kind": "render"
+   }
+  ],
+  [
+   "score/me/complaints",
+   {
+    "no": "sql:select complaint_no from DB.partner.ps_complaints limit 1"
+   }
+  ],
+  [
+   "internal/billing/market/orders",
+   {
+    "no": "sql:select order_no from DB.billing.orders where type like 'MARKET%' limit 1"
+   }
+  ],
+  [
+   "qr-configs/\\{id\\}",
+   {
+    "id": 1
+   }
+  ],
+  [
+   "qr-configs/\\{id\\}/(field|preview-batch|print)",
+   {
+    "id": 2
+   }
+  ],
+  [
+   "installer/.*packages/\\{sha\\}",
+   {
+    "sha": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  ],
+  [
+   "artifacts/(print|data-flow)/\\{index\\}",
+   {
+    "index": 0
+   }
+  ]
+ ]
+}

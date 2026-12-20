@@ -1,0 +1,64 @@
+{
+  "key": "wf_driver_license_expiry",
+  "name": "驾驶证 · 有效期核验",
+  "description": "工作流：标准证照识别（腾讯云 OCR）读出驾驶证，再按规则算距有效截止日还有几天、是否可以继续出车。整条流程不调大模型。",
+  "icon": "Timer",
+  "category": "check",
+  "level": "L2",
+  "scenes": ["驾驶员档案", "通勤车管理", "危化品运输"],
+  "order": 45,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "驾驶证照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "driver_name", "label": "姓名", "type": "text" },
+      { "key": "license_no", "label": "证号", "type": "text" },
+      { "key": "license_class", "label": "准驾车型", "type": "text" },
+      { "key": "end_date", "label": "有效截止日期", "type": "date" },
+      { "key": "days_left", "label": "距到期天数", "type": "number" },
+      { "key": "license_status", "label": "驾驶证状态", "type": "enum", "enum": ["有效", "即将到期", "已过期", "无法判断"] }
+    ],
+    "logic": {
+      "mode": "workflow",
+      "workflow": {
+        "nodes": [
+          { "id": "start", "type": "start", "name": "开始", "pos": [40, 160] },
+          { "id": "ocr", "type": "ocr", "name": "识别驾驶证", "pos": [320, 160], "config": { "ocr_template": "driver_license", "image": "start.photo" } },
+          {
+            "id": "calc", "type": "transform", "name": "算到期状态", "pos": [620, 160],
+            "assigns": [
+              { "key": "days_left", "label": "距到期天数", "op": "date_diff", "from": { "today": 0 }, "to": "ocr.end_date" },
+              {
+                "key": "license_status", "label": "驾驶证状态", "op": "case",
+                "cases": [
+                  { "match": "all", "conditions": [{ "left": "ocr.end_date", "op": "empty" }], "then": { "const": "无法判断" } },
+                  { "match": "all", "conditions": [{ "left": "calc.days_left", "op": "lt", "right": { "const": 0 } }], "then": { "const": "已过期" } },
+                  { "match": "all", "conditions": [{ "left": "calc.days_left", "op": "lte", "right": { "const": 90 } }], "then": { "const": "即将到期" } }
+                ],
+                "else": { "const": "有效" }
+              }
+            ]
+          },
+          {
+            "id": "end", "type": "end", "name": "结束", "pos": [920, 160],
+            "outputs": {
+              "driver_name": ["ocr.name"],
+              "license_no": ["ocr.license_no"],
+              "license_class": ["ocr.class"],
+              "end_date": ["ocr.end_date"],
+              "days_left": ["calc.days_left"],
+              "license_status": ["calc.license_status"]
+            }
+          }
+        ],
+        "edges": [
+          { "from": "start", "to": "ocr" },
+          { "from": "ocr", "to": "calc" },
+          { "from": "calc", "to": "end" }
+        ]
+      }
+    }
+  }
+}

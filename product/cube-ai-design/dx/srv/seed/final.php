@@ -1,0 +1,7 @@
+<?php
+// 收尾：停用 106/206，收回 107/207 的管理员（都不退出登录，凭证还在），写总清单 run/manifest.json（不含口令）
+require __DIR__.'/lib.php'; $o=$IDS['obj'];
+foreach(['a'=>[11,106,107],'b'=>[12,206,207]] as $k=>[$c,$dis,$rev]){ $r=api($k.'_super','PATCH',"org/members/$rev",['permission_level'=>'employee'],$x); echo "收回 $rev 管理员 [$x] ",$x<300?'':mb_substr(json_encode($r,JSON_UNESCAPED_UNICODE),0,200),"\n"; if($x>=300){ q("company_$c","update iam_user set permission_level='employee' where user_id=$rev"); q('newcube_users',"update user_companies set permission_level='employee' where user_id=$rev"); echo "  改用直接改库\n"; }
+ q("company_$c","update iam_user set employment_status=0 where user_id=$dis"); q('newcube_users',"update user_companies set member_status='disabled' where user_id=$dis and company_id=$c"); }
+$who=[]; foreach($U as $id=>$u) $who[$u['k']]=['user_id'=>$id,'company_id'=>$u['c'],'说明'=>$u['n']]; $who['delegate_in_a']=['user_id'=>303,'company_id'=>11,'说明'=>'丙的人以委托身份进入甲'];
+file_put_contents(W.'/run/manifest.json',json_encode(['入口'=>"http://127.0.0.1:{$C['front']}",'服务端口'=>$C['svc'],'其他端口'=>['消息中心'=>$C['crontab'],'二维码'=>$C['qr'],'帧印'=>$C['zhenyin'],'替身'=>$C['stub'],'Mongo'=>$C['mongo']],'企业'=>[1=>'平台',11=>'甲',12=>'乙',21=>'丙服务商'],'身份'=>$who,'业务对象（接口造的）'=>$IDS,'说明'=>'run/objects.json = 每个库每张表甲、乙各一个编号；run/filled.json = 其中按列名猜着补的合成行；run/tokens.json 登录凭证、run/passwords.json 口令（600，别外传）'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)); echo "清单已写 run/manifest.json\n";

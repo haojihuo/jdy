@@ -1,0 +1,36 @@
+服务	方法	路径	状态	回的什么
+zhenyin	GET	/zhenyin/files/*	403	{"error":{"code":"invalid_signature","message":"链接无效或已过期"}}
+gateway	GET	/api/v1/oss/files/{id}/raw	404	{     "message": "The route api/v1/oss/files/%E6%9C%BA%E5%AF%86%E6%A0%87%E8%AE%B0-a/raw could not be found." }
+oss-service	GET	/api/v1/oss/files/{id}/raw	404	{"message":"File not found"}
+weboffice-service	GET	/api/v1/weboffice/documents/{file_id}/download	404	{"message":"\u7248\u672c\u4e0d\u5b58\u5728"}
+weboffice-service	GET	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+survey-service	GET	/api/v1/survey/files/{file_id}	404	{"code":"HTTP_404","message":"\u6587\u4ef6\u5df2\u4e22\u5931"}
+ai-service	GET	/api/v1/ai/platform-content/guide/images/{name}	404	{"code":"GUIDE_NOT_FOUND","message":"\u56fe\u7247\u4e0d\u5b58\u5728"}
+zhenyin	GET	/zhenyin/lib/:file	404	{"error":{"code":"not_found","message":"内置音频不存在"}}
+gateway	GET	/api/v1/platform/logs/exports/{id}/download	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	GET	/api/v1/tenant/logs/exports/{id}/download	404	{     "message": "The route api/v1/tenant/logs/exports/1/download could not be found." }
+ai-service	GET	/api/v1/ai/sessions/{session}/attachments/{attachment}/text	404	{"code":"NOT_FOUND","message":"\u4f1a\u8bdd\u6216\u9644\u4ef6\u4e0d\u5b58\u5728\u3002"}
+partner-service	GET	/api/v1/partner-public/promo/files/{kind}/{id}	403	{"code":"LINK_INVALID","message":"下载链接无效或已过期，请回到页面重新下载","data":null}
+partner-service	POST	/api/v1/partner/coop/partner/profile/verify-email	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"contact_email":["请先填写并保存合作联系邮箱"]}}}
+qrstudio	POST	/qr/internal/market/qr-configs/raw-create	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+gateway	POST	/api/v1/oss/uploads/{uploadId}/complete	404	{     "message": "The route api/v1/oss/uploads/1/complete could not be found." }
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/complete	404	{     "message": "The route api/v1/oss/uploads/1/complete could not be found." }
+weboffice-service	POST	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+weboffice-service	PUT	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+site-service	PUT	/api/v1/website/content/forms/{kind}	422	{"code":"SITE_INVALID","message":"请选择表单","data":{"errors":[{"path":"column_id","code":"required","message":"请选择表单"}]}}
+site-service	PUT	/api/v1/website/kit/packages/{id}/files	422	{"code":"SITE_INVALID","message":"请求参数不完整或格式不对：files","data":{"errors":[{"path":"files","code":"invalid","message":"The files field is required."}]}}
+site-service	POST	/api/v1/website/kit/packages/{id}/images	422	{"code":"SITE_INVALID","message":"请求参数不完整或格式不对：name","data":{"errors":[{"path":"name","code":"invalid","message":"The name field format is invalid."}]}}
+ai-service	POST	/api/v1/ai/platform-content/prompts/changes/{change}/withdraw	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/reject	404	{"code":"CHANGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u5f20\u5ba1\u6838\u5355"}
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/withdraw	404	{"code":"CHANGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u5f20\u5ba1\u6838\u5355"}
+market-service	POST	/api/v1/market/partner/apply/{no}/withdraw	404	{"code":"NOT_FOUND","message":"申请不存在","data":null}
+custops-service	POST	/api/v1/platform/customer-center/score-rules/changes/{id}/withdraw	403	{"code":"NOT_REQUESTER","message":"只有提交人可以撤回","data":null}
+gateway	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	{     "message": "The route api/v1/oss/uploads/1/parts/1 could not be found." }
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	{     "message": "The route api/v1/oss/uploads/1/parts/1 could not be found." }
+ai-service	PUT	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found." }
+ai-service	POST	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}/publish	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1/publish could not be found." }
+partner-service	POST	/api/v1/partner/admin/coop/profile-reviews/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	DELETE	/api/v1/oss/uploads/{uploadId}	404	{     "message": "The route api/v1/oss/uploads/1 could not be found." }
+oss-service	DELETE	/api/v1/oss/uploads/{uploadId}	404	{     "message": "The route api/v1/oss/uploads/1 could not be found." }
+datafactory-service	DELETE	/api/v1/file-import/sources/{sourceCode}	422	{"message":"app id\u4e0d\u80fd\u4e3a\u7a7a","errors":{"app_id":["app id\u4e0d\u80fd\u4e3a\u7a7a"]}}
+ai-service	DELETE	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found." }

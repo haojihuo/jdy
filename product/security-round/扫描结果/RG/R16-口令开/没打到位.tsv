@@ -1,0 +1,18 @@
+服务	方法	路径	状态	回的什么
+billing-service	GET	/api/v1/billing/partner/debts	403	{"code":"NOT_A_PARTNER","message":"当前企业不是合作伙伴（或没有市场卖家身份）","data":null}
+billing-service	GET	/api/v1/billing/orders/{no}	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	GET	/api/v1/internal/billing/orders/{no}	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：company_id、account、amount_cents、reason","data":{"errors":{"company_id":["The company id field is required."],"account":["The account field is required."],"amount_cents":["The amount cents field is required."]
+billing-service	POST	/api/v1/billing/admin/wallet-types	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：code、name、nature","data":{"errors":{"code":["The code field is required."],"name":["The name field is required."],"nature":["The nature field is required."]}}}
+billing-service	PUT	/api/v1/billing/admin/wallet-types	404	{"code":"NOT_FOUND","message":"钱包类型不存在","data":null}
+billing-service	POST	/api/v1/billing/orders	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：quote_id","data":{"errors":{"quote_id":["The quote id field is required."]}}}
+billing-service	POST	/api/v1/billing/quote	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：type、sku_code","data":{"errors":{"type":["The type field is required."],"sku_code":["The sku code field is required."]}}}
+billing-service	POST	/api/v1/internal/billing/orders	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：type、amount_cents、idempotency_key","data":{"errors":{"type":["The type field is required."],"amount_cents":["The amount cents field is required."],"idempotency_key":["The idempotency key field is required."]}
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/approve	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/reject	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+billing-service	POST	/api/v1/billing/orders/{no}/cancel	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/billing/orders/{no}/pay	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/billing/orders/{no}/transfer	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/orders/{no}/close	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/orders/{no}/pay	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/orders/{no}/refund	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：amount_cents、idempotency_key、reason","data":{"errors":{"amount_cents":["The amount cents field is required."],"idempotency_key":["The idempotency key field is required."],"reason":["The reason field is requir

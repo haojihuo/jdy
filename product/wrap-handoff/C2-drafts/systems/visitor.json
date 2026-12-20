@@ -1,0 +1,246 @@
+{
+ "system": "访客登记",
+ "roles": [
+  {
+   "key": "role:reception",
+   "name": "前台"
+  }
+ ],
+ "columns": [
+  {
+   "key": "visit",
+   "type": "flow_form",
+   "name": "访客预约",
+   "fields": [
+    {
+     "code": "vs_no",
+     "type": "serial_number",
+     "label": "预约编号"
+    },
+    {
+     "code": "visitor",
+     "type": "input_text",
+     "label": "访客姓名",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "org",
+     "type": "input_text",
+     "label": "来访单位",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "people",
+     "type": "number",
+     "label": "来访人数",
+     "required": true,
+     "default": "1"
+    },
+    {
+     "code": "host",
+     "type": "member_picker",
+     "label": "被访人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "visit_date",
+     "type": "date_time",
+     "label": "来访时间",
+     "required": true,
+     "format": "YYYY-MM-DD HH:mm"
+    },
+    {
+     "code": "purpose",
+     "type": "select",
+     "label": "来访事由",
+     "required": true,
+     "options": [
+      "商务洽谈",
+      "面试",
+      "送货",
+      "施工维修",
+      "其他"
+     ]
+    },
+    {
+     "code": "car_no",
+     "type": "input_text",
+     "label": "车牌号",
+     "maxLength": 100
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ],
+   "approval": [
+    {
+     "name": "被访部门确认",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "访客单",
+    "fields": [
+     "vs_no",
+     "visitor",
+     "org",
+     "people",
+     "host",
+     "visit_date",
+     "purpose",
+     "car_no"
+    ],
+    "sign": [
+     "被访人",
+     "前台"
+    ]
+   }
+  },
+  {
+   "key": "signin",
+   "type": "form",
+   "name": "到访签到",
+   "publish": "roles",
+   "roles": [
+    "role:reception"
+   ],
+   "fields": [
+    {
+     "code": "si_no",
+     "type": "serial_number",
+     "label": "签到编号"
+    },
+    {
+     "code": "visit",
+     "type": "select_data",
+     "label": "预约",
+     "source": "visit",
+     "display": [
+      "vs_no",
+      "visitor",
+      "org",
+      "purpose"
+     ],
+     "map": {
+      "visitor": "visitor",
+      "org": "org",
+      "purpose": "purpose"
+     }
+    },
+    {
+     "code": "visitor",
+     "type": "input_text",
+     "label": "访客姓名",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "org",
+     "type": "input_text",
+     "label": "来访单位",
+     "maxLength": 100
+    },
+    {
+     "code": "purpose",
+     "type": "select",
+     "label": "来访事由",
+     "required": true,
+     "options": [
+      "商务洽谈",
+      "面试",
+      "送货",
+      "施工维修",
+      "其他"
+     ]
+    },
+    {
+     "code": "in_time",
+     "type": "date_time",
+     "label": "到访时间",
+     "required": true,
+     "format": "YYYY-MM-DD HH:mm",
+     "default": "@now"
+    },
+    {
+     "code": "out_time",
+     "type": "date_time",
+     "label": "离开时间",
+     "format": "YYYY-MM-DD HH:mm"
+    },
+    {
+     "code": "badge",
+     "type": "input_text",
+     "label": "访客牌号",
+     "maxLength": 100
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "访客统计",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "预约次数",
+     "source": "visit",
+     "field": "vs_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "预约人数",
+     "source": "visit",
+     "field": "people",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "到访次数",
+     "source": "signin",
+     "field": "si_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "到访按事由",
+     "source": "signin",
+     "by": "purpose",
+     "field": "si_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "预约按事由",
+     "source": "visit",
+     "by": "purpose",
+     "field": "vs_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "到访明细",
+     "source": "signin",
+     "fields": [
+      "si_no",
+      "visitor",
+      "org",
+      "purpose",
+      "in_time",
+      "out_time"
+     ]
+    }
+   ]
+  }
+ ]
+}

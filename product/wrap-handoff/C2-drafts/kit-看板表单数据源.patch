@@ -1,0 +1,20 @@
+--- a/packages/jdy-tenant-kit/src/Portable/PortableRefs.php
++++ b/packages/jdy-tenant-kit/src/Portable/PortableRefs.php
+@@ -255,6 +255,17 @@
+ 
+             return $m[1].'_@@'.$col.'@@';
+         }, $v);
++        // 看板直连表单的另一种写法 form:<col>（设计器和 AI 搭建存的都是它，dataSource.sourceId 与 datasetId 都有）
++        $v = (string) preg_replace_callback('/^form:(\d+)$/', function (array $m) use ($s, $obj, $path): string {
++            $col = $s->keys->known('col:'.$m[1]);
++            if ($col === null) {
++                $this->fromLogical('col:'.$m[1], $s, $obj, $path);
++
++                return $m[0];
++            }
++
++            return 'form:@@'.$col.'@@';
++        }, $v);
+         // 数据流数据集 data_factory:<flow>
+         $v = (string) preg_replace_callback('/\bdata_factory:(\d+)\b/', function (array $m) use ($s, $obj, $path): string {
+             $df = $s->keys->known('df:'.$m[1]);

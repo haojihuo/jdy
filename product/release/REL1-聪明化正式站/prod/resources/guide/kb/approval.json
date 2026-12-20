@@ -1,0 +1,2708 @@
+{
+  "module": "approval",
+  "module_label": "审批流程",
+  "entries": [
+    {
+      "id": "approval.setup-flow",
+      "title": "给一张表单配置审批流程",
+      "support": "yes",
+      "summary": "先建「流程表单」栏目，再到「审批流设置」里配置节点和审批人，启用后提交的单据会自动进入审批。",
+      "can": [
+        "给每个流程表单栏目配置一套审批流",
+        "拖线式设计器里增加审核节点和条件分支",
+        "启用后员工提交表单即自动发起审批"
+      ],
+      "cannot": [
+        "普通表单不能配置审批流，必须是流程表单",
+        "一个栏目同一时间只有一套启用中的流程"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，在系统里新建一个流程表单栏目，设计好字段并点「发布表单」",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "在连线上添加「审核节点」，选中节点后在右侧「审批人」里选择由谁审批",
+        "按需设置「抄送人」「字段属性」「按钮属性」「高级设置」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "用普通员工账号提交一张单据，确认审批人能在「我的待办」看到"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "怎么给表单加审批流程",
+        "审批流在哪里设置",
+        "我想让员工填的申请要领导批，怎么弄",
+        "请假单怎么走审批",
+        "提交表单提示要先配置审批流怎么办",
+        "为什么审批流设置里找不到我的表单"
+      ],
+      "keywords": [
+        "审批流",
+        "流程表单",
+        "审批流设置",
+        "配置流程",
+        "启用流程",
+        "发起审批",
+        "工作流"
+      ],
+      "related": [
+        "approval.node-types",
+        "approval.approver-source",
+        "approval.flow-versions"
+      ],
+      "shot": {
+        "path": "/basic-settings/approval-flow",
+        "what": "审批流设置页，左侧栏目树和右侧流程概要"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow/index.vue:225",
+          "note": "只有流程表单可配、一个栏目一套"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:1725",
+          "note": "没有启用流程时提交会被拒绝并提示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/index.vue:479",
+          "note": "设计器顶部按钮"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        },
+        {
+          "name": "d-approval.png",
+          "caption": "审批流的组成"
+        }
+      ]
+    },
+    {
+      "id": "approval.node-types",
+      "title": "审批流程里有哪些节点",
+      "support": "partial",
+      "summary": "设计器里能添加的只有「审核节点」和「条件分支」两种；没有办理、并行、子流程、自动处理等节点。",
+      "can": [
+        "添加任意多个审核节点，按顺序审批",
+        "添加条件分支，分支里还能继续嵌套审核节点和分支",
+        "在审核节点上设置抄送、字段权限、按钮和空审批人规则"
+      ],
+      "cannot": [
+        "没有单独的办理节点、告知节点和抄送节点",
+        "没有并行节点、子流程节点、定时等待节点和调用外部接口的节点"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "点连线上的加号，选择「审核节点」或「条件分支」",
+        "选中节点，在右侧面板里设置审批人和权限",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "要“办理”：用审核节点代替，把要填的字段设为「可编辑」，节点名改成「仓库办理」之类",
+        "要“告知”：在最近的审核节点上设置「抄送人」",
+        "要审批通过后自动做事：用「生成规则」自动生成下一张单据"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批流有几种节点",
+        "有没有办理节点",
+        "能不能加一个抄送节点",
+        "流程里能不能加子流程",
+        "审批流程能不能调用别的系统",
+        "节点类型都有什么"
+      ],
+      "keywords": [
+        "审核节点",
+        "条件分支",
+        "办理节点",
+        "节点类型",
+        "子流程",
+        "流程设计器"
+      ],
+      "related": [
+        "approval.condition-branch",
+        "approval.parallel-branch",
+        "approval.handle-node",
+        "approval.cc"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/add-node-button.vue:13",
+          "note": "可添加的节点只有两种"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/types.ts:15",
+          "note": "节点类型定义，没有其他类型"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        },
+        {
+          "name": "d-approval.png",
+          "caption": "审批流的组成"
+        }
+      ]
+    },
+    {
+      "id": "approval.approver-source",
+      "title": "审批人可以怎么指定",
+      "support": "partial",
+      "summary": "支持指定成员、表单里的成员字段、发起人本人、部门负责人四种来源；不支持按角色、岗位或用户组指定。",
+      "can": [
+        "「指定成员」：固定选一个或多个人",
+        "「成员字段」：按单据上成员字段填的人来审批",
+        "「发起人本人」：由提交的人自己确认",
+        "「部门负责人」：按发起人所在主部门找第 1 到第 10 级负责人"
+      ],
+      "cannot": [
+        "不能按角色、岗位、用户组指定审批人",
+        "不能按单据上选的部门去找该部门的负责人，只能按发起人的部门找"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「审批人」页签",
+        "选择来源：指定成员 / 成员字段 / 发起人本人 / 部门负责人",
+        "有多个审批人时选择多人审批策略",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "按岗位审批：把担任该岗位的人直接选成「指定成员」，人员变动时改流程并启用新版本",
+        "按单据上的部门找人：在表单上加一个成员字段（如「归口负责人」），由发起人选，审批人来源选「成员字段」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批人怎么设置",
+        "能不能按角色来审批",
+        "能按岗位指定审批人吗",
+        "让财务部所有人都能审批怎么弄",
+        "审批人来源有哪几种",
+        "审批人能不能是申请人自己"
+      ],
+      "keywords": [
+        "审批人",
+        "指定成员",
+        "成员字段",
+        "部门负责人",
+        "发起人本人",
+        "角色",
+        "岗位",
+        "用户组"
+      ],
+      "related": [
+        "approval.dept-leader",
+        "approval.initiator-choose",
+        "approval.multi-approver"
+      ],
+      "shot": {
+        "path": "/basic-settings/approval-flow",
+        "what": "设计器右侧「审批人」页签的四种来源"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:19",
+          "note": "四种审批人来源"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/ApprovalFlowService.php:410",
+          "note": "保存时不接受角色类型的审批人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.dept-leader",
+      "title": "让直属领导、部门负责人审批",
+      "support": "yes",
+      "summary": "审批人来源选「部门负责人」，按发起人所在主部门自动找负责人，可选第 1 级到第 10 级。",
+      "can": [
+        "每个人提交时自动找到自己部门的负责人",
+        "选更高级数就是找上级部门的负责人",
+        "一个部门有多个负责人时，按多人审批策略一起审批",
+        "要逐级往上批，就放多个审核节点，分别选第 1、2、3 级"
+      ],
+      "cannot": [
+        "没有“一个节点自动连续审批到某一级”的选项",
+        "级数超过实际部门层级时，会取到最顶层部门的负责人",
+        "只看发起人的主部门，兼职部门不参与"
+      ],
+      "steps": [
+        "进入「组织权限」→「内部组织」，给每个部门设置好部门负责人",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，「审批人」来源选「部门负责人」，选择级数（第 1 级就是发起人所在主部门）",
+        "需要逐级审批时再加审核节点选更高级数，并在「高级设置」勾选「相邻节点自动审批」避免同一人重复批",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "分别用不同部门的账号提交，确认找到的负责人正确"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「组织权限」→「内部组织」",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "怎么让直属领导审批",
+        "部门经理审批怎么设置",
+        "每个部门的人找自己的主管批",
+        "部门负责人在哪里设",
+        "主管批完再到经理再到总监怎么设",
+        "能不能连续多级主管逐级审批",
+        "员工换了部门审批人会自动变吗"
+      ],
+      "keywords": [
+        "直属领导",
+        "部门负责人",
+        "主管",
+        "上级",
+        "主部门",
+        "部门经理",
+        "逐级审批",
+        "多级主管"
+      ],
+      "related": [
+        "approval.auto-approve",
+        "approval.approver-source",
+        "approval.empty-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:22",
+          "note": "部门负责人与级数选择"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/DeptLeaderResolver.php:31",
+          "note": "按发起人主部门向上逐级查找在职负责人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        },
+        {
+          "name": "s-org-edit-member.jpg",
+          "caption": "红框处改部门负责人、角色和账号状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.initiator-choose",
+      "title": "让发起人自己选审批人",
+      "support": "partial",
+      "summary": "没有“发起人自选”这个选项，但在表单上加一个成员字段、审批人来源选「成员字段」就能达到同样效果。",
+      "can": [
+        "发起人填表时在成员字段里选谁审批",
+        "字段是成员多选时，选中的人都会成为审批人"
+      ],
+      "cannot": [
+        "提交时不会弹出“选择审批人”的窗口",
+        "不能限制只能从某几个审批人里选，除非在表单字段上做限制"
+      ],
+      "steps": [
+        "在流程表单里加一个成员单选或成员多选字段，如「审批人」，设为必填",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，「审批人」来源选「成员字段」，选择刚才的字段",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "成员字段可能没填时，在「高级设置」里设置「审批人为空时」的处理方式"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "能不能让申请人自己选审批人",
+        "提交的时候选谁来批",
+        "发起人自选审批人支持吗",
+        "审批人每次都不一样怎么办",
+        "按表单上填的人来审批"
+      ],
+      "keywords": [
+        "发起人自选",
+        "成员字段",
+        "自选审批人",
+        "动态审批人",
+        "指定审批人"
+      ],
+      "related": [
+        "approval.approver-source",
+        "approval.empty-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:20",
+          "note": "成员字段来源"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApproverResolver.php:16",
+          "note": "按字段值解析审批人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.multi-approver",
+      "title": "会签、或签、依次审批",
+      "support": "yes",
+      "summary": "一个节点有多个审批人时，可选会签（全部同意）、或签（任意一人同意）或依次审批。",
+      "can": [
+        "「会签（需全部同意）」：所有人都同意才往下走",
+        "「或签（任意一人同意）」：一个人同意就往下走",
+        "「依次审批」：按名单顺序，前一个同意后下一个才收到待办"
+      ],
+      "cannot": [
+        "不支持按比例或票数通过，例如“三分之二同意”",
+        "三种方式下，任何一个人拒绝，整个流程都会结束"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，在「审批人」里选出多个人",
+        "在多人审批策略里选择会签、或签或依次审批",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "会签和或签有什么区别",
+        "两个领导都要同意才行怎么设",
+        "几个人里有一个批了就行",
+        "审批能不能按顺序一个一个来",
+        "能不能多数人同意就通过",
+        "会签里有一个人拒绝会怎么样"
+      ],
+      "keywords": [
+        "会签",
+        "或签",
+        "依次审批",
+        "多人审批",
+        "投票",
+        "全部同意",
+        "任意一人"
+      ],
+      "related": [
+        "approval.approver-source",
+        "approval.parallel-branch",
+        "approval.rollback"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:41",
+          "note": "多人审批策略"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:618",
+          "note": "任意一人拒绝即结束流程"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.condition-branch",
+      "title": "按金额等条件走不同审批",
+      "support": "yes",
+      "summary": "用「条件分支」即可，例如金额大于 5 万时多加一个总经理节点，其余走默认分支。",
+      "can": [
+        "按数字大小、文本、选项、日期、成员、部门等字段分流",
+        "一个分支里可设多个条件，选择满足「所有」或「任一」",
+        "分支按优先级从上往下判断，都不满足走默认分支",
+        "分支里可以再套分支"
+      ],
+      "cannot": [
+        "一个分支内不能混用“且”和“或”的多组条件",
+        "单据到达分支时判断一次，只会走一条分支"
+      ],
+      "steps": [
+        "确认表单里有「数字」类型的金额字段",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "点连线上的加号，添加「条件分支」",
+        "在分支里点「+ 添加条件」，选「金额」「大于」，填 50000",
+        "在这条分支里添加审核节点，审批人选总经理",
+        "默认分支保持不加节点，或放普通审批人",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "金额超过 5 万要总经理批怎么设",
+        "不同金额走不同的审批人",
+        "请假三天以上要经理批",
+        "怎么按条件走不同流程",
+        "采购类型不一样审批人不一样",
+        "条件分支怎么用",
+        "小额的能不能不用审批"
+      ],
+      "keywords": [
+        "条件分支",
+        "金额",
+        "大于",
+        "默认分支",
+        "优先级",
+        "分流",
+        "5万",
+        "总经理"
+      ],
+      "related": [
+        "approval.condition-limits",
+        "approval.dept-leader",
+        "approval.setup-flow"
+      ],
+      "shot": {
+        "path": "/basic-settings/approval-flow",
+        "what": "设计器里的条件分支和条件设置面板"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/utils/condition-ops.ts:19",
+          "note": "按字段类型提供的比较方式"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/condition-settings.vue:181",
+          "note": "条件设置面板"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        },
+        {
+          "name": "d-approval.png",
+          "caption": "审批流的组成"
+        }
+      ]
+    },
+    {
+      "id": "approval.condition-limits",
+      "title": "条件分支的限制，按部门分流",
+      "support": "partial",
+      "summary": "条件只能用表单上的字段和固定值比较；查询、选择数据、时间范围字段不能作条件。按部门分流要先在表单放部门字段。",
+      "can": [
+        "数字、文本、选项、日期、成员、部门字段可以作条件",
+        "子表的列也能作条件，只要有一行满足就算满足"
+      ],
+      "cannot": [
+        "查询、选择数据、时间范围类型的字段不能作条件",
+        "日期只能和固定日期比，没有“今天”“最近几天”",
+        "不能直接按“谁提交的”“提交人属于哪个部门”判断",
+        "不能比较两个字段，也不能写公式或“（A 且 B）或 C”"
+      ],
+      "steps": [
+        "把要判断的结果先算到表单的数字字段（默认值选「公式编辑」）或选项字段里，确认在条件里能选到这个字段",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "在条件分支里选择该字段设置条件",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "按部门走不同流程：在表单加必填的部门字段（如「申请部门」），用它作条件；只是各找各的负责人，用「部门负责人」就不需要分支",
+        "需要“（A 且 B）或 C”：拆成两条分支，或在一条分支里再嵌套一层分支",
+        "需要比较子表合计：在主表加合计字段，用主表字段作条件",
+        "需要判断天数：在主表加一个算天数的数字字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "条件里为什么选不到我的字段",
+        "子表合计能不能作为审批条件",
+        "条件能不能写公式",
+        "能不能同时满足两个条件或者另一个条件",
+        "不同部门走不同的流程怎么设",
+        "能不能按提交人的部门判断",
+        "两个字段比较大小能作条件吗",
+        "选择数据的字段能做条件分支吗"
+      ],
+      "keywords": [
+        "条件限制",
+        "公式",
+        "子表",
+        "且或",
+        "字段类型",
+        "选不到字段",
+        "合计",
+        "部门条件",
+        "申请部门"
+      ],
+      "related": [
+        "approval.condition-branch"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/condition-settings.vue:49",
+          "note": "不能作条件的字段类型"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/utils/condition-ops.ts:23",
+          "note": "比较方式清单"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/condition-dept-select.vue:66",
+          "note": "部门条件可包含下级部门"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.parallel-branch",
+      "title": "几条线同时审批（并行）",
+      "support": "no",
+      "summary": "不支持并行分支；条件分支每次只走一条。可以用会签让多人同时审批，或自动生成多张单据分头审批。",
+      "can": [],
+      "cannot": [
+        "不能让两条分支同时往下走再汇合",
+        "不能让财务、法务各走各的多级审批后再合并"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "各部门只需一个人批：把这些人放在同一个审核节点，选「会签（需全部同意）」，他们会同时收到待办",
+        "各部门要各走几级：用「生成规则」在通过后生成多张单据，分别走自己的审批流"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "能不能财务和法务同时审批",
+        "支持并行审批吗",
+        "两条分支同时走可以吗",
+        "几个部门一起批完再到总经理",
+        "有没有并行网关"
+      ],
+      "keywords": [
+        "并行",
+        "同时审批",
+        "并行网关",
+        "会签",
+        "分支汇合",
+        "多部门"
+      ],
+      "related": [
+        "approval.multi-approver",
+        "approval.after-approval-generate"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/add-node-button.vue:14",
+          "note": "只有审核节点和条件分支"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ConditionEvaluator.php:15",
+          "note": "条件分支只取第一条命中的分支"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.cc",
+      "title": "审批单抄送给其他人",
+      "support": "partial",
+      "summary": "在审核节点的「抄送人」里设置，单据到达该节点时抄送，对方在「抄送我的」里查看，只能看不能批。",
+      "can": [
+        "抄送给指定成员、成员字段里的人、发起人本人或部门负责人",
+        "抄送的单据在「抄送我的」里看，打开即算已读"
+      ],
+      "cannot": [
+        "没有单独的抄送节点，不能设成“全部审批通过后才抄送”",
+        "审批人处理时不能临时再加抄送人",
+        "抄送不会发短信或微信提醒"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中要抄送的审核节点，打开「抄送人」页签",
+        "选择抄送来源和人员",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "被抄送人在首页点「抄送我的」查看"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「抄送我的」",
+          "path": "/approval-app/cc"
+        }
+      ],
+      "alternatives": [
+        "想在最后知会：把抄送设在最后一个审核节点上（到达该节点时就会抄送）",
+        "想审批通过后才通知：用「生成规则」在「流程通过时」生成一张知会单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批完怎么抄送给财务",
+        "抄送人在哪里设置",
+        "能不能审批的时候临时抄送",
+        "抄送我的在哪里看",
+        "审批通过后自动抄送",
+        "抄送的人能不能审批"
+      ],
+      "keywords": [
+        "抄送",
+        "抄送人",
+        "抄送我的",
+        "知会",
+        "已读",
+        "通知"
+      ],
+      "related": [
+        "approval.node-types",
+        "approval.notify"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:133",
+          "note": "抄送人页签"
+        },
+        {
+          "path": "overlay/vueweb/src/views/home/modules/approval-apps.vue:8",
+          "note": "首页入口"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:317",
+          "note": "进入节点时生成抄送任务"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.handle-node",
+      "title": "办理节点：流程中让人补填",
+      "support": "partial",
+      "summary": "没有专门的办理节点，用审核节点代替：把要填的字段设为「可编辑」，办理人填好后点「同意」。",
+      "can": [
+        "让仓库、财务等在流程中补填实发数量、付款日期等字段",
+        "办理人可以先点「保存修改」，之后再点「同意」"
+      ],
+      "cannot": [
+        "按钮默认是「同意」「拒绝」，没有「已办理」按钮",
+        "没有“这个节点必须填某字段”的开关"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "添加审核节点，名称写「仓库办理」，审批人选办理的人",
+        "打开「字段属性」，把要补填的字段设为「可编辑」",
+        "在「按钮属性」里关闭不需要的转交、加签等",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "必填要求：在节点名称里写清楚，并让下一节点的人检查，漏填就点「退回」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "有没有办理节点",
+        "审批过程中让仓库填实际数量",
+        "财务付款后要填付款日期怎么弄",
+        "流程走到某个人让他补信息",
+        "节点上能不能设置必填字段"
+      ],
+      "keywords": [
+        "办理",
+        "补填",
+        "可编辑",
+        "经办人",
+        "节点必填",
+        "保存修改"
+      ],
+      "related": [
+        "approval.field-permission",
+        "approval.node-types"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/field-settings.vue:26",
+          "note": "字段属性只有三档，没有必填"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/add-node-button.vue:13",
+          "note": "没有办理节点"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-fieldperm.jpg",
+          "caption": "节点的「字段属性」：可编辑、只读、隐藏（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.field-permission",
+      "title": "每个节点能看、能改哪些字段",
+      "support": "yes",
+      "summary": "在审核节点的「字段属性」里，可把每个字段设成「可编辑」「只读」或「隐藏」，默认是只读。",
+      "can": [
+        "审批人在审批时直接修改设为「可编辑」的字段，改动写回单据",
+        "对某个节点隐藏成本价等敏感字段",
+        "子表可以按列设置，「整表」设为可编辑后能增删行"
+      ],
+      "cannot": [
+        "没有按节点设必填的选项",
+        "子表里有隐藏列时，这个节点不能增删子表的行",
+        "隐藏只对审批人和抄送人有效，发起人始终能看到自己提交的全部内容"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「字段属性」",
+        "逐个字段选「可编辑」「只读」或「隐藏」，也可点表头整列设置",
+        "需要审批人增删明细时，把子表「整表」设为「可编辑」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批人能不能改表单内容",
+        "怎么让领导批的时候改金额",
+        "某些字段不想让审批人看到",
+        "审批时隐藏价格",
+        "每个节点的字段权限在哪设",
+        "审批人能不能加明细行"
+      ],
+      "keywords": [
+        "字段属性",
+        "字段权限",
+        "可编辑",
+        "只读",
+        "隐藏",
+        "修改金额",
+        "子表整表"
+      ],
+      "related": [
+        "approval.handle-node",
+        "approval.edit-after-approve"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/field-settings.vue:27",
+          "note": "三档字段权限"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeService.php:518",
+          "note": "隐藏字段对审批人裁剪，发起人不裁剪"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-fieldperm.jpg",
+          "caption": "节点的「字段属性」：可编辑、只读、隐藏（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.rollback",
+      "title": "退回修改，以及退回和拒绝的区别",
+      "support": "yes",
+      "summary": "在节点的「按钮属性」里启用「退回」后，审批人可把单据退给发起人或前面的节点；「拒绝」则直接结束流程，不能改了再交。",
+      "can": [
+        "退回到发起人，或退回到之前已审批过的节点",
+        "可要求退回时必须填写意见（默认必填）",
+        "设置发起人重新提交后，是重新依次审批还是直接回到当前节点"
+      ],
+      "cannot": [
+        "「退回」默认没有启用，要先在设计器里打开",
+        "加签进来的人不能退回",
+        "被拒绝的单据不能修改后重新提交，也不能恢复，只能重新填一张"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「按钮属性」，启用「退回」",
+        "设置「退回范围配置」：之前所有节点，或仅上一节点",
+        "选择重新提交后的规则：「重新依次审批」「从当前节点审批」或「由退回操作人选择」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "审批人在单据详情点「退回」，选择退到哪里并填写意见",
+        "发起人在「我的待办」的「退回」页签里改好后点「重新提交」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "填错了怎么退回去重填",
+        "审批人能不能打回",
+        "为什么没有退回按钮",
+        "退回后要不要重新全部审批",
+        "审批被拒绝了能改了再提交吗",
+        "领导点错拒绝了能恢复吗",
+        "退回和拒绝有什么区别"
+      ],
+      "keywords": [
+        "退回",
+        "打回",
+        "驳回",
+        "重新提交",
+        "退回意见",
+        "上一节点",
+        "拒绝"
+      ],
+      "related": [
+        "approval.field-permission",
+        "approval.revoke",
+        "approval.multi-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:219",
+          "note": "按钮属性里的退回配置"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:824",
+          "note": "可退回的节点范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-todo-return.jpg",
+          "caption": "点「退回」后选退给谁并填意见（测试企业）"
+        },
+        {
+          "name": "s-flow-buttons.jpg",
+          "caption": "节点的「按钮属性」：转交、加签等开关和候选人（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.revoke",
+      "title": "发起人撤回已提交的审批",
+      "support": "yes",
+      "summary": "在「流程设置」的撤回规则里打开后，发起人可在「我发起的」里撤回；默认是不允许撤回。",
+      "can": [
+        "选择「仅未有人处理时可撤回」或「审批中均可撤回」",
+        "撤回后修改内容，再点「重新提交审批」",
+        "流程因找不到审批人而暂停时，发起人始终可以撤回"
+      ],
+      "cannot": [
+        "默认「不允许撤回」，需要管理员先改",
+        "撤回后再提交是重新走一遍，不会接着原来的进度",
+        "审批已经通过或被拒绝后不能撤回"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "点顶部「流程设置」，在撤回规则里选择允许的方式",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "发起人进入「我发起的」，打开单据点「撤回」",
+        "改好内容后点「重新提交审批」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「我发起的」",
+          "path": "/approval-app/initiated"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "提交错了怎么撤回",
+        "为什么没有撤回按钮",
+        "审批中的单子能不能收回来改",
+        "领导已经批了还能撤回吗",
+        "撤销申请在哪里操作",
+        "怎么不让员工撤回"
+      ],
+      "keywords": [
+        "撤回",
+        "撤销",
+        "收回",
+        "撤回规则",
+        "重新提交审批",
+        "流程设置"
+      ],
+      "related": [
+        "approval.rollback",
+        "approval.approval-center",
+        "approval.edit-after-approve"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRevokePolicy.php:44",
+          "note": "撤回规则；暂停状态始终可撤回"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/flow-settings.vue:26",
+          "note": "撤回规则选项"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-withdraw.jpg",
+          "caption": "流程设置里的撤回规则（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.transfer",
+      "title": "把待办转交给别人处理",
+      "support": "partial",
+      "summary": "启用「转交」并预先选好「转交候选人」后，审批人可把自己的待办转给其中一人；不能随便转给任何人。",
+      "can": [
+        "审批人把待办转给候选名单里的一个人",
+        "转交后由接手人审批，流程进度不变"
+      ],
+      "cannot": [
+        "只能转给设计时选好的「转交候选人」",
+        "一次只能转给一个人，也不能批量转交",
+        "管理员不能替别人转交"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「按钮属性」，启用「转交」",
+        "选择「转交候选人」，不选的话审批人看不到转交按钮",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "审批人在「我的待办」打开单据，点「转交」，选择接手人"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        }
+      ],
+      "alternatives": [
+        "要覆盖请假、出差：把常用替班同事都加进「转交候选人」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批能不能转给别人批",
+        "我出差了待办怎么交给同事",
+        "没有转交按钮怎么回事",
+        "转交为什么只能选那几个人",
+        "怎么把审批转给其他领导"
+      ],
+      "keywords": [
+        "转交",
+        "转交候选人",
+        "转审",
+        "替班",
+        "移交",
+        "出差"
+      ],
+      "related": [
+        "approval.delegate",
+        "approval.departed-approver",
+        "approval.add-sign"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:172",
+          "note": "转交候选人配置"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:1074",
+          "note": "只能转给候选人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-todo-transfer.jpg",
+          "caption": "待办里点「转交」后选人（测试企业）"
+        },
+        {
+          "name": "s-flow-buttons.jpg",
+          "caption": "节点的「按钮属性」：转交、加签等开关和候选人（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.add-sign",
+      "title": "审批时临时加人（加签）",
+      "support": "yes",
+      "summary": "启用「加签」并选好「加签候选人」后，审批人可在处理时临时拉人一起审批，只能从候选人里选。",
+      "can": [
+        "「前加签」：加签的人先审，处理完再回到自己这里",
+        "「后加签」：自己先审，同意后再转给加签的人",
+        "「新增负责人」：加签的人和自己平级，两个人都通过后本节点才继续",
+        "一次最多加 20 人"
+      ],
+      "cannot": [
+        "只能加设计时选好的「加签候选人」",
+        "加签进来的人只能同意或拒绝，不能再加签、转交或退回",
+        "加签后不能减签"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「按钮属性」，启用「加签」并选择「加签候选人」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "审批人在单据详情点「加签」，选择方式和人员后提交"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        }
+      ],
+      "alternatives": [
+        "经常要多一个人批：直接在流程里加审核节点或条件分支"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批的时候能不能再加一个人",
+        "加签怎么用",
+        "前加签后加签什么意思",
+        "我拿不准想先让技术部看一下",
+        "加错人了能不能去掉",
+        "为什么没有加签按钮"
+      ],
+      "keywords": [
+        "加签",
+        "前加签",
+        "后加签",
+        "加签候选人",
+        "临时加人",
+        "减签"
+      ],
+      "related": [
+        "approval.transfer",
+        "approval.multi-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalAddSignPolicy.php:25",
+          "note": "加签人数与方式限制"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:1266",
+          "note": "加签候选人"
+        },
+        {
+          "path": "upstream/vueweb/src/views/approval-app/todo-detail/index.vue:290",
+          "note": "三种加签方式"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-buttons.jpg",
+          "caption": "节点的「按钮属性」：转交、加签等开关和候选人（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.urge",
+      "title": "催办：提醒审批人快点处理",
+      "support": "no",
+      "summary": "没有「催办」按钮，系统也不会自动催；可以在「我发起的」看到卡在谁那里，再自行联系。",
+      "can": [],
+      "cannot": [
+        "发起人不能一键催办",
+        "系统不会自动重复提醒审批人"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「我发起的」",
+          "path": "/approval-app/initiated"
+        },
+        {
+          "label": "「基础设置」→「消息推送设置」",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "在数据列表的「当前审批人」一列，或「我发起的」单据详情里看现在轮到谁，直接联系对方",
+        "在「消息推送设置」里建一条自定义时间的推送，每天固定提醒审批人去看待办（不区分有没有待办）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批太慢了能不能催一下",
+        "有没有催办按钮",
+        "怎么提醒领导审批",
+        "单子卡在哪个人那里怎么看",
+        "能不能自动催审批"
+      ],
+      "keywords": [
+        "催办",
+        "提醒",
+        "催一下",
+        "卡住",
+        "当前审批人",
+        "待办提醒"
+      ],
+      "related": [
+        "approval.timeout",
+        "approval.notify",
+        "approval.approval-center"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:27",
+          "note": "审批接口清单里没有催办"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:390",
+          "note": "列表可看当前审批人"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.timeout",
+      "title": "超时自动提醒、自动通过",
+      "support": "no",
+      "summary": "不支持。审批节点没有时限设置，超过 24 小时不会自动提醒、自动通过、自动转交或自动拒绝。",
+      "can": [],
+      "cannot": [
+        "不能设置节点处理时限",
+        "超时后不会自动提醒、自动通过、自动拒绝或上报给上级"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「基础设置」→「消息推送设置」",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "在「消息推送设置」里建每天定时的推送，提醒审批人处理待办",
+        "用「或签（任意一人同意）」安排多个人，避免一个人耽误",
+        "小金额的单据用条件分支走不设审核节点的默认分支"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批超过 24 小时能不能自动提醒",
+        "超时自动通过怎么设置",
+        "领导几天不批能自动跳过吗",
+        "能不能设置审批时限",
+        "三天没批自动转给上级",
+        "审批超时怎么办"
+      ],
+      "keywords": [
+        "超时",
+        "时限",
+        "24小时",
+        "自动通过",
+        "自动提醒",
+        "自动跳过",
+        "逾期"
+      ],
+      "related": [
+        "approval.urge",
+        "approval.notify",
+        "approval.multi-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:261",
+          "note": "高级设置里没有时限选项"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:27",
+          "note": "没有超时处理相关接口"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.admin-terminate",
+      "title": "管理员终止、改派审批中的单据",
+      "support": "no",
+      "summary": "管理员没有终止、跳过节点或改派审批人的入口，只能由当前审批人处理或发起人撤回。",
+      "can": [],
+      "cannot": [
+        "管理员不能强制终止审批中的单据",
+        "管理员不能跳过某个节点，也不能把待办改派给别人"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「我发起的」",
+          "path": "/approval-app/initiated"
+        },
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "让发起人在「我发起的」撤回后重新提交（撤回规则要允许）",
+        "让当前审批人「转交」「退回」或「拒绝」",
+        "预防：在「流程设置」里把撤回规则设为「审批中均可撤回」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "管理员能不能强制结束审批",
+        "审批卡住了怎么终止",
+        "能不能帮别人跳过这一步",
+        "怎么改正在审批的单子的审批人",
+        "后台能不能直接改成通过",
+        "流程作废在哪里点"
+      ],
+      "keywords": [
+        "终止",
+        "作废",
+        "改派",
+        "跳过",
+        "强制结束",
+        "干预",
+        "管理员"
+      ],
+      "related": [
+        "approval.departed-approver",
+        "approval.revoke",
+        "approval.transfer"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:27",
+          "note": "没有终止、跳转、改派接口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/approval-app/utils/initiated-tabs.ts:11",
+          "note": "只有自己发起的列表，没有管理员入口"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.delegate",
+      "title": "出差、请假时委托别人代审",
+      "support": "no",
+      "summary": "没有“设置代理人”的功能，不能在某段时间内把审批自动交给别人，只能逐条转交。",
+      "can": [],
+      "cannot": [
+        "不能设置代理审批人和代理时间段",
+        "不能把所有待办一次交给别人"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "审批人逐条打开待办，点「转交」给候选人（流程里要先启用）",
+        "手机上也能审批，外出时直接用手机处理",
+        "长期离岗：管理员在流程里换审批人，并启用新版本",
+        "关键节点用「或签（任意一人同意）」安排两个人"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "领导出差了谁来批",
+        "能不能设置代理审批人",
+        "请假期间审批自动转给副经理",
+        "审批委托怎么设置",
+        "代审功能有吗",
+        "授权别人帮我审批"
+      ],
+      "keywords": [
+        "代理审批",
+        "委托",
+        "代审",
+        "出差",
+        "请假",
+        "授权",
+        "代理人"
+      ],
+      "related": [
+        "approval.transfer",
+        "approval.mobile-approval",
+        "approval.multi-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:27",
+          "note": "没有代理相关接口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:147",
+          "note": "设计器没有代理设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.empty-approver",
+      "title": "找不到审批人时怎么处理",
+      "support": "yes",
+      "summary": "在节点的「高级设置」里设置「审批人为空时」：自动跳过、转交给指定成员，或流程暂停。",
+      "can": [
+        "「自动跳过该节点」（默认）",
+        "「转交给指定成员」",
+        "「流程暂停（即不允许为空）」"
+      ],
+      "cannot": [
+        "默认会自动跳过，重要节点不改的话可能没人审批就通过",
+        "流程暂停后管理员不能手动恢复，要发起人撤回后重新提交"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「高级设置」",
+        "在「审批人为空时」选择处理方式；重要节点建议选「转交给指定成员」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "部门没有负责人审批会怎样",
+        "审批人为空怎么办",
+        "为什么有个节点被自动跳过了",
+        "单子显示暂停是什么意思",
+        "找不到审批人能不能交给管理员",
+        "没人批怎么自动通过了"
+      ],
+      "keywords": [
+        "审批人为空",
+        "自动跳过",
+        "流程暂停",
+        "转交给指定成员",
+        "找不到审批人",
+        "高级设置"
+      ],
+      "related": [
+        "approval.departed-approver",
+        "approval.dept-leader",
+        "approval.revoke"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:276",
+          "note": "空审批人处理"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRevokePolicy.php:44",
+          "note": "暂停后发起人可撤回"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-empty.jpg",
+          "caption": "红框处设自动审批和审批人为空怎么办（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.departed-approver",
+      "title": "审批人离职了怎么办",
+      "support": "partial",
+      "summary": "按「部门负责人」找人的节点换负责人即可；用「指定成员」的节点不会自动换人，要改流程并启用新版本。",
+      "can": [
+        "「部门负责人」只找在职的负责人，换了负责人后新单据自动找新人",
+        "修改流程启用新版本后，新提交的单据走新审批人"
+      ],
+      "cannot": [
+        "「指定成员」里的人离职后，单据仍可能派给他，不保证自动跳过",
+        "已经在审批中的单据不会跟着新版本换人，管理员也不能改派"
+      ],
+      "steps": [
+        "离职前：让本人把待办处理完，或逐条「转交」给候选人",
+        "在「组织权限」→「内部组织」里更换该部门的负责人",
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "点「新建版本」，检查每个节点，把「指定成员」里的离职人员换掉",
+        "点「保存」，再点「启用流程」",
+        "卡在离职人员处的单据，让发起人撤回后重新提交"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "「组织权限」→「内部组织」",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "优先用「部门负责人」代替「指定成员」，人员变动时不用改流程",
+        "把撤回规则设为「审批中均可撤回」，卡住时有办法处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批人离职了怎么办",
+        "离职的人还有待审批的单子",
+        "换了领导审批流程要改吗",
+        "员工走了单子卡在他那里",
+        "怎么批量替换审批人",
+        "审批人账号停用了会怎样"
+      ],
+      "keywords": [
+        "离职",
+        "换人",
+        "替换审批人",
+        "交接",
+        "卡住",
+        "停用账号",
+        "指定成员"
+      ],
+      "related": [
+        "approval.empty-approver",
+        "approval.transfer",
+        "approval.flow-versions",
+        "approval.admin-terminate"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApproverResolver.php:168",
+          "note": "指定成员不检查是否在职"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/DeptLeaderResolver.php:31",
+          "note": "部门负责人只取在职人员"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-flow-version.jpg",
+          "caption": "红框处查看和切换流程版本（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.auto-approve",
+      "title": "同一个人不用重复审批（去重）",
+      "support": "partial",
+      "summary": "「高级设置」里可打开「发起人自动审批」和「相邻节点自动审批」；只对相邻节点去重，不是全流程去重。",
+      "can": [
+        "审批人就是发起人时自动通过",
+        "前后两个相邻节点是同一人时，后一个自动通过"
+      ],
+      "cannot": [
+        "隔了节点再次出现的同一个人，仍要再批一次",
+        "退回后重新提交时，不会自动通过"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「高级设置」",
+        "勾选「发起人自动审批」或「相邻节点自动审批」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "同一人隔节点出现：调整节点顺序让它们相邻，或用条件分支避开"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "同一个人要批两次怎么办",
+        "审批人和申请人是同一个人能不能跳过",
+        "经理自己提的单子还要自己批",
+        "重复审批怎么去掉",
+        "自动去重在哪里设置"
+      ],
+      "keywords": [
+        "自动去重",
+        "自动审批",
+        "重复审批",
+        "发起人自动审批",
+        "相邻节点",
+        "跳过"
+      ],
+      "related": [
+        "approval.dept-leader",
+        "approval.empty-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:268",
+          "note": "高级设置"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-empty.jpg",
+          "caption": "红框处设自动审批和审批人为空怎么办（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.signature",
+      "title": "审批时手写签名",
+      "support": "yes",
+      "summary": "在节点的「按钮属性」里打开「手写签名」，审批人处理时手写签名，签名显示在审批记录里。",
+      "can": [
+        "按节点设置要不要签名、是否必填",
+        "电脑和手机上都可以签",
+        "签名图片显示在单据的历史记录里"
+      ],
+      "cannot": [
+        "每次都要重新手写，不能保存常用签名",
+        "不是有法律效力认证的电子签章，也不能盖公司印章",
+        "审批签名不能直接放进打印模板"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "选中审核节点，打开「按钮属性」",
+        "打开「手写签名」，需要强制时勾选「必填」",
+        "点「保存」，再点「启用流程」；只保存不启用不会生效",
+        "审批人点「同意」等操作时，按提示手写签名"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批能不能手写签名",
+        "怎么让领导签字",
+        "签名可以保存下来直接用吗",
+        "能不能用电子章",
+        "手机上审批可以签名吗",
+        "签名强制必填怎么设置"
+      ],
+      "keywords": [
+        "手写签名",
+        "签字",
+        "电子签名",
+        "签章",
+        "印章",
+        "必填"
+      ],
+      "related": [
+        "print.approval-info-on-print",
+        "print.signature-field",
+        "approval.opinion"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:244",
+          "note": "手写签名开关"
+        },
+        {
+          "path": "mobile-h5/pages/approval/detail.vue:1117",
+          "note": "手机端签名"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.opinion",
+      "title": "填写和查看审批意见",
+      "support": "partial",
+      "summary": "同意、拒绝时都可以填意见，所有记录能在单据详情里看；只有「退回」能设成必须填意见。",
+      "can": [
+        "同意时填「同意意见」，拒绝时填「拒绝原因」",
+        "在单据详情的「历史记录」「审批轨迹」里看谁在什么时候怎么处理的",
+        "退回意见可设为必填（默认就是必填）"
+      ],
+      "cannot": [
+        "不能强制同意或拒绝时必须填意见",
+        "没有常用审批语模板",
+        "意见不会写到表单字段里，不能按意见查询或统计"
+      ],
+      "steps": [
+        "进入「我的待办」，打开单据",
+        "点「同意」或「拒绝」，在弹窗里填写意见后提交",
+        "查看时打开单据，看「历史记录」和「审批轨迹」"
+      ],
+      "nav": [
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "「我的已办」",
+          "path": "/approval-app/done"
+        }
+      ],
+      "alternatives": [
+        "必须留意见：在表单上加多行文本字段（如「经理意见」），在该节点的「字段属性」里设为「可编辑」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批意见在哪里看",
+        "拒绝能不能必须写原因",
+        "审批记录怎么查",
+        "谁批的什么时候批的在哪看",
+        "能不能设置常用审批语",
+        "审批意见必填怎么设"
+      ],
+      "keywords": [
+        "审批意见",
+        "拒绝原因",
+        "历史记录",
+        "审批轨迹",
+        "审批记录",
+        "意见必填"
+      ],
+      "related": [
+        "approval.rollback",
+        "approval.signature",
+        "print.approval-info-on-print"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/approval-app/todo-detail/index.vue:190",
+          "note": "详情页的意见输入"
+        },
+        {
+          "path": "upstream/vueweb/src/views/approval-app/todo-detail/index.vue:18",
+          "note": "审批记录展示"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-approval-run.mp4",
+          "caption": "视频：提交请假单，两级审批，看轨迹（测试企业）"
+        },
+        {
+          "name": "s-todo-approve.jpg",
+          "caption": "待办详情，红框处点「同意」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.after-approval-generate",
+      "title": "审批通过后自动生成下一张单据",
+      "support": "yes",
+      "summary": "在表单的「生成规则」里设成流程结束后自动生成，例如采购申请通过后自动生成采购订单。",
+      "can": [
+        "「流程通过时」或「流程被拒绝时」自动生成目标单据",
+        "一条记录生成一张，或子表一行生成一张",
+        "把来源字段带到新单据，并可设置生成条件",
+        "新单据如果也是流程表单，可直接提交进入它自己的审批"
+      ],
+      "cannot": [
+        "只能生成到同一个系统里的表单",
+        "规则启用前已经审批完的单据不会补生成",
+        "撤回不会触发"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开来源表单的栏目配置，点「生成规则」",
+        "点「新建规则」，填规则名称，选择「生成到」哪张表单",
+        "「什么时候生成」选自动，并选「流程通过时」",
+        "配置字段对应和生成条件，选择生成后直接提交或存为草稿",
+        "点「保存并启用」",
+        "审批通过一张单据，几秒后到目标表单查看，失败时在规则的运行记录里重试"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「单据生成」，基础版及以上可用，每月生成份数有套餐额度。",
+      "switches": [
+        "f_docgen"
+      ],
+      "questions": [
+        "审批通过后能自动生成采购订单吗",
+        "审批完自动触发下一个流程",
+        "通过后自动建一条数据",
+        "审批拒绝后能自动做点什么吗",
+        "两个审批流程怎么串起来",
+        "审批后自动出单据"
+      ],
+      "keywords": [
+        "审批后触发",
+        "生成规则",
+        "自动生成",
+        "流程通过时",
+        "下游单据",
+        "单据生成"
+      ],
+      "related": [
+        "approval.deduct-stock",
+        "print.docgen-create",
+        "approval.result-report"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "自动生成的时机"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "免费版不含单据生成"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-genrule.jpg",
+          "caption": "表单栏目页顶部红框是「生成规则」入口（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.deduct-stock",
+      "title": "审批通过后自动扣库存",
+      "support": "partial",
+      "summary": "没有“审批通过后直接改库存数字”的动作；做法是通过后自动生成出库单，再用入库减出库算出库存。",
+      "can": [
+        "领用申请通过后自动生成出库单",
+        "用数据工厂按物料汇总入库和出库，算出当前库存"
+      ],
+      "cannot": [
+        "不能在审批通过时直接把库存表里的数量减掉",
+        "不能在审批时自动锁定或预占库存"
+      ],
+      "steps": [
+        "建好「入库单」「出库单」两张表单，都有物料和数量字段",
+        "在领用申请表单的栏目配置里点「生成规则」，选择子表一行生成一张，生成到「出库单」",
+        "「什么时候生成」选自动、「流程通过时」，配置物料、数量的字段对应后「保存并启用」",
+        "进入「基础设置」→「数据工厂设置」，按物料汇总入库和出库，用入库合计减出库合计得到库存",
+        "用一张测试单走完审批，核对出库单和库存结果"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "「基础设置」→「数据工厂设置」",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "要求实时扣减并防止超领：在审批节点上让仓库核对库存后再同意"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "需要「单据生成」和「数据工厂」，免费版都不含。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory"
+      ],
+      "questions": [
+        "审批通过后自动扣库存",
+        "领料单批完库存怎么减",
+        "出库审批完能自动更新库存吗",
+        "审批后能不能自动改另一张表的数字",
+        "库存怎么随着审批变化",
+        "防止超库存领用怎么做"
+      ],
+      "keywords": [
+        "扣库存",
+        "库存",
+        "出库",
+        "入库",
+        "回写",
+        "更新数据",
+        "领料"
+      ],
+      "related": [
+        "approval.after-approval-generate",
+        "approval.result-report"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:60",
+          "note": "回写只支持有限取值，没有加减计算"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:960",
+          "note": "回写不能在页面配置"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "套餐要求"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "d-stock.png",
+          "caption": "库存的替代做法：出入库单加定时汇总"
+        }
+      ]
+    },
+    {
+      "id": "approval.result-report",
+      "title": "按审批结果筛选和统计数据",
+      "support": "partial",
+      "summary": "数据列表能看到「流程状态」「当前节点」「当前审批人」，但这些不是表单字段，不能直接拿来做报表统计。",
+      "can": [
+        "在流程表单的数据列表里查看每条单据的流程状态和当前审批人",
+        "在「我发起的」「我的已办」里按状态页签查看"
+      ],
+      "cannot": [
+        "报表、数据工厂不能直接按“已通过”筛选",
+        "审批通过后不会自动把结果写进表单字段"
+      ],
+      "steps": [
+        "进入系统，打开流程表单的数据列表",
+        "查看「流程状态」「当前节点」「当前审批人」三列"
+      ],
+      "nav": [],
+      "alternatives": [
+        "只统计已通过的：用「生成规则」在「流程通过时」生成到一张台账表，统计台账表",
+        "在最后一个审核节点放一个可编辑的「审批结果」选项字段，由审批人填写后用它统计"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "怎么只统计审批通过的单据",
+        "报表里能不能过滤已通过",
+        "流程状态在哪里看",
+        "审批通过的金额合计怎么算",
+        "能按审批状态筛选吗",
+        "没批完的数据会不会算进报表"
+      ],
+      "keywords": [
+        "流程状态",
+        "已通过",
+        "统计",
+        "报表",
+        "筛选",
+        "审批结果",
+        "台账"
+      ],
+      "related": [
+        "approval.after-approval-generate",
+        "approval.approval-center"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1481",
+          "note": "列表里的三列"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:1725",
+          "note": "表单服务里单据数据和审批分开保存"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "approval.edit-after-approve",
+      "title": "审批中、审批后修改单据",
+      "support": "partial",
+      "summary": "提交后单据被锁定：审批中只有审批人能改「可编辑」字段；退回或撤回后发起人能改；通过后谁都不能改。",
+      "can": [
+        "审批中，当前审批人改「可编辑」的字段",
+        "被退回或撤回后，发起人修改再提交",
+        "超级管理员可以删除已提交的单据"
+      ],
+      "cannot": [
+        "审批通过后不能再修改，管理员也不行",
+        "普通管理员和员工不能删除已提交的流程单据"
+      ],
+      "steps": [
+        "审批中要改：审批人点「退回」，或发起人「撤回」",
+        "发起人在「我的待办」或「我发起的」打开单据修改",
+        "点「重新提交」或「重新提交审批」"
+      ],
+      "nav": [
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "「我发起的」",
+          "path": "/approval-app/initiated"
+        }
+      ],
+      "alternatives": [
+        "已通过的要更正：新建一张变更单走审批，或重新填一张正确的单据",
+        "要在通过后继续补信息：在流程最后加一个节点，把要补的字段设为「可编辑」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "审批通过后还能改吗",
+        "已经批完的单子填错了怎么办",
+        "审批中的数据怎么修改",
+        "管理员能不能改已审批的单据",
+        "审批完的单据能删除吗",
+        "为什么列表里没有编辑按钮"
+      ],
+      "keywords": [
+        "修改",
+        "锁定",
+        "审批后修改",
+        "删除",
+        "变更单",
+        "编辑"
+      ],
+      "related": [
+        "approval.rollback",
+        "approval.revoke",
+        "approval.field-permission"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:618",
+          "note": "已提交的流程单据不能在列表编辑"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:44",
+          "note": "删除已提交流程数据的限制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.flow-versions",
+      "title": "修改流程和流程版本",
+      "support": "yes",
+      "summary": "流程按版本管理：要改流程就新建版本，改好后「启用流程」；审批中的单据继续按提交时的版本走。",
+      "can": [
+        "新建版本、保存草稿、切换启用的版本",
+        "历史版本可以再次启用",
+        "审批中的单据不受新版本影响"
+      ],
+      "cannot": [
+        "启用中和历史版本不能直接修改",
+        "有未结束单据的版本不能删除",
+        "不能试运行，也不能把流程导出成文件"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，左侧「系统栏目树」选中流程表单栏目，点「配置流程」打开设计器",
+        "点「新建版本」，或在「流程版本」下拉里点「添加新版本」",
+        "修改节点后点「保存」",
+        "点「启用流程」，之后提交的单据按新版本走",
+        "想恢复旧流程：「流程版本」→「管理已有版本」，找到旧版本重新启用"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「审批流设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "改了审批流程正在审批的单子会变吗",
+        "流程为什么不能编辑了",
+        "怎么恢复以前的审批流程",
+        "流程版本是什么意思",
+        "改完流程不生效怎么回事",
+        "能不能先试跑一下流程",
+        "旧版本能删吗"
+      ],
+      "keywords": [
+        "流程版本",
+        "新建版本",
+        "启用流程",
+        "历史版本",
+        "设计中",
+        "不生效"
+      ],
+      "related": [
+        "approval.setup-flow",
+        "approval.departed-approver"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/index.vue:466",
+          "note": "版本操作入口"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/ApprovalFlowService.php:231",
+          "note": "有未结束单据的版本不能删除"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-flow-version.jpg",
+          "caption": "红框处查看和切换流程版本（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.approval-center",
+      "title": "在哪里看待办、已办和抄送",
+      "support": "yes",
+      "summary": "首页有四张卡片：「我的待办」「我发起的」「我的已办」「抄送我的」，点开就是对应列表。",
+      "can": [
+        "「我的待办」按全部、待审批、退回、加签查看",
+        "「我发起的」按全部、待我处理、审批中、已结束查看",
+        "列表里可搜索标题或节点",
+        "打开单据查看内容、历史记录和审批轨迹"
+      ],
+      "cannot": [
+        "只能看到自己发起、审批或被抄送的单据，管理员不能在这里看全公司的审批",
+        "四个列表不在左侧菜单里，从首页卡片进入"
+      ],
+      "steps": [
+        "进入首页，点「我的待办」",
+        "按页签或搜索找到单据并打开",
+        "查看内容后点「同意」「拒绝」等按钮",
+        "处理过的在「我的已办」查看，自己提交的在「我发起的」查看"
+      ],
+      "nav": [
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "「我发起的」",
+          "path": "/approval-app/initiated"
+        },
+        {
+          "label": "「我的已办」",
+          "path": "/approval-app/done"
+        },
+        {
+          "label": "「抄送我的」",
+          "path": "/approval-app/cc"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "我的待办在哪里",
+        "怎么看我提交的申请批到哪了",
+        "已经批过的单子在哪找",
+        "抄送给我的在哪看",
+        "审批中心在哪里",
+        "管理员能看所有人的审批吗"
+      ],
+      "keywords": [
+        "待办",
+        "已办",
+        "我发起的",
+        "抄送我的",
+        "审批中心",
+        "审批进度"
+      ],
+      "related": [
+        "approval.batch-approve",
+        "approval.mobile-approval",
+        "approval.result-report"
+      ],
+      "shot": {
+        "path": "/approval-app/todo",
+        "what": "我的待办列表和页签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/home/modules/approval-apps.vue:8",
+          "note": "首页四个入口"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeService.php:431",
+          "note": "只有参与人能看审批详情"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-approval-run.mp4",
+          "caption": "视频：提交请假单，两级审批，看轨迹（测试企业）"
+        },
+        {
+          "name": "s-todo-approve.jpg",
+          "caption": "待办详情，红框处点「同意」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.batch-approve",
+      "title": "批量审批",
+      "support": "no",
+      "summary": "不支持一次勾选多条一起同意，待办需要逐条打开处理。",
+      "can": [],
+      "cannot": [
+        "「我的待办」没有勾选框和批量同意按钮",
+        "手机上也不能批量审批"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        }
+      ],
+      "alternatives": [
+        "减少要批的单据：小金额用条件分支走不设审核节点的默认分支",
+        "打开「相邻节点自动审批」「发起人自动审批」减少重复",
+        "把多条明细填在一张单据的子表里，一次审批"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "能不能一次批很多条",
+        "待办太多了能全选同意吗",
+        "批量审批在哪里",
+        "一键通过所有申请",
+        "每天几十张单一个个点太慢了"
+      ],
+      "keywords": [
+        "批量审批",
+        "批量同意",
+        "全选",
+        "一键通过",
+        "多条"
+      ],
+      "related": [
+        "approval.approval-center",
+        "approval.auto-approve",
+        "approval.condition-branch"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/approval-app/todo/index.vue:157",
+          "note": "待办列表逐条进入详情"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:36",
+          "note": "审批接口按单个任务处理"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "approval.mobile-approval",
+      "title": "在手机上审批",
+      "support": "yes",
+      "summary": "手机网页版有审批列表和详情，可以同意、拒绝、退回、转交、加签、撤回和手写签名。",
+      "can": [
+        "查看待办、已办、我发起的、抄送我的",
+        "处理单据、填写意见、手写签名",
+        "按关键字搜索单据"
+      ],
+      "cannot": [
+        "不能批量审批",
+        "不能在手机上设计审批流程"
+      ],
+      "steps": [
+        "用手机浏览器或微信打开手机版并登录",
+        "在「工作台」找到「审批中心」",
+        "打开待办单据，查看内容后点「同意」「拒绝」等按钮"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "手机上能审批吗",
+        "出差在外怎么批单子",
+        "有没有手机版审批",
+        "手机怎么看待办",
+        "手机上能签字吗",
+        "手机能提交申请吗"
+      ],
+      "keywords": [
+        "手机审批",
+        "移动端",
+        "手机版",
+        "H5",
+        "外出",
+        "微信打开"
+      ],
+      "related": [
+        "approval.dingtalk-wecom",
+        "approval.approval-center",
+        "approval.signature"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/approval/detail.vue:470",
+          "note": "手机端审批操作"
+        },
+        {
+          "path": "mobile-h5/pages/approval/list.vue:230",
+          "note": "手机端审批列表"
+        },
+        {
+          "path": "mobile-h5/pages/work/index.vue:22",
+          "note": "手机端入口"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-m-approve.jpg",
+          "caption": "手机待办详情，红框处点「同意」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.notify",
+      "title": "审批有没有消息通知",
+      "support": "partial",
+      "summary": "有新待办或审批结果时，系统不会自动发通知，只在首页显示待办数量；可以用消息推送做部分提醒。",
+      "can": [
+        "首页「我的待办」卡片显示待办数量",
+        "用「消息推送设置」在有人提交新数据时通知指定的人",
+        "用消息推送每天定时提醒处理待办",
+        "消息推送可发站内信和微信服务号"
+      ],
+      "cannot": [
+        "轮到某个审批人时不会自动通知他",
+        "审批通过、拒绝或退回后不会自动通知发起人",
+        "审批没有短信和邮件通知"
+      ],
+      "steps": [
+        "进入「基础设置」→「消息推送设置」，新建推送",
+        "触发方式选新数据提交，选择流程表单",
+        "接收人选指定人、部门或表单里的成员字段（例如第一级审批人）",
+        "选择站内信，需要时加上服务号，保存并启用"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「消息推送设置」",
+          "path": "/basic-settings/message-push"
+        },
+        {
+          "label": "「我的待办」",
+          "path": "/approval-app/todo"
+        }
+      ],
+      "alternatives": [
+        "后面几级审批人：建每天定时的推送，提醒他们查看「我的待办」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "看待办数量不限套餐；「消息推送」免费版不含，基础版及以上可用。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "有人提交申请能不能通知我",
+        "审批完了申请人会收到消息吗",
+        "审批能发短信提醒吗",
+        "微信能收到审批通知吗",
+        "为什么有待办没有提醒",
+        "审批通知渠道有哪些"
+      ],
+      "keywords": [
+        "审批通知",
+        "消息推送",
+        "站内信",
+        "服务号",
+        "短信",
+        "提醒",
+        "待办数量"
+      ],
+      "related": [
+        "approval.urge",
+        "approval.timeout",
+        "approval.dingtalk-wecom"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "推送渠道"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐要求"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/routes/api.php:27",
+          "note": "审批没有通知相关接口"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-push-message.mp4",
+          "caption": "视频：给审批用的表单建提交提醒（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "approval.dingtalk-wecom",
+      "title": "在钉钉、企业微信、飞书里审批",
+      "support": "no",
+      "summary": "目前没有和钉钉、企业微信、飞书的审批打通；可以在微信里打开手机版审批。",
+      "can": [],
+      "cannot": [
+        "不能把待办推送到钉钉、企业微信或飞书",
+        "不能在这些软件的审批里直接同意或拒绝",
+        "不能同步它们的组织架构和审批单"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「基础设置」→「消息推送设置」",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "用手机浏览器或微信打开手机版，登录后进入「审批中心」处理",
+        "用「消息推送设置」的服务号渠道发微信提醒"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "questions": [
+        "能不能在钉钉里审批",
+        "支持企业微信审批吗",
+        "飞书能收到审批提醒吗",
+        "微信里可以审批吗",
+        "能和钉钉打通吗",
+        "审批能同步到企微吗"
+      ],
+      "keywords": [
+        "钉钉",
+        "企业微信",
+        "企微",
+        "飞书",
+        "微信",
+        "打通",
+        "集成"
+      ],
+      "related": [
+        "approval.mobile-approval",
+        "approval.notify"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/approval/list.vue:230",
+          "note": "手机版审批页面"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "推送渠道只有站内信和服务号"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

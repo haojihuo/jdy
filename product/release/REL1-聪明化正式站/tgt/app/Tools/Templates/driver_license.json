@@ -1,0 +1,27 @@
+{
+  "key": "driver_license",
+  "name": "驾驶证识别",
+  "description": "标准证照识别（腾讯云 OCR），读出姓名、证号、准驾车型、有效期与初次领证日期，用于驾驶员档案。身份证识别模板暂不开放。",
+  "icon": "Postcard",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["驾驶员档案", "通勤车管理", "危化品运输"],
+  "order": 44,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "驾驶证照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "name", "label": "姓名", "type": "text" },
+      { "key": "license_no", "label": "证号", "type": "text" },
+      { "key": "gender", "label": "性别", "type": "text" },
+      { "key": "class", "label": "准驾车型", "type": "text" },
+      { "key": "start_date", "label": "有效起始日期", "type": "date" },
+      { "key": "end_date", "label": "有效截止日期", "type": "date" },
+      { "key": "first_issue_date", "label": "初次领证日期", "type": "date" },
+      { "key": "address", "label": "住址", "type": "text" }
+    ],
+    "logic": { "mode": "ocr", "ocr_template": "driver_license" }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "key": "classify",
+  "name": "智能分类",
+  "description": "根据描述文字自动归类（类别 / 等级 / 优先级 / 责任部门）。选项来自挂载时的目标单选字段，AI 只能从里面挑。",
+  "icon": "CollectionTag",
+  "category": "classify",
+  "level": "L3",
+  "scenes": ["隐患分类", "工单分派", "投诉归类"],
+  "order": 70,
+  "definition": {
+    "inputs": [
+      { "key": "content", "label": "描述", "type": "long_text", "required": true },
+      { "key": "extra", "label": "补充信息", "type": "text", "required": false }
+    ],
+    "outputs": [],
+    "dynamic_outputs": true,
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "fast",
+      "system": "你是企业业务分类助手。只能从给定选项中选择，拿不准时选最接近的一项并把把握度（confidence）打低，不要新造选项。",
+      "template": "描述：{{content}}\n补充：{{extra}}"
+    }
+  }
+}

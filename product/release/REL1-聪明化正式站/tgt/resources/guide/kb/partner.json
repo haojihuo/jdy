@@ -1,0 +1,2702 @@
+{
+  "module": "partner",
+  "module_label": "服务商与合作伙伴",
+  "entries": [
+    {
+      "id": "partner.find-provider",
+      "title": "在名录里找合作伙伴（服务商）",
+      "support": "yes",
+      "summary": "企业端侧栏「生态合作」→「合作伙伴名录」可按角色、行业、地区、能力标签、报价区间、答复时长筛选，排序综合评分、匹配度、响应速度和活跃度。",
+      "can": [
+        "筛选条件：关键词、角色、行业、服务地区、能力标签、报价区间、答复时长（4/24/48 小时内）",
+        "排序可选：综合排序、口碑优先、响应最快、服务企业多、最新入驻",
+        "名录卡片显示评分、答复时长、服务地区，评价不足 3 条时不显示星级",
+        "标「推广」的是付费推广位，付费只对排序加权，有上限",
+        "可以点「查看主页」看公司简介、资质证书、服务案例；也可以拉黑或举报"
+      ],
+      "cannot": [
+        "名录里只有审核通过、评分达标、资质没过期的合作伙伴，不在名录的看不到",
+        "主页里看不到对方的电话、微信、邮箱、网址，合作成立后才互相可见"
+      ],
+      "steps": [
+        "左侧栏点「生态合作」→「合作伙伴名录」",
+        "在顶部输入名称或能力关键词，再选角色、行业、服务地区等条件，点「搜索」",
+        "点某家卡片上的「查看主页」看资质和案例",
+        "满意就点「发起合作」，或勾选多家后点「公开发布需求」"
+      ],
+      "nav": [
+        {
+          "label": "打开合作伙伴名录",
+          "path": "/service-provider/directory"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "名录全员可看；侧栏上的菜单显示以企业实际下发为准。合作申请页面只有超管和管理员能进。",
+      "questions": [
+        "我想找人帮我做系统，在哪找服务商？",
+        "怎么找合作伙伴？",
+        "服务商名录里的推广标是什么意思？",
+        "能按行业或地区筛选服务商吗？",
+        "名录里为什么看不到服务商的电话？",
+        "怎么看服务商靠不靠谱？",
+        "我们是安全评价行业，有没有懂行的服务商？",
+        "服务商的评分是怎么来的？"
+      ],
+      "keywords": [
+        "服务商名录",
+        "合作伙伴名录",
+        "找服务商",
+        "找合作伙伴",
+        "生态合作",
+        "筛选",
+        "推广位",
+        "评分",
+        "匹配度",
+        "能力标签",
+        "报价区间",
+        "实施商"
+      ],
+      "related": [
+        "partner.start-cooperation",
+        "partner.score-and-reviews",
+        "partner.provider-profile-listing"
+      ],
+      "shot": {
+        "path": "/service-provider/directory",
+        "what": "名录页顶部筛选条与服务商卡片"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/directory/index.vue:124",
+          "note": "筛选项、排序项、推广标签、「查看主页」「发起合作」按钮"
+        },
+        {
+          "path": "partner-service/app/Modules/Coop/Services/DirectoryService.php:18",
+          "note": "进名录条件与排序权重，付费加权硬上限"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:15",
+          "note": "企业端把「服务商」菜单改名「生态合作」「合作伙伴」"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.start-cooperation",
+      "title": "向服务商发起合作 / 公开发布需求",
+      "support": "yes",
+      "summary": "在名录选定服务商点「发起合作」，填需求类型、预算、描述，定向发给最多 3 家；也可以选「公开发布（进公海池）」让服务商来领。",
+      "can": [
+        "发送方式：定向发给所选服务商（一次最多 3 家）或公开发布进公海池",
+        "必填：需求类型、预算区间、需求描述（20–2000 字）；可填标题、期望周期、对接人、合作邮箱，附件最多 5 个",
+        "需求描述里写了联系方式，服务商在合作成立前看到的是被隐藏的内容",
+        "服务商需在 48 小时内（周末不计）答复，超时会影响该服务商的评分"
+      ],
+      "cannot": [
+        "合作成立前不能互相交换电话、微信等联系方式",
+        "一次定向发送不能超过 3 家服务商"
+      ],
+      "steps": [
+        "进「生态合作」→「合作伙伴名录」，在服务商卡片点「发起合作」（或点页面上方「公开发布需求」）",
+        "在弹窗「发起合作」里选「发送方式」",
+        "选「需求类型」和「预算区间」，写至少 20 字的「需求描述」，需要的话上传附件",
+        "填对接人，提交；之后到「我的合作伙伴与合作」查看答复"
+      ],
+      "nav": [
+        {
+          "label": "打开合作伙伴名录",
+          "path": "/service-provider/directory"
+        },
+        {
+          "label": "我的合作伙伴与合作",
+          "path": "/service-provider/cooperations"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "我怎么跟服务商谈合作？",
+        "能同时问几家服务商吗？",
+        "公开发布需求是什么意思？",
+        "发需求要填什么？",
+        "发出去服务商多久回复？",
+        "发需求要附件怎么传？",
+        "服务商不回我怎么办？"
+      ],
+      "keywords": [
+        "发起合作",
+        "发布需求",
+        "公开发布",
+        "公海池",
+        "合作申请",
+        "预算区间",
+        "需求描述",
+        "定向发送",
+        "答复时限",
+        "48小时"
+      ],
+      "related": [
+        "partner.find-provider",
+        "partner.coop-progress",
+        "partner.chat-and-files"
+      ],
+      "shot": {
+        "path": "/service-provider/directory",
+        "what": "「发起合作」弹窗"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/directory/modules/demand-dialog.vue:112",
+          "note": "发送方式、至多 3 家、需求描述 20–2000 字、附件最多 5 个"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/index.vue:204",
+          "note": "48 小时（周末不计）答复提示"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.coop-progress",
+      "title": "合作申请的处理与结束（接受、补充、合同、争议）",
+      "support": "yes",
+      "summary": "在「我的合作伙伴与合作」里跟踪每个合作：服务商可接受、拒绝或请你补充信息；成立后可上传线下合同、发起争议、结束合作。",
+      "can": [
+        "状态分：待答复/待补充、合作中、已结束、未成立",
+        "服务商请你补充时，在详情里点「补充信息」回复",
+        "成立后双方可上传线下合同附件，由对方「确认」",
+        "合作中可点「发起争议」（服务质量、进度延误、费用争议、其他）或「结束合作」并选原因",
+        "平台冻结的合作会暂停一切操作，冻结满 30 天未解除自动结束"
+      ],
+      "cannot": [
+        "合作费用走双方线下合同，这里没有平台托管支付"
+      ],
+      "steps": [
+        "左侧栏「生态合作」→「我的合作伙伴与合作」，在「合作」页签找到申请",
+        "点一行打开「合作详情」，按需点「补充信息」「撤回」「发起争议」「结束合作」",
+        "服务商发起的合作显示「待我确认」，在详情里点「确认合作」或「拒绝」"
+      ],
+      "nav": [
+        {
+          "label": "我的合作伙伴与合作",
+          "path": "/service-provider/cooperations"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "服务商接了我的需求之后怎么办？",
+        "怎么和服务商签合同？",
+        "合作做一半不想做了能结束吗？",
+        "跟服务商有纠纷怎么处理？",
+        "服务商问我补充资料在哪回？",
+        "我发出去的申请能撤回吗？"
+      ],
+      "keywords": [
+        "我的合作",
+        "合作详情",
+        "线下合同",
+        "发起争议",
+        "结束合作",
+        "补充信息",
+        "撤回申请",
+        "待我确认",
+        "冻结"
+      ],
+      "related": [
+        "partner.start-cooperation",
+        "partner.rate-and-complain",
+        "partner.pay-escrow-no"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/modules/coop-detail.vue:188",
+          "note": "详情按钮、争议类型、线下合同、冻结 30 天"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/index.vue:213",
+          "note": "合作状态分组与「待我确认」"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.provider-outreach",
+      "title": "服务商主动联系我（邀约）怎么处理",
+      "support": "yes",
+      "summary": "服务商只能看到你的脱敏信息，邀约进「服务商邀约」页签，你点「有意向」后对方才能看到企业名称并提交合作申请；不想被联系可在合作偏好里关闭。",
+      "can": [
+        "对每条邀约选「有意向」「暂不需要」或「拉黑」",
+        "在「合作偏好」里关闭「允许服务商主动联系」，服务商就搜索不到你、不能发邀约",
+        "开启「接受服务商推荐（进公海池）」时，脱敏画像会进公海池，最多 3 家服务商可领取联系",
+        "「拉黑名单」页签可随时取消拉黑",
+        "可选「短信通知新邀约」"
+      ],
+      "cannot": [
+        "合作偏好只有企业超管能修改",
+        "每周能收的邀约条数受套餐限制，超出收不到"
+      ],
+      "steps": [
+        "左侧栏「生态合作」→「我的合作伙伴与合作」，切到「服务商邀约」页签",
+        "对每条邀约点「有意向」或「暂不需要」",
+        "要调整骚扰程度，切到「合作偏好」页签，改开关后点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "我的合作伙伴与合作",
+          "path": "/service-provider/cooperations"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "每周可收服务商邀约的条数按套餐不同，具体以「费用中心」套餐权益为准。",
+      "questions": [
+        "总有服务商给我发消息怎么关掉？",
+        "服务商怎么知道我们公司的？",
+        "怎么拉黑一个服务商？",
+        "我不想被推销，能关吗？",
+        "点有意向会怎么样？",
+        "公海池里会出现我们公司吗？"
+      ],
+      "keywords": [
+        "邀约",
+        "骚扰",
+        "拉黑",
+        "合作偏好",
+        "有意向",
+        "暂不需要",
+        "公海池",
+        "允许服务商主动联系",
+        "回访",
+        "脱敏"
+      ],
+      "related": [
+        "partner.leads-pool",
+        "partner.chat-and-files"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/index.vue:266",
+          "note": "邀约页签、合作偏好四个开关、拉黑名单、超管才能改"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:67",
+          "note": "每周可收服务商邀约条数随套餐不同"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.chat-and-files",
+      "title": "和服务商在平台内聊天、发附件",
+      "support": "yes",
+      "summary": "合作建立前双方通过平台内对话沟通，可发文字、图片、文件；文字里的电话、微信、邮箱等联系方式会被自动隐藏，合作成立后才互相可见。",
+      "can": [
+        "对话抽屉里发送文字（最多 2000 字）、图片和文件",
+        "被隐藏的消息会标「已隐藏联系方式」",
+        "对骚扰、诱导线下交易等消息可点「举报」，平台保存前后消息作为证据",
+        "对话里能直接点「有意向」「暂不需要」回应邀约"
+      ],
+      "cannot": [
+        "合作成立前不能在文字里留联系方式，会被自动打码",
+        "发文件时系统会提醒不要发身份证、银行卡等敏感信息，文件大小有上限"
+      ],
+      "steps": [
+        "在「我的合作伙伴与合作」某条合作或邀约后点「对话」",
+        "在输入框写消息，按「发送」（Ctrl+Enter 也可）；要发附件点「发送文件」",
+        "遇到违规消息，点该条旁的「举报」写明原因"
+      ],
+      "nav": [
+        {
+          "label": "我的合作伙伴与合作",
+          "path": "/service-provider/cooperations"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能直接加服务商微信？",
+        "为什么我发的手机号被隐藏了？",
+        "能给服务商发文件吗？",
+        "服务商要我手机号怎么办？",
+        "怎么举报服务商私下拉我转账？",
+        "聊天记录平台会保存吗？"
+      ],
+      "keywords": [
+        "对话",
+        "聊天",
+        "附件",
+        "发送文件",
+        "联系方式隐藏",
+        "举报",
+        "私下交易",
+        "微信",
+        "手机号打码",
+        "站内沟通"
+      ],
+      "related": [
+        "partner.start-cooperation",
+        "partner.provider-outreach"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/modules/chat-drawer.vue:148",
+          "note": "联系方式自动隐藏提示、发送文件、举报"
+        },
+        {
+          "path": "partner-service/app/Modules/Coop/Services/ChatService.php:242",
+          "note": "消息类型 text/image/file、2000 字上限、文字打码"
+        },
+        {
+          "path": "partner-service/config/partner.php:76",
+          "note": "附件大小上限默认 20MB（可配）"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.help-me-build",
+      "title": "我不会搭系统，能找人帮我搭吗",
+      "support": "partial",
+      "summary": "可以在合作伙伴名录找服务商谈合作，请对方协助搭建；也可以直接装应用市场的现成应用。由对方进入企业沙箱代搭的「委托」功能当前未开放。",
+      "can": [
+        "在合作伙伴名录找服务商，发起合作或公开发布需求",
+        "合作成立后交换联系方式，按线下合同推进",
+        "去应用市场安装现成应用，装好后自己改",
+        "用「AI 生成」一句话生成系统初稿"
+      ],
+      "cannot": [
+        "「委托」当前未开放：服务商不能通过委托进入你的企业或沙箱代搭，需由平台开启",
+        "系统不会代收代付合作费用"
+      ],
+      "steps": [
+        "进「生态合作 → 合作伙伴名录」，按行业、能力筛选",
+        "点「发起合作」写清需求，或「公开发布需求」",
+        "对方接受后在「我的合作伙伴与合作」里继续沟通",
+        "需要对方动手时，加一个成员账号并只授权相关系统，做完冻结"
+      ],
+      "nav": [
+        {
+          "label": "打开合作伙伴名录",
+          "path": "/service-provider/directory"
+        },
+        {
+          "label": "打开应用市场",
+          "path": "/app-market/home"
+        }
+      ],
+      "alternatives": [
+        "自己用「AI 生成」起稿，再请合作伙伴指导修改",
+        "用应用市场里现成的应用改一改"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED",
+        "JDY2_PARTNER_SANDBOX_ENABLED"
+      ],
+      "questions": [
+        "我不会搭系统，能找人帮我搭吗？",
+        "能不能让服务商帮我做表单和流程？",
+        "有没有代搭建的服务？",
+        "服务商怎么帮我建系统？",
+        "委托搭建要钱吗？",
+        "找人帮忙搭，我的数据安全吗？",
+        "我是小白，想直接要一个成品系统有吗？"
+      ],
+      "keywords": [
+        "委托搭建",
+        "代搭建",
+        "找人搭",
+        "帮我搭系统",
+        "实施服务",
+        "委托与验收",
+        "沙箱",
+        "代运维",
+        "服务商搭建",
+        "买现成"
+      ],
+      "related": [
+        "partner.delegate-create",
+        "partner.delegate-data-visibility",
+        "partner.find-provider"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/index.vue:97",
+          "note": "未开放提示「委托功能暂未开放」，发起委托按钮"
+        },
+        {
+          "path": "partner-service/config/partner.php:27",
+          "note": "委托、沙箱开关默认关"
+        },
+        {
+          "path": "server/jdy2.conf.example:256",
+          "note": "部署默认 JDY2_PARTNER_DELEGATION_ENABLED=false"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.delegate-create",
+      "title": "发起委托并设置期限、AI 点数",
+      "support": "no",
+      "summary": "当前未开放：委托功能还没有启用，不能发起委托。想请人搭建，先在合作伙伴名录发起合作，线下约定。",
+      "can": [
+        "平台开启后：模板：新建系统、修改已有系统、数据维护、搭建加数据",
+        "平台开启后：设置交付期限、访问有效期（默认交付期限后再加 14 天验收）、接受时限、首次进入时限、最多进入人数",
+        "平台开启后：AI 点数付款方：服务商承担（默认）或本企业承担，企业承担可设上限，进行中也能改",
+        "平台开启后：审核人可选企业内 1–3 人，默认发起人",
+        "平台开启后：可「存草稿」，发送前能反复改"
+      ],
+      "cannot": [
+        "目前不能发起、接受或管理委托，需由平台开启",
+        "只有企业超管可发起；委托功能未开放时按钮不可用",
+        "合作伙伴的身份、能力不足（如没有搭建或数据维护能力）时对应模板不能选"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "左侧栏「生态合作」→「委托与验收」，点「发起委托」",
+        "第 1 步选合作伙伴（看标签「可接搭建」「可接数据维护」）",
+        "第 2 步选模板并设置委托范围",
+        "第 3 步设交付期限、访问有效期、AI 点数谁出",
+        "第 4 步写需求说明（支持 Markdown）、选审核人，点「发送给服务商」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "在「生态合作 → 合作伙伴名录」发起合作，双方线下约定内容、验收和费用",
+        "给对方加一个成员账号，只授权要协助的系统，做完冻结账号",
+        "自己用「AI 生成」起稿，再请合作伙伴指导修改"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED",
+        "JDY2_PARTNER_SANDBOX_ENABLED"
+      ],
+      "questions": [
+        "怎么发起委托？",
+        "委托能设多长时间？",
+        "服务商用 AI 搭系统，点数谁出？",
+        "能指定谁来验收吗？",
+        "委托发出去对方没接怎么办？",
+        "委托能先存草稿吗？"
+      ],
+      "keywords": [
+        "发起委托",
+        "委托向导",
+        "交付期限",
+        "访问有效期",
+        "AI点数",
+        "审核人",
+        "委托模板",
+        "新建系统",
+        "修改系统",
+        "数据维护"
+      ],
+      "related": [
+        "partner.help-me-build",
+        "partner.delegate-scope",
+        "partner.delegate-review-publish"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/create-wizard.vue:257",
+          "note": "四步向导与字段"
+        },
+        {
+          "path": "partner-service/database/seeders/DelegationSeeder.php:16",
+          "note": "四个委托范围模板"
+        },
+        {
+          "path": "partner-service/app/Modules/Delegation/config.php:24",
+          "note": "接受 24 小时、首次进入 48 小时、验收期 14 天等默认值，仅超管可管理"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.delegate-scope",
+      "title": "委托授权范围能控制到哪一层",
+      "support": "no",
+      "summary": "当前未开放：委托功能还没有启用，也就没有委托授权范围可设。请人协助时，用成员账号加系统授权来控制范围。",
+      "can": [
+        "平台开启后：按系统选范围，每个系统可选「修改结构（沙箱）」或「数据维护（生产）」",
+        "平台开启后：数据维护按栏目勾选允许的操作，并设「敏感字段（打码）」",
+        "平台开启后：搭建类额外授权项默认不交出：发布配置、数据工厂、AI 小工具、AI 生成系统",
+        "平台开启后：修改已有系统时可克隆脱敏样例数据进沙箱（每表最多 200 条，手机号、身份证、银行卡、地址打码，附件不复制）",
+        "平台开启后：设置「一次删除超过 N 条需要我方二次确认」",
+        "平台开启后：被授权人看到的菜单只剩委托相关页面，组织权限、费用、其他系统都不可见"
+      ],
+      "cannot": [
+        "目前不能发起、接受或管理委托，需由平台开启",
+        "只读引用的系统在委托里不能修改",
+        "不在范围内的系统和栏目一律拒绝访问，没有「全部放开」的选项外的口子",
+        "委托功能需平台开通才能使用"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "在「发起委托」第 2 步选模板",
+        "在「选择要委托的系统」里选系统，设模式；数据维护模式下勾选每个栏目的允许操作和打码字段",
+        "搭建类在「额外授权（默认不交出）」勾选确需交给对方的项",
+        "需要时设置批量删除确认阈值"
+      ],
+      "nav": [],
+      "alternatives": [
+        "加一个成员账号，在「组织权限 → 系统管理」只授权要协助的系统",
+        "在表单发布设置里给他较小的数据范围，用完冻结账号"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED"
+      ],
+      "questions": [
+        "委托能限制服务商只看某几个表单吗？",
+        "能不能只给服务商看数据、不让他改结构？",
+        "敏感字段能不能不让服务商看到？",
+        "服务商能删我的数据吗？",
+        "委托后服务商能改我们的权限设置吗？",
+        "怎么限制服务商能碰哪些系统？"
+      ],
+      "keywords": [
+        "委托范围",
+        "授权范围",
+        "栏目权限",
+        "敏感字段",
+        "打码",
+        "批量删除",
+        "沙箱样例数据",
+        "发布配置",
+        "只读",
+        "数据维护"
+      ],
+      "related": [
+        "partner.delegate-data-visibility",
+        "partner.delegate-create"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/scope-editor.vue:150",
+          "note": "系统选择、结构/数据模式、允许操作、敏感字段打码"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/create-wizard.vue:315",
+          "note": "额外授权项默认不交出、样例数据克隆、批量删除二次确认"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/Jdy2DelegationGuard.php:239",
+          "note": "只读引用系统不能改、范围外拒绝"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/Jdy2DelegationMenu.php:25",
+          "note": "委托会话只保留委托相关菜单"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.delegate-data-visibility",
+      "title": "服务商能看到我的数据吗",
+      "support": "partial",
+      "summary": "看不到。名录合作只交换脱敏信息，服务商进不了你的企业；能让对方进入企业的「委托」功能当前未开放。只有你自己给对方开了成员账号，对方才能看到授权给他的数据。",
+      "can": [
+        "合作建立前对方只看到脱敏画像，企业名称要你点「有意向」后才可见",
+        "你给对方开成员账号时，可以控制他能进哪些系统、看哪些数据",
+        "可在「审计与日志」查看该账号的登录和操作（操作日志需基础版及以上）"
+      ],
+      "cannot": [
+        "「委托」当前未开放，没有委托会话、字段打码、委托留痕这些保护，需由平台开启",
+        "你给出去的成员账号，在授权范围内能看到真实数据，不会自动打码"
+      ],
+      "steps": [
+        "需要对方协助时，在「内部组织」新增一个成员账号给对方",
+        "到「组织权限 → 系统管理」只授权相关系统",
+        "在表单发布设置里控制数据范围",
+        "合作结束后冻结这个账号"
+      ],
+      "nav": [
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [
+        "敏感数据不要给外部账号授权，需要演示时另建一个放样例数据的系统"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED"
+      ],
+      "questions": [
+        "服务商能看到我的数据吗？",
+        "委托给服务商安全吗？",
+        "服务商会不会偷看员工手机号？",
+        "怎么知道服务商进过我们系统？",
+        "服务商做完事我怎么收回权限？",
+        "没合作之前服务商能看到我们公司什么？"
+      ],
+      "keywords": [
+        "数据安全",
+        "服务商看数据",
+        "数据隐私",
+        "脱敏",
+        "打码",
+        "委托留痕",
+        "收回权限",
+        "沙箱隔离",
+        "访问记录",
+        "员工手机号"
+      ],
+      "related": [
+        "partner.delegate-scope",
+        "partner.delegate-audit-revoke",
+        "partner.chat-and-files"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_delegation.php:50",
+          "note": "组织与成员接口对委托 token 打码的字段名"
+        },
+        {
+          "path": "partner-service/app/Modules/Delegation/config.php:36",
+          "note": "操作日志保存 3 年、一次性进入码等"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/detail-drawer.vue:164",
+          "note": "暂停/终止后约 15 秒内全站失效的提示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.delegate-audit-revoke",
+      "title": "委托的留痕、暂停、终止和数据回滚",
+      "support": "no",
+      "summary": "当前未开放：委托功能还没有启用，没有委托可以暂停、终止或回滚。给过外部人员成员账号的，冻结该账号即可收回权限。",
+      "can": [
+        "平台开启后：详情页签：概览、成员与会话、时间线、操作日志、数据变更、提交与审核",
+        "平台开启后：数据变更页逐条看「前后对比」，可回滚；删除一律软删可恢复，回滚只回数据不影响结构",
+        "平台开启后：「暂停」「恢复」「延期」「终止」，暂停和终止立即收回对方权限",
+        "平台开启后：可随时修改 AI 点数付款方",
+        "平台开启后：终止后数据回滚仍保留 14 天可操作"
+      ],
+      "cannot": [
+        "目前不能发起、接受或管理委托，需由平台开启",
+        "平台暂停的委托只能由平台恢复，你不能自己恢复",
+        "正在发布到生产期间不能暂停或终止"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "左侧栏「生态合作」→「委托与验收」，点某张委托进入详情",
+        "看「成员与会话」「操作日志」了解对方做了什么",
+        "数据维护类到「数据变更」页签，点「前后对比」核对，需要时回滚",
+        "要收回权限点右上「暂停」或「终止」，填写原因"
+      ],
+      "nav": [],
+      "alternatives": [
+        "在「组织权限 → 内部组织」把对方的账号改成「冻结」，立即下线",
+        "在「审计与日志 → 操作日志」查看该账号做过什么（基础版及以上）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED"
+      ],
+      "questions": [
+        "服务商改错数据能恢复吗？",
+        "怎么看服务商改了哪些记录？",
+        "委托能中途终止吗？",
+        "暂停委托后服务商还能进来吗？",
+        "委托操作记录保存多久？",
+        "服务商删了数据能找回吗？"
+      ],
+      "keywords": [
+        "操作日志",
+        "数据变更",
+        "前后对比",
+        "回滚",
+        "暂停委托",
+        "终止委托",
+        "延期",
+        "软删",
+        "留痕",
+        "审计"
+      ],
+      "related": [
+        "partner.delegate-data-visibility",
+        "partner.delegate-review-publish"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/detail-drawer.vue:366",
+          "note": "暂停、恢复、延期、终止等按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/data-changes.vue:125",
+          "note": "软删可恢复、回滚只回数据、前后对比"
+        },
+        {
+          "path": "partner-service/app/Modules/Delegation/config.php:34",
+          "note": "终止后数据回滚保留 14 天，日志保存 3 年"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.delegate-review-publish",
+      "title": "委托成果的审核、发布和验收",
+      "support": "no",
+      "summary": "当前未开放：委托功能还没有启用，没有沙箱提交、差异审核和发布验收流程。",
+      "can": [
+        "平台开启后：审核页展示新增、修改、删除数量与规则检查（错误、警告），可逐条挂意见",
+        "平台开启后：「进沙箱试填」试用，沙箱数据不会进生产",
+        "平台开启后：通过后点「发布」，发布前自动预检：套餐配额不足、必须先处理的问题、冲突对象（可选以沙箱为准覆盖或不发布）",
+        "平台开启后：发布选项里可选灰度上线，新系统先只对审核人可见，再点「全员上线」",
+        "平台开启后：验收期（默认 14 天）内可回滚，验收通过后回滚入口关闭，之后可给服务商评价"
+      ],
+      "cannot": [
+        "目前不能发起、接受或管理委托，需由平台开启",
+        "配额不足时不能发布，需先到「费用中心」升级套餐或购买资源包",
+        "有「必须先处理的问题」时只能驳回让服务商修改"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "在「委托与验收」的「待我审核 / 验收」页签点进委托，点「审核」",
+        "看差异与规则检查，可点「进沙箱试填」，不满意点「驳回」并写必填原因",
+        "满意就在委托详情点「发布」，在弹窗核对预检结果后点「确认发布」",
+        "确认没问题点「全员上线」，验收期结束前点「验收」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "请合作伙伴在单独的新系统里搭建，验收满意后再给员工授权使用",
+        "验收标准和返工约定写进双方线下合同"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED",
+        "JDY2_PARTNER_SANDBOX_ENABLED"
+      ],
+      "questions": [
+        "服务商搭完怎么审核？",
+        "审核通过后怎么发布到正式环境？",
+        "发布出错能撤销吗？",
+        "怎么试用服务商做的系统？",
+        "审核不通过怎么退回？",
+        "验收是怎么回事？"
+      ],
+      "keywords": [
+        "差异审核",
+        "委托审核",
+        "进沙箱试填",
+        "发布到生产",
+        "灰度上线",
+        "全员上线",
+        "验收",
+        "回滚",
+        "预检",
+        "驳回"
+      ],
+      "related": [
+        "partner.delegate-create",
+        "partner.delegate-audit-revoke",
+        "partner.rate-and-complain"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegation-review/index.vue:415",
+          "note": "差异审核与发布页、进沙箱试填、驳回"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegation-review/modules/publish-dialog.vue:167",
+          "note": "发布前预检：配额、问题、冲突、灰度"
+        },
+        {
+          "path": "overlay/vueweb/src/views/service-provider/delegations/components/detail-drawer.vue:373",
+          "note": "发布、全员上线、回滚、验收按钮"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.rate-and-complain",
+      "title": "给服务商评价和投诉",
+      "support": "yes",
+      "summary": "在「我的评价与投诉」里对合作或委托结束后的服务商打分评价（结束后 30 天内），也可以追评、匿名；有问题可投诉，平台 2 个工作日内受理。",
+      "can": [
+        "「待评价」列表里点「去评价」，总体评价必填",
+        "评价可修改、可追评，支持匿名",
+        "「我的投诉」可提交投诉、补充说明或证据、撤诉、接受调解",
+        "投诉处理超时会自动升级，页面显示「处理超时，已升级」"
+      ],
+      "cannot": [
+        "投诉只能针对与你有合作或委托关系的服务商",
+        "超过评价截止时间的任务显示「已过期」，不能再评"
+      ],
+      "steps": [
+        "左侧栏「生态合作」→「我的评价与投诉」",
+        "「待评价」页签点「去评价」，打星并写内容后提交",
+        "要投诉切到「我的投诉」页签发起，描述情况（至少 10 个字）并附证据"
+      ],
+      "nav": [
+        {
+          "label": "我的评价与投诉",
+          "path": "/service-provider/feedback"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给服务商打分？",
+        "服务商做得不好在哪投诉？",
+        "投诉多久有结果？",
+        "评价能匿名吗？",
+        "评价写错了能改吗？",
+        "投诉可以撤回吗？"
+      ],
+      "keywords": [
+        "评价",
+        "投诉",
+        "打分",
+        "追评",
+        "匿名评价",
+        "申诉",
+        "调解",
+        "我的评价与投诉",
+        "星级",
+        "差评"
+      ],
+      "related": [
+        "partner.score-and-reviews",
+        "partner.coop-progress"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/feedback/index.vue:435",
+          "note": "30 天评价期、2 个工作日受理、待评价/我的评价/我的投诉页签"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.hazard-photo-app",
+      "title": "安全隐患随手拍（应用市场里的免费应用）",
+      "support": "yes",
+      "summary": "平台在应用市场提供免费的「安全隐患随手拍」，企业可免费领取并安装，免费版也能装；超出套餐额度的个别部件（如部分统计数据流）会装不上。",
+      "can": [
+        "在应用市场搜索并免费获取、安装",
+        "安装后在系统里上报隐患、走审批流转，并可用配套 AI 小工具"
+      ],
+      "cannot": [
+        "免费版没有数据工厂等权益，积分流水、积分排行这类统计可能装不上，不影响上报和审批",
+        "领取后不一定自动安装，需要自己到「我的应用」里点「安装」"
+      ],
+      "steps": [
+        "左侧栏打开「应用市场」→「市场首页」，搜索「安全隐患随手拍」",
+        "进入商品详情，点「免费安装」，在确认订单页点「确认领取」",
+        "按安装向导选择位置和人员，可点「全部默认，直接装」",
+        "没有自动进入向导时，到「我的应用」→「已购授权」点「安装」"
+      ],
+      "nav": [
+        {
+          "label": "应用市场首页",
+          "path": "/app-market/home"
+        }
+      ],
+      "alternatives": [
+        "需要完整统计时，升级到基础版及以上再重新安装",
+        "也可以用 AI 生成系统自己搭一个简版隐患上报表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_ENABLED"
+      ],
+      "questions": [
+        "有没有现成的安全隐患上报系统？",
+        "随手拍怎么用？",
+        "随手拍免费吗？",
+        "为什么我装不了随手拍？",
+        "隐患整改闭环有模板吗？"
+      ],
+      "keywords": [
+        "随手拍",
+        "安全隐患",
+        "隐患排查",
+        "隐患上报",
+        "应用市场",
+        "免费应用",
+        "整改闭环",
+        "安全生产"
+      ],
+      "related": [
+        "partner.help-me-build"
+      ],
+      "sources": [
+        {
+          "path": "product/20-服务商体系V2研发契约.md:62",
+          "note": "K1：随手拍打包免费上架，免费版缺权益装不了为已知问题（见交接说明）"
+        },
+        {
+          "path": "product/e2e/E07-应用市场与分销.md",
+          "note": "免费版实测可装"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-market-install.jpg",
+          "caption": "安装向导，点红框按默认直接装（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "partner.pay-escrow-no",
+      "title": "合作费用走平台担保 / 托管",
+      "support": "no",
+      "summary": "名录合作的费用不经过平台托管：双方在合作详情里上传线下合同并互相确认，款项自行结算。应用市场的服务类商品（走平台订单）当前未开放。",
+      "cannot": [
+        "名录合作没有平台代收代付或担保交易",
+        "平台不裁决线下合同的金额与付款"
+      ],
+      "alternatives": [
+        "在线下合同里写清分阶段付款和验收标准，把合同上传到合作详情由对方确认",
+        "遇到纠纷可在合作详情「发起争议」，或到「我的评价与投诉」投诉"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "给服务商的钱能走平台担保吗？",
+        "服务商收了钱不干活怎么办？",
+        "合作费用怎么付？",
+        "能不能通过平台支付服务费？",
+        "平台能帮我收回预付款吗？"
+      ],
+      "keywords": [
+        "担保交易",
+        "托管",
+        "付款",
+        "预付款",
+        "服务费",
+        "线下合同",
+        "纠纷",
+        "资金安全"
+      ],
+      "related": [
+        "partner.coop-progress",
+        "partner.service-products"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/service-provider/cooperations/modules/coop-detail.vue:229",
+          "note": "合作详情只有「线下合同」上传与确认，无支付入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.join-apply",
+      "title": "怎么成为合作伙伴（服务商 / 代理）",
+      "support": "yes",
+      "summary": "免费申请：企业超管在「成为合作伙伴」页点「免费申请」，填资料、签合作协议、平台审核（48 小时内），通过即为基础合作伙伴，不收年费、保证金和预存款。",
+      "can": [
+        "申请流程三步：填写合作伙伴资料 → 阅读并签署合作协议 → 平台审核；通过后可完善主页",
+        "申请入口：名录页的「成为合作伙伴 →」，或页面「成为合作伙伴」",
+        "「我的申请」页签可查看办理进度",
+        "全程免费，之后按推广的有效组织数自动晋级"
+      ],
+      "cannot": [
+        "只有企业超管能提交申请",
+        "平台自己的企业和黑名单主体不能申请",
+        "申请需要营业执照等资质材料"
+      ],
+      "steps": [
+        "用企业超管账号登录，进「生态合作」→「合作伙伴名录」，点页面上的「成为合作伙伴 →」",
+        "在「免费申请」页点「免费申请」，在确认弹窗点「开始申请」",
+        "按步骤填写资料并签署合作协议，提交后等待平台审核",
+        "通过后在「我的申请」查看结果，再到「合作伙伴中心」完善「资料与主页」"
+      ],
+      "nav": [
+        {
+          "label": "成为合作伙伴",
+          "path": "/partner-join"
+        },
+        {
+          "label": "合作伙伴名录",
+          "path": "/service-provider/directory"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "plan_note": "合作伙伴身份免费申请，不要求先买套餐。企业自己使用平台仍按所选套餐收费。",
+      "questions": [
+        "怎么成为你们的代理？",
+        "怎么成为服务商？",
+        "入驻要交钱吗？",
+        "成为合作伙伴要什么条件？",
+        "申请要多久审核？",
+        "我们是软件公司，怎么加入你们的生态？",
+        "能个人申请吗？",
+        "申请到哪看进度？"
+      ],
+      "keywords": [
+        "成为合作伙伴",
+        "入驻",
+        "服务商入驻",
+        "代理",
+        "渠道",
+        "免费申请",
+        "合作协议",
+        "平台审核",
+        "基础合作伙伴",
+        "分销代理",
+        "加盟"
+      ],
+      "related": [
+        "partner.tiers-and-rates",
+        "partner.provider-profile-listing",
+        "partner.center-workbench"
+      ],
+      "shot": {
+        "path": "/partner-join",
+        "what": "「免费申请」页签：四个等级卡片与「免费申请」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-join/components/free-apply.vue:104",
+          "note": "免费申请说明、申请流程三步、不收年费保证金预存款"
+        },
+        {
+          "path": "partner-service/database/seeders/FlowSeeder.php:216",
+          "note": "入驻流程：资料 → 合作伙伴协议 → 平台审核（48 小时）→ 主页 → 通知"
+        },
+        {
+          "path": "partner-service/app/Modules/Core/Services/MenuContext.php:84",
+          "note": "can_join：只有超管、非平台企业、非黑名单才能申请"
+        },
+        {
+          "path": "partner-service/database/seeders/CoreSeeder.php:155",
+          "note": "合作伙伴角色免费、需营业执照资质"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.tiers-and-rates",
+      "title": "合作等级、分成比例与权益",
+      "support": "yes",
+      "summary": "合作伙伴分基础、成长、核心、战略四级，按过去 12 个月累计有效推广组织数自动晋级（0/50/150/300 家），等级越高首购和续费分成越高；降级有 30 天宽限。",
+      "can": [
+        "基础：申请通过即可；成长 ≥50 家、核心 ≥150 家、战略 ≥300 家有效推广组织",
+        "分成按收入类型区分：订阅首购、续费、升级、AI 点数充值、资源包、官方应用等规则不同，比例以平台公布的规则为准",
+        "伙伴概览显示当前等级、距下一级还差几家",
+        "晋级立即生效；每月复核，连续不达标先发降级通知，宽限 30 天后才降级",
+        "平台可手工指定保底等级（需双人审核）"
+      ],
+      "cannot": [
+        "等级不能自己购买，也不能直接申请高档位",
+        "为客户搭建系统、机构自己的服务收入归伙伴自己，平台不参与分成，也不产生推广佣金"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「伙伴概览」，看当前等级、首购/续费/应用分成和下一级差距",
+        "在「成为合作伙伴」页的等级卡片查看各档位权益"
+      ],
+      "nav": [
+        {
+          "label": "伙伴概览",
+          "path": "/partner-center/overview"
+        },
+        {
+          "label": "成为合作伙伴",
+          "path": "/partner-join"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "合作伙伴有几个等级？",
+        "怎么升级到更高等级？",
+        "分成比例是多少？",
+        "做多少家客户能升级？",
+        "等级会掉吗？",
+        "代理等级怎么算？",
+        "推广满 50 家有什么好处？"
+      ],
+      "keywords": [
+        "合作等级",
+        "分成比例",
+        "晋级",
+        "降级",
+        "基础合作伙伴",
+        "成长合作伙伴",
+        "核心合作伙伴",
+        "战略合作伙伴",
+        "有效推广组织",
+        "首购分成",
+        "续费分成"
+      ],
+      "related": [
+        "partner.referral-link",
+        "partner.commission-earnings",
+        "partner.join-apply"
+      ],
+      "shot": {
+        "path": "/partner-center/overview",
+        "what": "概览页等级与分成卡片"
+      },
+      "sources": [
+        {
+          "path": "partner-service/database/seeders/CoreSeeder.php:33",
+          "note": "四级门槛与首购/续费/应用分成"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/overview/index.vue:210",
+          "note": "概览等级卡片、距下一级差距、平台指定保底"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-join/components/free-apply.vue:150",
+          "note": "晋级即时生效、降级宽限 30 天"
+        },
+        {
+          "path": "product/20-服务商体系V2研发契约.md:17",
+          "note": "分成规则与收入类型说明"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.center-workbench",
+      "title": "合作伙伴中心的工作台和团队分工",
+      "support": "yes",
+      "summary": "成为合作伙伴后左侧栏出现「合作伙伴中心」，菜单按团队角色和身份能力显示；超管可在「团队分工」指派伙伴事务管理员、合作管理和伙伴财务等分工。",
+      "can": [
+        "菜单包含：伙伴概览、资料与主页、我的合作身份、合作与客户、公海池与线索、我的评分、推广、推广收益、团队分工、分销中心、官网素材等",
+        "「团队分工」可添加成员并多选分工，也可移出",
+        "「伙伴事务管理员」「财务」只有企业超管能指派",
+        "没有对应能力或角色的人看不到相应菜单"
+      ],
+      "cannot": [
+        "未入驻或入驻未通过时不显示整个中心",
+        "「委托工作台」「作品与上架」「商品管理」「询价与报价」「申请上架资格」目前未开放，菜单不显示，需由平台开启"
+      ],
+      "steps": [
+        "入驻通过后刷新页面，左侧栏点「合作伙伴中心」→「伙伴概览」",
+        "超管进「团队分工」点「添加成员」，选企业成员并勾选分工，保存"
+      ],
+      "nav": [
+        {
+          "label": "伙伴概览",
+          "path": "/partner-center/overview"
+        },
+        {
+          "label": "团队分工",
+          "path": "/partner-center/team"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner",
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED",
+        "PARTNER_COMMISSION_ENABLED",
+        "JDY2_PARTNER_DELEGATION_ENABLED"
+      ],
+      "questions": [
+        "伙伴中心在哪？",
+        "怎么给同事开通伙伴中心权限？",
+        "财务能不能只看收益页？",
+        "我的伙伴中心为什么没有委托工作台？",
+        "团队分工有哪几种角色？",
+        "员工看不到伙伴中心怎么办？"
+      ],
+      "keywords": [
+        "合作伙伴中心",
+        "伙伴概览",
+        "团队分工",
+        "伙伴事务管理员",
+        "合作管理",
+        "委托成员",
+        "伙伴财务",
+        "菜单权限",
+        "伙伴工作台"
+      ],
+      "related": [
+        "partner.join-apply",
+        "partner.customers-coop",
+        "partner.commission-earnings"
+      ],
+      "shot": {
+        "path": "/partner-center/team",
+        "what": "团队分工成员列表"
+      },
+      "sources": [
+        {
+          "path": "partner-service/app/Modules/Core/Services/MenuContext.php:130",
+          "note": "伙伴中心各子菜单的显示条件（身份状态、角色、能力、开关）"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectPartnerMenus.php:60",
+          "note": "伙伴端菜单名称"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/team/index.vue:156",
+          "note": "团队分工页说明与权限"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.provider-profile-listing",
+      "title": "完善资料与主页、上名录",
+      "support": "yes",
+      "summary": "在「资料与主页」填品牌名、Logo、公司简介、资质证书和案例，提交审核（2 个工作日），通过且评分、资质满足条件后自动上名录；能力标签、地区等免审资料保存即生效。",
+      "can": [
+        "主页内容需平台审核，审核期间名录继续显示旧版本",
+        "免审资料：能力标签（1–10 个）、服务行业、地区、报价区间、团队规模、答复承诺等",
+        "资质至少上传营业执照；证书对外展示时编号打码、图片加水印",
+        "案例未获客户授权的，对外显示为「某 X 行业企业」",
+        "名录状态页签显示未上名录的具体原因，每天凌晨全量重算"
+      ],
+      "cannot": [
+        "主页里不能出现电话、微信、邮箱、网址等联系方式",
+        "评分过低、资质过期或被处罚下架时不会展示"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「资料与主页」",
+        "在「主页内容（需审核）」页签填 Logo、公司简介、资质证书、服务案例，点「保存并提交审核」",
+        "在「免审资料」页签填能力标签等，点保存",
+        "在「名录状态」页签看是否已上名录及原因"
+      ],
+      "nav": [
+        {
+          "label": "资料与主页",
+          "path": "/partner-center/profile"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么让客户在名录里找到我们？",
+        "主页审核要多久？",
+        "为什么我们没上名录？",
+        "主页能留电话吗？",
+        "资质过期了会怎样？",
+        "案例能写客户名字吗？"
+      ],
+      "keywords": [
+        "资料与主页",
+        "上名录",
+        "名录状态",
+        "资质证书",
+        "营业执照",
+        "服务案例",
+        "能力标签",
+        "主页审核",
+        "品牌名",
+        "Logo"
+      ],
+      "related": [
+        "partner.find-provider",
+        "partner.score-and-reviews"
+      ],
+      "shot": {
+        "path": "/partner-center/profile",
+        "what": "主页内容页签与名录状态"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/profile/index.vue:239",
+          "note": "2 个工作日审核、不能留联系方式、资质与案例规则"
+        },
+        {
+          "path": "partner-service/app/Modules/Coop/Services/DirectoryService.php:18",
+          "note": "进名录五个条件：身份正常、主页通过且含 Logo简介标签营业执照、评分达标、资质未过期、无下架处罚"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.customers-coop",
+      "title": "接客户合作申请、处理邀约",
+      "support": "yes",
+      "summary": "在「合作与客户」处理企业发来的合作申请（需在答复时限内接受、拒绝或请对方补充，周末不计时），也可管理自己发出的邀约和拉黑名单；超时会影响评分和名录排序。",
+      "can": [
+        "「合作申请与客户」页签按状态筛选：待处理、合作中、已结束、未成立",
+        "对申请可接受、拒绝（选原因）、请企业补充",
+        "「我的邀约」里对企业回应「有意向」的邀约点「提交合作申请」，填合作方向、方案摘要（不要留联系方式）、报价区间",
+        "可「拉黑」企业"
+      ],
+      "cannot": [
+        "合作成立前不能私下交换联系方式",
+        "只有伙伴事务管理员或合作管理角色，且身份具备收合作或外联能力才能看到该菜单"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「合作与客户」",
+        "在「合作申请与客户」页签点某条打开详情，点「接受」「请企业补充」或「拒绝」",
+        "在「我的邀约」页签对有意向的企业点「提交合作申请」"
+      ],
+      "nav": [
+        {
+          "label": "合作与客户",
+          "path": "/partner-center/customers"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "客户发来合作申请在哪看？",
+        "答复时限是多久？",
+        "不想接的单怎么拒绝？",
+        "超时没回复会怎样？",
+        "怎么给客户提交方案？",
+        "怎么拉黑骚扰的企业？"
+      ],
+      "keywords": [
+        "合作与客户",
+        "合作申请",
+        "答复时限",
+        "拒绝",
+        "接受",
+        "我的邀约",
+        "提交合作申请",
+        "方案摘要",
+        "拉黑企业"
+      ],
+      "related": [
+        "partner.leads-pool",
+        "partner.chat-and-files",
+        "partner.score-and-reviews"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/customers/index.vue:172",
+          "note": "答复时限、周末不计、页签与提交合作申请弹窗"
+        },
+        {
+          "path": "partner-service/app/Modules/Core/Services/MenuContext.php:130",
+          "note": "合作与客户菜单需合作管理角色和相应能力"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.leads-pool",
+      "title": "公海池、新客线索与主动发邀约",
+      "support": "yes",
+      "summary": "在「公海池与线索」可领取企业公开需求和脱敏画像、查看平台分配的新客线索并记录跟进，也能搜索企业发邀约；新客线索要求 24 小时内首次联系。",
+      "can": [
+        "「公海线索」页签按类型、行业、地区、规模筛选，点「领取」（每条线索有领取人数上限），领取后尽快发邀约",
+        "「新客线索」页签对分配给你的新客户记跟进，超时未联系会被收回并扣分",
+        "「搜索企业」按名称、行业、地区、规模查企业并发邀约",
+        "邀约 1–300 字，不能含联系方式；企业未回应前不能再发消息，7 天未回应自动关闭"
+      ],
+      "cannot": [
+        "线索信息都是脱敏的，企业点「有意向」后才显示企业名称",
+        "不允许私下索要联系方式"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「公海池与线索」",
+        "在「公海线索」页签点「领取」，到「我的领取」页签对已领取的线索发邀约",
+        "新客线索在「新客线索」页签点「记跟进」"
+      ],
+      "nav": [
+        {
+          "label": "公海池与线索",
+          "path": "/partner-center/pool"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么拿到客户线索？",
+        "公海池是什么？",
+        "新客线索多久要联系？",
+        "能主动联系企业吗？",
+        "领了线索不联系会怎样？",
+        "线索里有没有联系方式？"
+      ],
+      "keywords": [
+        "公海池",
+        "线索",
+        "新客线索",
+        "领取",
+        "邀约",
+        "跟进",
+        "搜索企业",
+        "获客",
+        "客户线索",
+        "脱敏线索"
+      ],
+      "related": [
+        "partner.customers-coop",
+        "partner.provider-outreach"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/pool/index.vue:203",
+          "note": "公海线索、新客线索 24 小时、搜索企业、邀约 1–300 字、7 天关闭"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.referral-link",
+      "title": "推广链接、邀请码与二维码、推广视频",
+      "support": "yes",
+      "summary": "已开放。「推广」页有你的专属邀请码、推广链接和二维码，还能用平台模板一键生成带品牌的推广视频；客户从链接注册后自动归到你名下。",
+      "can": [
+        "复制推广链接、下载二维码，可加「渠道标记」区分投放渠道，可「换码」",
+        "用平台提供的视频模板一键生成并下载推广视频，可「重新生成」，每日有生成上限",
+        "在推广设置里填对外电话、联系人、服务地区（会印在视频里）",
+        "「推广效果」看漏斗数据"
+      ],
+      "cannot": [
+        "没有有效合作伙伴身份时不能生成链接和视频",
+        "推广视频每日有生成上限，且要平台有上架的模板"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「推广」",
+        "在「我的推广邀请码」卡片点「复制链接」或「下载二维码」",
+        "在模板库选模板生成视频，生成后到「我的视频」点「下载」",
+        "到「推广设置」填对外电话等并保存"
+      ],
+      "nav": [
+        {
+          "label": "推广",
+          "path": "/partner-center/promo"
+        }
+      ],
+      "alternatives": [
+        "暂时没有合适的视频模板时，直接发推广链接或二维码即可"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED",
+        "PARTNER_REFERRAL_ENABLED",
+        "JDY2_REGISTER_MODE",
+        "REFERRAL_PUBLIC_BASE"
+      ],
+      "questions": [
+        "怎么推广你们的平台赚佣金？",
+        "邀请码在哪看？",
+        "推广链接怎么生成？",
+        "能做推广海报或视频吗？",
+        "客户扫码注册算我的客户吗？",
+        "二维码怎么下载？",
+        "推广页面为什么没有？"
+      ],
+      "keywords": [
+        "推广",
+        "邀请码",
+        "推广链接",
+        "二维码",
+        "推广视频",
+        "海报",
+        "渠道标记",
+        "扫码注册",
+        "绑定客户",
+        "推广效果",
+        "拉新"
+      ],
+      "related": [
+        "partner.commission-earnings",
+        "partner.tiers-and-rates",
+        "partner.distribution"
+      ],
+      "shot": {
+        "path": "/partner-center/promo",
+        "what": "推广页顶部邀请码卡片与模板库"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/promo/index.vue:197",
+          "note": "推广页说明、模板库、我的视频、推广设置"
+        },
+        {
+          "path": "overlay/vueweb/src/components/partner/referral-code-card.vue:110",
+          "note": "邀请码卡片、渠道标记、换码、未开放提示"
+        },
+        {
+          "path": "partner-service/config/promo.php:23",
+          "note": "推广视频开关默认关"
+        },
+        {
+          "path": "partner-service/config/referral.php:22",
+          "note": "邀请绑定开关默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "plan_note": "需要有效的合作伙伴身份。"
+    },
+    {
+      "id": "partner.commission-earnings",
+      "title": "佣金怎么算、什么时候结算",
+      "support": "yes",
+      "summary": "推荐来的企业付款后计提佣金，默认 15 天冷静期，满期进月度账单，平台两位管理员审核后入「推广收益」钱包；明细、账单在「推广收益」页查看。",
+      "can": [
+        "「佣金明细」看每笔付款时间、类型、客户企业、订单、等级与比例、计提基数、佣金、状态、冷静期到期日",
+        "「月度账单」看账期、计提、追偿、抵欠款、入账金额、入账时间，可点「详情」",
+        "分成基数是企业实付现金，赠送金和优惠券抵扣不计入",
+        "客户在冷静期内退款，未结算的直接冲销；已结算的生成追偿，从下期账单扣，不够扣记欠款",
+        "只对有推荐归属（通过你的邀请码或链接绑定）的企业分佣"
+      ],
+      "cannot": [
+        "为客户做搭建、咨询的服务收入不进平台分佣",
+        "佣金比例由平台规则表决定，伙伴不能自己改"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「推广收益」",
+        "在「佣金明细」页签按状态、收入类型筛选",
+        "在「月度账单」页签点「详情」查看入账金额和明细"
+      ],
+      "nav": [
+        {
+          "label": "推广收益",
+          "path": "/partner-center/earnings"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "plan_note": "仅伙伴超管、伙伴事务管理员和伙伴财务能看到「推广收益」。",
+      "switches": [
+        "PARTNER_COMMISSION_ENABLED",
+        "BILLING_REFERRAL_COMMISSION_ENABLED",
+        "BILLING_COMMISSION_COOLING_DAYS"
+      ],
+      "questions": [
+        "佣金什么时候能提？",
+        "佣金怎么算的？",
+        "冷静期是什么意思？",
+        "客户退款了佣金还算吗？",
+        "每月几号结算？",
+        "怎么看我的佣金明细？",
+        "为什么我推荐的客户没有佣金？"
+      ],
+      "keywords": [
+        "佣金",
+        "推广收益",
+        "分成",
+        "冷静期",
+        "月度账单",
+        "佣金明细",
+        "追偿",
+        "欠款",
+        "计提",
+        "结算",
+        "返佣"
+      ],
+      "related": [
+        "partner.commission-withdraw",
+        "partner.tiers-and-rates",
+        "partner.referral-link"
+      ],
+      "shot": {
+        "path": "/partner-center/earnings",
+        "what": "推广收益页佣金明细表"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/earnings/index.vue:181",
+          "note": "页面说明：冷静期满进月度账单，平台审核后入钱包；明细与账单列"
+        },
+        {
+          "path": "billing-service/config/billing.php:178",
+          "note": "计提开关默认开、冷静期默认 15 天、比例上限"
+        },
+        {
+          "path": "product/20-服务商体系V2研发契约.md:35",
+          "note": "计提、结算、金额口径、冲销与追偿"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.commission-withdraw",
+      "title": "佣金提现、发票与到账",
+      "support": "partial",
+      "summary": "在「推广收益」点「申请提现」，金额先转入本企业的现金余额，需平台两位管理员复核；页面没有直接打到银行卡的入口，转出现金需联系平台办理。",
+      "can": [
+        "「申请提现」填金额（大于 0 且不超过可提现余额）提交",
+        "复核通过后状态变为已转入企业余额，可在「费用中心」的钱包里看到",
+        "应付平台款、追偿欠款会先从账单里扣抵"
+      ],
+      "cannot": [
+        "没有「提现到银行卡」的自助入口，余额转出现金需联系平台审核处理",
+        "没有可提现余额时不能申请提现",
+        "页面提示的「费用中心申请退回银行账户」在费用中心钱包页未找到对应入口，以平台答复为准"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「推广收益」，点右上「申请提现」",
+        "在「推广收益提现」弹窗输入金额，点「提交」",
+        "等平台两位管理员复核，通过后到「费用中心」查看现金余额"
+      ],
+      "nav": [
+        {
+          "label": "推广收益",
+          "path": "/partner-center/earnings"
+        },
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "需要转出到银行账户的，联系平台运营人工处理；开票事宜也请向平台确认"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_COMMISSION_ENABLED"
+      ],
+      "questions": [
+        "佣金怎么提现到银行卡？",
+        "提现要多久到账？",
+        "提现需要开发票吗？",
+        "提现为什么要平台审核？",
+        "佣金能转成平台余额花吗？",
+        "提现有手续费吗？"
+      ],
+      "keywords": [
+        "提现",
+        "佣金提现",
+        "到账",
+        "钱包余额",
+        "银行卡",
+        "开票",
+        "发票",
+        "复核",
+        "推广收益钱包",
+        "手续费"
+      ],
+      "related": [
+        "partner.commission-earnings",
+        "partner.market-settlement"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/earnings/index.vue:335",
+          "note": "提现弹窗与说明：先转入企业现金余额，两位管理员复核"
+        },
+        {
+          "path": "billing-service/app/Billing/Commission/CommissionWallet.php:29",
+          "note": "提现去向为主现金余额，无手续费、无间隔限制，双人复核"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/wallet-tab.vue:182",
+          "note": "费用中心钱包页只提示联系平台退款，没有自助转出银行卡入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.score-and-reviews",
+      "title": "我的评分、评价回复与处罚申诉",
+      "support": "yes",
+      "summary": "「我的评分」展示总分拆解、奖惩明细、改进建议，可回复收到的评价（每条 1 次，7 天内可改）、对投诉申辩、对处罚单和违约账单申诉。",
+      "can": [
+        "多身份伙伴可切换身份查看各自评分",
+        "页签：收到的评价、被投诉（申辩）、处罚单与违约账单（申诉）、我的申诉",
+        "回复评价 1–500 字，文明回复",
+        "评分影响名录排序和展示，评分过低会暂停名录展示"
+      ],
+      "cannot": [
+        "评价回复只能 1 次",
+        "评分模型和扣分规则由平台配置，伙伴不能改"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「我的评分」",
+        "在「收到的评价」页签点「回复」",
+        "被投诉时在对应页签填「申辩说明」提交；对处罚有异议在申诉页签发起"
+      ],
+      "nav": [
+        {
+          "label": "我的评分",
+          "path": "/partner-center/score"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "我们的评分怎么算的？",
+        "客户投诉了怎么申辩？",
+        "怎么回复客户的评价？",
+        "被扣分了怎么申诉？",
+        "评分低了会怎样？",
+        "为什么我们被名录下架了？"
+      ],
+      "keywords": [
+        "评分",
+        "我的评分",
+        "评价回复",
+        "投诉申辩",
+        "处罚",
+        "违约账单",
+        "申诉",
+        "名录排序",
+        "扣分"
+      ],
+      "related": [
+        "partner.provider-profile-listing",
+        "partner.rate-and-complain"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/score/index.vue:72",
+          "note": "评分页签、评价回复 1 次 7 天内可编辑、申辩与申诉"
+        },
+        {
+          "path": "partner-service/app/Modules/Coop/Services/DirectoryService.php:75",
+          "note": "评分低于下限暂停名录展示"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.delegate-work",
+      "title": "合作伙伴接委托并进入客户企业干活",
+      "support": "no",
+      "summary": "当前未开放：委托功能还没有启用，合作伙伴中心没有「委托工作台」菜单，不能接委托或以委托身份进入客户企业。",
+      "can": [
+        "平台开启后：页签：待接受、进行中、待审核、已完成",
+        "平台开启后：伙伴管理员接受委托、指派员工；被指派员工点「进入」，进入页新开标签页，不影响自己其他登录",
+        "平台开启后：搭建类在沙箱企业里做，提交审核后由客户发布",
+        "平台开启后：接单后发现问题可申请终止，客户同意后终止"
+      ],
+      "cannot": [
+        "目前不能发起、接受或管理委托，需由平台开启",
+        "进入前需要本人已登录；委托暂停、终止、成员调整都会立即收回进入权限",
+        "只有具备搭建或数据维护能力、且团队角色为伙伴事务管理员或委托成员的人可见该菜单",
+        "平台未开通委托时整个工作台不可用"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「委托工作台」，在「待接受」页签打开委托并接受",
+        "伙伴管理员指派员工；员工在「进行中」点「进入」",
+        "在客户企业中按范围搭建或维护，完成后提交审核"
+      ],
+      "nav": [],
+      "alternatives": [
+        "先在名录与客户建立合作，由客户给你开成员账号并授权相关系统",
+        "把方案、操作步骤整理给客户，指导客户自己搭建"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED",
+        "JDY2_PARTNER_SANDBOX_ENABLED"
+      ],
+      "questions": [
+        "客户委托我们搭建，怎么进他们的系统？",
+        "委托工作台在哪？",
+        "员工怎么进入客户企业？",
+        "委托进入后能看客户所有数据吗？",
+        "进入委托提示链接不完整怎么办？",
+        "接委托要指派员工吗？"
+      ],
+      "keywords": [
+        "委托工作台",
+        "接委托",
+        "进入客户企业",
+        "委托身份",
+        "指派员工",
+        "沙箱搭建",
+        "代搭建",
+        "服务交付"
+      ],
+      "related": [
+        "partner.help-me-build",
+        "partner.delegate-scope",
+        "partner.center-workbench"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/delegations/index.vue:76",
+          "note": "委托工作台页签与未开放提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/delegate-enter/index.vue:115",
+          "note": "委托进入页：新标签、需本人登录、权限收回提示"
+        },
+        {
+          "path": "partner-service/app/Modules/Core/Services/MenuContext.php:150",
+          "note": "委托工作台需团队角色与搭建/数据维护能力且开关打开"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.market-apply",
+      "title": "申请上架应用的资格",
+      "support": "no",
+      "summary": "当前未开放：平台还没有启用服务商上架，「申请上架资格」菜单不显示，暂时不能提交申请。",
+      "can": [
+        "平台开启后：在「申请上架资格」选主营类目、商品类型（系统、模板、AI 小工具、同服务商组合），填联系人、团队与产品介绍、案例（最多 5 个）",
+        "平台开启后：页面实时列出资格条件的达标情况，未达标项有「去完成」链接",
+        "平台开启后：平台审核一般 3 个工作日内给结果，通过后进入上架白名单"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，需由平台开启",
+        "平台没开放服务商上架时只能制作和导出，不能提交",
+        "基础合作伙伴档可新建草稿，但提审、上架要成长档及以上；页面文字仍写「认证档及以上」，与新等级对应关系以实际提示为准",
+        "身份被冻结或欠费时不能提审、上架"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「申请上架资格」，核对「资格条件」",
+        "填「申请信息」（主营类目、商品类型、联系人、介绍）",
+        "点「提交申请」，等待平台审核",
+        "通过后到「作品与上架」新建作品"
+      ],
+      "nav": [],
+      "alternatives": [
+        "先完善「资料与主页」和服务案例，通过名录接客户",
+        "官网主题、区块可先在「官网素材」里制作、检查并导出",
+        "想第一时间知道开放安排，联系平台运营登记意向"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SELF_APPLY_ENABLED"
+      ],
+      "questions": [
+        "我做的应用怎么卖？",
+        "怎么申请上架到应用市场？",
+        "上架要什么资格？",
+        "应用市场是不是只对部分服务商开放？",
+        "基础合作伙伴能上架吗？",
+        "申请上架审核多久？"
+      ],
+      "keywords": [
+        "申请上架",
+        "上架资格",
+        "白名单",
+        "应用市场",
+        "邀请制",
+        "卖应用",
+        "上架条件",
+        "成长合作伙伴",
+        "市场入驻"
+      ],
+      "related": [
+        "partner.listing-package",
+        "partner.tiers-and-rates",
+        "partner.listing-pricing"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-apply/index.vue:146",
+          "note": "邀请制说明、资格条件、申请信息、3 个工作日审核"
+        },
+        {
+          "path": "market-service/app/Modules/Listing/Services/SellerGate.php:12",
+          "note": "上架闸门：白名单、能力、等级阶梯、保证金"
+        },
+        {
+          "path": "partner-service/app/Modules/MarketListing/config.php:20",
+          "note": "等级 1/2/3 对应 STANDARD/CERTIFIED/GOLD，基础档为 1"
+        },
+        {
+          "path": "market-service/config/market.php:33",
+          "note": "伙伴上架 partner_listing 开关默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.listing-package",
+      "title": "把应用打包上架：来源、扫描、版本、提审",
+      "support": "no",
+      "summary": "当前未开放：服务商上架还没有启用，「作品与上架」菜单不显示，不能打包、提审应用。",
+      "can": [
+        "平台开启后：新建作品时选粒度：整系统、单模板、单 AI 小工具；也可「从委托作品导入」",
+        "平台开启后：打包向导五步：选对象、打包、扫描报告、建版本、提审；扫描涵盖市场规范、数据残留、个人信息、内容安全",
+        "平台开启后：审批人、抄送人等具体成员要归并到「角色」，买家安装时再绑定自己的人",
+        "平台开启后：版本号用 主.次.修订 格式，每个版本必须写更新日志",
+        "平台开启后：审核期间旧版本照常销售；「版本与审核」页签查看进度"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，需由平台开启",
+        "来源标「不可复用」的不能打包，「需客户同意」的要先向客户发同意请求（客户在企业端「作品复用同意」处理）",
+        "包里用到的外部域名必须在「外链声明」里登记，否则机审驳回",
+        "上架名额（在售、审核中、下架未满 30 天）有上限",
+        "市场未开放伙伴上架或未进白名单时不能提审"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「作品与上架」，点「新建作品」",
+        "选来源、作品名称和打包粒度，点「创建并去打包」",
+        "在打包向导选对象、填版本号与更新日志、归并角色、声明外链，等扫描完成查看报告",
+        "确认无阻断问题后点提审，到「版本与审核」跟进"
+      ],
+      "nav": [],
+      "alternatives": [
+        "现在可以用现成方案直接给客户搭建，费用按双方线下合同",
+        "官网主题、区块可先在「官网素材」里制作并导出"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "我做的系统怎么打包上架？",
+        "上架审核要多久？",
+        "上架的应用怎么更新版本？",
+        "审核不通过怎么办？",
+        "打包时人员信息怎么处理？",
+        "能把客户委托做的系统上架吗？",
+        "一次能上架几个应用？"
+      ],
+      "keywords": [
+        "打包",
+        "上架",
+        "作品",
+        "提审",
+        "版本",
+        "更新日志",
+        "扫描报告",
+        "机审",
+        "人审",
+        "客户同意",
+        "委托作品",
+        "角色归并"
+      ],
+      "related": [
+        "partner.market-apply",
+        "partner.listing-pricing",
+        "partner.market-settlement"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-works/modules/build-wizard.vue:324",
+          "note": "打包五步、角色归并、外链声明、提审耗时提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-works/modules/new-work-dialog.vue:168",
+          "note": "作品粒度：整系统、单模板、单 AI 小工具；可复用状态"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-works/index.vue:238",
+          "note": "作品与上架页：名额说明、复用同意"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.listing-pricing",
+      "title": "给应用定价、做促销、用定价助手",
+      "support": "no",
+      "summary": "当前未开放：服务商上架还没有启用，「商品管理」「定价助手」菜单不显示，暂时没有商品可定价。",
+      "can": [
+        "平台开启后：规格支持不同定价模式、期限（月）、席位、版本档、试用天数、买断的更新服务期",
+        "平台开启后：「促销排期」设促销价与起止日期，促销价必须低于标价，促销期内只能提前结束",
+        "平台开启后：「定价助手」看我的规则、试算到手、处理越界价格，查看改价额度和同类参考",
+        "平台开启后：规则变更使价格越界时有宽限期，期满未调整暂停销售"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，需由平台开启",
+        "不能自己填划线原价",
+        "改价有次数、间隔、涨价冷却的限制；涨价或降价超限会先进人工复核",
+        "具体价格范围、单次促销天数、最大折扣由平台规则决定，这里不列数字，以定价助手为准"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「商品管理」→「规格与价格」页签，选商品",
+        "点「新增规格」，选定价模式、填标价与期限，看右侧「实时校验」通过后点「保存」",
+        "要促销点该规格的「促销排期」，填促销价和起止日期",
+        "到「定价助手」的「试算器」预估到手收入"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "plan_note": "价格以平台公布的定价规则为准，具体数字见「定价助手」。",
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "应用怎么定价？",
+        "能不能做促销打折？",
+        "改价有限制吗？",
+        "划线价怎么设？",
+        "订阅制和买断怎么选？",
+        "我的价格被提示越界怎么办？",
+        "怎么估算我卖一个能到手多少？"
+      ],
+      "keywords": [
+        "定价",
+        "标价",
+        "规格",
+        "促销",
+        "划线价",
+        "定价助手",
+        "试算器",
+        "改价",
+        "订阅",
+        "买断",
+        "试用",
+        "席位"
+      ],
+      "related": [
+        "partner.listing-package",
+        "partner.market-settlement"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-products/modules/sku-panel.vue:307",
+          "note": "规格与价格、促销排期、划线价说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-pricing/index.vue:172",
+          "note": "定价助手各页签、越界宽限、改价额度"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "先和客户在合作里直接约定价格，走线下合同",
+        "提前准备好规格和价格方案，等平台开放上架后录入"
+      ]
+    },
+    {
+      "id": "partner.market-settlement",
+      "title": "应用卖出后的订单、结算单、开票与付款",
+      "support": "no",
+      "summary": "当前未开放：服务商还不能在应用市场卖应用，所以没有应用销售订单和结算单。推广佣金照常在「推广收益」结算。",
+      "can": [
+        "平台开启后：页签：销售订单、服务履约、售后处理、结算明细、结算单、付款记录、应付平台款",
+        "平台开启后：结算单待确认期 3 个工作日，逾期视为无异议；可确认或按行异议",
+        "平台开启后：确认后在「待开票」按需开票金额开采购发票并上传，金额必须等于需开票金额",
+        "平台开启后：已验票后可主动把应收转入预存款或补保证金（不可转回现金），平台付款为双人审核",
+        "平台开启后：有应付平台款逾期会暂停新上架并下架名录"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，需由平台开启",
+        "只有伙伴负责人、管理员和财务能确认结算单、传发票",
+        "本期合计不足起付额会滚入下期",
+        "买家的开票由平台负责，伙伴不直接向买家开票"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「订单与结算」→「结算单」页签",
+        "对待确认结算单点「确认」，有异议先勾选明细「按行异议」",
+        "按提示上传采购发票（填发票号、金额）",
+        "平台验票通过并付款后到「付款记录」核对"
+      ],
+      "nav": [
+        {
+          "label": "打开推广收益",
+          "path": "/partner-center/earnings"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "应用卖了钱怎么收？",
+        "要开发票吗？",
+        "结算周期是多久？",
+        "结算单有问题怎么办？",
+        "为什么我的货款没打过来？",
+        "买家退款了怎么算？"
+      ],
+      "keywords": [
+        "结算单",
+        "采购发票",
+        "开票",
+        "货款",
+        "结算周期",
+        "起付额",
+        "应付平台款",
+        "异议",
+        "付款记录",
+        "售后"
+      ],
+      "related": [
+        "partner.listing-pricing",
+        "partner.commission-withdraw"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-sales/index.vue:81",
+          "note": "订单与结算页签、逾期应付平台款影响"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-sales/modules/statements.vue:47",
+          "note": "结算单流程：确认、异议、开票、验票、付款、转预存款"
+        },
+        {
+          "path": "billing-service/config/billing.php:157",
+          "note": "确认期 3 个工作日、起付额滚入下期"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "推广带来的收入看「推广收益」里的佣金明细和月度账单",
+        "给客户做搭建、实施的收入按双方线下合同自行结算"
+      ]
+    },
+    {
+      "id": "partner.service-products",
+      "title": "把服务（实施、培训、代建）作为商品上架",
+      "support": "no",
+      "summary": "当前未开放：服务商还不能把实施、培训、代建这类服务作为商品上架，应用市场也还不能买服务。",
+      "cannot": [
+        "「作品与上架」「申请上架资格」目前都未开放；即使开放，现有页面也只能选软件类商品",
+        "服务类商品的上架还需要伙伴具备服务上架能力且平台打开服务商品开关"
+      ],
+      "alternatives": [
+        "通过名录与企业直接合作，走线下合同",
+        "把服务内容写进「资料与主页」的简介和案例，方便客户在名录里找到你"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_SERVICE_PRODUCTS_ENABLED",
+        "MARKET_SERVICE_STANDALONE_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "能把我们的实施服务上架卖吗？",
+        "服务类商品怎么上架？",
+        "培训服务能在市场卖吗？",
+        "我们只做代搭建，不做软件，能上架吗？",
+        "服务工单是什么？"
+      ],
+      "keywords": [
+        "服务商品",
+        "服务上架",
+        "实施服务",
+        "培训",
+        "代建",
+        "服务工单",
+        "里程碑",
+        "服务类商品"
+      ],
+      "related": [
+        "partner.market-apply",
+        "partner.quotes"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-works/modules/new-work-dialog.vue:212",
+          "note": "新建作品粒度只有整系统、单模板、单 AI 小工具"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-apply/index.vue:201",
+          "note": "页面注明服务商品、联合组合后续期次开放"
+        },
+        {
+          "path": "market-service/app/Modules/Listing/Services/SellerGate.php:12",
+          "note": "服务类需要服务上架能力与 service_products 开关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.quotes",
+      "title": "回复买家的询价、发报价单",
+      "support": "no",
+      "summary": "当前未开放：应用市场的询价还没有启用，「询价与报价」菜单不显示，收不到买家询价。",
+      "can": [
+        "平台开启后：报价金额、有效期必填，可附说明和里程碑（比例合计须为 100%）",
+        "平台开启后：可「婉拒」询价",
+        "平台开启后：报价同样受定价规则约束"
+      ],
+      "cannot": [
+        "目前不能在平台里收询价、发报价单，需由平台开启",
+        "买家信息是脱敏的",
+        "平台未开放询价功能时没有可报价的需求"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进「合作伙伴中心」→「询价与报价」，点一条询价看详情",
+        "点「报价」填报价金额、有效期、说明，需要时「添加里程碑」",
+        "点「发送报价」，等买家接受"
+      ],
+      "nav": [
+        {
+          "label": "打开公海池与线索",
+          "path": "/partner-center/pool"
+        }
+      ],
+      "alternatives": [
+        "在「公海池与线索」领取企业公开发布的需求并发邀约",
+        "在合作沟通里直接给客户报价，写进线下合同"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_QUOTE_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "买家让我报价怎么报？",
+        "报价单能分阶段收款吗？",
+        "报价被买家接受后会怎样？",
+        "能拒绝询价吗？",
+        "怎么给定制需求出价？"
+      ],
+      "keywords": [
+        "询价",
+        "报价",
+        "报价单",
+        "里程碑",
+        "专属规格",
+        "定制需求",
+        "婉拒",
+        "报价有效期"
+      ],
+      "related": [
+        "partner.service-products",
+        "partner.listing-pricing"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/market-quotes/index.vue:199",
+          "note": "报价流程、里程碑 100%、专属规格"
+        },
+        {
+          "path": "market-service/config/market.php:46",
+          "note": "询价 quote 开关默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.distribution",
+      "title": "分销别人上架的官网主题、区块和建站服务",
+      "support": "partial",
+      "summary": "「分销中心」入口已有，可给官网主题、区块生成专属链接和海报，30 天内成交拿佣金。但目前服务商上架未开放，选品库里基本没有可分销的商品。",
+      "can": [
+        "「选品库」按类型、比例、销量、最新排序，点分销生成链接",
+        "「我的链接」看分销码、点击、下单、成交额、预估佣金，「链接与海报」可复制链接、下载海报",
+        "「业绩与订单」看分销订单与佣金",
+        "「我的商品分销设置」里设置自己商品的分销比例，只对之后的订单生效"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，「选品库」里可分销的商品很少或者为空；官网也还没对企业开放，买家暂时用不上这些素材",
+        "不能分销自己的商品，自买自卖不计佣金",
+        "以最后一次点击为准，30 天内有效"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「分销中心」，在「选品库」选商品点分销",
+        "到「我的链接」点「链接与海报」，复制链接或「下载海报」分发",
+        "到「业绩与订单」跟踪成交，佣金在「推广收益」查看"
+      ],
+      "nav": [
+        {
+          "label": "分销中心",
+          "path": "/partner-center/distribution"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_DISTRIBUTION_ENABLED",
+        "PARTNER_DISTRIBUTION_ENABLED",
+        "BILLING_DISTRIBUTION_COMMISSION_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED"
+      ],
+      "questions": [
+        "怎么做分销赚钱？",
+        "分销链接怎么生成？",
+        "分销海报在哪下载？",
+        "分销佣金比例是多少？",
+        "买家点了链接多久内下单算我的？",
+        "我自己的商品能让别人分销吗？"
+      ],
+      "keywords": [
+        "分销",
+        "分销中心",
+        "选品库",
+        "分销链接",
+        "分销海报",
+        "分销佣金",
+        "分销比例",
+        "分销码",
+        "我的链接"
+      ],
+      "related": [
+        "partner.referral-link",
+        "partner.commission-earnings",
+        "website.partner-kit"
+      ],
+      "shot": {
+        "path": "/partner-center/distribution",
+        "what": "选品库与「我的链接」"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/distribution/index.vue:227",
+          "note": "分销中心说明、四个页签、不能分销自己的商品"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/distribution/components/poster-dialog.vue:100",
+          "note": "30 天最后点击、自买自卖不计佣金、下载海报"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectSiteMarketMenu.php:12",
+          "note": "分销中心菜单受开关控制"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "现在主要靠「推广」页的邀请链接推广平台套餐，佣金在「推广收益」查看"
+      ]
+    },
+    {
+      "id": "partner.direct-bank-payout-no",
+      "title": "把佣金或货款直接打到银行卡",
+      "support": "no",
+      "summary": "平台目前没有自助打款到银行卡的入口：推广佣金提现只转入本企业现金余额，要转出到银行卡需联系平台人工处理。",
+      "cannot": [
+        "推广收益页只能提现到本企业的现金余额",
+        "费用中心钱包页没有「提现到银行卡」按钮，只提示联系平台办理退款"
+      ],
+      "alternatives": [
+        "把佣金提现到现金余额后，联系平台运营申请退回，具体流程以平台答复为准"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "钱能直接转到我的银行卡吗？",
+        "提现申请后钱在哪？",
+        "货款怎么到我账上？",
+        "能用支付宝收款吗？",
+        "怎么把平台余额转成现金？"
+      ],
+      "keywords": [
+        "银行卡",
+        "打款",
+        "提现到账",
+        "现金余额",
+        "退款",
+        "收款",
+        "货款到账",
+        "支付宝"
+      ],
+      "related": [
+        "partner.commission-withdraw",
+        "partner.market-settlement"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/app/Billing/Commission/CommissionWallet.php:29",
+          "note": "提现去向为主现金余额"
+        },
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/wallet-tab.vue:182",
+          "note": "钱包页只提示联系平台退款，没有银行卡提现入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "partner.annual-fee-no",
+      "title": "合作伙伴年费、保证金、预存款与套餐档位",
+      "support": "no",
+      "summary": "新版合作伙伴体系不收年费、保证金和预存款，也不按付费档位给权益；等级只由真实有效推广组织数决定。旧的标准、认证、金牌付费套餐已下线。",
+      "cannot": [
+        "不能通过缴费直接买高等级",
+        "伙伴中心里的「预存款与保证金」入口已下线，菜单不再显示",
+        "页面上若仍看到旧的年费说明，以「免费申请」页为准"
+      ],
+      "alternatives": [
+        "想提高等级请多推广有效客户，等级按月复核",
+        "企业自己用平台的套餐费用仍在「费用中心」按所选套餐收取，与伙伴等级无关"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner",
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "成为服务商要交保证金吗？",
+        "金牌服务商怎么买？",
+        "服务商年费多少？",
+        "能不能花钱升级成战略合作伙伴？",
+        "预存款在哪里充值？"
+      ],
+      "keywords": [
+        "年费",
+        "保证金",
+        "预存款",
+        "金牌服务商",
+        "认证服务商",
+        "付费升级",
+        "伙伴套餐",
+        "免费入驻"
+      ],
+      "related": [
+        "partner.join-apply",
+        "partner.tiers-and-rates"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-join/components/free-apply.vue:104",
+          "note": "不收年费、保证金、预存款"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectPartnerMenus.php:56",
+          "note": "V2 注释：预存款与保证金下线"
+        },
+        {
+          "path": "product/20-服务商体系V2研发契约.md:11",
+          "note": "取消年费、保证金、预存款"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "partner.sell-app-no",
+      "title": "把自己做的系统放到应用市场卖",
+      "support": "no",
+      "summary": "当前未开放：服务商上架还没有启用，企业和合作伙伴都不能把自己的系统、模板放到应用市场销售。",
+      "can": [],
+      "cannot": [
+        "目前没有提交上架、定价、收款的入口，需由平台开启",
+        "普通企业（没有合作伙伴身份）本来也不能上架商品"
+      ],
+      "steps": [],
+      "alternatives": [
+        "先免费申请成为合作伙伴，完善名录主页，通过合作接定制项目",
+        "通过「推广」页的邀请链接推广平台套餐，佣金在「推广收益」查看"
+      ],
+      "nav": [
+        {
+          "label": "打开成为合作伙伴",
+          "path": "/partner-join"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SELF_APPLY_ENABLED"
+      ],
+      "questions": [
+        "我做的系统能放到市场卖吗",
+        "怎么上架自己的应用",
+        "应用市场能入驻吗",
+        "可以卖模板赚钱吗",
+        "为什么没有作品与上架菜单"
+      ],
+      "keywords": [
+        "上架",
+        "卖应用",
+        "应用市场入驻",
+        "作品与上架",
+        "商品管理",
+        "赚钱",
+        "服务商上架"
+      ],
+      "related": [
+        "partner.market-apply",
+        "partner.join-apply",
+        "partner.referral-link"
+      ],
+      "sources": [
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        },
+        {
+          "path": "market-service/app/Modules/Core/Services/MenuContext.php",
+          "note": "上架相关菜单按开关下发"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 鼠标搭建 · 示意原型</title>
+<style>
+:root{
+  --pri:#3b6cf6;--pri-soft:#eef3ff;--ai:#6d4af0;--ai-soft:#f3f0ff;--ai-line:#cfc3fb;
+  --tx:#1f2937;--tx2:#5b6473;--tx3:#6f7887;--line:#e3e7ee;--bg:#f3f5f9;--card:#fff;
+  --ok:#12804a;--ok-soft:#e8f6ee;--warn:#a85b00;--warn-soft:#fff5e6;--danger:#c8372d;
+  --bar:46px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--tx);background:var(--bg);overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.btn{height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:#fff;white-space:nowrap}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:#2f5be0;color:#fff}
+.btn.ai{background:var(--ai);border-color:var(--ai);color:#fff}
+.btn.ai:hover{background:#5b39d8;color:#fff}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.btn.txt{border-color:transparent;background:transparent;color:var(--tx2)}
+.btn.txt:hover{background:#f0f2f6;color:var(--tx)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+
+/* ---- 应用外壳 ---- */
+#app{position:absolute;inset:0 0 var(--bar) 0;display:flex;overflow:hidden}
+.nav{width:184px;flex:none;background:#fff;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.nav b{display:block;padding:2px 10px 14px;font-size:15px}
+.nav span{padding:8px 10px;border-radius:6px;color:var(--tx2);font-size:13px}
+.nav span.sub{padding-left:22px}
+.nav span.on{background:var(--pri-soft);color:var(--pri);font-weight:600}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;position:relative}
+.sheet{flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:53px}
+.top h1{font-size:15px;margin:0;font-weight:600}
+.grow{flex:1;min-width:0}
+
+/* ---- 列表 ---- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:16px;align-content:start;overflow:auto}
+.syscard{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fff;text-align:left}
+.syscard i{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--pri-soft);color:var(--pri);font-style:normal;font-weight:600;margin-bottom:10px}
+.syscard small{display:block;color:var(--tx3);font-size:12px;margin-top:2px}
+
+/* ---- 栏目配置 ---- */
+.col{flex:1;display:flex;min-height:0}
+.tree{width:240px;flex:none;border-right:1px solid var(--line);background:#fafbfd;display:flex;flex-direction:column;position:relative}
+.tree header{display:flex;align-items:center;gap:8px;padding:14px 14px 10px;font-weight:600}
+.tree header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .find{display:flex;gap:8px;padding:0 14px 10px}
+.tree .find div{flex:1;height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--tx3);font-size:12px;line-height:28px;padding:0 10px;overflow:hidden;white-space:nowrap}
+.plus{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;line-height:1;padding:0}
+.node{display:flex;align-items:center;gap:8px;width:calc(100% - 16px);margin:1px 8px;padding:7px 8px;border:0;background:none;border-radius:6px;text-align:left}
+.node:hover{background:#eef1f7}
+.node.on{background:var(--pri-soft);color:var(--pri)}
+.node em{margin-left:auto;font-style:normal;font-size:12px;color:var(--tx3)}
+.node em.ok{color:var(--ok)}
+.menu{position:absolute;right:14px;top:88px;z-index:5;width:148px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(31,41,55,.12)}
+.menu button{display:block;width:100%;border:0;background:none;text-align:left;padding:7px 12px;border-radius:5px;font-size:13px}
+.menu button:hover,.menu button.hot{background:var(--pri-soft);color:var(--pri)}
+.preview{flex:1;min-width:0;display:flex;flex-direction:column}
+.pv{flex:1;overflow:auto;padding:22px 26px;background:#f7f8fb}
+.paper{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;max-width:860px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;align-content:start;align-self:start}
+.paper h2{grid-column:1/-1;margin:0;font-size:16px}
+.empty{margin:auto;text-align:center;color:var(--tx2);max-width:420px;padding:20px}
+.empty h2{font-size:18px;margin:0 0 6px;color:var(--tx)}
+.empty p{margin:0 0 16px}
+
+/* ---- 设计器 ---- */
+.dz{flex:1;min-height:0;display:flex;gap:10px;padding:10px;background:var(--bg)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:auto;padding:12px;flex:none}
+.pal{width:212px}
+.panel h3{font-size:12px;color:var(--tx3);font-weight:600;margin:12px 0 6px}
+.panel h3:first-child{margin-top:0}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pi{height:32px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12px;font-weight:600;color:var(--tx2);padding:0}
+.pi:hover,.pi.hot{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.cv{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:auto;position:relative;scroll-behavior:smooth}
+.cv.aion{border-color:var(--ai-line);box-shadow:inset 0 0 0 2px var(--ai-soft)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 14px 110px;align-content:start;min-height:100%}
+.cvempty{position:absolute;left:0;right:0;top:34%;text-align:center;color:var(--tx3);pointer-events:none}
+.fd{border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:#fff;position:relative;text-align:left;min-width:0;cursor:pointer}
+.fd.wide{grid-column:1/-1}
+.fd:hover{border-color:#b9c6ea}
+.fd.sel{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.fd.aisel{border-color:var(--ai);box-shadow:0 0 0 1px var(--ai)}
+.fd.in{animation:land .28s ease-out}
+@keyframes land{from{opacity:.2;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.fl{font-size:13px;font-weight:600;margin-bottom:5px;display:flex;gap:4px;align-items:center;min-height:20px}
+.fl s{color:var(--danger);text-decoration:none}
+.fl .by{margin-left:auto;font-weight:400;font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:0 5px;white-space:nowrap}
+.fi{height:30px;border:1px solid var(--line);border-radius:5px;background:#fafbfd;color:var(--tx3);font-size:12px;line-height:28px;padding:0 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fi.area{height:50px}
+.fi.up{border-style:dashed;text-align:center}
+.del{position:absolute;right:6px;bottom:6px;font-size:12px;border:1px solid var(--line);background:#fff;color:var(--danger);border-radius:5px;padding:1px 8px}
+.ph{grid-column:span 1;border:2px dashed var(--ai);border-radius:7px;min-height:70px;background:var(--ai-soft)}
+.props{width:248px}
+.row{margin-bottom:12px}
+.row label{display:block;font-size:12px;color:var(--tx2);margin-bottom:4px}
+.row input[type=text],.dlg input,.namein{width:100%;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:#fff}
+.row input.hot,.dlg input.hot,.namein.hot{border-color:var(--ai);box-shadow:0 0 0 2px var(--ai-soft)}
+.row.inl{display:flex;justify-content:space-between;align-items:center}
+.row.inl label{margin:0}
+.sw{width:38px;height:20px;border-radius:12px;border:0;background:#c6ccd6;position:relative;padding:0}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--pri)}.sw.on::after{left:20px}
+.opt{margin-bottom:6px}
+.dirty{font-size:12px;color:var(--warn);background:var(--warn-soft);border-radius:10px;padding:1px 9px;white-space:nowrap}
+.namein{width:220px}
+.title{font-weight:600;border:0;background:none;padding:3px 6px;border-radius:4px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title:hover{background:#eef1f6}
+
+/* ---- 审批流 ---- */
+.flow{flex:1;overflow:auto;background:#f7f8fb;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;padding:24px 20px 120px}
+.fn{width:230px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left;padding:0;overflow:hidden}
+.fn b{display:block;padding:7px 12px;font-size:13px;background:#eef3ff;color:#2a4fb8}
+.fn p{margin:0;padding:9px 12px;font-size:13px;color:var(--tx2);min-height:38px}
+.fn.sel{border-color:var(--ai);box-shadow:0 0 0 1px var(--ai)}
+.fn p.miss{color:var(--warn)}
+.cap{padding:6px 20px;border-radius:16px;background:#e7ebf2;font-size:13px;color:var(--tx2)}
+.ln{width:1px;height:20px;background:#b8c1cf}
+.addn{width:26px;height:26px;border-radius:50%;border:1px solid var(--pri);color:var(--pri);background:#fff;padding:0;font-size:17px;line-height:1}
+.pop{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(31,41,55,.12);margin:4px 0}
+.rad{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 10px;margin-bottom:6px;font-size:13px}
+.rad.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.tag{font-size:12px;border-radius:4px;padding:1px 8px;background:var(--warn-soft);color:var(--warn)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+
+/* ---- 弹窗 ---- */
+.mask{position:absolute;inset:0;background:rgba(24,32,48,.36);display:grid;place-items:center;z-index:30}
+.dlg{width:440px;max-width:92%;background:#fff;border-radius:10px;padding:20px}
+.dlg h2{font-size:16px;margin:0 0 14px}
+.dlg p{margin:0 0 12px;color:var(--tx2)}
+.dlg ul{margin:0 0 14px;padding-left:20px;color:var(--tx2)}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* ---- 悬浮窗 ---- */
+.win{position:absolute;right:28px;bottom:26px;width:360px;max-height:min(520px,calc(100% - 60px));background:#fff;border:1px solid var(--ai-line);border-radius:12px;box-shadow:0 16px 44px rgba(45,32,110,.18);display:flex;flex-direction:column;z-index:20;overflow:hidden}
+.win header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
+.av{width:26px;height:26px;border-radius:8px;background:var(--ai);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+.win header b{font-size:14px}
+.win header small{color:var(--tx3);font-size:12px}
+.msgs{flex:1;min-height:80px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:100%;font-size:13.5px}
+.m.me{align-self:flex-end;background:var(--pri);color:#fff;border-radius:10px 10px 3px 10px;padding:7px 11px;max-width:88%}
+.m.think{color:var(--tx3)}
+.box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:7px}
+.box ul{margin:4px 0 0;padding:0;list-style:none}
+.box li{display:flex;gap:8px;padding:4px 0;font-size:13px;border-top:1px solid #f0f2f6}
+.box li:first-child{border-top:0}
+.box li em{margin-left:auto;color:var(--tx3);font-style:normal;white-space:nowrap}
+.box li em.ok{color:var(--ok)}
+.meta{font-size:12px;color:var(--tx2);margin:8px 0 0}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chips{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 10px;text-align:left;font-size:13px}
+.chip:hover{border-color:var(--ai);color:var(--ai)}
+.comp{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:flex-end}
+.comp textarea{flex:1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;resize:none;height:56px;font-size:13.5px}
+.mini{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:20;background:#fff;border:1px solid var(--ai-line);border-radius:12px;box-shadow:0 10px 30px rgba(45,32,110,.18);width:min(640px,calc(100% - 40px));overflow:hidden}
+.mini .in{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.mini .tx{flex:1;min-width:0;font-size:13px;line-height:1.4}
+.mini .tx b,.mini .tx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .tx span{color:var(--tx2);font-size:12px}
+.mini .pg{height:3px;background:#eceaf6}.mini .pg i{display:block;height:100%;background:var(--ai);transition:width .3s}
+.mini.hold{border-color:#f0c78a}.mini.hold .pg i{background:#d98a1c}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;font-size:12px;padding:0 8px;height:26px;border-left:1px solid var(--line);color:var(--tx2)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--ai-soft);color:var(--ai);font-weight:600}
+
+/* ---- 光标 ---- */
+#layer{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.cur{position:absolute;left:0;top:0;will-change:transform;opacity:0;transition:opacity .2s}
+.cur.show{opacity:1}
+.cur svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.cur .nm{position:absolute;left:17px;top:17px;font-size:12px;font-weight:700;line-height:20px;padding:0 7px;border-radius:5px;color:#fff;white-space:nowrap}
+#curAI .nm{background:var(--ai)}
+#curMe .nm{background:#1f2937}
+#curAI.rest{opacity:.45}
+.cur.down svg{transform:scale(.86);transform-origin:2px 2px}
+.ghost{position:absolute;left:12px;top:-32px;background:#fff;border:1px solid var(--ai);border-radius:6px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--ai);white-space:nowrap;box-shadow:0 6px 16px rgba(45,32,110,.2)}
+.rip{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--ai);animation:rip .45s ease-out forwards}
+.rip.me{border-color:#1f2937}
+@keyframes rip{from{transform:scale(.3);opacity:.9}to{transform:scale(1.3);opacity:0}}
+
+/* ---- 原型控制条（不是产品界面） ---- */
+#demo{position:fixed;left:0;right:0;bottom:0;height:var(--bar);background:#1b2130;color:#dfe4ee;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:12.5px;z-index:70;overflow-x:auto;white-space:nowrap}
+#demo button{background:#2c3548;border:0;color:#fff;border-radius:5px;height:28px;padding:0 10px}
+#demo button:hover{background:#3b465e}
+#demo .ch button{background:none;color:#b4bdcd;padding:0 8px}
+#demo .ch button.on{background:#e9edf6;color:#1b2130;font-weight:600}
+#demo label{display:flex;gap:6px;align-items:center}
+#demo .tip{margin-left:auto;color:#aab4c6}
+.toast{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:6px;padding:8px 16px;box-shadow:0 8px 24px rgba(31,41,55,.14);z-index:40;font-size:13px}
+@media (max-width:1150px){.nav{display:none}.props{width:220px}.pal{width:180px}}
+@media (max-width:820px){.pal{width:112px}.pgrid{grid-template-columns:1fr}.props{width:170px}.grid{grid-template-columns:1fr}.tree{width:170px}#demo .tip{display:none}.mini .seg{display:none}.win{right:12px;max-width:calc(100% - 24px)}}
+@media (prefers-reduced-motion:reduce){.fd.in,.rip{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="nav"><b>基础设置</b><span class="sub on" id="navCube">CUBE 系统</span><span class="sub" id="navFlow">审批流设置</span><span class="sub">数据工厂</span><span class="sub">消息推送设置</span><span class="sub">二维码</span></nav>
+  <main class="main" id="main"><div class="sheet" id="sheet"></div><div id="float"></div><div id="modal"></div><div id="toast"></div></main>
+</div>
+<div id="layer" aria-hidden="true">
+  <div class="cur" id="curMe"><svg width="22" height="24" viewBox="0 0 22 24"><path d="M2 2 L2 19 L6.6 14.9 L9.6 21.6 L12.6 20.3 L9.7 13.8 L16 13.4 Z" fill="#fff" stroke="#1f2937" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nm">你</span></div>
+  <div class="cur" id="curAI"><svg width="24" height="26" viewBox="0 0 22 24"><path d="M2 2 L2 19 L6.6 14.9 L9.6 21.6 L12.6 20.3 L9.7 13.8 L16 13.4 Z" fill="#6d4af0" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="nm">AI</span></div>
+</div>
+<div id="demo">
+  <b>示意原型</b>
+  <button id="dPlay">暂停播放</button><button id="dRe">从头播放</button>
+  <span class="ch" id="dCh"></span>
+  <label><input type="checkbox" id="dAuto" checked>自动替我点</label>
+  <span class="tip">都是假数据。随时可以在设计器里点一下，抢过鼠标</span>
+</div>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const CH=['新建系统','说一句话','搭第一张表单','你抢过鼠标','加速搭其余','审批流','完成'];
+const PAL={'常用字段':['单行文本','多行文本','数字','日期时间','单选','下拉选择'],'组织架构':['成员','部门'],'高级字段':['选择数据','子表','附件','图片']};
+const CHOICE=['单选','下拉选择'];
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+let S,run=0,hist=[];
+const C={speed:1,instant:false,hold:false,demoPaused:false,ff:false,auto:true,skipForm:false};
+const LOG=[];let clock=0;           // 按标准速度记账，用来核对演示耗时
+const fresh=()=>({page:'list',dlg:null,menu:false,sys:null,tree:[],active:null,forms:{},sel:null,selBy:'',ph:false,hotPal:'',hotIn:'',naming:null,
+  flow:{nodes:[],sel:null,pop:false,on:false,saved:false},win:'none',msgs:[],draft:'',ai:'idle',title:'',cap:'',holdWhy:'',done:0,total:1,toast:'',ch:0});
+
+/* ================= 画面 ================= */
+function draw(){drawSheet();drawFloat();drawModal();
+  $('#toast').innerHTML=S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'';
+  $('#navCube').classList.toggle('on',S.page!=='flow');$('#navFlow').classList.toggle('on',S.page==='flow');
+  [...$('#dCh').children].forEach((b,i)=>b.classList.toggle('on',i===S.ch));}
+let lastKey='';
+function drawSheet(){
+  const keep={};document.querySelectorAll('[data-sc]').forEach(e=>keep[e.dataset.sc]=e.scrollTop);
+  const f=document.activeElement,fk=f&&f.dataset&&f.dataset.k,pos=fk?[f.selectionStart,f.selectionEnd]:null;
+  $('#sheet').innerHTML={list:vList,column:vColumn,designer:vDesigner,flow:vFlow}[S.page]();
+  const key=S.page+S.active;
+  if(key===lastKey)document.querySelectorAll('[data-sc]').forEach(e=>{e.style.scrollBehavior='auto';e.scrollTop=keep[e.dataset.sc]||0;e.style.scrollBehavior=''});
+  lastKey=key;
+  if(fk){const n=document.querySelector(`[data-k="${fk}"]`);if(n){n.focus({preventScroll:true});try{n.setSelectionRange(...pos)}catch(e){}}}
+}
+function vList(){const has=S.sys?`<button class="syscard" data-a="openSys"><i>${esc(S.sys[0])}</i><b>${esc(S.sys)}</b><small>刚刚新建</small></button>`:'';
+  return `<div class="top"><h1>CUBE 系统</h1><span class="grow"></span><button class="btn pri" data-a="newSys">新建系统</button></div>
+  <div class="cards">${has}${[['行政办公','12 张表单'],['客户管理','9 张表单'],['安全巡检','16 张表单']].map(([a,b])=>`<div class="syscard"><i>${a[0]}</i><b>${a}</b><small>${b}</small></div>`).join('')}</div>`}
+function treeHtml(){return S.tree.map(n=>`<button class="node ${n.id===S.active?'on':''}" data-a="pick" data-id="${n.id}"><span>${n.flow?'◇':'▤'}</span><span>${esc(n.name)}</span><em class="${n.ok?'ok':''}">${n.ok?'已保存':''}</em></button>`).join('')}
+function vColumn(){const f=S.forms[S.active];
+  return `<div class="col"><aside class="tree"><header><span>${esc(S.sys)}</span></header><div class="find"><div>输入名称来搜索</div><button class="plus" data-a="plus" aria-label="新建">+</button></div>
+  ${S.menu?`<div class="menu"><button data-a="noop">添加分组</button><button data-a="addForm" data-t="form">新建表单</button><button data-a="addForm" data-t="flow">新建流程表单</button><button data-a="noop">新建仪表盘</button></div>`:''}${treeHtml()}</aside>
+  <section class="preview"><div class="top"><button class="btn sm" data-a="toList">返回系统配置</button><span class="grow"></span>${f?`<button class="btn sm" data-a="noop">打印模板</button><button class="btn sm" data-a="noop">生成规则</button><button class="btn sm" data-a="edit">编辑</button><button class="btn sm pri" data-a="publish">发布表单</button>`:''}</div>
+  <div class="pv" style="display:flex">${f&&f.fields.length?`<div class="paper" style="width:100%"><h2>${esc(f.title)}</h2>${f.fields.map(x=>`<div style="${wide(x)?'grid-column:1/-1':''}">${fieldIn(x)}</div>`).join('')}</div>`:
+  `<div class="empty"><h2>这个系统还是空的</h2><p>想怎么开始都行，两种方式随时可以换着来。</p><button class="btn ai" data-a="openWin">让 AI 搭给我看</button> <button class="btn" data-a="plus">我自己搭</button></div>`}</div></section></div>`}
+const wide=x=>['多行文本','子表','图片'].includes(x.type);
+function fieldIn(x){const ph=CHOICE.includes(x.type)?(x.opts||[]).join(' / ')||'请选择':({'日期时间':'选择日期','数字':'0','成员':'选择成员','部门':'选择部门','选择数据':'选择'+(x.src||'数据'),'附件':'上传附件','图片':'上传图片','子表':'明细行'}[x.type]||'请输入');
+  return `<div class="fl">${x.req?'<s>*</s>':''}<span>${esc(x.label)}</span>${x.by?`<span class="by">你改过</span>`:''}</div><div class="fi ${x.type==='多行文本'?'area':''} ${/附件|图片/.test(x.type)?'up':''}">${esc(ph)}</div>`}
+function vDesigner(){const f=S.forms[S.active],s=f.fields.find(x=>x.id===S.sel);
+  const name=S.naming!==null?`<input class="namein ${S.hotIn==='name'?'hot':''}" data-k="name" value="${esc(S.naming)}" aria-label="表单名称">`:`<button class="title" data-a="rename">${esc(f.title)}</button>`;
+  return `<div class="top"><button class="btn sm" data-a="back">返回栏目配置</button>${name}${f.dirty?'<span class="dirty">未保存</span>':''}<span class="grow"></span><button class="btn sm" data-a="noop">预览</button><button class="btn sm pri" data-a="save">保存</button></div>
+  <div class="dz"><aside class="panel pal" data-sc="pal">${Object.entries(PAL).map(([g,l])=>`<h3>${g}</h3><div class="pgrid">${l.map(t=>`<button class="pi ${S.hotPal===t?'hot':''}" data-a="pal" data-t="${t}">${t}</button>`).join('')}</div>`).join('')}</aside>
+  <section class="cv ${S.ai==='work'?'aion':''}" data-sc="cv" data-a="bg"><div class="grid" id="grid">${f.fields.map(x=>`<div role="button" tabindex="0" class="fd ${wide(x)?'wide':''} ${x.id===S.sel?(S.selBy==='ai'?'aisel':'sel'):''} ${x.isNew?'in':''}" data-a="sel" data-id="${x.id}">${fieldIn(x)}${x.id===S.sel&&S.selBy==='me'?`<button class="del" data-a="del" data-id="${x.id}">删除</button>`:''}</div>`).join('')}${S.ph?'<div class="ph"></div>':''}<div id="tail" style="height:70px"></div></div>${!f.fields.length&&!S.ph?'<div class="cvempty">从左边拖一个控件进来</div>':''}</section>
+  <aside class="panel props"><h3>组件属性</h3>${s?`<div class="row"><label>控件类型</label>${s.type}</div><div class="row"><label for="pl">标题</label><input id="pl" type="text" class="${S.hotIn==='label'?'hot':''}" data-k="label" value="${esc(s.label)}"></div>
+  <div class="row inl"><label>必填</label><button class="sw ${s.req?'on':''}" data-a="req" role="switch" aria-checked="${!!s.req}" aria-label="必填"></button></div>
+  ${CHOICE.includes(s.type)?`<div class="row"><label>选项</label>${s.opts.map((o,i)=>`<input type="text" class="opt ${S.hotIn==='opt'+i?'hot':''}" data-k="opt${i}" value="${esc(o)}" aria-label="选项 ${i+1}">`).join('')}</div>`:''}
+  ${s.type==='选择数据'?`<div class="row"><label>从哪张表单选</label><button class="rad ${s.src?'on':''}" data-a="noop" id="src">${s.src||'请选择表单'}</button></div>`:''}`:'<p style="color:var(--tx3)">选中一个控件，在这里改它的属性。</p>'}</aside></div>`}
+function vFlow(){const F=S.flow,s=F.nodes.find(n=>n.id===F.sel);
+  return `<div class="top"><button class="btn sm" data-a="noop">返回</button><h1>审批流设计：维修工单</h1><span class="tag ${F.on?'ok':''}">${F.on?'启用中':'设计中'}</span><span class="grow"></span><button class="btn sm" data-a="flowSave">保存</button><button class="btn sm pri" data-a="flowOn" ${F.on?'disabled':''}>启用流程</button></div>
+  <div class="dz"><section class="flow"><span class="cap">报修人提交</span><span class="ln"></span>${F.nodes.map(n=>`<button class="fn ${n.id===F.sel?'sel':''}" data-a="fnode" data-id="${n.id}"><b>${esc(n.name)}</b><p class="${n.who?'':'miss'}">${esc(n.who||'还没有设置审批人')}</p></button><span class="ln"></span>`).join('')}<button class="addn" data-a="addn" aria-label="添加节点">+</button>${F.pop?'<div class="pop"><button class="btn sm" data-a="noop" id="popA">审核节点</button><button class="btn sm" data-a="noop">条件分支</button></div>':''}<span class="ln"></span><span class="cap">结束</span></section>
+  <aside class="panel props"><h3>节点设置</h3>${s?`<div class="row"><label for="fnm">节点名称</label><input id="fnm" type="text" class="${S.hotIn==='fname'?'hot':''}" data-k="fname" value="${esc(s.name)}"></div><div class="row"><label>审批人</label>${['指定成员','指定角色','提交人的部门主管','表单里的成员字段'].map((t,i)=>`<button class="rad ${s.mode===i?'on':''}" data-a="fmode" data-i="${i}">${t}</button>`).join('')}</div>`:'<p style="color:var(--tx3)">选中一个节点来设置。</p>'}</aside></div>`}
+
+function drawFloat(){const el=$('#float');
+  if(S.win==='none'){el.innerHTML='';return}
+  if(S.win==='mini'){const hold=C.hold;
+    const old=el.querySelector('.mini');
+    const html=`<div class="in"><span class="av">AI</span><div class="tx" role="status"><b>${esc(hold?S.holdWhy:S.title)}</b><span>${esc(hold?'我停在这里，等你改完。改过的地方我不会动。':S.cap)}</span></div>
+      ${hold?`<button class="btn sm" data-a="undo">撤销上一步</button><button class="btn sm ai" data-a="resume">让 AI 继续</button>`:`<div class="seg" aria-label="速度">${[[.6,'慢'],[1,'标准'],[2.5,'快']].map(([v,t])=>`<button data-a="speed" data-v="${v}" class="${C.speed===v?'on':''}">${t}</button>`).join('')}</div><button class="btn sm txt" data-a="skip" title="这一张不播放过程，直接搭好">跳过这张</button><button class="btn sm" data-a="pause">暂停</button>`}
+      <button class="btn sm txt" data-a="expand">对话</button></div><div class="pg"><i style="width:${Math.round(S.done/S.total*100)}%"></i></div>`;
+    if(old){old.classList.toggle('hold',hold);if(old._h!==html){old.innerHTML=html;old._h=html}}
+    else{el.innerHTML=`<div class="mini ${hold?'hold':''}"></div>`;const n=el.firstChild;n.innerHTML=html;n._h=html}
+    return}
+  const ta=document.activeElement&&document.activeElement.id==='say';
+  const pos=el.querySelector('.win')?.getAttribute('style')||(/flow|designer/.test(S.page)?'right:290px':'');
+  const html=`<section class="win" style="${pos}" aria-label="AI 搭建助手"><header><span class="av">AI</span><div><b>搭建助手</b> <small>${esc({think:'正在想',ask:'等你回答',done:'搭好了',work:C.hold?'已停下':'正在搭'}[S.ai]||'')}</small></div><span class="grow"></span><button class="btn sm txt" data-a="${S.ai==='work'?'shrink':'closeWin'}">收起</button></header>
+  <div class="msgs" id="msgs">${S.msgs.map(msg).join('')}</div>${S.ai==='work'&&C.hold?'<div class="comp"><button class="btn ai" data-a="resume" style="flex:1">让 AI 继续</button></div>':''}
+  <div class="comp"><textarea id="say" data-k="say" placeholder="说说你要管什么，比如：设备报修和保养" aria-label="对 AI 说"></textarea><button class="btn ai" data-a="send">发送</button></div></section>`;
+  if(el._h!==html||!el.querySelector('.win')){el.innerHTML=html;el._h=html;const m=$('#msgs');m.scrollTop=m.scrollHeight;if(ta)$('#say').focus()}
+  if($('#say').value!==S.draft)$('#say').value=S.draft;
+}
+function msg(m){
+  if(m.t==='me')return `<div class="m me">${esc(m.x)}</div>`;
+  if(m.t==='think')return `<div class="m think">${esc(m.x)}</div>`;
+  if(m.t==='ask')return `<div class="m">${esc(m.x)}${m.a?`<div class="meta">你选了：${esc(m.a)}</div>`:`<div class="chips">${m.o.map((o,i)=>`<button class="chip" data-a="answer" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}</div>`;
+  if(m.t==='plan')return `<div class="m">我打算这样搭，你看行不行：<div class="box"><ul><li>设备台账<em>6 个字段</em></li><li>维修工单（要审批）<em>7 个字段</em></li><li>保养计划<em>5 个字段</em></li><li>维修审批流<em>1 个节点</em></li></ul></div><p class="meta">演示大约 40 秒，可以随时快进。预计再用 20～40 点，你还有 1,960 点；看演示、暂停、撤销都不花点数。</p>${m.a?'<p class="meta">你已同意</p>':'<div class="acts"><button class="btn ai sm" data-a="go">开始搭</button><button class="btn sm" data-a="noop">我想改一改</button></div>'}</div>`;
+  if(m.t==='fin')return `<div class="m">搭好了，这次一共用了 41 点。每一张都能点开看，不满意可以整张撤回。<div class="box"><ul>${S.tree.map(n=>`<li>${esc(n.name)}<em class="ok">${S.forms[n.id].fields.length} 个字段</em></li>`).join('')}<li>维修审批流<em class="${S.flow.on?'ok':''}">${S.flow.on?'已启用':'等你启用'}</em></li></ul></div><p class="meta">${m.nm!=='设备编号'?`你把「设备编号」改成了「${esc(m.nm)}」，我保留了，维修工单里也跟着这样叫。`:''}现在还没发布，员工看不到。</p><div class="acts"><button class="btn ai sm" data-a="publish">发布给员工</button><button class="btn sm" data-a="noop">先试填一张</button></div></div>`;
+  return `<div class="m">${esc(m.x)}</div>`}
+function drawModal(){const el=$('#modal');
+  if(!S.dlg){el.innerHTML='';return}
+  if(S.dlg.t==='new'){if(el.querySelector('#sysn')){const i=$('#sysn');if(document.activeElement!==i||i.value!==S.dlg.v)i.value=S.dlg.v;return}
+    el.innerHTML=`<div class="mask"><div class="dlg" role="dialog" aria-label="新增系统"><h2>新增系统</h2><label for="sysn">名称</label><input id="sysn" data-k="sys" maxlength="50" placeholder="请输入系统名称" value="${esc(S.dlg.v)}"><footer><button class="btn" data-a="dlgX">取消</button><button class="btn pri" data-a="dlgOk">确定</button></footer></div></div>`}
+  else el.innerHTML=`<div class="mask"><div class="dlg" role="dialog" aria-label="发布确认"><h2>发布给员工使用？</h2><p>发布后，选中的人就能在系统里填这些表单。</p><ul><li>表单：${S.tree.map(n=>esc(n.name)).join('、')}</li><li>谁能用：生产部、设备部，共 38 人</li><li>审批流：${S.flow.on?'维修审批流已启用':'维修审批流还没启用，维修工单暂时交不上去'}</li></ul><footer><button class="btn" data-a="dlgX">再看看</button><button class="btn pri" data-a="pubOk">确认发布</button></footer></div></div>`}
+
+/* ================= 时间、光标 ================= */
+class Stop extends Error{}
+const blocked=kind=>C.demoPaused||(kind==='ai'&&C.hold);
+/* 走一段时间：暂停时不走，快慢档只影响 AI */
+function pass(ms,kind,r,fn){
+  if(r!==run)return Promise.reject(new Stop);
+  if(kind==='ai')clock+=ms;
+  const fast=()=>C.ff||(kind==='ai'&&C.skipForm)||(reduce&&kind==='ai');
+  return new Promise((ok,no)=>{let t=0,last=performance.now();
+    if(fast()&&!blocked(kind)){fn&&fn(1);return ok()}
+    const tick=now=>{if(r!==run)return no(new Stop);
+      const d=Math.min(60,now-last);last=now;
+      if(!blocked(kind))t+=d*(kind==='ai'?C.speed:1);
+      if(fast()&&!blocked(kind))t=ms;
+      const p=ms?Math.min(1,t/ms):1;if(!blocked(kind))fn&&fn(p);
+      p>=1&&!blocked(kind)?ok():requestAnimationFrame(tick)};
+    requestAnimationFrame(tick)})}
+const pos={ai:{x:innerWidth*.7,y:innerHeight*.6},me:{x:innerWidth*.45,y:innerHeight*.7}};
+const CE={ai:$('#curAI'),me:$('#curMe')};
+const put=w=>{CE[w].style.transform=`translate(${pos[w].x-2}px,${pos[w].y-2}px)`};
+const show=(w,v)=>CE[w].classList.toggle('show',v);
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function center(sel){const e=typeof sel==='string'?$(sel):sel;if(!e)return null;const r=e.getBoundingClientRect();
+  return {x:r.left+Math.min(r.width*.5,90),y:r.top+Math.min(r.height*.55,30)}}
+async function move(w,sel,r,o={}){
+  const from={...pos[w]};let to=center(sel);if(!to)return false;
+  const box=$('[data-sc=cv]');const el=$(sel);
+  if(box&&el&&box.contains(el)){const b=box.getBoundingClientRect(),e=el.getBoundingClientRect();if(e.bottom>b.bottom-100)box.scrollTop+=e.bottom-b.bottom+130;else if(e.top<b.top)box.scrollTop-=b.top-e.top+20}
+  const d=Math.hypot(to.x-from.x,to.y-from.y);const ms=o.ms||Math.min(520,240+d*.4);
+  show(w,true);
+  const bend=Math.min(d*.12,46);
+  await pass(ms,w,r,p=>{to=center(sel)||to;const k=ease(p),a=Math.sin(Math.PI*k)*bend,L=d||1;
+    pos[w]={x:from.x+(to.x-from.x)*k+(to.y-from.y)/L*a,y:from.y+(to.y-from.y)*k-(to.x-from.x)/L*a};put(w)});
+  return true}
+async function tap(w,r){const c=CE[w];c.classList.add('down');if(!C.ff){const e=document.createElement('i');e.className='rip'+(w==='me'?' me':'');e.style.left=pos[w].x+'px';e.style.top=pos[w].y+'px';$('#layer').append(e);setTimeout(()=>e.remove(),460)}
+  await pass(120,w,r);c.classList.remove('down')}
+async function click(w,sel,r,fn){await gate(w,r);if(!await move(w,sel,r))return;await pass(90,w,r);await tap(w,r);fn&&fn();draw()}
+async function type(w,text,r,set){const n=[...text].length;let last=-1;await pass(Math.max(160,n*55),w,r,p=>{const k=Math.round(n*p);if(k!==last){last=k;set([...text].slice(0,k).join(''));draw()}})}
+/* 每一步开始前都停下来看一眼：有没有人在操作 */
+const gate=(w,r)=>pass(0,w,r);
+
+/* ================= AI 的动作（和人点的是同一套界面动作） ================= */
+let fid=0,work=null;const cur=()=>S.forms[S.active];const fieldOf=id=>cur()&&cur().fields.find(x=>x.id===id);
+const snap=what=>hist.push({what,s:clone({forms:S.forms,tree:S.tree,flow:S.flow,sel:S.sel,active:S.active,page:S.page})});
+function step(cap){S.cap=cap;S.done=Math.min(S.total,S.done+1);drawFloat()}
+let gone=id=>!S.forms[id];
+async function aiForm(r,{id,name,flow}){
+  const t0=clock;S.title=`正在搭「${name}」（第 ${S.tree.length+1} 张，共 3 张）`;
+  step('点「+」新建'+(flow?'流程表单':'表单'));
+  work=id;while(gone(id)){
+  if(S.page!=='column')S.page='column',draw();
+  if(!S.menu)await click('ai','[data-a=plus]',r,()=>{S.menu=true});
+  await click('ai',`[data-a=addForm][data-t=${flow?'flow':'form'}]`,r,()=>{snap(`新建「${name}」`);S.menu=false;S.tree.push({id,name:'未命名表单',flow});S.forms[id]={title:'未命名表单',fields:[],dirty:false};S.active=id;S.sel=null;S.page='designer'})}
+  await pass(260,'ai',r);if(gone(id))return;
+  step(`给表单起名「${name}」`);
+  await click('ai','[data-a=rename]',r,()=>{S.naming='';S.hotIn='name'});
+  await type('ai',name,r,v=>{S.naming=v});
+  if(gone(id)){S.naming=null;return}
+  S.active=id;cur().title=name;S.tree.find(n=>n.id===id).name=name;S.naming=null;S.hotIn='';draw();
+  LOG.push({k:'新建并命名',ms:clock-t0})}
+async function aiField(r,f,mode='full'){
+  const t0=clock;await gate('ai',r);if(gone(work))return null;S.active=work;
+  const id='f'+(++fid);const fl={id,type:f.type,label:f.type,req:false,opts:CHOICE.includes(f.type)?['选项1','选项2','选项3']:undefined};
+  step(f.why&&mode==='full'?`添加「${f.label}」：${f.why}`:`添加「${f.label}」`);
+  const pal=`[data-a=pal][data-t="${f.type}"]`;
+  await move('ai',pal,r,mode==='full'?{}:{ms:170});
+  await pass(mode==='full'?90:20,'ai',r);
+  S.hotPal=f.type;S.ph=true;drawSheet();
+  const g=document.createElement('span');g.className='ghost';g.textContent=f.type;CE.ai.append(g);CE.ai.classList.add('down');
+  try{await move('ai','.ph',r,{ms:mode==='full'?520:210});await pass(mode==='full'?80:0,'ai',r)}
+  finally{g.remove();CE.ai.classList.remove('down');S.ph=false;S.hotPal=''}
+  await gate('ai',r);if(gone(work))return null;S.active=work;
+  snap(`添加「${f.label}」`);
+  if(mode!=='full'){Object.assign(fl,{label:f.label,req:!!f.req,opts:f.opts||fl.opts,src:f.src})}
+  fl.isNew=true;cur().fields.push(fl);cur().dirty=true;S.sel=id;S.selBy='ai';draw();fl.isNew=false;
+  if(mode!=='full'){await pass(90,'ai',r);LOG.push({k:'字段-加速',ms:clock-t0});return id}
+  const alive=()=>fieldOf(id);
+  if(alive()){await reselect(id,r);await click('ai','#pl',r,()=>{S.hotIn='label'});
+    await type('ai',f.label,r,v=>{if(alive()&&!alive().by)alive().label=v||' '})}
+  S.hotIn='';
+  if(f.req&&alive()){await reselect(id,r);await click('ai','[data-a=req]',r,()=>{if(alive())alive().req=true})}
+  if(f.opts&&alive()){S.cap=`「${f.label}」的选项：${f.opts.join('、')}`;
+    for(let i=0;i<f.opts.length&&alive();i++){await reselect(id,r);await click('ai',`[data-k=opt${i}]`,r,()=>{S.hotIn='opt'+i});await type('ai',f.opts[i],r,v=>{if(alive())alive().opts[i]=v})}S.hotIn=''}
+  if(f.src&&alive()){await reselect(id,r);S.cap=`「${f.label}」从「${f.src}」里选，不用重复填`;await click('ai','#src',r,()=>{if(alive())alive().src=f.src});await pass(250,'ai',r)}
+  draw();LOG.push({k:'字段-完整',ms:clock-t0,f:f.label});return id}
+/* 人中途选了别的控件：AI 接着做之前先点回自己那一个 */
+async function reselect(id,r){await gate('ai',r);if(S.sel!==id||S.selBy!=='ai'){if(S.page!=='designer'||!fieldOf(id))return;await click('ai',`.fd[data-id=${id}]`,r,()=>{S.sel=id;S.selBy='ai'})}}
+async function aiSave(r){const t0=clock;await gate('ai',r);if(gone(work)){S.page='column';draw();return}S.active=work;step('保存这张表单');await click('ai','[data-a=save]',r);if(gone(work)){S.page='column';draw();return}S.active=work;await doSave();await pass(350,'ai',r);LOG.push({k:'保存并返回',ms:clock-t0})}
+async function doSave(){const f=cur();f.dirty=false;S.tree.find(n=>n.id===S.active).ok=true;S.page='column';S.sel=null;toast('已保存');draw()}
+let tt;function toast(x){S.toast=x;clearTimeout(tt);tt=setTimeout(()=>{S.toast='';$('#toast').innerHTML=''},1700);draw()}
+
+/* ================= 人的动作：自动演示，或等你真的点 ================= */
+const early=new Set;let waits={},aiPlace=null;
+function doing(name){const w=waits[name];if(w){delete waits[name];w()}else if(name!=='resume')early.add(name)}
+function waitFor(name,r){if(early.delete(name))return Promise.resolve();return new Promise((ok,no)=>{waits[name]=ok;const iv=setInterval(()=>{if(r!==run){clearInterval(iv);no(new Stop)}else if(!waits[name])clearInterval(iv)},200)})}
+/* 到了该人点的地方：开着「自动替我点」就演示一遍，你抢先点了也算 */
+async function human(name,sel,r,delay=900){
+  const done=waitFor(name,r);let hit=false;done.then(()=>hit=true,()=>{});
+  (async()=>{await pass(delay,'me',r);while(!C.auto&&!C.ff&&!hit)await new Promise(q=>setTimeout(q,200)).then(()=>{if(r!==run)throw new Stop});if(hit)return;
+    await move('me',sel,r);await pass(120,'me',r);if(hit)return;await tap('me',r);if(hit)return;const e=$(sel);if(e){fake=true;e.click();fake=false}})().catch(()=>{});
+  await done}
+let fake=false;
+async function humanType(text,r,set,get){await pass(350,'me',r);if(!C.auto&&!C.ff)return;let n=0;for(const c of text){if(get()!==text.slice(0,n))return;n++;set(text.slice(0,n));draw();await pass(48,'me',r)}}
+
+/* ================= 剧本 ================= */
+async function play(from=0){
+  const r=++run;waits={};early.clear();hist=[];fid=0;clock=0;LOG.length=0;document.querySelectorAll('.ghost,.rip').forEach(e=>e.remove());
+  Object.assign(C,{hold:false,demoPaused:false,skipForm:false,ff:from>0});S=fresh();show('ai',false);show('me',false);draw();$('#dPlay').textContent='暂停播放';
+  const chapter=i=>{S.ch=i;if(i===from)C.ff=false;draw()};
+  try{
+    chapter(0);await pass(700,'me',r);
+    await human('newSys','[data-a=newSys]',r,300);
+    await humanType('设备维保系统',r,v=>{if(S.dlg)S.dlg.v=v},()=>S.dlg?S.dlg.v:null);
+    await human('dlgOk','[data-a=dlgOk]',r,400);
+    await pass(500,'me',r);S.win='open';S.msgs=[{t:'ai',x:`「${S.sys}」建好了。说说你要管什么，我来搭给你看；想自己动手也行，随时可以换人。`}];draw();
+
+    chapter(1);await pass(900,'me',r);await move('me','#say',r);
+    await humanType('管设备报修和保养，报修要主管审批',r,v=>S.draft=v,()=>S.draft);
+    await human('send','[data-a=send]',r,400);
+    S.ai='think';S.msgs.push({t:'think',x:'设备管理专家正在看你的需求'});draw();await pass(1300,'me',r);
+    S.msgs.pop();S.ai='ask';S.msgs.push({t:'ask',x:'只问一件事：维修工单谁来审批？',o:['报修人的部门主管','指定一个人','我还没想好，先留空']});draw();
+    await human('answer','[data-a=answer]',r,1000);
+    S.ai='think';draw();await pass(700,'me',r);S.ai='ask';S.msgs.push({t:'plan'});draw();
+    await human('go','[data-a=go]',r,1900);
+
+    S.msgs.push({t:'ai',x:'开始了。你在设计器里点一下，我就停手。'});S.ai='work';S.win='mini';S.total=30;S.done=0;S.title='准备开始';S.cap='';draw();show('me',false);
+    chapter(2);await pass(400,'ai',r);
+    await aiForm(r,{id:'a',name:'设备台账'});
+    const noId=await aiField(r,{type:'单行文本',label:'设备编号',req:1,why:'每台设备一个号，报修时好找'});
+    await aiField(r,{type:'单行文本',label:'设备名称',req:1});
+    await aiField(r,{type:'下拉选择',label:'设备状态',opts:['在用','停用','报废'],why:'一眼看出哪些还能用'});
+
+    chapter(3);
+    if(C.auto&&!C.hold&&fieldOf(noId)&&!fieldOf(noId).by){
+      pos.me={x:pos.ai.x-160,y:pos.ai.y+150};
+      await move('me',`.fd[data-id=${noId}]`,r);await tap('me',r);
+      hold('你在改「设备编号」');S.sel=noId;S.selBy='me';draw();await pass(1100,'me',r);
+      await move('me','#pl',r);await tap('me',r);
+      const t='资产编号';for(let i=1;i<=t.length;i++){fieldOf(noId).label=t.slice(0,i);draw();await pass(130,'me',r)}
+      fieldOf(noId).by=1;draw();await pass(700,'me',r);
+      if(C.hold)await human('resume','[data-a=resume]',r,900)}
+    await gate('ai',r);show('me',false);
+    const nm=fieldOf(noId)?fieldOf(noId).label:'设备编号';
+    if(nm!=='设备编号'){S.cap=`看到你改成了「${nm}」，后面都按这个叫`;S.title='接着搭「设备台账」';drawFloat();await pass(1300,'ai',r)}
+
+    chapter(4);
+    S.title='接着搭「设备台账」，加速';
+    for(const f of [{type:'部门',label:'使用部门',req:1},{type:'日期时间',label:'购买日期'},{type:'图片',label:'设备照片'}])await aiField(r,f,'fast');
+    await aiSave(r);C.skipForm=false;
+    await aiForm(r,{id:'b',name:'维修工单',flow:true});
+    await aiField(r,{type:'选择数据',label:nm,req:1,src:'设备台账',why:'直接从设备台账里选，不用重填'});
+    for(const f of [{type:'成员',label:'报修人',req:1},{type:'日期时间',label:'报修时间',req:1},{type:'单选',label:'紧急程度',opts:['一般','紧急','停产']},{type:'多行文本',label:'故障描述',req:1},{type:'图片',label:'现场照片'},{type:'成员',label:'维修人'}])await aiField(r,f,'fast');
+    await aiSave(r);C.skipForm=false;
+    await aiForm(r,{id:'c',name:'保养计划'});
+    for(const f of [{type:'选择数据',label:'保养设备',req:1,src:'设备台账'},{type:'下拉选择',label:'保养周期',opts:['每周','每月','每季度']},{type:'日期时间',label:'下次保养日期',req:1},{type:'成员',label:'负责人',req:1},{type:'多行文本',label:'保养内容'}])await aiField(r,f,'fast');
+    await aiSave(r);C.skipForm=false;
+
+    chapter(5);const tf=clock;
+    S.title='正在搭「维修审批流」';S.cap='到「审批流设置」里，给维修工单加审批';drawFloat();
+    await click('ai','#navFlow',r,()=>{S.page='flow';S.sel=null});await pass(500,'ai',r);
+    step('添加一个审核节点');snap('添加审核节点');
+    await click('ai','[data-a=addn]',r,()=>{S.flow.pop=true});
+    await click('ai','#popA',r,()=>{S.flow.pop=false;S.flow.nodes.push({id:'n1',name:'审核节点',who:'',mode:-1});S.flow.sel='n1'});
+    const nd=()=>S.flow.nodes.find(n=>n.id==='n1');await gate('ai',r);S.page='flow';if(nd())S.flow.sel='n1';draw();
+    step('改名为「主管审批」');await click('ai','#fnm',r,()=>{S.hotIn='fname'});await type('ai','主管审批',r,v=>{if(nd())nd().name=v||' '});S.hotIn='';
+    step('审批人用你刚才选的：提交人的部门主管');await click('ai','[data-a=fmode][data-i="2"]',r,()=>setMode(2));await pass(350,'ai',r);
+    step('保存流程');await click('ai','[data-a=flowSave]',r,()=>{S.flow.saved=true;toast('已保存')});
+    LOG.push({k:'审批流-完整',ms:clock-tf});
+    await pass(400,'ai',r);
+    S.ai='ask';S.done=S.total;S.win='open';S.msgs.push({t:'ai',x:'审批流画好了。启用以后，员工交的维修工单就会真的走审批，这一步请你自己点右上角的「启用流程」。'});CE.ai.classList.add('rest');draw();
+    if(!S.flow.on)await human('flowOn','[data-a=flowOn]',r,1800);
+
+    chapter(6);await pass(700,'me',r);S.ai='done';S.page='column';S.active='b';S.msgs.push({t:'fin',nm});draw();show('ai',false);CE.ai.classList.remove('rest');await pass(600,'me',r);show('me',false);
+    LOG.push({k:'全程（AI 部分）',ms:clock});
+  }catch(e){if(!(e instanceof Stop))throw e}
+}
+const WHO=['还没选人','还没选角色','提交人的部门主管','还没选字段'];
+function setMode(i){const n=S.flow.nodes.find(n=>n.id===S.flow.sel);if(n){n.mode=i;n.who=WHO[i]}}
+function hold(why){if(C.hold||S.ai!=='work')return;C.hold=true;aiPlace={page:S.page,active:S.active};S.holdWhy=why;CE.ai.classList.add('rest');S.ph=false;S.hotIn='';draw()}
+
+/* ================= 真实点击 ================= */
+const A={
+  newSys(){S.dlg={t:'new',v:''};draw();$('#sysn').focus()},
+  dlgX(){S.dlg=null;draw()},
+  dlgOk(){const v=(S.dlg.v||'').trim();if(!v){$('#sysn').focus();waits.dlgOk=waits.dlgOk;return false}S.sys=v;S.dlg=null;S.page='column';toast('已添加')},
+  openWin(){S.win='open';draw();$('#say').focus()},closeWin(){S.win='none';draw()},
+  expand(){S.win='open';draw()},shrink(){S.win='mini';draw()},
+  send(){const v=S.draft.trim();if(!v||S.ai==='think')return false;S.msgs.push({t:'me',x:v});S.draft='';
+    if(S.ai==='work'&&!C.hold){hold('你发来了一句话');S.win='open'}
+    if(S.ai!=='idle')S.msgs.push({t:'ai',x:'示意原型只演示固定的一段，这句话不会真的执行。正式产品里，AI 会先停手，说明要改哪里再接着搭。'});draw()},
+  answer(e){const m=S.msgs.filter(m=>m.t==='ask').pop();m.a=m.o[+e.dataset.i];draw()},
+  go(){S.msgs.filter(m=>m.t==='plan').pop().a=1;draw()},
+  pause(){hold('已暂停')},resume(){C.hold=false;CE.ai.classList.remove('rest');S.win='mini';S.menu=false;restorePage();draw()},
+  speed(e){C.speed=+e.dataset.v;drawFloat()},skip(){C.skipForm=true},
+  undo(){const h=hist.pop();if(!h){S.holdWhy='没有可以撤销的了';return draw()}Object.assign(S,clone(h.s));aiPlace=null;S.naming=null;S.menu=false;S.holdWhy='已撤销：'+h.what;draw()},
+  plus(){S.menu=!S.menu;draw()},
+  addForm(e){if(S.ai==='work')return toastOnly('先让 AI 停下，再自己新建');const id='u'+Date.now();S.menu=false;S.tree.push({id,name:'未命名表单',flow:e.dataset.t==='flow'});S.forms[id]={title:'未命名表单',fields:[]};S.active=id;S.page='designer';draw()},
+  pick(e){S.active=e.dataset.id;draw()},edit(){S.page='designer';S.sel=null;draw()},
+  back(){S.page='column';draw()},toList(){S.page='list';draw()},openSys(){S.page='column';draw()},
+  sel(e){S.sel=e.dataset.id;S.selBy='me';draw()},bg(){},
+  del(e){const f=cur();f.fields=f.fields.filter(x=>x.id!==e.dataset.id);f.dirty=true;S.sel=null;draw()},
+  pal(e){const t=e.dataset.t,id='u'+(++fid);cur().fields.push({id,type:t,label:t,by:1,opts:CHOICE.includes(t)?['选项1','选项2','选项3']:undefined});cur().dirty=true;S.sel=id;S.selBy='me';draw()},
+  req(){const f=fieldOf(S.sel);f.req=!f.req;f.by=1;cur().dirty=true;draw()},
+  rename(){S.naming=cur().title;draw();$('[data-k=name]').focus()},
+  save(){if(S.ai==='work'&&!fake)return toastOnly('这张还没搭完，AI 搭完会保存');doSave()},
+  fnode(e){S.flow.sel=e.dataset.id;draw()},fmode(e){setMode(+e.dataset.i);draw()},addn(){S.flow.pop=!S.flow.pop;draw()},
+  flowSave(){S.flow.saved=true;toast('已保存')},flowOn(){S.flow.on=true;toast('流程已启用')},
+  publish(){S.dlg={t:'pub'};draw()},pubOk(){S.dlg=null;S.msgs.push({t:'ai',x:'已发布，38 位员工现在可以用了。'});toast('发布成功')},
+  noop(){toastOnly('示意原型里没有做这一步')}
+};
+const toastOnly=x=>{toast(x);return true};
+/* AI 停着的时候人可能切走了页面，接着搭之前先回到 AI 停下的地方 */
+function restorePage(){if(aiPlace&&(aiPlace.page!=='designer'||S.forms[aiPlace.active])){S.page=aiPlace.page;S.active=aiPlace.active;aiPlace=null}}
+document.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;
+  if(S.ai==='work'&&!C.hold&&e.target.closest('#sheet')){const f=e.target.closest('.fd'),p=e.target.closest('.props');aiPlace={page:S.page,active:S.active};
+    const name=f&&fieldOf(f.dataset.id)?`你选中了「${fieldOf(f.dataset.id).label}」`:p?'你在改属性':'你接过了鼠标';
+    /* 不能在按下时重画，否则这次点击会丢 */
+    C.hold=true;S.holdWhy=name;S.ph=false;S.hotIn='';CE.ai.classList.add('rest');if(p&&S.sel)S.selBy='me';drawFloat()}
+},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(e.isTrusted&&!['speed','skip','pause','expand'].includes(a))show('me',false);
+  if(A[a]&&A[a](b)!==false)doing(a)});
+document.addEventListener('compositionend',e=>{if(e.target.dataset.k)setTimeout(drawSheet)});
+document.addEventListener('input',e=>{const k=e.target.dataset.k,v=e.target.value;if(!k)return;
+  if(k==='sys')S.dlg.v=v;else if(k==='say')S.draft=v;else if(k==='name')S.naming=v;
+  else if(k==='fname'){S.flow.nodes.find(n=>n.id===S.flow.sel).name=v;if(!e.isComposing)drawSheet()}
+  else{const f=fieldOf(S.sel);if(k==='label')f.label=v;else f.opts[+k.slice(3)]=v;f.by=1;cur().dirty=true;if(!e.isComposing)drawSheet()}});
+document.addEventListener('focusout',e=>{if(e.target.dataset.k==='name'&&S.naming!==null&&(S.ai!=='work'||C.hold)&&e.isTrusted&&document.contains(e.target)){const v=S.naming.trim();S.naming=null;if(v){cur().title=v;S.tree.find(n=>n.id===S.active).name=v}setTimeout(draw)}});
+document.addEventListener('keydown',e=>{if(e.isComposing)return;
+  if(e.key==='Enter'&&e.target.id==='say'&&!e.shiftKey){e.preventDefault();$('[data-a=send]').click()}
+  if(e.key==='Enter'&&e.target.id==='sysn')$('[data-a=dlgOk]').click();
+  if(e.key==='Enter'&&e.target.classList.contains('fd'))e.target.click();
+  if(e.key==='Escape'&&S.ai==='work'&&!C.hold)hold('已暂停')});
+/* 悬浮窗可以拖走 */
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('.win header');if(!h||e.target.closest('button'))return;const w=h.parentElement,r=w.getBoundingClientRect(),m=$('#main').getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+  const mv=v=>{w.style.cssText=`left:${Math.max(0,Math.min(m.width-r.width,v.clientX-m.left-dx))}px;top:${Math.max(0,Math.min(m.height-r.height,v.clientY-m.top-dy))}px;right:auto;bottom:auto`};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+/* 控制条 */
+$('#dCh').innerHTML=CH.map((c,i)=>`<button data-c="${i}">${i+1} ${c}</button>`).join('');
+$('#dCh').onclick=e=>{const b=e.target.closest('[data-c]');if(b)play(+b.dataset.c)};
+$('#dRe').onclick=()=>play(0);
+$('#dPlay').onclick=e=>{C.demoPaused=!C.demoPaused;e.target.textContent=C.demoPaused?'继续播放':'暂停播放'};
+$('#dAuto').onchange=e=>{C.auto=e.target.checked};
+window.__p={get S(){return S},C,LOG,play};
+play(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{{! 轮播变体：每张幻灯片一屏，平台 kit.js 负责切换（data-jdy-*），这里没有任何脚本 }}
+<div class="stage" data-jdy-carousel data-jdy-autoplay data-jdy-interval="5" style="height:{{props.height}}px">
+  {{#props.slides}}
+  <div class="slide" data-jdy-slide style="background-image:url({{img:image}})">
+    <div class="mask" style="background-color:{{props.overlay}}"></div>
+    <div class="txt">
+      <h2>{{title}}</h2>
+      {{#text}}<p>{{nl2br:text}}</p>{{/text}}
+      {{#button.text}}<a class="btn" href="{{url:button.link}}">{{button.text}}</a>{{/button.text}}
+    </div>
+  </div>
+  {{/props.slides}}
+  <div class="dots">{{#props.slides}}<button type="button" data-jdy-dot aria-label="第 {{@number}} 张"></button>{{/props.slides}}</div>
+  <button type="button" class="nav prev" data-jdy-prev aria-label="上一张">&lsaquo;</button>
+  <button type="button" class="nav next" data-jdy-next aria-label="下一张">&rsaquo;</button>
+</div>

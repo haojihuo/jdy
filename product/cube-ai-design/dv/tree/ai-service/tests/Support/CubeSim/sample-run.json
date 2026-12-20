@@ -1,0 +1,1354 @@
+{
+ "_note": "样例：3 张表单 + 1 条审批流。结构与 claim 接口返回的 batch 完全一致；编号为假。{$ref:…} 是还不知道的真实编号，领步骤时后台已换成真值（column 为整数，field 为字符串）。契约见 product/37 第 6 节。",
+ "run": {
+  "id": 1,
+  "system_app_id": 101,
+  "session_id": 501,
+  "status": "running",
+  "pause_reason": null,
+  "plan_version": 1,
+  "plan_complete": true,
+  "speed": "normal",
+  "progress": {
+   "batches_total": 5,
+   "batches_done": 0,
+   "forms_total": 3,
+   "forms_done": 0,
+   "flows_total": 1,
+   "flows_done": 0,
+   "steps_total": 76,
+   "steps_done": 0
+  },
+  "replans": {
+   "free_used": 0,
+   "free_limit": 3
+  }
+ },
+ "checklist": {
+  "groups": [
+   "设备管理"
+  ],
+  "forms": [
+   {
+    "key": "equipment",
+    "name": "设备档案",
+    "node_type": "form",
+    "fields": 6
+   },
+   {
+    "key": "repair",
+    "name": "维修申请",
+    "node_type": "flow_form",
+    "fields": 8
+   },
+   {
+    "key": "inspection",
+    "name": "巡检记录",
+    "node_type": "form",
+    "fields": 4
+   }
+  ],
+  "flows": [
+   {
+    "form": "repair",
+    "name": "维修申请",
+    "nodes": 2,
+    "note": "按预计费用分两条路"
+   }
+  ],
+  "points": {
+   "min": 54,
+   "max": 64,
+   "balance": 180,
+   "enough": true
+  },
+  "seconds": {
+   "normal": 82
+  },
+  "notes": []
+ },
+ "batches": [
+  {
+   "id": "r1b1",
+   "seq": 1,
+   "plan_version": 1,
+   "kind": "structure",
+   "title": "建好分组",
+   "status": "pending",
+   "pace": "slow",
+   "target": {
+    "kind": "group",
+    "key": "g_equipment",
+    "name": "设备管理",
+    "column_id": null
+   },
+   "depends_on": [],
+   "base": {},
+   "fields": {},
+   "steps": [
+    {
+     "id": "r1b1s1v1",
+     "seq": 1,
+     "action": "tree.addGroup",
+     "params": {
+      "name": "设备管理"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "新建分组「设备管理」，相关表单都放这里"
+    }
+   ]
+  },
+  {
+   "id": "r1b2",
+   "seq": 2,
+   "plan_version": 1,
+   "kind": "form",
+   "title": "设备档案",
+   "status": "pending",
+   "pace": "slow",
+   "target": {
+    "kind": "form",
+    "key": "equipment",
+    "name": "设备档案",
+    "node_type": "form",
+    "column_id": null
+   },
+   "depends_on": [
+    "r1b1"
+   ],
+   "base": {
+    "definition_id": null
+   },
+   "fields": {
+    "equipment_no": {
+     "label": "设备编号",
+     "type": "input_text",
+     "parent": null,
+     "id": null
+    },
+    "equipment_name": {
+     "label": "设备名称",
+     "type": "input_text",
+     "parent": null,
+     "id": null
+    },
+    "equipment_type": {
+     "label": "设备类型",
+     "type": "select",
+     "parent": null,
+     "id": null
+    },
+    "location": {
+     "label": "存放位置",
+     "type": "input_text",
+     "parent": null,
+     "id": null
+    },
+    "keeper": {
+     "label": "负责人",
+     "type": "member_picker",
+     "parent": null,
+     "id": null
+    },
+    "remark": {
+     "label": "备注",
+     "type": "textarea",
+     "parent": null,
+     "id": null
+    }
+   },
+   "steps": [
+    {
+     "id": "r1b2s1v1",
+     "seq": 1,
+     "action": "tree.newForm",
+     "params": {
+      "flow": false,
+      "group": "g_equipment"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "新建一张普通表单"
+    },
+    {
+     "id": "r1b2s2v1",
+     "seq": 2,
+     "action": "form.rename",
+     "params": {
+      "name": "设备档案"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "表单名称改成「设备档案」"
+    },
+    {
+     "id": "r1b2s3v1",
+     "seq": 3,
+     "action": "field.add",
+     "params": {
+      "field": "equipment_no",
+      "type": "input_text"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入单行文本，用来填设备编号",
+     "why": "后面的表单靠编号找到这台设备",
+     "rule": {
+      "id": 12,
+      "label": "单据必须有编号",
+      "source": "company",
+      "check": "checked"
+     }
+    },
+    {
+     "id": "r1b2s4v1",
+     "seq": 4,
+     "action": "field.setLabel",
+     "params": {
+      "field": "equipment_no",
+      "value": "设备编号"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「设备编号」"
+    },
+    {
+     "id": "r1b2s5v1",
+     "seq": 5,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "equipment_no",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「设备编号」设成必填"
+    },
+    {
+     "id": "r1b2s6v1",
+     "seq": 6,
+     "action": "field.setSpan",
+     "params": {
+      "field": "equipment_no",
+      "value": "1/2"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「设备编号」宽度调成 1/2"
+    },
+    {
+     "id": "r1b2s7v1",
+     "seq": 7,
+     "action": "field.add",
+     "params": {
+      "field": "equipment_name",
+      "type": "input_text"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "再拖一个单行文本，填设备名称"
+    },
+    {
+     "id": "r1b2s8v1",
+     "seq": 8,
+     "action": "field.setLabel",
+     "params": {
+      "field": "equipment_name",
+      "value": "设备名称"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「设备名称」"
+    },
+    {
+     "id": "r1b2s9v1",
+     "seq": 9,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "equipment_name",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「设备名称」设成必填"
+    },
+    {
+     "id": "r1b2s10v1",
+     "seq": 10,
+     "action": "field.setSpan",
+     "params": {
+      "field": "equipment_name",
+      "value": "1/2"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「设备名称」宽度调成 1/2"
+    },
+    {
+     "id": "r1b2s11v1",
+     "seq": 11,
+     "action": "field.add",
+     "params": {
+      "field": "equipment_type",
+      "type": "select"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入下拉框，选设备类型"
+    },
+    {
+     "id": "r1b2s12v1",
+     "seq": 12,
+     "action": "field.setLabel",
+     "params": {
+      "field": "equipment_type",
+      "value": "设备类型"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「设备类型」"
+    },
+    {
+     "id": "r1b2s13v1",
+     "seq": 13,
+     "action": "field.setOptions",
+     "params": {
+      "field": "equipment_type",
+      "options": [
+       "生产设备",
+       "检测设备",
+       "办公设备"
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "填好选项：生产设备、检测设备、办公设备"
+    },
+    {
+     "id": "r1b2s14v1",
+     "seq": 14,
+     "action": "field.add",
+     "params": {
+      "field": "location",
+      "type": "input_text"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入单行文本，填存放位置"
+    },
+    {
+     "id": "r1b2s15v1",
+     "seq": 15,
+     "action": "field.setLabel",
+     "params": {
+      "field": "location",
+      "value": "存放位置"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「存放位置」"
+    },
+    {
+     "id": "r1b2s16v1",
+     "seq": 16,
+     "action": "field.add",
+     "params": {
+      "field": "keeper",
+      "type": "member_picker"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入成员单选，选负责人"
+    },
+    {
+     "id": "r1b2s17v1",
+     "seq": 17,
+     "action": "field.setLabel",
+     "params": {
+      "field": "keeper",
+      "value": "负责人"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「负责人」"
+    },
+    {
+     "id": "r1b2s18v1",
+     "seq": 18,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "keeper",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「负责人」设成必填"
+    },
+    {
+     "id": "r1b2s19v1",
+     "seq": 19,
+     "action": "field.add",
+     "params": {
+      "field": "remark",
+      "type": "textarea"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入多行文本，写备注"
+    },
+    {
+     "id": "r1b2s20v1",
+     "seq": 20,
+     "action": "field.setLabel",
+     "params": {
+      "field": "remark",
+      "value": "备注"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「备注」"
+    },
+    {
+     "id": "r1b2s21v1",
+     "seq": 21,
+     "action": "form.save",
+     "params": {},
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "保存「设备档案」"
+    }
+   ]
+  },
+  {
+   "id": "r1b3",
+   "seq": 3,
+   "plan_version": 1,
+   "kind": "form",
+   "title": "维修申请",
+   "status": "pending",
+   "pace": "normal",
+   "target": {
+    "kind": "form",
+    "key": "repair",
+    "name": "维修申请",
+    "node_type": "flow_form",
+    "column_id": null
+   },
+   "depends_on": [
+    "r1b1",
+    "r1b2"
+   ],
+   "base": {
+    "definition_id": null
+   },
+   "fields": {
+    "equipment_ref": {
+     "label": "选择设备",
+     "type": "select_data",
+     "parent": null,
+     "id": null
+    },
+    "location": {
+     "label": "存放位置",
+     "type": "input_text",
+     "parent": null,
+     "id": null
+    },
+    "fault_level": {
+     "label": "故障等级",
+     "type": "radio",
+     "parent": null,
+     "id": null
+    },
+    "fault_desc": {
+     "label": "故障说明",
+     "type": "textarea",
+     "parent": null,
+     "id": null
+    },
+    "parts": {
+     "label": "更换配件",
+     "type": "subform",
+     "parent": null,
+     "id": null
+    },
+    "part_name": {
+     "label": "配件名称",
+     "type": "input_text",
+     "parent": "parts",
+     "id": null
+    },
+    "part_qty": {
+     "label": "数量",
+     "type": "number",
+     "parent": "parts",
+     "id": null
+    },
+    "cost": {
+     "label": "预计费用",
+     "type": "number",
+     "parent": null,
+     "id": null
+    }
+   },
+   "steps": [
+    {
+     "id": "r1b3s1v1",
+     "seq": 1,
+     "action": "tree.newForm",
+     "params": {
+      "flow": true,
+      "group": "g_equipment"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "新建一张流程表单，提交后要审批"
+    },
+    {
+     "id": "r1b3s2v1",
+     "seq": 2,
+     "action": "form.rename",
+     "params": {
+      "name": "维修申请"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "表单名称改成「维修申请」"
+    },
+    {
+     "id": "r1b3s3v1",
+     "seq": 3,
+     "action": "field.add",
+     "params": {
+      "field": "equipment_ref",
+      "type": "select_data"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入选择数据，直接从设备档案里挑"
+    },
+    {
+     "id": "r1b3s4v1",
+     "seq": 4,
+     "action": "field.setLabel",
+     "params": {
+      "field": "equipment_ref",
+      "value": "选择设备"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「选择设备」"
+    },
+    {
+     "id": "r1b3s5v1",
+     "seq": 5,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "equipment_ref",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「选择设备」设成必填"
+    },
+    {
+     "id": "r1b3s6v1",
+     "seq": 6,
+     "action": "field.setSource",
+     "params": {
+      "field": "equipment_ref",
+      "form": "equipment",
+      "form_name": "设备档案",
+      "display": [
+       "设备编号",
+       "设备名称"
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "数据来源选「设备档案」，显示编号和名称"
+    },
+    {
+     "id": "r1b3s7v1",
+     "seq": 7,
+     "action": "field.add",
+     "params": {
+      "field": "location",
+      "type": "input_text"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入单行文本，放自动带出的位置"
+    },
+    {
+     "id": "r1b3s8v1",
+     "seq": 8,
+     "action": "field.setLabel",
+     "params": {
+      "field": "location",
+      "value": "存放位置"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「存放位置」"
+    },
+    {
+     "id": "r1b3s9v1",
+     "seq": 9,
+     "action": "field.setFillRules",
+     "params": {
+      "field": "equipment_ref",
+      "rules": [
+       {
+        "from": "存放位置",
+        "to": "location"
+       }
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "选好设备后，自动带出存放位置",
+     "why": "少填一遍，也不会填错"
+    },
+    {
+     "id": "r1b3s10v1",
+     "seq": 10,
+     "action": "field.add",
+     "params": {
+      "field": "fault_level",
+      "type": "radio"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入单选按钮组，选故障等级"
+    },
+    {
+     "id": "r1b3s11v1",
+     "seq": 11,
+     "action": "field.setLabel",
+     "params": {
+      "field": "fault_level",
+      "value": "故障等级"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「故障等级」"
+    },
+    {
+     "id": "r1b3s12v1",
+     "seq": 12,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "fault_level",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「故障等级」设成必填"
+    },
+    {
+     "id": "r1b3s13v1",
+     "seq": 13,
+     "action": "field.setOptions",
+     "params": {
+      "field": "fault_level",
+      "options": [
+       "一般",
+       "严重",
+       "停机"
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "填好选项：一般、严重、停机"
+    },
+    {
+     "id": "r1b3s14v1",
+     "seq": 14,
+     "action": "field.add",
+     "params": {
+      "field": "fault_desc",
+      "type": "textarea"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入多行文本，写清故障情况"
+    },
+    {
+     "id": "r1b3s15v1",
+     "seq": 15,
+     "action": "field.setLabel",
+     "params": {
+      "field": "fault_desc",
+      "value": "故障说明"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「故障说明」"
+    },
+    {
+     "id": "r1b3s16v1",
+     "seq": 16,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "fault_desc",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「故障说明」设成必填"
+    },
+    {
+     "id": "r1b3s17v1",
+     "seq": 17,
+     "action": "field.add",
+     "params": {
+      "field": "parts",
+      "type": "subform"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入子表单，一次登记多个配件"
+    },
+    {
+     "id": "r1b3s18v1",
+     "seq": 18,
+     "action": "field.setLabel",
+     "params": {
+      "field": "parts",
+      "value": "更换配件"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「更换配件」"
+    },
+    {
+     "id": "r1b3s19v1",
+     "seq": 19,
+     "action": "field.add",
+     "params": {
+      "field": "part_name",
+      "type": "input_text",
+      "into": "parts"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "在子表里放配件名称"
+    },
+    {
+     "id": "r1b3s20v1",
+     "seq": 20,
+     "action": "field.setLabel",
+     "params": {
+      "field": "part_name",
+      "value": "配件名称"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「配件名称」"
+    },
+    {
+     "id": "r1b3s21v1",
+     "seq": 21,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "part_name",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「配件名称」设成必填"
+    },
+    {
+     "id": "r1b3s22v1",
+     "seq": 22,
+     "action": "field.add",
+     "params": {
+      "field": "part_qty",
+      "type": "number",
+      "into": "parts"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "在子表里放数量"
+    },
+    {
+     "id": "r1b3s23v1",
+     "seq": 23,
+     "action": "field.setLabel",
+     "params": {
+      "field": "part_qty",
+      "value": "数量"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「数量」"
+    },
+    {
+     "id": "r1b3s24v1",
+     "seq": 24,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "part_qty",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「数量」设成必填"
+    },
+    {
+     "id": "r1b3s25v1",
+     "seq": 25,
+     "action": "field.add",
+     "params": {
+      "field": "cost",
+      "type": "number"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入数字，填预计费用",
+     "why": "审批要按金额分开走，所以必须填"
+    },
+    {
+     "id": "r1b3s26v1",
+     "seq": 26,
+     "action": "field.setLabel",
+     "params": {
+      "field": "cost",
+      "value": "预计费用"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「预计费用」"
+    },
+    {
+     "id": "r1b3s27v1",
+     "seq": 27,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "cost",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「预计费用」设成必填"
+    },
+    {
+     "id": "r1b3s28v1",
+     "seq": 28,
+     "action": "form.save",
+     "params": {},
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "保存「维修申请」"
+    }
+   ]
+  },
+  {
+   "id": "r1b4",
+   "seq": 4,
+   "plan_version": 1,
+   "kind": "form",
+   "title": "巡检记录",
+   "status": "pending",
+   "pace": "normal",
+   "target": {
+    "kind": "form",
+    "key": "inspection",
+    "name": "巡检记录",
+    "node_type": "form",
+    "column_id": null
+   },
+   "depends_on": [
+    "r1b1",
+    "r1b2"
+   ],
+   "base": {
+    "definition_id": null
+   },
+   "fields": {
+    "equipment_ref": {
+     "label": "选择设备",
+     "type": "select_data",
+     "parent": null,
+     "id": null
+    },
+    "check_date": {
+     "label": "巡检日期",
+     "type": "date_time",
+     "parent": null,
+     "id": null
+    },
+    "result": {
+     "label": "巡检结果",
+     "type": "radio",
+     "parent": null,
+     "id": null
+    },
+    "photo": {
+     "label": "现场照片",
+     "type": "image_upload",
+     "parent": null,
+     "id": null
+    }
+   },
+   "steps": [
+    {
+     "id": "r1b4s1v1",
+     "seq": 1,
+     "action": "tree.newForm",
+     "params": {
+      "flow": false,
+      "group": "g_equipment"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "新建一张普通表单"
+    },
+    {
+     "id": "r1b4s2v1",
+     "seq": 2,
+     "action": "form.rename",
+     "params": {
+      "name": "巡检记录"
+     },
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "表单名称改成「巡检记录」"
+    },
+    {
+     "id": "r1b4s3v1",
+     "seq": 3,
+     "action": "field.add",
+     "params": {
+      "field": "equipment_ref",
+      "type": "select_data"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入选择数据，挑要巡检的设备"
+    },
+    {
+     "id": "r1b4s4v1",
+     "seq": 4,
+     "action": "field.setLabel",
+     "params": {
+      "field": "equipment_ref",
+      "value": "选择设备"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「选择设备」"
+    },
+    {
+     "id": "r1b4s5v1",
+     "seq": 5,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "equipment_ref",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「选择设备」设成必填"
+    },
+    {
+     "id": "r1b4s6v1",
+     "seq": 6,
+     "action": "field.setSource",
+     "params": {
+      "field": "equipment_ref",
+      "form": "equipment",
+      "form_name": "设备档案",
+      "display": [
+       "设备编号",
+       "设备名称"
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "数据来源选「设备档案」"
+    },
+    {
+     "id": "r1b4s7v1",
+     "seq": 7,
+     "action": "field.add",
+     "params": {
+      "field": "check_date",
+      "type": "date_time"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入日期时间，填巡检日期"
+    },
+    {
+     "id": "r1b4s8v1",
+     "seq": 8,
+     "action": "field.setLabel",
+     "params": {
+      "field": "check_date",
+      "value": "巡检日期"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「巡检日期」"
+    },
+    {
+     "id": "r1b4s9v1",
+     "seq": 9,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "check_date",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「巡检日期」设成必填"
+    },
+    {
+     "id": "r1b4s10v1",
+     "seq": 10,
+     "action": "field.add",
+     "params": {
+      "field": "result",
+      "type": "radio"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入单选按钮组，选巡检结果"
+    },
+    {
+     "id": "r1b4s11v1",
+     "seq": 11,
+     "action": "field.setLabel",
+     "params": {
+      "field": "result",
+      "value": "巡检结果"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「巡检结果」"
+    },
+    {
+     "id": "r1b4s12v1",
+     "seq": 12,
+     "action": "field.setSwitch",
+     "params": {
+      "field": "result",
+      "name": "必填",
+      "on": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "「巡检结果」设成必填"
+    },
+    {
+     "id": "r1b4s13v1",
+     "seq": 13,
+     "action": "field.setOptions",
+     "params": {
+      "field": "result",
+      "options": [
+       "正常",
+       "异常"
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "填好选项：正常、异常"
+    },
+    {
+     "id": "r1b4s14v1",
+     "seq": 14,
+     "action": "field.add",
+     "params": {
+      "field": "photo",
+      "type": "image_upload"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "拖入图片，拍现场照片"
+    },
+    {
+     "id": "r1b4s15v1",
+     "seq": 15,
+     "action": "field.setLabel",
+     "params": {
+      "field": "photo",
+      "value": "现场照片"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "标题改成「现场照片」"
+    },
+    {
+     "id": "r1b4s16v1",
+     "seq": 16,
+     "action": "form.save",
+     "params": {},
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "保存「巡检记录」"
+    }
+   ]
+  },
+  {
+   "id": "r1b5",
+   "seq": 5,
+   "plan_version": 1,
+   "kind": "approval",
+   "title": "维修申请 · 审批流",
+   "status": "pending",
+   "pace": "slow",
+   "target": {
+    "kind": "flow",
+    "key": "flow_repair",
+    "form": "repair",
+    "name": "维修申请",
+    "column_id": null
+   },
+   "depends_on": [
+    "r1b3"
+   ],
+   "base": {
+    "flow_id": null,
+    "flow_updated_at": null
+   },
+   "fields": {},
+   "steps": [
+    {
+     "id": "r1b5s1v1",
+     "seq": 1,
+     "action": "approval.open",
+     "params": {
+      "system_app_id": 101,
+      "column_id": {
+       "$ref": "column:repair"
+      },
+      "column_name": "维修申请"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "打开「维修申请」的审批流"
+    },
+    {
+     "id": "r1b5s2v1",
+     "seq": 2,
+     "action": "approval.add_node",
+     "params": {
+      "key": "n_leader",
+      "name": "部门负责人审批"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "先放一个审核节点，叫「部门负责人审批」"
+    },
+    {
+     "id": "r1b5s3v1",
+     "seq": 3,
+     "action": "approval.set_approver",
+     "params": {
+      "node": "n_leader",
+      "source": "deptLeader",
+      "level": 1,
+      "strategy": "any"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "审批人选发起人的部门负责人",
+     "why": "不猜具体人名，人员变动也不用改流程"
+    },
+    {
+     "id": "r1b5s4v1",
+     "seq": 4,
+     "action": "approval.add_condition",
+     "params": {
+      "key": "c_cost",
+      "after": "n_leader",
+      "branches": [
+       {
+        "key": "b_high",
+        "name": "超过 5000 元"
+       },
+       {
+        "key": "b_rest",
+        "name": "其他情况",
+        "fallback": true
+       }
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "加一个条件分支，按金额分开走"
+    },
+    {
+     "id": "r1b5s5v1",
+     "seq": 5,
+     "action": "approval.set_branch",
+     "params": {
+      "branch": "b_high",
+      "logic": "all",
+      "rules": [
+       {
+        "field_id": {
+         "$ref": "field:repair.cost"
+        },
+        "op": "gt",
+        "value": "5000"
+       }
+      ]
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "条件：预计费用大于 5000"
+    },
+    {
+     "id": "r1b5s6v1",
+     "seq": 6,
+     "action": "approval.set_branch",
+     "params": {
+      "branch": "b_rest",
+      "fallback": true
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "剩下的都走「其他情况」",
+     "why": "照顾到所有金额，没填也不会卡住"
+    },
+    {
+     "id": "r1b5s7v1",
+     "seq": 7,
+     "action": "approval.add_node",
+     "params": {
+      "key": "n_upper",
+      "name": "上级负责人审批",
+      "in": "b_high"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "金额大的再加一级审核"
+    },
+    {
+     "id": "r1b5s8v1",
+     "seq": 8,
+     "action": "approval.set_approver",
+     "params": {
+      "node": "n_upper",
+      "source": "deptLeader",
+      "level": 2,
+      "strategy": "any"
+     },
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "审批人选上一级部门负责人"
+    },
+    {
+     "id": "r1b5s9v1",
+     "seq": 9,
+     "action": "approval.save_draft",
+     "params": {},
+     "writes": true,
+     "risk": "normal",
+     "status": "pending",
+     "say": "保存审批流草稿，启用由您来点"
+    },
+    {
+     "id": "r1b5s10v1",
+     "seq": 10,
+     "action": "approval.verify",
+     "params": {},
+     "writes": false,
+     "risk": "normal",
+     "status": "pending",
+     "say": "再核对一遍，看保存的和计划的一样不一样"
+    }
+   ]
+  }
+ ]
+}

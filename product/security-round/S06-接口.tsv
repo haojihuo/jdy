@@ -1,0 +1,159 @@
+服务	方法	路径	结论	实测还是读代码	备注
+gateway	GET	/api/v1/approval-flows	安全	实测	写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到
+gateway	POST	/api/v1/approval-flows	有问题	实测	S06-5：对启用中的版本直接保存坏流程，不走启用检查
+gateway	GET	/api/v1/approval-flows/current	安全	实测	写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到
+gateway	GET	/api/v1/approval-flows/stuck	安全	实测	没有维护权限的人、外企业 403，未登录 401；只管 A 系统的管理员看不到 B 系统
+gateway	POST	/api/v1/approval-flows/stuck/{id}/resolve	安全	实测	普通员工、没勾维护权限的管理员、外企业、服务商外身份都被拒且库里没变；并发只有一个成功；处理过再处理 422
+gateway	POST	/api/v1/approval-flows/versions	安全	实测	权限矩阵逐个身份实测；审批中的单不受影响
+gateway	DELETE	/api/v1/approval-flows/{id}	安全	实测	权限矩阵逐个身份实测
+gateway	GET	/api/v1/approval-flows/{id}	安全	实测	写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到
+gateway	POST	/api/v1/approval-flows/{id}/enable	安全	实测	空审批人、没有兜底分支都 422
+gateway	GET	/api/v1/approval-runtime/instances/by-forms	有问题	实测	S06-8：不检查看的人，能查到无关单据的状态和待办人编号
+gateway	GET	/api/v1/approval-runtime/instances/mine	安全	实测	只返回本人的
+gateway	GET	/api/v1/approval-runtime/instances/{id}	安全	实测	只有参与人能看，隐藏字段已剪掉
+gateway	POST	/api/v1/approval-runtime/instances/{id}/revoke	有问题	实测	只有发起人能撤回，结果始终一致；S06-9 并发偶发 500
+gateway	POST	/api/v1/approval-runtime/start	安全	实测	非本人单据 403，重复发起 409，库里只有一条
+gateway	GET	/api/v1/approval-runtime/tasks/mine	有问题	实测	S06-2：返回隐藏字段原值；还没轮到的加签人也拿到数据
+gateway	GET	/api/v1/approval-runtime/tasks/mine/count	安全	实测	只返回本人的
+gateway	POST	/api/v1/approval-runtime/tasks/{id}/actions	有问题	实测	非审批人、处理过的人、外企业都挡住；S06-4 签名可冒用，S06-9 并发偶发 500 并带出 SQL 文本
+gateway	POST	/api/v1/approval-runtime/tasks/{id}/read	安全	实测	只有本人能标记
+gateway	GET	/api/v1/flows/definitions	不适用	实测	旧流程接口：经网关登录后一律 404，未登录 401
+gateway	POST	/api/v1/flows/definitions	不适用	实测	旧流程接口：经网关登录后一律 404，未登录 401
+gateway	POST	/api/v1/flows/instances	不适用	实测	旧流程接口：经网关登录后一律 404，未登录 401
+workflow-service	GET	/api/v1/approval-flows	安全	实测	经网关实测。写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-flows	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：S06-5：对启用中的版本直接保存坏流程，不走启用检查；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-flows/current	安全	实测	经网关实测。写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-flows/stuck	安全	实测	经网关实测。没有维护权限的人、外企业 403，未登录 401；只管 A 系统的管理员看不到 B 系统；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-flows/stuck/{id}/resolve	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：普通员工、没勾维护权限的管理员、外企业、服务商外身份都被拒且库里没变；并发只有一个成功；处理过再处理 422；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-flows/versions	安全	实测	经网关实测。权限矩阵逐个身份实测；审批中的单不受影响；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	DELETE	/api/v1/approval-flows/{id}	安全	实测	经网关实测。权限矩阵逐个身份实测；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-flows/{id}	安全	实测	经网关实测。写权限正确；普通成员能读到本系统的流程设计（提交和审批页面要用），外企业看不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-flows/{id}/enable	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：空审批人、没有兜底分支都 422；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/instance-state	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：网关没有对外路由，只由表单服务调用；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/instances/by-forms	有问题	实测	经网关实测。S06-8：不检查看的人，能查到无关单据的状态和待办人编号；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/instances/mine	安全	实测	经网关实测。只返回本人的；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/instances/{id}	安全	实测	经网关实测。只有参与人能看，隐藏字段已剪掉；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/instances/{id}/revoke	有问题	实测	经网关实测。只有发起人能撤回，结果始终一致；S06-9 并发偶发 500；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/readiness	安全	读代码	网关没有对外路由，只由表单服务调用；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/resubmit	安全	读代码	网关没有对外路由，只由表单服务调用；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/start	安全	实测	经网关实测。非本人单据 403，重复发起 409，库里只有一条；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/sync-form-data	安全	读代码	网关没有对外路由，只由表单服务调用；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/tasks/mine	有问题	实测	经网关实测。S06-2：返回隐藏字段原值；还没轮到的加签人也拿到数据；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/approval-runtime/tasks/mine/count	安全	实测	经网关实测。只返回本人的；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/tasks/{id}/actions	有问题	实测	经网关实测。非审批人、处理过的人、外企业都挡住；S06-4 签名可冒用，S06-9 并发偶发 500 并带出 SQL 文本；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/approval-runtime/tasks/{id}/read	安全	实测	经网关实测。只有本人能标记；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	GET	/api/v1/flows/definitions	不适用	读代码	旧流程接口，网关不放行；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/flows/definitions	不适用	读代码	旧流程接口，网关不放行；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+workflow-service	POST	/api/v1/flows/instances	不适用	读代码	旧流程接口，网关不放行；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+ai-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+billing-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+bridge-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+company-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+crontab	GET	/crontab/upload/{file}	安全	读代码	只放图片，其他类型强制下载；上传入口有白名单和图片校验
+custops-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+datafactory-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+docgen-service	POST	/api/v1/docgen/follows/{id}/retry	有问题	实测	S06-7 限流；普通员工 403，外企业 404；没有失败任务可重试，成功路径没跑
+docgen-service	GET	/api/v1/docgen/jobs/{id}	安全	实测	只有触发人和管理员能看，其他人 404
+docgen-service	POST	/api/v1/docgen/jobs/{id}/items/{itemId}/retry	安全	实测	别人的任务 404；未失败的 409
+docgen-service	GET	/api/v1/docgen/links	安全	实测	看不到的单只报数量，不露内容
+docgen-service	POST	/api/v1/docgen/links/follow	安全	实测	不能跟随的单据一律 404，各身份一致；成功路径没跑，所以越权只算部分验证
+docgen-service	POST	/api/v1/docgen/links/{id}/void	有问题	实测	S06-6：没勾维护权限的管理员也能作废；普通员工 403
+docgen-service	GET	/api/v1/docgen/meta/columns	安全	实测	字段接口按设计权限；栏目接口限管理员
+docgen-service	GET	/api/v1/docgen/meta/fields	安全	实测	字段接口按设计权限；栏目接口限管理员
+docgen-service	POST	/api/v1/docgen/preview	有问题	实测	S06-7 全平台共用限流；权限本身正确：没权限 403，别人的凭证 409，重复运行不重复建
+docgen-service	GET	/api/v1/docgen/rules	安全	实测	普通员工 403，外企业 404；本企业所有管理员都能看
+docgen-service	POST	/api/v1/docgen/rules	有问题	实测	S06-6：没勾维护权限的管理员也能改；普通员工 403，外企业 404
+docgen-service	GET	/api/v1/docgen/rules/available	安全	实测	只列出本企业已启用的规则
+docgen-service	DELETE	/api/v1/docgen/rules/{id}	有问题	实测	S06-6：没勾维护权限的管理员也能改；普通员工 403，外企业 404
+docgen-service	GET	/api/v1/docgen/rules/{id}	安全	实测	普通员工 403，外企业 404；本企业所有管理员都能看
+docgen-service	PUT	/api/v1/docgen/rules/{id}	有问题	实测	S06-6：没勾维护权限的管理员也能改；普通员工 403，外企业 404
+docgen-service	POST	/api/v1/docgen/rules/{id}/disable	有问题	实测	S06-6：没勾维护权限的管理员也能改；普通员工 403，外企业 404
+docgen-service	POST	/api/v1/docgen/rules/{id}/enable	有问题	实测	S06-6：没勾维护权限的管理员也能改；普通员工 403，外企业 404
+docgen-service	GET	/api/v1/docgen/rules/{id}/follows	安全	实测	普通员工 403，外企业 404；本企业所有管理员都能看
+docgen-service	GET	/api/v1/docgen/rules/{id}/triggers	安全	实测	普通员工 403，外企业 404；本企业所有管理员都能看
+docgen-service	GET	/api/v1/docgen/rules/{id}/writebacks	安全	实测	普通员工 403，外企业 404；本企业所有管理员都能看
+docgen-service	POST	/api/v1/docgen/run	有问题	实测	S06-7 全平台共用限流；权限本身正确：没权限 403，别人的凭证 409，重复运行不重复建
+docgen-service	POST	/api/v1/docgen/triggers/{id}/retry	有问题	实测	S06-7 限流；普通员工 403，外企业 404；没有失败任务可重试，成功路径没跑
+docgen-service	POST	/api/v1/docgen/writebacks/{id}/retry	有问题	实测	S06-7 限流；普通员工 403，外企业 404；没有失败任务可重试，成功路径没跑
+docgen-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+forms-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+gateway	ANY	/api/v1/docgen/{path?}	有问题	实测	整段转发，逐条见 docgen-service；S06-6、S06-7
+gateway	POST	/api/v1/oss/files	有问题	实测	伪装类型、路径穿越、外企业编号都挡住；S06-13 超限文件返回 200 但没存，空格开头的网页可当 txt 存
+gateway	DELETE	/api/v1/oss/files/{id}	有问题	实测	S06-1：只比对企业，不看上传人和单据权限；外企业 404
+gateway	GET	/api/v1/oss/files/{id}	有问题	实测	S06-1：只比对企业，不看上传人和单据权限；外企业 404
+gateway	POST	/api/v1/oss/files/{id}/purge	安全	实测	只有企业超管，其他人 403
+gateway	GET	/api/v1/oss/files/{id}/raw	有问题	实测	S06-1：只比对企业，不看上传人和单据权限；外企业 404
+gateway	POST	/api/v1/oss/files/{id}/restore	有问题	实测	S06-1：只比对企业，不看上传人和单据权限；外企业 404
+gateway	POST	/api/v1/oss/files/{id}/temporary-url	安全	实测	本地存储不支持，返回 422，不产生链接
+gateway	POST	/api/v1/oss/files/{id}/thumbnails	有问题	读代码	S06-1：同企业任何人可对别人的图片生成缩略图；未单独实测写入
+gateway	GET	/api/v1/oss/recycle-bin	有问题	实测	S06-1：只比对企业，不看上传人和单据权限；外企业 404
+gateway	POST	/api/v1/oss/uploads	安全	实测	别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到
+gateway	DELETE	/api/v1/oss/uploads/{uploadId}	安全	实测	别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到；删别人的返回 200 但没有动作
+gateway	POST	/api/v1/oss/uploads/{uploadId}/complete	安全	实测	别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到
+gateway	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	安全	实测	别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到
+gateway	ANY	/api/v1/print-template-presets/{path?}	安全	实测	登录可读，写接口不存在
+gateway	ANY	/api/v1/print-templates/{path?}	有问题	实测	权限矩阵正确；S06-12 随便填系统编号会在库里建空表
+gateway	ANY	/api/v1/weboffice/{path?}	有问题	实测	整段转发，逐条见 weboffice-service；S06-3
+gateway	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+installer-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+log-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+market-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+nginx	GET	/storage/{key}	有问题	实测	S06-10：链接免登录长期有效，移进回收站后仍能打开。目录穿越、合同目录、脚本执行已用相同配置片段实测挡住
+ops-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+oss-service	POST	/api/v1/oss/files	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：伪装类型、路径穿越、外企业编号都挡住；S06-13 超限文件返回 200 但没存，空格开头的网页可当 txt 存；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	DELETE	/api/v1/oss/files/{id}	有问题	实测	经网关实测。S06-1：只比对企业，不看上传人和单据权限；外企业 404；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	GET	/api/v1/oss/files/{id}	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：S06-1：只比对企业，不看上传人和单据权限；外企业 404；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	GET	/api/v1/oss/files/{id}/content	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：网关没有对外路由；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/files/{id}/purge	安全	实测	经网关实测。只有企业超管，其他人 403；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	GET	/api/v1/oss/files/{id}/raw	有问题	实测	经网关实测。S06-1：只比对企业，不看上传人和单据权限；外企业 404；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/files/{id}/restore	有问题	实测	经网关实测。S06-1：只比对企业，不看上传人和单据权限；外企业 404；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/files/{id}/temporary-url	安全	实测	经网关实测。本地存储不支持，返回 422，不产生链接；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/files/{id}/thumbnails	有问题	读代码	S06-1：同企业任何人可对别人的图片生成缩略图；未单独实测写入；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	GET	/api/v1/oss/recycle-bin	有问题	实测	经网关实测。S06-1：只比对企业，不看上传人和单据权限；外企业 404；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/uploads	安全	实测	经网关实测。别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	DELETE	/api/v1/oss/uploads/{uploadId}	安全	实测	经网关实测。别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到；删别人的返回 200 但没有动作；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/complete	安全	实测	经网关实测。别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	安全	实测	经网关实测。别人的分片 404；并发合并只生成一个文件；缺片 409；编号猜不到；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+page-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+partner-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+print-service	GET	/api/v1/print-template-presets	安全	实测	经网关实测。登录可读，写接口不存在；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	GET	/api/v1/print-template-presets/{id}	安全	实测	经网关实测。登录可读，写接口不存在；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	GET	/api/v1/print-templates	有问题	实测	经网关实测。权限矩阵正确；S06-12 随便填系统编号会在库里建空表；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	POST	/api/v1/print-templates	安全	实测	经网关实测。设计权限在网关判，逐个身份实测；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	DELETE	/api/v1/print-templates/{id}	有问题	实测	S06-11：直打内部端口、伪造身份头就能操作（已实测），需要先进到服务器内部。经网关时：设计权限在网关判，逐个身份实测；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	GET	/api/v1/print-templates/{id}	有问题	实测	经网关实测。权限矩阵正确；S06-12 随便填系统编号会在库里建空表；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	PUT	/api/v1/print-templates/{id}	安全	实测	经网关实测。设计权限在网关判，逐个身份实测；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	PATCH	/api/v1/print-templates/{id}/default	安全	实测	经网关实测。设计权限在网关判，逐个身份实测；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	POST	/api/v1/print-templates/{id}/export	有问题	实测	经网关实测。没权限的栏目 403、外企业 404、脚本和外部图片都不执行；S06-13 坏格式单元格 500；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	POST	/api/v1/print-templates/{id}/export-batch	有问题	实测	经网关实测。没权限的栏目 403、外企业 404、脚本和外部图片都不执行；S06-13 坏格式单元格 500；直打内部端口时口令只记日志不拦（开关默认关），端口只听 127.0.0.1，归 S19
+print-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+rules-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+site-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+survey-service	GET	/storage/{path}	安全	读代码	框架自带的签名下载路由，读各自的私有目录；与已测服务是同一框架路由，没有单独起服务测
+users-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+weboffice-service	GET	/api/v1/weboffice/config	安全	实测	不含密钥
+weboffice-service	GET	/api/v1/weboffice/documents	有问题	实测	S06-3：同企业任何人可看、可下载、可改；外企业 404；拉网址的防护有效
+weboffice-service	POST	/api/v1/weboffice/documents	有问题	实测	S06-3：同企业任何人可看、可下载、可改；外企业 404；拉网址的防护有效
+weboffice-service	DELETE	/api/v1/weboffice/documents/{file_id}	安全	实测	只有创建者和管理员；外企业 404
+weboffice-service	GET	/api/v1/weboffice/documents/{file_id}	有问题	实测	S06-3：同企业任何人可看、可下载、可改；外企业 404；拉网址的防护有效
+weboffice-service	GET	/api/v1/weboffice/documents/{file_id}/download	有问题	实测	S06-3：同企业任何人可看、可下载、可改；外企业 404；拉网址的防护有效
+weboffice-service	POST	/api/v1/weboffice/documents/{file_id}/token	有问题	实测	S06-3：同企业任何人可看、可下载、可改；外企业 404；拉网址的防护有效
+weboffice-service	GET	/files/{file_id}/content	安全	实测	签名不对 403；改版本号、改过期时间 403
+weboffice-service	POST	/files/{file_id}/content	安全	实测	没有有效签名 403
+weboffice-service	PUT	/files/{file_id}/content	安全	实测	没有有效签名 403
+weboffice-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造
+weboffice-service	GET	/v3/3rd/files/{file_id}	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/download	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	PUT	/v3/3rd/files/{file_id}/name	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/permission	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	POST	/v3/3rd/files/{file_id}/upload	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	POST	/v3/3rd/files/{file_id}/upload/address	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	POST	/v3/3rd/files/{file_id}/upload/complete	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/upload/prepare	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/versions	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/versions/{version}	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/versions/{version}/download	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/files/{file_id}/watermark	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	POST	/v3/3rd/onnotify	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+weboffice-service	GET	/v3/3rd/users	安全	实测	没有 WPS 签名 401；拿别的文档的凭证 403（此项只在查文件信息接口上测）
+workflow-service	GET	/storage/{path}	安全	实测	框架自带的签名下载路由，读各自的私有目录；无签名、假签名、目录穿越都 404，有效签名没造

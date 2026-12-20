@@ -1,0 +1,3340 @@
+{
+  "__about": [
+    "内置安全生产专家的知识包，手写而非模型生成。",
+    "依据：GB/T 33000-2016《企业安全生产标准化基本规范》、《安全生产法》(2021 修正)、",
+    "GB 30871-2022《危险化学品企业特殊作业安全规范》、双重预防机制相关要求、",
+    "《职业病防治法》与《生产安全事故报告和调查处理条例》(国务院令 493 号)。",
+    "",
+    "为什么手写：生成质量的上限由知识包决定，而模型从零编出来的模块清单必然是",
+    "「看起来齐全、经不起对标」的那种。这一份的模块划分与表单命名直接照着标准的",
+    "章节走，所以「一句话生成安全生产管理系统」才可能真的达到专业可用的程度。",
+    "",
+    "modules[].priority：core 必出，recommended 默认出，optional 看客户答了什么。",
+    "forms[].fields 是**字段基线**，即下限 —— 生成时模型会在此基础上补充，但不能删。",
+    "approval_hint / print_hint 取自 PatternCatalog 或本包 print_templates 的骨架编码，作为产物阶段的默认选型。",
+    "print_templates 是行业纸质件的版式库：告知卡、告知牌、协议、双控台账。它们不是普通表格。"
+  ],
+  "modules": [
+    {
+      "key": "goal_responsibility",
+      "name": "目标责任与制度",
+      "priority": "core",
+      "purpose": "把安全生产目标逐级分解到部门和岗位，并管住制度、规程的制定、评审与发布",
+      "regulation_refs": ["GB/T 33000-2016 5.1", "GB/T 33000-2016 5.2", "安全生产法 第四条"],
+      "forms": [
+        {
+          "key": "frm_safety_goal",
+          "name": "安全生产目标",
+          "node_type": "form",
+          "purpose": "登记年度安全生产总目标及其量化指标，是全部考核的源头",
+          "fields": [
+            { "code": "goal_year", "label": "目标年度", "type": "input_text", "required": true, "options": [] },
+            { "code": "goal_name", "label": "目标名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "goal_type", "label": "目标类型", "type": "select", "required": true, "options": ["事故控制", "隐患治理", "培训教育", "职业健康", "应急能力", "标准化达标"] },
+            { "code": "target_value", "label": "目标值", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "责任部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "publish_date", "label": "发布日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "goal_desc", "label": "目标说明", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["各部门年度目标完成率", "按目标类型统计达标情况"],
+          "alerts": ["年度过半但目标完成率低于 40%"]
+        },
+        {
+          "key": "frm_goal_responsibility",
+          "name": "安全生产目标责任书",
+          "node_type": "flow_form",
+          "purpose": "把目标签到部门与个人头上，并记录期末考核结果",
+          "fields": [
+            { "code": "doc_no", "label": "责任书编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "goal_year", "label": "年度", "type": "input_text", "required": true, "options": [] },
+            { "code": "sign_dept", "label": "签订部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "sign_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "sign_date", "label": "签订日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "duty_text", "label": "协议正文", "type": "textarea", "required": true, "options": [] },
+            { "code": "goal_items", "label": "责任目标明细", "type": "subform", "required": true, "options": [] },
+            { "code": "assess_score", "label": "考核得分", "type": "number", "required": false, "options": [] },
+            { "code": "assess_result", "label": "考核结论", "type": "select", "required": false, "options": ["优秀", "合格", "不合格"] },
+            { "code": "attachment", "label": "责任书扫描件", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "agreement_document",
+          "reports": ["责任书签订覆盖率", "各部门考核得分排名"],
+          "alerts": ["年初两个月内仍未签订责任书的部门"]
+        },
+        {
+          "key": "frm_safety_system",
+          "name": "安全生产制度台账",
+          "node_type": "form",
+          "purpose": "管住制度全集及其有效版本，评审到期要能提醒",
+          "fields": [
+            { "code": "system_no", "label": "制度编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "system_name", "label": "制度名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "category", "label": "制度类别", "type": "select", "required": true, "options": ["综合管理", "风险管控", "隐患治理", "作业安全", "设备设施", "职业健康", "应急管理", "教育培训", "考核奖惩"] },
+            { "code": "version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "归口部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "review_due_date", "label": "下次评审日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["有效", "修订中", "已废止"] },
+            { "code": "doc_file", "label": "制度文本", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类别统计制度数量与有效性"],
+          "alerts": ["制度评审到期前 30 天提醒", "已废止但仍被引用的制度"]
+        },
+        {
+          "key": "frm_operation_procedure",
+          "name": "安全操作规程",
+          "node_type": "form",
+          "purpose": "按岗位/设备维护操作规程，是岗位培训与作业检查的依据",
+          "fields": [
+            { "code": "procedure_no", "label": "规程编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "procedure_name", "label": "规程名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "apply_scope", "label": "适用岗位/设备", "type": "input_text", "required": true, "options": [] },
+            { "code": "version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "key_risk", "label": "关键风险提示", "type": "textarea", "required": false, "options": [] },
+            { "code": "content", "label": "规程内容", "type": "rich_text", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["有效", "修订中", "已废止"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["岗位规程覆盖率"],
+          "alerts": ["有设备台账但没有对应操作规程的设备"]
+        }
+      ]
+    },
+    {
+      "key": "org_personnel",
+      "name": "组织机构与人员资质",
+      "priority": "core",
+      "purpose": "管安全生产管理机构、全员安全职责清单，以及持证上岗人员的资质有效期",
+      "regulation_refs": ["GB/T 33000-2016 5.3", "安全生产法 第二十一条", "安全生产法 第二十七条"],
+      "forms": [
+        {
+          "key": "frm_safety_org",
+          "name": "安全生产管理机构",
+          "node_type": "form",
+          "purpose": "记录安全生产委员会与安全管理部门的设置及成员构成",
+          "fields": [
+            { "code": "org_name", "label": "机构名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "org_type", "label": "机构类型", "type": "select", "required": true, "options": ["安全生产委员会", "安全管理部门", "专业安全小组", "班组安全员"] },
+            { "code": "leader", "label": "机构负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "members", "label": "成员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "establish_doc", "label": "成立/调整文件号", "type": "input_text", "required": false, "options": [] },
+            { "code": "establish_date", "label": "成立日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "duty", "label": "机构职责", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["各级安全管理机构设置情况"],
+          "alerts": []
+        },
+        {
+          "key": "frm_position_duty",
+          "name": "全员安全生产责任清单",
+          "node_type": "form",
+          "purpose": "把安全职责落到每一个岗位，避免出现「大家都有责任等于没人负责」",
+          "fields": [
+            { "code": "position_name", "label": "岗位名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "level", "label": "层级", "type": "select", "required": true, "options": ["主要负责人", "分管负责人", "安全管理人员", "部门负责人", "班组长", "岗位员工"] },
+            { "code": "duty_items", "label": "安全职责事项", "type": "subform", "required": true, "options": [] },
+            { "code": "holder", "label": "现任人员", "type": "member_multi", "required": false, "options": [] },
+            { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["岗位安全责任清单覆盖率"],
+          "alerts": ["有在岗人员但没有责任清单的岗位"]
+        },
+        {
+          "key": "frm_safety_staff",
+          "name": "安全管理人员台账",
+          "node_type": "form",
+          "purpose": "记录专职/兼职安全管理人员配备情况，用于核对是否达到法定配备比例",
+          "fields": [
+            { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "staff_type", "label": "人员类别", "type": "select", "required": true, "options": ["主要负责人", "分管安全负责人", "专职安全管理人员", "兼职安全管理人员", "注册安全工程师"] },
+            { "code": "appoint_date", "label": "任命日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "assess_cert_no", "label": "考核合格证号", "type": "input_text", "required": false, "options": [] },
+            { "code": "cert_expire_date", "label": "证书有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "status", "label": "在岗状态", "type": "select", "required": true, "options": ["在岗", "离岗", "调离"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["安全管理人员配备比例", "按部门统计安全员数量"],
+          "alerts": ["考核合格证到期前 60 天提醒"]
+        },
+        {
+          "key": "frm_qualification_cert",
+          "name": "特种作业人员资质台账",
+          "node_type": "form",
+          "purpose": "管电工、焊工、起重、叉车等持证上岗人员的证书与复审到期",
+          "fields": [
+            { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "cert_type", "label": "作业类别", "type": "select", "required": true, "options": ["电工作业", "焊接与热切割作业", "高处作业", "制冷与空调作业", "煤矿安全作业", "金属非金属矿山安全作业", "石油天然气安全作业", "冶金（有色）生产安全作业", "危险化学品安全作业", "起重机械作业", "场（厂）内专用机动车辆作业"] },
+            { "code": "cert_no", "label": "证书编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "issue_org", "label": "发证机关", "type": "input_text", "required": false, "options": [] },
+            { "code": "issue_date", "label": "发证日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "review_due_date", "label": "复审到期日", "type": "date_time", "required": true, "options": [] },
+            { "code": "cert_image", "label": "证书影像", "type": "image_upload", "required": false, "options": [] },
+            { "code": "status", "label": "证书状态", "type": "select", "required": true, "options": ["有效", "待复审", "已过期", "已注销"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按作业类别统计持证人数", "证书到期分布"],
+          "alerts": ["特种作业证复审到期前 60 天提醒", "已过期仍安排上岗的人员"]
+        }
+      ]
+    },
+    {
+      "key": "education_training",
+      "name": "安全教育培训",
+      "priority": "core",
+      "purpose": "管年度培训计划、三级教育、复工与转岗教育、培训记录与考核成绩",
+      "regulation_refs": ["GB/T 33000-2016 5.4", "安全生产法 第二十八条"],
+      "forms": [
+        {
+          "key": "frm_training_plan",
+          "name": "年度安全培训计划",
+          "node_type": "form",
+          "purpose": "登记年度培训计划项，是培训执行率统计的分母",
+          "fields": [
+            { "code": "plan_year", "label": "计划年度", "type": "input_text", "required": true, "options": [] },
+            { "code": "topic", "label": "培训主题", "type": "input_text", "required": true, "options": [] },
+            { "code": "training_type", "label": "培训类型", "type": "select", "required": true, "options": ["新员工三级教育", "岗前培训", "在岗再教育", "转岗/复工教育", "特种作业培训", "管理人员培训", "应急培训", "相关方入厂教育"] },
+            { "code": "target_scope", "label": "培训对象", "type": "input_text", "required": true, "options": [] },
+            { "code": "plan_month", "label": "计划月份", "type": "select", "required": true, "options": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"] },
+            { "code": "plan_hours", "label": "计划学时", "type": "number", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "组织部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "status", "label": "执行状态", "type": "select", "required": true, "options": ["未开始", "进行中", "已完成", "已取消"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["培训计划执行率", "按月统计培训计划完成情况"],
+          "alerts": ["计划月份已过但仍未完成的培训"]
+        },
+        {
+          "key": "frm_training_record",
+          "name": "安全培训记录",
+          "node_type": "flow_form",
+          "purpose": "记录每一场培训的实施情况、参培人员与考核成绩",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "topic", "label": "培训主题", "type": "input_text", "required": true, "options": [] },
+            { "code": "training_type", "label": "培训类型", "type": "select", "required": true, "options": ["新员工三级教育", "岗前培训", "在岗再教育", "转岗/复工教育", "特种作业培训", "管理人员培训", "应急培训", "相关方入厂教育"] },
+            { "code": "train_date", "label": "培训日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "hours", "label": "学时", "type": "number", "required": true, "options": [] },
+            { "code": "lecturer", "label": "授课人", "type": "input_text", "required": true, "options": [] },
+            { "code": "organizer", "label": "组织人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "attendees", "label": "参培人员及成绩", "type": "subform", "required": true, "options": [] },
+            { "code": "sign_sheet", "label": "签到表/照片", "type": "attachment", "required": false, "options": [] },
+            { "code": "pass_rate", "label": "考核合格率", "type": "number", "required": false, "options": [] }
+          ],
+          "approval_hint": "safety_confirm_only",
+          "print_hint": "inspection_checklist",
+          "reports": ["人均安全培训学时", "按类型统计培训场次与合格率"],
+          "alerts": ["考核合格率低于 80% 的培训需要补考"]
+        },
+        {
+          "key": "frm_three_level_edu",
+          "name": "新员工三级安全教育卡",
+          "node_type": "flow_form",
+          "purpose": "厂级、车间级、班组级三级教育逐级签字确认，未完成不得独立上岗",
+          "fields": [
+            { "code": "card_no", "label": "教育卡编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "employee", "label": "员工", "type": "member_picker", "required": true, "options": [] },
+            { "code": "dept", "label": "入职部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "position", "label": "岗位", "type": "input_text", "required": true, "options": [] },
+            { "code": "entry_date", "label": "入职日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "factory_level", "label": "厂级教育内容与学时", "type": "textarea", "required": true, "options": [] },
+            { "code": "workshop_level", "label": "车间级教育内容与学时", "type": "textarea", "required": true, "options": [] },
+            { "code": "team_level", "label": "班组级教育内容与学时", "type": "textarea", "required": true, "options": [] },
+            { "code": "total_hours", "label": "累计学时", "type": "number", "required": true, "options": [] },
+            { "code": "exam_score", "label": "考核成绩", "type": "number", "required": true, "options": [] },
+            { "code": "result", "label": "教育结论", "type": "select", "required": true, "options": ["合格可上岗", "需补课", "不合格"] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "standard_document",
+          "reports": ["新员工三级教育完成率", "人均三级教育学时"],
+          "alerts": ["入职超过 7 天仍未完成三级教育的员工"]
+        },
+        {
+          "key": "frm_special_training",
+          "name": "特种作业培训与复审记录",
+          "node_type": "form",
+          "purpose": "记录持证人员的初训与周期性复审培训，与资质台账的复审到期联动",
+          "fields": [
+            { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "cert_type", "label": "作业类别", "type": "input_text", "required": true, "options": [] },
+            { "code": "train_kind", "label": "培训性质", "type": "select", "required": true, "options": ["初次取证", "定期复审", "重新培训"] },
+            { "code": "train_org", "label": "培训机构", "type": "input_text", "required": true, "options": [] },
+            { "code": "train_period", "label": "培训起止", "type": "date_range", "required": true, "options": [] },
+            { "code": "exam_result", "label": "考试结果", "type": "select", "required": true, "options": ["合格", "不合格", "待出成绩"] },
+            { "code": "cert_no", "label": "取得/换发证号", "type": "input_text", "required": false, "options": [] },
+            { "code": "attachment", "label": "培训证明材料", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["特种作业培训人次与通过率"],
+          "alerts": ["复审到期但没有对应复审培训记录的人员"]
+        }
+      ]
+    },
+    {
+      "key": "risk_control",
+      "name": "风险分级管控",
+      "priority": "core",
+      "purpose": "双重预防机制的前半段：划分风险单元、识别风险点、评价等级、落实管控措施并告知到岗",
+      "regulation_refs": ["GB/T 33000-2016 5.5", "双重预防机制建设要求"],
+      "forms": [
+        {
+          "key": "frm_risk_unit",
+          "name": "风险单元清单",
+          "node_type": "form",
+          "purpose": "把厂区按作业活动与设备设施拆成可管理的单元，是风险识别的起点",
+          "fields": [
+            { "code": "unit_code", "label": "单元编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "unit_name", "label": "单元名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "unit_type", "label": "单元类型", "type": "select", "required": true, "options": ["作业活动", "设备设施", "作业场所", "工艺过程"] },
+            { "code": "area", "label": "所在区域", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "责任部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "remark", "label": "说明", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型与区域统计风险单元数量"],
+          "alerts": ["没有关联任何风险点的风险单元"]
+        },
+        {
+          "key": "frm_risk_point",
+          "name": "风险点台账",
+          "node_type": "form",
+          "purpose": "登记每一个风险点及其等级、可能后果与责任人，是整个模块的主表",
+          "fields": [
+            { "code": "risk_code", "label": "风险点编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "risk_name", "label": "风险点名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "risk_unit", "label": "所属风险单元", "type": "select_data", "required": true, "options": [] },
+            { "code": "hazard_factor", "label": "危险有害因素", "type": "textarea", "required": true, "options": [] },
+            { "code": "accident_type", "label": "可能导致的事故类型", "type": "multi_select", "required": true, "options": ["物体打击", "车辆伤害", "机械伤害", "起重伤害", "触电", "淹溺", "灼烫", "火灾", "高处坠落", "坍塌", "冒顶片帮", "透水", "放炮", "火药爆炸", "化学性爆炸", "物理性爆炸", "中毒和窒息", "其他伤害"] },
+            { "code": "risk_level", "label": "风险等级", "type": "select", "required": true, "options": ["重大风险（红）", "较大风险（橙）", "一般风险（黄）", "低风险（蓝）"] },
+            { "code": "control_level", "label": "管控层级", "type": "select", "required": true, "options": ["公司级", "部门级", "车间级", "班组级", "岗位级"] },
+            { "code": "owner_dept", "label": "责任部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "identify_date", "label": "识别日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["管控中", "已消除", "待复核"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "dual_control_ledger",
+          "reports": ["按等级统计风险点分布", "按部门统计重大风险数量", "风险等级变化趋势"],
+          "alerts": ["重大风险未落实管控措施超过 7 天", "风险点超过一年未复核"]
+        },
+        {
+          "key": "frm_risk_assessment",
+          "name": "风险评价记录",
+          "node_type": "form",
+          "purpose": "记录 LEC 或 LS 法的打分过程，让风险等级有据可查而不是凭感觉定",
+          "fields": [
+            { "code": "risk_point", "label": "风险点", "type": "select_data", "required": true, "options": [] },
+            { "code": "method", "label": "评价方法", "type": "select", "required": true, "options": ["LEC 作业条件危险性分析", "LS 风险矩阵", "JHA 工作危害分析", "SCL 安全检查表分析", "HAZOP 危险与可操作性分析"] },
+            { "code": "score_l", "label": "可能性 L", "type": "number", "required": true, "options": [] },
+            { "code": "score_e", "label": "暴露频率 E", "type": "number", "required": false, "options": [] },
+            { "code": "score_c", "label": "后果严重性 C/S", "type": "number", "required": true, "options": [] },
+            { "code": "risk_value", "label": "风险值 D", "type": "number", "required": true, "options": [] },
+            { "code": "risk_level", "label": "评定等级", "type": "select", "required": true, "options": ["重大风险（红）", "较大风险（橙）", "一般风险（黄）", "低风险（蓝）"] },
+            { "code": "assess_team", "label": "评价人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "assess_date", "label": "评价日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "conclusion", "label": "评价结论", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "assessment_sheet",
+          "reports": ["按评价方法统计使用情况", "风险值分布"],
+          "alerts": ["评定为重大风险但未生成管控措施的记录"]
+        },
+        {
+          "key": "frm_control_measure",
+          "name": "风险管控措施清单",
+          "node_type": "form",
+          "purpose": "按工程、管理、培训、防护、应急五类落实措施，并跟踪落实状态",
+          "fields": [
+            { "code": "risk_point", "label": "风险点", "type": "select_data", "required": true, "options": [] },
+            { "code": "measure_type", "label": "措施类别", "type": "select", "required": true, "options": ["工程技术", "管理措施", "培训教育", "个体防护", "应急处置"] },
+            { "code": "measure_desc", "label": "措施内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "owner_user", "label": "落实责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "due_date", "label": "要求完成日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "implement_status", "label": "落实状态", "type": "select", "required": true, "options": ["未开始", "落实中", "已落实", "已失效"] },
+            { "code": "check_date", "label": "核查日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "evidence", "label": "落实证据", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "dual_control_ledger",
+          "reports": ["措施落实率", "按类别统计管控措施数量"],
+          "alerts": ["管控措施超期未落实", "重大风险的工程技术措施缺失"]
+        },
+        {
+          "key": "frm_risk_notice",
+          "name": "风险告知卡",
+          "node_type": "form",
+          "purpose": "贴在岗位现场的纸质告知卡。它不是一张录入表格，印出来必须是三栏卡面：区域/作业/危害 + 事故类型 + 措施 + 应急",
+          "fields": [
+            { "code": "risk_point", "label": "风险点", "type": "select_data", "required": true, "options": [] },
+            { "code": "work_area", "label": "区域、作业现场", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_activity", "label": "作业活动", "type": "input_text", "required": true, "options": [] },
+            { "code": "hazard_factors", "label": "危险危害因素", "type": "textarea", "required": true, "options": [] },
+            { "code": "accident_types", "label": "作业风险及诱发事故", "type": "textarea", "required": true, "options": [] },
+            { "code": "risk_level", "label": "风险等级", "type": "select", "required": true, "options": ["重大风险（红）", "较大风险（橙）", "一般风险（黄）", "低风险（蓝）"] },
+            { "code": "control_measure", "label": "安全措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "emergency_action", "label": "应急处置", "type": "textarea", "required": true, "options": [] },
+            { "code": "ppe_required", "label": "必须佩戴的防护用品", "type": "multi_select", "required": true, "options": ["安全帽", "防护眼镜", "防护面罩", "防毒面具", "防尘口罩", "耳塞/耳罩", "防护手套", "防护服", "安全带", "防砸安全鞋", "绝缘鞋"] },
+            { "code": "report_phone", "label": "应急报告电话", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "risk_notice_card",
+          "reports": ["告知卡张贴覆盖率"],
+          "alerts": ["重大与较大风险点没有告知卡"]
+        },
+        {
+          "key": "frm_risk_notice_board",
+          "name": "现场安全风险告知牌",
+          "node_type": "form",
+          "purpose": "挂在作业现场给过路人看的告知牌，比告知卡更大，对照双控汇总表 11-1 / 11-2",
+          "fields": [
+            { "code": "risk_point", "label": "风险点", "type": "select_data", "required": true, "options": [] },
+            { "code": "owner_user", "label": "危险源管理责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "risk_level", "label": "危险源等级", "type": "select", "required": true, "options": ["重大风险（红）", "较大风险（橙）", "一般风险（黄）", "低风险（蓝）"] },
+            { "code": "accident_types", "label": "诱发事故", "type": "textarea", "required": true, "options": [] },
+            { "code": "hazard_factors", "label": "危险危害因素", "type": "textarea", "required": true, "options": [] },
+            { "code": "control_measure", "label": "安全防范措施、要求", "type": "textarea", "required": true, "options": [] },
+            { "code": "important_tips", "label": "重要提示", "type": "textarea", "required": true, "options": [] },
+            { "code": "report_phone", "label": "紧急联系电话", "type": "input_text", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "notice_board",
+          "reports": ["告知牌设置覆盖率"],
+          "alerts": ["重大风险作业现场没有告知牌"]
+        },
+        {
+          "key": "frm_employee_risk_letter",
+          "name": "员工风险告知书",
+          "node_type": "flow_form",
+          "purpose": "签给个人的告知文书，整页是文字不是表格，对照双控汇总表第 12 项",
+          "fields": [
+            { "code": "letter_no", "label": "告知书编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "employee", "label": "被告知人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "position_name", "label": "岗位名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "hazard_factors", "label": "可能接触的危险危害因素", "type": "textarea", "required": true, "options": [] },
+            { "code": "accident_types", "label": "可能诱发的事故", "type": "textarea", "required": true, "options": [] },
+            { "code": "control_measure", "label": "防范与应急对策", "type": "textarea", "required": true, "options": [] },
+            { "code": "inform_user", "label": "告知人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "inform_date", "label": "告知日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "notice_letter",
+          "reports": ["告知书签订覆盖率"],
+          "alerts": ["在岗人员未签订风险告知书"]
+        }
+      ]
+    },
+    {
+      "key": "hazard_investigation",
+      "name": "隐患排查治理",
+      "priority": "core",
+      "purpose": "双重预防机制的后半段：定期排查、登记、下达整改、验收闭环，重大隐患挂牌督办",
+      "regulation_refs": ["GB/T 33000-2016 5.6", "安全生产法 第四十一条"],
+      "forms": [
+        {
+          "key": "frm_hazard_plan",
+          "name": "隐患排查计划",
+          "node_type": "form",
+          "purpose": "按周期安排日常、专业、季节性、节假日与综合排查，是排查执行率的分母",
+          "fields": [
+            { "code": "plan_name", "label": "计划名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "check_type", "label": "排查类型", "type": "select", "required": true, "options": ["日常排查", "综合性排查", "专业性排查", "季节性排查", "节假日排查", "专项排查"] },
+            { "code": "frequency", "label": "排查频次", "type": "select", "required": true, "options": ["每班", "每日", "每周", "每月", "每季", "每半年", "每年", "专项一次"] },
+            { "code": "scope", "label": "排查范围", "type": "textarea", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "组织部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "plan_period", "label": "计划周期", "type": "date_range", "required": true, "options": [] },
+            { "code": "checklist", "label": "排查项清单", "type": "subform", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["排查计划执行率", "按类型统计排查频次"],
+          "alerts": ["计划周期已过但没有排查记录"]
+        },
+        {
+          "key": "frm_hazard_record",
+          "name": "隐患排查记录",
+          "node_type": "flow_form",
+          "purpose": "记录每一次实际排查的过程与发现，是隐患登记的来源",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "plan", "label": "对应排查计划", "type": "select_data", "required": false, "options": [] },
+            { "code": "check_type", "label": "排查类型", "type": "select", "required": true, "options": ["日常排查", "综合性排查", "专业性排查", "季节性排查", "节假日排查", "专项排查"] },
+            { "code": "check_date", "label": "排查日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "check_area", "label": "排查区域", "type": "input_text", "required": true, "options": [] },
+            { "code": "checker", "label": "排查人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "found_items", "label": "发现问题明细", "type": "subform", "required": true, "options": [] },
+            { "code": "found_count", "label": "发现隐患数", "type": "number", "required": true, "options": [] },
+            { "code": "photos", "label": "现场照片", "type": "image_upload", "required": false, "options": [] },
+            { "code": "conclusion", "label": "排查结论", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": "safety_confirm_only",
+          "print_hint": "inspection_checklist",
+          "reports": ["按区域统计发现隐患数", "排查次数与发现率趋势"],
+          "alerts": ["连续三次排查零发现的区域需要复核排查质量"]
+        },
+        {
+          "key": "frm_hazard_item",
+          "name": "隐患登记台账",
+          "node_type": "form",
+          "purpose": "隐患的主表，等级、责任人、整改状态都挂在这里，是闭环率统计的口径",
+          "fields": [
+            { "code": "hazard_no", "label": "隐患编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source", "label": "隐患来源", "type": "select", "required": true, "options": ["日常排查", "专项检查", "政府检查", "员工上报", "事故事件暴露", "相关方反馈"] },
+            { "code": "hazard_desc", "label": "隐患描述", "type": "textarea", "required": true, "options": [] },
+            { "code": "hazard_level", "label": "隐患等级", "type": "select", "required": true, "options": ["重大隐患", "较大隐患", "一般隐患"] },
+            { "code": "hazard_category", "label": "隐患类别", "type": "select", "required": true, "options": ["人的不安全行为", "物的不安全状态", "作业环境缺陷", "管理缺陷"] },
+            { "code": "found_date", "label": "发现日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "location", "label": "所在位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "整改责任部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "整改责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "due_date", "label": "要求整改期限", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "整改状态", "type": "select", "required": true, "options": ["待整改", "整改中", "待验收", "已闭环", "已延期"] },
+            { "code": "photos", "label": "隐患照片", "type": "image_upload", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["隐患整改闭环率", "按等级与类别统计隐患", "各部门隐患整改及时率"],
+          "alerts": ["重大隐患发现后 24 小时内未上报", "隐患超过整改期限未闭环", "同一位置重复出现的隐患"]
+        },
+        {
+          "key": "frm_hazard_rectify",
+          "name": "隐患整改通知单",
+          "node_type": "flow_form",
+          "purpose": "把整改要求正式下达到部门，需要打印签收，是责任落实的书面凭据",
+          "fields": [
+            { "code": "notice_no", "label": "通知单编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "hazard", "label": "对应隐患", "type": "select_data", "required": true, "options": [] },
+            { "code": "issue_date", "label": "下达日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "to_dept", "label": "受领部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "整改责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "require_desc", "label": "整改要求", "type": "textarea", "required": true, "options": [] },
+            { "code": "due_date", "label": "整改期限", "type": "date_time", "required": true, "options": [] },
+            { "code": "temp_measure", "label": "整改期间的临时管控措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "fund_needed", "label": "所需资金（元）", "type": "number", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "standard_document",
+          "reports": ["通知单下达与回执及时率", "整改资金投入统计"],
+          "alerts": ["通知单下达后 3 天仍未回执"]
+        },
+        {
+          "key": "frm_hazard_verify",
+          "name": "隐患整改验收记录",
+          "node_type": "flow_form",
+          "purpose": "整改完成后必须经验收才算闭环，验收不通过要退回重整",
+          "fields": [
+            { "code": "verify_no", "label": "验收编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "hazard", "label": "对应隐患", "type": "select_data", "required": true, "options": [] },
+            { "code": "rectify_desc", "label": "实际整改情况", "type": "textarea", "required": true, "options": [] },
+            { "code": "finish_date", "label": "整改完成日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "actual_fund", "label": "实际投入（元）", "type": "number", "required": false, "options": [] },
+            { "code": "before_after", "label": "整改前后对比照片", "type": "image_upload", "required": true, "options": [] },
+            { "code": "verifier", "label": "验收人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "verify_date", "label": "验收日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "verify_result", "label": "验收结论", "type": "select", "required": true, "options": ["合格闭环", "不合格退回", "部分完成需继续"] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "standard_document",
+          "reports": ["验收一次通过率", "整改平均耗时"],
+          "alerts": ["验收不合格超过两次的隐患需升级处理"]
+        },
+        {
+          "key": "frm_major_hazard_report",
+          "name": "重大隐患挂牌督办",
+          "node_type": "flow_form",
+          "purpose": "重大隐患要立项、挂牌、上报主要负责人并制定专项治理方案",
+          "fields": [
+            { "code": "case_no", "label": "督办编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "hazard", "label": "对应隐患", "type": "select_data", "required": true, "options": [] },
+            { "code": "judge_basis", "label": "重大隐患判定依据", "type": "textarea", "required": true, "options": [] },
+            { "code": "report_date", "label": "上报日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "report_to_gov", "label": "是否上报政府部门", "type": "radio", "required": true, "options": ["是", "否"] },
+            { "code": "main_leader", "label": "企业主要负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "plan_measure", "label": "治理方案（措施/资金/期限/责任/应急）", "type": "textarea", "required": true, "options": [] },
+            { "code": "budget", "label": "治理预算（元）", "type": "number", "required": true, "options": [] },
+            { "code": "plan_period", "label": "治理起止", "type": "date_range", "required": true, "options": [] },
+            { "code": "stop_production", "label": "是否停产停用", "type": "radio", "required": true, "options": ["全部停产", "局部停用", "不停产"] },
+            { "code": "status", "label": "督办状态", "type": "select", "required": true, "options": ["挂牌中", "治理中", "已销号"] }
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["重大隐患挂牌与销号统计", "治理资金投入"],
+          "alerts": ["重大隐患挂牌超过治理期限未销号", "重大隐患未制定治理方案"]
+        }
+      ]
+    },
+    {
+      "key": "special_work",
+      "name": "特殊作业许可",
+      "priority": "core",
+      "purpose": "GB 30871 规定的八类特殊作业票证的申请、审批、气体检测、监护与关闭",
+      "regulation_refs": ["GB 30871-2022", "GB/T 33000-2016 5.7"],
+      "forms": [
+        {
+          "key": "frm_permit_hotwork",
+          "name": "动火作业许可证",
+          "node_type": "flow_form",
+          "purpose": "动火分级审批，含动火分析、安全措施逐条确认与监护人指定",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "work_location", "label": "动火地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "hotwork_level", "label": "动火级别", "type": "select", "required": true, "options": ["特级动火", "一级动火", "二级动火"] },
+            { "code": "hotwork_method", "label": "动火方式", "type": "multi_select", "required": true, "options": ["电焊", "气焊", "气割", "打磨", "切割", "喷砂", "烘烤", "使用非防爆电气"] },
+            { "code": "work_content", "label": "动火内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "guardian", "label": "监火人/监护人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "operators", "label": "作业人员及证号", "type": "subform", "required": true, "options": [] },
+            { "code": "gas_test_result", "label": "动火分析结果", "type": "subform", "required": true, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "risk_identify", "label": "风险辨识与应急措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "close_time", "label": "作业完工/关闭时间", "type": "date_time", "required": false, "options": [] },
+            { "code": "close_confirm", "label": "完工验收确认", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_workshop_plant",
+          "print_hint": "work_permit",
+          "reports": ["按级别与月份统计动火作业次数", "各部门动火作业频次"],
+          "alerts": ["动火作业超过许可时间未关闭", "动火分析超过 30 分钟未复测即开始作业", "特级动火缺少厂级审批"]
+        },
+        {
+          "key": "frm_permit_confined",
+          "name": "受限空间作业许可证",
+          "node_type": "flow_form",
+          "purpose": "进入受限空间前必须完成隔离、清洗置换、气体检测与全程监护",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "space_name", "label": "受限空间名称/位号", "type": "input_text", "required": true, "options": [] },
+            { "code": "medium", "label": "原有介质", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_content", "label": "作业内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "guardian", "label": "监护人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "operators", "label": "作业人员", "type": "subform", "required": true, "options": [] },
+            { "code": "isolation_confirm", "label": "隔离与清洗置换确认", "type": "textarea", "required": true, "options": [] },
+            { "code": "gas_test_result", "label": "气体检测结果（氧含量/可燃气/有毒有害）", "type": "subform", "required": true, "options": [] },
+            { "code": "ventilation", "label": "通风方式", "type": "select", "required": true, "options": ["自然通风", "机械强制通风", "持续机械通风"] },
+            { "code": "ppe_required", "label": "个体防护用品", "type": "multi_select", "required": true, "options": ["空气呼吸器", "长管呼吸器", "防毒面具", "安全带与救生绳", "防爆照明", "对讲设备", "防静电服"] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "close_time", "label": "作业关闭时间", "type": "date_time", "required": false, "options": [] },
+            { "code": "person_count_check", "label": "出入人数核对确认", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_workshop_plant",
+          "print_hint": "work_permit",
+          "reports": ["受限空间作业次数与时长统计"],
+          "alerts": ["气体检测不合格仍进入作业", "作业中断超过 30 分钟未重新检测", "受限空间作业无专人监护"]
+        },
+        {
+          "key": "frm_permit_height",
+          "name": "高处作业许可证",
+          "node_type": "flow_form",
+          "purpose": "按高度分级审批，落实防坠落措施与作业平台验收",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "work_location", "label": "作业地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "height_level", "label": "高处作业级别", "type": "select", "required": true, "options": ["一级（2m≤h<5m）", "二级（5m≤h<15m）", "三级（15m≤h<30m）", "特级（h≥30m）"] },
+            { "code": "work_height", "label": "作业高度（m）", "type": "number", "required": true, "options": [] },
+            { "code": "work_content", "label": "作业内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "guardian", "label": "监护人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "operators", "label": "作业人员及高处作业证号", "type": "subform", "required": true, "options": [] },
+            { "code": "platform_type", "label": "作业方式", "type": "select", "required": true, "options": ["脚手架", "移动平台", "吊篮", "高空作业车", "登高梯", "屋面作业", "悬吊作业"] },
+            { "code": "fall_protection", "label": "防坠落措施", "type": "multi_select", "required": true, "options": ["双钩安全带", "安全绳", "生命线", "安全网", "临边防护栏", "洞口盖板", "作业平台验收"] },
+            { "code": "weather_check", "label": "气象条件确认（风力/降水）", "type": "input_text", "required": true, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "close_time", "label": "作业关闭时间", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_leader",
+          "print_hint": "work_permit",
+          "reports": ["按级别统计高处作业次数"],
+          "alerts": ["六级以上强风仍安排高处作业", "作业人员无高处作业资格证"]
+        },
+        {
+          "key": "frm_permit_hoisting",
+          "name": "吊装作业许可证",
+          "node_type": "flow_form",
+          "purpose": "按吊装重量分级审批，记录吊索具检查与吊装方案",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "work_location", "label": "作业地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "hoist_level", "label": "吊装级别", "type": "select", "required": true, "options": ["一级（≥100t）", "二级（40t~100t）", "三级（<40t）"] },
+            { "code": "load_weight", "label": "吊装物重量（t）", "type": "number", "required": true, "options": [] },
+            { "code": "load_desc", "label": "吊装物名称与尺寸", "type": "input_text", "required": true, "options": [] },
+            { "code": "crane_info", "label": "起重机械型号与额定载荷", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "commander", "label": "指挥人员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "operators", "label": "司机与司索人员及证号", "type": "subform", "required": true, "options": [] },
+            { "code": "rigging_check", "label": "吊索具检查记录", "type": "subform", "required": true, "options": [] },
+            { "code": "hoist_plan", "label": "吊装方案/作业指导书", "type": "attachment", "required": false, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "close_time", "label": "作业关闭时间", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_workshop_plant",
+          "print_hint": "work_permit",
+          "reports": ["按级别统计吊装作业次数"],
+          "alerts": ["一级吊装未编制专项方案", "吊索具检查不合格仍作业"]
+        },
+        {
+          "key": "frm_permit_temp_power",
+          "name": "临时用电作业许可证",
+          "node_type": "flow_form",
+          "purpose": "临时线路的接引、漏电保护与拆除确认，防止私拉乱接",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "work_location", "label": "用电地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "voltage", "label": "电源电压", "type": "select", "required": true, "options": ["220V", "380V", "36V 安全电压", "其他"] },
+            { "code": "power_capacity", "label": "用电容量（kW）", "type": "number", "required": true, "options": [] },
+            { "code": "equipment_list", "label": "用电设备清单", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "用电起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "electrician", "label": "接引电工及证号", "type": "input_text", "required": true, "options": [] },
+            { "code": "protection_confirm", "label": "漏电保护与接地确认", "type": "textarea", "required": true, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "dismantle_time", "label": "拆除时间与确认人", "type": "input_text", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_leader",
+          "print_hint": "work_permit",
+          "reports": ["临时用电作业次数与时长"],
+          "alerts": ["临时用电超期未拆除", "无漏电保护确认的临时用电"]
+        },
+        {
+          "key": "frm_permit_blind",
+          "name": "盲板抽堵作业许可证",
+          "node_type": "flow_form",
+          "purpose": "抽堵盲板逐块编号登记，抽堵状态必须与图纸一致",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "device_name", "label": "设备/管道名称位号", "type": "input_text", "required": true, "options": [] },
+            { "code": "medium", "label": "介质与工况（温度/压力）", "type": "input_text", "required": true, "options": [] },
+            { "code": "operation_type", "label": "作业类型", "type": "radio", "required": true, "options": ["抽盲板", "堵盲板"] },
+            { "code": "blind_list", "label": "盲板清单（编号/位置/规格/材质）", "type": "subform", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "guardian", "label": "监护人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "isolation_confirm", "label": "隔离、泄压、置换确认", "type": "textarea", "required": true, "options": [] },
+            { "code": "blind_diagram", "label": "盲板位置图", "type": "attachment", "required": false, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "close_time", "label": "作业关闭时间", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_workshop_plant",
+          "print_hint": "work_permit",
+          "reports": ["盲板抽堵作业统计", "在位盲板清单"],
+          "alerts": ["盲板抽堵后未按清单核对复位", "长期未回收的盲板"]
+        },
+        {
+          "key": "frm_permit_excavation",
+          "name": "动土作业许可证",
+          "node_type": "flow_form",
+          "purpose": "开挖前必须查清地下管线，防止挖断电缆、管道",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "work_location", "label": "动土地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "excavate_size", "label": "开挖尺寸（长×宽×深）", "type": "input_text", "required": true, "options": [] },
+            { "code": "work_content", "label": "作业内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "作业起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "guardian", "label": "监护人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "underground_check", "label": "地下管线电缆确认（含各专业签认）", "type": "subform", "required": true, "options": [] },
+            { "code": "support_measure", "label": "支护与排水措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "backfill_confirm", "label": "回填与恢复确认", "type": "textarea", "required": false, "options": [] },
+            { "code": "close_time", "label": "作业关闭时间", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_leader",
+          "print_hint": "work_permit",
+          "reports": ["动土作业次数与区域分布"],
+          "alerts": ["未完成地下管线确认即开挖", "深度超过 1.5m 未编制支护措施"]
+        },
+        {
+          "key": "frm_permit_road",
+          "name": "断路作业许可证",
+          "node_type": "flow_form",
+          "purpose": "占用或封闭厂内道路必须提前告知并安排绕行与消防通道",
+          "fields": [
+            { "code": "permit_no", "label": "作业证编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "申请单位", "type": "department_picker", "required": true, "options": [] },
+            { "code": "road_section", "label": "断路地段", "type": "input_text", "required": true, "options": [] },
+            { "code": "reason", "label": "断路原因", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "断路起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "作业负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "detour_plan", "label": "绕行路线与消防通道保障", "type": "textarea", "required": true, "options": [] },
+            { "code": "notify_scope", "label": "已告知单位", "type": "department_multi", "required": true, "options": [] },
+            { "code": "sign_measure", "label": "警示标志与围挡措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "safety_measures", "label": "安全措施确认表", "type": "subform", "required": true, "options": [] },
+            { "code": "close_time", "label": "恢复通行时间", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_leader",
+          "print_hint": "work_permit",
+          "reports": ["断路作业次数与影响时长"],
+          "alerts": ["断路超期未恢复通行", "断路未保障消防通道"]
+        },
+        {
+          "key": "frm_gas_test",
+          "name": "气体检测记录",
+          "node_type": "form",
+          "purpose": "作业前与作业中的气体检测独立留痕，多张作业票都要引用它",
+          "fields": [
+            { "code": "test_no", "label": "检测编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "permit_no", "label": "关联作业证编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "test_location", "label": "检测点位", "type": "input_text", "required": true, "options": [] },
+            { "code": "test_time", "label": "检测时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "oxygen", "label": "氧含量（%）", "type": "number", "required": true, "options": [] },
+            { "code": "combustible", "label": "可燃气体（%LEL）", "type": "number", "required": true, "options": [] },
+            { "code": "toxic_name", "label": "有毒有害气体名称", "type": "input_text", "required": false, "options": [] },
+            { "code": "toxic_value", "label": "有毒有害气体浓度", "type": "input_text", "required": false, "options": [] },
+            { "code": "instrument", "label": "检测仪器型号与编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "tester", "label": "检测人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "result", "label": "检测结论", "type": "select", "required": true, "options": ["合格可作业", "不合格禁止作业", "需继续通风复测"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["按作业类型统计检测次数与合格率"],
+          "alerts": ["检测不合格但对应作业票已放行", "检测仪器超过校准有效期"]
+        }
+      ]
+    },
+    {
+      "key": "equipment_maintenance",
+      "name": "设备设施与检维修",
+      "priority": "core",
+      "purpose": "管设备设施台账、特种设备检验、定期点检与检维修作业安全",
+      "regulation_refs": ["GB/T 33000-2016 5.7", "特种设备安全法 第三十九条"],
+      "forms": [
+        {
+          "key": "frm_equipment_ledger",
+          "name": "设备设施台账",
+          "node_type": "form",
+          "purpose": "全部生产设备与安全设施的主档，风险单元与点检计划都挂在它上面",
+          "fields": [
+            { "code": "equip_code", "label": "设备编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "equip_name", "label": "设备名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "equip_type", "label": "设备类别", "type": "select", "required": true, "options": ["生产设备", "特种设备", "安全设施", "消防设施", "电气设备", "环保设备", "检测仪器"] },
+            { "code": "model", "label": "型号规格", "type": "input_text", "required": false, "options": [] },
+            { "code": "location", "label": "安装位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_dept", "label": "使用部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "设备责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "commission_date", "label": "投用日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "is_key", "label": "是否关键设备", "type": "radio", "required": true, "options": ["是", "否"] },
+            { "code": "status", "label": "运行状态", "type": "select", "required": true, "options": ["在用", "备用", "停用", "检修中", "已报废"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["按类别与部门统计设备数量", "关键设备清单"],
+          "alerts": ["关键设备没有操作规程", "停用超过一年未处置的设备"]
+        },
+        {
+          "key": "frm_special_equipment",
+          "name": "特种设备档案",
+          "node_type": "form",
+          "purpose": "锅炉压力容器起重机械等的使用登记与定期检验到期管理",
+          "fields": [
+            { "code": "equipment", "label": "对应设备", "type": "select_data", "required": true, "options": [] },
+            { "code": "special_type", "label": "特种设备类别", "type": "select", "required": true, "options": ["锅炉", "压力容器", "压力管道", "起重机械", "电梯", "客运索道", "大型游乐设施", "场（厂）内专用机动车辆"] },
+            { "code": "register_no", "label": "使用登记证编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "design_param", "label": "设计参数（压力/温度/载荷）", "type": "input_text", "required": false, "options": [] },
+            { "code": "last_inspect_date", "label": "上次检验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "next_inspect_date", "label": "下次检验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "inspect_org", "label": "检验机构", "type": "input_text", "required": false, "options": [] },
+            { "code": "inspect_result", "label": "检验结论", "type": "select", "required": true, "options": ["合格", "合格（有整改项）", "不合格", "待检验"] },
+            { "code": "operator", "label": "持证操作人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "report_file", "label": "检验报告", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["特种设备检验到期分布", "按类别统计特种设备数量"],
+          "alerts": ["定期检验到期前 60 天提醒", "超期未检验仍在使用的特种设备", "无持证人员操作的特种设备"]
+        },
+        {
+          "key": "frm_equipment_inspection",
+          "name": "设备定期点检记录",
+          "node_type": "form",
+          "purpose": "按班/日/周的点检留痕，是设备类隐患最主要的发现渠道",
+          "fields": [
+            { "code": "record_no", "label": "点检编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "equipment", "label": "设备", "type": "select_data", "required": true, "options": [] },
+            { "code": "check_cycle", "label": "点检周期", "type": "select", "required": true, "options": ["每班", "每日", "每周", "每月", "每季"] },
+            { "code": "check_date", "label": "点检日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "checker", "label": "点检人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "check_items", "label": "点检项目及结果", "type": "subform", "required": true, "options": [] },
+            { "code": "abnormal_found", "label": "是否发现异常", "type": "radio", "required": true, "options": ["正常", "异常已处理", "异常需报修"] },
+            { "code": "abnormal_desc", "label": "异常描述", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["点检执行率", "设备异常发现次数排名"],
+          "alerts": ["点检周期到期未执行", "异常需报修但未生成检维修单"]
+        },
+        {
+          "key": "frm_maintenance_order",
+          "name": "检维修作业单",
+          "node_type": "flow_form",
+          "purpose": "检维修要办交出、断电挂牌、复原验收，是最容易出事故的作业之一",
+          "fields": [
+            { "code": "order_no", "label": "作业单编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "equipment", "label": "检修设备", "type": "select_data", "required": true, "options": [] },
+            { "code": "maintain_type", "label": "检修类型", "type": "select", "required": true, "options": ["计划检修", "故障抢修", "停车大修", "预防性维护", "改造升级"] },
+            { "code": "work_content", "label": "检修内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "work_period", "label": "检修起止时间", "type": "date_range", "required": true, "options": [] },
+            { "code": "work_leader", "label": "检修负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "handover_confirm", "label": "设备交出确认（停车/泄压/置换/隔离）", "type": "textarea", "required": true, "options": [] },
+            { "code": "loto_confirm", "label": "断电挂牌上锁确认", "type": "textarea", "required": true, "options": [] },
+            { "code": "related_permits", "label": "关联特殊作业票编号", "type": "input_text", "required": false, "options": [] },
+            { "code": "is_outsourced", "label": "是否外委", "type": "radio", "required": true, "options": ["自行检修", "外委施工"] },
+            { "code": "contractor", "label": "施工单位", "type": "select_data", "required": false, "options": [] },
+            { "code": "accept_result", "label": "复原验收结论", "type": "select", "required": false, "options": ["验收合格可投用", "需返工", "待验收"] },
+            { "code": "accept_date", "label": "验收日期", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_safety_leader",
+          "print_hint": "standard_document",
+          "reports": ["按类型统计检维修次数与工时", "外委检修占比"],
+          "alerts": ["检维修超期未验收", "外委检修缺少安全协议", "检维修涉及动火但无动火票"]
+        },
+        {
+          "key": "frm_safety_device",
+          "name": "安全附件与防护装置台账",
+          "node_type": "form",
+          "purpose": "安全阀、压力表、联锁、报警仪、防护罩的校验与投用状态，摘除必须审批",
+          "fields": [
+            { "code": "device_code", "label": "编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "device_name", "label": "名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "device_type", "label": "类别", "type": "select", "required": true, "options": ["安全阀", "爆破片", "压力表", "温度计", "液位计", "安全联锁", "可燃/有毒气体报警仪", "防护罩", "限位装置", "静电接地", "防雷装置", "紧急切断"] },
+            { "code": "attach_equipment", "label": "所属设备", "type": "select_data", "required": true, "options": [] },
+            { "code": "last_calibrate_date", "label": "上次校验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "next_calibrate_date", "label": "下次校验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "set_value", "label": "整定值/报警值", "type": "input_text", "required": false, "options": [] },
+            { "code": "status", "label": "投用状态", "type": "select", "required": true, "options": ["正常投用", "已摘除（审批中）", "故障待修", "已停用"] },
+            { "code": "remove_approval", "label": "摘除审批单号", "type": "input_text", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["安全附件校验到期分布", "联锁摘除统计"],
+          "alerts": ["安全附件校验到期前 30 天提醒", "超期未校验仍投用", "联锁摘除超过 7 天未恢复"]
+        }
+      ]
+    },
+    {
+      "key": "occupational_health",
+      "name": "职业健康",
+      "priority": "core",
+      "purpose": "管职业病危害因素、定期检测、职业健康体检、防护用品发放与危害告知",
+      "regulation_refs": ["GB/T 33000-2016 5.7", "职业病防治法 第二十四条", "职业病防治法 第三十五条"],
+      "forms": [
+        {
+          "key": "frm_hazard_factor",
+          "name": "职业病危害因素台账",
+          "node_type": "form",
+          "purpose": "按岗位登记接触的粉尘、化学毒物、噪声、高温等因素及接触人数",
+          "fields": [
+            { "code": "factor_name", "label": "危害因素名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "factor_type", "label": "因素类别", "type": "select", "required": true, "options": ["粉尘", "化学毒物", "噪声", "振动", "高温", "低温", "电离辐射", "非电离辐射", "生物因素", "其他"] },
+            { "code": "work_area", "label": "存在场所", "type": "input_text", "required": true, "options": [] },
+            { "code": "positions", "label": "接触岗位", "type": "input_text", "required": true, "options": [] },
+            { "code": "exposed_count", "label": "接触人数", "type": "number", "required": true, "options": [] },
+            { "code": "limit_value", "label": "职业接触限值", "type": "input_text", "required": false, "options": [] },
+            { "code": "possible_disease", "label": "可能导致的职业病", "type": "input_text", "required": false, "options": [] },
+            { "code": "control_measure", "label": "防护措施", "type": "textarea", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类别统计危害因素与接触人数", "接触人数最多的岗位"],
+          "alerts": ["有危害因素但无年度检测记录的场所"]
+        },
+        {
+          "key": "frm_occupational_detection",
+          "name": "职业病危害因素检测报告",
+          "node_type": "form",
+          "purpose": "年度定期检测结果，超标点必须转成隐患整改",
+          "fields": [
+            { "code": "report_no", "label": "报告编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "detect_org", "label": "检测机构", "type": "input_text", "required": true, "options": [] },
+            { "code": "detect_date", "label": "检测日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "detect_type", "label": "检测类型", "type": "select", "required": true, "options": ["年度定期检测", "现状评价", "新改扩建项目检测", "委托检测"] },
+            { "code": "detect_items", "label": "检测点位与结果明细", "type": "subform", "required": true, "options": [] },
+            { "code": "over_limit_count", "label": "超标点数", "type": "number", "required": true, "options": [] },
+            { "code": "conclusion", "label": "检测结论", "type": "textarea", "required": true, "options": [] },
+            { "code": "report_file", "label": "检测报告", "type": "attachment", "required": false, "options": [] },
+            { "code": "publish_confirm", "label": "结果公布确认", "type": "textarea", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["超标点整改闭环率", "历年检测合格率趋势"],
+          "alerts": ["超过一年未开展定期检测", "超标点未生成整改任务", "检测结果未向员工公布"]
+        },
+        {
+          "key": "frm_health_exam",
+          "name": "职业健康体检记录",
+          "node_type": "form",
+          "purpose": "上岗前、在岗期间、离岗时的体检结论与复查跟踪",
+          "fields": [
+            { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "position", "label": "岗位", "type": "input_text", "required": true, "options": [] },
+            { "code": "exam_type", "label": "体检类型", "type": "select", "required": true, "options": ["上岗前", "在岗期间", "离岗时", "应急健康检查", "离岗后医学随访"] },
+            { "code": "contact_factors", "label": "接触的危害因素", "type": "multi_select", "required": true, "options": ["粉尘", "化学毒物", "噪声", "振动", "高温", "电离辐射", "非电离辐射", "生物因素"] },
+            { "code": "exam_org", "label": "体检机构", "type": "input_text", "required": true, "options": [] },
+            { "code": "exam_date", "label": "体检日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "next_exam_date", "label": "下次体检日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "result", "label": "体检结论", "type": "select", "required": true, "options": ["未见异常", "复查", "疑似职业病", "职业禁忌证", "其他疾病或异常"] },
+            { "code": "followup", "label": "处理与跟踪情况", "type": "textarea", "required": false, "options": [] },
+            { "code": "report_file", "label": "体检报告", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["体检覆盖率", "按结论统计人数", "疑似职业病跟踪情况"],
+          "alerts": ["接触危害因素但无上岗前体检的人员", "体检到期前 30 天提醒", "职业禁忌证人员仍在原岗位"]
+        },
+        {
+          "key": "frm_ppe_issue",
+          "name": "劳动防护用品发放记录",
+          "node_type": "form",
+          "purpose": "按岗位标准发放并签收，防护用品到期要能提醒更换",
+          "fields": [
+            { "code": "user", "label": "领用人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "issue_date", "label": "发放日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "items", "label": "发放明细（名称/规格/数量/有效期）", "type": "subform", "required": true, "options": [] },
+            { "code": "issuer", "label": "发放人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "sign_confirm", "label": "领用人签收", "type": "input_text", "required": false, "options": [] },
+            { "code": "next_issue_date", "label": "下次更换日期", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按部门统计防护用品发放量与费用", "发放覆盖率"],
+          "alerts": ["防护用品到期未更换", "接触危害因素岗位无发放记录"]
+        },
+        {
+          "key": "frm_occupational_notice",
+          "name": "职业病危害告知与警示",
+          "node_type": "form",
+          "purpose": "管告知卡、警示标识与合同告知条款的落实情况",
+          "fields": [
+            { "code": "notice_type", "label": "告知方式", "type": "select", "required": true, "options": ["劳动合同告知", "岗前培训告知", "公告栏公布", "告知卡张贴", "警示标识设置", "中文警示说明"] },
+            { "code": "factor", "label": "涉及的危害因素", "type": "select_data", "required": true, "options": [] },
+            { "code": "location", "label": "设置/告知位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "content", "label": "告知内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "notice_date", "label": "告知日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "owner_user", "label": "负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "photos", "label": "现场照片", "type": "image_upload", "required": false, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["有效", "需更新", "已失效"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["告知与警示设置覆盖率"],
+          "alerts": ["存在危害因素但无警示标识的场所"]
+        }
+      ]
+    },
+    {
+      "key": "emergency_management",
+      "name": "应急管理",
+      "priority": "core",
+      "purpose": "管应急预案的编制评审备案、演练与评估、应急物资与救援队伍",
+      "regulation_refs": ["GB/T 33000-2016 5.9", "安全生产法 第八十一条"],
+      "forms": [
+        {
+          "key": "frm_emergency_plan",
+          "name": "应急预案台账",
+          "node_type": "form",
+          "purpose": "综合预案、专项预案、现场处置方案的版本、评审与备案情况",
+          "fields": [
+            { "code": "plan_no", "label": "预案编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "plan_name", "label": "预案名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "plan_type", "label": "预案类型", "type": "select", "required": true, "options": ["综合应急预案", "专项应急预案", "现场处置方案"] },
+            { "code": "scenario", "label": "适用事故情景", "type": "input_text", "required": true, "options": [] },
+            { "code": "version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
+            { "code": "review_date", "label": "评审日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "filing_no", "label": "政府备案编号", "type": "input_text", "required": false, "options": [] },
+            { "code": "effective_date", "label": "发布日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "next_revise_date", "label": "下次修订日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "owner_user", "label": "预案负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "plan_file", "label": "预案文本", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计预案数量", "预案备案完成情况"],
+          "alerts": ["预案修订到期前 60 天提醒", "重大风险无对应的现场处置方案"]
+        },
+        {
+          "key": "frm_emergency_drill",
+          "name": "应急演练记录",
+          "node_type": "flow_form",
+          "purpose": "记录每一次演练的方案、实施与参演人员，是演练频次考核的依据",
+          "fields": [
+            { "code": "drill_no", "label": "演练编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "plan", "label": "对应预案", "type": "select_data", "required": true, "options": [] },
+            { "code": "drill_name", "label": "演练名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "drill_type", "label": "演练形式", "type": "select", "required": true, "options": ["桌面推演", "单项演练", "综合演练", "实战演练", "无脚本演练"] },
+            { "code": "drill_date", "label": "演练日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "location", "label": "演练地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "commander", "label": "总指挥", "type": "member_picker", "required": true, "options": [] },
+            { "code": "participants", "label": "参演人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "participant_count", "label": "参演人数", "type": "number", "required": true, "options": [] },
+            { "code": "process_desc", "label": "演练过程记录", "type": "textarea", "required": true, "options": [] },
+            { "code": "photos", "label": "演练影像", "type": "image_upload", "required": false, "options": [] }
+          ],
+          "approval_hint": "safety_confirm_only",
+          "print_hint": "standard_document",
+          "reports": ["年度演练次数与覆盖预案比例", "参演人数统计"],
+          "alerts": ["预案超过一年未演练", "综合演练未按计划开展"]
+        },
+        {
+          "key": "frm_drill_evaluation",
+          "name": "演练评估与改进",
+          "node_type": "form",
+          "purpose": "演练不评估等于没演练，发现的问题要转成改进项跟踪到底",
+          "fields": [
+            { "code": "drill", "label": "对应演练", "type": "select_data", "required": true, "options": [] },
+            { "code": "evaluator", "label": "评估人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "evaluate_date", "label": "评估日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "response_time", "label": "响应用时（分钟）", "type": "number", "required": false, "options": [] },
+            { "code": "found_problems", "label": "发现的问题", "type": "subform", "required": true, "options": [] },
+            { "code": "improve_items", "label": "改进措施与责任人", "type": "subform", "required": true, "options": [] },
+            { "code": "plan_revise_needed", "label": "是否需要修订预案", "type": "radio", "required": true, "options": ["需要", "不需要"] },
+            { "code": "conclusion", "label": "评估结论", "type": "select", "required": true, "options": ["优秀", "良好", "合格", "不合格需重演"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["演练评估结论分布", "改进项闭环率"],
+          "alerts": ["演练后 15 天未完成评估", "评估提出需修订预案但预案未更新", "改进措施超期未落实"]
+        },
+        {
+          "key": "frm_emergency_material",
+          "name": "应急物资装备台账",
+          "node_type": "form",
+          "purpose": "管应急物资的数量、存放位置与有效期，过期失效比没有更危险",
+          "fields": [
+            { "code": "material_code", "label": "物资编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "material_name", "label": "物资名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "category", "label": "物资类别", "type": "select", "required": true, "options": ["个体防护装备", "呼吸防护", "消防器材", "堵漏器材", "洗消器材", "医疗急救", "照明通讯", "抢险工具", "检测仪器"] },
+            { "code": "spec", "label": "规格型号", "type": "input_text", "required": false, "options": [] },
+            { "code": "quantity", "label": "数量", "type": "number", "required": true, "options": [] },
+            { "code": "unit", "label": "单位", "type": "input_text", "required": true, "options": [] },
+            { "code": "location", "label": "存放位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_user", "label": "保管人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "expire_date", "label": "有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "last_check_date", "label": "上次检查日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["完好可用", "需维护", "已失效待更换", "数量不足"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["按类别统计物资数量与完好率", "物资有效期分布"],
+          "alerts": ["应急物资有效期前 30 天提醒", "物资数量低于预案要求配置", "超过一个季度未检查的物资点"]
+        },
+        {
+          "key": "frm_emergency_team",
+          "name": "应急救援队伍与联络",
+          "node_type": "form",
+          "purpose": "应急组织成员、职责与联络方式，突发时要能立刻找到人",
+          "fields": [
+            { "code": "team_name", "label": "队伍/小组名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "team_type", "label": "类别", "type": "select", "required": true, "options": ["应急指挥部", "抢险救援组", "疏散引导组", "医疗救护组", "警戒保卫组", "后勤保障组", "通讯联络组", "外部救援力量"] },
+            { "code": "leader", "label": "负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "leader_phone", "label": "负责人电话", "type": "input_text", "required": true, "options": [] },
+            { "code": "members", "label": "成员", "type": "member_multi", "required": false, "options": [] },
+            { "code": "external_contact", "label": "外部联络（单位/电话）", "type": "textarea", "required": false, "options": [] },
+            { "code": "duty", "label": "应急职责", "type": "textarea", "required": true, "options": [] },
+            { "code": "update_date", "label": "最近更新日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["应急组织完整性核查"],
+          "alerts": ["应急联络信息超过半年未更新", "成员已离职但仍在应急队伍中"]
+        }
+      ]
+    },
+    {
+      "key": "accident_management",
+      "name": "事故事件管理",
+      "priority": "core",
+      "purpose": "管事故与未遂事件的上报、调查、原因分析与纠正预防措施闭环",
+      "regulation_refs": ["GB/T 33000-2016 5.10", "生产安全事故报告和调查处理条例"],
+      "forms": [
+        {
+          "key": "frm_incident_report",
+          "name": "事故事件报告",
+          "node_type": "flow_form",
+          "purpose": "事故发生后立即上报，必须直达主要负责人，时效是这张表的核心",
+          "fields": [
+            { "code": "report_no", "label": "报告编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "incident_type", "label": "事件类型", "type": "select", "required": true, "options": ["生产安全事故", "未遂事件", "设备事故", "火灾事故", "交通事故", "环境事件", "职业病事件", "其他异常"] },
+            { "code": "accident_level", "label": "事故等级", "type": "select", "required": true, "options": ["特别重大事故", "重大事故", "较大事故", "一般事故", "轻微事件", "未遂事件"] },
+            { "code": "happen_time", "label": "发生时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "report_time", "label": "上报时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "location", "label": "发生地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "involved_dept", "label": "涉事部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "reporter", "label": "报告人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "main_leader", "label": "企业主要负责人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "casualty_count", "label": "伤亡人数", "type": "number", "required": true, "options": [] },
+            { "code": "direct_loss", "label": "直接经济损失（元）", "type": "number", "required": false, "options": [] },
+            { "code": "process_desc", "label": "事故经过", "type": "textarea", "required": true, "options": [] },
+            { "code": "emergency_action", "label": "已采取的应急措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "report_to_gov", "label": "是否上报政府部门", "type": "radio", "required": true, "options": ["已上报", "无需上报", "待上报"] },
+            { "code": "photos", "label": "现场照片", "type": "image_upload", "required": false, "options": [] }
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "incident_report",
+          "reports": ["按类型与等级统计事故事件", "事故趋势与同比", "百万工时伤害率"],
+          "alerts": ["事故发生后 1 小时内未上报", "需上报政府但状态仍为待上报", "同一部门月内发生两起以上事件"]
+        },
+        {
+          "key": "frm_incident_investigation",
+          "name": "事故调查报告",
+          "node_type": "flow_form",
+          "purpose": "调查组构成、直接与间接原因、责任认定与处理建议",
+          "fields": [
+            { "code": "investigation_no", "label": "调查编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "incident", "label": "对应事故事件", "type": "select_data", "required": true, "options": [] },
+            { "code": "team_members", "label": "调查组成员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "start_date", "label": "调查开始日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "finish_date", "label": "调查完成日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "direct_cause", "label": "直接原因", "type": "textarea", "required": true, "options": [] },
+            { "code": "indirect_cause", "label": "间接原因（管理原因）", "type": "textarea", "required": true, "options": [] },
+            { "code": "analysis_method", "label": "分析方法", "type": "select", "required": false, "options": ["事故树分析 FTA", "5Why 追问", "鱼骨图", "变更分析", "屏障分析"] },
+            { "code": "responsibility", "label": "责任认定与处理建议", "type": "textarea", "required": true, "options": [] },
+            { "code": "lesson_learned", "label": "经验教训", "type": "textarea", "required": true, "options": [] },
+            { "code": "report_file", "label": "调查报告全文", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["事故间接原因分类统计", "调查平均耗时"],
+          "alerts": ["事故上报后 15 天未完成调查", "调查完成但未生成纠正预防措施"]
+        },
+        {
+          "key": "frm_corrective_action",
+          "name": "纠正预防措施",
+          "node_type": "form",
+          "purpose": "把调查结论变成可跟踪的整改项，这是事故管理唯一真正产生价值的环节",
+          "fields": [
+            { "code": "action_no", "label": "措施编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "source_type", "label": "来源类型", "type": "select", "required": true, "options": ["事故调查", "演练评估", "隐患排查", "外部检查", "内部审核", "员工建议"] },
+            { "code": "source_no", "label": "来源单号", "type": "input_text", "required": false, "options": [] },
+            { "code": "action_desc", "label": "措施内容", "type": "textarea", "required": true, "options": [] },
+            { "code": "action_type", "label": "措施性质", "type": "select", "required": true, "options": ["纠正措施", "预防措施", "工程改造", "制度修订", "培训强化"] },
+            { "code": "owner_dept", "label": "责任部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "due_date", "label": "完成期限", "type": "date_time", "required": true, "options": [] },
+            { "code": "status", "label": "落实状态", "type": "select", "required": true, "options": ["待执行", "执行中", "已完成", "已验证有效", "已取消"] },
+            { "code": "verify_desc", "label": "有效性验证说明", "type": "textarea", "required": false, "options": [] },
+            { "code": "evidence", "label": "落实证据", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["纠正预防措施闭环率", "按来源统计措施数量"],
+          "alerts": ["措施超期未完成", "已完成但未做有效性验证"]
+        },
+        {
+          "key": "frm_near_miss",
+          "name": "未遂事件与隐患随手拍",
+          "node_type": "form",
+          "purpose": "鼓励全员上报「差一点就出事」，是低成本发现问题的最好渠道",
+          "fields": [
+            { "code": "report_no", "label": "上报编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "reporter", "label": "上报人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "happen_time", "label": "发生时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "location", "label": "发生地点", "type": "input_text", "required": true, "options": [] },
+            { "code": "desc", "label": "情况描述", "type": "textarea", "required": true, "options": [] },
+            { "code": "photos", "label": "现场照片", "type": "image_upload", "required": false, "options": [] },
+            { "code": "possible_consequence", "label": "可能造成的后果", "type": "textarea", "required": false, "options": [] },
+            { "code": "handle_dept", "label": "受理部门", "type": "department_picker", "required": false, "options": [] },
+            { "code": "handle_result", "label": "处理结果", "type": "textarea", "required": false, "options": [] },
+            { "code": "reward_points", "label": "奖励积分/金额", "type": "number", "required": false, "options": [] },
+            { "code": "status", "label": "处理状态", "type": "select", "required": true, "options": ["待受理", "处理中", "已处理", "已转隐患", "不予受理"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["员工上报数量与部门分布", "上报转隐患比例", "奖励发放统计"],
+          "alerts": ["上报后 3 天未受理"]
+        }
+      ]
+    },
+    {
+      "key": "inspection_assessment",
+      "name": "安全检查与考核奖惩",
+      "priority": "core",
+      "purpose": "管各级安全检查、安全会议、考核奖惩与安全生产费用投入",
+      "regulation_refs": ["GB/T 33000-2016 5.2", "GB/T 33000-2016 5.11", "安全生产法 第二十三条"],
+      "forms": [
+        {
+          "key": "frm_safety_inspection",
+          "name": "综合安全检查记录",
+          "node_type": "flow_form",
+          "purpose": "厂级、部门级、班组级检查的统一留痕，问题清单挂在明细里",
+          "fields": [
+            { "code": "record_no", "label": "检查编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "inspect_level", "label": "检查层级", "type": "select", "required": true, "options": ["公司级", "部门级", "车间级", "班组级", "政府/第三方检查"] },
+            { "code": "inspect_date", "label": "检查日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "inspect_scope", "label": "受检单位/区域", "type": "input_text", "required": true, "options": [] },
+            { "code": "inspectors", "label": "检查人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "checklist", "label": "检查项与结果", "type": "subform", "required": true, "options": [] },
+            { "code": "problem_count", "label": "发现问题数", "type": "number", "required": true, "options": [] },
+            { "code": "score", "label": "检查得分", "type": "number", "required": false, "options": [] },
+            { "code": "conclusion", "label": "检查结论", "type": "textarea", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": "safety_confirm_only",
+          "print_hint": "inspection_checklist",
+          "reports": ["各单位检查得分排名", "按层级统计检查次数与问题数"],
+          "alerts": ["检查发现的问题未登记为隐患", "月度检查计划未完成的单位"]
+        },
+        {
+          "key": "frm_safety_meeting",
+          "name": "安全生产会议记录",
+          "node_type": "form",
+          "purpose": "安委会、专题会、班前会的议题与决议事项跟踪",
+          "fields": [
+            { "code": "meeting_no", "label": "会议编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "meeting_type", "label": "会议类型", "type": "select", "required": true, "options": ["安全生产委员会会议", "月度安全例会", "专题安全会议", "事故分析会", "班前会", "安全交底会"] },
+            { "code": "meeting_date", "label": "会议日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "host", "label": "主持人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "attendees", "label": "参会人员", "type": "member_multi", "required": true, "options": [] },
+            { "code": "topics", "label": "会议议题", "type": "textarea", "required": true, "options": [] },
+            { "code": "resolutions", "label": "决议事项与责任人", "type": "subform", "required": true, "options": [] },
+            { "code": "minutes_file", "label": "会议纪要", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["会议召开频次", "决议事项闭环率"],
+          "alerts": ["安委会超过一个季度未召开", "决议事项超期未落实"]
+        },
+        {
+          "key": "frm_reward_punish",
+          "name": "安全考核奖惩记录",
+          "node_type": "flow_form",
+          "purpose": "把考核结果与奖惩挂钩，是安全责任真正有牙齿的那一环",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "kind", "label": "类型", "type": "radio", "required": true, "options": ["奖励", "处罚"] },
+            { "code": "target_type", "label": "对象类型", "type": "radio", "required": true, "options": ["个人", "部门", "相关方"] },
+            { "code": "target_user", "label": "个人", "type": "member_picker", "required": false, "options": [] },
+            { "code": "target_dept", "label": "部门", "type": "department_picker", "required": false, "options": [] },
+            { "code": "reason", "label": "事由", "type": "textarea", "required": true, "options": [] },
+            { "code": "basis", "label": "依据条款", "type": "input_text", "required": false, "options": [] },
+            { "code": "amount", "label": "金额（元）", "type": "number", "required": false, "options": [] },
+            { "code": "other_measure", "label": "其他措施", "type": "select", "required": false, "options": ["通报表扬", "通报批评", "责令整改", "停职学习", "降级", "解除合同", "取消入厂资格"] },
+            { "code": "record_date", "label": "记录日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "proposer", "label": "提出人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["奖惩次数与金额统计", "按部门统计处罚分布"],
+          "alerts": ["同一人员季度内被处罚三次以上"]
+        },
+        {
+          "key": "frm_safety_fund",
+          "name": "安全生产费用投入台账",
+          "node_type": "form",
+          "purpose": "按法定用途归集安全投入，是政府检查必查项也是预算依据",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "fund_year", "label": "年度", "type": "input_text", "required": true, "options": [] },
+            { "code": "use_category", "label": "费用用途", "type": "select", "required": true, "options": ["安全技术措施工程", "安全设备设施更新维护", "重大危险源监控", "隐患排查治理", "安全生产检查评价咨询", "安全培训教育", "应急救援器材与演练", "劳动防护用品", "安全责任保险", "其他"] },
+            { "code": "item_desc", "label": "项目说明", "type": "textarea", "required": true, "options": [] },
+            { "code": "amount", "label": "金额（元）", "type": "number", "required": true, "options": [] },
+            { "code": "apply_dept", "label": "使用部门", "type": "department_picker", "required": true, "options": [] },
+            { "code": "spend_date", "label": "发生日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "voucher", "label": "凭证附件", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["安全投入年度汇总与用途占比", "投入额占营业收入比例"],
+          "alerts": ["年度过半但安全投入不足预算的 40%"]
+        }
+      ]
+    },
+    {
+      "key": "contractor_management",
+      "name": "相关方管理",
+      "priority": "recommended",
+      "purpose": "管承包商与供应商的资质审查、安全协议、入厂教育与安全绩效考核",
+      "regulation_refs": ["GB/T 33000-2016 5.8", "安全生产法 第四十九条"],
+      "forms": [
+        {
+          "key": "frm_contractor",
+          "name": "相关方档案",
+          "node_type": "form",
+          "purpose": "承包商、供应商、租赁方的主档，资质与准入状态挂在这里",
+          "fields": [
+            { "code": "contractor_code", "label": "相关方编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "contractor_name", "label": "单位名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "contractor_type", "label": "相关方类型", "type": "select", "required": true, "options": ["施工承包商", "检维修承包商", "劳务派遣", "物流运输", "物业保洁", "设备租赁", "危废处置", "供应商"] },
+            { "code": "business_license", "label": "营业执照号", "type": "input_text", "required": true, "options": [] },
+            { "code": "safety_license", "label": "安全生产许可证号", "type": "input_text", "required": false, "options": [] },
+            { "code": "license_expire_date", "label": "许可证有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "contact_person", "label": "联系人", "type": "input_text", "required": true, "options": [] },
+            { "code": "contact_phone", "label": "联系电话", "type": "input_text", "required": true, "options": [] },
+            { "code": "access_status", "label": "准入状态", "type": "select", "required": true, "options": ["合格准入", "待审查", "暂停合作", "黑名单"] },
+            { "code": "qualification_files", "label": "资质材料", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计相关方数量", "准入状态分布"],
+          "alerts": ["安全生产许可证到期前 60 天提醒", "黑名单单位仍有在场作业"]
+        },
+        {
+          "key": "frm_contractor_qualification",
+          "name": "相关方资质审查",
+          "node_type": "flow_form",
+          "purpose": "准入前的资质与安全能力审查，通过才能签协议进场",
+          "fields": [
+            { "code": "review_no", "label": "审查编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "contractor", "label": "相关方", "type": "select_data", "required": true, "options": [] },
+            { "code": "review_date", "label": "审查日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "review_items", "label": "审查项与结果", "type": "subform", "required": true, "options": [] },
+            { "code": "past_accident", "label": "近三年事故情况", "type": "textarea", "required": false, "options": [] },
+            { "code": "reviewer", "label": "审查人", "type": "member_multi", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "result", "label": "审查结论", "type": "select", "required": true, "options": ["合格准入", "限期整改后准入", "不合格"] },
+            { "code": "valid_until", "label": "准入有效期至", "type": "date_time", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "standard_document",
+          "reports": ["资质审查通过率", "准入到期分布"],
+          "alerts": ["准入有效期到期前 30 天提醒", "未审查即进场作业的单位"]
+        },
+        {
+          "key": "frm_safety_agreement",
+          "name": "安全生产管理协议",
+          "node_type": "flow_form",
+          "purpose": "法定必签的协议，是一份要打印签字盖章的文书，不是一张带明细的表格",
+          "fields": [
+            { "code": "agreement_no", "label": "协议编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "contractor", "label": "相关方", "type": "select_data", "required": true, "options": [] },
+            { "code": "project_name", "label": "项目/服务名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "agreement_period", "label": "协议期限", "type": "date_range", "required": true, "options": [] },
+            { "code": "our_duty", "label": "我方安全责任", "type": "textarea", "required": true, "options": [] },
+            { "code": "their_duty", "label": "相关方安全责任", "type": "textarea", "required": true, "options": [] },
+            { "code": "agreement_body", "label": "协议正文", "type": "textarea", "required": true, "options": [] },
+            { "code": "coordinate_person", "label": "我方协调人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
+            { "code": "insurance_info", "label": "保险情况", "type": "input_text", "required": false, "options": [] },
+            { "code": "sign_date", "label": "签订日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "agreement_file", "label": "协议扫描件", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "agreement_document",
+          "reports": ["协议签订覆盖率", "协议到期分布"],
+          "alerts": ["有在场作业但无有效安全协议", "协议到期前 30 天提醒"]
+        },
+        {
+          "key": "frm_contractor_assessment",
+          "name": "相关方安全绩效考核",
+          "node_type": "form",
+          "purpose": "把相关方在场期间的违章与事故记录下来，直接影响下次准入",
+          "fields": [
+            { "code": "assess_no", "label": "考核编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "contractor", "label": "相关方", "type": "select_data", "required": true, "options": [] },
+            { "code": "assess_period", "label": "考核周期", "type": "date_range", "required": true, "options": [] },
+            { "code": "violation_count", "label": "违章次数", "type": "number", "required": true, "options": [] },
+            { "code": "accident_count", "label": "事故事件次数", "type": "number", "required": true, "options": [] },
+            { "code": "assess_items", "label": "考核项与扣分", "type": "subform", "required": true, "options": [] },
+            { "code": "score", "label": "考核得分", "type": "number", "required": true, "options": [] },
+            { "code": "result", "label": "考核结论", "type": "select", "required": true, "options": ["优秀", "合格", "警告", "暂停合作", "列入黑名单"] },
+            { "code": "assessor", "label": "考核人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "assess_date", "label": "考核日期", "type": "date_time", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["相关方得分排名", "违章与事故次数统计"],
+          "alerts": ["考核为暂停合作但仍在场作业", "在场超过一个季度未考核的单位"]
+        }
+      ]
+    },
+    {
+      "key": "hazchem_management",
+      "name": "危险化学品管理",
+      "priority": "optional",
+      "purpose": "涉化企业专项：危化品台账、MSDS、出入库、重大危险源与储存区检查",
+      "regulation_refs": ["危险化学品安全管理条例", "GB 18218-2018", "GB 15603"],
+      "forms": [
+        {
+          "key": "frm_hazchem_ledger",
+          "name": "危险化学品台账",
+          "node_type": "form",
+          "purpose": "全部危化品的品名、危险性分类、最大储存量与储存位置",
+          "fields": [
+            { "code": "chem_code", "label": "物料编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "chem_name", "label": "化学品名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "cas_no", "label": "CAS 号", "type": "input_text", "required": false, "options": [] },
+            { "code": "un_no", "label": "UN 号", "type": "input_text", "required": false, "options": [] },
+            { "code": "hazard_class", "label": "危险性类别", "type": "multi_select", "required": true, "options": ["爆炸品", "易燃气体", "易燃液体", "易燃固体", "氧化性物质", "有机过氧化物", "毒性物质", "腐蚀性物质", "加压气体", "自燃物质", "遇水放出易燃气体的物质", "环境危害物质"] },
+            { "code": "is_highly_toxic", "label": "是否剧毒化学品", "type": "radio", "required": true, "options": ["是", "否"] },
+            { "code": "is_key_regulated", "label": "是否重点监管危化品", "type": "radio", "required": true, "options": ["是", "否"] },
+            { "code": "max_storage", "label": "最大储存量", "type": "input_text", "required": true, "options": [] },
+            { "code": "storage_location", "label": "储存位置", "type": "input_text", "required": true, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "detail_label",
+          "reports": ["按危险性类别统计品种与储量", "剧毒与重点监管品清单"],
+          "alerts": ["实际储量超过最大储存量", "危化品无对应 MSDS"]
+        },
+        {
+          "key": "frm_msds",
+          "name": "安全技术说明书（MSDS）",
+          "node_type": "form",
+          "purpose": "每种危化品必须有 MSDS 并在作业现场可取用",
+          "fields": [
+            { "code": "chemical", "label": "化学品", "type": "select_data", "required": true, "options": [] },
+            { "code": "version", "label": "版本/修订日期", "type": "input_text", "required": true, "options": [] },
+            { "code": "hazard_desc", "label": "危险性概述", "type": "textarea", "required": true, "options": [] },
+            { "code": "first_aid", "label": "急救措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "fire_fighting", "label": "消防措施", "type": "textarea", "required": true, "options": [] },
+            { "code": "leak_handling", "label": "泄漏应急处理", "type": "textarea", "required": true, "options": [] },
+            { "code": "protection", "label": "接触控制与个体防护", "type": "textarea", "required": true, "options": [] },
+            { "code": "storage_transport", "label": "储存与运输注意事项", "type": "textarea", "required": false, "options": [] },
+            { "code": "msds_file", "label": "MSDS 文件", "type": "attachment", "required": false, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["MSDS 覆盖率"],
+          "alerts": ["MSDS 超过三年未更新"]
+        },
+        {
+          "key": "frm_hazchem_inout",
+          "name": "危险化学品出入库记录",
+          "node_type": "flow_form",
+          "purpose": "剧毒品必须双人双锁、逐笔登记，账实必须相符",
+          "fields": [
+            { "code": "record_no", "label": "记录编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "chemical", "label": "化学品", "type": "select_data", "required": true, "options": [] },
+            { "code": "direction", "label": "出入库方向", "type": "radio", "required": true, "options": ["入库", "出库", "退库", "报废处置"] },
+            { "code": "quantity", "label": "数量", "type": "number", "required": true, "options": [] },
+            { "code": "unit", "label": "单位", "type": "input_text", "required": true, "options": [] },
+            { "code": "balance", "label": "结存数量", "type": "number", "required": true, "options": [] },
+            { "code": "purpose", "label": "用途/去向", "type": "input_text", "required": true, "options": [] },
+            { "code": "operate_time", "label": "操作时间", "type": "date_time", "required": true, "options": [] },
+            { "code": "operator", "label": "操作人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "second_operator", "label": "第二保管人（剧毒品必填）", "type": "member_picker", "required": false, "options": [] },
+            { "code": "keeper", "label": "库管确认人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": "owner_then_safety",
+          "print_hint": "standard_document",
+          "reports": ["危化品收发存日报月报", "按用途统计领用量"],
+          "alerts": ["剧毒品出库缺少双人签字", "账面结存与盘点不一致", "结存超过最大储存量"]
+        },
+        {
+          "key": "frm_major_hazard_source",
+          "name": "重大危险源档案",
+          "node_type": "form",
+          "purpose": "按 GB 18218 辨识分级，登记监控措施与评估备案情况",
+          "fields": [
+            { "code": "source_code", "label": "危险源编号", "type": "input_text", "required": true, "options": [] },
+            { "code": "source_name", "label": "危险源名称", "type": "input_text", "required": true, "options": [] },
+            { "code": "source_type", "label": "类型", "type": "select", "required": true, "options": ["生产场所", "储存场所", "储罐区", "库区", "生产装置"] },
+            { "code": "level", "label": "分级结果", "type": "select", "required": true, "options": ["一级", "二级", "三级", "四级"] },
+            { "code": "involved_chemicals", "label": "涉及危化品与储量", "type": "subform", "required": true, "options": [] },
+            { "code": "identify_result", "label": "辨识计算过程（R 值）", "type": "textarea", "required": true, "options": [] },
+            { "code": "monitor_measure", "label": "监控措施（监测/联锁/视频）", "type": "textarea", "required": true, "options": [] },
+            { "code": "assess_date", "label": "安全评估日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "next_assess_date", "label": "下次评估日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "filing_no", "label": "政府备案编号", "type": "input_text", "required": false, "options": [] },
+            { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] }
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按级别统计重大危险源", "评估到期分布"],
+          "alerts": ["重大危险源安全评估到期前 90 天提醒", "一二级重大危险源未接入实时监测", "未向政府部门备案"]
+        },
+        {
+          "key": "frm_hazchem_area_check",
+          "name": "危化品储存区专项检查",
+          "node_type": "form",
+          "purpose": "储罐区、库房、气瓶间的专项检查，检查项与通用安全检查不同",
+          "fields": [
+            { "code": "record_no", "label": "检查编号", "type": "serial_number", "required": true, "options": [] },
+            { "code": "area_name", "label": "检查区域", "type": "input_text", "required": true, "options": [] },
+            { "code": "area_type", "label": "区域类型", "type": "select", "required": true, "options": ["储罐区", "危化品库房", "气瓶间", "装卸台", "泵房", "调度罐区"] },
+            { "code": "check_date", "label": "检查日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "checker", "label": "检查人", "type": "member_picker", "required": true, "options": [] },
+            { "code": "check_items", "label": "检查项与结果（通风/温湿度/静电/消防/围堰/标识/分类存放）", "type": "subform", "required": true, "options": [] },
+            { "code": "gas_alarm_status", "label": "气体报警仪状态", "type": "select", "required": true, "options": ["正常", "故障", "已摘除", "未安装"] },
+            { "code": "problem_desc", "label": "发现问题", "type": "textarea", "required": false, "options": [] },
+            { "code": "result", "label": "检查结论", "type": "select", "required": true, "options": ["合格", "需整改", "立即停用"] }
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["按区域统计检查次数与问题数"],
+          "alerts": ["气体报警仪故障或摘除超过 24 小时", "储存区检查判定立即停用但仍在使用"]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "key": "industry",
+      "title": "贵公司属于哪类行业？",
+      "type": "single",
+      "options": ["化工/石化", "机械加工/制造", "建筑施工", "冶金/有色", "仓储物流", "食品加工", "纺织服装", "电力/能源", "矿山", "其他一般工业"],
+      "recommended": "化工/石化",
+      "why": "涉化行业适用的专项管理最多（危化品、重大危险源、八类特殊作业票都要上），按这一档生成覆盖面最全；用不到的模块在目录确认时删掉比事后补要省事得多",
+      "affects": ["hazchem_management", "special_work"]
+    },
+    {
+      "key": "hazchem_involved",
+      "title": "是否使用、储存或生产危险化学品？",
+      "type": "single",
+      "options": ["是，且构成重大危险源", "是，但未构成重大危险源", "仅少量使用（如实验室试剂）", "完全不涉及"],
+      "recommended": "是，但未构成重大危险源",
+      "why": "只要涉化就必须有危化品台账与 MSDS，这是执法检查的必查项；先按「涉化但未构成重大危险源」生成，构成重大危险源的话再补重大危险源档案即可",
+      "affects": ["hazchem_management"]
+    },
+    {
+      "key": "permit_types",
+      "title": "现场会发生哪些特殊作业？",
+      "type": "multiple",
+      "options": ["动火作业", "受限空间作业", "高处作业", "吊装作业", "临时用电", "盲板抽堵", "动土作业", "断路作业"],
+      "recommended": ["动火作业", "受限空间作业", "高处作业", "吊装作业", "临时用电"],
+      "why": "动火、受限空间、高处、吊装、临时用电这五类几乎所有生产企业都会遇到，也是事故最集中的五类；盲板抽堵和动土主要出现在化工与管线密集的厂区",
+      "affects": ["special_work"]
+    },
+    {
+      "key": "special_equipment",
+      "title": "是否使用特种设备（锅炉、压力容器、起重机械、厂内车辆等）？",
+      "type": "single",
+      "options": ["是，且有多台", "是，少量", "没有"],
+      "recommended": "是，少量",
+      "why": "特种设备的定期检验超期是最常见的违法情形之一，必须有档案和到期提醒；哪怕只有一台叉车也算特种设备",
+      "affects": ["equipment_maintenance"]
+    },
+    {
+      "key": "occupational_factors",
+      "title": "存在哪些职业病危害因素？",
+      "type": "multiple",
+      "options": ["粉尘", "化学毒物", "噪声", "高温", "振动", "电离/非电离辐射", "基本没有"],
+      "recommended": ["粉尘", "噪声"],
+      "why": "粉尘和噪声在生产型企业里几乎无法避免，也是职业病申报量最大的两类；有危害因素就必须做年度检测和职业健康体检",
+      "affects": ["occupational_health"]
+    },
+    {
+      "key": "contractor_scope",
+      "title": "是否有承包商、劳务派遣或外来施工单位进场？",
+      "type": "single",
+      "options": ["经常有，且规模较大", "偶尔有检维修外委", "几乎没有"],
+      "recommended": "偶尔有检维修外委",
+      "why": "只要有外来单位施工，法律就要求签订安全生产管理协议并做统一协调管理；相关方事故往往算在发包方头上",
+      "affects": ["contractor_management"]
+    },
+    {
+      "key": "org_scale",
+      "title": "企业从业人数规模？",
+      "type": "single",
+      "options": ["100 人以下", "100~300 人", "300~1000 人", "1000 人以上"],
+      "recommended": "100~300 人",
+      "why": "人数决定安全管理人员的法定配备要求与是否必须设置安全生产管理机构，也决定培训与检查的组织层级要不要拆到车间班组",
+      "affects": ["org_personnel", "inspection_assessment"]
+    },
+    {
+      "key": "multi_site",
+      "title": "是否多厂区或多分公司？",
+      "type": "single",
+      "options": ["单一厂区", "同城多厂区", "跨地区多分公司"],
+      "recommended": "单一厂区",
+      "why": "多厂区需要在检查与考核里按厂区分别统计和排名；单一厂区先按简单结构生成，将来扩张时加一个厂区字段即可",
+      "affects": ["inspection_assessment"]
+    },
+    {
+      "key": "standardization_goal",
+      "title": "是否有安全生产标准化达标或等级评审的计划？",
+      "type": "single",
+      "options": ["要创建一级/二级标准化", "要维持现有等级", "暂时没有这个打算"],
+      "recommended": "要创建一级/二级标准化",
+      "why": "按标准化评审的要求生成，目标责任、制度评审、记录留痕会做得最完整；这套记录同时也能直接应付日常执法检查",
+      "affects": ["goal_responsibility", "inspection_assessment"]
+    },
+    {
+      "key": "emergency_scope",
+      "title": "应急管理希望管到什么程度？",
+      "type": "single",
+      "options": ["预案 + 演练 + 物资 + 队伍全套", "只管预案与演练记录", "只做最基本的预案备案"],
+      "recommended": "预案 + 演练 + 物资 + 队伍全套",
+      "why": "应急物资过期失效比没有更危险，而这件事只有建了台账才管得住；全套生成之后不用的表单可以停用，但缺了再补要重新梳理一遍",
+      "affects": ["emergency_management"]
+    }
+  ],
+  "completeness_rules": [
+    { "kind": "module_required", "module": "goal_responsibility" },
+    { "kind": "module_required", "module": "org_personnel" },
+    { "kind": "module_required", "module": "education_training" },
+    { "kind": "module_required", "module": "risk_control" },
+    { "kind": "module_required", "module": "hazard_investigation" },
+    { "kind": "module_required", "module": "special_work" },
+    { "kind": "module_required", "module": "equipment_maintenance" },
+    { "kind": "module_required", "module": "occupational_health" },
+    { "kind": "module_required", "module": "emergency_management" },
+    { "kind": "module_required", "module": "accident_management" },
+    { "kind": "module_required", "module": "inspection_assessment" },
+
+    { "kind": "field_required", "form": "frm_risk_point", "code": "risk_level" },
+    { "kind": "field_required", "form": "frm_risk_point", "code": "owner_user" },
+    { "kind": "field_required", "form": "frm_risk_point", "code": "accident_type" },
+    { "kind": "field_required", "form": "frm_control_measure", "code": "measure_type" },
+    { "kind": "field_required", "form": "frm_control_measure", "code": "implement_status" },
+    { "kind": "field_required", "form": "frm_hazard_item", "code": "hazard_level" },
+    { "kind": "field_required", "form": "frm_hazard_item", "code": "due_date" },
+    { "kind": "field_required", "form": "frm_hazard_item", "code": "status" },
+    { "kind": "field_required", "form": "frm_hazard_verify", "code": "verify_result" },
+    { "kind": "field_required", "form": "frm_permit_hotwork", "code": "hotwork_level" },
+    { "kind": "field_required", "form": "frm_permit_hotwork", "code": "gas_test_result" },
+    { "kind": "field_required", "form": "frm_permit_hotwork", "code": "guardian" },
+    { "kind": "field_required", "form": "frm_permit_confined", "code": "gas_test_result" },
+    { "kind": "field_required", "form": "frm_permit_confined", "code": "guardian" },
+    { "kind": "field_required", "form": "frm_permit_height", "code": "fall_protection" },
+    { "kind": "field_required", "form": "frm_qualification_cert", "code": "review_due_date" },
+    { "kind": "field_required", "form": "frm_special_equipment", "code": "next_inspect_date" },
+    { "kind": "field_required", "form": "frm_safety_device", "code": "next_calibrate_date" },
+    { "kind": "field_required", "form": "frm_three_level_edu", "code": "total_hours" },
+    { "kind": "field_required", "form": "frm_health_exam", "code": "exam_type" },
+    { "kind": "field_required", "form": "frm_health_exam", "code": "result" },
+    { "kind": "field_required", "form": "frm_emergency_material", "code": "expire_date" },
+    { "kind": "field_required", "form": "frm_emergency_plan", "code": "next_revise_date" },
+    { "kind": "field_required", "form": "frm_drill_evaluation", "code": "improve_items" },
+    { "kind": "field_required", "form": "frm_incident_report", "code": "accident_level" },
+    { "kind": "field_required", "form": "frm_incident_report", "code": "report_time" },
+    { "kind": "field_required", "form": "frm_incident_investigation", "code": "indirect_cause" },
+    { "kind": "field_required", "form": "frm_corrective_action", "code": "status" },
+    { "kind": "field_required", "form": "frm_safety_inspection", "code": "checklist" },
+    { "kind": "field_required", "form": "frm_safety_fund", "code": "use_category" }
+  ],
+  "glossary": [
+    { "term": "双重预防机制", "explain": "风险分级管控 + 隐患排查治理两套机制并行。前者管「还没变成问题的风险」，后者管「已经出现的问题」，两者共用同一套责任人与区域划分" },
+    { "term": "四不放过", "explain": "事故原因不查清不放过、责任不落实不放过、整改措施不落实不放过、教训不吸取不放过。对应事故调查报告与纠正预防措施两张表的必填项" },
+    { "term": "三级安全教育", "explain": "新员工入职必须依次完成厂级、车间级、班组级三级教育并考核合格，未完成不得独立上岗" },
+    { "term": "LEC 法", "explain": "作业条件危险性评价法，风险值 D = L（事故可能性）× E（暴露于危险环境的频率）× C（后果严重性），按 D 值划分风险等级" },
+    { "term": "LS 法", "explain": "风险矩阵法，风险度 R = L（可能性）× S（后果严重性），比 LEC 少一个维度，适合作业活动较简单的企业" },
+    { "term": "JHA", "explain": "工作危害分析，把一项作业拆成步骤，逐步骤识别危害。适合评价「作业活动」类风险单元" },
+    { "term": "SCL", "explain": "安全检查表分析，对照标准条款逐项检查设备设施。适合评价「设备设施」类风险单元" },
+    { "term": "特殊作业", "explain": "GB 30871 规定的八类高风险作业：动火、受限空间、盲板抽堵、高处、吊装、临时用电、动土、断路。每类都要办票、审批、监护" },
+    { "term": "动火分析", "explain": "动火作业前对作业环境的可燃气体检测，结果有效期一般 30 分钟，超时或作业中断必须重新检测" },
+    { "term": "LOTO", "explain": "上锁挂牌（Lock Out / Tag Out），检维修前切断能量源并加锁挂牌，防止他人误启动。对应检维修作业单里的断电挂牌确认" },
+    { "term": "重大危险源", "explain": "按 GB 18218 辨识，长期或临时生产、储存危险化学品的量等于或超过临界量的单元。分四级，一二级需接入实时监测并向政府备案" },
+    { "term": "职业禁忌证", "explain": "劳动者从事特定职业或接触特定危害因素时，比一般人更易遭受健康损害的个人特殊生理或病理状态。体检查出后必须调岗" },
+    { "term": "安全生产费用", "explain": "企业按规定标准提取、专门用于安全生产的资金，有法定的使用范围清单，专款专用且需单独建账" },
+    { "term": "挂牌督办", "explain": "重大隐患立项建档、明确责任与期限、跟踪到销号为止的治理方式，治理方案必须包含措施、资金、期限、责任与应急五项内容" }
+  ],
+  "print_templates": [
+    {
+      "code": "risk_notice_card",
+      "name": "风险告知卡",
+      "description": "贴在岗位现场的横版卡面，照双控汇总表 10-1 / 10-2 的纸一比一描的：上栏「区域、作业现场 / 作业活动 / 危险危害因素」三列，中栏「作业风险及诱发事故」，下面两条通栏长文「安全措施：」「应急处置：」。没有标题行、没有录入表格。slot：area 区域、作业现场 / activity 作业活动 / hazard 危险危害因素 / accidents 作业风险及诱发事故 / measures 安全措施 / emergency 应急处置",
+      "skeleton": {
+        "colsMm": [49.4, 50, 162.5],
+        "borders": "all",
+        "paper": {
+          "type": "A4",
+          "orientation": "landscape",
+          "margins": { "top": 15, "bottom": 15, "left": 17.5, "right": 17.5 },
+          "zoom": 1
+        },
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": false },
+        "blocks": [
+          {
+            "type": "grid",
+            "rows": [
+              {
+                "heightMm": 15.6,
+                "cells": [
+                  { "text": "区域、作业现场", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "text": "作业活动", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "text": "危险危害因素", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 39.9,
+                "cells": [
+                  { "slot": "area", "label": "区域、作业现场", "aliases": ["作业区域", "区域/作业现场", "作业现场", "所在区域", "区域"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "slot": "activity", "label": "作业活动", "aliases": ["作业活动名称", "作业内容", "作业名称"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "slot": "hazard", "label": "危险危害因素", "aliases": ["危害因素", "主要危险危害因素", "危险有害因素"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 13,
+                "cells": [
+                  { "text": "作业风险及诱发事故", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "slot": "accidents", "label": "作业风险及诱发事故", "aliases": ["诱发事故", "可能诱发的事故", "可能导致的事故", "事故类型", "作业风险"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "center", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 24.9,
+                "cells": [
+                  { "text": "安全措施：{{slot:measures|安全措施|控制措施|管控措施|安全防范措施|防范措施}}", "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 30.5,
+                "cells": [
+                  { "text": "应急处置：{{slot:emergency|应急处置|应急处置措施|应急措施|应急对策}}", "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "notice_board",
+      "name": "现场风险告知牌",
+      "description": "挂在作业现场的横版告知牌，照双控汇总表 11-1 / 11-2 的纸一比一描的：左上三段「危险源名称/设备编号、危险源等级勾选、管理责任人」，右上红字大标题「诱发事故」「危险危害因素」及内容，左中一排六个安全标志（防护服、安全帽、护目镜、注意安全、机械伤害、坠落），右侧蓝字「安全防范措施、要求」长文，左下「重要提示」与「紧急联系电话」。slot：name 危险源名称 / code 设备编号 / level 危险源等级 / owner 危险源管理责任人 / accidents 诱发事故 / hazard 危险危害因素 / measures 安全防范措施、要求 / tips 重要提示 / phone 紧急联系电话 / duty_phone 公司值班电话",
+      "skeleton": {
+        "colsMm": [22.4, 8.1, 14.3, 22.4, 20.9, 20.9, 20.9, 131.8],
+        "borders": "all",
+        "paper": {
+          "type": "A4",
+          "orientation": "landscape",
+          "margins": { "top": 15, "bottom": 15, "left": 17.5, "right": 17.5 },
+          "zoom": 1
+        },
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": false },
+        "blocks": [
+          {
+            "type": "grid",
+            "rows": [
+              {
+                "heightMm": 9.8,
+                "cells": [
+                  { "text": "危险源名称：{{slot:name|风险点名称|危险源名称|风险点|危险源|设备名称}}\n设备编号：{{slot:code|设备编号|设备设施编号|危险源编号|编号}}", "colspan": 4, "rowspan": 2, "style": { "fontFamily": "SimHei", "fontSize": 14, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "诱发事故", "colspan": 3, "style": { "fontFamily": "SimHei", "fontSize": 22, "color": "#FF0000", "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "text": "危险危害因素", "style": { "fontFamily": "SimHei", "fontSize": 22, "color": "#FF0000", "align": "center", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 14.2,
+                "cells": [
+                  { "slot": "accidents", "label": "诱发事故", "aliases": ["可能诱发的事故", "作业风险及诱发事故", "可能导致的事故", "事故类型"], "colspan": 3, "rowspan": 3, "style": { "fontFamily": "SimHei", "fontSize": 14, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "hazard", "label": "危险危害因素", "aliases": ["危害因素", "主要危险危害因素", "危险有害因素"], "rowspan": 3, "style": { "fontFamily": "SimHei", "fontSize": 12, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 29.6,
+                "cells": [
+                  { "checkbox": { "slot": "level", "label": "危险源等级", "aliases": ["风险等级", "风险级别", "危险源级别", "等级"], "prefix": "危险源等级：", "options": ["一级", "二级", "三级", "四级"], "perLine": 2 }, "colspan": 4, "style": { "fontFamily": "SimHei", "fontSize": 16, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 15.9,
+                "cells": [
+                  { "text": "危险源管理责任人：{{slot:owner|危险源管理责任人|管理责任人|责任人|风险管控责任人|负责人}}", "colspan": 4, "style": { "fontFamily": "SimHei", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 12,
+                "cells": [
+                  { "image": "safety_production/must_wear_suit.png", "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": true, "right": false }, "borderWidth": 1 } },
+                  { "image": "safety_production/must_wear_helmet.png", "colspan": 2, "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": false, "right": false }, "borderWidth": 1 } },
+                  { "image": "safety_production/must_wear_goggles.png", "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": false, "right": false }, "borderWidth": 1 } },
+                  { "image": "safety_production/warning_general.png", "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": false, "right": false }, "borderWidth": 1 } },
+                  { "image": "safety_production/warning_machinery.png", "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": false, "right": false }, "borderWidth": 1 } },
+                  { "image": "safety_production/warning_fall.png", "rowspan": 2, "style": { "border": { "top": true, "bottom": true, "left": false, "right": true }, "borderWidth": 1 } },
+                  { "text": "安全防范措施、要求", "style": { "fontFamily": "SimHei", "fontSize": 22, "color": "#00B0F0", "align": "center", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 19,
+                "cells": [
+                  { "slot": "measures", "label": "安全防范措施、要求", "aliases": ["安全防范措施", "管控措施", "控制措施", "安全措施", "防范措施"], "rowspan": 3, "style": { "fontFamily": "SimHei", "fontSize": 12, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 15.2,
+                "cells": [
+                  { "text": "重要提示", "colspan": 2, "style": { "fontFamily": "SimHei", "fontSize": 12, "color": "#FF0000", "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "slot": "tips", "label": "重要提示", "aliases": ["提示", "注意事项", "警示语"], "colspan": 5, "style": { "fontFamily": "SimHei", "fontSize": 12, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 21.3,
+                "cells": [
+                  { "text": "紧急联系电话：{{slot:phone|紧急联系电话|应急报告电话|应急电话|报告电话|联系电话}}\n公司值班电话：{{slot:duty_phone|公司值班电话|值班电话}}\n火警电话：119　　急救电话：120", "colspan": 7, "style": { "fontFamily": "SimHei", "fontSize": 12, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "agreement_document",
+      "name": "协议 / 责任书",
+      "description": "要签字盖章留档的文书，不是带明细行的表格。标题 + 甲乙方信息 + 条款正文 + 落款。安全生产管理协议、目标责任书用这个",
+      "skeleton": {
+        "cols": [90, 170, 90, 170],
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": false },
+        "blocks": [
+          { "type": "title", "height": 44, "fontSize": 18 },
+          { "type": "header_pairs", "columns": 2 },
+          {
+            "type": "label_rows",
+            "labelCols": 1,
+            "rows": [
+              { "slot": "our_duty", "label": "我方安全责任", "height": 88 },
+              { "slot": "their_duty", "label": "相关方安全责任", "height": 88 },
+              { "slot": "body", "label": "协议正文", "height": 140 }
+            ]
+          },
+          { "type": "static_text", "text": "本协议一式两份，双方各执一份，自签字盖章之日起生效。", "height": 28 },
+          { "type": "signature_row", "labels": ["甲方（盖章）", "乙方（盖章）", "签订日期"] }
+        ]
+      }
+    },
+    {
+      "code": "notice_letter",
+      "name": "风险告知书",
+      "description": "签给个人的告知文书，照双控汇总表第 12 项员工风险告知书的纸描的：居中标题、称呼、两段正文（可能接触的危害与事故、公司已采取的措施与员工义务）、「特此告知」、盖章与本人签字、日期。整页是文字没有框线。slot：employee 被告知人 / position 岗位名称 / hazards 可能接触的危险危害因素 / accidents 可能诱发的事故 / measures 防范与应急对策",
+      "skeleton": {
+        "colsMm": [30, 57.2, 30, 57.2],
+        "paper": {
+          "type": "A4",
+          "orientation": "portrait",
+          "margins": { "top": 25.4, "bottom": 25.4, "left": 17.8, "right": 17.8 },
+          "zoom": 1
+        },
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": false },
+        "blocks": [
+          { "type": "title", "height": 60, "fontSize": 18 },
+          { "type": "spacer", "height": 16 },
+          {
+            "type": "grid",
+            "rows": [
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "{{slot:employee|被告知人|员工姓名|姓名|告知对象}}：", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 34,
+                "cells": [
+                  { "text": "　　您在本公司 {{slot:position|岗位名称|岗位|工作岗位}} 岗位工作。您将在工作场所可能接触到的危险危害因素有：{{slot:hazards|可能接触的危险危害因素|危险危害因素|危害因素}}；可能诱发的事故有：{{slot:accidents|可能诱发的事故|诱发事故|事故类型}}。如操作不当、防护不当，可能对您的人身安全健康造成损害。", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 26,
+                "cells": [
+                  { "text": "　　公司已经采取了各项措施，尽可能防止伤害事件的发生，并将为您提供必要的安全健康保护和培训。主要防范与应急对策：{{slot:measures|防范与应急对策|防范措施|控制措施|管控措施|应急对策}}", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 50,
+                "cells": [
+                  { "text": "　　同时请您履行以下义务：\n　　1、严格遵守工作场所的管理制度和操作规程；\n　　2、正确使用个人劳动防护用品；\n　　3、积极参加安全职业卫生知识培训和应急演练；\n　　4、定期参加职业健康体检；\n　　5、主动进行安全检查和隐患排查；\n　　6、发现问题和事故立即报告。", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "　　特此告知。", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "　　欢迎您随时提出安全工作建议。", "colspan": 4, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              { "heightMm": 14, "cells": [ { "text": "", "colspan": 4 } ] },
+              {
+                "heightMm": 12,
+                "cells": [
+                  { "text": "用人单位盖章：", "colspan": 2, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "本人签字：", "colspan": 2, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "年　　月　　日", "colspan": 2, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "center", "vAlign": "middle", "wrap": true } },
+                  { "text": "年　　月　　日", "colspan": 2, "style": { "fontFamily": "SimSun", "fontSize": 15, "align": "center", "vAlign": "middle", "wrap": true } }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "incident_report",
+      "name": "事故事件报告（带封面）",
+      "description": "竖版 A4 报告：第一页是封面（报告大标题、事件类型与等级、发生时间 / 地点 / 涉事部门 / 报告人等摘要），第二页起按「基本信息、伤亡与损失（含伤亡人员明细表）、事故经过、应急措施、现场照片、附件、签认」分章节排版，续页带页眉和页码。用于事故事件报告、未遂事件报告、事故调查报告这类要装订归档、报送上级的正式报告；告知卡、台账、作业票不要用它",
+      "skeleton": {
+        "colsMm": [27, 31, 27, 31, 27, 31],
+        "borders": "all",
+        "paper": {
+          "type": "A4",
+          "orientation": "portrait",
+          "margins": { "top": 18, "bottom": 18, "left": 18, "right": 18 },
+          "zoom": 1
+        },
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": false },
+        "pageHeader": {
+          "left": "事故事件报告",
+          "center": "",
+          "right": "报告编号：{{报告编号|编号}}",
+          "heightMm": 10,
+          "excludeFirstPage": true,
+          "style": { "fontFamily": "Microsoft YaHei", "fontSize": 9, "color": "#64748b" }
+        },
+        "blocks": [
+          {
+            "type": "grid",
+            "rows": [
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "安全生产管理 · 事故事件管理", "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 9, "color": "#64748b", "align": "left", "vAlign": "bottom", "border": "bottom" } },
+                  { "text": "报告编号：{{报告编号|编号}}", "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 9, "color": "#64748b", "align": "right", "vAlign": "bottom", "border": "bottom" } }
+                ]
+              },
+              { "heightMm": 48, "cells": [ { "text": "", "colspan": 6, "style": { "border": "none" } } ] },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "INCIDENT / ACCIDENT REPORT", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "color": "#94a3b8", "align": "center", "vAlign": "bottom", "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 26,
+                "cells": [
+                  { "text": "事故事件报告", "colspan": 6, "style": { "fontFamily": "SimHei", "fontSize": 36, "bold": true, "color": "#0f172a", "align": "center", "vAlign": "middle", "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 5,
+                "cells": [
+                  { "text": "", "colspan": 2, "style": { "border": "none" } },
+                  { "text": "", "colspan": 2, "style": { "border": "bottom", "borderWidth": 2 } },
+                  { "text": "", "colspan": 2, "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 10,
+                "cells": [
+                  { "text": "{{事件类型|事故类型|事件类别}}　·　{{事故等级|事件等级|等级}}", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 14, "bold": true, "color": "#b91c1c", "align": "center", "vAlign": "middle", "border": "none" } }
+                ]
+              },
+              { "heightMm": 30, "cells": [ { "text": "", "colspan": 6, "style": { "border": "none" } } ] },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "发生时间：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "happen_time", "label": "发生时间", "aliases": ["事故发生时间", "事件发生时间"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "发生地点：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "location", "label": "发生地点", "aliases": ["事故地点", "事发地点", "地点"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "wrap": true, "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "涉事部门：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "involved_dept", "label": "涉事部门", "aliases": ["事发部门", "责任部门", "所属部门", "部门"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "报告人：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "reporter", "label": "报告人", "aliases": ["上报人", "填报人", "报告人员"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "上报时间：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "report_time", "label": "上报时间", "aliases": ["报告时间", "填报时间"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              {
+                "heightMm": 11,
+                "cells": [
+                  { "text": "", "style": { "border": "none" } },
+                  { "text": "企业主要负责人：", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "color": "#475569", "align": "right", "vAlign": "middle", "border": "none" } },
+                  { "slot": "main_leader", "label": "企业主要负责人", "aliases": ["主要负责人", "企业负责人", "单位负责人"], "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 12, "bold": true, "color": "#0f172a", "align": "left", "vAlign": "middle", "border": "bottom" } },
+                  { "text": "", "style": { "border": "none" } }
+                ]
+              },
+              { "heightMm": 26, "cells": [ { "text": "", "colspan": 6, "style": { "border": "none" } } ] },
+              {
+                "heightMm": 12,
+                "cells": [
+                  { "text": "本报告依据《生产安全事故报告和调查处理条例》及企业事故事件管理制度编制，报告人对所填内容的真实性负责。", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 9, "color": "#64748b", "align": "center", "vAlign": "bottom", "wrap": true, "border": "top" } }
+                ]
+              },
+              { "heightMm": 4, "cells": [ { "text": "", "colspan": 6, "style": { "border": "none" } } ] },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "一、基本信息", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "报告编号", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "report_no", "label": "报告编号", "aliases": ["编号", "报告单号"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "事件类型", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "incident_type", "label": "事件类型", "aliases": ["事故类型", "事件类别"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "事故等级", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "accident_level", "label": "事故等级", "aliases": ["事件等级", "等级"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "color": "#b91c1c", "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "发生时间", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "happen_time", "label": "发生时间", "aliases": ["事故发生时间", "事件发生时间"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "上报时间", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "report_time", "label": "上报时间", "aliases": ["报告时间", "填报时间"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "上报时效", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "report_delay_hours", "label": "上报时效(小时)", "aliases": ["上报时效（小时）", "上报时效", "上报用时"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "发生地点", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "location", "label": "发生地点", "aliases": ["事故地点", "事发地点", "地点"], "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "涉事部门", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "involved_dept", "label": "涉事部门", "aliases": ["事发部门", "责任部门", "部门"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "报告人", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "reporter", "label": "报告人", "aliases": ["上报人", "填报人"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "安全管理员", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "safety_manager", "label": "安全管理员", "aliases": ["安全员", "安全管理人员"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "企业主要负责人", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "main_leader", "label": "企业主要负责人", "aliases": ["主要负责人", "企业负责人"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "关联设备设施", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "equipment_name", "label": "设备名称", "aliases": ["关联设备设施", "设备设施", "涉事设备"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "设备编号", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "equipment_no", "label": "设备编号", "aliases": ["设备设施编号"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "text": "关联作业票", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "permit_no", "label": "作业票编号", "aliases": ["关联作业票", "作业票"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "二、伤亡与损失", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "伤亡人数", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "casualty_count", "label": "伤亡人数", "aliases": ["死亡人数", "伤亡总人数"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle" } },
+                  { "text": "受伤人数", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } },
+                  { "slot": "injury_count", "label": "受伤人数", "aliases": ["轻伤人数", "伤者人数"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle" } },
+                  { "text": "直接经济损失(元)", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "direct_loss", "label": "直接经济损失(元)", "aliases": ["直接经济损失（元）", "直接经济损失", "经济损失"], "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle" } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [
+                  { "text": "是否达上报标准", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "is_above_threshold", "label": "是否达上报标准", "aliases": ["达到上报标准", "是否达到上报标准"], "fallback": "", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle" } },
+                  { "text": "是否上报政府部门", "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle", "wrap": true } },
+                  { "slot": "report_to_gov", "label": "是否上报政府部门", "aliases": ["上报政府部门", "政府上报", "是否上报"], "colspan": 3, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "middle" } }
+                ]
+              },
+              {
+                "heightMm": 8,
+                "ifSubform": true,
+                "cells": [ { "text": "伤亡人员明细", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "bold": true, "fill": "#f8fafc", "align": "left", "vAlign": "middle" } } ]
+              }
+            ]
+          },
+          { "type": "subform_table", "fillWidth": true },
+          {
+            "type": "grid",
+            "rows": [
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "三、事故经过", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 55,
+                "cells": [ { "slot": "process_desc", "label": "事故经过", "aliases": ["事件经过", "经过描述", "事故经过描述", "事故简要经过"], "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } } ]
+              },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "四、已采取的应急措施", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 40,
+                "cells": [ { "slot": "emergency_action", "label": "已采取的应急措施", "aliases": ["应急措施", "应急处置措施", "处置措施", "已采取措施"], "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } } ]
+              },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "五、现场照片", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 65,
+                "cells": [ { "slot": "photos", "label": "现场照片", "aliases": ["照片", "现场图片", "事故照片"], "imageLayout": "row", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } } ]
+              },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "六、相关附件", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 12,
+                "cells": [ { "slot": "attachments", "label": "相关附件", "aliases": ["附件", "佐证材料"], "fallback": "", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } } ]
+              },
+              {
+                "heightMm": 8,
+                "cells": [ { "text": "七、报告签认", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 11, "bold": true, "fill": "#e2e8f0", "color": "#0f172a", "align": "left", "vAlign": "middle" } } ]
+              },
+              {
+                "heightMm": 24,
+                "cells": [
+                  { "text": "报告人（签字）：\n\n\n日期：        年      月      日", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } },
+                  { "text": "安全管理部门（签字）：\n\n\n日期：        年      月      日", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } },
+                  { "text": "企业主要负责人（签字）：\n\n\n日期：        年      月      日", "colspan": 2, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 10, "align": "left", "vAlign": "top", "wrap": true } }
+                ]
+              },
+              {
+                "heightMm": 9,
+                "cells": [ { "text": "注：本报告一式三份，报告人、安全管理部门、企业主要负责人各存一份；达到政府上报标准的，按规定时限另行报送。", "colspan": 6, "style": { "fontFamily": "Microsoft YaHei", "fontSize": 9, "color": "#64748b", "align": "left", "vAlign": "middle", "wrap": true } } ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "code": "dual_control_ledger",
+      "name": "双控台账",
+      "description": "岗位风险清单、管控措施清单这类「表头是场次信息、主体是多行清单」的纸。对照双控汇总表 2-x / 8 / 9 / 14",
+      "skeleton": {
+        "cols": [90, 150, 90, 150],
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": true },
+        "blocks": [
+          { "type": "title", "height": 40, "fontSize": 17 },
+          { "type": "header_pairs", "columns": 2 },
+          { "type": "subform_table" },
+          { "type": "signature_row", "labels": ["填表人", "审核", "批准", "时间"] }
+        ]
+      }
+    },
+    {
+      "code": "assessment_sheet",
+      "name": "风险评估分级表",
+      "description": "风险辨识 + L/S/R 定量评价的两级表头。对照双控汇总表 3-1 / 3-2 / 3-3",
+      "skeleton": {
+        "cols": [80, 120, 80, 120, 70, 70, 70, 80],
+        "printOptions": { "printPurpose": "document", "heightMode": "dynamic", "repeatHeader": true },
+        "blocks": [
+          { "type": "title", "height": 40, "fontSize": 17 },
+          { "type": "header_pairs", "columns": 2 },
+          {
+            "type": "subform_table",
+            "headerGroups": [
+              { "label": "", "span": 1 },
+              { "label": "风险辨识", "span": 3 },
+              { "label": "风险评估", "span": 4 }
+            ]
+          },
+          { "type": "static_text", "text": "评估等级填严重 / 较大 / 一般 / 低风险，颜色对应红、橙、黄、蓝。", "height": 26 },
+          { "type": "signature_row", "labels": ["制表", "审核", "批准", "时间"] }
+        ]
+      }
+    }
+  ],
+  "data_flows":[
+    {
+      "code": "hazard_close_rate_by_dept",
+      "name": "隐患整改闭环率",
+      "kind": "report",
+      "priority": 10,
+      "schedule": "daily_1",
+      "description": "按整改责任部门统计隐患总数、已闭环数、已延期数与闭环率。双重预防机制里最常被执法检查问到的一张表：隐患查出来了没有，整改完了没有，谁欠着。",
+      "source": {
+        "form_key": "frm_hazard_item",
+        "form_name": "隐患登记台账",
+        "slots": {
+          "no": {
+            "code": "hazard_no",
+            "label": "隐患编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "dept": {
+            "code": "owner_dept",
+            "label": "整改责任部门",
+            "aliases": [
+              "责任部门",
+              "部门"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "code": "hazard_level",
+            "label": "隐患等级",
+            "aliases": [
+              "等级"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "code": "status",
+            "label": "整改状态",
+            "aliases": [
+              "状态"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "dept",
+              "as": "整改责任部门"
+            },
+            {
+              "slot": "level",
+              "as": "隐患等级"
+            },
+            {
+              "slot": "status",
+              "as": "整改状态"
+            },
+            {
+              "slot": "no",
+              "as": "隐患编号"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "已闭环标记",
+              "type": "integer",
+              "expression": "IF([{{status}}]='已闭环',1,0)"
+            },
+            {
+              "name": "已延期标记",
+              "type": "integer",
+              "expression": "IF([{{status}}]='已延期',1,0)"
+            }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {
+              "column": "整改责任部门",
+              "type": "string"
+            }
+          ],
+          "metrics": [
+            {
+              "func": "count",
+              "column": "隐患编号",
+              "type": "string",
+              "as": "隐患总数"
+            },
+            {
+              "func": "sum",
+              "column": "已闭环标记",
+              "type": "integer",
+              "as": "已闭环数"
+            },
+            {
+              "func": "sum",
+              "column": "已延期标记",
+              "type": "integer",
+              "as": "已延期数"
+            }
+          ]
+        },
+        {
+          "type": "derive",
+          "name": "指标计算",
+          "formulas": [
+            {
+              "name": "闭环率(%)",
+              "type": "number",
+              "expression": "ROUND([已闭环数]/[隐患总数]*100,1)"
+            },
+            {
+              "name": "超期率(%)",
+              "type": "number",
+              "expression": "ROUND([已延期数]/[隐患总数]*100,1)"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "隐患整改闭环率"
+      }
+    },
+    {
+      "code": "cert_expiry_alert",
+      "name": "特种作业证书到期预警",
+      "kind": "alert",
+      "priority": 15,
+      "schedule": "daily_1",
+      "description": "列出复审到期日在 60 天内（含已过期）的特种作业证书。持证过期还在上岗是执法检查一查一个准的硬伤，所以每天算一遍。",
+      "source": {
+        "form_key": "frm_qualification_cert",
+        "form_name": "特种作业人员资质台账",
+        "slots": {
+          "user": {
+            "code": "user",
+            "label": "人员",
+            "aliases": [
+              "持证人",
+              "姓名"
+            ],
+            "type": "string"
+          },
+          "dept": {
+            "code": "dept",
+            "label": "所属部门",
+            "aliases": [
+              "部门"
+            ],
+            "type": "string"
+          },
+          "cert_type": {
+            "code": "cert_type",
+            "label": "作业类别",
+            "aliases": [
+              "证书类别"
+            ],
+            "type": "string"
+          },
+          "cert_no": {
+            "code": "cert_no",
+            "label": "证书编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "due": {
+            "code": "review_due_date",
+            "label": "复审到期日",
+            "aliases": [
+              "到期日",
+              "有效期至"
+            ],
+            "type": "date"
+          },
+          "status": {
+            "code": "status",
+            "label": "证书状态",
+            "aliases": [
+              "状态"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "user",
+              "as": "持证人"
+            },
+            {
+              "slot": "dept",
+              "as": "所属部门"
+            },
+            {
+              "slot": "cert_type",
+              "as": "作业类别"
+            },
+            {
+              "slot": "cert_no",
+              "as": "证书编号"
+            },
+            {
+              "slot": "due",
+              "as": "复审到期日"
+            },
+            {
+              "slot": "status",
+              "as": "证书状态"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "剩余天数",
+              "type": "integer",
+              "expression": "DATEDIFF([{{due}}],TODAY())"
+            },
+            {
+              "name": "预警级别",
+              "type": "string",
+              "expression": "IFS(DATEDIFF([{{due}}],TODAY())<0,'已过期',DATEDIFF([{{due}}],TODAY())<=30,'紧急',TRUE(),'关注')"
+            }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {
+              "column": "剩余天数",
+              "operator": "<=",
+              "value": "60"
+            },
+            {
+              "column": "证书状态",
+              "operator": "!=",
+              "value": "已注销"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "特种作业证书到期预警"
+      }
+    },
+    {
+      "code": "risk_level_distribution",
+      "name": "风险分级管控分布",
+      "kind": "report",
+      "priority": 20,
+      "schedule": "weekly_mon_1",
+      "description": "按责任部门 × 风险等级统计在控风险点数量。红橙黄蓝四色分布是风险分级管控的门面，也是判断哪个部门压着重大风险的依据。",
+      "source": {
+        "form_key": "frm_risk_point",
+        "form_name": "风险点台账",
+        "slots": {
+          "code": {
+            "code": "risk_code",
+            "label": "风险点编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "dept": {
+            "code": "owner_dept",
+            "label": "责任部门",
+            "aliases": [
+              "部门"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "code": "risk_level",
+            "label": "风险等级",
+            "aliases": [
+              "等级"
+            ],
+            "type": "string"
+          },
+          "control": {
+            "code": "control_level",
+            "label": "管控层级",
+            "aliases": [
+              "管控级别"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "code": "status",
+            "label": "状态",
+            "aliases": [
+              "风险状态"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "dept",
+              "as": "责任部门"
+            },
+            {
+              "slot": "level",
+              "as": "风险等级"
+            },
+            {
+              "slot": "control",
+              "as": "管控层级"
+            },
+            {
+              "slot": "status",
+              "as": "状态"
+            },
+            {
+              "slot": "code",
+              "as": "风险点编号"
+            }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {
+              "column": "状态",
+              "operator": "!=",
+              "value": "已消除"
+            }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {
+              "column": "责任部门",
+              "type": "string"
+            },
+            {
+              "column": "风险等级",
+              "type": "string"
+            }
+          ],
+          "metrics": [
+            {
+              "func": "count",
+              "column": "风险点编号",
+              "type": "string",
+              "as": "风险点数"
+            },
+            {
+              "func": "count_distinct",
+              "column": "管控层级",
+              "type": "string",
+              "as": "涉及管控层级数"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "风险分级管控分布"
+      }
+    },
+    {
+      "code": "equipment_inspect_alert",
+      "name": "特种设备检验到期预警",
+      "kind": "alert",
+      "priority": 25,
+      "schedule": "daily_1",
+      "description": "列出下次检验日期在 60 天内（含已逾期）的特种设备。特种设备超期未检属于责令停用的情形，必须提前排检验计划。",
+      "source": {
+        "form_key": "frm_special_equipment",
+        "form_name": "特种设备档案",
+        "slots": {
+          "equipment": {
+            "code": "equipment",
+            "label": "对应设备",
+            "aliases": [
+              "设备",
+              "设备名称"
+            ],
+            "type": "string"
+          },
+          "special_type": {
+            "code": "special_type",
+            "label": "特种设备类别",
+            "aliases": [
+              "设备类别",
+              "类别"
+            ],
+            "type": "string"
+          },
+          "register_no": {
+            "code": "register_no",
+            "label": "使用登记证编号",
+            "aliases": [
+              "登记证编号",
+              "编号"
+            ],
+            "type": "string"
+          },
+          "next_date": {
+            "code": "next_inspect_date",
+            "label": "下次检验日期",
+            "aliases": [
+              "检验到期日"
+            ],
+            "type": "date"
+          },
+          "org": {
+            "code": "inspect_org",
+            "label": "检验机构",
+            "aliases": [
+              "机构"
+            ],
+            "type": "string"
+          },
+          "result": {
+            "code": "inspect_result",
+            "label": "检验结论",
+            "aliases": [
+              "结论"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "equipment",
+              "as": "设备"
+            },
+            {
+              "slot": "special_type",
+              "as": "特种设备类别"
+            },
+            {
+              "slot": "register_no",
+              "as": "使用登记证编号"
+            },
+            {
+              "slot": "next_date",
+              "as": "下次检验日期"
+            },
+            {
+              "slot": "org",
+              "as": "检验机构"
+            },
+            {
+              "slot": "result",
+              "as": "上次检验结论"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "剩余天数",
+              "type": "integer",
+              "expression": "DATEDIFF([{{next_date}}],TODAY())"
+            },
+            {
+              "name": "预警级别",
+              "type": "string",
+              "expression": "IFS(DATEDIFF([{{next_date}}],TODAY())<0,'已逾期',DATEDIFF([{{next_date}}],TODAY())<=30,'紧急',TRUE(),'关注')"
+            }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {
+              "column": "剩余天数",
+              "operator": "<=",
+              "value": "60"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "特种设备检验到期预警"
+      }
+    },
+    {
+      "code": "hotwork_permit_stats",
+      "name": "动火作业票统计",
+      "kind": "report",
+      "priority": 30,
+      "schedule": "weekly_mon_1",
+      "description": "按申请单位 × 动火级别统计作业票数量与完工率。特级、一级动火集中在哪个车间，是安全部门排巡检力量的直接依据。",
+      "source": {
+        "form_key": "frm_permit_hotwork",
+        "form_name": "动火作业许可证",
+        "slots": {
+          "no": {
+            "code": "permit_no",
+            "label": "作业证编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "dept": {
+            "code": "apply_dept",
+            "label": "申请单位",
+            "aliases": [
+              "申请部门",
+              "部门"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "code": "hotwork_level",
+            "label": "动火级别",
+            "aliases": [
+              "级别"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "code": "work_location",
+            "label": "动火地点",
+            "aliases": [
+              "作业地点",
+              "地点"
+            ],
+            "type": "string"
+          },
+          "close_time": {
+            "code": "close_time",
+            "label": "作业完工/关闭时间",
+            "aliases": [
+              "完工时间",
+              "关闭时间"
+            ],
+            "type": "datetime"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "dept",
+              "as": "申请单位"
+            },
+            {
+              "slot": "level",
+              "as": "动火级别"
+            },
+            {
+              "slot": "no",
+              "as": "作业证编号"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "已完工标记",
+              "type": "integer",
+              "expression": "IF(LENGTH([{{close_time}}])>0,1,0)"
+            }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {
+              "column": "申请单位",
+              "type": "string"
+            },
+            {
+              "column": "动火级别",
+              "type": "string"
+            }
+          ],
+          "metrics": [
+            {
+              "func": "count",
+              "column": "作业证编号",
+              "type": "string",
+              "as": "作业票数"
+            },
+            {
+              "func": "sum",
+              "column": "已完工标记",
+              "type": "integer",
+              "as": "已完工数"
+            }
+          ]
+        },
+        {
+          "type": "derive",
+          "name": "指标计算",
+          "formulas": [
+            {
+              "name": "完工率(%)",
+              "type": "number",
+              "expression": "ROUND([已完工数]/[作业票数]*100,1)"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "动火作业票统计"
+      }
+    },
+    {
+      "code": "incident_monthly_stats",
+      "name": "事故事件月度统计",
+      "kind": "report",
+      "priority": 35,
+      "schedule": "weekly_mon_1",
+      "description": "按月份 × 事件类型统计事故事件起数、伤亡人数与直接经济损失。未遂事件也统计在内 —— 未遂多而事故少，才说明上报机制是活的。",
+      "source": {
+        "form_key": "frm_incident_report",
+        "form_name": "事故事件报告",
+        "slots": {
+          "no": {
+            "code": "report_no",
+            "label": "报告编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "code": "incident_type",
+            "label": "事件类型",
+            "aliases": [
+              "类型"
+            ],
+            "type": "string"
+          },
+          "level": {
+            "code": "accident_level",
+            "label": "事故等级",
+            "aliases": [
+              "等级"
+            ],
+            "type": "string"
+          },
+          "happen_time": {
+            "code": "happen_time",
+            "label": "发生时间",
+            "aliases": [
+              "事故时间",
+              "时间"
+            ],
+            "type": "datetime"
+          },
+          "casualty": {
+            "code": "casualty_count",
+            "label": "伤亡人数",
+            "aliases": [
+              "伤亡"
+            ],
+            "type": "number"
+          },
+          "loss": {
+            "code": "direct_loss",
+            "label": "直接经济损失（元）",
+            "aliases": [
+              "直接经济损失",
+              "经济损失"
+            ],
+            "type": "number"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "no",
+              "as": "报告编号"
+            },
+            {
+              "slot": "type",
+              "as": "事件类型"
+            },
+            {
+              "slot": "level",
+              "as": "事故等级"
+            },
+            {
+              "slot": "casualty",
+              "as": "伤亡人数",
+              "type": "number"
+            },
+            {
+              "slot": "loss",
+              "as": "直接经济损失",
+              "type": "number"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "月份",
+              "type": "string",
+              "expression": "DATE_FORMAT([{{happen_time}}],'%Y-%m')"
+            }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {
+              "column": "月份",
+              "type": "string"
+            },
+            {
+              "column": "事件类型",
+              "type": "string"
+            }
+          ],
+          "metrics": [
+            {
+              "func": "count",
+              "column": "报告编号",
+              "type": "string",
+              "as": "事件起数"
+            },
+            {
+              "func": "sum",
+              "column": "伤亡人数",
+              "type": "number",
+              "as": "伤亡合计"
+            },
+            {
+              "func": "sum",
+              "column": "直接经济损失",
+              "type": "number",
+              "as": "直接损失合计"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "事故事件月度统计"
+      }
+    },
+    {
+      "code": "training_coverage_stats",
+      "name": "安全培训统计",
+      "kind": "report",
+      "priority": 40,
+      "schedule": "weekly_mon_1",
+      "description": "按月份 × 培训类型统计培训场次、学时合计与平均考核合格率。三级教育有没有做、学时够不够，是安全生产标准化评审必查项。",
+      "source": {
+        "form_key": "frm_training_record",
+        "form_name": "安全培训记录",
+        "slots": {
+          "no": {
+            "code": "record_no",
+            "label": "记录编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "code": "training_type",
+            "label": "培训类型",
+            "aliases": [
+              "类型"
+            ],
+            "type": "string"
+          },
+          "date": {
+            "code": "train_date",
+            "label": "培训日期",
+            "aliases": [
+              "日期"
+            ],
+            "type": "date"
+          },
+          "hours": {
+            "code": "hours",
+            "label": "学时",
+            "aliases": [
+              "课时"
+            ],
+            "type": "number"
+          },
+          "pass_rate": {
+            "code": "pass_rate",
+            "label": "考核合格率",
+            "aliases": [
+              "合格率"
+            ],
+            "type": "number"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "no",
+              "as": "记录编号"
+            },
+            {
+              "slot": "type",
+              "as": "培训类型"
+            },
+            {
+              "slot": "hours",
+              "as": "学时",
+              "type": "number"
+            },
+            {
+              "slot": "pass_rate",
+              "as": "考核合格率",
+              "type": "number"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "月份",
+              "type": "string",
+              "expression": "DATE_FORMAT([{{date}}],'%Y-%m')"
+            }
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {
+              "column": "月份",
+              "type": "string"
+            },
+            {
+              "column": "培训类型",
+              "type": "string"
+            }
+          ],
+          "metrics": [
+            {
+              "func": "count",
+              "column": "记录编号",
+              "type": "string",
+              "as": "培训场次"
+            },
+            {
+              "func": "sum",
+              "column": "学时",
+              "type": "number",
+              "as": "学时合计"
+            },
+            {
+              "func": "avg",
+              "column": "考核合格率",
+              "type": "number",
+              "as": "平均合格率"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "安全培训统计"
+      }
+    },
+    {
+      "code": "emergency_material_alert",
+      "name": "应急物资效期预警",
+      "kind": "alert",
+      "priority": 45,
+      "schedule": "daily_1",
+      "description": "列出有效期在 90 天内（含已失效）或状态异常的应急物资。过期的防毒面具和空的灭火器在事故现场等于没有，这类预警提前量要留足。",
+      "source": {
+        "form_key": "frm_emergency_material",
+        "form_name": "应急物资装备台账",
+        "slots": {
+          "code": {
+            "code": "material_code",
+            "label": "物资编号",
+            "aliases": [
+              "编号"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "code": "material_name",
+            "label": "物资名称",
+            "aliases": [
+              "名称"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "code": "category",
+            "label": "物资类别",
+            "aliases": [
+              "类别"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "code": "quantity",
+            "label": "数量",
+            "aliases": [
+              "库存数量"
+            ],
+            "type": "number"
+          },
+          "location": {
+            "code": "location",
+            "label": "存放位置",
+            "aliases": [
+              "位置"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "code": "owner_user",
+            "label": "保管人",
+            "aliases": [
+              "责任人"
+            ],
+            "type": "string"
+          },
+          "expire": {
+            "code": "expire_date",
+            "label": "有效期至",
+            "aliases": [
+              "到期日",
+              "失效日期"
+            ],
+            "type": "date"
+          }
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {
+              "slot": "code",
+              "as": "物资编号"
+            },
+            {
+              "slot": "name",
+              "as": "物资名称"
+            },
+            {
+              "slot": "category",
+              "as": "物资类别"
+            },
+            {
+              "slot": "quantity",
+              "as": "数量",
+              "type": "number"
+            },
+            {
+              "slot": "location",
+              "as": "存放位置"
+            },
+            {
+              "slot": "owner",
+              "as": "保管人"
+            },
+            {
+              "slot": "expire",
+              "as": "有效期至"
+            }
+          ],
+          "formulas": [
+            {
+              "name": "剩余天数",
+              "type": "integer",
+              "expression": "DATEDIFF([{{expire}}],TODAY())"
+            },
+            {
+              "name": "预警级别",
+              "type": "string",
+              "expression": "IFS(DATEDIFF([{{expire}}],TODAY())<0,'已失效',DATEDIFF([{{expire}}],TODAY())<=30,'紧急',TRUE(),'关注')"
+            }
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {
+              "column": "剩余天数",
+              "operator": "<=",
+              "value": "90"
+            }
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "应急物资效期预警"
+      }
+    }
+  ]
+}

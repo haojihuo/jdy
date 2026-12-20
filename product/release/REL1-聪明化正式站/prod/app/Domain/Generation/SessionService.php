@@ -1,0 +1,486 @@
+<?php
+
+namespace App\Domain\Generation;
+
+use App\Domain\Generation\Blueprint\Blueprint;
+use App\Domain\Generation\Blueprint\BlueprintRepository;
+use App\Domain\Generation\Exceptions\StageConflictException;
+use App\Domain\Generation\Turn\TurnContext;
+use App\Infrastructure\DeepSeek\TokenUsage;
+use App\Models\AiGenBlueprint;
+use App\Models\AiGenMessage;
+use App\Models\AiGenSession;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 会话状态机。负责阶段推进、并发保护、用量累计与错误留痕。
+ *
+ * 并发保护很重要：一个阶段可能触发几十次 DeepSeek 调用，用户手抖点两次
+ * 就会白烧一倍 token，所以生成期间会话被标记为 busy 并拒绝新请求。
+ */
+class SessionService
+{
+    /** 空白会话的占位名；目录阶段由 AI 起的名字替换 */
+    public const UNNAMED = '未命名系统';
+
+    public function __construct(private readonly BlueprintRepository $blueprints) {}
+
+    public function create(
+        int $companyId,
+        int $userId,
+        string $intentText,
+        SessionMode $mode = SessionMode::Wizard,
+        ?string $systemName = null,
+    ): AiGenSession {
+        $systemName = $systemName !== null ? trim($systemName) : null;
+
+        return AiGenSession::query()->create([
+            'company_id' => $companyId,
+            'user_id' => $userId,
+            'mode' => $mode->value,
+            'stage' => Stage::Intent->value,
+            'status' => SessionStatus::Active->value,
+            // wizard 不用相位，留 null 以免老接口与老前端读到新字段
+            'phase' => $mode->isStudio() ? SessionPhase::Drafting->value : null,
+            'title' => $systemName !== '' && $systemName !== null
+                ? mb_substr($systemName, 0, 60)
+                : mb_substr(trim($intentText), 0, 60),
+            'system_name' => $systemName !== '' ? $systemName : null,
+            'intent_text' => $intentText,
+            'token_usage' => TokenUsage::zero()->toArray(),
+        ]);
+    }
+
+    /**
+     * 空白会话：先进工作台、再说需求（契约 30 · 2.1）。
+     *
+     * 同一个人已有一个没动过的空白会话（没说过话、没传过附件、没改过名）就直接给回那一个，
+     * 免得「创建系统」点几次就攒几个空壳。按人加锁：连点两次也只会建一个。
+     */
+    public function createBlank(int $companyId, int $userId): AiGenSession
+    {
+        $open = function () use ($companyId, $userId): AiGenSession {
+            $existing = AiGenSession::query()
+                ->where('company_id', $companyId)
+                ->where('user_id', $userId)
+                ->where('mode', SessionMode::Studio->value)
+                ->where('status', SessionStatus::Active->value)
+                ->where('intent_text', '')
+                ->where('name_locked', false)
+                ->whereDoesntHave('messages')
+                ->whereNotExists(static fn ($q) => $q->selectRaw('1')->from('ai_session_attachments')->whereColumn('ai_session_attachments.session_id', 'ai_gen_sessions.id'))
+                ->orderByDesc('id')
+                ->first();
+
+            return $existing ?? $this->create($companyId, $userId, '', SessionMode::Studio, self::UNNAMED);
+        };
+
+        try {
+            return Cache::lock("ai:blank-session:{$companyId}:{$userId}", 10)->block(5, $open);
+        } catch (LockTimeoutException) {
+            return $open();
+        }
+    }
+
+    /** 用户自己改系统名。改过之后 AI 起名不再覆盖；已发布的系统同样只改这里（与系统卡片上改名一致） */
+    public function rename(AiGenSession $session, string $name): AiGenSession
+    {
+        $session->update([
+            'system_name' => $name,
+            'title' => mb_substr($name, 0, 60),
+            'name_locked' => true,
+        ]);
+
+        return $session->refresh();
+    }
+
+    /**
+     * 目录生成好时定下系统叫什么：
+     *  - 用户改过名：蓝图里的应用名跟着用户的；
+     *  - 没改过、还叫「未命名系统」：用 AI 起的名字。条件写在 UPDATE 里，生成期间用户刚好改了名也不会被盖掉。
+     * 老会话（system_name 为空，或新建时自己填了名字）不动。
+     */
+    private function settleName(AiGenSession $session, Stage $stage, Blueprint $blueprint): Blueprint
+    {
+        if ($stage !== Stage::Outline || ! $session->isStudio()) {
+            return $blueprint;
+        }
+
+        $aiName = mb_substr(trim($blueprint->appName()), 0, 50);
+
+        if ($aiName !== '' && $aiName !== '未命名应用') {
+            AiGenSession::query()
+                ->whereKey($session->id)
+                ->where('name_locked', false)
+                ->where('system_name', self::UNNAMED)
+                ->update(['system_name' => $aiName, 'title' => $aiName]);
+        }
+
+        $fresh = AiGenSession::query()->whereKey($session->id)->first(['id', 'system_name', 'title', 'name_locked']);
+
+        if ($fresh === null) {
+            return $blueprint;
+        }
+
+        $session->forceFill(['system_name' => $fresh->system_name, 'title' => $fresh->title, 'name_locked' => $fresh->name_locked])
+            ->syncOriginalAttributes(['system_name', 'title', 'name_locked']);
+
+        return $fresh->name_locked && trim((string) $fresh->system_name) !== ''
+            ? $blueprint->with('app.name', (string) $fresh->system_name)
+            : $blueprint;
+    }
+
+    /**
+     * 声明进入某阶段的生成动作。会话已在忙 → 直接拒绝。
+     *
+     * @throws StageConflictException
+     */
+    public function beginGeneration(AiGenSession $session, Stage $stage): AiGenSession
+    {
+        // 用行锁 + 条件更新来抢占，避免两个请求同时读到 active
+        $claimed = DB::transaction(function () use ($session, $stage): bool {
+            $fresh = AiGenSession::query()->whereKey($session->id)->lockForUpdate()->first();
+
+            if ($fresh === null) {
+                return false;
+            }
+
+            if ($fresh->status->isBusy()) {
+                return false;
+            }
+
+            if ($fresh->status->isTerminal()) {
+                return false;
+            }
+
+            $fresh->update([
+                'stage' => $stage->value,
+                'status' => SessionStatus::Generating->value,
+                'last_error' => null,
+            ]);
+
+            return true;
+        });
+
+        if (! $claimed) {
+            $current = $session->refresh();
+
+            throw StageConflictException::busy($current->status, $current->stage);
+        }
+
+        return $session->refresh();
+    }
+
+    /** 生成成功：落蓝图版本，转入等待人工确认 */
+    public function completeGeneration(
+        AiGenSession $session,
+        Stage $stage,
+        Blueprint $blueprint,
+        ?int $createdBy = null,
+    ): AiGenBlueprint {
+        $blueprint = $this->settleName($session, $stage, $blueprint);
+        $record = $this->blueprints->save($session, $stage, $blueprint, 'ai', $createdBy);
+
+        $session->update([
+            'stage' => $stage->value,
+            'status' => $stage->requiresConfirmation()
+                ? SessionStatus::AwaitingConfirmation->value
+                : SessionStatus::Active->value,
+            'domain' => $blueprint->domain() ?? $session->domain,
+            'last_error' => null,
+        ]);
+
+        // studio 会话在流水线中段不停下等人点确认：就地把确认做掉，蓝图版本
+        // 照常留、依赖检查照常走，只是少了一次纯仪式性的点击。
+        if ($this->shouldAutoConfirm($session, $stage, $blueprint)) {
+            $this->confirmStage($session, $createdBy);
+        } else {
+            $this->syncPhaseAfterGeneration($session, $stage, $blueprint);
+        }
+
+        return $record;
+    }
+
+    /**
+     * 该阶段的结果能不能不问人就算通过。
+     *
+     * 只对 studio 生效，且只覆盖「用户看不懂也改不动」的中段阶段；预检必须
+     * 真的过了才自动放行，否则等于把已知的坏数据往下游带。
+     */
+    private function shouldAutoConfirm(AiGenSession $session, Stage $stage, Blueprint $blueprint): bool
+    {
+        if (! $session->isStudio()) {
+            return false;
+        }
+
+        return match ($stage) {
+            // 有表单没生成出来就别往下走：下游的关联与审批都会挂在空表单上
+            Stage::Fields => $this->everyFormHasFields($blueprint),
+            Stage::Relations, Stage::Artifacts => true,
+            Stage::Precheck => $blueprint->precheckPassed(),
+            default => false,
+        };
+    }
+
+    private function everyFormHasFields(Blueprint $blueprint): bool
+    {
+        foreach ($blueprint->formColumns() as $column) {
+            if ($blueprint->fields((string) ($column['key'] ?? '')) === []) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 停下来等人确认（或等人修）时的相位 */
+    private function syncPhaseAfterGeneration(AiGenSession $session, Stage $stage, Blueprint $blueprint): void
+    {
+        if (! $session->isStudio() || $session->phaseOrDerived()->isPublished()) {
+            return;
+        }
+
+        $phase = match ($stage) {
+            Stage::Intent, Stage::Clarify => SessionPhase::Drafting,
+            Stage::Outline => SessionPhase::Clarified,
+            // 走到这里说明该阶段没能自动放行（表单有缺、预检没过），
+            // 交给用户下一条修改指令，而不是硬着头皮往下生成
+            Stage::Fields, Stage::Precheck => SessionPhase::NeedsFix,
+            default => SessionPhase::Generating,
+        };
+
+        $session->update(['phase' => $phase->value]);
+    }
+
+    public function failGeneration(AiGenSession $session, string $reason): void
+    {
+        // 半成品不留：失败后读到的应该是最近一个正式版本
+        $this->blueprints->clearWorking($session);
+
+        $session->update([
+            'status' => SessionStatus::Failed->value,
+            'last_error' => mb_substr($reason, 0, 2000),
+        ]);
+    }
+
+    /**
+     * 人工确认当前阶段，推进到下一阶段。
+     *
+     * @throws StageConflictException
+     */
+    public function confirmStage(AiGenSession $session, ?int $userId = null): AiGenSession
+    {
+        $stage = $session->stage;
+        $record = $this->blueprints->latestRecord($session, $stage);
+
+        if ($record === null) {
+            throw StageConflictException::nothingToConfirm($stage);
+        }
+
+        // precheck 没过就放行，等于把已知的坏数据往租户库里写
+        if ($stage === Stage::Precheck && ! Blueprint::fromArray($record->blueprint_json)->precheckPassed()) {
+            throw StageConflictException::precheckNotPassed();
+        }
+
+        $this->blueprints->confirm($record);
+
+        $session->update([
+            'stage' => ($stage->next() ?? $stage)->value,
+            'status' => SessionStatus::Active->value,
+            'confirmed_stage_at' => now(),
+        ]);
+
+        if ($session->isStudio() && ! $session->phaseOrDerived()->isPublished()) {
+            $session->update(['phase' => $this->phaseAfterConfirm($stage)->value]);
+        }
+
+        return $session->refresh();
+    }
+
+    private function phaseAfterConfirm(Stage $confirmed): SessionPhase
+    {
+        return match ($confirmed) {
+            Stage::Clarify => SessionPhase::Clarified,
+            Stage::Outline => SessionPhase::Outlined,
+            // 预检过了就没有下一个要生成的东西了，剩下的动作是发布
+            Stage::Precheck, Stage::Import => SessionPhase::Ready,
+            default => SessionPhase::Generating,
+        };
+    }
+
+    /** 回退到指定历史版本，并把会话阶段拉回该版本所属阶段 */
+    public function revertTo(AiGenSession $session, AiGenBlueprint $target, ?int $userId = null): AiGenSession
+    {
+        if ($target->session_id !== $session->id) {
+            throw StageConflictException::blueprintNotInSession();
+        }
+
+        $this->blueprints->revertTo($session, $target, $userId);
+
+        if ($session->isStudio()) {
+            // 工作台的撤回是「回到刚才那个样子」，不是「退回去重走一遍确认」，
+            // 所以状态给 active，相位按回退目标重算；已发布的保持已发布，
+            // 由调用方随后触发一次差异同步把租户库拉回去。
+            $blueprint = Blueprint::fromArray($target->blueprint_json);
+            $published = $session->phaseOrDerived()->isPublished();
+
+            $session->update([
+                'stage' => $target->stage->value,
+                'status' => SessionStatus::Active->value,
+                'phase' => $published
+                    ? SessionPhase::Published->value
+                    : SessionPhase::fromStage($target->stage, $blueprint->precheckPassed())->value,
+                'last_error' => null,
+            ]);
+            // 在对话里留一句：不然点完撤回什么都没变，用户不知道成没成；AI 也看不到刚才撤过
+            $this->recordMessage($session, $target->stage, 'system', "已撤回，系统回到了第 {$target->version} 版的样子。");
+
+            return $session->refresh();
+        }
+
+        $session->update([
+            'stage' => $target->stage->value,
+            'status' => SessionStatus::AwaitingConfirmation->value,
+            'last_error' => null,
+        ]);
+
+        return $session->refresh();
+    }
+
+    /**
+     * 记下用户真的说出来的那一句话。
+     *
+     * 和 recordMessage 分开，是因为两者角色相同但用途完全不同：那边记的是发给
+     * 模型的整段阶段提示词，这边记的是对话流里要显示的一句话。
+     *
+     * @param  array<string, mixed>  $selection  他说这句话时在画布上选中的东西
+     */
+    public function recordUserSay(
+        AiGenSession $session,
+        Stage $stage,
+        string $content,
+        array $selection = [],
+    ): AiGenMessage {
+        // 对话走后台回合时，控制器在 202 之前就把用户这句话落好了（这样它排在
+        // 状态行 / 思考之前，浏览器也能立刻画出来）。worker 里业务服务再记一次
+        // 就会出现两条一样的话 —— 回合上带着那条消息的 id，内容一致就直接复用。
+        $preRecorded = TurnContext::current()?->meta('user_message_id');
+
+        if (is_numeric($preRecorded)) {
+            $existing = AiGenMessage::query()
+                ->where('session_id', $session->id)
+                ->where('role', 'user')
+                ->find((int) $preRecorded);
+
+            if ($existing !== null && $existing->content === $content) {
+                return $existing;
+            }
+        }
+
+        return AiGenMessage::query()->create([
+            'session_id' => $session->id,
+            'turn_id' => TurnContext::current()?->id,
+            'stage' => $stage->value,
+            'role' => 'user',
+            'is_conversation' => true,
+            'content' => $content,
+            'selection_json' => $selection === [] ? null : $selection,
+        ]);
+    }
+
+    /** 记录一条对话消息并累计用量 */
+    public function recordMessage(
+        AiGenSession $session,
+        Stage $stage,
+        string $role,
+        string $content,
+        ?TokenUsage $usage = null,
+        ?string $model = null,
+        ?string $reasoning = null,
+        ?int $repairOfId = null,
+        int $repairRound = 0,
+    ): AiGenMessage {
+        $message = AiGenMessage::query()->create([
+            'session_id' => $session->id,
+            'turn_id' => TurnContext::current()?->id,
+            'stage' => $stage->value,
+            'role' => $role,
+            // system 这个角色只有一处在用：AI 回给用户的那句话
+            'is_conversation' => $role === 'system',
+            'content' => $content,
+            'reasoning_content' => $reasoning,
+            'token_usage' => $usage?->toArray(),
+            'model' => $model,
+            'repair_of_id' => $repairOfId,
+            'repair_round' => $repairRound,
+        ]);
+
+        if ($usage !== null) {
+            $this->addUsage($session, $usage, $model);
+        }
+
+        // 模型每回一次话就是一次心跳：逐表单生成那一格能跑十来分钟，中间不报平安
+        // 的话，读接口会把还活着的流水线当成失联给放掉
+        if ($role === 'assistant') {
+            AiGenSession::query()->whereKey($session->id)->update(['heartbeat_at' => now()]);
+        }
+
+        return $message;
+    }
+
+    public function addUsage(AiGenSession $session, TokenUsage $usage, ?string $model = null): void
+    {
+        $total = TokenUsage::fromArray($session->token_usage)->plus($usage);
+
+        $session->update([
+            'token_usage' => $total->toArray(),
+            'model' => $model ?? $session->model,
+        ]);
+    }
+
+    /**
+     * 预算闸门。超预算就停手，别让一个跑飞的会话烧穿账户。
+     */
+    public function assertWithinBudget(AiGenSession $session): void
+    {
+        $budget = (int) config('deepseek.session_token_budget');
+
+        if ($budget <= 0) {
+            return;
+        }
+
+        $used = TokenUsage::fromArray($session->token_usage)->totalTokens;
+
+        if ($used >= $budget) {
+            throw StageConflictException::budgetExceeded($used, $budget);
+        }
+    }
+
+    /**
+     * 要求上游阶段已确认，否则当前阶段的输入根本不可信。
+     *
+     * @throws StageConflictException
+     */
+    public function assertStageReady(AiGenSession $session, Stage $stage): void
+    {
+        $required = match ($stage) {
+            Stage::Outline => Stage::Clarify,
+            Stage::Fields => Stage::Outline,
+            Stage::Relations => Stage::Fields,
+            Stage::Artifacts => Stage::Relations,
+            Stage::Precheck => Stage::Artifacts,
+            Stage::Import => Stage::Precheck,
+            default => null,
+        };
+
+        if ($required === null) {
+            return;
+        }
+
+        if ($this->blueprints->latestConfirmed($session, $required) === null) {
+            throw StageConflictException::upstreamNotConfirmed($stage, $required);
+        }
+    }
+}

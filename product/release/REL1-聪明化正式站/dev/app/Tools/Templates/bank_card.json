@@ -1,0 +1,23 @@
+{
+  "key": "bank_card",
+  "name": "银行卡识别",
+  "description": "标准证照识别（腾讯云 OCR），读出卡号、开户行、卡类型与卡名，用于收款账户建档。",
+  "icon": "CreditCard",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["收款账户", "供应商结算", "工资卡"],
+  "order": 42,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "银行卡照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "card_no", "label": "卡号", "type": "text" },
+      { "key": "bank_name", "label": "开户行", "type": "text" },
+      { "key": "card_type", "label": "卡类型", "type": "text" },
+      { "key": "card_name", "label": "卡名", "type": "text" }
+    ],
+    "logic": { "mode": "ocr", "ocr_template": "bank_card" }
+  }
+}

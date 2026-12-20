@@ -1,0 +1,50 @@
+服务	方法	路径	结论	实测/读代码	备注
+gateway	GET	/api/v1/users/menu	安全	实测	无 Bearer→401；改令牌→401；有效令牌→200；是网关按缓存身份授权、下游不复验令牌的典型受保护接口（本轮用它测缓存吊销时延）
+gateway	POST	/api/v1/auth/login	安全	实测	错密码与未注册号返回同一 AUTH_INVALID_CREDENTIALS，不枚举；company_id 非成员/不存在/暂停→AUTH_NOT_IN_COMPANY；冻结成员→MEMBER_STATUS_BLOCKED；按账号 10 次失败→429（实测第 11 发）；单 IP 120/min
+gateway	POST	/api/v1/auth/companies	安全	实测	只列本人 active 企业；凭证错不枚举
+gateway	POST	/api/v1/auth/prelogin-session	安全	实测	签 company_id=null 短会话；/auth/me 可(200)、需企业的 /users/menu 不可(401)
+gateway	POST	/api/v1/auth/register	安全	读代码	legacy 入口被 Jdy2PublicAuthFlowGuard 一律 403；本轮未发请求（第一版误标实测，已更正）
+gateway	POST	/api/v1/auth/sms/send	安全	读代码	legacy 上游验证码（可读 SMS_FIXED_CODE）；注册/找回场景被网关关闭；生产置空固定码
+gateway	POST	/api/v1/auth/reset-password	安全	读代码	legacy；受 AUTH_PUBLIC_SMS_FLOWS 控制；本轮未发请求（第一版误标实测，已更正）
+gateway	GET	/api/v1/auth/sms/options	安全	读代码	只读开关
+gateway	POST	/api/v1/auth/sms/code	安全	实测	已注册/未注册返回完全相同(ghost)；60s 冷却、按号/IP 频控
+gateway	POST	/api/v1/auth/sms/companies	安全	实测	验码连错 4 次 422、第 5 次 429 锁定并作废、第 6 次回 422(新窗)
+gateway	POST	/api/v1/auth/sms/login	安全	实测	一次性票据；company 不在票据列表→AUTH_NOT_IN_COMPANY
+gateway	POST	/api/v1/auth/sms/register	有问题	读代码	邀请门(invite_only)；新密码只校验 \w{6,18} 未过 PasswordPolicy(弱口令)——低-1；本轮未发请求（第一版误标实测，已更正）
+gateway	POST	/api/v1/auth/sms/reset-password	有问题	实测	验码一次性(重用拒绝)、绑定请求手机号(改不到别人)、排除企业拒绝、旧会话吊销(carol 实测)；但弱口令未拦——低-1
+gateway	GET	/api/v1/auth/me	安全	实测	身份只来自 Bearer→/auth/me；伪造 X-User-Id/X-Company-Id 被忽略（此接口被网关转发到 users 复验，非缓存授权）
+gateway	POST	/api/v1/auth/logout	安全	读代码	删当前 token 并通知网关丢缓存
+gateway	POST	/api/v1/auth/logout-all	安全	实测	→200 revoked_count=5；吊销本人全部 token
+gateway	POST	/api/v1/auth/change-password	安全	实测	普通账号带当前密码改密被拒(须短信)；免短信改密仅对 must_change_password 代开账号；改密删全部 token+通知网关。注：R16 denyWeakPassword 未被调用，弱口令未拦(低-1)
+gateway	POST	/api/v1/auth/create-enterprise	安全	实测	plan_id 被 Jdy2PublicAuthFlowGuard 剥离；空体 422 要验证码
+gateway	POST	/api/v1/auth/wechat/authorize-url	安全	读代码	Jdy2WeixinOaGate：企业须开自动登录或带测试票据；redirect_uri 限本站 /m/
+gateway	POST	/api/v1/auth/wechat/openid	安全	读代码	换 openid，不签发
+gateway	POST	/api/v1/auth/wechat/companies	安全	读代码	按微信 openid/unionid 找账号→列其全部企业（S02-1 跨企业那步的入口）
+gateway	POST	/api/v1/auth/wechat/login	安全	读代码	ticket→issueCompanySessionToken→成员+企业active校验
+gateway	POST	/api/v1/auth/wechat/oa-login	有问题	读代码	gate 校验+未绑返回 bind_ticket；但命中 weixin_member_bind(含 admin 代绑)即免密 issueCompanySessionToken——见 S02-1 高危
+gateway	POST	/api/v1/auth/wechat/oa-bindlogin	安全	读代码	手机号+密码确认本人；按号/IP 失败锁；本轮未发请求
+gateway	POST	/api/v1/auth/wechat/bind	有问题	实测	auth:sanctum；普通(非SSO)令牌可达(503 未配开放平台，非 SSO-403)——是 S02-1 跨企业外溢面；SSO 令牌→403
+gateway	POST	/api/v1/auth/wechat/unbind	安全	实测	SSO 令牌→403（账号级禁）
+gateway	POST	/api/v1/auth/wechat/member-bind-ticket	有问题	实测	SSO 令牌→403。但普通管理员令牌可发；网关 Jdy2OrgGuard 仅拦「目标级别≥自己」，company-service 侧无 DelegateBindGuard——见 S02-1 高危
+gateway	POST	/api/v1/auth/wechat/member-bind-confirm	安全	读代码	票据校验 operator/company/channel；SSO 禁
+gateway	GET	/api/v1/auth/wechat/bind/status	安全	读代码	只读
+gateway	POST	/api/v1/auth/delegate/exchange	安全	读代码	普通会话才可换；SSO/委托 token 拒；进入码一次性+并发抢占；授权失效拒；绝对 8h/空闲 30min
+gateway	POST	/api/v1/auth/delegate/exit	安全	读代码	仅委托会话；退出删委托 token+通知网关
+gateway	POST	/api/v1/external-auth/context	安全	读代码	ExternalAuthService 仅复用当前 Bearer、不签发新 token；仅 remote 模式；企业非 active→403；app 未注册/未授权→null/403
+gateway	POST	/api/v1/internal/jdy2/auth-cache/revoke	安全	实测	无/错口令→404(fail-closed)；对外可达但不泄露
+gateway	POST	/api/v1/weixin/member-bind/confirm	有问题	读代码	公开，只认 OAuth state 票据；写 weixin_member_bind(扫码人 openid→目标 user_id)——S02-1 链路第 2 步
+gateway	POST	/api/v1/weixin/member-bind/ticket	有问题	读代码	company-service；target≠operator 仅 assertAdmin，无 DelegateBindGuard——S02-1 链路第 1 步（网关 Jdy2OrgGuard 仅拦级别≥自己）
+gateway	POST	/api/v1/internal/jdy2/membership-removed	安全	实测	网关无此路由→404（内部接口不经网关）
+gateway	PATCH	/api/v1/user-companies/member-status	安全	实测	网关无此路由→404（内部接口不经网关）
+gateway	POST	/api/v1/users/provision-by-mobile	安全	实测	网关无 POST 路由→405（users 内部接口不经网关）
+users-service	POST	/api/v1/auth/*	安全	读代码	与网关镜像；只监听 127.0.0.1；本轮仅经网关转发到达，未直连
+users-service	GET	/api/v1/auth/me	安全	读代码	Sanctum+TokenPolicy 复查(账号状态/成员状态/空闲/建企前TTL/SSO限企业)
+users-service	POST	/api/v1/auth/wechat/oa-login	有问题	读代码	WechatOaLoginService 命中 bind 即免密发普通令牌（不标 SSO scoped）——S02-1 链路第 3 步与外溢根因
+users-service	POST	/api/v1/users/provision-by-mobile(s)	中	读代码	内部服务间；INTERNAL_TOKEN_ENFORCE=false 仅靠 127.0.0.1 隔离；网关不转发（见 S03/S19）
+users-service	PATCH	/api/v1/users/{id}/mobile	中	读代码	Jdy2IdentityGuard 限本企业代开未登录账号可改；接口本身 enforce=off，仅网络隔离
+users-service	PATCH	/api/v1/user-companies/member-status|permission-level	中	读代码	内部；冻结删该企业 token+通知网关；enforce=off 仅网络隔离
+users-service	DELETE	/api/v1/internal/company-sessions/{id}	中	读代码	踢企业会话+通知网关 revokeCompany；enforce=off 仅网络隔离
+users-service	POST	/api/v1/internal/bridge/issue-token	安全	读代码	X-Internal-Token 强校验(不符 403)；校验成员/账号可登录；令牌带 SSO_SCOPED_ABILITY 限本企业
+users-service	POST/PUT/DELETE	/api/v1/internal/jdy2/delegate/*	安全	读代码	Jdy2DelegationInternalToken 无条件强校验口令
+users-service	POST	/api/v1/internal/jdy2/auth-cache / membership-removed / account-flags	中	读代码	enforce=off；仅网络隔离
+company-service	GET/POST	/api/v1/internal/weixin-member-bind/*	中	读代码	服务间 find-by-openid/bind；enforce=off 仅网络隔离；网关不转发 /internal/*

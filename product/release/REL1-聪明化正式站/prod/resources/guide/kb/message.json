@@ -1,0 +1,2344 @@
+{
+  "module": "message",
+  "module_label": "消息、二维码与移动端",
+  "entries": [
+    {
+      "id": "message.message-center",
+      "title": "查看站内消息",
+      "support": "yes",
+      "summary": "点右上角铃铛进「消息中心」，可看平台通知和企业内部消息，按未读、待确认筛选，也能一键全部已读。",
+      "can": [
+        "分「平台发给企业」和「企业内部消息」两类",
+        "按全部、未读、待确认和时间范围筛选",
+        "要求确认的消息，可点确认已读"
+      ],
+      "cannot": [
+        "不是秒级弹出，未读数大约一分钟内刷新",
+        "不能在这里回复消息或聊天"
+      ],
+      "steps": [
+        "点右上角铃铛，进入「消息中心」",
+        "选分类和「未读」或「待确认」",
+        "点一条查看详情，需要确认的点确认",
+        "全部看过后点「全部已读」"
+      ],
+      "nav": [
+        {
+          "label": "打开消息中心",
+          "path": "/message-service/message-center"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "消息在哪里看",
+        "右上角铃铛是什么",
+        "怎么把消息全部标为已读",
+        "以前的通知还能找到吗",
+        "待确认消息怎么处理",
+        "消息为什么过一会才出现"
+      ],
+      "keywords": [
+        "站内信",
+        "消息中心",
+        "铃铛",
+        "未读",
+        "已读",
+        "待确认",
+        "通知"
+      ],
+      "related": [
+        "message.push-task",
+        "message.mobile-remind"
+      ],
+      "shot": {
+        "path": "/message-service/message-center",
+        "what": "分类、筛选与「全部已读」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/message-center/index.vue:270",
+          "note": "一键已读"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/message-center/index.vue:34",
+          "note": "时间筛选"
+        },
+        {
+          "path": "overlay/vueweb/src/views/message-service/modules/mqtt/jdy2-badge-poll.ts:7",
+          "note": "未读数定时刷新"
+        },
+        {
+          "path": "server/05-frontend.sh:31",
+          "note": "实时推送未开启"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.push-task",
+      "title": "给员工群发通知",
+      "support": "partial",
+      "summary": "基础版及以上，可在「消息推送设置」新建通知，发给全员、部门、指定人员或表单里的成员；保存后要点启用才会发。",
+      "can": [
+        "标题最长 50 字，可放封面图、设置点击后跳转的地址",
+        "级别分普通、重要、紧急",
+        "可以要求接收人「要求确认已读」，并在「详情」里看发送和确认情况"
+      ],
+      "cannot": [
+        "免费版不能新建",
+        "新建后默认是停用状态，不启用不会发",
+        "同一条任务不能同时选「全员」又选部门或个人"
+      ],
+      "steps": [
+        "进入「基础设置 → 消息推送设置」，点「新增发布通知」",
+        "填标题、正文，选推送级别",
+        "提醒类型选「自定义时间提醒」，设置发送时间",
+        "选择接收范围",
+        "在发送设置里选确认机制和推送渠道，保存",
+        "在列表中把任务启用"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "免费版：用问卷做一份通知，把链接或二维码发到工作群里"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建推送任务，基础版起开放；任务个数和每月消息条数按套餐有上限，以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "怎么给全体员工发通知",
+        "能不能群发消息",
+        "企业公告怎么发",
+        "保存了通知怎么没人收到",
+        "免费版能发通知吗",
+        "能定时发通知吗",
+        "能看到谁看了没有"
+      ],
+      "keywords": [
+        "群发",
+        "通知",
+        "消息推送",
+        "企业公告",
+        "发布通知",
+        "推送任务",
+        "启用"
+      ],
+      "related": [
+        "message.timed-message",
+        "message.message-center",
+        "message.receive-scope"
+      ],
+      "shot": {
+        "path": "/basic-settings/message-push",
+        "what": "列表与「新增发布通知」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/page.vue:1031",
+          "note": "按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/page.vue:883",
+          "note": "需手动启用"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "免费版无此功能"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/receive-scope.ts:4",
+          "note": "接收范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-push-timed.jpg",
+          "caption": "自定义时间提醒，红框处设发送时间（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.timed-message",
+      "title": "定时和循环发送消息",
+      "support": "partial",
+      "summary": "基础版及以上支持：「自定义时间提醒」可只发一次，也可按每天、每周、每月重复，并设到哪天结束。这里没有每两周、每年；要隔周或一年一次，改用「表单日期提醒」。",
+      "can": [
+        "只提醒一次，或每天、每周、每月重复",
+        "可以设置结束时间，也可随时停用"
+      ],
+      "cannot": [
+        "「自定义时间提醒」没有「每两周」「每年」这两个周期",
+        "没有「跳过法定节假日」的设置",
+        "不能根据「谁还没填」只提醒没填的人"
+      ],
+      "steps": [
+        "进入「基础设置 → 消息推送设置」，点「新增发布通知」",
+        "提醒类型选「自定义时间提醒」",
+        "设置首次发送时间、重复周期、结束时间",
+        "选好接收人后保存，再启用",
+        "不想再发时，在列表里停用"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "一年一次或两周一次：建一张带日期字段的表单，新建任务时提醒类型选「表单日期提醒」，重复选「每年」或「每两周」并设好结束时间，启用后再提交一条带起始日期的记录",
+        "只提醒部分人：接收范围选指定人员或部门"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建推送任务，基础版起开放；任务个数和每月消息条数按套餐有上限，以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "能不能每天早上自动提醒填报",
+        "怎么设置每周一发通知",
+        "每月固定日期提醒能做吗",
+        "定时消息怎么停掉",
+        "能按工作日发跳过节假日吗",
+        "循环提醒怎么设结束时间",
+        "每年固定一天自动提醒",
+        "隔一周提醒一次能设吗"
+      ],
+      "keywords": [
+        "定时消息",
+        "循环提醒",
+        "每天",
+        "每周",
+        "每月",
+        "周期提醒",
+        "自动提醒",
+        "重复"
+      ],
+      "related": [
+        "message.push-task",
+        "message.date-remind"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:116",
+          "note": "重复周期"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1239",
+          "note": "自定义时间提醒"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "套餐控制"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/shared/repeat-schedule.ts:188",
+          "note": "每两周按每周、每年按每月调度"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-push-timed.jpg",
+          "caption": "红框处设置定时发送（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.date-remind",
+      "title": "合同、证件到期前自动提醒",
+      "support": "partial",
+      "summary": "基础版及以上支持：按表单里的日期字段，在当天、提前或之后若干天、小时、分钟自动提醒，还能按每天、每周、每两周、每月、每年重复；只对启用后新提交或再保存的单据生效。",
+      "can": [
+        "可选「当前」「之前」「之后」，单位有分钟、小时、天，分钟最少填 5",
+        "可只提醒一次，也可按每天、每周、每两周、每月、每年重复，并设结束时间；设了重复会自动续发，不用每次改单据日期",
+        "接收人可以是表单里的成员字段，比如合同负责人"
+      ],
+      "cannot": [
+        "启用之前已有的单据不会自动补提醒",
+        "每条单据最多提前安排 90 次提醒",
+        "按月或按年重复时，当月没有那一天（如 31 号、2 月 29 日）就跳过这一次",
+        "2026-12-12 之前建的任务只会发一次，要重复需重新建一个任务",
+        "只精确到「年-月」的日期字段不能用",
+        "只有日期没有时间的字段，按当天 0 点计算"
+      ],
+      "steps": [
+        "确认表单里有完整年月日的日期字段，如「到期日期」",
+        "进入「基础设置 → 消息推送设置」，点「新增发布通知」",
+        "提醒类型选「表单日期提醒」，业务场景选系统和表单",
+        "选择日期字段，设成「之前」30 天",
+        "接收人选成员字段或指定人员，保存",
+        "在列表里先启用任务，再提交或重新保存单据"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "老数据：启用任务后把单据打开重新保存一次，就会挂上提醒",
+        "免费版：在表单列表按到期日期排序筛选，定期人工查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建推送任务，基础版起开放；任务个数和每月消息条数按套餐有上限，以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "能不能到期前自动提醒",
+        "合同到期提前30天提醒怎么做",
+        "证件年检快到了能通知吗",
+        "设备保养到期提醒",
+        "到期提醒设置了为什么没收到",
+        "老数据怎么也能提醒",
+        "能重复提醒直到处理吗",
+        "能每年自动提醒一次吗",
+        "隔两周提醒一次怎么设",
+        "设了重复为什么只提醒了一次"
+      ],
+      "keywords": [
+        "到期提醒",
+        "合同到期",
+        "证件到期",
+        "年检",
+        "保养",
+        "日期提醒",
+        "提前提醒",
+        "预警",
+        "每年提醒",
+        "每两周",
+        "重复提醒"
+      ],
+      "related": [
+        "message.submit-remind",
+        "message.push-task"
+      ],
+      "shot": {
+        "path": "/basic-settings/message-push",
+        "what": "「表单日期提醒」的日期与提前量设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "存量单据不补"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:535",
+          "note": "年-月字段不可用"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:103",
+          "note": "按日期字段到点发送"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "套餐控制"
+        },
+        {
+          "path": "server/crontab-patches/files/configs/jdy2_repeat.php:31",
+          "note": "表单日期提醒按真实周期排期，最多 90 次，当月无此日则跳过"
+        },
+        {
+          "path": "overlay/patches.d/99n-form-remind-repeat.mjs",
+          "note": "页面提交真实周期和结束时间"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-push-message.mp4",
+          "caption": "视频：步骤相同，提醒类型改选「表单日期提醒」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.submit-remind",
+      "title": "有人提交新单据就通知我",
+      "support": "partial",
+      "summary": "基础版及以上支持「新数据提交时提醒」，可加条件，比如金额大于一万才通知；只在新建时触发，修改不会触发。",
+      "can": [
+        "「任意数据」都提醒，或只提醒「满足条件的数据」",
+        "正文可以插入表单字段，显示客户、金额等内容",
+        "可发给单据里成员字段选中的人"
+      ],
+      "cannot": [
+        "修改、删除、审批通过不会触发"
+      ],
+      "steps": [
+        "进入「基础设置 → 消息推送设置」，点「新增发布通知」",
+        "提醒类型选「新数据提交时提醒」",
+        "业务场景选系统和表单，正文插入需要的字段",
+        "设置触发条件",
+        "选择接收人，保存后启用"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "需要在修改或审批后通知时，把流程的抄送人设好，让对方在「抄送我的」里查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建推送任务，基础版起开放；任务个数和每月消息条数按套餐有上限，以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "有人填表能马上通知我吗",
+        "新订单来了怎么提醒",
+        "客户报修后能通知维修员吗",
+        "能不能满足条件才提醒",
+        "修改数据会通知吗",
+        "提醒里能带上单据内容吗"
+      ],
+      "keywords": [
+        "提交提醒",
+        "新数据提醒",
+        "新订单通知",
+        "报修通知",
+        "条件提醒",
+        "触发",
+        "填报通知"
+      ],
+      "related": [
+        "message.date-remind",
+        "message.approval-remind",
+        "message.receive-scope"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "提醒类型"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:14",
+          "note": "任意数据或满足条件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/receive-scope.ts:1",
+          "note": "可发给表单里的成员"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "套餐控制"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-push-message.mp4",
+          "caption": "视频：建一条提交提醒，启用后收到消息（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.receive-scope",
+      "title": "通知发给谁：部门、人员、单据负责人",
+      "support": "partial",
+      "summary": "可以发给企业全员、按组织选的部门、指定人员，或单据里成员字段选中的人；不能直接按角色或外部手机号发。",
+      "can": [
+        "「全员」和部门会在发送时取最新人员，新员工也能收到",
+        "成员字段单选、多选都可以作为接收人"
+      ],
+      "cannot": [
+        "全员不能和其他范围同时选",
+        "不能发给没有加入企业的客户、供应商",
+        "不能直接按「管理员」「员工」角色群发"
+      ],
+      "steps": [
+        "新建或编辑通知，找到接收范围",
+        "选择全员、按组织选择、指定人员或表单成员字段",
+        "要通知单据负责人，先在表单里放一个成员字段",
+        "保存后启用"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "通知外部客户：把需要对方看的内容做成问卷，自己把链接发给对方"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不能新建推送任务，基础版起开放；任务个数和每月消息条数按套餐有上限，以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "通知能只发给某个部门吗",
+        "能发给单据的负责人吗",
+        "能按角色发消息吗",
+        "能通知到客户吗",
+        "新来的员工能自动收到吗",
+        "提交人自己能收到提醒吗"
+      ],
+      "keywords": [
+        "接收人",
+        "接收范围",
+        "部门",
+        "指定人员",
+        "成员字段",
+        "负责人",
+        "全员",
+        "通知对象"
+      ],
+      "related": [
+        "message.push-task",
+        "message.submit-remind"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/receive-scope.ts:4",
+          "note": "接收范围类型"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md:89",
+          "note": "全员和部门在发送时重新取人"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-push-message.mp4",
+          "caption": "视频：建一条提交提醒，启用后收到消息（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.wechat-notice",
+      "title": "用微信服务号接收通知",
+      "support": "partial",
+      "summary": "可以把通知同时发到微信，但要企业有自己的微信服务号并完成配置，成员也要各自绑定服务号。",
+      "can": [
+        "推送渠道可以在「站内信」之外再勾选「服务号」",
+        "在「微信服务」里维护微信配置、公众号菜单、自动回复等",
+        "详情里能看到每个人服务号的发送结果"
+      ],
+      "cannot": [
+        "没绑定服务号的成员收不到",
+        "不能发到个人微信好友或微信群",
+        "没配服务号的企业用不了"
+      ],
+      "steps": [
+        "准备企业自己的微信服务号",
+        "点右上角头像进「微信服务」，在「微信配置」里填好并保存",
+        "请成员在「个人中心」点「绑定企业服务号」，用微信扫码",
+        "新建或编辑通知，推送渠道勾选「服务号」",
+        "启用后到「详情」核对发送结果"
+      ],
+      "nav": [
+        {
+          "label": "打开微信服务",
+          "path": "/user-center/wechat-service"
+        },
+        {
+          "label": "打开个人中心",
+          "path": "/user-center/personal-center"
+        },
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "没有服务号时只用「站内信」，请员工每天打开手机端查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "推送任务基础版起开放；服务号由企业自行申请，相关费用由微信收取。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "通知能发到微信上吗",
+        "微信收不到提醒怎么办",
+        "一定要有公众号吗",
+        "订阅号可以吗",
+        "怎么让员工绑定公众号",
+        "能发到个人微信或微信群吗"
+      ],
+      "keywords": [
+        "微信通知",
+        "服务号",
+        "公众号",
+        "模板消息",
+        "绑定服务号",
+        "微信提醒",
+        "推送渠道"
+      ],
+      "related": [
+        "message.push-task",
+        "message.mobile-remind",
+        "message.mini-program"
+      ],
+      "shot": {
+        "path": "/user-center/wechat-service",
+        "what": "「微信配置」页签（打码）"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "推送渠道"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/wechat-service/index.vue:134",
+          "note": "微信服务页签"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md:188",
+          "note": "48 小时内外两种发送方式"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue",
+          "note": "成员绑定企业服务号"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "message.sms-notice",
+      "title": "给员工或客户发短信通知",
+      "support": "no",
+      "summary": "目前不能用短信发业务通知，系统短信只用于注册、登录、找回密码等验证码。",
+      "can": [],
+      "cannot": [
+        "推送渠道里没有短信",
+        "不能导入手机号群发短信"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "员工：用「站内信」，有微信服务号的再勾选「服务号」",
+        "客户：把问卷链接或二维码自己发给对方"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能发短信提醒客户",
+        "审批能短信通知吗",
+        "可以群发短信吗",
+        "到期提醒能发短信吗",
+        "短信条数怎么买",
+        "能自己接短信平台吗"
+      ],
+      "keywords": [
+        "短信通知",
+        "群发短信",
+        "短信提醒",
+        "短信条数",
+        "营销短信",
+        "短信接口"
+      ],
+      "related": [
+        "message.wechat-notice",
+        "message.email-notice"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "推送渠道只有站内信、服务号"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/config/jdy2_sms_auth.php",
+          "note": "短信只用于验证码场景"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.email-notice",
+      "title": "发邮件或推到钉钉群、企微群",
+      "support": "no",
+      "summary": "企业通知不能发到邮箱，也不能自动推到钉钉群、企业微信群、飞书群，推送渠道只有站内信和微信服务号。",
+      "can": [],
+      "cannot": [
+        "没有群机器人地址的配置项",
+        "没有邮件推送渠道，也不能配置企业发信邮箱",
+        "不能把报表定时发到邮箱"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "用站内信或服务号提醒负责人，需要时由他转发到群里",
+        "把手机版网址或二维码放进群公告，方便大家打开",
+        "报表可以导出后自己用邮箱发送"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能发邮件提醒吗",
+        "审批能邮件通知吗",
+        "报表能定时发到邮箱吗",
+        "成员填了邮箱有什么用",
+        "能配置公司自己的邮箱发信吗",
+        "能推送到钉钉群吗",
+        "企业微信群机器人能接吗",
+        "新数据能自动发到微信群吗"
+      ],
+      "keywords": [
+        "邮件",
+        "邮箱",
+        "email",
+        "邮件通知",
+        "发信",
+        "SMTP",
+        "群机器人",
+        "钉钉群",
+        "企业微信群",
+        "飞书群",
+        "webhook"
+      ],
+      "related": [
+        "message.sms-notice",
+        "message.wechat-notice",
+        "account.sso-dingtalk-wecom"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "推送渠道只有站内信、服务号"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:2443",
+          "note": "站内信为固定渠道"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.approval-remind",
+      "title": "审批待办能不能主动提醒",
+      "support": "partial",
+      "summary": "待办会出现在首页审批卡片和手机端，并显示数量；但默认不会另外弹消息或发微信，需要时可配置提交提醒来补充。",
+      "can": [
+        "首页显示待办数量，手机端「我的待办」可直接处理",
+        "申请人在「我发起的」里看进度和结果"
+      ],
+      "cannot": [
+        "默认没有审批待办、抄送、结果的站内信",
+        "默认不会发短信或微信"
+      ],
+      "steps": [
+        "审批人：每天打开首页或手机端，查看「我的待办」",
+        "要主动提醒：进入「基础设置 → 消息推送设置」，点「新增发布通知」",
+        "提醒类型选「新数据提交时提醒」，业务场景选审批用的表单",
+        "接收人选第一位审批人，或表单里的成员字段",
+        "保存后启用"
+      ],
+      "nav": [
+        {
+          "label": "打开首页",
+          "path": "/home"
+        },
+        {
+          "label": "打开我的待办",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "固定每天上午发一条循环通知，提醒大家处理待办",
+        "多级审批的后续审批人，目前只能靠待办数量或线下提醒"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "看待办不限套餐；配置推送通知需基础版及以上。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "有审批要处理会通知我吗",
+        "审批为什么没有消息提醒",
+        "领导总忘记审批怎么催办",
+        "审批通过了申请人怎么知道",
+        "待办能推送到微信吗",
+        "有没有催办按钮"
+      ],
+      "keywords": [
+        "审批提醒",
+        "待办提醒",
+        "催办",
+        "审批通知",
+        "抄送",
+        "待办数量"
+      ],
+      "related": [
+        "message.submit-remind",
+        "message.mobile-approval"
+      ],
+      "sources": [
+        {
+          "path": "product/e2e/E03-流程与自动化.md:51",
+          "note": "实测审批不产生站内信"
+        },
+        {
+          "path": "overlay/vueweb/src/views/home/modules/approval-apps.vue",
+          "note": "首页审批卡片与数量"
+        },
+        {
+          "path": "mobile-h5/pages/home/index.vue:100",
+          "note": "手机端待办入口"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-push-message.mp4",
+          "caption": "视频：给审批用的表单建提交提醒（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.home-notice",
+      "title": "在首页发布企业公告",
+      "support": "no",
+      "summary": "首页的公告栏只展示平台公告，企业不能在里面发布自己的公告；企业通知请用消息推送。",
+      "can": [],
+      "cannot": [
+        "企业不能新增、修改、隐藏首页公告",
+        "手机端首页的公告条只是进入消息页的入口"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "在「消息推送设置」新增通知，接收范围选全员，并选「要求确认已读」（基础版及以上）",
+        "建一张「公司公告」表单，授权全员查看，员工从系统里打开"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么在首页发公告",
+        "首页公告能改吗",
+        "公司通知能放首页吗",
+        "公告栏能关掉吗",
+        "手机首页的公告怎么改"
+      ],
+      "keywords": [
+        "首页公告",
+        "公告栏",
+        "企业公告",
+        "通知公告",
+        "发布公告",
+        "横幅"
+      ],
+      "related": [
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/home/modules/announcements.vue",
+          "note": "公告内容由平台维护"
+        },
+        {
+          "path": "mobile-h5/pages/home/index.vue:333",
+          "note": "手机首页只有进入消息页的提示"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.platform-push",
+      "title": "平台向企业客户推送消息",
+      "support": "yes",
+      "summary": "平台管理员可在「推送消息管理」向全部或指定企业发通知，也可配置套餐到期等自动提醒。",
+      "can": [
+        "选择全部或指定企业、按角色选择接收人",
+        "自动消息支持套餐到期、宽限期提醒",
+        "可查看发送记录"
+      ],
+      "cannot": [
+        "定时推送依赖后台任务的授权配置，上线后要先发一条测试"
+      ],
+      "steps": [
+        "进入「平台管理 → 推送消息管理」",
+        "新建推送，填写标题、正文和接收企业",
+        "或在自动消息里配置到期提醒",
+        "启用后到发送记录核对结果"
+      ],
+      "nav": [
+        {
+          "label": "打开推送消息管理",
+          "path": "/platform-manage/push-message-manage"
+        }
+      ],
+      "alternatives": [],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "CRONTAB_CLOUD_TOKEN"
+      ],
+      "questions": [
+        "平台怎么给所有企业发公告",
+        "套餐到期能自动提醒客户吗",
+        "能只发给企业超管吗",
+        "平台消息发送记录在哪看",
+        "平台定时推送怎么设"
+      ],
+      "keywords": [
+        "平台推送",
+        "推送消息管理",
+        "自动消息",
+        "套餐到期提醒",
+        "平台公告",
+        "宽限期"
+      ],
+      "related": [
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-manage/push-message/page.vue",
+          "note": "平台推送清单"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-manage/auto-trigger/page.vue",
+          "note": "自动消息"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md:110",
+          "note": "套餐到期提醒机制"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-plat-push.jpg",
+          "caption": "平台推送的填写窗口，点红框提交（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.qr-overview",
+      "title": "二维码能做什么：入口码和字段码",
+      "support": "yes",
+      "summary": "「二维码设置」可生成两类码：入口码扫了进系统、填表、看单据或打开网址；字段码印在单据上，扫了看这条数据。",
+      "can": [
+        "入口码用途：「系统入口」「表单编辑」「查看数据」「跳转」",
+        "字段码配合打印模板，每条数据一个码",
+        "列表里可启用、停用、看扫码记录和配置记录"
+      ],
+      "cannot": [
+        "入口码的「数据列表」用途暂未开放",
+        "需要超级管理员，或有「二维码设置」权限的管理员操作"
+      ],
+      "steps": [
+        "进入「基础设置 → 二维码设置」",
+        "点「+ 新建配置」，填配置名称，选「入口码」或「字段码」和关联系统",
+        "点「下一步」，选扫码后做什么、关联哪张表单",
+        "点「下一步」，设置什么时候失效",
+        "点「保存配置」，在列表里预览、下载"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_QR_H5_ORIGIN",
+        "JDY2_QR_H5_PATH"
+      ],
+      "questions": [
+        "二维码能做什么用",
+        "怎么生成二维码",
+        "入口码和字段码有什么区别",
+        "一物一码怎么做",
+        "扫码能直接打开表单吗",
+        "二维码设置在哪里"
+      ],
+      "keywords": [
+        "二维码",
+        "入口码",
+        "字段码",
+        "一物一码",
+        "扫码",
+        "生成二维码",
+        "新建配置"
+      ],
+      "related": [
+        "message.qr-fill",
+        "message.qr-asset",
+        "message.qr-field-print",
+        "message.qr-expire"
+      ],
+      "shot": {
+        "path": "/basic-settings/qr-code",
+        "what": "列表与新建配置三步弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:68",
+          "note": "入口码说明"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:81",
+          "note": "扫码行为"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:18",
+          "note": "按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/routes.ts:55",
+          "note": "菜单位置"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-qr-code.mp4",
+          "caption": "视频：新建入口码，保存后预览下载（测试企业）"
+        },
+        {
+          "name": "d-qr-report.png",
+          "caption": "扫码报修的搭建顺序"
+        }
+      ]
+    },
+    {
+      "id": "message.qr-fill",
+      "title": "扫码填表、扫码报修、扫码巡检",
+      "support": "partial",
+      "summary": "可以：建一个「表单编辑」用途的入口码贴在现场，员工扫码登录后直接打开填报页。没有账号的人扫码填不了。",
+      "can": [
+        "扫码直接进入指定表单的新增页",
+        "没登录会先去登录，之后继续打开",
+        "谁能填，仍按这张表单的权限来"
+      ],
+      "cannot": [
+        "入口码对应整张表单，扫码后不会自动带出「是哪台设备」",
+        "没有企业账号的客户、访客不能用它填表"
+      ],
+      "steps": [
+        "先在表单设计里放好设备、故障描述、拍照等字段并发布",
+        "进入「基础设置 → 二维码设置」，点「+ 新建配置」",
+        "选「入口码」和系统，扫码行为选「表单编辑」，关联报修表单",
+        "选失效规则，点「保存配置」",
+        "预览并下载，打印后贴到现场",
+        "用员工手机扫一次，确认能打开和提交"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "要区分设备：在报修表单里放「选择设备」字段让员工选，或给每台设备的档案各打一张「查看数据」码",
+        "外部客户报修：用「问卷管理」做报修问卷，链接和二维码免登录可填"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_QR_H5_ORIGIN",
+        "JDY2_QR_H5_PATH"
+      ],
+      "questions": [
+        "能不能扫设备上的码直接报修",
+        "扫码巡检怎么做",
+        "扫码填报要登录吗",
+        "扫码能自动带出设备编号吗",
+        "客户扫码能填表吗",
+        "扫码打开提示没权限怎么办"
+      ],
+      "keywords": [
+        "扫码填报",
+        "扫码报修",
+        "扫码巡检",
+        "设备码",
+        "现场填报",
+        "表单编辑",
+        "扫码登记"
+      ],
+      "related": [
+        "message.qr-overview",
+        "message.qr-asset",
+        "message.external-fill"
+      ],
+      "shot": {
+        "path": "/basic-settings/qr-code",
+        "what": "扫码行为选「表单编辑」"
+      },
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:84",
+          "note": "「表单编辑」用途"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "跳到手机端新建页，不带设备数据"
+        },
+        {
+          "path": "mobile-h5/router/guard.js:412",
+          "note": "未登录先去登录"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-qr-code.mp4",
+          "caption": "视频：步骤相同，第 2 步改选「表单编辑」（测试企业）"
+        },
+        {
+          "name": "d-qr-report.png",
+          "caption": "扫码报修的搭建顺序"
+        }
+      ]
+    },
+    {
+      "id": "message.qr-asset",
+      "title": "给每台设备、资产生成一张码",
+      "support": "yes",
+      "summary": "可以用「查看数据」入口码选择多条档案，每条生成独立二维码，打包下载或打印，扫码看这条档案。",
+      "can": [
+        "一次选多条数据，每条一个独立的码",
+        "批量「下载」得到压缩包，每张一个图片",
+        "直接「打印」到 A4 纸"
+      ],
+      "cannot": [
+        "改了表单、用途或失效规则，已印的码会全部作废；只增减数据不影响其他码",
+        "扫码的人要登录，并且有权看这条数据",
+        "新增的设备不会自动加入，要回来再选上"
+      ],
+      "steps": [
+        "先在表单里录好设备或资产档案",
+        "进入「基础设置 → 二维码设置」，点「+ 新建配置」",
+        "选「入口码」，扫码行为选「查看数据」，选表单",
+        "在选择业务数据里勾选要生成的档案，点「确定」",
+        "点「保存配置」",
+        "打开预览，点「下载」或「打印」"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_QR_H5_ORIGIN",
+        "JDY2_QR_H5_PATH"
+      ],
+      "questions": [
+        "能批量生成二维码吗",
+        "资产标签怎么打",
+        "每个设备一个码怎么做",
+        "二维码能批量下载吗",
+        "扫设备码能看到设备档案吗",
+        "一次能生成多少个码"
+      ],
+      "keywords": [
+        "批量生成",
+        "资产标签",
+        "设备码",
+        "一物一码",
+        "批量下载",
+        "打包下载",
+        "固定资产",
+        "查看数据"
+      ],
+      "related": [
+        "message.qr-field-print",
+        "message.qr-style",
+        "message.qr-fill"
+      ],
+      "shot": {
+        "path": "/basic-settings/qr-code",
+        "what": "批量预览弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/js/main.js:3384",
+          "note": "批量打包下载"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/js/main.js:1768",
+          "note": "绑定数量不设固定上限"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:96",
+          "note": "单条数据用途"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:196",
+          "note": "打印按钮"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-qr-code.mp4",
+          "caption": "视频：步骤相同，第 2 步改选「查看数据」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.qr-field-print",
+      "title": "打印单据时带上二维码",
+      "support": "yes",
+      "summary": "先建一个「字段码」配置，再在打印模板里放进去；打印时每张单据自动生成自己的码，扫码看该单据的指定内容。",
+      "can": [
+        "自己选扫码后显示哪些字段，名称也可以改",
+        "子表里的字段也可以选来展示"
+      ],
+      "cannot": [
+        "字段码不能在二维码设置里单独预览或下载，只能随打印使用",
+        "打印模板的明细表格里不能放二维码",
+        "扫码的人要登录且属于本企业"
+      ],
+      "steps": [
+        "进入「基础设置 → 二维码设置」，点「+ 新建配置」，选「字段码」",
+        "选系统、表单和编码值来源字段",
+        "在扫码结果展示字段里点「+ 添加字段」",
+        "点「保存配置」",
+        "到这张表单的打印模板里，把对应的二维码放到单据上并保存",
+        "勾选数据打印，提示取码中时稍等再打"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "打印模板设计需基础版及以上；二维码设置不限套餐。",
+      "switches": [
+        "JDY2_QR_H5_ORIGIN",
+        "JDY2_QR_H5_PATH",
+        "f_print_designer"
+      ],
+      "questions": [
+        "打印出来的单子能带二维码吗",
+        "标签上怎么放二维码",
+        "字段码怎么用",
+        "扫单据上的码能看到什么",
+        "能控制扫码后显示哪些字段吗",
+        "打印二维码显示加载中怎么办"
+      ],
+      "keywords": [
+        "字段码",
+        "打印模板",
+        "单据二维码",
+        "标签打印",
+        "扫码查看",
+        "展示字段",
+        "打印带码"
+      ],
+      "related": [
+        "message.qr-overview",
+        "message.qr-asset"
+      ],
+      "shot": {
+        "path": "/basic-settings/qr-code",
+        "what": "字段码的展示字段设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:76",
+          "note": "字段码和打印模板的关系"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:126",
+          "note": "展示字段设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/service/qr-studio-print.ts:8",
+          "note": "打印侧限制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.qr-link",
+      "title": "扫码打开网址",
+      "support": "yes",
+      "summary": "入口码选「跳转」用途，填一个完整网址，扫码就会打开。注意：以后改了网址，原来印出去的码会作废，要重新打印。",
+      "can": [
+        "打开外部网址不需要登录系统",
+        "只改配置名称，不影响已经印出去的码"
+      ],
+      "cannot": [
+        "不是活码：修改跳转链接或失效规则后会换新码，旧码扫了提示已失效",
+        "只能填 http 或 https 开头的完整地址",
+        "不能直接放文字、名片、无线网络密码等内容"
+      ],
+      "steps": [
+        "进入「基础设置 → 二维码设置」，点「+ 新建配置」",
+        "选「入口码」，扫码行为选「跳转」",
+        "填写完整的跳转链接",
+        "选择失效规则，点「保存配置」",
+        "预览后「下载」使用"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "想以后能换内容：让二维码指向一个固定页面，以后只改那个页面的内容。",
+      "questions": [
+        "二维码能跳到我们官网吗",
+        "扫码打开外部链接怎么设置",
+        "改了网址印好的码还能用吗",
+        "二维码能放产品说明书吗",
+        "跳转链接填什么格式"
+      ],
+      "keywords": [
+        "跳转",
+        "外链",
+        "网址二维码",
+        "活码",
+        "改网址",
+        "打开链接",
+        "说明书",
+        "官网码"
+      ],
+      "related": [
+        "message.qr-overview",
+        "message.qr-expire"
+      ],
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:101",
+          "note": "跳转用途"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/ScanResolveService.java:155",
+          "note": "只允许网页地址"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/qrconfig/service/QrConfigService.java:1139",
+          "note": "改规则后旧码作废"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-qr-code.mp4",
+          "caption": "视频：步骤相同，第 2 步改选「跳转」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.qr-style",
+      "title": "二维码换颜色、加 logo、改样式",
+      "support": "no",
+      "summary": "目前二维码只有标准黑白样式，不能换颜色、加 logo 或换边框，也不能在页面上设置尺寸。",
+      "can": [],
+      "cannot": [
+        "没有颜色、logo、边框、尺寸选项"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "下载图片后用作图软件加上 logo 和文字，别遮住太多，并先试扫",
+        "要带设备名称、编号等文字，用打印模板做成标签，把字段和字段码排在一起"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "二维码能加公司logo吗",
+        "二维码颜色能改吗",
+        "能把二维码做漂亮点吗",
+        "二维码下面能加文字吗",
+        "能下载大尺寸的码吗"
+      ],
+      "keywords": [
+        "二维码样式",
+        "logo",
+        "颜色",
+        "美化",
+        "尺寸",
+        "边框",
+        "码样式"
+      ],
+      "related": [
+        "message.qr-field-print",
+        "message.qr-asset"
+      ],
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/js/main.js:1909",
+          "note": "固定黑白"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:195",
+          "note": "只有下载和打印，没有样式设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.qr-expire",
+      "title": "二维码有效期、停用和扫码记录",
+      "support": "yes",
+      "summary": "可设表单停用时失效、30 天、永久或指定日期；也能随时停用，并查看谁在什么时候扫过。",
+      "can": [
+        "失效规则：「表单停用时失效」「30天」「永久有效」「指定截止日期」",
+        "扫码记录包括扫码人、时间、设备、成功或失败",
+        "停用后再启用，原来的码可以继续用"
+      ],
+      "cannot": [
+        "修改系统、表单、用途、失效规则后，旧码会作废，要重新下载打印",
+        "删除后印出去的码不能再用",
+        "关联的系统、表单或字段被删时，状态会变「异常」，要改好配置"
+      ],
+      "steps": [
+        "进入「基础设置 → 二维码设置」",
+        "新建时就选好失效规则；已经印出去的码，改规则前先想好要不要重印",
+        "临时不用时点「停用」，恢复点「启用」",
+        "查看扫码记录，可按成功、失败筛选"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "二维码会过期吗",
+        "怎么让二维码作废",
+        "能看到谁扫过码吗",
+        "扫码提示已停用怎么办",
+        "二维码显示异常是什么原因",
+        "停用后能恢复吗"
+      ],
+      "keywords": [
+        "有效期",
+        "过期",
+        "失效",
+        "停用",
+        "启用",
+        "扫码记录",
+        "扫码次数",
+        "异常"
+      ],
+      "related": [
+        "message.qr-overview"
+      ],
+      "shot": {
+        "path": "/basic-settings/qr-code",
+        "what": "失效规则与扫码记录"
+      },
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:143",
+          "note": "四种失效规则"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:219",
+          "note": "扫码记录"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/qrconfig/service/QrConfigService.java:1139",
+          "note": "改规则后旧码作废"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/ScanMobilePage.java:39",
+          "note": "停用后的提示"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-qr-code.mp4",
+          "caption": "视频：新建入口码，保存后预览下载（测试企业）"
+        },
+        {
+          "name": "s-qr-list.jpg",
+          "caption": "二维码列表，红框处可停用、预览、看记录（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.external-fill",
+      "title": "没有账号的客户扫码填写",
+      "support": "partial",
+      "summary": "普通表单不支持免登录填写；要让客户、访客扫码就能填，请用「问卷管理」，发布后有公开链接和二维码。",
+      "can": [
+        "问卷发布后有公开链接和二维码，手机打开就能填",
+        "支持单选、多选、数字、文件上传、打分等题型",
+        "可随时暂停收集，看统计和答卷"
+      ],
+      "cannot": [
+        "表单不能生成免登录的填写链接",
+        "问卷答卷不等于表单数据，不会自动变成一张审批单"
+      ],
+      "steps": [
+        "进入「问卷管理」，新建问卷并添加题目",
+        "点发布，在弹出的分享框里复制链接或下载二维码",
+        "发给客户或贴到现场",
+        "在统计里查看答卷，需要时导出"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "长期合作的外部人员，用手机号加为成员（占名额），只授权一个系统",
+        "答卷导出后，可再导入到表单里继续处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "客户没账号能填表吗",
+        "访客登记扫码免登录行吗",
+        "表单能生成公开链接吗",
+        "外部人员怎么提交信息",
+        "报名表发到微信群能填吗",
+        "填表一定要注册吗"
+      ],
+      "keywords": [
+        "外部填写",
+        "免登录",
+        "公开链接",
+        "匿名填写",
+        "访客登记",
+        "报名",
+        "问卷",
+        "客户填写"
+      ],
+      "related": [
+        "message.qr-fill",
+        "message.receive-scope"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单公开链接未开放"
+        },
+        {
+          "path": "product/e2e/E04-报表页面与工具.md:35",
+          "note": "问卷匿名填写实测通过"
+        },
+        {
+          "path": "mobile-h5/router/guard.js:30",
+          "note": "问卷填写页免登录"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.mobile-h5",
+      "title": "手机上怎么用",
+      "support": "yes",
+      "summary": "不用安装，手机浏览器或微信打开平台的手机版网址，用同一个手机号登录即可，可填报、审批、看报表、扫码和用 AI。",
+      "can": [
+        "底部有「首页」「工作」「我的」和 AI 入口",
+        "填写和查看表单、拍照上传、审批、看仪表盘",
+        "AI 问数、AI 搭建系统、看报告、填问卷、查看消息",
+        "「简易大字版」适合年纪大的员工"
+      ],
+      "cannot": [
+        "设计表单、设计流程、管理组织权限要到电脑上做",
+        "手机端登录目前只有密码登录，没有短信登录和「忘记密码」，忘了密码要用电脑打开登录页重设",
+        "聚合页目前普通员工打开看不到内容，手机和电脑都一样，请改用仪表盘"
+      ],
+      "steps": [
+        "用手机打开平台网址后面加「/m/」的地址",
+        "输入手机号和密码，选择公司",
+        "点「首页」处理待办，点「工作」进入业务系统",
+        "把网页添加到手机桌面或微信收藏，下次直接打开"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机上能用吗",
+        "手机版网址是多少",
+        "手机怎么登录",
+        "手机能做哪些事",
+        "微信里能打开吗",
+        "手机和电脑数据同步吗",
+        "平板能用吗"
+      ],
+      "keywords": [
+        "手机端",
+        "移动端",
+        "H5",
+        "手机版",
+        "手机浏览器",
+        "微信打开",
+        "移动办公",
+        "手机登录"
+      ],
+      "related": [
+        "message.native-app",
+        "message.mobile-form",
+        "message.mobile-approval",
+        "message.mobile-design"
+      ],
+      "shot": {
+        "path": "/m/",
+        "what": "手机端首页"
+      },
+      "sources": [
+        {
+          "path": "mobile-h5/README.md:9",
+          "note": "主交付形态"
+        },
+        {
+          "path": "mobile-h5/pages.json:143",
+          "note": "手机端页面清单"
+        },
+        {
+          "path": "mobile-h5/pages/mine/index.vue:128",
+          "note": "我的页面"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.native-app",
+      "title": "有没有 APP 可以下载",
+      "support": "no",
+      "summary": "目前没有苹果或安卓 APP 安装包，应用商店里也搜不到；手机用网页版，功能一样方便打开。",
+      "can": [],
+      "cannot": [
+        "没有 iOS、安卓安装包，也没有电脑客户端",
+        "不能像 APP 那样在锁屏弹出通知"
+      ],
+      "steps": [],
+      "nav": [],
+      "alternatives": [
+        "手机浏览器打开手机版网址，用浏览器菜单里的「添加到主屏幕」，就有桌面图标",
+        "在微信里打开后收藏或置顶，下次直接点开"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "有没有APP",
+        "在哪下载手机软件",
+        "应用商店搜不到你们的APP",
+        "安卓安装包给我一个",
+        "苹果手机怎么装",
+        "能不能做成桌面图标"
+      ],
+      "keywords": [
+        "APP",
+        "安卓",
+        "苹果",
+        "iOS",
+        "下载",
+        "安装包",
+        "应用商店",
+        "客户端"
+      ],
+      "related": [
+        "message.mobile-h5",
+        "message.mobile-remind",
+        "message.mini-program"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/README.md:9",
+          "note": "只产出手机网页和微信小程序"
+        },
+        {
+          "path": "mobile-h5/manifest.json:12",
+          "note": "只有框架默认段，没有发布安装包"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.mini-program",
+      "title": "微信小程序和公众号里使用",
+      "support": "partial",
+      "summary": "手机网页可直接在微信里打开使用。微信小程序目前还是体验版，没有正式发布，普通员工在微信里搜不到。",
+      "can": [
+        "把手机版网址放进企业公众号菜单，员工点开即用",
+        "小程序开通后可用小程序码、订阅消息"
+      ],
+      "cannot": [
+        "小程序还没有正式发布，普通员工搜不到、用不了",
+        "平台没配置时没有小程序可用",
+        "公众号内自动登录默认不开，首次打开要输入手机号和密码",
+        "企业不能在界面上自助绑定自己的小程序"
+      ],
+      "steps": [
+        "在微信里打开手机版网址，登录后收藏",
+        "企业有公众号的，点头像进「微信服务」，在「公众号菜单」添加网址",
+        "点「发布到微信」，让员工从公众号菜单进入"
+      ],
+      "nav": [
+        {
+          "label": "打开微信服务",
+          "path": "/user-center/wechat-service"
+        }
+      ],
+      "alternatives": [
+        "没有小程序时，用微信直接打开手机版网址，主要功能都有"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_MP_APPID",
+        "JDY2_MP_APPSECRET",
+        "JDY2_MP_ENV_VERSION",
+        "JDY2_MP_SUBSCRIBE_TEMPLATES",
+        "WECHAT_OA_LOGIN"
+      ],
+      "questions": [
+        "有没有小程序",
+        "公众号菜单能放系统入口吗",
+        "微信里怎么打开系统",
+        "小程序叫什么名字",
+        "能用我们自己的小程序吗",
+        "在公众号里打开还要登录吗"
+      ],
+      "keywords": [
+        "小程序",
+        "公众号",
+        "微信",
+        "公众号菜单",
+        "免登录",
+        "微信入口",
+        "订阅消息"
+      ],
+      "related": [
+        "message.mobile-h5",
+        "message.wechat-notice"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/README.md:19",
+          "note": "小程序需单独发布"
+        },
+        {
+          "path": "product/e2e/F5-上线配置清单.md:30",
+          "note": "平台需配置"
+        },
+        {
+          "path": "mobile-h5/static/config/app-config.js:18",
+          "note": "公众号免密登录默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "小程序目前是体验版（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "message.mobile-form",
+      "title": "手机填表、拍照上传、看数据",
+      "support": "partial",
+      "summary": "手机端可以新建和查看有权限的表单数据，支持拍照上传、子表等常用字段，单个附件大小受表单设置和套餐限制；修改已提交的记录要到电脑上。",
+      "can": [
+        "支持二十多种字段，包括子表和标签页",
+        "可用相机拍照或从相册选择",
+        "列表可以搜索、查看详情"
+      ],
+      "cannot": [
+        "手机端没有修改已提交记录的入口",
+        "个别字段会提示「该字段类型暂不支持移动端编辑」，要到电脑上填",
+        "复杂排版的富文本建议在电脑上填",
+        "微信小程序里约 16MB 以上的文件传不上去，大文件请用手机网页或电脑网页传"
+      ],
+      "steps": [
+        "手机登录后点「工作」，进入业务系统",
+        "选择表单，点新建",
+        "填写内容，附件处可拍照或选文件",
+        "点提交"
+      ],
+      "nav": [],
+      "alternatives": [
+        "要改已提交的记录，到电脑端「CUBE」里操作"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机能填表吗",
+        "手机能拍照上传吗",
+        "手机上能改数据吗",
+        "附件多大传不上去",
+        "手机能扫码录入吗",
+        "手机填表少了字段怎么回事"
+      ],
+      "keywords": [
+        "手机填报",
+        "拍照上传",
+        "手机录入",
+        "附件大小",
+        "子表",
+        "签名",
+        "手机查看数据"
+      ],
+      "related": [
+        "message.mobile-h5",
+        "message.offline-fill",
+        "message.qr-fill"
+      ],
+      "shot": {
+        "path": "/m/",
+        "what": "手机端表单填写页"
+      },
+      "sources": [
+        {
+          "path": "mobile-h5/utils/field/h5-file-picker.js:19",
+          "note": "附件大小上限"
+        },
+        {
+          "path": "mobile-h5/pages/runtime/form/components/RuntimeWidget.vue:465",
+          "note": "个别字段不支持"
+        },
+        {
+          "path": "mobile-h5/README.md:3",
+          "note": "字段类型"
+        },
+        {
+          "path": "mobile-h5/pages/single/form/list.vue",
+          "note": "列表只有查看和新增"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-mobile-fill.mp4",
+          "caption": "视频：手机上填表提交，再看流程状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.mobile-approval",
+      "title": "手机审批",
+      "support": "yes",
+      "summary": "手机端可以处理待办：同意、拒绝、退回、转交、加签、手写签名，也能看自己发起的、已办的和抄送的。",
+      "can": [
+        "「我的待办」「我发起的」「我的已办」「抄送我的」都有",
+        "发起人可以撤回还没结束的申请（流程允许时）"
+      ],
+      "cannot": [
+        "出现哪些按钮由流程节点设置决定，没开的操作看不到"
+      ],
+      "steps": [
+        "手机登录，在「首页」点「我的待办」",
+        "点开单据，查看内容和审批记录",
+        "点同意、拒绝、退回或转交，填写意见",
+        "需要签名时手写后提交"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机能审批吗",
+        "出差怎么审批单子",
+        "手机上能签字吗",
+        "手机能退回或转交吗",
+        "在手机上怎么看审批进度",
+        "手机能撤回申请吗"
+      ],
+      "keywords": [
+        "手机审批",
+        "移动审批",
+        "待办",
+        "签字",
+        "手写签名",
+        "退回",
+        "转交",
+        "加签",
+        "撤回"
+      ],
+      "related": [
+        "message.approval-remind",
+        "message.mobile-h5"
+      ],
+      "shot": {
+        "path": "/m/",
+        "what": "审批详情页底部操作"
+      },
+      "sources": [
+        {
+          "path": "mobile-h5/pages/approval/detail.vue:247",
+          "note": "审批操作"
+        },
+        {
+          "path": "mobile-h5/components/signature/SignaturePad.vue",
+          "note": "手写签名"
+        },
+        {
+          "path": "mobile-h5/pages/home/index.vue:100",
+          "note": "入口"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-m-approve.jpg",
+          "caption": "手机待办详情，红框处点「同意」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "message.mobile-design",
+      "title": "在手机上搭建系统和设计表单",
+      "support": "partial",
+      "summary": "手机上可以用 AI 一句话生成系统并发布；但手工设计表单、流程、报表和设置权限必须用电脑。",
+      "can": [
+        "说一句话让 AI 生成系统，确认后发布",
+        "在手机上查看搭建记录"
+      ],
+      "cannot": [
+        "不能拖拽设计表单、画流程、做仪表盘",
+        "不能管理成员、角色、系统授权",
+        "问卷在手机上只能从模板新建草稿，改题目要到电脑上"
+      ],
+      "steps": [
+        "手机登录后点「首页」，进入 AI 搭建系统",
+        "用一句话描述要管理的业务",
+        "按提示回答问题，查看生成结果",
+        "点发布",
+        "需要细调时到电脑上打开「基础设置」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "临时要改表单时，用电脑浏览器打开同一平台网址修改，手机端随后就能看到"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "手机能设计表单吗",
+        "手机上能搭系统吗",
+        "手机打开设计页提示要用电脑",
+        "手机能改流程吗",
+        "手机上能加员工吗",
+        "平板能设计表单吗"
+      ],
+      "keywords": [
+        "手机搭建",
+        "手机设计",
+        "AI搭建",
+        "手机改表单",
+        "电脑端",
+        "管理后台"
+      ],
+      "related": [
+        "message.mobile-h5",
+        "message.mobile-form"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/jdy2-ui/jdy2-desktop-only.vue",
+          "note": "设计页提示使用电脑"
+        },
+        {
+          "path": "mobile-h5/pages/user/company.vue:87",
+          "note": "成员与权限在电脑端"
+        },
+        {
+          "path": "mobile-h5/pages/home/index.vue:234",
+          "note": "AI 搭建入口"
+        },
+        {
+          "path": "mobile-h5/pages/survey/index.vue:112",
+          "note": "手机端建草稿，题目编辑与首次搭题在电脑端"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.mobile-remind",
+      "title": "手机能不能弹出提醒",
+      "support": "partial",
+      "summary": "没有像 APP 那样的锁屏弹窗。手机提醒有两种方式：打开手机端看消息，或企业配好微信服务号后在微信里收。",
+      "can": [
+        "手机端首页右上角能看到未读消息数",
+        "绑定服务号后，通知可发到微信"
+      ],
+      "cannot": [
+        "网页版不能在锁屏弹出通知",
+        "「我的」里的「审批与公告提醒」开关不会带来手机弹窗"
+      ],
+      "steps": [
+        "企业先在「微信服务」配好自己的服务号",
+        "成员在「个人中心」绑定企业服务号",
+        "在「消息推送设置」里给通知勾选「服务号」渠道并启用",
+        "没有服务号的，每天打开手机端查看首页待办和消息"
+      ],
+      "nav": [
+        {
+          "label": "打开微信服务",
+          "path": "/user-center/wechat-service"
+        },
+        {
+          "label": "打开个人中心",
+          "path": "/user-center/personal-center"
+        },
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "用手机日历设一个固定提醒，到点打开手机端看待办"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "消息推送任务需基础版及以上。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "手机怎么收到提醒",
+        "手机不弹通知怎么办",
+        "打开了提醒开关还是没消息",
+        "能像微信一样弹消息吗",
+        "不打开系统能收到通知吗"
+      ],
+      "keywords": [
+        "手机提醒",
+        "弹窗",
+        "锁屏通知",
+        "推送",
+        "消息提醒",
+        "手机通知",
+        "微信提醒"
+      ],
+      "related": [
+        "message.wechat-notice",
+        "message.approval-remind",
+        "message.native-app"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/mine/index.vue:99",
+          "note": "「审批与公告提醒」只保存在本机"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:1552",
+          "note": "微信服务号渠道"
+        },
+        {
+          "path": "mobile-h5/pages/message/index.vue:149",
+          "note": "手机端消息列表"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.offline-fill",
+      "title": "没有网络时离线填报",
+      "support": "no",
+      "summary": "目前不支持离线填报，手机和电脑都要联网才能打开、填写和提交，断网时填的内容也不会自动保存。",
+      "can": [],
+      "cannot": [
+        "断网时不能打开表单或提交",
+        "手机端没有草稿箱，退出页面后没提交的内容会丢失"
+      ],
+      "steps": [],
+      "nav": [],
+      "alternatives": [
+        "没信号的地方先用手机拍照、用备忘录记下，到有网的地方再填",
+        "固定点位可以加装无线网络",
+        "把大表单拆成几张小表，每填完一张就提交"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "没有信号能填表吗",
+        "支持离线填写吗",
+        "地下室没网怎么巡检",
+        "断网了填的内容会丢吗",
+        "手机端有草稿箱吗",
+        "能先存着有网再传吗"
+      ],
+      "keywords": [
+        "离线",
+        "断网",
+        "没信号",
+        "无网络",
+        "草稿",
+        "暂存",
+        "离线巡检",
+        "缓存"
+      ],
+      "related": [
+        "message.mobile-form",
+        "message.mobile-h5"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/single/form/page.vue",
+          "note": "手机填报页没有离线或暂存逻辑"
+        },
+        {
+          "path": "mobile-h5/README.md:3",
+          "note": "能力清单里没有离线填报"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "message.mobile-survey",
+      "title": "在手机上新建和管理问卷",
+      "support": "partial",
+      "summary": "手机上可以新建问卷草稿、分享、看统计、暂停或结束收集；但题目编辑和首次发布要到电脑端「问卷管理」完成。",
+      "can": [
+        "手机上从模板新建，存成草稿",
+        "已发布的问卷可以在手机上分享链接和二维码、看统计",
+        "可以暂停、恢复、结束收集"
+      ],
+      "cannot": [
+        "手机上不能添加、修改题目",
+        "没有发布的问卷不能分享"
+      ],
+      "steps": [
+        "手机上打开「问卷」，点「新建问卷」，选模板，生成草稿",
+        "到电脑端「问卷管理 → 我的问卷」打开这份草稿，改好题目后点「发布」",
+        "回到手机上点「分享」，把链接或二维码发到微信群"
+      ],
+      "alternatives": [
+        "全程不开电脑做不到；可以提前在电脑上把常用问卷搭好，手机上只负责分享和看结果"
+      ],
+      "nav": [
+        {
+          "label": "打开问卷管理",
+          "path": "/survey/list"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机上能做问卷吗",
+        "不开电脑能发问卷吗",
+        "手机上怎么发问卷到微信群",
+        "手机上能改问卷题目吗"
+      ],
+      "keywords": [
+        "问卷",
+        "手机",
+        "微信群",
+        "分享",
+        "草稿"
+      ],
+      "related": [
+        "tools.survey-create-publish",
+        "message.mobile-design"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/survey/index.vue:112",
+          "note": "手机端建草稿，题目编辑与首次搭题在电脑端"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

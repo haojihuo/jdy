@@ -1,0 +1,52 @@
+服务	方法	路径	状态	回的什么
+partner-service	GET	/api/v1/partner/admin/sandbox/residuals/{id}	404	{"code":"PARTNER_NOT_FOUND","message":"残留条目不存在","data":null}
+partner-service	GET	/api/v1/partner/admin/sandbox/tasks/{taskId}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+market-service	GET	/api/v1/market/admin/reviews/{id}/site-shots/{n}	404	{"code":"NOT_FOUND","message":"审核单不存在","data":null}
+market-service	POST	/api/v1/market/admin/listing/plagiarism	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"product_id":["自营商品不进伙伴评分"]}}}
+market-service	POST	/api/v1/market/admin/price-rules	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"code":["规则 code 只能用大写字母、数字、横线、下划线"]}}}
+market-service	POST	/api/v1/market/admin/promo/campaigns	422	{"code":"VALIDATION_FAILED","message":"满减至少要有一档","data":{"errors":{"rules":["满减至少要有一档"]}}}
+market-service	POST	/api/v1/market/admin/supervision/price-violations	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"product_id":["自营商品不进伙伴评分"]}}}
+partner-service	POST	/api/v1/partner/admin/flow/tasks/batch-actions	404	{"code":"NOT_FOUND","message":"节点不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/sandbox/residuals/request	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"ids":["所选条目必须都属于委托 #1"]}}}
+billing-service	POST	/api/v1/billing/admin/credits/{id}/approve	404	{"code":"NOT_FOUND","message":"入账单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/credits/{id}/reject	404	{"code":"NOT_FOUND","message":"入账单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/deduct-deposit	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/receivable	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/to-penalty	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/approve	404	{"code":"NOT_FOUND","message":"调账单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/reject	404	{"code":"NOT_FOUND","message":"调账单不存在","data":null}
+market-service	POST	/api/v1/market/admin/feedback/reviews/{id}/reply	404	{"code":"NOT_FOUND","message":"评价不存在","data":null}
+market-service	POST	/api/v1/market/admin/joint-bundles/{no}/terminate	404	{"code":"NOT_FOUND","message":"联合协议不存在","data":null}
+market-service	POST	/api/v1/market/admin/listing/products/{id}/build	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"version":["版本号格式为 x.y.z"]}}}
+market-service	POST	/api/v1/market/admin/listing/site-items/products/{id}/package	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：version","data":{"errors":{"version":["The version field must be a string."]}}}
+market-service	PUT	/api/v1/market/admin/products/{id}/bundle-items	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：items","data":{"errors":{"items":["The items field must have at least 2 items."]}}}
+market-service	POST	/api/v1/market/admin/products/{id}/skus	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：pricing_mode","data":{"errors":{"pricing_mode":["The selected pricing mode is invalid."]}}}
+market-service	POST	/api/v1/market/admin/quotes/{no}/quote	404	{"code":"NOT_FOUND","message":"需求单不存在","data":null}
+partner-service	PUT	/api/v1/partner/admin/coop/dicts/{id}	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"kind":["类型、编码、名称必填"]}}}
+partner-service	POST	/api/v1/partner/admin/coop/holds/{id}/lift	404	{"code":"NOT_FOUND","message":"记录不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/nc-leads/{id}/assign	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"user_id":["不在客服名单里"]}}}
+partner-service	POST	/api/v1/partner/admin/coop/reports/{id}/resolve	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"result_code":["处理结果不对"]}}}
+partner-service	POST	/api/v1/partner/admin/flow/instances/{no}/intervene	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：op","data":{"errors":{"op":["The selected op is invalid."]}}}
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/approve	404	{"code":"NOT_FOUND","message":"复核单不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/reject	404	{"code":"NOT_FOUND","message":"复核单不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/assign-plan	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"to_plan_code":["同一角色类型下没有这个套餐：rangecode1"]}}}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/flags	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：flag","data":{"errors":{"flag":["The selected flag is invalid."]}}}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/restore	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：expires_at","data":{"errors":{"expires_at":["The expires at field must be a valid date."]}}}
+partner-service	POST	/api/v1/partner/admin/score/partners/{sid}/tags	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"tag_code":["只能授予人工标签"]}}}
+partner-service	PUT	/api/v1/partner/admin/score/tag-defs/{code}	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"rule":["至少一个条件"]}}}
+partner-service	POST	/api/v1/partner/admin/tier-partners/{subjectId}/assign	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"tier_code":["没有这个合作等级：123456"]}}}
+partner-service	POST	/api/v1/partner/admin/delegations/design-locks/{lockId}/force-unlock	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"reason":["请填写原因"]}}}
+partner-service	POST	/api/v1/partner/admin/promo/templates/{id}/cover	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"cover":["请上传封面图片"]}}}
+market-service	POST	/api/v1/market/admin/after-sales/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/installer/residuals/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/products/{id}/versions/{vid}/status	404	{"code":"NOT_FOUND","message":"版本不存在","data":null}
+market-service	POST	/api/v1/market/admin/promo/campaigns/{id}/{to}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/quotes/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/services/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/cooperations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/profile-reviews/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/complaints/{no}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/penalty-bills/{no}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/relations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/reviews/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/suggestions/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}

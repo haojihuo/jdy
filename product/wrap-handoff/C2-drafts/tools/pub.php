@@ -1,0 +1,12 @@
+<?php require __DIR__.'/lib.php'; // 源系统 → 打包 → 提审 → 双人审核 → 签名 → 隔离环境上架（只用免费规格测）
+$S=json_decode(file_get_contents(W.'/run/sources.json'),true);
+foreach(array_diff(array_slice($argv,1),['--keep']) as $slug){ $s=$S[$slug]; $code='com.platform.'.$slug; $pid=(int)val('market','select id from mkt_products where code=?',[$code]); echo "== $slug pid=$pid\n";
+ q('market','update mkt_products set media=? where id=? and (media is null or json_length(media)<3)',[json_encode(['a.png','b.png','c.png']),$pid]);
+ if(!in_array('--keep',$argv)){ q('installer','delete from pkg_builds where product_code=?',[$code]); foreach(['mkl_builds','mkl_reviews','mkt_product_versions'] as $t)q('market',"delete from $t where product_id=?",[$pid]); q('market',"update mkt_products set status='DRAFT',current_version_id=null where id=?",[$pid]); }
+ $n=(int)val('market','select count(*) from mkt_product_versions where product_id=?',[$pid]); $ver='1.0.'.$n;
+ ok(1,'POST',"market/admin/listing/products/$pid/build",['version'=>$ver,'system_id'=>$s['system_id'],'roles'=>$s['roles']],'打包');
+ $b=wait(fn()=>($x=one('market','select id,version_id,status,error,left(report,1500) report from mkl_builds where product_id=? order by id desc limit 1',[$pid]))&&!in_array($x['status'],['REQUESTED','RUNNING'])?$x:null,180); echo "打包 $ver → ",json_encode(['status'=>$b['status']??null,'error'=>$b['error']??null],JSON_UNESCAPED_UNICODE),"\n";
+ if(($b['status']??'')!=='DONE'){ $g=json_decode((string)val('installer','select report_json from pkg_builds where product_code=? order by id desc limit 1',[$code]),true); foreach($g['gates']??[] as $k=>$v)foreach($v['items'] as $it)if(($it['level']??'')!=='info')echo "   $k ",cut($it,260),"\n"; foreach($g['export']['items']??$g['export']??[] as $it)if(is_array($it)&&($it['level']??'')==='error')echo "   EXPORT ",cut($it,260),"\n"; continue; }
+ $g=json_decode((string)val('installer','select report_json from pkg_builds where product_code=? order by id desc limit 1',[$code]),true); foreach($g['gates']??[] as $k=>$v){echo "   $k={$v['status']}"; foreach($v['items'] as $it)if(($it['level']??'')!=='info')echo " [",cut($it['code']??'',40),' ',cut($it['msg']??$it['message']??'',90),']';} echo "\n";
+ try{ $okk=release($pid,(int)$b['version_id']); }catch(Throwable $e){$okk=false;} echo $okk?"RELEASED\n":"NOT RELEASED\n"; if(!$okk){ $t=one('installer',"select status,error,left(result,1500) r from installer_tasks where kind='smoke_install' order by id desc limit 1"); echo cut($t,1800),"\n"; }
+}

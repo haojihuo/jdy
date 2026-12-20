@@ -1,0 +1,1983 @@
+<?php
+
+namespace App\Domain\Generation\Modify;
+
+use App\Domain\Generation\Artifacts\DataFlowBuilder;
+use App\Domain\Generation\Artifacts\DataFlowCatalog;
+use App\Domain\Generation\Artifacts\PageBuilder;
+use App\Domain\Generation\Artifacts\PatternCatalog;
+use App\Domain\Generation\Artifacts\PrintTemplateBuilder;
+use App\Domain\Generation\Blueprint\Blueprint;
+use App\Domain\Generation\Contract\FieldCodeGenerator;
+use App\Domain\Generation\Contract\FieldMutator;
+use App\Domain\Generation\Contract\FieldNormalizer;
+use App\Domain\Generation\Contract\FieldTypeVocabulary;
+use App\Domain\Generation\Contract\FormDocumentFactory;
+use App\Domain\Generation\Contract\ValidationIssue;
+use App\Domain\Generation\Contract\ValidationResult;
+use App\Tools\Definition\ToolDefinition;
+
+/**
+ * 把一组操作应用到蓝图上。
+ *
+ * 这里是 AI 修改能力的安全边界：模型能表达的每一种改动都必须在这个类里有一段
+ * 对应的、写死了约束的代码。模型给不出的东西（比如直接改字段 code、直接塞一份
+ * 手写的审批流 JSON）就是改不了的，哪怕它在 reply 里说自己改了。
+ *
+ * 三条贯穿全类的规则：
+ *  1. 字段 id 只增不改。已发布的系统里，字段 id 是打印模板绑定和审批条件引用的
+ *     锚点，改一个 id 等于把所有引用悄悄指空。
+ *  2. 被直接编辑过的审批流打上 __frozen，后续确定性重展开时原样保留 —— 否则
+ *     「把第二级改成安全管理员」会在下一次重展开时被骨架原样覆盖回去。
+ *  3. 任何拒绝都要留一条给用户看得懂的 note，不能静默丢弃。
+ */
+class BlueprintPatcher
+{
+    /** 平台允许的栏目类型 */
+    private const NODE_TYPES = ['group', 'form', 'flow_form'];
+
+    /** @var array<int, array{level: string, code: string, message: string}> */
+    private array $notes = [];
+
+    /** @var array<string, true> 新增出来、还没有字段的表单 */
+    private array $formsAdded = [];
+
+    /** @var array<string, true> 字段被动过的表单 */
+    private array $formsChanged = [];
+
+    /** @var array<string, true> 审批流被直接编辑过的表单 */
+    private array $flowsPatched = [];
+
+    private bool $columnsChanged = false;
+
+    private int $applied = 0;
+
+    /**
+     * @param  array<int, array{id: int, name: string, version: int, definition: ToolDefinition, has_judgement: bool}>  $tools  企业已发布的 AI 小工具（ToolCatalog::forCompany）
+     */
+    public function __construct(
+        private readonly PatternCatalog $patterns,
+        private readonly DataFlowCatalog $dataFlows = new DataFlowCatalog,
+        private readonly array $tools = [],
+    ) {}
+
+    /**
+     * @param  array<int, array>  $ops
+     * @param  array<string, mixed>  $selection  前端选区 { kind, formKey?, flowCode?, ids[] }；给了就按它做硬边界
+     * @return array{
+     *     blueprint: Blueprint,
+     *     notes: array<int, array>,
+     *     applied: int,
+     *     effects: array{forms_added: array<int, string>, forms_changed: array<int, string>, flows_patched: array<int, string>, columns_changed: bool},
+     *     validation: ValidationResult
+     * }
+     */
+    public function apply(Blueprint $blueprint, array $ops, array $selection = []): array
+    {
+        $this->notes = [];
+        $this->formsAdded = [];
+        $this->formsChanged = [];
+        $this->flowsPatched = [];
+        $this->columnsChanged = false;
+        $this->applied = 0;
+
+        $validation = new ValidationResult;
+        $scope = ModifyScope::fromSelection($blueprint, $selection);
+
+        foreach ($ops as $index => $op) {
+            if (! is_array($op)) {
+                continue;
+            }
+
+            $name = (string) ($op['op'] ?? '');
+
+            try {
+                $this->assertInScope($blueprint, $scope, $ops, $op, $name);
+                $next = $this->dispatch($blueprint, $name, $op);
+            } catch (PatchRejectedException $e) {
+                // 单条越界不该让整批失败：记下来回灌给模型，它还有一轮机会改对
+                $validation->add(ValidationIssue::error(
+                    'modify.rejected',
+                    $e->getMessage(),
+                    'ops.'.$index,
+                    $e->hint,
+                ));
+
+                continue;
+            }
+
+            if ($next !== null) {
+                $blueprint = $next;
+                $this->applied++;
+            }
+        }
+
+        return [
+            'blueprint' => $this->prunePages($blueprint),
+            'notes' => $this->notes,
+            'applied' => $this->applied,
+            'effects' => [
+                'forms_added' => array_keys($this->formsAdded),
+                'forms_changed' => array_keys($this->formsChanged),
+                'flows_patched' => array_keys($this->flowsPatched),
+                'columns_changed' => $this->columnsChanged,
+            ],
+            'validation' => $validation,
+        ];
+    }
+
+    /**
+     * 清掉没了依托的页面。
+     *
+     * 只删不建：页面是产物阶段按报表推导出来的（见 PageBuilder），这里再生成一遍
+     * 就会把用户刚删掉的驾驶舱又长回去。但删报表、删表单之后留着一个点开没数据的
+     * 入口更糟，所以反过来这一侧必须做。
+     */
+    private function prunePages(Blueprint $blueprint): Blueprint
+    {
+        $codes = array_column($blueprint->dataFlows(), 'pattern_code');
+
+        $pages = array_values(array_filter(
+            $blueprint->aggregatePages(),
+            static fn (array $page): bool => in_array((string) ($page['pattern_code'] ?? ''), $codes, true),
+        ));
+
+        // 仪表盘的组件绑在表单上，表单删了这个组件就该走
+        $dashboards = [];
+
+        foreach ($blueprint->dashboards() as $dashboard) {
+            $widgets = array_values(array_filter(
+                is_array($dashboard['widgets'] ?? null) ? $dashboard['widgets'] : [],
+                fn (array $widget): bool => $blueprint->isFormColumn((string) ($widget['column_key'] ?? '')),
+            ));
+
+            if ($widgets !== []) {
+                $dashboards[] = array_replace($dashboard, ['widgets' => $widgets]);
+            }
+        }
+
+        if (count($pages) === count($blueprint->aggregatePages())
+            && count($dashboards) === count($blueprint->dashboards())) {
+            return $blueprint;
+        }
+
+        $alive = array_merge(
+            array_map(static fn (array $p): string => (string) ($p['__columnKey'] ?? ''), $pages),
+            array_map(static fn (array $d): string => (string) ($d['__columnKey'] ?? ''), $dashboards),
+        );
+
+        $columns = array_values(array_filter(
+            $blueprint->columns(),
+            static fn (array $column): bool => ! in_array($column['node_type'] ?? '', ['dashboard', 'aggregate'], true)
+                || in_array((string) ($column['key'] ?? ''), $alive, true),
+        ));
+
+        // 装页面的那两个一级分组是 PageBuilder 摆的，页面删光了分组也得走，
+        // 否则目录最上面留着一个点开什么都没有的空壳
+        $emptyGroups = [];
+
+        if ($dashboards === []) {
+            $emptyGroups[] = PageBuilder::COCKPIT_GROUP_KEY;
+        }
+
+        if ($pages === []) {
+            $emptyGroups[] = PageBuilder::ANALYTICS_GROUP_KEY;
+        }
+
+        if ($emptyGroups !== []) {
+            $columns = array_values(array_filter(
+                $columns,
+                static fn (array $column): bool => ! in_array((string) ($column['key'] ?? ''), $emptyGroups, true),
+            ));
+        }
+
+        return $blueprint->withMerge([
+            'columns' => $columns,
+            'dashboards' => $dashboards,
+            'aggregate_pages' => $pages,
+        ]);
+    }
+
+    /**
+     * 选区是硬边界，不是建议。
+     *
+     * 之前选区只写进提示词，模型「顺手」改到选区之外的东西时没人拦，用户的体感就是
+     * 「选了也没用」。这里按 op 的目标栏目判定：不在选区（分组展开到后代）里就驳回，
+     * 驳回原因回灌给模型重试。两类例外：
+     *  - 在选中的分组（或选中表单所在的分组）下新建栏目；
+     *  - 带 because 说明的连带改动，且这一批里至少有一条 op 落在选区内 ——
+     *    例如「这级审批改成安全管理员」要先在表单上加一个人员字段。
+     *
+     * @param  array<int, array>  $ops
+     */
+    private function assertInScope(Blueprint $blueprint, ?ModifyScope $scope, array $ops, array $op, string $name): void
+    {
+        if ($scope === null) {
+            return;
+        }
+
+        $verdict = $scope->judge($blueprint, $op, $name);
+
+        if ($verdict === ModifyScope::IN_SCOPE) {
+            return;
+        }
+
+        $because = trim((string) ($op['because'] ?? ''));
+
+        if ($because !== '' && $scope->anyInScope($blueprint, $ops)) {
+            $this->note('warning', 'modify.out_of_scope_linked', '连带改动（选区之外）：'.$because);
+
+            return;
+        }
+
+        throw PatchRejectedException::of(
+            '操作 '.$name.' 的目标「'.$scope->describeTarget($blueprint, $op).'」不在用户选中的范围内（'.$scope->label().'）。',
+            '只改用户选中的对象；如果这一步是为了让选区内的改动成立而必须连带做的，在这条 op 上加 because 字段说明原因。',
+        );
+    }
+
+    private function dispatch(Blueprint $blueprint, string $name, array $op): ?Blueprint
+    {
+        return match ($name) {
+            'add_group', 'add_form' => $this->addColumn($blueprint, $op, $name === 'add_group'),
+            'rename_column' => $this->renameColumn($blueprint, $op),
+            'move_column' => $this->moveColumn($blueprint, $op),
+            'remove_column' => $this->removeColumn($blueprint, $op),
+            'add_field', 'add_subform' => $this->addField($blueprint, $op),
+            'update_field' => $this->updateField($blueprint, $op),
+            'remove_field' => $this->removeField($blueprint, $op),
+            'reorder_fields' => $this->reorderFields($blueprint, $op),
+            'set_pattern' => $this->setPattern($blueprint, $op),
+            'update_node_approver' => $this->updateNodeApprover($blueprint, $op),
+            'rename_node' => $this->renameNode($blueprint, $op),
+            'insert_node' => $this->insertNode($blueprint, $op),
+            'remove_node' => $this->removeNode($blueprint, $op),
+            'regenerate_print' => $this->regeneratePrint($blueprint, $op),
+            'regenerate_data_flow' => $this->regenerateDataFlow($blueprint, $op),
+            'remove_data_flow' => $this->removeDataFlow($blueprint, $op),
+            'bind_ai_tool' => $this->bindAiTool($blueprint, $op),
+            'unbind_ai_tool' => $this->unbindAiTool($blueprint, $op),
+            default => null,
+        };
+    }
+
+    // ---------- AI 小工具挂载 ----------
+
+    /**
+     * ParamSpec 类型 → 设计器控件类型。新建出参目标字段 / 入参承载字段时用。
+     *
+     * @var array<string, string>
+     */
+    private const PARAM_FIELD_TYPES = [
+        'text' => 'input_text', 'long_text' => 'textarea', 'number' => 'number',
+        'date' => 'date_time', 'datetime' => 'date_time', 'boolean' => 'radio',
+        'enum' => 'select', 'multi_enum' => 'checkbox',
+        'image' => 'image_upload', 'images' => 'image_upload', 'file' => 'attachment', 'files' => 'attachment',
+        'member' => 'member_picker', 'department' => 'department_picker', 'table' => 'subform',
+    ];
+
+    /** 出参类型 → 能接住它的控件类型（与前端 binding.ts::fieldCanReceiveParam 保持一致） */
+    private const PARAM_RECEIVERS = [
+        'text' => ['input_text', 'textarea', 'rich_text', 'radio', 'select'],
+        'long_text' => ['input_text', 'textarea', 'rich_text'],
+        'number' => ['number', 'input_text', 'textarea', 'rich_text'],
+        'date' => ['date_time', 'input_text', 'textarea', 'rich_text'],
+        'datetime' => ['date_time', 'input_text', 'textarea', 'rich_text'],
+        'boolean' => ['input_text', 'textarea', 'rich_text', 'radio', 'select'],
+        'enum' => ['radio', 'select', 'input_text', 'textarea', 'rich_text'],
+        'multi_enum' => ['checkbox', 'multi_select', 'input_text', 'textarea', 'rich_text'],
+        'member' => ['input_text', 'textarea', 'rich_text'],
+        'department' => ['input_text', 'textarea', 'rich_text'],
+        'table' => ['subform'],
+    ];
+
+    /** 入参类型 → 能喂给它的控件类型（与前端 binding.ts::fieldCanFeedParam 保持一致） */
+    private const PARAM_FEEDERS = [
+        'image' => ['image_upload'], 'images' => ['image_upload'],
+        'file' => ['attachment'], 'files' => ['attachment'],
+        'text' => ['input_text', 'serial_number', 'textarea', 'rich_text', 'number', 'date_time', 'date_range', 'radio', 'select', 'checkbox', 'multi_select', 'member_picker', 'member_multi', 'department_picker', 'department_multi', 'select_data'],
+        'long_text' => ['input_text', 'serial_number', 'textarea', 'rich_text', 'number', 'date_time', 'date_range', 'radio', 'select', 'checkbox', 'multi_select', 'member_picker', 'member_multi', 'department_picker', 'department_multi', 'select_data', 'subform'],
+        'number' => ['number'], 'date' => ['date_time'], 'datetime' => ['date_time'],
+        'boolean' => [], 'enum' => ['radio', 'select'], 'multi_enum' => ['checkbox', 'multi_select'],
+        'member' => ['member_picker', 'member_multi'], 'department' => ['department_picker', 'department_multi'],
+        'table' => ['subform'], 'record' => ['select_data'], 'json' => [],
+    ];
+
+    /**
+     * 把一个已发布的 AI 小工具挂到表单字段上。
+     *
+     * 产出的是前端 ai-tools/shared/binding.ts 定义的 AiBinding，存在承载字段的
+     * specialSettings.aiBindings 里（forms-service 不解析、原样存取；发布时 FormDocumentFactory
+     * 只剥 __ 前缀键，这段会原样到设计器）。
+     *
+     * 没有的字段这里顺手建：主入参没承载字段就新建一个（图片工具 = 图片控件），
+     * 出参没有目标就按出参类型新建。字段建出来都是普通字段，用户在设计器里能改能删。
+     */
+    private function bindAiTool(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+        $tool = $this->requireTool($op);
+        /** @var ToolDefinition $def */
+        $def = $tool['definition'];
+
+        $fields = $blueprint->fields($formKey);
+        $createdLabels = [];
+
+        // 1. 主入参 + 承载字段
+        $primary = $this->primaryInput($def);
+        $hostId = trim((string) ($op['hostFieldId'] ?? ''));
+        if ($hostId !== '') {
+            $at = $this->indexOfField($fields, $hostId);
+            if ($at === null) {
+                throw PatchRejectedException::of('表单「'.($column['name'] ?? $formKey)."」里没有字段 {$hostId}。", 'hostFieldId 必须是这张表单字段清单里的 id，或者给 null 让系统新建。');
+            }
+            $host = $fields[$at];
+            if (($host['parentId'] ?? null) !== null) {
+                throw PatchRejectedException::of('承载字段不能是子表单里的列。');
+            }
+            $feeders = self::PARAM_FEEDERS[$primary->type] ?? [];
+            if (! in_array((string) ($host['type'] ?? ''), $feeders, true)) {
+                throw PatchRejectedException::of(
+                    '字段「'.($host['label'] ?? $hostId).'」（'.($host['type'] ?? '').'）喂不了工具的主入参「'.$primary->label.'」（'.$primary->typeLabel().'）。',
+                    '换一个类型匹配的字段，或 hostFieldId 给 null 让系统新建。',
+                );
+            }
+        } else {
+            $hostLabel = trim((string) ($op['hostLabel'] ?? '')) ?: $primary->label;
+            $feeders = self::PARAM_FEEDERS[$primary->type] ?? [];
+            // 模型常常只报名字不报 id：先按名字找同类型的已有字段，再看是不是全表唯一的图片字段，都没有才新建
+            $hostId = $this->matchFieldByLabel($fields, $hostLabel, $feeders);
+            if ($hostId === '' && $primary->isImage()) {
+                $hostId = $this->soleTopLevelFieldOfTypes($fields, $feeders);
+            }
+            if ($hostId === '') {
+                $spec = ['key' => $primary->key, 'label' => $hostLabel, 'type' => self::PARAM_FIELD_TYPES[$primary->type] ?? 'input_text', 'required' => false, 'description' => $primary->description];
+                [$fields, $host] = $this->appendField($fields, $spec, (string) ($op['afterFieldId'] ?? ''));
+                $hostId = (string) $host['id'];
+                $createdLabels[] = $hostLabel;
+            }
+        }
+
+        // 2. 其它入参：模型指了就用，没指的必填项要报出来
+        $inputs = [$primary->key => ['source' => 'self']];
+        $given = is_array($op['inputs'] ?? null) ? $op['inputs'] : [];
+        foreach ($def->inputs as $p) {
+            if ($p->key === $primary->key) {
+                continue;
+            }
+            $ref = $given[$p->key] ?? null;
+            $fieldId = is_array($ref) ? (string) ($ref['fieldId'] ?? '') : (string) ($ref ?? '');
+            if ($fieldId === '' || $fieldId === $hostId) {
+                if ($p->required) {
+                    throw PatchRejectedException::of("工具「{$tool['name']}」的必填入参「{$p->label}」没有指定来源字段。", 'inputs 里给 "'.$p->key.'": "<fieldId>"。');
+                }
+
+                continue;
+            }
+            $at = $this->indexOfField($fields, $fieldId);
+            if ($at === null) {
+                throw PatchRejectedException::of("入参「{$p->label}」指向的字段 {$fieldId} 不存在。");
+            }
+            $src = $fields[$at];
+            if (! in_array((string) ($src['type'] ?? ''), self::PARAM_FEEDERS[$p->type] ?? [], true)) {
+                throw PatchRejectedException::of('字段「'.($src['label'] ?? $fieldId).'」的类型喂不了入参「'.$p->label.'」（'.$p->typeLabel().'）。');
+            }
+            $inputs[$p->key] = ['source' => 'field', 'fieldId' => $fieldId];
+        }
+
+        // 3. 出参 → 目标字段
+        $outputs = [];
+        $wanted = is_array($op['outputs'] ?? null) ? array_values(array_filter($op['outputs'], 'is_array')) : null;
+        if ($def->dynamicOutputs) {
+            if ($wanted === null || $wanted === []) {
+                throw PatchRejectedException::of("工具「{$tool['name']}」的出参由目标字段决定，outputs 不能为空。", '列出要回填的字段：[{ "targetFieldId": "fld_x" }, ...]。');
+            }
+            foreach ($wanted as $i => $w) {
+                $targetId = trim((string) ($w['targetFieldId'] ?? ''));
+                $at = $targetId !== '' ? $this->indexOfField($fields, $targetId) : null;
+                if ($at === null) {
+                    throw PatchRejectedException::of("outputs 第 ".($i + 1)." 项的目标字段 {$targetId} 不存在。", '动态出参工具只能回填已有字段，先用 add_field 建好再挂。');
+                }
+                if ($fields[$at]['id'] === $hostId) {
+                    throw PatchRejectedException::of('出参不能写回承载字段本身。');
+                }
+                $key = preg_match('/^[a-z][a-z0-9_]{0,31}$/', (string) ($w['paramKey'] ?? '')) === 1 ? (string) $w['paramKey'] : 'f'.($i + 1);
+                $outputs[] = ['paramKey' => $key, 'targetFieldId' => $targetId, 'mode' => $this->writeMode($w)];
+            }
+        } else {
+            $byKey = [];
+            foreach ($def->outputs as $p) {
+                $byKey[$p->key] = $p;
+            }
+            // 没给 outputs = 全部出参都要，目标按名字找、找不到就建
+            $plan = $wanted ?? array_map(static fn (\App\Tools\Definition\ParamSpec $p): array => ['paramKey' => $p->key, 'targetFieldId' => null], $def->outputs);
+            foreach ($plan as $i => $w) {
+                $key = (string) ($w['paramKey'] ?? '');
+                $p = $byKey[$key] ?? null;
+                if ($p === null) {
+                    throw PatchRejectedException::of("工具「{$tool['name']}」没有出参 {$key}。", '可选：'.implode(' / ', array_keys($byKey)).'。');
+                }
+                $targetId = isset($w['targetFieldId']) ? trim((string) $w['targetFieldId']) : '';
+                if ($targetId === '') {
+                    // 模型没指 id（或只给了 label）：先按名字找同类型的已有字段，避免同名字段建两份
+                    $receivers = self::PARAM_RECEIVERS[$p->type] ?? [];
+                    $label = trim((string) ($w['label'] ?? ''));
+                    $targetId = $label !== '' ? $this->matchFieldByLabel($fields, $label, $receivers) : '';
+                    if ($targetId === '') {
+                        $targetId = $this->matchFieldByLabel($fields, $p->label, $receivers);
+                    }
+                    if ($targetId === $hostId) {
+                        $targetId = '';
+                    }
+                }
+                if ($targetId !== '') {
+                    $at = $this->indexOfField($fields, $targetId);
+                    if ($at === null) {
+                        throw PatchRejectedException::of("出参「{$p->label}」的目标字段 {$targetId} 不存在。", 'targetFieldId 给 null 让系统新建。');
+                    }
+                    $target = $fields[$at];
+                    if ($target['id'] === $hostId) {
+                        throw PatchRejectedException::of('出参不能写回承载字段本身。');
+                    }
+                    if (! in_array((string) ($target['type'] ?? ''), self::PARAM_RECEIVERS[$p->type] ?? [], true)) {
+                        throw PatchRejectedException::of('字段「'.($target['label'] ?? $targetId).'」（'.($target['type'] ?? '').'）接不住出参「'.$p->label.'」（'.$p->typeLabel().'）。', 'targetFieldId 给 null 让系统按出参类型新建。');
+                    }
+                } else {
+                    [$fields, $created] = $this->appendField($fields, $this->fieldSpecForOutput($p), '');
+                    $targetId = (string) $created['id'];
+                    $createdLabels[] = $p->label;
+                }
+                $outputs[] = ['paramKey' => $key, 'targetFieldId' => $targetId, 'mode' => $this->writeMode($w)];
+            }
+        }
+        if ($outputs === []) {
+            throw PatchRejectedException::of('这次挂载一个出参都没有，没意义。');
+        }
+
+        // 4. 写绑定
+        $trigger = ($op['trigger'] ?? '') === 'button' ? 'button' : ($primary->isImage() ? 'auto_on_upload' : 'button');
+        $binding = [
+            'id' => 'aib_'.substr(md5($formKey.'|'.$tool['id'].'|'.$hostId.'|'.count($fields)), 0, 10),
+            'toolId' => (int) $tool['id'],
+            // 判断类工具锁版本（业务方案 §7.4）：升级要人确认，不跟随最新
+            'toolVersion' => ! empty($tool['has_judgement']) ? (int) $tool['version'] : null,
+            'toolName' => (string) $tool['name'],
+            'label' => trim((string) ($op['label'] ?? '')) ?: ($primary->isImage() ? 'AI 识别' : 'AI 填写'),
+            'trigger' => $trigger,
+            // 一律先预览再写：直接写入是人在设计器里有意识打开的开关，不该由模型替他开
+            'confirm' => 'preview',
+            'inputs' => $inputs,
+            'outputs' => $outputs,
+        ];
+
+        $hostAt = $this->indexOfField($fields, $hostId);
+        $settings = is_array($fields[$hostAt]['specialSettings'] ?? null) ? $fields[$hostAt]['specialSettings'] : [];
+        $existing = is_array($settings['aiBindings'] ?? null) ? $settings['aiBindings'] : [];
+        // 同一个字段同一个工具只挂一次：再来就是替换
+        $existing = array_values(array_filter($existing, static fn ($b): bool => ! is_array($b) || (int) ($b['toolId'] ?? 0) !== (int) $tool['id']));
+        $existing[] = $binding;
+        $settings['aiBindings'] = $existing;
+        $fields[$hostAt]['specialSettings'] = $settings;
+
+        $hostLabel = (string) ($fields[$hostAt]['label'] ?? $hostId);
+        $how = $trigger === 'auto_on_upload' ? '上传后自动运行' : '点按钮运行';
+        $msg = '表单「'.($column['name'] ?? $formKey)."」：把「{$tool['name']}」挂到字段「{$hostLabel}」，{$how}，回填 ".count($outputs).' 个字段';
+        if ($createdLabels !== []) {
+            $msg .= '（新建：'.implode('、', $createdLabels).'）';
+        }
+        if (! empty($tool['has_judgement'])) {
+            $msg .= '；含判断类出参，已锁定 v'.$tool['version'];
+        }
+        $this->note('info', 'modify.ai_tool_bound', $msg.'。');
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $this->reindexOrder($fields));
+    }
+
+    private function unbindAiTool(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+        $fieldId = (string) ($op['fieldId'] ?? '');
+        $toolId = (int) ($op['toolId'] ?? 0);
+        $fields = $blueprint->fields($formKey);
+        $removed = 0;
+
+        foreach ($fields as $i => $field) {
+            if ($fieldId !== '' && (string) ($field['id'] ?? '') !== $fieldId) {
+                continue;
+            }
+            $settings = is_array($field['specialSettings'] ?? null) ? $field['specialSettings'] : [];
+            $bindings = is_array($settings['aiBindings'] ?? null) ? $settings['aiBindings'] : [];
+            if ($bindings === []) {
+                continue;
+            }
+            $kept = array_values(array_filter($bindings, static fn ($b): bool => $toolId > 0 && is_array($b) && (int) ($b['toolId'] ?? 0) !== $toolId));
+            $removed += count($bindings) - count($kept);
+            if ($kept === []) {
+                unset($settings['aiBindings']);
+            } else {
+                $settings['aiBindings'] = $kept;
+            }
+            $fields[$i]['specialSettings'] = $settings;
+        }
+
+        if ($removed === 0) {
+            throw PatchRejectedException::of('表单「'.($column['name'] ?? $formKey).'」'.($fieldId !== '' ? "的字段 {$fieldId} " : '').'上没有挂着的 AI 小工具。');
+        }
+
+        $this->note('info', 'modify.ai_tool_unbound', '表单「'.($column['name'] ?? $formKey)."」：摘掉了 {$removed} 个 AI 小工具绑定。");
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $fields);
+    }
+
+    /** @return array{id: int, name: string, version: int, definition: ToolDefinition, has_judgement: bool} */
+    private function requireTool(array $op): array
+    {
+        $toolId = (int) ($op['toolId'] ?? 0);
+        if ($this->tools === []) {
+            throw PatchRejectedException::of('现在不能往表单上挂 AI 小工具。', '去掉 bind_ai_tool 这条操作，其它操作不变；reply 里不要说已经挂好。');
+        }
+        if ($toolId <= 0 || ! isset($this->tools[$toolId])) {
+            throw PatchRejectedException::of("没有 toolId={$toolId} 这个 AI 小工具。", 'toolId 只能取可用工具清单里的：'.implode('、', array_map(static fn (array $t): string => $t['id'].'='.$t['name'], $this->tools)).'。');
+        }
+
+        return $this->tools[$toolId];
+    }
+
+    /** 主入参：第一个图片类入参，否则第一个必填，否则第一个 */
+    private function primaryInput(ToolDefinition $def): \App\Tools\Definition\ParamSpec
+    {
+        foreach ($def->inputs as $p) {
+            if ($p->isImage()) {
+                return $p;
+            }
+        }
+        foreach ($def->inputs as $p) {
+            if ($p->required) {
+                return $p;
+            }
+        }
+
+        return $def->inputs[0];
+    }
+
+    /** @return array<string, mixed> FieldNormalizer 认的字段规格 */
+    private function fieldSpecForOutput(\App\Tools\Definition\ParamSpec $p): array
+    {
+        $spec = [
+            'key' => $p->key,
+            'label' => $p->label,
+            'type' => self::PARAM_FIELD_TYPES[$p->type] ?? 'input_text',
+            'required' => false,
+            'description' => $p->description,
+        ];
+        if ($p->type === 'enum' || $p->type === 'multi_enum') {
+            $spec['options'] = array_map(static fn (string $v): array => ['label' => $v], $p->enum);
+        } elseif ($p->type === 'boolean') {
+            $spec['options'] = [['label' => '是'], ['label' => '否']];
+        } elseif ($p->type === 'date') {
+            $spec['format'] = 'YYYY-MM-DD';
+        } elseif ($p->type === 'table') {
+            $spec['children'] = array_map(fn (\App\Tools\Definition\ParamSpec $c): array => $this->fieldSpecForOutput($c), $p->item);
+        }
+
+        return $spec;
+    }
+
+    /**
+     * 经 FieldNormalizer 建一个字段并接到表单末尾（或某字段之后）。
+     *
+     * @param  array<int, array>  $fields
+     * @return array{0: array<int, array>, 1: array} 新字段表、新建的顶层字段
+     */
+    private function appendField(array $fields, array $spec, string $afterFieldId): array
+    {
+        $codes = new FieldCodeGenerator(array_column($fields, 'code'));
+        $normalized = (new FieldNormalizer)->normalize([$spec], $codes);
+        if ($normalized['fields'] === []) {
+            throw PatchRejectedException::of('字段「'.($spec['label'] ?? '').'」没能建出来。');
+        }
+        $this->notes = array_merge($this->notes, $normalized['notes']);
+        $added = $this->rekey($normalized['fields'], $fields);
+        $top = null;
+        foreach ($added as $f) {
+            if (($f['parentId'] ?? null) === null) {
+                $top = $f;
+                break;
+            }
+        }
+
+        return [$this->insertAfter($fields, $added, $afterFieldId), $top ?? $added[0]];
+    }
+
+    /** 按名字在顶层字段里找一个类型合适的目标（忽略空白与标点） */
+    private function matchFieldByLabel(array $fields, string $label, array $types): string
+    {
+        $fold = static fn (string $s): string => mb_strtolower((string) preg_replace('/[\s\p{P}]+/u', '', $s));
+        $want = $fold($label);
+        if ($want === '') {
+            return '';
+        }
+        foreach ($fields as $f) {
+            if (($f['parentId'] ?? null) !== null || ! in_array((string) ($f['type'] ?? ''), $types, true)) {
+                continue;
+            }
+            if ($fold((string) ($f['label'] ?? '')) === $want) {
+                return (string) $f['id'];
+            }
+        }
+
+        return '';
+    }
+
+    /** 顶层字段里这些类型只有一个时返回它的 id（有歧义就返回空，交给新建） */
+    private function soleTopLevelFieldOfTypes(array $fields, array $types): string
+    {
+        $hits = [];
+        foreach ($fields as $f) {
+            if (($f['parentId'] ?? null) === null && in_array((string) ($f['type'] ?? ''), $types, true)) {
+                $hits[] = (string) $f['id'];
+            }
+        }
+
+        return count($hits) === 1 ? $hits[0] : '';
+    }
+
+    private function writeMode(array $w): string
+    {
+        return in_array($w['mode'] ?? '', ['fill_empty', 'overwrite', 'append'], true) ? (string) $w['mode'] : 'fill_empty';
+    }
+
+    // ---------- 栏目 ----------
+
+    private function addColumn(Blueprint $blueprint, array $op, bool $isGroup): Blueprint
+    {
+        $columns = $blueprint->columns();
+        $existing = array_column($columns, 'key');
+
+        $key = $this->slug(
+            (string) ($op['key'] ?? ''),
+            $isGroup ? 'grp' : 'frm',
+            $existing,
+        );
+
+        $name = trim((string) ($op['name'] ?? ''));
+
+        if ($name === '') {
+            throw PatchRejectedException::of('新增栏目必须有名称。', '给 name 一个不超过 20 字的中文名。');
+        }
+
+        $nodeType = $isGroup ? 'group' : (string) ($op['nodeType'] ?? 'form');
+
+        if (! in_array($nodeType, self::NODE_TYPES, true)) {
+            throw PatchRejectedException::of(
+                "栏目类型 {$nodeType} 不存在。",
+                'nodeType 只能是 form 或 flow_form（分组请用 add_group）。',
+            );
+        }
+
+        $parentKey = $this->resolveParentKey($blueprint, $op['parentKey'] ?? null);
+
+        $column = [
+            'key' => $key,
+            'name' => mb_substr($name, 0, 20),
+            'node_type' => $nodeType,
+            'parent_key' => $parentKey,
+        ];
+
+        if (! $isGroup) {
+            $column['purpose'] = mb_substr(trim((string) ($op['purpose'] ?? '')), 0, 200);
+            $column['needs_print'] = (bool) ($op['needsPrint'] ?? false);
+            $planned = is_array($op['fields'] ?? null) ? array_values(array_filter($op['fields'], 'is_array')) : [];
+
+            if (($op['__ready'] ?? false) === true && $planned !== []) {
+                // 程序按附件建的基础资料表：字段已经定了，不再花一轮模型去生成
+                $blueprint = $blueprint->with('forms', $blueprint->forms() + [
+                    $key => FormDocumentFactory::make($name, (new FieldNormalizer)->normalize($planned)['fields']),
+                ]);
+            } else {
+                // 字段要另外跑一轮生成才有，这里只是把节点占上。方案里列过的字段写进用途，免得生成时丢掉
+                $labels = array_filter(array_map(static fn (array $f): string => trim((string) (is_string($f['label'] ?? null) ? $f['label'] : '')), $planned));
+
+                if ($labels !== []) {
+                    $column['purpose'] = mb_substr(trim($column['purpose'].' 要有这些字段：'.implode('、', $labels)), 0, 400);
+                }
+
+                $this->formsAdded[$key] = true;
+            }
+        }
+
+        $columns[] = $column;
+        $this->columnsChanged = true;
+        $this->note('info', 'modify.column_added', "已新增{$this->nodeTypeLabel($nodeType)}「{$column['name']}」。");
+
+        return $blueprint->with('columns', $columns);
+    }
+
+    /**
+     * 父栏目只能是 group。
+     *
+     * 这不是我们的偏好，是平台的硬约束（company-service SystemColumnService
+     * 的 assertParentValid）：form 底下挂节点，导入时直接 422。
+     */
+    private function resolveParentKey(Blueprint $blueprint, mixed $raw): ?string
+    {
+        $parentKey = is_string($raw) && trim($raw) !== '' ? trim($raw) : null;
+
+        if ($parentKey === null) {
+            return null;
+        }
+
+        $parent = $blueprint->findColumn($parentKey);
+
+        if ($parent === null) {
+            throw PatchRejectedException::of(
+                "父栏目 {$parentKey} 不存在。",
+                'parentKey 要么是 null（放在顶层），要么是一个已存在的分组 key。',
+            );
+        }
+
+        if (($parent['node_type'] ?? '') !== 'group') {
+            throw PatchRejectedException::of(
+                '「'.($parent['name'] ?? $parentKey).'」是一张表单，表单下面不能再挂栏目。',
+                '把 parentKey 指向一个分组，或者先用 add_group 建一个分组。',
+            );
+        }
+
+        return $parentKey;
+    }
+
+    private function renameColumn(Blueprint $blueprint, array $op): Blueprint
+    {
+        $key = (string) ($op['key'] ?? '');
+        $name = trim((string) ($op['name'] ?? ''));
+
+        if ($name === '') {
+            throw PatchRejectedException::of('重命名必须给出新名称。');
+        }
+
+        $columns = $blueprint->columns();
+        $found = false;
+
+        foreach ($columns as $i => $column) {
+            if (($column['key'] ?? '') !== $key) {
+                continue;
+            }
+
+            $old = (string) ($column['name'] ?? '');
+            $columns[$i]['name'] = mb_substr($name, 0, 20);
+            $found = true;
+            $this->note('info', 'modify.column_renamed', "栏目「{$old}」已改名为「{$columns[$i]['name']}」。");
+
+            // 审批流和打印模板里都存了一份表单名做标题，一起跟上
+            $blueprint = $this->renameInArtifacts($blueprint, $key, $columns[$i]['name']);
+
+            break;
+        }
+
+        if (! $found) {
+            throw PatchRejectedException::of("栏目 {$key} 不存在。");
+        }
+
+        $this->columnsChanged = true;
+
+        return $blueprint->with('columns', $columns);
+    }
+
+    private function renameInArtifacts(Blueprint $blueprint, string $columnKey, string $name): Blueprint
+    {
+        $flows = $blueprint->approvalFlows();
+
+        foreach ($flows as $i => $flow) {
+            if (($flow['__columnKey'] ?? '') === $columnKey) {
+                $flows[$i]['form_name'] = $name;
+            }
+        }
+
+        $templates = $blueprint->printTemplates();
+
+        foreach ($templates as $i => $template) {
+            if (($template['__columnKey'] ?? '') === $columnKey) {
+                $templates[$i]['form_name'] = $name;
+            }
+        }
+
+        $dataFlows = $blueprint->dataFlows();
+
+        foreach ($dataFlows as $i => $flow) {
+            if (($flow['__columnKey'] ?? '') === $columnKey) {
+                $dataFlows[$i]['form_name'] = $name;
+            }
+        }
+
+        return $blueprint
+            ->with('approval_flows', $flows)
+            ->with('print_templates', $templates)
+            ->with('data_flows', $dataFlows);
+    }
+
+    private function moveColumn(Blueprint $blueprint, array $op): Blueprint
+    {
+        $key = (string) ($op['key'] ?? '');
+        $column = $blueprint->findColumn($key);
+
+        if ($column === null) {
+            throw PatchRejectedException::of("栏目 {$key} 不存在。");
+        }
+
+        $parentKey = $this->resolveParentKey($blueprint, $op['parentKey'] ?? null);
+
+        if ($parentKey === $key) {
+            throw PatchRejectedException::of('栏目不能挂到自己下面。');
+        }
+
+        if (($column['node_type'] ?? '') === 'group' && $parentKey !== null) {
+            // 平台的栏目树只有两层，分组套分组导进去就是一棵渲染不出来的树
+            throw PatchRejectedException::of(
+                '分组只能放在顶层，不能挂到别的分组下面。',
+                '把 parentKey 设为 null。',
+            );
+        }
+
+        $columns = $blueprint->columns();
+
+        foreach ($columns as $i => $item) {
+            if (($item['key'] ?? '') === $key) {
+                $columns[$i]['parent_key'] = $parentKey;
+            }
+        }
+
+        $this->columnsChanged = true;
+        $this->note('info', 'modify.column_moved', '栏目「'.($column['name'] ?? $key).'」已移动。');
+
+        return $blueprint->with('columns', $columns);
+    }
+
+    private function removeColumn(Blueprint $blueprint, array $op): Blueprint
+    {
+        $key = (string) ($op['key'] ?? '');
+        $column = $blueprint->findColumn($key);
+
+        if ($column === null) {
+            throw PatchRejectedException::of("栏目 {$key} 不存在。");
+        }
+
+        $doomed = $this->keyWithDescendants($blueprint, $key);
+        $referenced = $this->formsReferencing($blueprint, $doomed);
+
+        if ($referenced !== []) {
+            // 删掉被别人当数据源的表单，会让那些表单的关联字段指向空，
+            // 导入后是一个点开就报错的下拉框
+            throw PatchRejectedException::of(
+                '「'.($column['name'] ?? $key).'」正被这些表单关联引用：'.implode('、', $referenced).'，不能删。',
+                '先把引用它的关联字段删掉或改指向，再删这张表单。',
+            );
+        }
+
+        $columns = array_values(array_filter(
+            $blueprint->columns(),
+            static fn (array $item): bool => ! in_array((string) ($item['key'] ?? ''), $doomed, true),
+        ));
+
+        $forms = $blueprint->forms();
+
+        foreach ($doomed as $doomedKey) {
+            unset($forms[$doomedKey]);
+        }
+
+        $blueprint = $blueprint
+            ->with('columns', $columns)
+            ->with('forms', $forms)
+            ->with('approval_flows', $this->withoutColumnKeys($blueprint->approvalFlows(), $doomed))
+            ->with('print_templates', $this->withoutColumnKeys($blueprint->printTemplates(), $doomed))
+            ->with('data_flows', $this->withoutColumnKeys($blueprint->dataFlows(), $doomed));
+
+        $this->columnsChanged = true;
+        $this->note('warning', 'modify.column_removed', '已删除「'.($column['name'] ?? $key).'」'
+            .(count($doomed) > 1 ? '及其下属 '.(count($doomed) - 1).' 个栏目' : '').'。');
+
+        return $blueprint;
+    }
+
+    /** @return array<int, string> 自己 + 所有后代的 key */
+    private function keyWithDescendants(Blueprint $blueprint, string $key): array
+    {
+        $keys = [$key];
+
+        foreach ($blueprint->columns() as $column) {
+            if (($column['parent_key'] ?? null) === $key) {
+                $keys = array_merge($keys, $this->keyWithDescendants($blueprint, (string) ($column['key'] ?? '')));
+            }
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
+     * 哪些表单通过 select_data 指向了这批 key。
+     *
+     * @param  array<int, string>  $targetKeys
+     * @return array<int, string> 表单名
+     */
+    private function formsReferencing(Blueprint $blueprint, array $targetKeys): array
+    {
+        $names = [];
+        $targets = array_flip($targetKeys);
+
+        foreach ($blueprint->formColumns() as $column) {
+            $key = (string) ($column['key'] ?? '');
+
+            if (isset($targets[$key])) {
+                continue;
+            }
+
+            foreach ($blueprint->fields($key) as $field) {
+                $to = (string) ($field['specialSettings']['__targetFormKey'] ?? '');
+
+                if ($to !== '' && isset($targets[$to])) {
+                    $names[] = (string) ($column['name'] ?? $key);
+
+                    break;
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * @param  array<int, array>  $items
+     * @param  array<int, string>  $columnKeys
+     * @return array<int, array>
+     */
+    private function withoutColumnKeys(array $items, array $columnKeys): array
+    {
+        return array_values(array_filter(
+            $items,
+            static fn (array $item): bool => ! in_array((string) ($item['__columnKey'] ?? ''), $columnKeys, true),
+        ));
+    }
+
+    // ---------- 字段 ----------
+
+    /** 拿到一张表单，顺带校验它确实是表单 */
+    private function requireForm(Blueprint $blueprint, array $op): array
+    {
+        $formKey = (string) ($op['formKey'] ?? '');
+        $column = $blueprint->findColumn($formKey);
+
+        if ($column === null) {
+            throw PatchRejectedException::of("栏目 {$formKey} 不存在。", 'formKey 必须是我给你的栏目清单里的 key。');
+        }
+
+        if (! $blueprint->isFormColumn($formKey)) {
+            throw PatchRejectedException::of(
+                '「'.($column['name'] ?? $formKey).'」不是表单，没有字段。',
+            );
+        }
+
+        return [$formKey, $column];
+    }
+
+    private function addField(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $spec = is_array($op['field'] ?? null) ? $op['field'] : [];
+
+        if ($spec === []) {
+            throw PatchRejectedException::of('新增字段缺少 field 定义。');
+        }
+
+        $existing = $blueprint->fields($formKey);
+
+        // 复用 FieldNormalizer 走一遍：选项、金额语义、日期格式、子表嵌套限制
+        // 这些规则只应该有一处实现，patcher 自己再写一遍必然和它走偏
+        $codes = new FieldCodeGenerator(array_column($existing, 'code'));
+        $normalized = (new FieldNormalizer)->normalize([$spec], $codes);
+
+        if ($normalized['fields'] === []) {
+            throw PatchRejectedException::of(
+                '这个字段的类型不被支持，没能建出来。',
+                'type 必须取自平台字段类型清单。',
+            );
+        }
+
+        $this->notes = array_merge($this->notes, $normalized['notes']);
+
+        $added = $this->rekey($normalized['fields'], $existing);
+        $fields = $this->insertAfter($existing, $added, (string) ($op['afterFieldId'] ?? ''));
+
+        $labels = implode('、', array_map(
+            static fn (array $f): string => (string) $f['label'],
+            array_filter($added, static fn (array $f): bool => $f['parentId'] === null),
+        ));
+
+        $this->note('info', 'modify.field_added', '表单「'.($column['name'] ?? $formKey)."」新增字段：{$labels}。");
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $fields);
+    }
+
+    /**
+     * 把新字段的 id 换成表单内没用过的，并同步修正子字段的 parentId。
+     *
+     * FieldNormalizer 每次都从 fld_1 开始编号，直接拼进去会和已有字段撞 id ——
+     * 撞了之后打印模板和审批条件会绑到错误的字段上，而且不报错。
+     *
+     * @param  array<int, array>  $added
+     * @param  array<int, array>  $existing
+     * @return array<int, array>
+     */
+    private function rekey(array $added, array $existing): array
+    {
+        $next = 0;
+
+        foreach (array_merge($existing, $added) as $field) {
+            if (preg_match('/^fld_(\d+)$/', (string) ($field['id'] ?? ''), $m) === 1) {
+                $next = max($next, (int) $m[1]);
+            }
+        }
+
+        $map = [];
+
+        foreach ($added as $i => $field) {
+            $map[(string) $field['id']] = 'fld_'.(++$next);
+            $added[$i]['id'] = $map[(string) $field['id']];
+        }
+
+        foreach ($added as $i => $field) {
+            $parentId = $field['parentId'] ?? null;
+
+            if ($parentId !== null && isset($map[$parentId])) {
+                $added[$i]['parentId'] = $map[$parentId];
+            }
+        }
+
+        return $added;
+    }
+
+    /**
+     * 插到指定字段后面；子表字段紧跟父字段，否则设计器按 order 排序后会串行。
+     *
+     * @param  array<int, array>  $fields
+     * @param  array<int, array>  $added
+     * @return array<int, array>
+     */
+    private function insertAfter(array $fields, array $added, string $afterFieldId): array
+    {
+        if ($afterFieldId === '') {
+            return $this->reindexOrder(array_merge($fields, $added));
+        }
+
+        $at = null;
+
+        foreach ($fields as $i => $field) {
+            if ((string) ($field['id'] ?? '') === $afterFieldId) {
+                $at = $i;
+            }
+
+            // 锚点是子表时，要跳到它最后一个子字段之后
+            if ($at !== null && $i > $at && ($field['parentId'] ?? null) === $afterFieldId) {
+                $at = $i;
+            }
+        }
+
+        if ($at === null) {
+            return $this->reindexOrder(array_merge($fields, $added));
+        }
+
+        return $this->reindexOrder(array_merge(
+            array_slice($fields, 0, $at + 1),
+            $added,
+            array_slice($fields, $at + 1),
+        ));
+    }
+
+    /**
+     * order 必须是整个数组内的全局序号：设计器 inflateFields() 先按 order 全局
+     * 排序再按 parentId 组树，父子各自从 1 开始编号会把子表内容排到主表里。
+     *
+     * @param  array<int, array>  $fields
+     * @return array<int, array>
+     */
+    private function reindexOrder(array $fields): array
+    {
+        $order = 0;
+
+        foreach ($fields as $i => $field) {
+            $fields[$i]['order'] = ++$order;
+        }
+
+        return array_values($fields);
+    }
+
+    private function updateField(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $fieldId = (string) ($op['fieldId'] ?? '');
+        $set = is_array($op['set'] ?? null) ? $op['set'] : [];
+
+        if ($set === []) {
+            throw PatchRejectedException::of('update_field 没给出要改什么。', '在 set 里写上要改的属性。');
+        }
+
+        $fields = $blueprint->fields($formKey);
+        $at = $this->indexOfField($fields, $fieldId);
+
+        if ($at === null) {
+            throw PatchRejectedException::of(
+                '表单「'.($column['name'] ?? $formKey)."」里没有字段 {$fieldId}。",
+                'fieldId 必须来自我给你的字段清单。',
+            );
+        }
+
+        $field = $fields[$at];
+        $changes = [];
+
+        if (isset($set['label']) && is_string($set['label']) && trim($set['label']) !== '') {
+            $changes[] = '标签改为「'.trim($set['label']).'」';
+            $field['label'] = mb_substr(trim($set['label']), 0, 60);
+        }
+
+        foreach (['required', 'readonly', 'visible'] as $flag) {
+            if (array_key_exists($flag, $set)) {
+                $field[$flag] = (bool) $set[$flag];
+                $changes[] = $flag.'='.($field[$flag] ? 'true' : 'false');
+            }
+        }
+
+        if (array_key_exists('description', $set) && is_string($set['description'])) {
+            $field['description'] = mb_substr(trim($set['description']), 0, 200);
+            $changes[] = '更新了说明';
+        }
+
+        if (isset($set['span']) && in_array($set['span'], ['1/4', '1/3', '1/2', '2/3', '3/4', 'full'], true)) {
+            $field['layoutSpan'] = $set['span'];
+            $field['effectiveSpan'] = $set['span'];
+            $field['layoutSpanCustomized'] = true;
+            $changes[] = '宽度改为 '.$set['span'];
+        }
+
+        $field = FieldMutator::apply($field, $set, $changes);
+
+        if ($changes === []) {
+            throw PatchRejectedException::of(
+                '字段「'.($field['label'] ?? $fieldId).'」没有任何可识别的改动。',
+                'set 里只支持 label / required / readonly / visible / description / span / type / options / format / semantic / precision / relation / default。',
+            );
+        }
+
+        // code 刻意不允许改：它是 Mongo 里的存储键，改了等于把已有数据抛掉
+        $fields[$at] = $field;
+
+        $this->note('info', 'modify.field_updated', '表单「'.($column['name'] ?? $formKey)
+            .'」的字段「'.($field['label'] ?? $fieldId).'」：'.implode('，', $changes).'。');
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $fields);
+    }
+
+    private function removeField(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $fieldId = (string) ($op['fieldId'] ?? '');
+        $fields = $blueprint->fields($formKey);
+        $at = $this->indexOfField($fields, $fieldId);
+
+        if ($at === null) {
+            throw PatchRejectedException::of('表单「'.($column['name'] ?? $formKey)."」里没有字段 {$fieldId}。");
+        }
+
+        $field = $fields[$at];
+        $doomed = [$fieldId];
+
+        // 删子表就要连它的列一起删，留下孤儿列会让设计器渲染出一个没有父级的输入框
+        foreach ($fields as $candidate) {
+            if (($candidate['parentId'] ?? null) === $fieldId) {
+                $doomed[] = (string) $candidate['id'];
+            }
+        }
+
+        $remaining = array_values(array_filter(
+            $fields,
+            static fn (array $f): bool => ! in_array((string) ($f['id'] ?? ''), $doomed, true),
+        ));
+
+        if ($remaining === []) {
+            throw PatchRejectedException::of('不能把表单「'.($column['name'] ?? $formKey).'」的字段全部删掉。');
+        }
+
+        $this->note('warning', 'modify.field_removed', '表单「'.($column['name'] ?? $formKey)
+            .'」已删除字段「'.($field['label'] ?? $fieldId).'」'
+            .(count($doomed) > 1 ? '及其 '.(count($doomed) - 1).' 个子字段' : '').'。');
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $this->reindexOrder($remaining));
+    }
+
+    private function reorderFields(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $wanted = is_array($op['fieldIds'] ?? null) ? array_map('strval', $op['fieldIds']) : [];
+
+        if ($wanted === []) {
+            throw PatchRejectedException::of('reorder_fields 需要 fieldIds。');
+        }
+
+        $fields = $blueprint->fields($formKey);
+        $byId = [];
+        $children = [];
+
+        foreach ($fields as $field) {
+            $parentId = $field['parentId'] ?? null;
+
+            if ($parentId === null) {
+                $byId[(string) $field['id']] = $field;
+            } else {
+                $children[$parentId][] = $field;
+            }
+        }
+
+        $ordered = [];
+
+        // 先按给定顺序摆，没提到的按原顺序补在后面 —— 模型少写一个 id
+        // 不该导致那个字段凭空消失
+        foreach ($wanted as $id) {
+            if (isset($byId[$id])) {
+                $ordered[] = $byId[$id];
+
+                foreach ($children[$id] ?? [] as $child) {
+                    $ordered[] = $child;
+                }
+
+                unset($byId[$id]);
+            }
+        }
+
+        foreach ($byId as $id => $field) {
+            $ordered[] = $field;
+
+            foreach ($children[$id] ?? [] as $child) {
+                $ordered[] = $child;
+            }
+        }
+
+        $this->note('info', 'modify.fields_reordered', '表单「'.($column['name'] ?? $formKey).'」的字段顺序已调整。');
+        $this->formsChanged[$formKey] = true;
+
+        return $this->putFields($blueprint, $formKey, $this->reindexOrder($ordered));
+    }
+
+    /** @param array<int, array> $fields */
+    private function indexOfField(array $fields, string $fieldId): ?int
+    {
+        foreach ($fields as $i => $field) {
+            if ((string) ($field['id'] ?? '') === $fieldId) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<int, array> $fields */
+    private function putFields(Blueprint $blueprint, string $formKey, array $fields): Blueprint
+    {
+        $forms = $blueprint->forms();
+
+        if (! isset($forms[$formKey]) || ! is_array($forms[$formKey])) {
+            throw PatchRejectedException::of("表单 {$formKey} 还没有生成字段，改不了。");
+        }
+
+        $forms[$formKey]['fieldSchema'] = $fields;
+
+        return $blueprint->with('forms', $forms);
+    }
+
+    // ---------- 审批流 ----------
+
+    private function setPattern(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireFlowForm($blueprint, $op);
+
+        $patternCode = (string) ($op['patternCode'] ?? '');
+
+        if ($this->patterns->approval($patternCode) === null) {
+            throw PatchRejectedException::of(
+                "审批骨架 {$patternCode} 不存在。",
+                'patternCode 必须从我给出的审批骨架清单里选。',
+            );
+        }
+
+        $flows = $blueprint->approvalFlows();
+        $params = is_array($op['params'] ?? null) ? $op['params'] : [];
+        $at = $this->indexOfColumnKey($flows, $formKey);
+
+        $entry = [
+            '__columnKey' => $formKey,
+            'form_name' => (string) ($column['name'] ?? $formKey),
+            'pattern_code' => $patternCode,
+            'params' => $params,
+            // 换骨架就重新按骨架展开，之前的逐节点微调不再保留
+            'flow' => ['nodes' => [], 'settings' => []],
+        ];
+
+        if ($at === null) {
+            $flows[] = $entry;
+        } else {
+            $flows[$at] = $entry;
+        }
+
+        $this->note('info', 'modify.pattern_set', '表单「'.($column['name'] ?? $formKey)
+            ."」的审批流已改为 {$patternCode} 骨架，将按新骨架重新展开。");
+
+        return $blueprint->with('approval_flows', $flows);
+    }
+
+    private function updateNodeApprover(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column, $at, $flow] = $this->requireFlow($blueprint, $op);
+
+        $nodeId = (string) ($op['nodeId'] ?? '');
+        $approver = is_array($op['approver'] ?? null) ? $op['approver'] : [];
+        $fields = $blueprint->fields($formKey);
+        $label = null;
+
+        $nodes = $this->mapNode(
+            $flow['flow']['nodes'] ?? [],
+            $nodeId,
+            function (array $node) use ($approver, $fields, &$label): array {
+                if (($node['type'] ?? '') !== 'approval') {
+                    throw PatchRejectedException::of('条件分支节点没有审批人，不能改审批人。');
+                }
+
+                $node['approver'] = $this->buildApprover($approver, $fields, $node['approver'] ?? []);
+                $label = (string) ($node['name'] ?? '');
+
+                return $node;
+            },
+        );
+
+        if ($label === null) {
+            throw PatchRejectedException::of("审批流里没有节点 {$nodeId}。", 'nodeId 必须来自我给你的审批流节点清单。');
+        }
+
+        $flows = $blueprint->approvalFlows();
+        $flows[$at]['flow']['nodes'] = $nodes;
+        // 打上冻结标记，后续确定性重展开不会把这次微调覆盖回骨架默认值
+        $flows[$at]['__frozen'] = true;
+
+        $this->note('info', 'modify.node_approver_updated',
+            '表单「'.($column['name'] ?? $formKey)."」的审批节点「{$label}」审批人已调整。");
+        $this->flowsPatched[$formKey] = true;
+
+        return $blueprint->with('approval_flows', $flows);
+    }
+
+    private function renameNode(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column, $at, $flow] = $this->requireFlow($blueprint, $op);
+
+        $nodeId = (string) ($op['nodeId'] ?? '');
+        $name = trim((string) ($op['name'] ?? ''));
+
+        if ($name === '') {
+            throw PatchRejectedException::of('rename_node 必须给出 name。');
+        }
+
+        $hit = false;
+        $nodes = $this->mapNode($flow['flow']['nodes'] ?? [], $nodeId, function (array $node) use ($name, &$hit): array {
+            $node['name'] = mb_substr($name, 0, 30);
+            $hit = true;
+
+            return $node;
+        });
+
+        if (! $hit) {
+            throw PatchRejectedException::of("审批流里没有节点 {$nodeId}。");
+        }
+
+        $flows = $blueprint->approvalFlows();
+        $flows[$at]['flow']['nodes'] = $nodes;
+        $flows[$at]['__frozen'] = true;
+
+        $this->note('info', 'modify.node_renamed',
+            '表单「'.($column['name'] ?? $formKey)."」的审批节点已改名为「{$name}」。");
+        $this->flowsPatched[$formKey] = true;
+
+        return $blueprint->with('approval_flows', $flows);
+    }
+
+    private function insertNode(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column, $at, $flow] = $this->requireFlow($blueprint, $op);
+
+        $name = trim((string) ($op['name'] ?? ''));
+
+        if ($name === '') {
+            throw PatchRejectedException::of('insert_node 必须给出 name。');
+        }
+
+        $nodes = $flow['flow']['nodes'] ?? [];
+        $node = [
+            'id' => $this->nextNodeId($nodes),
+            'type' => 'approval',
+            'name' => mb_substr($name, 0, 30),
+            'approver' => $this->buildApprover(
+                is_array($op['approver'] ?? null) ? $op['approver'] : [],
+                $blueprint->fields($formKey),
+                [],
+            ),
+            'cc' => $this->sourceConfig('member'),
+            'fields' => [],
+            'buttons' => [
+                ['key' => 'approve', 'name' => '同意', 'label' => '同意', 'enabled' => true],
+                ['key' => 'reject', 'name' => '拒绝', 'label' => '拒绝', 'enabled' => true],
+                ['key' => 'transfer', 'name' => '转交', 'label' => '转交', 'enabled' => true],
+            ],
+            'advanced' => [
+                'autoApprove' => ['initiator'],
+                'emptyPolicy' => 'skip',
+                'emptyPolicyMembers' => [],
+            ],
+            'signature' => ['enabled' => false, 'required' => false],
+        ];
+
+        $afterNodeId = (string) ($op['afterNodeId'] ?? '');
+        $inserted = [];
+        $placed = false;
+
+        foreach ($nodes as $item) {
+            $inserted[] = $item;
+
+            if ($afterNodeId !== '' && (string) ($item['id'] ?? '') === $afterNodeId) {
+                $inserted[] = $node;
+                $placed = true;
+            }
+        }
+
+        if (! $placed) {
+            // 没指定锚点（或锚点在条件分支里找不到）就放在最后一级 —— 补一级
+            // 终审是最常见的诉求，放最后总比插到中间某个位置更符合预期
+            $inserted[] = $node;
+        }
+
+        $flows = $blueprint->approvalFlows();
+        $flows[$at]['flow']['nodes'] = $inserted;
+        $flows[$at]['__frozen'] = true;
+
+        $this->note('info', 'modify.node_inserted',
+            '表单「'.($column['name'] ?? $formKey)."」新增审批节点「{$node['name']}」。");
+        $this->flowsPatched[$formKey] = true;
+
+        return $blueprint->with('approval_flows', $flows);
+    }
+
+    private function removeNode(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column, $at, $flow] = $this->requireFlow($blueprint, $op);
+
+        $nodeId = (string) ($op['nodeId'] ?? '');
+        $nodes = $flow['flow']['nodes'] ?? [];
+        $removed = null;
+
+        $remaining = array_values(array_filter($nodes, static function (array $node) use ($nodeId, &$removed): bool {
+            if ((string) ($node['id'] ?? '') === $nodeId) {
+                $removed = $node;
+
+                return false;
+            }
+
+            return true;
+        }));
+
+        if ($removed === null) {
+            throw PatchRejectedException::of("审批流里没有顶层节点 {$nodeId}。",
+                '只能删顶层节点；条件分支里的节点请改用 set_pattern 换骨架。');
+        }
+
+        if ($remaining === []) {
+            // 一个节点都不剩的审批流在 workflow-service 那边启用会直接被拒
+            throw PatchRejectedException::of(
+                '审批流至少要有一个审批节点，不能把最后一级删掉。',
+                '如果这张表单不需要审批，请把它改成普通表单。',
+            );
+        }
+
+        $flows = $blueprint->approvalFlows();
+        $flows[$at]['flow']['nodes'] = $remaining;
+        $flows[$at]['__frozen'] = true;
+
+        $this->note('warning', 'modify.node_removed', '表单「'.($column['name'] ?? $formKey)
+            .'」已删除审批节点「'.($removed['name'] ?? $nodeId).'」。');
+        $this->flowsPatched[$formKey] = true;
+
+        return $blueprint->with('approval_flows', $flows);
+    }
+
+    /**
+     * 递归找节点并替换（条件分支里的节点也能改到）。
+     *
+     * @param  array<int, array>  $nodes
+     * @param  callable(array): array  $mutate
+     * @return array<int, array>
+     */
+    private function mapNode(array $nodes, string $nodeId, callable $mutate): array
+    {
+        foreach ($nodes as $i => $node) {
+            if ((string) ($node['id'] ?? '') === $nodeId) {
+                $nodes[$i] = $mutate($node);
+
+                continue;
+            }
+
+            foreach ($node['branches'] ?? [] as $j => $branch) {
+                $nodes[$i]['branches'][$j]['children'] = $this->mapNode(
+                    $branch['children'] ?? [],
+                    $nodeId,
+                    $mutate,
+                );
+            }
+        }
+
+        return $nodes;
+    }
+
+    /** @param array<int, array> $nodes */
+    private function nextNodeId(array $nodes): string
+    {
+        $max = 0;
+
+        foreach ($nodes as $node) {
+            if (preg_match('/_(\d+)$/', (string) ($node['id'] ?? ''), $m) === 1) {
+                $max = max($max, (int) $m[1]);
+            }
+        }
+
+        return 'appr_'.($max + 1);
+    }
+
+    /**
+     * 组一份完整的 SourceConfig。
+     *
+     * 键必须给全：设计器读到缺失的键会当 undefined，保存回去就是个残缺对象，
+     * 下次打开审批人面板直接白屏。
+     *
+     * @param  array<int, array>  $fields
+     */
+    private function buildApprover(array $approver, array $fields, array $current): array
+    {
+        $mode = (string) ($approver['mode'] ?? ($current['mode'] ?? 'deptLeader'));
+
+        // role 平台没实现，启用审批流时会被 workflow-service 直接拒掉
+        if (! in_array($mode, ['member', 'memberField', 'initiator', 'deptLeader'], true)) {
+            throw PatchRejectedException::of(
+                "审批人模式 {$mode} 不被支持。",
+                'mode 只能是 deptLeader（主管）、memberField（按表单人员字段）或 initiator（发起人）。',
+            );
+        }
+
+        $strategy = (string) ($approver['strategy'] ?? ($current['strategy'] ?? 'all'));
+        $config = $this->sourceConfig($mode);
+        $config['strategy'] = in_array($strategy, ['all', 'any', 'order'], true) ? $strategy : 'all';
+
+        if ($mode === 'deptLeader') {
+            $level = (int) ($approver['deptLeaderLevel'] ?? $current['deptLeaderLevel'] ?? 1);
+            $config['deptLeaderLevel'] = max(1, min(10, $level));
+
+            return $config;
+        }
+
+        if ($mode !== 'memberField') {
+            return $config;
+        }
+
+        $code = (string) ($approver['memberFieldCode'] ?? $approver['memberFieldKey'] ?? '');
+        $field = $this->findMemberField($fields, $code);
+
+        if ($field === null) {
+            throw PatchRejectedException::of(
+                $code === ''
+                    ? '按人员字段取审批人时必须指定 memberFieldCode。'
+                    : "表单里没有人员字段 {$code}。",
+                '先用 add_field 给这张表单加一个 member_picker 字段，再把它指定为审批人。',
+            );
+        }
+
+        $config['memberFieldId'] = (string) $field['id'];
+        $config['memberFieldLabel'] = (string) $field['label'];
+        $config['memberFieldMulti'] = in_array((string) $field['type'], ['member_multi', 'department_multi'], true);
+
+        return $config;
+    }
+
+    /**
+     * 按 code 精确找人员字段。
+     *
+     * 刻意不做「找不到就挑一个」的兜底：审批人是谁属于业务判断，猜错了没人会发现，
+     * 直到真有一张单子转到了错误的人手上。宁可驳回让模型说清楚。
+     *
+     * @param  array<int, array>  $fields
+     */
+    private function findMemberField(array $fields, string $code): ?array
+    {
+        if ($code === '') {
+            return null;
+        }
+
+        foreach ($fields as $field) {
+            if (! in_array((string) ($field['type'] ?? ''), ['member_picker', 'member_multi'], true)) {
+                continue;
+            }
+
+            if ((string) ($field['code'] ?? '') === $code) {
+                return $field;
+            }
+        }
+
+        return null;
+    }
+
+    private function sourceConfig(string $mode): array
+    {
+        return [
+            'mode' => $mode,
+            'members' => [],
+            'roles' => [],
+            'memberFieldId' => '',
+            'memberFieldLabel' => '',
+            'memberFieldMulti' => false,
+            'deptLeaderLevel' => 1,
+        ];
+    }
+
+    /** @return array{0: string, 1: array} */
+    private function requireFlowForm(Blueprint $blueprint, array $op): array
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        if (($column['node_type'] ?? '') !== 'flow_form') {
+            throw PatchRejectedException::of(
+                '「'.($column['name'] ?? $formKey).'」是普通表单，没有提交审批的入口，配了审批流也不会触发。',
+                '如果这张表单确实要走审批，先把它改成流程表单。',
+            );
+        }
+
+        return [$formKey, $column];
+    }
+
+    /** @return array{0: string, 1: array, 2: int, 3: array} */
+    private function requireFlow(Blueprint $blueprint, array $op): array
+    {
+        [$formKey, $column] = $this->requireFlowForm($blueprint, $op);
+
+        $flows = $blueprint->approvalFlows();
+        $at = $this->indexOfColumnKey($flows, $formKey);
+
+        if ($at === null || ($flows[$at]['flow']['nodes'] ?? []) === []) {
+            throw PatchRejectedException::of(
+                '表单「'.($column['name'] ?? $formKey).'」还没有审批流。',
+                '先用 set_pattern 给它选一套审批骨架。',
+            );
+        }
+
+        return [$formKey, $column, $at, $flows[$at]];
+    }
+
+    /** @param array<int, array> $items */
+    private function indexOfColumnKey(array $items, string $columnKey): ?int
+    {
+        foreach ($items as $i => $item) {
+            if ((string) ($item['__columnKey'] ?? '') === $columnKey) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    // ---------- 打印模板 ----------
+
+    private function regeneratePrint(Blueprint $blueprint, array $op): Blueprint
+    {
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $patternCode = (string) ($op['patternCode'] ?? '');
+        $pattern = $this->patterns->print($patternCode);
+
+        if ($pattern === null) {
+            throw PatchRejectedException::of(
+                "打印骨架 {$patternCode} 不存在。",
+                'patternCode 必须从我给出的打印骨架清单里选。',
+            );
+        }
+
+        $formName = (string) ($column['name'] ?? $formKey);
+        $params = is_array($op['params'] ?? null) ? $op['params'] : [];
+        $templates = $blueprint->printTemplates();
+        $at = $this->indexOfColumnKey($templates, $formKey);
+        $name = trim((string) ($op['name'] ?? ''));
+
+        $entry = [
+            '__columnKey' => $formKey,
+            'form_name' => $formName,
+            'pattern_code' => $patternCode,
+            'name' => mb_substr($name !== '' ? $name : $formName.'打印模板', 0, 128),
+            'is_default' => true,
+            'params' => $params,
+            // 网格当场展开。之前只落选型、指望后面的重展开去填，结果重展开一旦
+            // 没跑成，用户在工作台看到的就是一份 0 行 0 列的空模板
+            'data' => $this->expandPrintGrid($pattern, $params, $blueprint->fields($formKey), $formName),
+        ];
+
+        if ($at === null) {
+            $templates[] = $entry;
+        } else {
+            $entry['is_default'] = (bool) ($templates[$at]['is_default'] ?? true);
+            $templates[$at] = $entry;
+        }
+
+        $this->note('info', 'modify.print_regenerated',
+            '表单「'.$formName.'」的打印模板已按「'.($pattern['name'] ?? $patternCode).'」版式重新生成。');
+
+        return $blueprint->with('print_templates', $templates);
+    }
+
+    /**
+     * 按骨架把打印网格展开出来；表单还没有字段时留空，等字段阶段跑完再由重展开补上。
+     *
+     * @param  array<int, array>  $fields
+     * @return array<string, mixed>
+     */
+    private function expandPrintGrid(array $pattern, array $params, array $fields, string $formName): array
+    {
+        if ($fields === []) {
+            return [];
+        }
+
+        $outcome = (new PrintTemplateBuilder)->build($pattern, $params, $fields, $formName);
+
+        foreach ($outcome['notes'] as $note) {
+            $this->note('warning', (string) $note['code'], (string) $note['message']);
+        }
+
+        if (! PrintTemplateBuilder::validate($outcome['data'], $formName)->passed()) {
+            throw PatchRejectedException::of(
+                '骨架「'.($pattern['name'] ?? '').'」按这些参数展开不出合法的网格。',
+                '检查 headerFieldKeys / slotFieldKeys 是否都是这张表单里存在的字段 key。',
+            );
+        }
+
+        return $outcome['data'];
+    }
+
+    // ---------- 数据流 ----------
+
+    /**
+     * 按版式重建一条数据流。
+     *
+     * 和打印模板一样当场展开成图，而不是只落一个选型等重展开去补：重展开一旦没跑成，
+     * 用户在工作台上看到的就是一张空画布，而数据工厂那边会因为图不完整发布不了。
+     */
+    private function regenerateDataFlow(Blueprint $blueprint, array $op): Blueprint
+    {
+        $flowCode = (string) ($op['flowCode'] ?? $op['patternCode'] ?? '');
+        $definition = $this->dataFlows->get($flowCode);
+
+        if ($definition === null) {
+            throw PatchRejectedException::of(
+                "数据流版式 {$flowCode} 不存在。",
+                'flowCode 必须从我给出的数据流版式清单里选。',
+            );
+        }
+
+        $flows = $blueprint->dataFlows();
+        $at = $this->indexOfDataFlow($flows, $flowCode);
+
+        // 数据源多半不用重说：改一条已有的流就沿用它现在指的表单，新建的就按
+        // 版式指名的那张找。模型只在「换个表统计」时才需要显式给 formKey
+        $op['formKey'] = (string) ($op['formKey']
+            ?? ($at === null ? null : $flows[$at]['__columnKey'] ?? null)
+            ?? $this->findDataFlowSource($blueprint, $definition)
+            ?? '');
+
+        [$formKey, $column] = $this->requireForm($blueprint, $op);
+
+        $formName = (string) ($column['name'] ?? $formKey);
+        $params = is_array($op['params'] ?? null) ? $op['params'] : [];
+        $fields = $blueprint->fields($formKey);
+
+        if ($fields === []) {
+            throw PatchRejectedException::of(
+                '表单「'.$formName.'」还没有字段，建不出数据流。',
+                '先让字段阶段跑完，再来配这条数据流。',
+            );
+        }
+
+        $outcome = (new DataFlowBuilder)->build($definition, $params, $fields, $formKey, $formName);
+
+        foreach ($outcome['notes'] as $note) {
+            $this->note('warning', (string) $note['code'], (string) $note['message']);
+        }
+
+        if ($outcome['data']['nodes'] === []) {
+            throw PatchRejectedException::of(
+                '版式「'.($definition['name'] ?? $flowCode).'」在表单「'.$formName.'」上展开不出图。',
+                '用 slotFieldKeys 把版式要的槽位对到这张表单里真实存在的字段。',
+            );
+        }
+
+        $name = trim((string) ($op['name'] ?? '')) ?: (string) ($definition['name'] ?? $flowCode);
+
+        if (! DataFlowBuilder::validate($outcome['data'], $name)->passed()) {
+            throw PatchRejectedException::of(
+                '版式「'.($definition['name'] ?? $flowCode).'」按这些参数展开出的图不合法。',
+                '检查 slotFieldKeys 指的字段类型对不对：求和的那一列必须是数值字段。',
+            );
+        }
+
+        $entry = [
+            '__columnKey' => $formKey,
+            'form_name' => $formName,
+            'pattern_code' => $flowCode,
+            'name' => mb_substr($name, 0, 128),
+            'kind' => (string) ($definition['kind'] ?? 'report'),
+            'priority' => (int) ($definition['priority'] ?? 999),
+            'schedule' => (string) ($op['schedule'] ?? $definition['schedule'] ?? 'daily_1'),
+            'dataset_name' => (string) ($definition['output']['dataset_name'] ?? $name),
+            'params' => $params,
+            'slots' => $outcome['slots'],
+            'data' => $outcome['data'],
+        ];
+
+        if (! in_array($entry['schedule'], DataFlowBuilder::SCHEDULES, true)) {
+            throw PatchRejectedException::of(
+                "调度周期 {$entry['schedule']} 不是数据工厂认识的预设。",
+                'schedule 只能取 '.implode('、', DataFlowBuilder::SCHEDULES).'。',
+            );
+        }
+
+        if ($at === null) {
+            $flows[] = $entry;
+        } else {
+            $flows[$at] = $entry;
+        }
+
+        $this->note('info', 'modify.data_flow_regenerated',
+            '数据流「'.$entry['name'].'」已按「'.($definition['name'] ?? $flowCode).'」版式重新生成。');
+
+        return $blueprint->with('data_flows', array_values($flows));
+    }
+
+    private function removeDataFlow(Blueprint $blueprint, array $op): Blueprint
+    {
+        $flowCode = (string) ($op['flowCode'] ?? $op['patternCode'] ?? '');
+        $flows = $blueprint->dataFlows();
+        $at = $this->indexOfDataFlow($flows, $flowCode);
+
+        if ($at === null) {
+            throw PatchRejectedException::of("这套系统里没有数据流 {$flowCode}。");
+        }
+
+        $name = (string) ($flows[$at]['name'] ?? $flowCode);
+        unset($flows[$at]);
+
+        $this->note('warning', 'modify.data_flow_removed', '已删除数据流「'.$name.'」。');
+
+        return $blueprint->with('data_flows', array_values($flows));
+    }
+
+    /**
+     * 版式指名的数据源表单在这套系统里叫什么 key。
+     *
+     * 先按 key 找，找不到按名字找 —— 目录阶段允许模型改 key，但表单的中文名
+     * 通常是照着蓝本抄的。
+     */
+    private function findDataFlowSource(Blueprint $blueprint, array $definition): ?string
+    {
+        $formKey = (string) ($definition['source']['form_key'] ?? '');
+
+        if ($formKey !== '' && $blueprint->isFormColumn($formKey)) {
+            return $formKey;
+        }
+
+        $formName = (string) ($definition['source']['form_name'] ?? '');
+
+        foreach ($blueprint->formColumns() as $candidate) {
+            if ($formName !== '' && (string) ($candidate['name'] ?? '') === $formName) {
+                return (string) ($candidate['key'] ?? '');
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<int, array> $flows */
+    private function indexOfDataFlow(array $flows, string $flowCode): ?int
+    {
+        foreach ($flows as $i => $flow) {
+            if ((string) ($flow['pattern_code'] ?? '') === $flowCode) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
+    // ---------- 杂项 ----------
+
+    /**
+     * 生成一个没被占用的栏目 key。
+     *
+     * @param  array<int, string>  $existing
+     */
+    private function slug(string $raw, string $prefix, array $existing): string
+    {
+        $slug = strtolower((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', trim($raw)));
+        $slug = trim((string) preg_replace('/_+/', '_', $slug), '_');
+
+        if ($slug === '' || $slug === $prefix) {
+            $slug = $prefix.'_new';
+        }
+
+        if (! str_starts_with($slug, $prefix.'_')) {
+            $slug = $prefix.'_'.$slug;
+        }
+
+        $slug = mb_substr($slug, 0, 48);
+        $taken = array_flip(array_map('strval', $existing));
+
+        if (! isset($taken[$slug])) {
+            return $slug;
+        }
+
+        for ($i = 2; $i < 1000; $i++) {
+            $candidate = $slug.'_'.$i;
+
+            if (! isset($taken[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return $slug.'_'.substr(bin2hex(random_bytes(3)), 0, 6);
+    }
+
+    private function nodeTypeLabel(string $nodeType): string
+    {
+        return match ($nodeType) {
+            'group' => '分组',
+            'flow_form' => '流程表单',
+            default => '表单',
+        };
+    }
+
+    private function note(string $level, string $code, string $message): void
+    {
+        $this->notes[] = ['level' => $level, 'code' => $code, 'message' => $message];
+    }
+}

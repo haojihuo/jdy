@@ -1,0 +1,396 @@
+服务	方法	路径	状态码	原因	返回的话
+ai-service	DELETE	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found.
+ai-service	DELETE	/api/v1/ai/platform-rules/{rule}	404	编号对应的数据没有，或当前状态查不到	没有这条规则。
+ai-service	GET	/api/v1/ai/platform-content/guide/images/{name}	404	编号对应的数据没有，或当前状态查不到	图片不存在
+ai-service	GET	/api/v1/ai/sessions/{session}/artifacts/data-flow/{index}	404	编号对应的数据没有，或当前状态查不到	数据流不存在
+ai-service	GET	/api/v1/ai/sessions/{session}/artifacts/print/{index}	404	编号对应的数据没有，或当前状态查不到	打印模板不存在
+ai-service	GET	/api/v1/ai/sessions/{session}/attachments/{attachment}/text	404	编号对应的数据没有，或当前状态查不到	会话或附件不存在。
+ai-service	POST	/api/v1/ai/experts/{expert}/knowledge	422	内容不合格	raw text至少为 20 个字符；{"raw_text": ["raw text至少为 20 个字符"]}
+ai-service	POST	/api/v1/ai/internal/usage	422	内容不合格	选中的场景无效；{"scene": ["选中的场景无效"]}
+ai-service	POST	/api/v1/ai/models/{purpose}/probe	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ai/models/1/probe could not be found.
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/reject	404	编号对应的数据没有，或当前状态查不到	没有这张审核单
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/withdraw	404	编号对应的数据没有，或当前状态查不到	没有这张审核单
+ai-service	POST	/api/v1/ai/platform-content/prompts/changes/{change}/withdraw	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+ai-service	POST	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}/publish	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ai/platform-content/prompts/1/versions/1/publish could not be found.
+ai-service	POST	/api/v1/ai/speech/recognize	403	该管的人也被拒（开关、套餐或角色没配）	{"code":"TOOL_CONSENT_REQUIRED","message":"\u4f01\u4e1a\u8fd8\u6ca1\u6709\u6388\u6743\u4f7f\u7528\u5
+ai-service	POST	/api/v1/ai/tools/draft	403	该管的人也被拒（开关、套餐或角色没配）	{"code":"TOOL_CONSENT_REQUIRED","message":"\u4f01\u4e1a\u8fd8\u6ca1\u6709\u6388\u6743\u4f7f\u7528\u5
+ai-service	POST	/api/v1/ai/tools/{tool}/refine	404	编号对应的数据没有，或当前状态查不到	工具不存在
+ai-service	POST	/api/v1/ai/tools/{tool}/status	422	内容不合格	选中的status无效；{"status": ["选中的status无效"]}
+ai-service	POST	/api/v1/internal/tools/import	422	内容不合格	{"code":"VALIDATION_FAILED","message":"\u5de5\u5177\u5b9a\u4e49\u4e0d\u5408\u6cd5\uff1a\u81f3\u5c11\
+ai-service	PUT	/api/v1/ai/models/{purpose}/pin	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ai/models/1/pin could not be found.
+ai-service	PUT	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found.
+ai-service	PUT	/api/v1/ai/platform-rules/{rule}	404	编号对应的数据没有，或当前状态查不到	没有这条规则。
+ai-service	PUT	/api/v1/ai/rules/{rule}/switch	404	编号对应的数据没有，或当前状态查不到	没有这条规则。
+billing-service	DELETE	/api/v1/internal/billing/sandbox-companies/{id}	404	编号对应的数据没有，或当前状态查不到	沙箱企业没有登记
+billing-service	GET	/ready/{what}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+billing-service	POST	/api/v1/billing/admin/credits/{id}/approve	404	编号对应的数据没有，或当前状态查不到	入账单不存在
+billing-service	POST	/api/v1/billing/admin/credits/{id}/reject	404	编号对应的数据没有，或当前状态查不到	入账单不存在
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/deduct-deposit	404	编号对应的数据没有，或当前状态查不到	欠款不存在
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/receivable	404	编号对应的数据没有，或当前状态查不到	欠款不存在
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/to-penalty	404	编号对应的数据没有，或当前状态查不到	欠款不存在
+billing-service	POST	/api/v1/billing/orders	422	内容不合格	请求参数不完整或格式不对：quote_id
+billing-service	POST	/api/v1/billing/orders/{no}/transfer	404	编号对应的数据没有，或当前状态查不到	订单不存在
+billing-service	POST	/api/v1/internal/billing/customer-ops/{cid}/{op}	404	动作名没填对	资源不存在
+billing-service	POST	/api/v1/internal/billing/launch/verify	404	编号对应的数据没有，或当前状态查不到	没有这一项
+billing-service	POST	/api/v1/internal/billing/orders/{no}/close	404	编号对应的数据没有，或当前状态查不到	订单不存在
+billing-service	POST	/api/v1/internal/billing/orders/{no}/refund	404	编号对应的数据没有，或当前状态查不到	订单不存在
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/cancel	404	编号对应的数据没有，或当前状态查不到	违约账单不存在
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/execute	404	编号对应的数据没有，或当前状态查不到	违约账单不存在
+billing-service	POST	/api/v1/internal/billing/settlement-items/compensation-recover	422	内容不合格	请求参数不完整或格式不对：line_no
+billing-service	POST	/api/v1/internal/billing/settlement-items/hold	404	编号对应的数据没有，或当前状态查不到	订单不存在
+billing-service	POST	/api/v1/internal/billing/settlement-items/release	404	编号对应的数据没有，或当前状态查不到	订单不存在
+billing-service	POST	/api/v1/internal/billing/settlement-items/reverse	422	内容不合格	请求参数不完整或格式不对：basis_cents、ratio_bp
+billing-service	POST	/api/v1/internal/billing/typed-wallets/{op}	405	动作名没填对	The POST method is not supported for route api/v1/internal/billing/typed-wallets/1. Supported methods: GET, HEAD.
+billing-service	POST	/api/v1/launch/{item}/{action}	404	动作名没填对	资源不存在
+billing-service	POST	/api/v1/pay/notify/{channel}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+billing-service	PUT	/api/v1/launch/{item}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+bridge-service	POST	/admin/members/map	422	内容不合格	The yh staff id field must be a string.；{"yh_staff_id": ["The yh staff id field must be a string."]}
+bridge-service	POST	/bridge/v1/tenants/bind	400	数据状态不对	tenant（机构编号）缺失或超长
+bridge-service	POST	/bridge/v1/tenants/match	400	数据状态不对	tenant（机构编号）缺失或超长
+bridge-service	POST	/bridge/v1/tenants/provision	400	数据状态不对	tenant（机构编号）缺失或超长
+bridge-service	POST	/bridge/v1/tenants/search	400	数据状态不对	tenant（机构编号）缺失或超长
+company-service	DELETE	/api/v1/internal/jdy2/delegate-members	422	内容不合格	参数错误
+company-service	DELETE	/api/v1/internal/jdy2/form-publish/{systemAppId}/{columnId}	403	该管的人也被拒（开关、套餐或角色没配）	installer undo token required
+company-service	DELETE	/api/v1/internal/jdy2/sandbox-companies/{id}	404	编号对应的数据没有，或当前状态查不到	这家企业不是沙箱，拒绝销毁
+company-service	GET	/api/v1/internal/customer-stats/{cid}/columns/{colId}	404	编号对应的数据没有，或当前状态查不到	定义不存在
+company-service	GET	/api/v1/internal/jdy2/delegate/accessible-systems	404	编号对应的数据没有，或当前状态查不到	委托身份无效或已结束
+company-service	GET	/api/v1/internal/jdy2/delegate/visible-tree	404	编号对应的数据没有，或当前状态查不到	委托身份无效或已结束
+company-service	POST	/api/v1/company-cert/applications/{id}/approve	422	内容不合格	该申请不在待审核状态；{"status": ["该申请不在待审核状态"]}
+company-service	POST	/api/v1/company-cert/applications/{id}/reject	422	内容不合格	该申请不在待审核状态；{"status": ["该申请不在待审核状态"]}
+company-service	POST	/api/v1/internal/customer-ops/companies/{cid}/{op}	404	动作名没填对	The route api/v1/internal/customer-ops/companies/1/1 could not be found.
+company-service	POST	/api/v1/system-apps/{systemAppId}/columns	422	内容不合格	选中的node type无效；{"node_type": ["选中的node type无效"]}
+company-service	POST	/api/v1/weixin/articles/{id}/broadcast	422	内容不合格	{"message":"cURL error 56: CONNECT tunnel failed, response 502 (see https:\/\/curl.haxx.se\/libcurl\
+company-service	POST	/api/v1/weixin/menus/publish	422	内容不合格	{"message":"\u4e00\u7ea7\u83dc\u5355\u300cx\u300d\u65e0\u5b50\u83dc\u5355\u65f6\u5fc5\u987b\u8bbe\u4
+company-service	POST	/api/v1/weixin/pushes	422	内容不合格	请选择推送模式；{"push_mode": ["请选择推送模式"]}
+company-service	PUT	/api/v1/weixin/domain-verify	422	内容不合格	校验文件名格式不正确，应形如 MP_verify_xxx.txt；{"filename": ["校验文件名格式不正确，应形如 MP_verify_xxx.txt"]}
+crontab	ANY	/crontab/web/Api.acceptfieldeditor	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.addcompanymessage	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.addcompanymessagechangerecord	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.addfactorymessage	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.delcompanymessage	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.updatecompanymessagesendstatus	400	数据状态不对	
+crontab	ANY	/crontab/web/Api.updatecompanystatus	400	数据状态不对	
+crontab	POST	/crontab/web/jdy2_partner_notify.php	404	编号对应的数据没有，或当前状态查不到	
+custops-service	GET	/api/v1/platform/customer-center/customers/{id}/definitions/{service}/{kind}/{defId}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+custops-service	POST	/api/v1/internal/support/exit	404	编号对应的数据没有，或当前状态查不到	没有这个代查看会话
+custops-service	POST	/api/v1/platform/customer-center/score-rules/changes/{id}/withdraw	403	该管的人也被拒（开关、套餐或角色没配）	只有提交人可以撤回
+custops-service	POST	/api/v1/platform/support-view/exchange	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+datafactory-service	DELETE	/api/v1/connections/{connectionId}	422	内容不合格	app id不能为空；{"app_id": ["app id不能为空"]}
+datafactory-service	DELETE	/api/v1/file-import/sources/{sourceCode}	422	内容不合格	app id不能为空；{"app_id": ["app id不能为空"]}
+datafactory-service	DELETE	/api/v1/flows/{flowId}	422	内容不合格	app id不能为空；{"app_id": ["app id不能为空"]}
+datafactory-service	GET	/api/v1/flows/{flowId}/scheduled-run	401	要签名或专门的凭证	Unauthorized
+datafactory-service	POST	/api/v1/flows/save	422	内容不合格	节点类型不受支持：1；{"nodes.0.type": ["节点类型不受支持：1"]}
+datafactory-service	POST	/api/v1/flows/{flowId}/publish	422	内容不合格	{"ok":false,"message":"\u53d1\u5e03\u6821\u9a8c\u672a\u901a\u8fc7","errors":{"publish":["\u81f3\u5c1
+docgen-service	POST	/api/v1/internal/market/docgen/rules/create	422	内容不合格	请求参数不完整或格式不对：rule
+docgen-service	POST	/api/v1/internal/market/docgen/rules/import	422	内容不合格	请求参数不完整或格式不对：rules.0.key
+docgen-service	POST	/api/v1/internal/market/docgen/rules/set-enabled	422	内容不合格	请求参数不完整或格式不对：id、enabled
+forms-service	DELETE	/api/v1/forms/rules/{id}	422	内容不合格	system_id、column_id 必填
+forms-service	DELETE	/api/v1/internal/jdy2/form-definitions/{id}	403	该管的人也被拒（开关、套餐或角色没配）	installer undo token required
+forms-service	GET	/api/v1/forms/rules/source-fields	422	内容不合格	请选择本表单的选择数据字段
+forms-service	GET	/api/v1/internal/jdy2/forms/approval-payload	404	编号对应的数据没有，或当前状态查不到	instance not found
+forms-service	PATCH	/api/v1/forms/rules/{id}	422	内容不合格	system_id、column_id 必填
+forms-service	POST	/api/v1/internal/jdy2/instances/restore	403	该管的人也被拒（开关、套餐或角色没配）	partner internal token required
+forms-service	POST	/api/v1/internal/jdy2/instances/revert	403	该管的人也被拒（开关、套餐或角色没配）	partner internal token required
+forms-service	POST	/api/v1/internal/jdy2/instances/soft-delete	403	该管的人也被拒（开关、套餐或角色没配）	partner internal token required
+forms-service	POST	/api/v1/internal/market/instances/bulk-patch	422	内容不合格	validation failed
+forms-service	POST	/api/v1/internal/market/instances/demo-purge	422	内容不合格	validation failed
+forms-service	POST	/api/v1/internal/market/instances/demo-seed	422	内容不合格	validation failed
+gateway	ANY	/api/v1/hardsys/{path?}	None	故意不打：按规定不碰或不是 HTTP	
+gateway	ANY	/api/v1/ops/{section}/{path?}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ops/1 could not be found.
+gateway	ANY	/api/v1/platform/customer-center/support/{path?}	422	内容不合格	请指定企业
+gateway	ANY	/api/v1/survey-public/{path?}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/survey-public could not be found.
+gateway	ANY	/api/v1/website-delegate/{grant}/{path?}	404	编号对应的数据没有，或当前状态查不到	代建项目不存在
+gateway	DELETE	/api/v1/forms/rules/{id}	422	内容不合格	system_id、column_id 必填
+gateway	DELETE	/api/v1/oss/uploads/{uploadId}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1 could not be found.
+gateway	GET	/api/v1/approval-runtime/instances/by-forms	422	内容不合格	form instance ids必须是字符串；{"form_instance_ids": ["form instance ids必须是字符串"]}
+gateway	GET	/api/v1/data-factory/flows/{flowId}/scheduled-run	401	要签名或专门的凭证	Unauthorized
+gateway	GET	/api/v1/forms/rules/source-fields	422	内容不合格	请选择本表单的选择数据字段
+gateway	GET	/api/v1/oss/files/{id}/raw	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/files/%E6%9C%BA%E5%AF%86%E6%A0%87%E8%AE%B0-a/raw could not be found.
+gateway	GET	/api/v1/platform/logs/exports/{id}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+gateway	GET	/api/v1/platform/logs/exports/{id}/download	404	编号对应的数据没有，或当前状态查不到	资源不存在
+gateway	GET	/api/v1/tenant/logs/exports/{id}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/tenant/logs/exports/1 could not be found.
+gateway	GET	/api/v1/tenant/logs/exports/{id}/download	404	编号对应的数据没有，或当前状态查不到	The route api/v1/tenant/logs/exports/1/download could not be found.
+gateway	PATCH	/api/v1/forms/rules/{id}	422	内容不合格	system_id、column_id 必填
+gateway	POST	/api/v1/auth/change-password	422	内容不合格	请求参数有误；{"current_password": ["当前账号需通过短信验证码修改密码"]}
+gateway	POST	/api/v1/auth/delegate/exchange	422	内容不合格	进入码无效
+gateway	POST	/api/v1/auth/wechat/authorize-url	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+gateway	POST	/api/v1/auth/wechat/login	422	内容不合格	请求参数有误；{"wechat_login_ticket": ["微信登录凭证无效或已过期，请重新扫码。"]}
+gateway	POST	/api/v1/auth/wechat/member-bind-confirm	422	内容不合格	请求参数有误；{"bind_ticket": ["代绑票据无效或已过期，请刷新二维码后重试。"]}
+gateway	POST	/api/v1/auth/wechat/member-bind-ticket	403	该管的人也被拒（开关、套餐或角色没配）	目标成员不属于当前企业，无法代绑。
+gateway	POST	/api/v1/auth/wechat/oa-bindlogin	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+gateway	POST	/api/v1/auth/wechat/oa-login	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+gateway	POST	/api/v1/auth/wechat/unbind	422	内容不合格	请求参数有误；{"wechat": ["当前账号未绑定微信。"]}
+gateway	POST	/api/v1/company-cert/applications/{id}/approve	422	内容不合格	该申请不在待审核状态；{"status": ["该申请不在待审核状态"]}
+gateway	POST	/api/v1/company-cert/applications/{id}/reject	422	内容不合格	该申请不在待审核状态；{"status": ["该申请不在待审核状态"]}
+gateway	POST	/api/v1/external-auth/context	403	该管的人也被拒（开关、套餐或角色没配）	外部系统未注册或认证配置不完整
+gateway	POST	/api/v1/mp/notify	403	该管的人也被拒（开关、套餐或角色没配）	内部接口。
+gateway	POST	/api/v1/ops/launch/{item}/{action}	404	动作名没填对	The route api/v1/ops/launch/1/1 could not be found.
+gateway	POST	/api/v1/oss/uploads/{uploadId}/complete	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1/complete could not be found.
+gateway	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1/parts/1 could not be found.
+gateway	POST	/api/v1/pay/notify/{channel}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+gateway	POST	/api/v1/platform/customers/{companyId}/change-plan	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+gateway	POST	/api/v1/platform/customers/{companyId}/extend-period	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+gateway	PUT	/api/v1/ops/launch/{item}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/ops/launch/1 could not be found.
+gateway	PUT	/api/v1/platform/customers/{companyId}/restore	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+gateway	PUT	/api/v1/platform/customers/{companyId}/suspend	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+installer-service	GET	/api/v1/internal/installer/market/exports/{taskId}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}	404	编号对应的数据没有，或当前状态查不到	安装实例不存在
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}/data-volume	404	编号对应的数据没有，或当前状态查不到	安装实例不存在
+installer-service	GET	/api/v1/internal/installer/market/packages/{sha}/inventory	404	编号对应的数据没有，或当前状态查不到	资源不存在
+installer-service	GET	/api/v1/internal/installer/market/tasks/{id}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+installer-service	GET	/api/v1/internal/installer/tasks/{id}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+installer-service	GET	/api/v1/internal/installer/tasks/{id}/artifacts/{name}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+installer-service	POST	/api/v1/internal/installer/market/precheck	422	内容不合格	缺少 company_id / package_sha256
+installer-service	POST	/api/v1/internal/installer/market/tasks/{id}/retry	404	编号对应的数据没有，或当前状态查不到	任务不存在
+installer-service	POST	/api/v1/internal/installer/precheck	422	内容不合格	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"base_package.path":["The base pack
+installer-service	POST	/api/v1/internal/installer/tasks	422	内容不合格	请求参数不对
+installer-service	POST	/api/v1/internal/installer/tasks/{id}/cancel	404	编号对应的数据没有，或当前状态查不到	任务不存在
+log-service	GET	/api/v1/log/admin/sys/tail/{key}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	GET	/api/v1/internal/market/site-packages/{versionId}	404	编号对应的数据没有，或当前状态查不到	平台内置主题没有素材包
+market-service	GET	/api/v1/market/admin/reviews/{id}/site-item	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	GET	/api/v1/market/admin/reviews/{id}/site-shots/{n}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	GET	/api/v1/market/partner/builds/{buildId}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/partner/site-items/products/{id}/packages	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/partner/site-items/versions/{vid}/shots/{n}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/public/site-items/{code}/shots/{n}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/site-items/{code}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/site-items/{code}/preview	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/site-items/{code}/shots/{n}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	GET	/api/v1/market/tasks/{taskId}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+market-service	GET	/api/v1/market/tasks/{taskId}/export	404	编号对应的数据没有，或当前状态查不到	任务不存在
+market-service	GET	/api/v1/market/topics/{code}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	GET|POST	/api/v1/internal/market/install-token/verify	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/internal/market/billing-callback	404	编号对应的数据没有，或当前状态查不到	订单不存在
+market-service	POST	/api/v1/internal/market/installer-events	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/internal/market/partner-events	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/internal/market/site-items/submit	422	内容不合格	请求参数不完整或格式不对：version、sha256
+market-service	POST	/api/v1/market/admin/after-sales/{id}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/admin/feedback/reviews/{id}/reply	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	POST	/api/v1/market/admin/installer/residuals/{id}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/admin/joint-bundles/{no}/terminate	404	编号对应的数据没有，或当前状态查不到	联合协议不存在
+market-service	POST	/api/v1/market/admin/listing/plagiarism	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/admin/listing/products/{id}/build	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/admin/listing/site-items/products/{id}/package	422	内容不合格	请求参数不完整或格式不对：version
+market-service	POST	/api/v1/market/admin/price-rules	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/admin/products/{id}/skus	422	内容不合格	请求参数不完整或格式不对：pricing_mode
+market-service	POST	/api/v1/market/admin/products/{id}/versions/{vid}/status	404	编号对应的数据没有，或当前状态查不到	版本不存在
+market-service	POST	/api/v1/market/admin/promo/campaigns	422	内容不合格	满减至少要有一档
+market-service	POST	/api/v1/market/admin/promo/campaigns/{id}/{to}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+market-service	POST	/api/v1/market/admin/quotes/{no}/quote	404	编号对应的数据没有，或当前状态查不到	需求单不存在
+market-service	POST	/api/v1/market/admin/quotes/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/admin/services/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/admin/supervision/price-violations	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/after-sales/{id}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/cart/checkout	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/installations/{iid}/confirm	404	编号对应的数据没有，或当前状态查不到	安装实例不存在
+market-service	POST	/api/v1/market/licenses/{id}/auto-renew	422	内容不合格	请求参数不完整或格式不对：agree
+market-service	POST	/api/v1/market/licenses/{id}/install	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/orders	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/partner/after-sales/{id}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/partner/apply/{no}/withdraw	404	编号对应的数据没有，或当前状态查不到	申请不存在
+market-service	POST	/api/v1/market/partner/bundles	422	内容不合格	请求参数不完整或格式不对：items
+market-service	POST	/api/v1/market/partner/joint-bundles	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	POST	/api/v1/market/partner/joint-bundles/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/partner/marketplace/switch-requests	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	POST	/api/v1/market/partner/products/{id}/build	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/partner/products/{id}/publish	404	编号对应的数据没有，或当前状态查不到	当前企业不是合作伙伴
+market-service	POST	/api/v1/market/partner/products/{id}/submit	404	编号对应的数据没有，或当前状态查不到	当前企业不是合作伙伴
+market-service	POST	/api/v1/market/partner/promotions	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	POST	/api/v1/market/partner/promotions/{no}/refresh	404	编号对应的数据没有，或当前状态查不到	推广活动不存在
+market-service	POST	/api/v1/market/partner/quotes/{no}/quote	404	编号对应的数据没有，或当前状态查不到	需求单不存在
+market-service	POST	/api/v1/market/partner/quotes/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/partner/reviews/{id}/report	422	内容不合格	请求参数不完整或格式不对：reason
+market-service	POST	/api/v1/market/partner/service-orders/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/partner/site-items/check	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/partner/site-items/products/{id}/package	422	内容不合格	请求参数不完整或格式不对：version
+market-service	POST	/api/v1/market/partner/works/{id}/consent-requests	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/products/{code}/trial	422	内容不合格	请求参数不对
+market-service	POST	/api/v1/market/purchase-requests/{id}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/quotes/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST	/api/v1/market/services/{no}/{act}	404	动作名没填对	资源不存在
+market-service	POST|PUT	/api/v1/market/installations/{iid}/{op}	404	动作名没填对	资源不存在
+market-service	PUT	/api/v1/market/admin/products/{id}/bundle-items	422	内容不合格	请求参数不完整或格式不对：items
+market-service	PUT	/api/v1/market/partner/distribution/settings/{productId}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+market-service	PUT	/api/v1/market/partner/products/{id}/bundle-items	422	内容不合格	请求参数不完整或格式不对：items
+market-service	PUT	/api/v1/market/partner/products/{id}/skus/{skuId}	404	编号对应的数据没有，或当前状态查不到	商品不存在或已下架
+mqtt	WS	/crontab-mqtt	None	故意不打：按规定不碰或不是 HTTP	
+mqtt	WS	/mqtt	None	故意不打：按规定不碰或不是 HTTP	
+nginx	GET	/MP_verify_{x}.txt	404	编号对应的数据没有，或当前状态查不到	Not Found
+nginx	GET	/hs/{slug}/_hs/{enter|logout}	None	故意不打：按规定不碰或不是 HTTP	
+nginx	GET	/hs/{slug}/{path}	None	故意不打：按规定不碰或不是 HTTP	
+nginx	GET	/pg/b/{hash}/{page.js|page.css}	404	编号对应的数据没有，或当前状态查不到	<html> <head><title>404 Not Found</title></head> <body> <center><h1>404 Not Found</h1></center> 
+nginx	GET	/pg/rt/{ver}/{shell.html|frame.html|runtime.js|runtime.css|shell.js}	404	编号对应的数据没有，或当前状态查不到	<html> <head><title>404 Not Found</title></head> <body> <center><h1>404 Not Found</h1></center> 
+nginx	GET	/storage/{key}	404	编号对应的数据没有，或当前状态查不到	<html> <head><title>404 Not Found</title></head> <body> <center><h1>404 Not Found</h1></center> 
+ops-service	GET	/api/v1/internal/ops/staff/check	422	内容不合格	user_id 与有效的 perm 必填
+ops-service	POST	/api/v1/ops/2fa/disable	422	内容不合格	请输入 6 位验证码
+ops-service	POST	/api/v1/ops/2fa/enable	422	内容不合格	请输入 6 位验证码
+ops-service	POST	/api/v1/ops/2fa/verify	422	内容不合格	请输入 6 位验证码
+oss-service	DELETE	/api/v1/oss/uploads/{uploadId}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1 could not be found.
+oss-service	GET	/api/v1/oss/files/{id}/raw	404	编号对应的数据没有，或当前状态查不到	File not found
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/complete	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1/complete could not be found.
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/oss/uploads/1/parts/1 could not be found.
+page-service	GET	/api/v1/pages/templates/{tid}	404	编号对应的数据没有，或当前状态查不到	这个模板不在了（可能已经下架）
+page-service	GET	/api/v1/pages/{id}/assistant/shots/{sid}	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	GET	/api/v1/pages/{id}/assistant/thread	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	GET	/storage/{path}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+page-service	POST	/api/v1/page-internal/spec-runs	403	该管的人也被拒（开关、套餐或角色没配）	只接受平台 AI 服务的内部调用
+page-service	POST	/api/v1/pages/admin/templates	404	编号对应的数据没有，或当前状态查不到	平台企业里没有这个页面
+page-service	POST	/api/v1/pages/{id}/assistant/answers	422	内容不合格	请求参数不完整或格式不对：question_id；{"question_id": ["The question id field must be a string."]}
+page-service	POST	/api/v1/pages/{id}/assistant/messages	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	POST	/api/v1/pages/{id}/assistant/plan	422	内容不合格	请求参数不完整或格式不对：plan_id；{"plan_id": ["The plan id field must be a string."]}
+page-service	POST	/api/v1/pages/{id}/assistant/reset	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	POST	/api/v1/pages/{id}/assistant/stop	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	POST	/api/v1/pages/{id}/from-template	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	POST	/api/v1/pages/{id}/publish	404	编号对应的数据没有，或当前状态查不到	没有这个页面
+page-service	POST	/api/v1/pages/{id}/versions	422	内容不合格	请求参数不完整或格式不对：manifest；{"manifest": ["数据清单要是一个对象"]}
+partner-service	DELETE	/api/v1/internal/partner/market/fulfil/trial-sandboxes/{no}	404	编号对应的数据没有，或当前状态查不到	演示环境不存在
+partner-service	DELETE	/api/v1/partner/coop/partner/blocks/{id}	404	编号对应的数据没有，或当前状态查不到	记录不存在
+partner-service	DELETE	/api/v1/partner/team/{userId}	404	编号对应的数据没有，或当前状态查不到	团队成员不存在
+partner-service	GET	/api/v1/partner-public/promo/files/{kind}/{id}	403	该管的人也被拒（开关、套餐或角色没配）	下载链接无效或已过期，请回到页面重新下载
+partner-service	GET	/api/v1/partner-public/referral/r/{code}	302	其他（302）	
+partner-service	GET	/api/v1/partner/admin/sandbox/residuals/{id}	404	编号对应的数据没有，或当前状态查不到	残留条目不存在
+partner-service	GET	/api/v1/partner/admin/sandbox/tasks/{taskId}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+partner-service	GET	/api/v1/partner/coop/staff/nc-leads	403	该管的人也被拒（开关、套餐或角色没配）	你不在平台客服名单里
+partner-service	GET	/api/v1/partner/flow/by-membership/{id}	404	编号对应的数据没有，或当前状态查不到	申请不存在
+partner-service	GET	/api/v1/partner/sandbox/tasks/{taskId}	404	编号对应的数据没有，或当前状态查不到	任务不存在
+partner-service	GET	/api/v1/partner/score/me/complaints/{no}	404	编号对应的数据没有，或当前状态查不到	投诉单不存在
+partner-service	GET	/api/v1/partner/score/targets/resolve	404	编号对应的数据没有，或当前状态查不到	没有找到这条合作 / 委托
+partner-service	GET	/ready/mail	424	其他（424）	
+partner-service	POST	/api/v1/internal/partner/acquire	404	编号对应的数据没有，或当前状态查不到	当前企业不是合作伙伴，或身份不存在
+partner-service	POST	/api/v1/internal/partner/check	404	编号对应的数据没有，或当前状态查不到	当前企业不是合作伙伴，或身份不存在
+partner-service	POST	/api/v1/internal/partner/data-changes	404	编号对应的数据没有，或当前状态查不到	委托单不存在
+partner-service	POST	/api/v1/internal/partner/data-changes/rollback-tickets/redeem	403	该管的人也被拒（开关、套餐或角色没配）	内部口令不对
+partner-service	POST	/api/v1/internal/partner/eligibility/check	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/internal/partner/flows/start	422	内容不合格	请求参数不完整或格式不对
+partner-service	POST	/api/v1/internal/partner/holds	422	内容不合格	请求参数不完整或格式不对：flag
+partner-service	POST	/api/v1/internal/partner/market/listing-quota/{op}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/internal/partner/market/works	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/internal/partner/market/works/{id}/consent-requests	422	内容不合格	请求参数不完整或格式不对：package_hash
+partner-service	POST	/api/v1/internal/partner/obligations/{id}/resolve	404	编号对应的数据没有，或当前状态查不到	义务不存在
+partner-service	POST	/api/v1/internal/partner/release	404	编号对应的数据没有，或当前状态查不到	当前企业不是合作伙伴，或身份不存在
+partner-service	POST	/api/v1/launch/{item}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner-public/promo/zhenyin/webhook	401	要签名或专门的凭证	回调签名不对
+partner-service	POST	/api/v1/partner/admin/coop/cooperations/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/coop/holds/{id}/lift	404	编号对应的数据没有，或当前状态查不到	记录不存在
+partner-service	POST	/api/v1/partner/admin/coop/nc-leads/{id}/assign	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/admin/coop/profile-reviews/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/coop/reports/{id}/resolve	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/admin/delegations/design-locks/{lockId}/force-unlock	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/admin/flow/instances/{no}/intervene	422	内容不合格	请求参数不完整或格式不对：op
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/approve	404	编号对应的数据没有，或当前状态查不到	复核单不存在
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/reject	404	编号对应的数据没有，或当前状态查不到	复核单不存在
+partner-service	POST	/api/v1/partner/admin/flow/tasks/batch-actions	404	编号对应的数据没有，或当前状态查不到	节点不存在
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/assign-plan	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/flags	422	内容不合格	请求参数不完整或格式不对：flag
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/restore	422	内容不合格	请求参数不完整或格式不对：expires_at
+partner-service	POST	/api/v1/partner/admin/promo/templates/{id}/cover	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/admin/sandbox/residuals/request	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/admin/score/complaints/{no}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/score/partners/{sid}/tags	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/admin/score/penalty-bills/{no}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/score/relations/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/score/reviews/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/score/suggestions/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/admin/tier-partners/{subjectId}/assign	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/coop/cooperations/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/coop/email/verify	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/coop/outreaches/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/coop/partner/cooperations/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/coop/partner/nc-leads/{id}/followups	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/coop/partner/outreaches	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/coop/partner/profile/verify-email	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/coop/preferences/verify-email	422	内容不合格	请求参数不符合要求
+partner-service	POST	/api/v1/partner/coop/staff/nc-leads/{id}/convert	403	该管的人也被拒（开关、套餐或角色没配）	你不在平台客服名单里
+partner-service	POST	/api/v1/partner/coop/staff/nc-leads/{id}/followups	403	该管的人也被拒（开关、套餐或角色没配）	你不在平台客服名单里
+partner-service	POST	/api/v1/partner/delegations/customer/{id}/submissions/{sid}/{verdict}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+partner-service	POST	/api/v1/partner/delegations/customer/{id}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/flow/exam-attempts/{id}/submit	404	编号对应的数据没有，或当前状态查不到	作答不存在
+partner-service	POST	/api/v1/partner/memberships/{id}/cancel-change	404	编号对应的数据没有，或当前状态查不到	资源不存在
+partner-service	POST	/api/v1/partner/memberships/{id}/downgrade	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/memberships/{id}/upgrade	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/promo/templates/{id}/generate	404	编号对应的数据没有，或当前状态查不到	资源不存在
+partner-service	POST	/api/v1/partner/score/complaints/{no}/{action}	404	动作名没填对	资源不存在
+partner-service	POST	/api/v1/partner/score/me/appeals	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/score/me/complaints/{no}/defense	404	编号对应的数据没有，或当前状态查不到	投诉单不存在
+partner-service	POST	/api/v1/partner/score/reviews	403	该管的人也被拒（开关、套餐或角色没配）	没有待评价的服务记录（评价在委托验收通过、合作结束或长期合作满 180 天后开放）
+partner-service	POST	/api/v1/partner/team	422	内容不合格	请求参数不对
+partner-service	POST	/api/v1/partner/wallets/{code}/topup	422	内容不合格	请求参数不对
+partner-service	POST|DELETE	/api/v1/launch/reviewer	403	该管的人也被拒（开关、套餐或角色没配）	只有平台的超级管理员可以修改
+partner-service	PUT	/api/v1/internal/partner/data-changes/{id}	404	编号对应的数据没有，或当前状态查不到	账本记录不存在
+partner-service	PUT	/api/v1/launch/{item}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+partner-service	PUT	/api/v1/partner/admin/coop/dicts/{id}	422	内容不合格	请求参数不符合要求
+partner-service	PUT	/api/v1/partner/admin/score/tag-defs/{code}	422	内容不合格	请求参数不对
+partner-service	PUT	/api/v1/partner/delegations/workbench/{id}/staff	422	内容不合格	请求参数不对
+print-service	POST	/api/v1/internal/jdy2/print-templates/{id}/restore	403	该管的人也被拒（开关、套餐或角色没配）	installer undo token required
+qrstudio	GET	/qr/internal/market/ping	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	GET	/qr/internal/market/qr-configs/export	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/delete	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/disable	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/enable	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/import	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/raw-create	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/resume	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+qrstudio	POST	/qr/internal/market/qr-configs/suspend	403	该管的人也被拒（开关、套餐或角色没配）	市场内部口令无效
+site-service	DELETE	/api/v1/website/market/editor-sections/{key}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	GET	/api/v1/internal/site/kit/versions/{id}/package	404	编号对应的数据没有，或当前状态查不到	版本不存在
+site-service	GET	/api/v1/site-delegate/internal/resolve	404	编号对应的数据没有，或当前状态查不到	代建项目不存在
+site-service	GET	/api/v1/site-delegate/projects/{grantNo}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	GET	/api/v1/website-admin/library/preview	404	编号对应的数据没有，或当前状态查不到	没有这个区块
+site-service	GET	/api/v1/website-admin/sites/{site}/assist/config	403	该管的人也被拒（开关、套餐或角色没配）	该功能仅平台管理员可用
+site-service	GET	/api/v1/website/ai/drafts/{id}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	GET	/api/v1/website/delegate/grants/{grantNo}/logs	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	GET	/site-api/v1/fallback	404	编号对应的数据没有，或当前状态查不到	<!DOCTYPE html> <html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width
+site-service	GET	/site-api/v1/s/{key}/items	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	GET	/site-preview/{token}/{path?}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	PATCH	/api/v1/website/delegate/grants/{grantNo}	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/internal/site/kit/preview	422	内容不合格	配置有误：要给 package（zip 的 base64）或 files（文件表）
+site-service	POST	/api/v1/internal/site/kit/validate	422	内容不合格	配置有误：要给 package（zip 的 base64）或 files（文件表）
+site-service	POST	/api/v1/site-delegate/projects/{grantNo}/leave	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/site-delegate/projects/{grantNo}/publish-requests/{requestNo}/cancel	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/website/delegate/grants/{grantNo}/renew	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/website/delegate/grants/{grantNo}/revoke	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/website/delegate/publish-requests/{requestNo}/approve	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/website/delegate/publish-requests/{requestNo}/reject	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/api/v1/website/kit/packages/{id}/images	422	内容不合格	请求参数不完整或格式不对：name
+site-service	POST	/api/v1/website/pages/{key}/sections	403	该管的人也被拒（开关、套餐或角色没配）	{"code":"SITE_MARKET_LICENSE_REQUIRED","message":"\u8fd9\u4e2a\u533a\u5757\u9700\u8981\u5148\u5728\u
+site-service	POST	/site-api/v1/s/{key}/leads	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	POST	/site-api/v1/s/{key}/visit	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	PUT	/api/v1/site-delegate/projects/{grantNo}/assignees	404	编号对应的数据没有，或当前状态查不到	资源不存在
+site-service	PUT	/api/v1/website/content/forms/{kind}	422	内容不合格	请选择表单
+site-service	PUT	/api/v1/website/kit/packages/{id}/files	422	内容不合格	请求参数不完整或格式不对：files
+survey-service	GET	/api/v1/survey/files/{file_id}	404	编号对应的数据没有，或当前状态查不到	文件已丢失
+survey-service	PATCH	/api/v1/survey/admin/templates/{id}	404	编号对应的数据没有，或当前状态查不到	The route api/v1/survey/admin/templates/6b2255b5fae0d3a0fa04c5e0 could not be found.
+survey-service	POST	/api/v1/survey/admin/templates/{id}/publish	404	编号对应的数据没有，或当前状态查不到	The route api/v1/survey/admin/templates/6b2255b5fae0d3a0fa04c5e0/publish could not be found.
+survey-service	POST	/api/v1/survey/admin/templates/{id}/unpublish	404	编号对应的数据没有，或当前状态查不到	The route api/v1/survey/admin/templates/6b2255b5fae0d3a0fa04c5e0/unpublish could not be found.
+users-service	GET	/api/v1/auth/memberships	401	要签名或专门的凭证	Unauthenticated.
+users-service	PATCH	/api/v1/users/{id}/mobile	422	内容不合格	{"code":"USER_MOBILE_CHANGE_FORBIDDEN","message":"\u8be5\u6210\u5458\u5df2\u542f\u7528\u81ea\u5df1\u
+users-service	POST	/api/v1/auth/change-password	422	内容不合格	请求参数有误；{"current_password": ["当前账号需通过短信验证码修改密码"]}
+users-service	POST	/api/v1/auth/delegate/exchange	422	内容不合格	进入码无效
+users-service	POST	/api/v1/auth/wechat/authorize-url	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+users-service	POST	/api/v1/auth/wechat/login	422	内容不合格	请求参数有误；{"wechat_login_ticket": ["微信登录凭证无效或已过期，请重新扫码。"]}
+users-service	POST	/api/v1/auth/wechat/member-bind-confirm	422	内容不合格	请求参数有误；{"bind_ticket": ["代绑票据无效或已过期，请刷新二维码后重试。"]}
+users-service	POST	/api/v1/auth/wechat/member-bind-ticket	403	该管的人也被拒（开关、套餐或角色没配）	目标成员不属于当前企业，无法代绑。
+users-service	POST	/api/v1/auth/wechat/oa-bindlogin	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+users-service	POST	/api/v1/auth/wechat/oa-login	403	该管的人也被拒（开关、套餐或角色没配）	这家企业没有打开微信自动登录。
+users-service	POST	/api/v1/auth/wechat/unbind	422	内容不合格	请求参数有误；{"wechat": ["当前账号未绑定微信。"]}
+users-service	POST	/api/v1/internal/jdy2/delegate/issue-token	422	内容不合格	参数错误
+weboffice-service	GET	/api/v1/weboffice/documents/{file_id}/download	404	编号对应的数据没有，或当前状态查不到	版本不存在
+weboffice-service	GET	/files/{file_id}/content	403	该管的人也被拒（开关、套餐或角色没配）	link expired or invalid
+weboffice-service	POST	/files/{file_id}/content	403	该管的人也被拒（开关、套餐或角色没配）	link expired or invalid
+weboffice-service	PUT	/files/{file_id}/content	403	该管的人也被拒（开关、套餐或角色没配）	link expired or invalid
+workflow-service	GET	/api/v1/approval-runtime/instances/by-forms	422	内容不合格	form instance ids必须是字符串；{"form_instance_ids": ["form instance ids必须是字符串"]}
+zhenyin	GET	/zhenyin/api/editor/:tpl	401	要签名或专门的凭证	
+zhenyin	GET	/zhenyin/api/editor/:tpl/assets	401	要签名或专门的凭证	
+zhenyin	GET	/zhenyin/api/editor/:tpl/renders/:id	401	要签名或专门的凭证	
+zhenyin	GET	/zhenyin/api/editor/:tpl/versions	401	要签名或专门的凭证	
+zhenyin	GET	/zhenyin/files/*	403	该管的人也被拒（开关、套餐或角色没配）	
+zhenyin	GET	/zhenyin/lib/:file	404	编号对应的数据没有，或当前状态查不到	
+zhenyin	GET	/zhenyin/{静态页面}	404	编号对应的数据没有，或当前状态查不到	
+zhenyin	POST	/zhenyin/api/editor/:tpl/assets	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/api/editor/:tpl/preview	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/api/editor/:tpl/publish	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/v1/renders/:id/cancel	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/v1/renders/batch	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/v1/templates/:id/duplicate	401	要签名或专门的凭证	
+zhenyin	POST	/zhenyin/v1/templates/:id/editor-sessions	401	要签名或专门的凭证	
+zhenyin	PUT	/zhenyin/api/editor/:tpl/draft	401	要签名或专门的凭证	

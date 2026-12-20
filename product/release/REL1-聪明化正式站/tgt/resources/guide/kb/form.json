@@ -1,0 +1,3616 @@
+{
+  "module": "form",
+  "module_label": "表单设计",
+  "entries": [
+    {
+      "id": "form.designer-overview",
+      "title": "新建表单和设计器的基本用法",
+      "support": "yes",
+      "summary": "在系统的栏目树里新建表单，进设计器从「组件库」拖字段到画布，保存后即可使用。",
+      "can": [
+        "拖拽或双击「组件库」里的控件添加到画布",
+        "在画布上拖动排序、复制、删除字段",
+        "点表单标题直接改名",
+        "「预览」里试填，「清空画布」重来",
+        "也可以用左侧「AI 助手」生成字段",
+        "「表单布局」可选单列、双列、三列、四列，每个字段可单独设「布局宽度」"
+      ],
+      "cannot": [
+        "同一层里字段标题不能重名或为空，标题最多 50 字；不符合时保存会提示"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开要搭建的系统",
+        "在左侧栏目树的菜单里选「新建表单」；需要走审批就选「新建流程表单」",
+        "在「组件库」把控件拖到画布，或者双击添加",
+        "点选字段，在右侧改「字段标题」「占位提示」「布局宽度」等",
+        "点「预览」试填",
+        "点「保存」",
+        "回到栏目页点「发布表单」，添加权限和成员，同事才能在「CUBE」里看到"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么新建一张表单？",
+        "表单设计器在哪里打开？",
+        "我想自己搭一张巡检表，从哪开始？",
+        "字段怎么拖到表单上？",
+        "表单做好了同事为什么看不到？",
+        "普通表单和流程表单怎么选？",
+        "怎么让表单一行放两个字段？",
+        "AI 能帮我生成表单吗？",
+        "有没有现成的表单模板？"
+      ],
+      "keywords": [
+        "新建表单",
+        "表单设计器",
+        "组件库",
+        "画布",
+        "流程表单",
+        "搭建",
+        "发布表单",
+        "预览",
+        "字段标题",
+        "布局",
+        "分栏",
+        "AI 助手"
+      ],
+      "related": [
+        "form.field-types",
+        "form.save-live"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "表单设计器整页：左侧组件库、中间画布、右侧属性"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue:661",
+          "note": "栏目树菜单"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/components/designer-header.vue:72",
+          "note": "表头按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/field-title-validation.ts",
+          "note": "标题校验"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/preview.vue:364",
+          "note": "发布入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/panels/form-properties-panel.vue:37",
+          "note": "表单布局"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/components/designer-ai-panel.vue:1816",
+          "note": "AI 助手"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-form-designer.mp4",
+          "caption": "视频：新建表单、拖字段、设必填、发布（测试企业）"
+        },
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.field-types",
+      "title": "表单有哪些字段类型",
+      "support": "partial",
+      "summary": "一共 22 种控件：常用字段 9 种、组织架构 4 种、高级字段 9 种；没有定位、手写签名、扫码、评分、省市区级联控件。",
+      "can": [
+        "常用字段：单行文本、多行文本、数字、日期时间、日期范围、单选按钮组、复选框组、下拉框、下拉复选框",
+        "组织架构：成员单选、成员多选、部门单选、部门多选",
+        "高级字段：子表单、选择数据、查询、附件、图片、富文本、分割线、流水号、多标签页"
+      ],
+      "cannot": [
+        "没有定位 / 地图、手写签名、扫码录入、评分、省市区级联控件",
+        "没有手机号、身份证、金额专用控件，要用单行文本或数字加校验规则",
+        "不能自己开发并上传新控件"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "在左侧「组件库」按分组查看，或用搜索框找控件",
+        "拖到画布或双击添加",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "手机号、身份证用「单行文本」加「数据校验」里的文本格式规则",
+        "金额用「数字」，在标题里写明单位",
+        "需要评分、手写签名时用「问卷」收集"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "表单支持哪些字段？",
+        "有没有评分控件？",
+        "有没有手机号字段？",
+        "组件库里的高级字段都是干嘛的？",
+        "能不能自己加一种新控件？",
+        "有没有金额字段？"
+      ],
+      "keywords": [
+        "字段类型",
+        "控件",
+        "组件库",
+        "常用字段",
+        "高级字段",
+        "组织架构",
+        "评分",
+        "金额",
+        "自定义控件"
+      ],
+      "related": [
+        "form.text-fields",
+        "form.location-map",
+        "form.signature",
+        "form.scan-code"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "设计器左侧「组件库」的全部控件"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/palette/palette-config.ts",
+          "note": "组件库分组与控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts",
+          "note": "字段类型定义"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-form-designer.mp4",
+          "caption": "视频：新建表单、拖字段、设必填、发布（测试企业）"
+        },
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.save-live",
+      "title": "保存后立即生效，能不能存草稿或回退版本",
+      "support": "no",
+      "summary": "表单设计没有「草稿版 / 正式版」之分，点「保存」后立刻对所有人生效，也没有历史版本列表和一键回退。",
+      "can": [
+        "离开前表头有「未保存」标记提醒",
+        "「完整 Schema」可以把当前设计复制出来自己存档"
+      ],
+      "cannot": [
+        "不能先改好再定时或手动发布新版设计",
+        "不能查看历史版本、对比或回退",
+        "「发布表单」只管谁能访问、能看哪些数据，不是发布设计版本"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "大改之前打开「完整 Schema」，点「复制当前画板 Schema」，把内容存到自己的文档里；要恢复时粘回去，点「保存并应用」再点「保存」",
+        "先建一张测试表单改好、试填，再把设计搬到正式表单",
+        "在业务不忙的时间改，并用「预览」先检查"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "改表单会不会影响正在用的人？",
+        "表单改坏了能恢复到上个版本吗？",
+        "保存和发布有什么区别？",
+        "能不能先改着不让别人看到？",
+        "有没有表单的历史版本？",
+        "发布表单是不是发布新版本？"
+      ],
+      "keywords": [
+        "版本",
+        "回退",
+        "历史版本",
+        "草稿版",
+        "发布",
+        "保存",
+        "恢复",
+        "生效",
+        "撤销"
+      ],
+      "related": [
+        "form.copy-form",
+        "form.designer-overview"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/index.vue",
+          "note": "设计器保存与 Schema 对话框"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/components/designer-header.vue:66",
+          "note": "未保存标记"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:31",
+          "note": "发布只配权限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.text-fields",
+      "title": "单行文本、多行文本、富文本怎么选",
+      "support": "yes",
+      "summary": "短内容用单行文本，大段文字用多行文本，要图文混排用富文本。",
+      "can": [
+        "单行文本默认最多 50 字，可在「校验规则」里设 1～500",
+        "多行文本可设显示行数 2～20",
+        "富文本可插入图片和视频，单个文件不超过 20MB"
+      ],
+      "cannot": [
+        "多行文本没有设置最大字数的地方",
+        "富文本不能放进子表单，也不能作为公式来源"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "从「组件库」拖入「单行文本」「多行文本」或「富文本」",
+        "在画布上点选目标字段，右侧出现它的属性，设置「占位提示」，单行文本可改「最大长度」",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "文本最多能填多少字？",
+        "为什么输入到 50 个字就填不进去了？",
+        "怎么做一个大段文字的输入框？",
+        "字段里能插图片排版吗？",
+        "单行文本长度怎么改大？"
+      ],
+      "keywords": [
+        "单行文本",
+        "多行文本",
+        "富文本",
+        "最大长度",
+        "字数限制",
+        "图文",
+        "占位提示"
+      ],
+      "related": [
+        "form.pattern-check",
+        "form.voice-input"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/schema-state.ts:34",
+          "note": "默认长度"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-textarea-rows.vue",
+          "note": "行数"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/composables/use-rich-text-oss-upload.ts:19",
+          "note": "富文本上传上限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.number-field",
+      "title": "数字、百分比、千分位和金额",
+      "support": "partial",
+      "summary": "数字字段支持数值和百分比、0～6 位小数、千分符；没有货币单位设置，也没有人民币大写。",
+      "can": [
+        "选择「数值」或「百分比」",
+        "设置「保留小数位数」0～6 位",
+        "打开「显示千分符」",
+        "最大值、最小值用「数据校验」的「数值 / 日期范围」规则"
+      ],
+      "cannot": [
+        "不能设置「元」「万元」「kg」这类单位后缀",
+        "没有人民币大写转换，公式里的 RMBFORMAT 只是加货币符号的格式"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「数字」字段",
+        "在画布上点选目标字段，右侧出现它的属性，选择格式、小数位数、千分符",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "单位写在字段标题里，比如「金额（元）」",
+        "人民币大写目前只能另设文本字段人工填写"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "金额怎么显示千分位？",
+        "小数位数在哪设置？",
+        "能不能自动转人民币大写？",
+        "数字后面能带单位吗？",
+        "怎么做百分比字段？",
+        "怎么限制数字不能超过 100？"
+      ],
+      "keywords": [
+        "数字",
+        "金额",
+        "千分符",
+        "小数",
+        "百分比",
+        "单位",
+        "人民币大写",
+        "大写金额"
+      ],
+      "related": [
+        "form.range-check",
+        "form.formula-basic"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-number-format.vue:79",
+          "note": "数字格式设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/constants/formulaFunctionCatalog.ts:310",
+          "note": "没有大写函数"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.date-fields",
+      "title": "日期时间和日期范围",
+      "support": "yes",
+      "summary": "「日期时间」可精确到月、日、分或秒，并能默认填当前时间；「日期范围」一次选开始和结束。",
+      "can": [
+        "「类型」可选年-月、年-月-日、年-月-日 时:分、年-月-日 时:分:秒",
+        "打开「默认当前时间」自动带出",
+        "用「数据校验」限制结束日期不早于开始日期"
+      ],
+      "cannot": [
+        "「日期范围」不能作为公式的取值来源，要算天数请用两个「日期时间」字段",
+        "没有只选「时:分」的时间控件"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「日期时间」或「日期范围」",
+        "在画布上点选目标字段，右侧出现它的属性，选择「类型」，需要时在「默认值」的「自定义」里打开「默认当前时间」",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "日期能不能精确到分钟？",
+        "怎么默认填今天？",
+        "能只选年月吗？",
+        "怎么做开始时间到结束时间？",
+        "有没有只填几点几分的控件？",
+        "结束日期怎么不能早于开始日期？"
+      ],
+      "keywords": [
+        "日期",
+        "时间",
+        "日期范围",
+        "默认当前时间",
+        "年月",
+        "时分秒",
+        "开始结束"
+      ],
+      "related": [
+        "form.range-check",
+        "form.date-diff",
+        "form.overdue-days"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/date-display.ts:9",
+          "note": "日期类型选项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-default-value.vue:192",
+          "note": "默认当前时间"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.option-fields",
+      "title": "单选、多选、下拉的选项怎么设置",
+      "support": "partial",
+      "summary": "选项在设计器里手工维护，支持批量录入、排序、彩色标签；不能自动从别的表单读选项，也没有「其他」补充输入框。",
+      "can": [
+        "「批量编辑」一行一个选项，适合从表格粘贴",
+        "选项排序、彩色显示、纵向或横向排列",
+        "给选项改名，已有记录跟着显示新名字"
+      ],
+      "cannot": [
+        "选项不能来自另一张表单的数据",
+        "「添加其他选项」只是加一个叫「其他」的选项，不会出现补充输入框",
+        "不能做下拉联动（选了省只出对应的市），也没有内置省市区地址控件"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「单选按钮组」「复选框组」「下拉框」或「下拉复选框」",
+        "在右侧点「添加选项」，或点「批量编辑」粘贴多行",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "选项需要动态维护时，把它做成一张基础资料表单，再用「选择数据」去选",
+        "「其他」要填说明：用单选按钮组，再加一个文本字段，通过「字段关联」在选「其他」时显示",
+        "联动下拉：用「选择数据」加「数据过滤」，按已填字段筛选"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "下拉框选项能从另一张表读取吗？",
+        "选项太多能批量粘贴吗？",
+        "选其他的时候能填文字吗？",
+        "怎么做二级联动下拉？",
+        "选项能不能带颜色？",
+        "选项顺序怎么调？",
+        "有没有省市区选择？"
+      ],
+      "keywords": [
+        "选项",
+        "下拉框",
+        "单选",
+        "多选",
+        "批量编辑",
+        "动态选项",
+        "联动下拉",
+        "其他",
+        "彩色",
+        "省市区",
+        "级联"
+      ],
+      "related": [
+        "form.select-data",
+        "form.show-hide"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-options-editor.vue",
+          "note": "选项编辑"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-choice-special.vue:126",
+          "note": "批量编辑"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-selectdata-special.vue",
+          "note": "替代：选择数据"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧红框是组件库，点字段后在右侧设置（测试企业）"
+        },
+        {
+          "name": "s-form-entry.jpg",
+          "caption": "填表窗口（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "form.member-department",
+      "title": "成员和部门字段",
+      "support": "yes",
+      "summary": "可以在表单里选同事或部门，并限定可选范围、默认带出当前账号或当前部门。",
+      "can": [
+        "成员「可选范围」：全部成员、自定义、由部门字段确定",
+        "部门「可选范围」：全部部门、当前部门、当前部门及下级",
+        "单选时可「默认当前账号」「默认当前部门」",
+        "成员字段可控制「允许选择自己」"
+      ],
+      "cannot": [
+        "「默认当前账号」「默认当前部门」只对单选有效",
+        "成员、部门字段不能参与公式计算"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「成员单选」「成员多选」「部门单选」或「部门多选」",
+        "在画布上点选目标字段，右侧出现它的属性，设置「可选范围」和默认值",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么自动带出填表人？",
+        "怎么自动带出当前部门？",
+        "选人能不能只选某个部门的？",
+        "选了部门后，人员只显示这个部门的可以吗？",
+        "负责人字段怎么加？"
+      ],
+      "keywords": [
+        "成员",
+        "部门",
+        "人员选择",
+        "默认当前账号",
+        "默认当前部门",
+        "可选范围",
+        "负责人",
+        "填表人"
+      ],
+      "related": [
+        "form.default-value",
+        "form.field-types"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-member-special.vue:150",
+          "note": "成员可选范围"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-department-special.vue:56",
+          "note": "部门可选范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-designer.jpg",
+          "caption": "左侧「组织架构」里有成员和部门字段（测试企业）"
+        },
+        {
+          "name": "s-form-entry.jpg",
+          "caption": "填表窗口（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "form.required-readonly",
+      "title": "必填、可见、只读怎么设置",
+      "support": "yes",
+      "summary": "每个字段都能设「必填」「可见」「只读」；存草稿时不检查必填，被隐藏的字段也不检查。",
+      "can": [
+        "在字段属性里开关「必填」「可见」「只读」",
+        "子表单里的每一列也能设必填",
+        "只在某些情况下必填，用「数据校验」里的「条件必填」"
+      ],
+      "cannot": [
+        "这里的可见 / 只读对所有人一样，不能按人或角色区分"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "在画布上点选目标字段，右侧出现它的属性",
+        "在「基础信息」打开「必填」",
+        "在「显示与交互」设置「可见」「只读」",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么把字段设成必填？",
+        "字段能不能只给看不给改？",
+        "为什么存草稿没有提示必填？",
+        "子表里的列能必填吗？",
+        "怎么隐藏一个字段？",
+        "隐藏的字段还会检查必填吗？"
+      ],
+      "keywords": [
+        "必填",
+        "只读",
+        "可见",
+        "隐藏",
+        "显示与交互",
+        "草稿",
+        "不能为空"
+      ],
+      "related": [
+        "form.required-if",
+        "form.field-permission",
+        "form.show-hide"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "字段属性里的「必填」「可见」「只读」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/panels/component-properties-panel.vue:383",
+          "note": "显示与交互"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/utils/validate-runtime.ts",
+          "note": "必填检查"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-form-designer.mp4",
+          "caption": "视频：新建表单、拖字段、设必填、发布（测试企业）"
+        },
+        {
+          "name": "s-form-required.jpg",
+          "caption": "右侧红框是「必填」开关（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.field-permission",
+      "title": "能不能按人或角色控制某个字段可见、可改",
+      "support": "no",
+      "summary": "表单本身不支持按人员或角色设置字段权限；只有审批节点上能设置审批人对每个字段可见、可改还是只读。",
+      "can": [
+        "流程表单：审批流的每个节点可单独设置字段权限",
+        "「发布表单」可按人员控制能看哪些记录（仅添加、本人、本部门、全部）"
+      ],
+      "cannot": [
+        "不能让普通员工看不到「成本价」而主管能看到",
+        "标签页也不能按角色隐藏"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "把敏感字段放到另一张表单，只给有权的人发布，再用「选择数据」关联",
+        "需要审批时改用流程表单，在审批节点里设置字段权限"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能让员工看不到成本价？",
+        "字段能按角色隐藏吗？",
+        "不同的人打开同一张表单看到的字段能不一样吗？",
+        "只有主管能改这个字段，怎么设？",
+        "字段权限在哪里设置？"
+      ],
+      "keywords": [
+        "字段权限",
+        "角色",
+        "隐藏字段",
+        "敏感字段",
+        "成本价",
+        "按人显示",
+        "审批节点"
+      ],
+      "related": [
+        "form.required-readonly",
+        "form.select-data"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:26",
+          "note": "发布页只显示内部权限，字段权限未开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/field-settings.vue",
+          "note": "审批节点字段权限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.show-hide",
+      "title": "根据一个字段的选择显示或隐藏另一个字段",
+      "support": "partial",
+      "summary": "支持「单选按钮组选中某个选项时，才显示某字段」；一个字段只能配一个条件，不支持多条件组合。",
+      "can": [
+        "用单选按钮组的某个选项控制其他字段显示",
+        "隐藏时不检查必填，值也不会提交",
+        "子表单里的列也可以这样控制"
+      ],
+      "cannot": [
+        "条件来源只能是「单选按钮组」，下拉框、复选框、数字、日期都不行",
+        "不能多个条件用「并且 / 或者」组合",
+        "不能按登录人、部门、角色显示"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "先放一个「单选按钮组」并设好选项",
+        "点选要被控制的字段，在「字段关联」里选「关联单选选项」，选到具体选项",
+        "点右上角「保存」",
+        "点「预览」切换选项检查效果"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "条件字段改成「单选按钮组」就能用",
+        "数字或日期条件需要强制填写时，用「数据校验」里的「条件必填」",
+        "多套内容差别很大时，拆成两张表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能根据 A 字段显示 B 字段？",
+        "选了「是」才显示原因怎么做？",
+        "下拉框能控制别的字段显示吗？",
+        "能不能同时满足两个条件才显示？",
+        "金额大于一万才显示说明，可以吗？",
+        "怎么做字段联动？"
+      ],
+      "keywords": [
+        "显隐",
+        "字段联动",
+        "字段关联",
+        "关联单选选项",
+        "条件显示",
+        "隐藏",
+        "单选按钮组",
+        "显示条件"
+      ],
+      "related": [
+        "form.required-if",
+        "form.required-readonly",
+        "form.option-fields"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "字段属性里的「字段关联」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-relation-attribute.vue:97",
+          "note": "字段关联设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/relation-attribute-utils.ts",
+          "note": "只支持单选来源、单一条件"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-relation.jpg",
+          "caption": "红框处设置选某项时显示哪些字段（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.required-if",
+      "title": "满足条件时才必填",
+      "support": "yes",
+      "summary": "在「数据校验」里新增「条件必填」规则：某字段满足条件时，指定的几个字段必须填。",
+      "can": [
+        "条件支持等于、不等于、等于其中之一、为空、不为空、大于、小于",
+        "一条规则可要求多个字段必填",
+        "电脑端、手机端和导入都会检查"
+      ],
+      "cannot": [
+        "只能用主表字段，不能用子表单里的列",
+        "不会自动显示或隐藏字段，只负责拦截"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "先点「保存」，再点表头「数据校验」",
+        "点「新增规则」，类型选「条件必填」",
+        "设置「当」哪个字段满足什么条件，以及「则必填」哪些字段",
+        "点「试算」检查",
+        "保存规则并确认已启用"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "选了不合格才要求填整改措施，怎么设？",
+        "能不能金额超过五千就必须传附件？",
+        "某个条件下才必填怎么做？",
+        "条件必填在哪里？",
+        "下拉框选其他时必须填备注，能做吗？"
+      ],
+      "keywords": [
+        "条件必填",
+        "数据校验",
+        "动态必填",
+        "满足条件",
+        "必填",
+        "不合格"
+      ],
+      "related": [
+        "form.show-hide",
+        "form.rules-overview",
+        "form.required-readonly"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:18",
+          "note": "规则类型"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/RuleSchema.php",
+          "note": "服务端规则定义"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.default-value",
+      "title": "字段默认值有几种设法",
+      "support": "yes",
+      "summary": "默认值有三种：自定义固定值、数据联动（从别的表单取）、公式编辑（自动计算）。",
+      "can": [
+        "支持单行 / 多行文本、数字、单选、复选、下拉、下拉复选、日期时间",
+        "成员、部门字段另有「默认当前账号」「默认当前部门」",
+        "日期字段另有「默认当前时间」"
+      ],
+      "cannot": [
+        "附件、图片、富文本、选择数据不能设默认值",
+        "默认值填表时仍可修改，不想让人改要打开「只读」"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "在画布上点选目标字段，右侧出现它的属性",
+        "在「默认值」里选「自定义」「数据联动」或「公式编辑」",
+        "按提示填固定值，或点「数据联动设置」「公式编辑」配置",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给字段设默认值？",
+        "默认值能不能自动算？",
+        "怎么打开表单就自动带出内容？",
+        "默认值能被填表人改掉吗？",
+        "哪些字段可以设置默认值？"
+      ],
+      "keywords": [
+        "默认值",
+        "自动填写",
+        "自动带出",
+        "自定义",
+        "数据联动",
+        "公式编辑",
+        "预填"
+      ],
+      "related": [
+        "form.data-linkage",
+        "form.formula-basic",
+        "form.member-department"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "字段属性里的「默认值」选项"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-default-value.vue:37",
+          "note": "默认值设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-utils.ts",
+          "note": "支持的字段类型"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.data-linkage",
+      "title": "数据联动：输入编号自动带出另一张表的内容",
+      "support": "partial",
+      "summary": "给字段的默认值选「数据联动」，填表时按条件去同系统的另一张表单找记录，自动带出一个值；数据量大时可能漏找。",
+      "can": [
+        "按「所有 / 任一」条件匹配另一张表单",
+        "条件可以和当前表单字段比较，也可以和固定值比较",
+        "条件字段变化后自动重新取值"
+      ],
+      "cannot": [
+        "每个字段只带出一个值，多个字段要分别设置",
+        "只在对方表单返回的前 100 条里匹配，对方数据多时可能找不到",
+        "不能联动其他系统的表单",
+        "只取值，不会改对方的数据"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选要自动带出的字段，「默认值」选「数据联动」",
+        "点「数据联动设置」，选「联动表单」",
+        "点「添加过滤条件」，设置对方字段等于当前表单的哪个字段",
+        "在「触发以下联动」里选带出哪个字段的值",
+        "点右上角「保存」，并在「预览」里试填"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "对方记录多于 100 条，或要一次带出多个字段时，改用「选择数据」加「填充到表单字段」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "输入工号能自动带出姓名部门吗？",
+        "填了客户编号自动显示客户名称怎么做？",
+        "怎么从另一张表自动取值？",
+        "数据联动为什么带不出来？",
+        "联动能带出多个字段吗？",
+        "数据联动和选择数据有什么区别？"
+      ],
+      "keywords": [
+        "数据联动",
+        "自动带出",
+        "联动表单",
+        "跨表取值",
+        "自动填充",
+        "过滤条件",
+        "匹配"
+      ],
+      "related": [
+        "form.select-data-fill",
+        "form.default-value",
+        "form.formula-cross-form"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「数据联动设置」弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/default-value-linkage-dialog.vue:225",
+          "note": "联动设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-runtime-utils.ts:150",
+          "note": "只取第一页 100 条"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Http/Controllers/FormDesignerDataSourcesController.php:11",
+          "note": "来源限当前系统"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.formula-basic",
+      "title": "用公式自动计算字段",
+      "support": "yes",
+      "summary": "在字段「默认值」里选「公式编辑」，用本表单的字段加减乘除或套函数，填表时自动算。",
+      "can": [
+        "数字、文本、日期、单选、下拉等字段都能参与",
+        "保存前会提示公式不完整或循环引用",
+        "主表可以汇总子表单的列"
+      ],
+      "cannot": [
+        "不能直接引用别的表单",
+        "成员、部门、日期范围、选择数据字段不能直接参与公式",
+        "结果仍可被填表人改，不想让人改要打开「只读」；主要在手机上填的表单，设只读前先试提交一条，确认结果存下来了"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选结果字段，「默认值」选「公式编辑」",
+        "点「公式编辑」按钮，从左侧选字段和函数，比如 单价 × 数量",
+        "确认没有报错后保存公式",
+        "建议把结果字段设为「只读」",
+        "点右上角「保存」并在「预览」里试算"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "单价乘数量能自动算金额吗？",
+        "公式在哪里设置？",
+        "字段能自动计算吗？",
+        "怎么把两个数字加起来？",
+        "公式算出来的值怎么不让人改？",
+        "计算字段怎么做？"
+      ],
+      "keywords": [
+        "公式",
+        "自动计算",
+        "公式编辑",
+        "计算字段",
+        "单价数量",
+        "金额",
+        "求和",
+        "只读"
+      ],
+      "related": [
+        "form.formula-functions",
+        "form.formula-cross-form",
+        "form.formula-edit-recalc",
+        "form.subform-sum"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「公式编辑」弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-default-value.vue:38",
+          "note": "入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts",
+          "note": "可用字段与函数"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/default-value-formula-dialog.vue",
+          "note": "公式弹窗"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-formula.jpg",
+          "caption": "公式编辑窗口，红框里写公式（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.formula-functions",
+      "title": "公式支持哪些函数",
+      "support": "partial",
+      "summary": "支持常用、数学、文本、逻辑、时间几类函数，如 SUM、IF、ROUND、CONCAT、TODAY、TIMED；没有跨表查找和人民币大写函数。",
+      "can": [
+        "条件判断：IF、IFS、AND、OR、NOT、ISEMPTY",
+        "数学：SUM、AVERAGE、MAX、MIN、COUNT、COUNTIF、SUMIF、ROUND、ABS、MOD、INT",
+        "文本：CONCAT、LEFT、RIGHT、MID、LEN、REPLACE、TRIM、UPPER、SPLIT",
+        "日期时间：TODAY、NOW、YEAR、MONTH、DAY、DATE_FORMAT、NETWORKDAYS、WORKDAY、TIMED（天）、TIMEH（小时）、TIMEM（分钟）"
+      ],
+      "cannot": [
+        "没有 VLOOKUP、LOOKUP 这类跨表查找函数",
+        "没有人民币大写函数",
+        "不能写脚本或自定义函数"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选字段，「默认值」选「公式编辑」",
+        "在弹窗的函数列表按分类选，点函数可看说明和示例",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "跨表取值用「选择数据」的填充或「数据联动」",
+        "复杂统计放到「数据工厂」或仪表盘里做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "公式都支持什么函数？",
+        "有没有 IF 函数？",
+        "能用 VLOOKUP 吗？",
+        "怎么把两段文字拼在一起？",
+        "怎么四舍五入？",
+        "能算工作日天数吗？",
+        "和 Excel 公式一样吗？"
+      ],
+      "keywords": [
+        "函数",
+        "IF",
+        "SUM",
+        "ROUND",
+        "CONCAT",
+        "VLOOKUP",
+        "SUMIF",
+        "工作日",
+        "四舍五入",
+        "拼接",
+        "Excel 公式"
+      ],
+      "related": [
+        "form.formula-basic",
+        "form.date-diff",
+        "form.formula-cross-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/constants/formulaFunctionCatalog.ts",
+          "note": "函数目录"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts",
+          "note": "设计器里可选的分类"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-formula.jpg",
+          "caption": "公式编辑窗口，红框里写公式（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.formula-cross-form",
+      "title": "公式能不能引用另一张表单的数据",
+      "support": "no",
+      "summary": "不能。公式只能用当前表单里的字段；要用别的表的数据，需先把值带到当前表单再计算。",
+      "can": [
+        "先带值、再计算：把单价等字段从基础资料表填充过来，公式引用填充后的字段"
+      ],
+      "cannot": [
+        "公式里选不到其他表单的字段",
+        "不能在公式里对另一张表求和、计数、查找"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "加「选择数据」字段，在「填充到表单字段」里把需要的值带进本表，再用公式计算",
+        "或给字段设「数据联动」自动取值，再参与公式",
+        "要对另一张表求和、计数，用「数据工厂」或仪表盘"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "公式能不能跨表？",
+        "能取另一张表的单价来算金额吗？",
+        "公式里怎么引用别的表单字段？",
+        "能统计另一张表有多少条吗？",
+        "有没有跨表求和？"
+      ],
+      "keywords": [
+        "跨表",
+        "跨表公式",
+        "引用其他表单",
+        "公式",
+        "查找",
+        "跨表求和",
+        "取数"
+      ],
+      "related": [
+        "form.select-data-fill",
+        "form.data-linkage",
+        "form.formula-basic"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/default-value-formula-dialog.vue",
+          "note": "只提供当前表单字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts",
+          "note": "字段目录"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.formula-edit-recalc",
+      "title": "修改记录时公式会不会重新计算",
+      "support": "partial",
+      "summary": "新增时公式随填随算；在电脑端编辑已保存的记录时，主表公式不会自动重算，只有新加的子表行会算。",
+      "can": [
+        "新增记录时，相关字段一变就重新计算",
+        "编辑时新增的子表行会按公式计算"
+      ],
+      "cannot": [
+        "电脑端编辑旧记录，改了单价后主表金额不会跟着变",
+        "改了公式后，以前的记录不会批量重算",
+        "今天、当前时间这类结果停在填写时，不会每天变"
+      ],
+      "steps": [
+        "在「CUBE」里打开表单，点记录的「编辑」",
+        "修改来源字段后，同时核对并手工改正结果字段",
+        "点「提交」保存"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube/system-manage"
+        }
+      ],
+      "alternatives": [
+        "需要经常修改的表单，不要把公式结果字段设为只读，留给编辑人手工更正",
+        "始终要准的统计放到「数据工厂」或仪表盘计算",
+        "填错的记录可以删除后重新新增"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "改了单价金额为什么没变？",
+        "编辑时公式不更新怎么回事？",
+        "改了公式，旧数据会重新算吗？",
+        "公式结果会自动刷新吗？",
+        "修改记录后合计不对怎么办？"
+      ],
+      "keywords": [
+        "重新计算",
+        "公式不更新",
+        "编辑记录",
+        "重算",
+        "历史数据",
+        "金额不变",
+        "刷新"
+      ],
+      "related": [
+        "form.formula-basic",
+        "form.overdue-days",
+        "form.subform-sum"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/form-runtime.vue:229",
+          "note": "编辑模式不重算主表公式"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.overdue-days",
+      "title": "自动计算逾期天数",
+      "support": "partial",
+      "summary": "可以用公式算出填写当时的逾期天数，但存下后不会每天自动增加。",
+      "can": [
+        "用 TIMED 算今天和应完成日期相差几天，比如 TIMED(TODAY()-应完成日期)",
+        "用 IF 或 MAX 把没逾期的显示为 0",
+        "归还、完成时，用实际日期减应完成日期得到最终逾期天数"
+      ],
+      "cannot": [
+        "已保存的记录不会每天自动刷新天数",
+        "表单列表里不会自动变成「已逾期」"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "准备「应完成日期」字段和数字字段「逾期天数」",
+        "「逾期天数」的「默认值」选「公式编辑」",
+        "写入 MAX(0, TIMED(TODAY()-应完成日期))，其中日期从字段列表里点选",
+        "点右上角「保存」，在「预览」里选几个日期检查结果"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "需要每天更新的逾期统计，在「数据工厂」里按当天日期计算，再放到仪表盘",
+        "列表里按应完成日期筛选早于今天、状态未完成的记录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "字段能不能自动算逾期天数？",
+        "逾期天数能每天自动加一吗？",
+        "怎么显示超期几天？",
+        "应还日期过了怎么自动提示逾期？",
+        "TIMED 怎么用？",
+        "为什么逾期天数一直不变？"
+      ],
+      "keywords": [
+        "逾期",
+        "超期",
+        "天数",
+        "TIMED",
+        "TODAY",
+        "到期",
+        "自动更新",
+        "应还日期"
+      ],
+      "related": [
+        "form.date-diff",
+        "form.formula-edit-recalc"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/utils/cleanNodePreview.ts:1020",
+          "note": "天数计算口径"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/form-runtime.vue:229",
+          "note": "保存后不重算"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-form-formula.jpg",
+          "caption": "公式编辑窗口，红框里写公式（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.date-diff",
+      "title": "计算两个日期相差多少天、多少小时",
+      "support": "yes",
+      "summary": "用公式的 TIMED、TIMEH、TIMEM 算相差的天、小时、分钟；工作日用 NETWORKDAYS。",
+      "can": [
+        "TIMED(结束-开始) 得天数，TIMEH 得小时，TIMEM 得分钟",
+        "NETWORKDAYS 算两个日期之间的工作日",
+        "要把首尾两天都算上，在结果后加 1"
+      ],
+      "cannot": [
+        "不足一天按舍去处理，比如差 2.5 天得 2",
+        "「日期范围」字段不能参与公式，要拆成两个「日期时间」",
+        "工作日只自动排除周末，法定节假日要在函数第三个参数里手工列出"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "放两个「日期时间」字段和一个「数字」字段",
+        "数字字段的「默认值」选「公式编辑」",
+        "写入 TIMED(结束日期-开始日期)，需要含首尾就再加 1",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "请假天数怎么自动算？",
+        "两个日期相减怎么得到天数？",
+        "能算出用了几个小时吗？",
+        "怎么算工作日？",
+        "开始结束时间算时长怎么做？",
+        "为什么算出来少一天？"
+      ],
+      "keywords": [
+        "日期相减",
+        "请假天数",
+        "时长",
+        "小时",
+        "工作日",
+        "TIMED",
+        "TIMEH",
+        "NETWORKDAYS"
+      ],
+      "related": [
+        "form.formula-functions",
+        "form.overdue-days",
+        "form.date-fields"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/utils/cleanNodePreview.ts:1025",
+          "note": "向零取整"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/constants/formulaFunctionCatalog.ts:478",
+          "note": "工作日函数"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-form-formula.jpg",
+          "caption": "公式编辑窗口，红框里写公式（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.select-data",
+      "title": "选择数据：从另一张表单里挑一条记录",
+      "support": "partial",
+      "summary": "「选择数据」字段可在填表时弹出同一系统另一张表单的记录，选中一条做关联。",
+      "can": [
+        "设置弹窗里显示哪些字段、怎么排序",
+        "「数据过滤」按当前表单字段或固定值筛选可选记录",
+        "可放进子表单，每一行各选一条",
+        "只能选到已提交的记录，草稿不会出现",
+        "配合「数据校验」的「关联记录前置」，要求选中的记录满足条件才能提交"
+      ],
+      "cannot": [
+        "一次只能选一条，不能多选",
+        "只能选同一个系统里的表单，不能选聚合表",
+        "保存的是选择当时的内容，来源记录以后改了，这里不跟着变",
+        "「允许新增数据源表数据」开关目前打开后没有效果"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「选择数据」，在右侧「数据源」选来源表单",
+        "在「数据选择过程」设置「选择数据时的显示字段」「数据过滤」「数据排序规则」",
+        "在「数据选择后」设置「显示在表单中」和「填充到表单字段」",
+        "点「完成」，再点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要选多条时，在子表单里放「选择数据」，每行选一条",
+        "来源里没有的记录，先到来源表单新增并提交，再回来选",
+        "要一直看最新内容，用「查询」字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么从客户表里选客户？",
+        "两张表怎么关联？",
+        "选择数据能选多条吗？",
+        "能选其他系统里的表单吗？",
+        "为什么选不到刚填的草稿？",
+        "选完以后来源改了，这边会变吗？",
+        "只有已验收的合同才能付款，怎么控制？"
+      ],
+      "keywords": [
+        "选择数据",
+        "关联表单",
+        "数据源",
+        "关联记录",
+        "引用",
+        "选客户",
+        "数据过滤",
+        "多选",
+        "关联记录前置"
+      ],
+      "related": [
+        "form.select-data-fill",
+        "form.query-field",
+        "form.write-back"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「选择数据」的数据源和数据过滤设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-selectdata-special.vue:262",
+          "note": "设置面板"
+        },
+        {
+          "path": "upstream/vueweb/src/features/select-data-picker/select-data-picker.vue:415",
+          "note": "运行时单选"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Http/Controllers/FormDesignerDataSourcesController.php:11",
+          "note": "来源限当前系统"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:19",
+          "note": "关联记录前置规则"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-datasource.jpg",
+          "caption": "红框处设置「选择数据」从哪张表取（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.select-data-fill",
+      "title": "选中一条记录后自动填充多个字段",
+      "support": "yes",
+      "summary": "在「选择数据」里设置「填充到表单字段」，选中记录后把来源的多个字段一次带进当前表单。",
+      "can": [
+        "一次带出多个字段，比如选商品带出规格、单价、单位",
+        "可「填充到新字段」或「填充到已有字段」",
+        "在子表单里使用时，只填充当前这一行"
+      ],
+      "cannot": [
+        "只从来源带到本表，不会改来源",
+        "来源以后改了价格，已填的记录不会变"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选「选择数据」字段，打开「数据选择后」的设置",
+        "在「填充到表单字段」点「填充规则设置」",
+        "点「＋ 选择字段」，选「填充到新字段」或「填充到已有字段」",
+        "点「完成」，再点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "选了商品怎么自动带出单价？",
+        "选择客户后自动填联系人电话可以吗？",
+        "一次能带出多个字段吗？",
+        "子表里选物料能自动带规格吗？",
+        "关联回填怎么设置？",
+        "选完为什么没有自动填上？"
+      ],
+      "keywords": [
+        "填充",
+        "回填",
+        "自动带出",
+        "填充规则",
+        "选择数据",
+        "带出单价",
+        "关联回填"
+      ],
+      "related": [
+        "form.select-data",
+        "form.data-linkage",
+        "form.formula-cross-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-selectdata-special.vue:1057",
+          "note": "填充规则"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/controls/select-data-control.vue",
+          "note": "运行时填充"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-datasource.jpg",
+          "caption": "红框处设置「选择数据」从哪张表取（测试企业）"
+        },
+        {
+          "name": "s-data-subform-fill.jpg",
+          "caption": "新增记录页：子表、选择数据和保存草稿（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.query-field",
+      "title": "查询字段：在表单里展示另一张表的相关记录",
+      "support": "partial",
+      "summary": "「查询」字段在填表或查看时，按条件实时列出另一张表单的记录，只能看，不保存到本表。",
+      "can": [
+        "按当前表单字段筛选，比如显示该客户的历史订单",
+        "可显示单条或多条，多条时分页",
+        "设置显示哪些字段和排序"
+      ],
+      "cannot": [
+        "结果不会存进当前记录，也不能参与公式",
+        "不能放进子表单",
+        "不能在查询结果里直接修改对方记录"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「查询」字段",
+        "在右侧选「查询表」，设置「显示哪些字段」",
+        "在「展示哪些数据」设置过滤条件，和当前表单字段对应",
+        "点右上角「保存」，并在「预览」里检查"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "需要把值存下来，用「选择数据」加填充",
+        "需要汇总合计，用「数据工厂」或仪表盘"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "填订单时能看到这个客户的历史订单吗？",
+        "查询控件是干嘛的？",
+        "查询和选择数据有什么不同？",
+        "查出来的数据能保存吗？",
+        "能在表单里显示另一张表的列表吗？",
+        "能显示当前库存给填表人看吗？"
+      ],
+      "keywords": [
+        "查询",
+        "查询表",
+        "历史记录",
+        "展示数据",
+        "只读列表",
+        "关联展示",
+        "库存查看"
+      ],
+      "related": [
+        "form.select-data",
+        "form.write-back"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-selectdata-special.vue:1612",
+          "note": "设置面板"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/canvas/query-field-view.vue:114",
+          "note": "分页展示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/canvas/designer-canvas-field.vue:81",
+          "note": "不能放进子表"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.write-back",
+      "title": "两张表联动扣库存、提交后改另一张表",
+      "support": "no",
+      "summary": "没有「提交出库单就自动减库存」这种能自己配置的跨表加减；单据生成只会新建单据，不会做库存加减。",
+      "can": [
+        "「查询」字段可在填单时看对方数据",
+        "「生成规则」可把一张单据生成另一张新单据"
+      ],
+      "cannot": [
+        "不能在提交时自动加减另一张表的数字",
+        "不能设置提交后自动修改另一张表的某条记录",
+        "没有防止超库存并发出库的机制"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "基础设置 / 数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "入库、出库各做成流水表单，用「数据工厂」汇总为「入库合计 - 出库合计 = 当前库存」，再放到仪表盘查看",
+        "在出库单里放「查询」字段，让填单人看到相关流水",
+        "一张单据要变成另一张单据时，在栏目页点「生成规则」配置（基础版及以上）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "替代做法里的数据工厂和单据生成需基础版及以上",
+      "questions": [
+        "能不能两张表联动扣库存？",
+        "出库后库存自动减少怎么做？",
+        "提交后能自动更新另一张表吗？",
+        "能不能回写状态到原单据？",
+        "怎么防止库存变成负数？",
+        "A 表提交后自动改 B 表可以吗？"
+      ],
+      "keywords": [
+        "扣库存",
+        "库存",
+        "回写",
+        "跨表更新",
+        "联动",
+        "出库",
+        "入库",
+        "反写",
+        "触发器",
+        "自动更新"
+      ],
+      "related": [
+        "form.query-field",
+        "form.select-data",
+        "form.formula-cross-form"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:121",
+          "note": "界面上不能配置回写"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-stock.png",
+          "caption": "库存的替代做法：出入库单加定时汇总"
+        }
+      ]
+    },
+    {
+      "id": "form.subform",
+      "title": "子表单：在一张表单里填多行明细",
+      "support": "yes",
+      "summary": "「子表单」用来填订单明细、检查项目这类多行内容，每行可放文本、数字、选项、日期、成员、附件、图片、选择数据等。",
+      "can": [
+        "控制「允许新增行」「允许删除行」",
+        "自定义「新增按钮文案」「空状态提示」",
+        "超过 20 行自动分页显示",
+        "每列可单独设必填、默认值、公式"
+      ],
+      "cannot": [
+        "子表里不能放查询、富文本、分割线、多标签页、流水号、子表单",
+        "设计器里不能设置最少或最多几行",
+        "「数据校验」规则不能用在子表列上",
+        "Excel 导入不包含子表明细"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「子表单」",
+        "把需要的字段拖进子表单里作为列",
+        "点选子表单，在右侧设置「允许新增行」「允许删除行」等",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么做订单明细？",
+        "一张表单里怎么填多行？",
+        "子表单最多能加多少行？",
+        "子表里能传图片吗？",
+        "子表能不能限制至少填一行？",
+        "明细能用 Excel 导入吗？"
+      ],
+      "keywords": [
+        "子表单",
+        "明细",
+        "多行",
+        "子表",
+        "新增行",
+        "订单明细",
+        "检查项",
+        "分页"
+      ],
+      "related": [
+        "form.subform-nested",
+        "form.subform-sum",
+        "form.select-data-fill"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "画布上的子表单和右侧设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-subform-special.vue:40",
+          "note": "子表设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/canvas/designer-canvas-field.vue:411",
+          "note": "不支持的控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/utils/subform.ts:116",
+          "note": "分页"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-subtable.jpg",
+          "caption": "红框是子表单，里面可放多列明细（测试企业）"
+        },
+        {
+          "name": "s-data-subform-fill.jpg",
+          "caption": "新增记录页：子表、选择数据和保存草稿（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.subform-nested",
+      "title": "子表单里能不能再套子表单",
+      "support": "no",
+      "summary": "不能。子表单只有一层，里面不能再放子表单、多标签页。",
+      "can": [
+        "子表单可以放进「多标签页」的某一页",
+        "一张表单里可以放多个子表单"
+      ],
+      "cannot": [
+        "子表单里不能再放子表单",
+        "子表单里不能放查询、富文本、分割线、多标签页、流水号"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "把第二层拆成另一张表单，用「选择数据」关联到上一级记录",
+        "层级不深时，用一个子表单加一列「所属分类」区分",
+        "在同一张表单里并列放两个子表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "子表能不能再套子表？",
+        "子表单可以嵌套几层？",
+        "明细下面还有明细怎么做？",
+        "一张表单能放两个子表吗？",
+        "三级结构的数据怎么设计？"
+      ],
+      "keywords": [
+        "嵌套",
+        "子表套子表",
+        "多层明细",
+        "子表单",
+        "层级",
+        "三级结构"
+      ],
+      "related": [
+        "form.subform",
+        "form.tabs",
+        "form.select-data"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/canvas/designer-canvas-field.vue:411",
+          "note": "拖入时拦截"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.subform-sum",
+      "title": "子表合计：把明细金额汇总到主表",
+      "support": "yes",
+      "summary": "主表数字字段用公式引用子表列，SUM 求合计，也支持平均、最大、最小、计数和按条件求和。",
+      "can": [
+        "行内计算：子表列里用公式，单价 × 数量 = 金额",
+        "主表合计：SUM(子表名-金额)",
+        "按条件合计：SUMIF"
+      ],
+      "cannot": [
+        "不能在一个子表的列里引用另一个子表的列",
+        "电脑端编辑旧记录时，主表合计不会自动重算"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "子表单的「金额」列：「默认值」选「公式编辑」，用本行的单价乘数量",
+        "主表放一个「数字」字段「合计」，「默认值」选「公式编辑」",
+        "选 SUM，再从字段列表点选「子表名-金额」",
+        "建议把「合计」设为「只读」",
+        "点右上角「保存」，在「预览」里加几行检查"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "明细金额怎么合计到主表？",
+        "子表求和怎么设置？",
+        "怎么算订单总价？",
+        "子表每一行单价乘数量可以自动算吗？",
+        "能统计子表有几行吗？",
+        "只合计合格的行可以吗？"
+      ],
+      "keywords": [
+        "子表合计",
+        "求和",
+        "SUM",
+        "汇总",
+        "总价",
+        "SUMIF",
+        "明细合计",
+        "计数"
+      ],
+      "related": [
+        "form.subform",
+        "form.formula-basic",
+        "form.formula-edit-recalc"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-runtime.ts",
+          "note": "子表列聚合与行内计算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts",
+          "note": "子表列显示为 子表名-列名"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-formula.jpg",
+          "caption": "公式编辑窗口，红框里写公式（测试企业）"
+        },
+        {
+          "name": "s-form-subtable.jpg",
+          "caption": "红框是子表单，里面可放多列明细（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.serial-number",
+      "title": "自动编号：流水号字段",
+      "support": "partial",
+      "summary": "「流水号」在提交时自动生成编号，可由固定字符、提交日期、自动计数组成，并按天、月、年重置。",
+      "can": [
+        "「自动计数」设位数、起始值、每天 / 每月 / 每年重置",
+        "「提交日期」设年、年月、年月日或自定义格式",
+        "「固定字符」加前缀，比如 XJ"
+      ],
+      "cannot": [
+        "每张表单最多一个流水号，不能放在子表单里",
+        "编号里不能带表单字段的值（如部门、类型），界面上的「表单字段」暂不可选",
+        "各段之间固定用「-」连接，不能去掉",
+        "填写时看不到编号，提交后才生成，也不能手工改"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「流水号」",
+        "在右侧依次添加「固定字符」「提交日期」「自动计数」",
+        "设置位数和重置周期",
+        "点右上角「保存」，提交一条测试记录查看编号"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "编号要带类型时，另放一个文本字段，用公式把类型和其他内容拼起来",
+        "要手工录入编号时，用「单行文本」加「字段唯一」规则"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "单号怎么自动生成？",
+        "流水号能每天从 1 开始吗？",
+        "编号里能带部门代码吗？",
+        "为什么填表时看不到编号？",
+        "编号中间的横杠能去掉吗？",
+        "流水号能手动改吗？"
+      ],
+      "keywords": [
+        "流水号",
+        "自动编号",
+        "单号",
+        "编号规则",
+        "重置",
+        "前缀",
+        "自动计数"
+      ],
+      "related": [
+        "form.unique-check",
+        "form.formula-functions"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "流水号的编号规则设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-serial-special.vue:112",
+          "note": "编号规则设置"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormSerialNumberGenerator.php",
+          "note": "提交时生成、用短横线连接"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-data-entry.mp4",
+          "caption": "视频：提交后「设备编号」自动生成（演示企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.tabs",
+      "title": "用多标签页把长表单分页",
+      "support": "yes",
+      "summary": "「多标签页」把字段分到几个标签里显示，可改名、复制、删除标签和自定义颜色。",
+      "can": [
+        "点「＋ 添加标签页」增加标签",
+        "标签页里可以放子表单和大部分控件"
+      ],
+      "cannot": [
+        "标签页里不能再嵌套多标签页",
+        "不能按人员、角色或条件隐藏某个标签",
+        "只是排版，不是分步提交"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「多标签页」",
+        "在右侧点「＋ 添加标签页」并改好名字",
+        "把字段拖到对应标签里",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "表单太长能不能分几页？",
+        "怎么做标签页？",
+        "标签页能按角色显示吗？",
+        "标签里能放子表吗？",
+        "能不能填完第一页再填第二页？"
+      ],
+      "keywords": [
+        "多标签页",
+        "标签",
+        "分页",
+        "长表单",
+        "选项卡",
+        "分步"
+      ],
+      "related": [
+        "form.subform",
+        "form.field-permission"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-tabs-special.vue:104",
+          "note": "标签页设置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/canvas/designer-canvas-field.vue:431",
+          "note": "不能嵌套"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.file-limits",
+      "title": "附件和图片的数量、大小、格式限制",
+      "support": "partial",
+      "summary": "可以设置上传数量、单文件大小和允许格式。单文件上限取表单字段设置和套餐上限中较小的：附件字段默认 20MB、图片字段默认 10MB，可在设计器里调高，平台最高 1024MB。",
+      "can": [
+        "「最大上传数量」可设 1～99，默认 9",
+        "「单文件大小上限」附件默认 20MB、图片默认 10MB，可在表单设计器里调到最高 1024MB",
+        "套餐的单文件上限参考值：免费版 20MB、基础版 50MB、专业版 200MB、旗舰版 1GB，以「费用中心」为准",
+        "电脑网页和手机网页上，超过 8MB 的文件会自动分片上传，不用自己拆分",
+        "附件默认允许 PDF、Word、Excel、ZIP，格式留空表示不限",
+        "图片默认允许 jpg、png、gif、webp，可选卡片或列表显示"
+      ],
+      "cannot": [
+        "只升级套餐、不调高字段的大小上限，仍然只能传默认大小",
+        "设计器里填的数值超过套餐上限时，以套餐上限为准，上传开始时就会提示原因",
+        "微信小程序里还是整文件上传，正式站约 16MB 以上会被拦，大文件请用电脑网页或手机网页传",
+        "几百 MB 的大文件还没有在正式站用真实账号验证过，重要的大文件请先试传一次",
+        "可执行文件、网页、脚本等危险类型一律不能上传",
+        "总空间受套餐存储额度限制，满了不能再传"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「附件」或「图片」",
+        "在画布上点选目标字段，右侧出现它的属性，设置「最大上传数量」「单文件大小上限(MB)」「允许格式」",
+        "点右上角「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "超过套餐上限的大视频：放到其他存储，在表单里填链接；或压缩、拆分后再传"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "附件最大能传多大？",
+        "为什么 50MB 的文件传不上去？",
+        "能上传视频吗？",
+        "怎么限制只能传 PDF？",
+        "一次能传几张图片？",
+        "为什么 exe 文件传不了？",
+        "升级套餐能传更大的文件吗？",
+        "升级了套餐为什么还是只能传 20MB？"
+      ],
+      "keywords": [
+        "附件",
+        "图片",
+        "上传",
+        "文件大小",
+        "20MB",
+        "格式",
+        "数量限制",
+        "上传失败",
+        "存储空间"
+      ],
+      "related": [
+        "form.photo-camera",
+        "form.text-fields"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "附件字段的数量、大小、格式设置"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-attachment-special.vue",
+          "note": "附件设置"
+        },
+        {
+          "path": "upstream/newcube/services/oss-service/app/Http/Controllers/OssFilesController.php:22",
+          "note": "服务端单文件上限"
+        },
+        {
+          "path": "overlay/newcube/services/oss-service/app/Support/Jdy2OssUploadPolicy.php",
+          "note": "禁止的文件类型"
+        },
+        {
+          "path": "overlay/newcube/services/oss-service/app/Support/Jdy2UploadLimit.php:26",
+          "note": "单文件上限按企业套餐，平台最高 1024MB"
+        },
+        {
+          "path": "overlay/vueweb/src/service/api/oss-chunk.ts",
+          "note": "超过 8MB 自动分片上传"
+        }
+      ],
+      "confidence": "high",
+      "plan_note": "单文件上限随套餐提高，以「费用中心」为准；要用上更高的上限，还要在表单设计器里把字段的「单文件大小上限」调高。"
+    },
+    {
+      "id": "form.photo-camera",
+      "title": "手机填表时拍照上传",
+      "support": "partial",
+      "summary": "手机上点「图片」字段可以拍照或从相册选；不能强制只准现场拍照，也没有自动水印。",
+      "can": [
+        "手机端直接调用相机拍照上传",
+        "一次上传多张，受「最大上传数量」限制"
+      ],
+      "cannot": [
+        "不能禁止从相册选图",
+        "不能自动给照片加时间、地点、人员水印",
+        "没有录音、录像专用控件"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「图片」字段并设置「最大上传数量」",
+        "点右上角「保存」，并在「发布表单」里授权给现场人员",
+        "现场人员用手机打开表单，点「图片」，选择拍照或相册"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "现场用手机自带的水印相机拍好再上传",
+        "同时放「默认当前时间」的日期字段记录填写时间"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "手机填表能直接拍照吗？",
+        "能不能只许现场拍照不许选相册？",
+        "照片能自动加水印吗？",
+        "水印里能带时间地点吗？",
+        "手机拍的照片怎么传到表单？",
+        "能录视频吗？"
+      ],
+      "keywords": [
+        "拍照",
+        "相机",
+        "相册",
+        "水印",
+        "现场照片",
+        "手机上传",
+        "防作弊",
+        "录像"
+      ],
+      "related": [
+        "form.file-limits",
+        "form.ocr",
+        "form.location-map",
+        "form.mobile-fill"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/utils/field/h5-file-picker.js",
+          "note": "手机端文件选择"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/properties/specific/prop-image-special.vue",
+          "note": "图片设置里没有只许拍照、水印"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.rules-overview",
+      "title": "数据校验规则总览",
+      "support": "yes",
+      "summary": "设计器表头的「数据校验」可配六类规则：字段唯一、数值 / 日期范围、文本格式、条件必填、关联记录前置、记录锁定。",
+      "can": [
+        "电脑端、手机端、Excel 导入都会按规则拦截",
+        "自定义规则名称、提示文案和生效场景（新增、编辑、导入）",
+        "用「试算」先验证再启用"
+      ],
+      "cannot": [
+        "只对主表字段有效，不能检查子表单的列",
+        "每张表单最多 50 条规则",
+        "存草稿时不检查，由生成规则自动生成的单据也不检查",
+        "不能写脚本做复杂校验"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "先点「保存」，新加的字段保存后才能选到",
+        "点表头「数据校验」→「新增规则」",
+        "选择规则类型，填写条件和「提示文案」",
+        "勾选「生效场景」",
+        "点「试算」→「运行试算」检查",
+        "保存并打开启用开关，立即生效"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "数据校验在哪里设置？",
+        "能限制填错的数据提交不了吗？",
+        "能自定义错误提示吗？",
+        "校验规则最多能加几条？",
+        "新加的字段在规则里选不到怎么办？",
+        "手机上也会校验吗？",
+        "导入 Excel 会检查规则吗？"
+      ],
+      "keywords": [
+        "数据校验",
+        "校验规则",
+        "新增规则",
+        "提示文案",
+        "试算",
+        "拦截",
+        "生效场景",
+        "表单规则"
+      ],
+      "related": [
+        "form.unique-check",
+        "form.pattern-check",
+        "form.range-check",
+        "form.required-if",
+        "form.lock-record"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「数据校验」抽屉和规则列表"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:14",
+          "note": "六类规则"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rules-drawer.vue:209",
+          "note": "规则抽屉"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/RuleConfigValidator.php",
+          "note": "服务端限制"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.unique-check",
+      "title": "字段不能重复",
+      "support": "yes",
+      "summary": "用「字段唯一」规则，让 1～3 个字段的组合不能和已有记录重复。",
+      "can": [
+        "单字段防重，比如合同编号",
+        "组合防重，比如「姓名 + 日期」一天只能填一次",
+        "比较时忽略空格、全角半角、大小写；空值不检查",
+        "草稿里的内容也会参与比较"
+      ],
+      "cannot": [
+        "成员、部门、附件、子表单列不能用来查重",
+        "规则启用前已有的重复记录不会自动清理"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点表头「数据校验」→「新增规则」，类型选「字段唯一」",
+        "选择 1～3 个字段",
+        "填「提示文案」，勾选新增、编辑、导入",
+        "点「试算」，确认后保存并启用"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么让编号不能重复？",
+        "同一个人一天只能填一次怎么设置？",
+        "能按身份证查重吗？",
+        "两个字段一起判断重复可以吗？",
+        "为什么提示重复但列表里找不到？",
+        "导入时能不能去重？"
+      ],
+      "keywords": [
+        "唯一",
+        "查重",
+        "防重复",
+        "不能重复",
+        "去重",
+        "重复提交",
+        "字段唯一"
+      ],
+      "related": [
+        "form.rules-overview",
+        "form.pattern-check",
+        "form.serial-number"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:15",
+          "note": "规则说明"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/FormRuleEngine.php",
+          "note": "查重处理"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.linked-record-check",
+      "title": "选择的关联单据要满足条件才能提交",
+      "support": "yes",
+      "summary": "用「关联记录前置」规则：在「选择数据」字段里选中的那条记录必须满足条件，否则不能提交，并提示您写的文案。",
+      "can": [
+        "例如只有状态是「已完成」的订单才能开发货单",
+        "条件可以比较被关联表单的字段，如等于、不等于、大于、小于",
+        "新增、编辑、导入时都可以生效"
+      ],
+      "cannot": [
+        "只能检查「选择数据」字段选中的记录，不能跨表求和或计数后再判断",
+        "存草稿时不检查"
+      ],
+      "steps": [
+        "在表单里加「选择数据」字段，关联要检查的表单，点「保存」",
+        "点表头「数据校验」→「新增规则」，类型选「关联记录前置」",
+        "在「选择数据字段」选这个字段，在「关联记录的」选要检查的字段和条件",
+        "填写「提示文案」，勾选「生效场景」",
+        "点「试算」→「运行试算」检查，再打开启用开关"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "只想让不合格的记录选不到：在「选择数据」字段里设置过滤条件"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能限制只有已审核的订单才能发货",
+        "选的合同没生效能不能拦住提交",
+        "关联的单据状态不对怎么禁止提交",
+        "关联记录前置怎么用",
+        "上一步没完成能不能不让填下一张单"
+      ],
+      "keywords": [
+        "关联记录前置",
+        "前置条件",
+        "拦截提交",
+        "选择数据",
+        "状态检查",
+        "数据校验"
+      ],
+      "related": [
+        "form.rules-overview",
+        "form.unique-check"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-editor.vue:412",
+          "note": "关联前置规则配置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:19",
+          "note": "规则类型说明"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.pattern-check",
+      "title": "校验手机号、身份证号、信用代码、邮箱",
+      "support": "yes",
+      "summary": "单行文本加「文本格式」规则，可检查手机号、座机、邮箱、统一社会信用代码、18 位身份证号，也可写自定义正则。",
+      "can": [
+        "身份证号、统一社会信用代码会核对校验位",
+        "自定义正则最多 200 个字符，可选忽略大小写"
+      ],
+      "cannot": [
+        "只检查格式，不能验证身份证和姓名是不是同一个人",
+        "不能验证手机号是否在用，也不能发验证码",
+        "不支持 15 位旧身份证"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "拖入「单行文本」并保存",
+        "点「数据校验」→「新增规则」，类型选「文本格式」",
+        "选择字段和格式，比如「身份证号（18 位，含校验位）」",
+        "填写「提示文案」，点「试算」后保存启用"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能做身份证号校验？",
+        "手机号填错了能拦住吗？",
+        "怎么检查统一社会信用代码？",
+        "能用正则表达式吗？",
+        "邮箱格式怎么校验？",
+        "能验证身份证是不是本人吗？",
+        "车牌号怎么校验？"
+      ],
+      "keywords": [
+        "身份证",
+        "手机号",
+        "邮箱",
+        "统一社会信用代码",
+        "正则",
+        "格式校验",
+        "文本格式",
+        "车牌号",
+        "实名"
+      ],
+      "related": [
+        "form.rules-overview",
+        "form.text-fields",
+        "form.unique-check"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「文本格式」规则的编辑界面"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:45",
+          "note": "预设格式"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/PatternChecks.php",
+          "note": "校验位核对"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.range-check",
+      "title": "限制数字大小和日期先后",
+      "support": "yes",
+      "summary": "用「数值 / 日期范围」规则，限制最小值、最大值，或要求一个字段不早于、不大于另一个字段。",
+      "can": [
+        "和固定值比较，比如温度 0～100",
+        "和其他字段比较，比如结束日期不早于开始日期",
+        "日期和数字都支持"
+      ],
+      "cannot": [
+        "不能限制子表单里的列",
+        "不能和另一张表单的数据比较，比如不超过库存"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点「数据校验」→「新增规则」，类型选「数值 / 日期范围」",
+        "选择字段，设置下限、上限，取「固定值」或「其他字段」",
+        "填「提示文案」，点「试算」后保存启用"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么限制数字不能超过 100？",
+        "结束时间不能早于开始时间怎么设置？",
+        "能限制不能填负数吗？",
+        "领用数量能不能不超过库存？",
+        "日期能限制不能选以前的吗？"
+      ],
+      "keywords": [
+        "范围",
+        "最大值",
+        "最小值",
+        "结束日期",
+        "开始日期",
+        "负数",
+        "数值范围",
+        "日期先后"
+      ],
+      "related": [
+        "form.rules-overview",
+        "form.date-fields",
+        "form.write-back"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:16",
+          "note": "规则说明"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/RuleSchema.php",
+          "note": "规则定义"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.lock-record",
+      "title": "记录提交一段时间后锁定，不让再改",
+      "support": "yes",
+      "summary": "用「记录锁定」规则，按字段条件或日期锁住记录，可锁整条或部分字段，也可同时禁止删除。",
+      "can": [
+        "按状态锁定，比如状态为「已结案」",
+        "按日期锁定，某日期起若干天内或若干天后锁定",
+        "只锁部分字段，锁定范围留空表示整条",
+        "可勾选同时禁止删除"
+      ],
+      "cannot": [
+        "企业超级管理员不受锁定限制",
+        "不能临时给某个普通成员单独解锁"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点「数据校验」→「新增规则」，类型选「记录锁定」",
+        "设置字段条件或日期条件",
+        "选择锁定范围，决定是否同时禁止删除",
+        "点「试算」里的「按编辑」检查，保存并启用"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "提交三天后不能再改怎么做？",
+        "已完成的单据能锁住吗？",
+        "能只锁金额不让改吗？",
+        "怎么防止别人改历史数据？",
+        "锁定后谁还能改？",
+        "能禁止删除记录吗？"
+      ],
+      "keywords": [
+        "锁定",
+        "禁止修改",
+        "记录锁定",
+        "封账",
+        "不能编辑",
+        "禁止删除",
+        "结案"
+      ],
+      "related": [
+        "form.rules-overview",
+        "form.required-readonly"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:20",
+          "note": "规则说明"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Rules/FormRuleEngine.php",
+          "note": "锁定判断"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-rules.jpg",
+          "caption": "「数据校验」里可选的规则类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.voice-input",
+      "title": "语音输入：说话转成文字填进表单",
+      "support": "no",
+      "summary": "当前未开通：单行、多行文本字段有「语音输入」设置，但正式站还没配置语音识别服务，填表时用不了。平台开通后只在电脑端网页表单里可用。",
+      "can": [
+        "在文本字段上单独开启",
+        "转出的文字接在原内容后面，可再修改",
+        "一次最多说 5 分钟"
+      ],
+      "cannot": [
+        "正式站目前没有配置语音识别，打开设置后也识别不了",
+        "手机端表单还没有语音输入按钮",
+        "只支持文本字段，不能按语音自动分填多个字段",
+        "超过字段最大长度的内容会被截断",
+        "每月分钟数受套餐额度限制"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选「单行文本」或「多行文本」",
+        "在「语音输入」里打开「语音转文字」",
+        "点右上角「保存」",
+        "填表时点「语音输入」，允许浏览器使用麦克风，说完点「完成」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "电脑和手机都可以用输入法自带的语音输入，说完就填进当前字段",
+        "要从一段话拆出多个字段，用 AI 小工具模板「文本智能提取」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "语音分钟数按套餐每月计量；平台未配置语音服务或企业未授权外部 AI 时不可用",
+      "questions": [
+        "表单能不能语音输入？",
+        "手机上怎么没有语音按钮？",
+        "说话能自动转文字吗？",
+        "语音输入在哪里开？",
+        "麦克风没反应怎么办？",
+        "语音能不能自动填好整张表？"
+      ],
+      "keywords": [
+        "语音",
+        "语音转文字",
+        "语音输入",
+        "麦克风",
+        "录音",
+        "说话填表",
+        "听写"
+      ],
+      "related": [
+        "form.text-fields",
+        "form.ocr",
+        "form.mobile-fill"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "文本字段属性里的「语音输入」"
+      },
+      "sources": [
+        {
+          "path": "overlay/patches.d/98-voice-input.mjs",
+          "note": "设计器与运行态接入点"
+        },
+        {
+          "path": "ai-service/config/speech.php",
+          "note": "时长限制"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:21",
+          "note": "套餐额度"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站语音识别密钥未配置（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium",
+      "switches": [
+        "TENCENT_ASR_SECRET_ID"
+      ]
+    },
+    {
+      "id": "form.ocr",
+      "title": "拍照识别：发票、证件、铭牌自动填表",
+      "support": "partial",
+      "summary": "给字段挂「AI 小工具」，上传照片后识别内容并填到指定字段；目前在电脑端网页表单里可用。",
+      "can": [
+        "现在可用的看图模板有图片智能提取、设备铭牌、特种作业证书、表格照片转明细等",
+        "触发方式可选点按钮、上传完自动、提交前",
+        "可先看识别结果再确认写入"
+      ],
+      "cannot": [
+        "「图片」字段本身不会自动识别，要先挂小工具",
+        "手机端表单还没有识别按钮",
+        "识别结果可能有错，需要人工核对",
+        "没有现成的身份证模板，要用「图片智能提取」等模板自己改",
+        "发票、营业执照、驾驶证、行驶证、银行卡的专用识别模板目前未开通"
+      ],
+      "steps": [
+        "进入「基础设置」→「AI小工具设置」，选「从模板创建」，创建并发布需要的小工具",
+        "进入「基础设置」→「CUBE系统设置」，打开系统，在栏目树选中表单，点「编辑」进入表单设计器",
+        "点选「图片」字段，在「AI 小工具」里点「挂一个 AI 小工具」",
+        "选择小工具，设置触发方式和识别结果填到哪些字段",
+        "点右上角「保存」",
+        "在「CUBE」里新增记录，上传照片并核对结果"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "基础设置 / AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "alternatives": [
+        "手机拍照先存进表单，回到电脑端编辑时再识别",
+        "没有现成模板时，点「从表单反推」让 AI 按当前字段生成一个小工具",
+        "发票、执照等：用「图片智能提取」模板，勾选要填的字段，让 AI 从照片里读，结果要人工核对"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "看图识别占用套餐的看图张数和算力点，以「费用中心」为准。",
+      "questions": [
+        "拍发票能自动填金额吗？",
+        "能识别身份证吗？",
+        "营业执照怎么自动识别？",
+        "上传图片后自动填表怎么做？",
+        "手机上能拍照识别吗？",
+        "识别不准怎么办？",
+        "设备铭牌能扫出来吗？"
+      ],
+      "keywords": [
+        "OCR",
+        "识别",
+        "发票",
+        "营业执照",
+        "铭牌",
+        "拍照识别",
+        "AI 小工具",
+        "证件",
+        "自动填表"
+      ],
+      "related": [
+        "form.photo-camera",
+        "form.voice-input",
+        "form.mobile-fill"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "图片字段属性里的「AI 小工具」"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/designer/prop-ai-bindings.vue:142",
+          "note": "设计器入口"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/shared/binding.ts:45",
+          "note": "触发方式"
+        },
+        {
+          "path": "ai-service/app/Tools/Templates/image_extract.json",
+          "note": "通用看图模板，不依赖证照识别服务"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:37",
+          "note": "套餐额度"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/ToolsController.php:335",
+          "note": "证照识别服务没配置时模板不能创建"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "form.copy-form",
+      "title": "复制表单、把表单存为模板",
+      "support": "partial",
+      "summary": "没有「复制表单」按钮，也不能把自己的表单存成模板；可用「完整 Schema」把设计搬到另一张表单。",
+      "can": [
+        "把字段设计从一张表单复制到另一张",
+        "在设计器里「复制组件」复制单个字段"
+      ],
+      "cannot": [
+        "栏目树里没有「复制表单」",
+        "没有企业自己的表单模板库",
+        "搬过去的只有字段设计，不含记录、数据校验规则、发布权限、审批流"
+      ],
+      "steps": [
+        "打开原表单的设计器，点「完整 Schema」",
+        "点「复制当前画板 Schema」",
+        "在栏目树「新建表单」，进入新表单的设计器",
+        "点「完整 Schema」，粘贴内容，点「保存并应用」",
+        "检查「选择数据」「数据联动」和公式，然后点「保存」"
+      ],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用「AI 助手」的「推荐模板」快速开始",
+        "想复用整套系统，可以到应用市场里找现成应用，或用「AI生成系统」再生成一套"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么复制一张表单？",
+        "表单能另存为模板吗？",
+        "两张差不多的表单要重新搭一遍吗？",
+        "能把表单搬到另一个系统吗？",
+        "有没有表单模板库？",
+        "复制表单会带数据吗？"
+      ],
+      "keywords": [
+        "复制表单",
+        "模板",
+        "另存为",
+        "Schema",
+        "搬表单",
+        "克隆",
+        "复用"
+      ],
+      "related": [
+        "form.save-live",
+        "form.designer-overview"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue:661",
+          "note": "栏目菜单没有复制"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/index.vue",
+          "note": "完整 Schema 对话框"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "form.public-fill",
+      "title": "不登录填表：把表单公开给外部人员",
+      "support": "no",
+      "summary": "表单不支持外部人员免登录填写，「发布表单」里只能授权给企业内成员；对外收集请用「问卷」。",
+      "can": [
+        "企业内部成员登录后可以填写有权限的表单",
+        "手机端表单页的「复制分享链接」可发给有权限的同事，登录后填写"
+      ],
+      "cannot": [
+        "没有公开填报链接和匿名填写",
+        "不能给表单生成免登录二维码",
+        "外部客户、供应商没有账号就不能填表单",
+        "电脑端「分享链接」只是演示，只在生成它的浏览器里有效，不建议使用"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "问卷管理 / 我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "用「问卷管理」新建问卷，发布后把链接或二维码发给外部人员，不用登录即可填写",
+        "问卷支持文件上传、手写签名、评分等题型",
+        "长期合作的外部人员，可以加入企业成员后授权填写"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "表单能发给客户填吗？",
+        "外部人员没有账号怎么填表？",
+        "能不能生成公开链接？",
+        "扫码就能填，不用登录可以吗？",
+        "匿名填写怎么设置？",
+        "供应商怎么提交资料给我？",
+        "怎么把表单链接发给同事填？",
+        "分享链接打不开怎么回事？"
+      ],
+      "keywords": [
+        "公开填报",
+        "外链",
+        "免登录",
+        "匿名",
+        "分享",
+        "二维码",
+        "外部人员",
+        "问卷",
+        "公开链接",
+        "分享链接"
+      ],
+      "related": [
+        "form.signature",
+        "form.mobile-fill"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "公开链接未开放"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey/list/index.vue:155",
+          "note": "替代：问卷"
+        },
+        {
+          "path": "mobile-h5/pages/runtime/form/index.vue:16",
+          "note": "手机端分享"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/components/share-link-dialog.vue:113",
+          "note": "电脑端分享只是演示"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.mobile-fill",
+      "title": "手机上填表",
+      "support": "partial",
+      "summary": "手机端支持全部字段类型的填写和查看；但不能存草稿、没有编辑已提交记录的入口，也不能离线填写。",
+      "can": [
+        "新增并提交记录、查看自己有权限的记录",
+        "拍照和上传文件",
+        "和电脑端一样执行数据校验规则"
+      ],
+      "cannot": [
+        "手机端只有「提交」，没有「草稿」",
+        "手机端没有修改已提交记录的入口",
+        "没有语音输入和 AI 小工具按钮",
+        "没有网络时不能填写",
+        "只读字段带默认值或公式时，手机提交后可能是空的，上线前请先试一条"
+      ],
+      "steps": [
+        "管理员在「发布表单」里给现场人员授权",
+        "现场人员用手机登录，打开对应系统和表单",
+        "点新增，填写后点「提交」",
+        "提示「数据校验未通过」时按提示修改再提交"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube/system-manage"
+        }
+      ],
+      "alternatives": [
+        "要修改已提交的记录或存草稿，到电脑端「CUBE」里操作",
+        "要在手机提交的自动计算字段，先不要设成只读"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机上能填表单吗？",
+        "手机端怎么保存草稿？",
+        "手机上怎么修改已经提交的记录？",
+        "没有网能填表吗？",
+        "手机填的金额为什么是空的？",
+        "手机端和电脑端有什么区别？"
+      ],
+      "keywords": [
+        "手机",
+        "移动端",
+        "H5",
+        "离线",
+        "草稿",
+        "手机编辑",
+        "现场填报",
+        "只读为空"
+      ],
+      "related": [
+        "form.draft",
+        "form.photo-camera",
+        "form.voice-input"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/runtime/form/index.vue:37",
+          "note": "只有提交按钮"
+        },
+        {
+          "path": "mobile-h5/pages/single/form/list.vue:219",
+          "note": "列表只能查看和新增"
+        },
+        {
+          "path": "mobile-h5/utils/form-runtime/field-visibility.js:31",
+          "note": "只读字段提交处理"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-mobile-fill.mp4",
+          "caption": "视频：手机上填表提交，再看流程状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.draft",
+      "title": "填到一半先存草稿",
+      "support": "partial",
+      "summary": "电脑端新增或编辑记录时可点「保存草稿」，之后在「草稿箱」里继续填写提交；存草稿不检查必填。",
+      "can": [
+        "没填完也能先保存",
+        "在「草稿箱」里找到并继续填写"
+      ],
+      "cannot": [
+        "手机端没有存草稿按钮",
+        "「仅添加数据」权限的填表页只有「提交」",
+        "草稿不会出现在别人的「选择数据」里，流水号提交后才生成",
+        "「草稿箱」只列出当前列表页里的草稿；页面说明写的是保留 90 天，重要内容请尽快提交"
+      ],
+      "steps": [
+        "在「CUBE」里打开表单，点「新增」",
+        "填写部分内容，点「保存草稿」",
+        "之后打开「草稿箱」，找到记录继续填写",
+        "填完点「提交」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube/system-manage"
+        }
+      ],
+      "alternatives": [
+        "草稿箱里找不到时，翻到列表其他页，或在列表里找带「草稿」标记的记录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "填一半能先保存吗？",
+        "草稿在哪里找？",
+        "草稿别人能看到吗？",
+        "为什么没有草稿按钮？",
+        "草稿为什么没有编号？"
+      ],
+      "keywords": [
+        "草稿",
+        "草稿箱",
+        "暂存",
+        "保存草稿",
+        "没填完",
+        "继续填写"
+      ],
+      "related": [
+        "form.mobile-fill",
+        "form.required-readonly"
+      ],
+      "shot": {
+        "path": "/cube/system-manage",
+        "what": "数据列表的「草稿箱」和填写弹窗的「保存草稿」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/dialog.vue:173",
+          "note": "草稿按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1027",
+          "note": "草稿箱入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/create-only/index.vue:135",
+          "note": "仅添加页只有提交"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-data-subform-fill.jpg",
+          "caption": "新增记录页，底部有「保存草稿」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "form.location-map",
+      "title": "定位、打卡、地图选点",
+      "support": "no",
+      "summary": "表单没有定位或地图控件，不能自动获取填表人的位置，也不能限制在某个地点附近才能提交。",
+      "can": [],
+      "cannot": [
+        "不能自动记录经纬度或地址",
+        "不能在地图上选点、标点",
+        "不能做电子围栏打卡"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用「单行文本」手工填写地点，或用「下拉框」选固定点位",
+        "把点位做成一张表单，填表时用「选择数据」选点位",
+        "现场用手机的水印相机拍带地点的照片，再上传到「图片」字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "填表能自动定位吗？",
+        "能做外勤打卡吗？",
+        "能在地图上选位置吗？",
+        "巡检能不能限制到现场才能提交？",
+        "怎么记录填表人在哪里？"
+      ],
+      "keywords": [
+        "定位",
+        "地图",
+        "打卡",
+        "GPS",
+        "位置",
+        "经纬度",
+        "电子围栏",
+        "签到",
+        "外勤"
+      ],
+      "related": [
+        "form.photo-camera",
+        "form.field-types",
+        "form.scan-code"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/palette/palette-config.ts",
+          "note": "组件库没有定位控件"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.signature",
+      "title": "在表单里手写签名",
+      "support": "no",
+      "summary": "表单没有手写签名字段；审批节点可开启手写签名，问卷里也有「手写签名」题。",
+      "can": [
+        "流程表单：审批人处理时手写签名，显示在流程动态里",
+        "问卷：使用「手写签名」题型"
+      ],
+      "cannot": [
+        "填表人不能在普通表单里手写签名",
+        "审批签名不会写进表单字段",
+        "不等同于有法律效力的电子合同签署"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / 审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "问卷管理 / 我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "需要负责人签字：改用流程表单，在审批流节点里打开「手写签名」",
+        "需要客户或外部人员签字：用「问卷」里的「手写签名」题",
+        "在纸上签名后拍照，上传到「图片」字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "表单能手写签名吗？",
+        "客户能在手机上签字吗？",
+        "审批的时候能不能签名？",
+        "有没有签名控件？",
+        "电子签名有法律效力吗？",
+        "验收单要签字怎么做？"
+      ],
+      "keywords": [
+        "签名",
+        "手写签名",
+        "签字",
+        "电子签",
+        "审批签名",
+        "验收签字"
+      ],
+      "related": [
+        "form.public-fill",
+        "form.field-types"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/palette/palette-config.ts",
+          "note": "组件库没有签名控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:244",
+          "note": "审批节点签名"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey/shared/question-types.ts:69",
+          "note": "问卷签名题"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "form.scan-code",
+      "title": "扫条码、二维码录入字段",
+      "support": "no",
+      "summary": "表单字段不支持扫码录入；手机端的扫一扫只用来打开平台的链接或二维码。",
+      "can": [
+        "手机首页扫一扫可以打开平台二维码对应的页面"
+      ],
+      "cannot": [
+        "不能扫商品条码填进文本字段",
+        "不能扫码后自动带出对应记录",
+        "子表单不能连续扫码加行"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "基础设置 / CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用带键盘模式的扫码枪，在电脑端点中文本框后扫码，内容会像打字一样输入",
+        "用「选择数据」搜索编号后选中，再自动填充其他字段",
+        "设备铭牌可用 AI 小工具识别图片内容"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能扫码录入商品吗？",
+        "扫条形码能自动填编号吗？",
+        "扫一扫带出设备信息可以吗？",
+        "能用扫码枪吗？",
+        "手机上怎么扫码填表？"
+      ],
+      "keywords": [
+        "扫码",
+        "条形码",
+        "二维码",
+        "扫一扫",
+        "扫码枪",
+        "条码录入",
+        "盘点"
+      ],
+      "related": [
+        "form.select-data-fill",
+        "form.ocr",
+        "form.field-types"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/utils/mp/scan.js",
+          "note": "扫码只用于打开链接"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/palette/palette-config.ts",
+          "note": "组件库没有扫码控件"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "key": "biz_license",
+  "name": "营业执照识别",
+  "description": "标准证照识别（腾讯云 OCR），读出企业名称、统一社会信用代码、法定代表人、注册地址、经营范围等，用于客户 / 供应商 / 承包商建档。",
+  "icon": "OfficeBuilding",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["供应商档案", "承包商准入", "客户管理"],
+  "order": 40,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "营业执照照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "company_name", "label": "企业名称", "type": "text" },
+      { "key": "credit_code", "label": "统一社会信用代码", "type": "text" },
+      { "key": "legal_representative", "label": "法定代表人", "type": "text" },
+      { "key": "register_address", "label": "注册地址", "type": "text" },
+      { "key": "business_scope", "label": "经营范围", "type": "long_text" },
+      { "key": "register_date", "label": "成立日期", "type": "date" },
+      { "key": "registered_capital", "label": "注册资本", "type": "text" },
+      { "key": "company_type", "label": "企业类型", "type": "text" }
+    ],
+    "logic": { "mode": "ocr", "ocr_template": "biz_license" }
+  }
+}

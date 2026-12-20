@@ -1,0 +1,15 @@
+{{! 左文右图变体：只用第一张幻灯片；没有图时显示包内占位图 }}
+<div class="split">
+  {{#props.slides.0}}
+  <div class="txt2">
+    <h2>{{title}}</h2>
+    {{#text}}<p class="lead">{{nl2br:text}}</p>{{/text}}
+    {{#props.intro}}<div class="intro">{{rich:props.intro}}</div>{{/props.intro}}
+    {{#button.text}}<a class="btn" href="{{url:button.link}}">{{button.text}}</a>{{/button.text}}
+  </div>
+  <figure class="pic">
+    {{#image}}<a href="{{img:image}}" data-jdy-lightbox title="{{title}}"><img src="{{img:image}}" alt="{{title}}" loading="lazy"></a>{{/image}}
+    {{^image}}<img src="{{pkg:images/placeholder.png}}" alt="" loading="lazy">{{/image}}
+  </figure>
+  {{/props.slides.0}}
+</div>

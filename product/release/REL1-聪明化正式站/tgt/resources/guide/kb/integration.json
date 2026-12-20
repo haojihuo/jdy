@@ -1,0 +1,2722 @@
+{
+  "module": "integration",
+  "module_label": "集成、部署与边界",
+  "entries": [
+    {
+      "id": "integration.open-api",
+      "title": "有没有开放 API / 开放平台",
+      "support": "no",
+      "summary": "目前没有面向客户的开放 API：没有 API 密钥管理、没有对外的接口文档页，套餐里的「开放 API 调用」额度也只是预留。",
+      "cannot": [
+        "界面里没有生成 API Key / 应用密钥的地方",
+        "没有对外公开的接口文档和调用额度计量",
+        "不承诺第三方系统可以长期稳定地直接调用平台内部接口"
+      ],
+      "nav": [],
+      "alternatives": [
+        "批量进出数据：表单「数据管理」支持「导入数据」（基础版起，单次最多 5000 行）和「导出数据」（单次行数按套餐：免费版 1000、基础版 5000、专业版起 10000）",
+        "读取对方系统的数据：对方导出 Excel 或 CSV，在数据工厂用文件方式导入",
+        "必须程序对接时，请联系实施团队评估，不能当作标准功能承诺"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有没有 API",
+        "能不能通过接口调用平台数据",
+        "有开放平台吗",
+        "第三方系统怎么对接你们",
+        "能拿到 API Key 吗",
+        "你们有接口文档吗",
+        "我们的程序想往表单里写数据怎么办"
+      ],
+      "keywords": [
+        "API",
+        "开放API",
+        "接口",
+        "开放平台",
+        "API Key",
+        "接口文档",
+        "对接",
+        "二次开发",
+        "第三方调用"
+      ],
+      "related": [
+        "integration.webhook-outbound",
+        "integration.external-db",
+        "integration.backup-export"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "api_calls 计量项仅预留，契约写明开放 API 还不存在"
+        },
+        {
+          "path": "overlay/vueweb/src/components/billing/billing-format.ts",
+          "note": "用量页注释：api_calls 一期只预留，不展示"
+        },
+        {
+          "path": "upstream/newcube/openapi/specs/README.md",
+          "note": "只有内部网关接口规范，没有 API Key 机制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.webhook-outbound",
+      "title": "数据变化时通知外部系统（Webhook / 回调）",
+      "support": "no",
+      "summary": "表单提交、审批通过等事件不能配置成向外部网址发送通知（Webhook），平台只有站内信和微信推送两种通知渠道。",
+      "cannot": [
+        "表单、审批、问卷都没有「推送到某个 URL」的设置",
+        "审批节点只有「审核节点」和「条件分支」两种，不能插入「调用接口」节点"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "要有人及时知道：在「消息推送设置」建「新数据提交」类任务，推送站内信或微信给指定成员",
+        "要把数据交给别的系统：定期「导出数据」，再到对方系统导入",
+        "审批通过后要联动的内部单据，用栏目配置里的「生成规则」自动生成"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "提交表单后能通知我们的系统吗",
+        "有 Webhook 吗",
+        "审批通过后能调用我们的接口吗",
+        "数据变化能推送到外部吗",
+        "能不能接收回调"
+      ],
+      "keywords": [
+        "Webhook",
+        "回调",
+        "事件推送",
+        "推送到外部",
+        "调用接口",
+        "审批回调",
+        "通知外部系统"
+      ],
+      "related": [
+        "integration.open-api",
+        "integration.automation-trigger"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/types.ts",
+          "note": "可插入的节点类型仅「审核节点」与「条件分支」"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "消息渠道只有站内信和微信推送"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.erp-kingdee-yonyou",
+      "title": "和金蝶、用友、SAP 等 ERP / 财务软件对接",
+      "support": "no",
+      "summary": "没有现成的金蝶、用友、SAP 等对接器，也没有开放接口可以直接联通；数据只能靠导入导出文件交换。",
+      "cannot": [
+        "没有金蝶、用友、SAP 的标准连接器或模板",
+        "没有双向实时同步",
+        "不能自动生成会计凭证推送到财务软件",
+        "数据工厂的数据库连接只取 20 行样例，不能当作和 ERP 的对接"
+      ],
+      "nav": [
+        {
+          "label": "打开数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "从 ERP 到平台：ERP 导出 Excel，在表单「数据管理」用「导入数据」导入（基础版起，单次最多 5000 行）",
+        "从平台到 ERP：表单「导出数据」导出 Excel（单次行数按套餐：免费版 1000、基础版 5000、专业版起 10000）后再导入 ERP",
+        "只做汇总分析：把 ERP 导出的文件导入数据工厂，再做看板（基础版及以上）",
+        "要更紧的集成，请联系实施团队单独评估，不属于标准功能"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "数据工厂属基础版及以上功能。",
+      "questions": [
+        "能和金蝶对接吗",
+        "支持用友吗",
+        "能对接 SAP 吗",
+        "ERP 数据能同步过来吗",
+        "能不能和我们的财务软件打通",
+        "能自动生成凭证吗",
+        "用友 U8 能接吗"
+      ],
+      "keywords": [
+        "金蝶",
+        "用友",
+        "SAP",
+        "ERP对接",
+        "财务软件",
+        "U8",
+        "K3",
+        "凭证",
+        "数据同步",
+        "系统对接"
+      ],
+      "related": [
+        "integration.external-db",
+        "integration.open-api",
+        "integration.gl-accounting"
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "note": "整个仓库未见任何金蝶、用友、SAP 对接代码（全库检索无结果）"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入 5000 行、导出 10000 行上限"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Http/Controllers/ExternalConnectionController.php",
+          "note": "外部连接为 MySQL"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.dingtalk",
+      "title": "对接钉钉（登录、消息、审批）",
+      "support": "no",
+      "summary": "没有钉钉对接：不能用钉钉账号登录，不能把通知发到钉钉，也不能和钉钉审批互通。",
+      "cannot": [
+        "登录方式只有手机号密码、验证码和微信扫码",
+        "站内信、微信之外没有钉钉消息渠道",
+        "不能同步钉钉通讯录"
+      ],
+      "nav": [],
+      "alternatives": [
+        "员工用手机浏览器打开平台地址，登录后可「添加到主屏幕」使用手机端",
+        "通知用「消息推送设置」发站内信，或配置微信服务号推送",
+        "组织架构在「内部组织」手工维护，或用 Excel 批量导入成员"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接钉钉吗",
+        "钉钉登录支持吗",
+        "审批通知能发到钉钉吗",
+        "钉钉通讯录能同步吗",
+        "能在钉钉里打开平台吗"
+      ],
+      "keywords": [
+        "钉钉",
+        "钉钉登录",
+        "钉钉通知",
+        "钉钉审批",
+        "通讯录同步",
+        "DingTalk"
+      ],
+      "related": [
+        "integration.wecom",
+        "integration.feishu",
+        "integration.sso-login"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/locales/langs/zh-cn.ts",
+          "note": "登录与菜单文案里没有钉钉相关项"
+        },
+        {
+          "path": "upstream/newcube/services/users-service/app/Domain/Auth/CompanyWechatConfig.php",
+          "note": "第三方账号体系只有微信公众号配置"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.wecom",
+      "title": "对接企业微信（登录、消息、通讯录）",
+      "support": "no",
+      "summary": "没有企业微信对接：不能企业微信免登，不能推送到企业微信应用，也不能同步通讯录。微信方面只对接了微信公众号 / 服务号。",
+      "cannot": [
+        "没有企业微信应用配置页",
+        "没有企业微信通讯录同步"
+      ],
+      "nav": [],
+      "alternatives": [
+        "要把通知发到微信：配置企业自己的微信服务号，在「微信服务」里用「消息推送」",
+        "组织成员在「内部组织」手工维护或批量导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接企业微信吗",
+        "企业微信免登支持吗",
+        "通知能发企业微信吗",
+        "企业微信通讯录能同步吗",
+        "能在企业微信里用吗"
+      ],
+      "keywords": [
+        "企业微信",
+        "企微",
+        "WeCom",
+        "企微免登",
+        "企微通知",
+        "通讯录同步"
+      ],
+      "related": [
+        "integration.wechat-oa",
+        "integration.dingtalk",
+        "integration.feishu"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/users-service/app/Domain/Auth/CompanyWechatConfig.php",
+          "note": "注释中的「企业微信」实指企业的公众号配置，不是企业微信应用"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/wechat-service/index.vue",
+          "note": "微信服务页签均为公众号能力"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.feishu",
+      "title": "对接飞书（登录、消息）",
+      "support": "no",
+      "summary": "没有飞书对接：不支持飞书账号登录，也没有飞书消息渠道和通讯录同步。",
+      "cannot": [
+        "没有飞书应用配置",
+        "没有飞书机器人或消息推送渠道"
+      ],
+      "nav": [],
+      "alternatives": [
+        "通知用站内信或微信服务号推送",
+        "员工账号在平台内部组织里维护"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接飞书吗",
+        "飞书登录支持吗",
+        "通知能发到飞书吗",
+        "飞书机器人能用吗"
+      ],
+      "keywords": [
+        "飞书",
+        "Lark",
+        "飞书登录",
+        "飞书机器人",
+        "飞书通知"
+      ],
+      "related": [
+        "integration.dingtalk",
+        "integration.wecom"
+      ],
+      "sources": [
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "消息渠道只有站内信和微信"
+        },
+        {
+          "path": "upstream/vueweb/src/store/modules/app/index.ts",
+          "note": "前端无飞书相关登录入口（全库检索 lark/飞书 无业务代码）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.wechat-oa",
+      "title": "对接微信服务号 / 公众号",
+      "support": "partial",
+      "summary": "可以绑定企业自己的微信服务号：配置菜单、自动回复、向员工推送消息、员工微信绑定后免密登录手机端；需要企业自备已认证的服务号并完成域名校验。",
+      "can": [
+        "头像菜单进入「微信服务」，有「微信配置」「公众号菜单」「微信消息」「自动回复」「发布信息」「消息推送」「接收消息」「域名校验」等页签",
+        "员工把微信和账号绑定后，从服务号菜单打开手机端可自动登录",
+        "消息推送在 48 小时互动窗口内走客服消息，否则走模板消息"
+      ],
+      "cannot": [
+        "需要企业自己的服务号及其 AppID、密钥，平台不提供公共服务号",
+        "不同于企业微信，不支持企业微信应用",
+        "只有管理员（有编辑权限）才能看到「微信服务」入口"
+      ],
+      "steps": [
+        "超管或管理员点右上角头像，选「微信服务」",
+        "在「微信配置」填入服务号信息并保存",
+        "在「域名校验」里登记微信要求的校验文件",
+        "在「公众号菜单」配置菜单并发布",
+        "在「消息推送」创建推送任务"
+      ],
+      "nav": [
+        {
+          "label": "打开微信服务",
+          "path": "/user-center/wechat-service"
+        }
+      ],
+      "alternatives": [
+        "不用微信时，通知用站内信即可"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "消息推送属基础版及以上功能。",
+      "questions": [
+        "能接微信公众号吗",
+        "能给员工推微信消息吗",
+        "微信服务号怎么配置",
+        "能微信登录吗",
+        "公众号菜单能放平台入口吗",
+        "自动回复能设吗"
+      ],
+      "keywords": [
+        "微信服务号",
+        "公众号",
+        "微信推送",
+        "公众号菜单",
+        "自动回复",
+        "微信登录",
+        "模板消息",
+        "域名校验"
+      ],
+      "related": [
+        "integration.miniprogram",
+        "integration.wecom"
+      ],
+      "shot": {
+        "path": "/user-center/wechat-service",
+        "what": "「微信服务」页签栏"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/wechat-service/index.vue",
+          "note": "页签：微信配置、公众号菜单、微信消息、自动回复、发布信息、消息推送、接收消息、域名校验"
+        },
+        {
+          "path": "upstream/vueweb/src/layouts/modules/global-header/components/user-avatar.vue",
+          "note": "头像下拉「微信服务」仅有编辑权限时出现"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "微信推送 48h 内客服消息，否则模板消息"
+        },
+        {
+          "path": "upstream/newcube/docs/h5-wechat-oa-login-flow.md",
+          "note": "服务号菜单 H5 授权登录流程"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.miniprogram",
+      "title": "微信小程序",
+      "support": "partial",
+      "summary": "手机浏览器或微信里打开手机版网址就能填报、审批、扫码，不用装小程序。微信小程序目前还是体验版，没有正式发布，普通员工在微信里搜不到。",
+      "can": [
+        "手机端首页有扫一扫，可打开平台二维码对应的填报页",
+        "同一套账号在电脑和手机登录",
+        "小程序订阅消息通过配置小程序账号后可用"
+      ],
+      "cannot": [
+        "小程序还没有正式发布，普通员工搜不到、用不了",
+        "小程序不是在平台里点一下就能生成，需要按小程序源码单独构建发布",
+        "未配置小程序账号时订阅消息等能力不可用，界面会静默降级"
+      ],
+      "steps": [
+        "确认使用方式：手机浏览器直接打开平台地址即可使用手机端",
+        "要用自己的小程序：向实施团队提供小程序账号，由运维配置并发布",
+        "配置完成后员工在小程序里登录使用"
+      ],
+      "nav": [],
+      "alternatives": [
+        "不想做小程序时，直接用手机浏览器访问；扫码填报用平台二维码设置生成入口码"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有小程序吗",
+        "能做成微信小程序吗",
+        "手机上能用吗",
+        "有没有 APP",
+        "手机端能审批吗",
+        "小程序怎么发布"
+      ],
+      "keywords": [
+        "小程序",
+        "微信小程序",
+        "手机端",
+        "移动端",
+        "APP",
+        "H5",
+        "订阅消息",
+        "扫码填报"
+      ],
+      "related": [
+        "integration.wechat-oa",
+        "integration.barcode-pda"
+      ],
+      "sources": [
+        {
+          "path": "部署文档.md",
+          "note": "小程序源码在另一个仓库，构建发布另行处理"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Controllers/Api/V1/MpBridgeController.php",
+          "note": "小程序登录与订阅消息桥，未配置返回未配置状态"
+        },
+        {
+          "path": "mobile-h5/pages/home/index.vue",
+          "note": "手机端「扫码填报」入口"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "小程序目前是体验版（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.sso-login",
+      "title": "对接我们自己的账号体系 / 单点登录（SSO）",
+      "support": "no",
+      "summary": "不支持企业自有账号体系的单点登录（LDAP、AD、CAS、OAuth 等）；登录方式是平台账号的手机号密码、验证码和微信扫码。",
+      "cannot": [
+        "没有 SSO 配置页",
+        "没有 LDAP / AD 同步",
+        "不能免登录从自家门户跳转进入"
+      ],
+      "nav": [],
+      "alternatives": [
+        "账号和组织用「内部组织」手工维护，成员可用 Excel 批量导入",
+        "电脑端可以用「短信登录」，员工不用记密码"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "支持单点登录吗",
+        "能对接 AD 域吗",
+        "能用我们公司的账号登录吗",
+        "能从我们门户直接跳进来吗",
+        "支持 LDAP 吗"
+      ],
+      "keywords": [
+        "单点登录",
+        "SSO",
+        "LDAP",
+        "AD域",
+        "CAS",
+        "OAuth",
+        "免登录",
+        "统一认证"
+      ],
+      "related": [
+        "integration.dingtalk",
+        "integration.iframe-external"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/login/modules/code-login.vue",
+          "note": "登录模块只有验证码登录等内置方式"
+        },
+        {
+          "path": "bridge-service/routes/api.php",
+          "note": "唯一的单点登录通道是和合作平台约定的专用对接，非通用 SSO"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.external-db",
+      "title": "直接读取外部数据库的数据",
+      "support": "no",
+      "summary": "不能当正式数据源：界面上能建 MySQL 连接，但只在建数据集时取 20 行样例，之后不会再去读库，数据不完整也不更新。",
+      "can": [
+        "可以填连接信息并做「连接测试」，看看表和字段长什么样"
+      ],
+      "cannot": [
+        "只取前 20 行样例，取不到全部数据",
+        "外部库更新后，数据集和看板不会跟着变，定时重算也只是重算这份样例",
+        "只认 MySQL，不支持 SQL Server、Oracle、PostgreSQL",
+        "不能把数据写回外部库",
+        "默认不允许连接本机或内网地址"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "从原系统导出 Excel 或 CSV，在数据工厂用文件导入，需要更新时重新导入",
+        "需要长期维护的，建一张表单，把 Excel 导入表单后再接入数据工厂",
+        "必须自动同步的，联系平台客服评估定制对接"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "数据工厂属基础版及以上功能。",
+      "switches": [
+        "f_data_factory",
+        "DF_EXTERNAL_HOST_ALLOWLIST"
+      ],
+      "questions": [
+        "能直接连我们的数据库吗",
+        "能读取 ERP 的数据库吗",
+        "支持 SQL Server 吗",
+        "外部数据库能写入吗",
+        "内网数据库能连吗",
+        "能连 Oracle 吗"
+      ],
+      "keywords": [
+        "外部数据库",
+        "数据库连接",
+        "MySQL",
+        "数据工厂",
+        "数据源",
+        "只读",
+        "SQL Server",
+        "Oracle",
+        "内网数据库"
+      ],
+      "related": [
+        "datafactory.external-mysql",
+        "integration.erp-kingdee-yonyou"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Http/Controllers/ExternalConnectionController.php",
+          "note": "外部连接按 MySQL 处理"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/app/Support/Jdy2ExternalDbGuard.php",
+          "note": "默认拒绝本机和内网地址，需白名单"
+        },
+        {
+          "path": "overlay/newcube/services/datafactory-service/config/jdy2_df.php",
+          "note": "external_host_guard 默认 enforce、最小端口、连接超时"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/data-factory/dataset/CreateConnectionDialog.vue",
+          "note": "连接表单字段：连接名称、主机、端口、用户名、密码、连接测试"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/DatabaseDatasetService.php",
+          "note": "建数据集时固定只读 20 行"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/DataSourcePreviewReader.php",
+          "note": "运行时只读保存下来的样例"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.iframe-external",
+      "title": "把外部网页 / 系统嵌进平台菜单（iframe 外链）",
+      "support": "no",
+      "summary": "不能在系统栏目里添加一个指向外部网址的页面，栏目类型只有分组、表单、聚合页、仪表盘和自定义页面；自定义页面也打不开别的网站。",
+      "cannot": [
+        "新建栏目里没有「外链」或「iframe」类型",
+        "自定义页面运行在隔离框架里，连不了网、打不开别的网站"
+      ],
+      "nav": [],
+      "alternatives": [
+        "在表单里放一个「单行文本」字段存外部系统网址，用户复制打开",
+        "在「富文本」字段里放带链接的说明",
+        "把平台入口放到对方系统：把平台地址作为链接放进对方页面或做成浏览器书签"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能把我们的 OA 嵌进菜单吗",
+        "菜单能挂外部链接吗",
+        "能用 iframe 嵌入别的网站吗",
+        "怎么把第三方页面放到平台里",
+        "能内嵌报表系统吗"
+      ],
+      "keywords": [
+        "iframe",
+        "外链",
+        "嵌入",
+        "内嵌网页",
+        "外部链接",
+        "菜单外链",
+        "嵌入第三方"
+      ],
+      "related": [
+        "integration.custom-code",
+        "integration.public-form-link"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue",
+          "note": "栏目类型只有 group、form、aggregate、dashboard"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面隔离框架里连不了网、打不开别的网站"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.public-form-link",
+      "title": "让外部人员（无账号）填表单 / 表单对外公开链接",
+      "support": "no",
+      "summary": "普通表单目前不能生成给外部人员免登录填写的公开链接，表单里的分享页只是演示级；需要对外收集请用「问卷管理」。",
+      "cannot": [
+        "表单没有可用的公开填写链接",
+        "外部客户填写的数据不能直接落进表单"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "对外收集信息：用「问卷管理」新建问卷，发布后用公开链接或二维码，默认匿名填写",
+        "答卷再用「导出 Excel」导出，到表单「数据管理」用「导入数据」导入",
+        "对内员工填报：给员工开账号，用「二维码设置」生成填报码，扫码登录后填写"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "客户能直接填我的表单吗",
+        "表单能生成公开链接吗",
+        "外部人员不登录怎么提交数据",
+        "怎么对外收集报名信息",
+        "表单分享链接能用吗"
+      ],
+      "keywords": [
+        "公开链接",
+        "表单分享",
+        "外部填报",
+        "免登录",
+        "对外收集",
+        "分享表单",
+        "公开表单"
+      ],
+      "related": [
+        "integration.iframe-external"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/share/form-share-mock-storage.ts",
+          "note": "表单分享页使用本地模拟存储"
+        },
+        {
+          "path": "survey-service/routes/api.php",
+          "note": "问卷有公开填写接口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.custom-code",
+      "title": "自己写代码 / 脚本 / 插件扩展平台",
+      "support": "partial",
+      "summary": "能写的只有「自定义页面」：一个只读的展示页（Vue 单文件加数据清单），目前要自己写代码；没有服务端脚本、自定义按钮代码或插件机制。",
+      "can": [
+        "自定义页面有「代码」页签可直接编辑页面源码，配「清单」页签登记要读的数据",
+        "可读取本系统表单字段和数据工厂结果，做卡片、多标签、看板、时间轴等自由排版",
+        "平台对企业开放页面助手后，可以让 AI 帮忙生成页面（目前还没有对企业开放）"
+      ],
+      "cannot": [
+        "AI 页面助手目前平台还没有对企业开放，要由平台开启",
+        "自定义页面这一期只读：不能新增、修改、删除数据",
+        "页面在隔离框架里运行，不能联网、不能调用外部接口",
+        "没有服务端脚本、触发器、存储过程，也没有自定义字段类型、自定义审批节点或插件包",
+        "字段公式只能引用同一张表单的字段"
+      ],
+      "steps": [
+        "在系统里新建「自定义页面」栏目并打开设计工作台",
+        "在「代码」页签直接写页面，或从平台提供的模板改，在「清单」页签登记要读的表单和字段",
+        "在「预览」页签确认效果",
+        "确认无误后点发布，按栏目发布范围授权"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要自动计算：用字段公式、数据工厂的计算字段",
+        "要自动生成下游单据：用栏目配置里的「生成规则」",
+        "要定制开发：在「生态合作 → 合作伙伴名录」找服务商，或联系平台客服"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "自定义页面各套餐可用；页面助手按套餐是基础版及以上，但目前平台还没有对企业开放。",
+      "switches": [
+        "f_custom_page",
+        "f_page_assist",
+        "PAGE_AI_COMPANIES"
+      ],
+      "questions": [
+        "我能自己写代码吗",
+        "能写脚本吗",
+        "能不能二次开发",
+        "有没有插件机制",
+        "能自定义按钮逻辑吗",
+        "能写 JavaScript 吗",
+        "有没有服务端脚本"
+      ],
+      "keywords": [
+        "自己写代码",
+        "脚本",
+        "插件",
+        "二次开发",
+        "自定义页面",
+        "Vue",
+        "JavaScript",
+        "扩展",
+        "低代码开发"
+      ],
+      "related": [
+        "integration.plugin-market",
+        "integration.automation-trigger"
+      ],
+      "sources": [
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "页面 = 数据清单 + Vue 单文件；隔离运行，这一期只读"
+        },
+        {
+          "path": "overlay/vueweb/src/views/custom-page/studio/index.vue",
+          "note": "工作台：预览 / 方案 / 清单 / 代码 / 版本"
+        },
+        {
+          "path": "page-service/toolchain/runtime/sdk.js",
+          "note": "动作接口返回 NOT_YET：这一期页面只能看数据"
+        },
+        {
+          "path": "page-service/routes/api.php",
+          "note": "f_custom_page、f_page_assist 开关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.plugin-market",
+      "title": "插件 / 应用市场：装现成的应用",
+      "support": "partial",
+      "summary": "左侧「应用市场」已开放，可以安装平台上架的现成系统和模板；订阅试用、服务商自助上架目前未开放，也没有可编程插件。",
+      "can": [
+        "左侧「应用市场」可搜索、预览、购买并安装整套系统或单个模板",
+        "已装应用在「我的应用」里管理，可升级、修复、卸载，也能申请售后"
+      ],
+      "cannot": [
+        "企业不能自己写插件扩展平台功能",
+        "市场里的商品是搭好的系统或模板，不是可编程插件",
+        "服务商自助上架、订阅和试用目前平台未开启，可选的应用还不多"
+      ],
+      "steps": [
+        "左侧菜单进入「应用市场」",
+        "搜索需求关键词，如「进销存」",
+        "进入详情查看结构和价格，按提示下单",
+        "安装向导里选择安装到哪、人员映射后完成"
+      ],
+      "nav": [
+        {
+          "label": "打开应用市场",
+          "path": "/app-market/home"
+        }
+      ],
+      "alternatives": [
+        "市场没有合适的：用「AI生成系统」一句话生成，或让合作伙伴定制"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_MENU_INJECT",
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SUBSCRIPTION_ENABLED"
+      ],
+      "questions": [
+        "有没有插件市场",
+        "能装别人做好的应用吗",
+        "现成的进销存有吗",
+        "怎么买模板",
+        "应用市场在哪",
+        "能自己开发插件上架吗"
+      ],
+      "keywords": [
+        "应用市场",
+        "插件",
+        "模板市场",
+        "安装应用",
+        "进销存",
+        "现成系统",
+        "服务商上架"
+      ],
+      "related": [
+        "integration.custom-code"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_market.php",
+          "note": "menu_inject 开关"
+        },
+        {
+          "path": "product/14-应用市场方案.md",
+          "note": "市场商品类型与入口"
+        },
+        {
+          "path": "market-service/database/seeders/CatalogSeeder.php",
+          "note": "进销存等类目种子"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.scheduled-jobs",
+      "title": "定时任务（定时跑、定时提醒、定时发消息）",
+      "support": "partial",
+      "summary": "有三类定时：数据工厂结果定时重算、消息推送里的定时通知、表单日期提醒；没有可自由编写的定时脚本。",
+      "can": [
+        "数据工厂：可设置按 5 分钟、10 分钟、30 分钟、每天、每周等重算，结果给看板刷新",
+        "「消息推送设置」可按固定时间向指定成员发站内信或微信",
+        "表单里的日期字段可设「提前或延后若干时间」提醒到点的人"
+      ],
+      "cannot": [
+        "定时间隔受套餐限制；免费版没有数据工厂和消息推送，用不了定时任务",
+        "不能定时执行自定义代码、调用外部接口或定时导出文件",
+        "已排期的日期提醒在单据办结或删除后不会自动取消"
+      ],
+      "steps": [
+        "进入「基础设置」→「消息推送设置」建「按固定时间发送」的任务，或建日期提醒",
+        "数据工厂：在「数据工厂设置」里给数据流设置刷新周期",
+        "回到消息记录里查看是否发出"
+      ],
+      "nav": [
+        {
+          "label": "打开消息推送设置",
+          "path": "/basic-settings/message-push"
+        },
+        {
+          "label": "打开数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "定时导出需求：人工定期「导出数据」；定时汇总统计：数据工厂加仪表盘"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "定时最短间隔、定时任务个数、消息条数随套餐变化，以「费用中心」为准。",
+      "switches": [
+        "f_message_push",
+        "f_data_factory"
+      ],
+      "questions": [
+        "能设置定时任务吗",
+        "能每天定时提醒吗",
+        "能定时发消息吗",
+        "数据能定时刷新吗",
+        "能定时执行脚本吗",
+        "到期提醒怎么设置"
+      ],
+      "keywords": [
+        "定时任务",
+        "定时提醒",
+        "定时发送",
+        "cron",
+        "定时刷新",
+        "日期提醒",
+        "到期提醒",
+        "每天提醒"
+      ],
+      "related": [
+        "integration.automation-trigger",
+        "integration.webhook-outbound"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cron/CronScheduleMapper.php",
+          "note": "every_5m、every_10m、every_30m、daily、weekly"
+        },
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "消息任务类型：定时、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "df_min_schedule_minutes、crontab_tasks 额度"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.automation-trigger",
+      "title": "自动化触发（如果……就自动……）",
+      "support": "partial",
+      "summary": "没有通用的「如果…就…」自动化引擎，但有几种固定的自动联动：审批通过或被拒后自动生成下一张单据、新数据提交时自动发通知、表单日期到点提醒。",
+      "can": [
+        "「生成规则」可设「自动生成」：来源单据审批「流程通过时」或「流程被拒绝时」自动按规则生成目标表单记录，并可设生成条件",
+        "消息推送可设「新数据提交」触发通知"
+      ],
+      "cannot": [
+        "不能自定义触发条件（如字段值变化时触发动作）",
+        "回写上游单据目前不能自己在页面上配置，只能查看已有规则的回写记录",
+        "不能触发外部接口、邮件或短信",
+        "审批超时提醒、审批完成后自动发外部通知都不支持"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统和栏目配置",
+        "在栏目配置里点「生成规则」，点「新建规则」，选来源表单和「生成到」的目标表单",
+        "在「字段对应」「生成条件」里配置，「什么时候生成」选自动"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要字段变化即提醒：用消息推送的「新数据提交」任务配过滤条件"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "单据生成属基础版及以上功能。",
+      "switches": [
+        "f_docgen"
+      ],
+      "questions": [
+        "能设置自动化规则吗",
+        "审批通过后自动生成下一张单据吗",
+        "字段改了能自动触发吗",
+        "能不能做自动流转",
+        "提交后自动通知谁",
+        "能自动触发邮件吗"
+      ],
+      "keywords": [
+        "自动化",
+        "触发器",
+        "自动生成单据",
+        "回写",
+        "生成规则",
+        "审批通过自动",
+        "联动",
+        "下推"
+      ],
+      "related": [
+        "integration.cross-table-update",
+        "integration.cross-system-workflow",
+        "integration.scheduled-jobs"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue",
+          "note": "界面文字：新建规则、自动生成、流程通过时、流程被拒绝时、回写、跟随更新"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php",
+          "note": "auto.on 为 approved 或 rejected；回写最多 5 条"
+        },
+        {
+          "path": "overlay/patch-upstream.mjs",
+          "note": "栏目配置预览页加「生成规则」按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:960",
+          "note": "回写在页面上只显示不能改"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.e-signature",
+      "title": "电子签章 / 法律认可的电子合同",
+      "support": "partial",
+      "summary": "没有对接 CA 机构或第三方电子签章，不能出具有法律效力的电子合同；审批节点和问卷支持手写签名，可作为内部确认留痕。",
+      "can": [
+        "审批流节点可开启「手写签名」，同意、拒绝、退回等操作时签名并显示在流程动态里",
+        "问卷有「手写签名」题",
+        "审批和打印模板可留出签字栏"
+      ],
+      "cannot": [
+        "没有接入法大大、契约锁、e签宝等签章服务",
+        "手写签名图不带 CA 证书和时间戳，不能当作法律意义上的电子签章",
+        "没有合同签署流程（发起、多方签署、归档验真）"
+      ],
+      "steps": [
+        "进入「基础设置」→「审批流设置」，打开审批流设计",
+        "选中审核节点，打开「手写签名」开关，必要时设必填",
+        "发起审批后，审批人操作时在签名区手写"
+      ],
+      "nav": [
+        {
+          "label": "打开审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "需要法律效力的合同：线下签或使用第三方签章平台，把已签合同 PDF 作为附件放进表单留档"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有电子签章吗",
+        "合同能在线签吗",
+        "能对接法大大吗",
+        "审批能手写签名吗",
+        "电子签名有法律效力吗",
+        "能对接契约锁吗"
+      ],
+      "keywords": [
+        "电子签章",
+        "电子签名",
+        "手写签名",
+        "电子合同",
+        "法大大",
+        "契约锁",
+        "e签宝",
+        "CA"
+      ],
+      "related": [
+        "integration.attendance"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/index.vue",
+          "note": "「手写签名」节点开关说明"
+        },
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "问卷有 signature 题型"
+        },
+        {
+          "path": "README.md",
+          "note": "仓库内未见任何第三方电子签章对接代码"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.payment",
+      "title": "在线收款 / 支付（企业向自己客户收钱）",
+      "support": "no",
+      "summary": "平台没有给企业收款用的支付功能：不能在表单或页面里接微信支付、支付宝收款；平台自己的在线支付也仍在预留阶段，目前以钱包余额和对公转账为主。",
+      "cannot": [
+        "表单没有支付字段，不能向填写人收款",
+        "不支持支付回调联动单据状态",
+        "平台套餐购买的在线支付渠道在界面上标注为「即将开通」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "收款状态由人工在表单里登记：用「单选」字段记录已收 / 未收，用「数字」字段记金额",
+        "对账汇总：数据工厂对收款表求和，仪表盘展示"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能在线支付吗",
+        "能对接微信支付吗",
+        "客户下单能直接付款吗",
+        "能接支付宝吗",
+        "表单能收款吗"
+      ],
+      "keywords": [
+        "支付",
+        "收款",
+        "微信支付",
+        "支付宝",
+        "在线付款",
+        "聚合支付",
+        "收银台"
+      ],
+      "related": [
+        "integration.gl-accounting"
+      ],
+      "sources": [
+        {
+          "path": "product/10-套餐钱包研发契约.md",
+          "note": "收银台「在线渠道即将开通」，当前余额支付与对公转账"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts",
+          "note": "字段类型中没有支付字段"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.map-location",
+      "title": "地图、定位、轨迹",
+      "support": "no",
+      "summary": "表单、看板里没有地图控件：没有定位字段、地图选点、轨迹，也没有地图图表；只有微信服务号配置里有一个地址选点工具。",
+      "cannot": [
+        "表单字段里没有定位或地图选点类型",
+        "仪表盘组件只有文本、时钟、计数器、指标卡、柱状图、折线图、饼图、排行榜、明细表、进度条、筛选器",
+        "没有电子围栏和轨迹回放"
+      ],
+      "nav": [],
+      "alternatives": [
+        "地址用「单行文本」字段让填写人手输，统计时用数据工厂按区域分组汇总，再用柱状图、饼图展示",
+        "现场位置记录可让填写人在「图片」字段拍照留证"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能在表单里定位吗",
+        "有地图组件吗",
+        "能看人员轨迹吗",
+        "看板能显示地图吗",
+        "能地图选点吗"
+      ],
+      "keywords": [
+        "地图",
+        "定位",
+        "GPS",
+        "轨迹",
+        "地图选点",
+        "电子围栏",
+        "热力图"
+      ],
+      "related": [
+        "integration.iot",
+        "integration.attendance"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/types/schema.ts",
+          "note": "DashboardWidgetType 枚举无地图"
+        },
+        {
+          "path": "study/07-前端表单设计器与CUBE.md",
+          "note": "22 种字段类型里没有定位字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/wechat-service/wechat-config/amap-address-picker.vue",
+          "note": "地址选点仅用于微信配置"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.iot",
+      "title": "IoT 设备数据接入（传感器、硬件）",
+      "support": "no",
+      "summary": "不能接入传感器、智能硬件等设备的实时数据；界面里没有设备接入、协议配置功能。",
+      "cannot": [
+        "没有设备管理和设备数据采集",
+        "站内信用的消息通道只用于通知，不开放给设备"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "设备数据由对方系统导出成 Excel / CSV，再导入表单或数据工厂做统计",
+        "巡检、点检类场景：用「二维码设置」给设备贴码，员工扫码填点检表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接传感器吗",
+        "能采集设备数据吗",
+        "有物联网功能吗",
+        "设备能自动上报吗",
+        "MQTT 能接入吗"
+      ],
+      "keywords": [
+        "IoT",
+        "物联网",
+        "传感器",
+        "设备接入",
+        "MQTT",
+        "硬件",
+        "设备数据"
+      ],
+      "related": [
+        "integration.map-location",
+        "integration.barcode-pda"
+      ],
+      "sources": [
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "MQTT 只用于站内信推送；协议网关 jdy2 未见前端使用"
+        },
+        {
+          "path": "product/14-应用市场方案.md",
+          "note": "硬件商品后续才做"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.backup-export",
+      "title": "数据备份与导出带走",
+      "support": "partial",
+      "summary": "表单数据可以随时导出 Excel 带走；没有「一键导出全部数据」或企业自助备份恢复，整库备份由平台运维负责。",
+      "can": [
+        "表单「数据管理」里点「导出数据」，按当前视图、筛选、排序导出 Excel，单次行数按套餐：免费版 1000、基础版 5000、专业版起 10000，并按数据权限裁剪",
+        "卸载应用时可选「导出数据后删除」，每张表单导出一个 CSV 加一份配置快照（不含附件文件），导出文件保留 30 天",
+        "「导入数据」支持 Excel 导入，单次最多 5000 行、100 列",
+        "问卷答卷可导出 Excel"
+      ],
+      "cannot": [
+        "没有整个系统一键打包导出",
+        "附件文件需另行下载",
+        "企业不能自行备份或恢复整库",
+        "超过本套餐单次行数的数据需分批筛选导出"
+      ],
+      "steps": [
+        "进入系统的「数据管理」页",
+        "设置好筛选条件和视图",
+        "点「导出数据」，选字段后导出",
+        "到「导入导出记录」里下载文件"
+      ],
+      "nav": [],
+      "alternatives": [
+        "数据量大：按月份或状态分批导出",
+        "需要长期留存：定期导出并自行保管，附件另行下载"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "Excel 导出各套餐可用；Excel 导入属基础版及以上。",
+      "switches": [
+        "f_form_export",
+        "f_form_import"
+      ],
+      "questions": [
+        "数据能导出带走吗",
+        "怎么备份数据",
+        "我们不用了数据能拿走吗",
+        "能一键导出所有数据吗",
+        "导出有行数限制吗",
+        "附件能导出吗",
+        "系统多久备份一次"
+      ],
+      "keywords": [
+        "数据导出",
+        "备份",
+        "带走数据",
+        "导出Excel",
+        "数据迁移",
+        "数据导入",
+        "整库备份",
+        "数据管理"
+      ],
+      "related": [
+        "integration.private-deploy",
+        "integration.data-isolation"
+      ],
+      "shot": {
+        "path": "/cube",
+        "what": "系统「数据管理」页的「导出数据」弹窗"
+      },
+      "sources": [
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导出 10000 行、导入 5000 行 / 100 列"
+        },
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/export-dialog.vue",
+          "note": "「导出数据」弹窗"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/index.vue",
+          "note": "卸载「导出数据后删除」：每张表单一个 CSV，保留 30 天，不含附件"
+        },
+        {
+          "path": "server/backup.sh",
+          "note": "整库备份是运维脚本，企业无自助入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.private-deploy",
+      "title": "私有化部署：部署到企业自己的服务器",
+      "support": "partial",
+      "summary": "可以，由我们的交付团队用整套部署脚本装到企业自己的 Linux 服务器上；不是安装包自助安装，需要多台服务器、能访问外网，并有运维配合。",
+      "can": [
+        "提供整套部署脚本和部署文档，可部署在企业自己的机房或云服务器",
+        "推荐三台：入口机、应用机、备份机，应用机建议 16 核 32GB 起",
+        "有每日备份、更新、健康检查脚本"
+      ],
+      "cannot": [
+        "不是一键安装包，需要懂 Linux 和数据库的人配合",
+        "应用机必须能访问外网（AI 模型、短信、在线文档等服务都在外部）",
+        "完全断网的内网环境下，AI 生成、在线文档、短信验证码等功能不可用",
+        "使用外部服务需要企业自备账号和密钥"
+      ],
+      "steps": [
+        "联系交付团队评估需求，确认服务器数量与规格",
+        "准备服务器、域名和证书",
+        "交付团队按文档逐步安装并验收",
+        "开通平台管理员账号和套餐"
+      ],
+      "nav": [],
+      "alternatives": [
+        "先用云上租户版试用，数据可导出后迁移",
+        "不想自己运维：使用平台提供的在线服务"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能部署到我们自己服务器吗",
+        "支持私有化部署吗",
+        "能不能内网部署",
+        "部署需要什么服务器",
+        "有没有安装包",
+        "离线能用吗"
+      ],
+      "keywords": [
+        "私有化",
+        "私有部署",
+        "本地部署",
+        "内网部署",
+        "自建服务器",
+        "部署",
+        "离线",
+        "服务器要求"
+      ],
+      "related": [
+        "integration.deploy-platform",
+        "integration.xinchuang",
+        "integration.backup-export"
+      ],
+      "sources": [
+        {
+          "path": "部署文档.md",
+          "note": "三台机器拓扑、规格建议、必须能出公网、未在全新机器验证过的提示"
+        },
+        {
+          "path": "server/01-prepare.sh",
+          "note": "Debian / Ubuntu 兼容层与 CentOS 路径"
+        },
+        {
+          "path": "README.md",
+          "note": "各服务端口与外部依赖"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.deploy-platform",
+      "title": "部署拓扑、系统要求与文档冲突（平台运维）",
+      "support": "partial",
+      "summary": "代码支持单机、三机和多机集群部署：全部配置集中在一个 jdy2.conf，多机由 cluster.sh 发布；但部署文档只写 CentOS Stream 9，而现网实际是 Ubuntu 24.04。",
+      "can": [
+        "脚本里的 Debian 兼容层可自动补齐 Ubuntu / Debian 所需路径和包",
+        "cluster.sh 支持多机分角色发布、探测系统和出网状态",
+        "多机集群建议 5 台，最少 3 台，内网互通、仅入口机有公网"
+      ],
+      "cannot": [
+        "部署文档里「Ubuntu 不行」已过期，以代码里的兼容层为准",
+        "整套流程文档自述未在全新机器上完整演练",
+        "MongoDB 默认无口令只听本机，不能对外开放",
+        "应用与数据库默认同机，拆库要改脚本"
+      ],
+      "steps": [
+        "先读 部署文档.md 和 product/25-多服务器正式部署需求.md",
+        "准备 jdy2.conf（参照 jdy2.conf.example 和 config-registry.json）",
+        "按 server/ 目录编号顺序执行脚本，每步看输出",
+        "用 health.sh 验收，用 backup.sh 验证备份"
+      ],
+      "nav": [],
+      "alternatives": [
+        "发布和回滚按 product/release/ 下的发布记录流程执行"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "部署支持什么操作系统",
+        "多机怎么部署",
+        "Ubuntu 能装吗",
+        "部署文档和现网不一致吗"
+      ],
+      "keywords": [
+        "部署",
+        "CentOS",
+        "Ubuntu",
+        "cluster",
+        "jdy2.conf",
+        "多机",
+        "拓扑",
+        "兼容层"
+      ],
+      "related": [
+        "integration.private-deploy"
+      ],
+      "sources": [
+        {
+          "path": "部署文档.md",
+          "note": "CentOS Stream 9 与「Ubuntu 不行」的旧说法"
+        },
+        {
+          "path": "server/01-prepare.sh",
+          "note": "Ubuntu / Debian 兼容层"
+        },
+        {
+          "path": "server/cluster.sh",
+          "note": "多机发布与主机探测"
+        },
+        {
+          "path": "product/25-多服务器正式部署需求.md",
+          "note": "目标拓扑与单机假设点"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.i18n",
+      "title": "多语言 / 英文界面",
+      "support": "no",
+      "summary": "目前只有简体中文界面：前端里的英文切换已被关闭，新增功能页面也只写了中文。",
+      "cannot": [
+        "界面语言不能切换成英文或其他语言",
+        "表单内容、审批文字按用户自己录入的语言显示，不做翻译"
+      ],
+      "nav": [],
+      "alternatives": [
+        "字段名、选项、说明等自己录入的内容可直接写成英文，满足外籍员工使用",
+        "对外表单或问卷的题目也可按需写成双语"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "有英文版吗",
+        "能切换语言吗",
+        "支持多语言吗",
+        "外国员工怎么用",
+        "能做国际化吗"
+      ],
+      "keywords": [
+        "多语言",
+        "英文",
+        "国际化",
+        "i18n",
+        "语言切换",
+        "English",
+        "外语"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/constants/i18n.ts",
+          "note": "I18N_ENGLISH_ENABLED = false，只保留中文"
+        },
+        {
+          "path": "upstream/vueweb/src/store/modules/app/index.ts",
+          "note": "切换语言被锁回默认中文"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.xinchuang",
+      "title": "国产化 / 信创环境适配",
+      "support": "no",
+      "summary": "没有做过麒麟、统信、达梦、鲲鹏、龙芯等信创环境的适配和测试，不能承诺信创认证。",
+      "cannot": [
+        "没有信创适配记录和认证材料",
+        "数据库用 MySQL 和 MongoDB，没有适配达梦、人大金仓等国产数据库",
+        "没有国密算法支持的说明"
+      ],
+      "nav": [],
+      "alternatives": [
+        "普通 Linux 服务器（Ubuntu、CentOS 系）可私有化部署",
+        "信创需求请先提供环境清单，由交付团队评估"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "支持国产化吗",
+        "能跑在麒麟系统上吗",
+        "支持达梦数据库吗",
+        "有信创认证吗",
+        "能部署在国产服务器上吗"
+      ],
+      "keywords": [
+        "信创",
+        "国产化",
+        "麒麟",
+        "统信",
+        "达梦",
+        "鲲鹏",
+        "龙芯",
+        "国密"
+      ],
+      "related": [
+        "integration.private-deploy",
+        "integration.dengbao"
+      ],
+      "sources": [
+        {
+          "path": "部署文档.md",
+          "note": "只在 CentOS 和 Ubuntu 系上部署过，依赖 MySQL 与 MongoDB"
+        },
+        {
+          "path": "server/01-prepare.sh",
+          "note": "仅有 Debian / CentOS 系兼容处理"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.concurrency-volume",
+      "title": "并发用户数与数据量上限",
+      "support": "partial",
+      "summary": "平台没有给出并发用户数的承诺或压测报告；数据量按套餐限制记录数，导入导出和单文件也有固定上限。",
+      "can": [
+        "记录数、成员数、系统数、存储空间、单文件大小都按套餐配额执行，超出会提示升级",
+        "每个企业的数据在独立数据库中，互不影响",
+        "多机部署可横向增加应用机"
+      ],
+      "cannot": [
+        "没有并发用户数的官方指标和压测数据",
+        "单次导入最多 5000 行；导出单次行数按套餐：免费版 1000、基础版 5000、专业版起 10000",
+        "同一时间 AI 生成任务数有限，需排队"
+      ],
+      "steps": [
+        "在「费用中心」查看当前套餐的记录数、成员数、存储额度",
+        "数据量大的企业提前联系交付团队评估规格"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "超大数据量分析：用数据工厂汇总后在看板展示，减少明细页的大查询"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "记录数等随套餐递增，具体数字以「费用中心」为准。",
+      "questions": [
+        "能支持多少人同时用",
+        "一个表能存多少条数据",
+        "数据量大了会卡吗",
+        "有没有压测",
+        "并发支持多少",
+        "导出行数有限制吗"
+      ],
+      "keywords": [
+        "并发",
+        "数据量",
+        "性能",
+        "记录数上限",
+        "压测",
+        "大数据量",
+        "容量",
+        "存储额度"
+      ],
+      "related": [
+        "integration.backup-export",
+        "integration.private-deploy"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "max_records、max_employees、storage_mb、single_file_mb 额度"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出行数上限"
+        },
+        {
+          "path": "部署文档.md",
+          "note": "实测只有几个人使用，未做压测"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.browser",
+      "title": "浏览器和终端要求",
+      "support": "partial",
+      "summary": "电脑端用较新的 Chrome、Edge、Firefox、Safari 即可，不支持 IE；手机端用手机浏览器或配套小程序。",
+      "can": [
+        "兼容目标：Chrome 87 及以上、Edge 88 及以上、Safari 14 及以上、Firefox 长期支持版",
+        "手机端用浏览器打开即可，也可用小程序",
+        "在线文档、微信相关功能依赖对应第三方服务可用"
+      ],
+      "cannot": [
+        "不支持 IE 浏览器",
+        "没有桌面客户端"
+      ],
+      "steps": [
+        "使用 Chrome 或 Edge 新版本访问平台地址",
+        "遇到页面异常先更新浏览器、清缓存再试"
+      ],
+      "nav": [],
+      "alternatives": [
+        "旧系统电脑可先安装新版 Chrome 或 Edge 再使用"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "要用什么浏览器",
+        "IE 能用吗",
+        "支持 Safari 吗",
+        "有没有电脑客户端",
+        "手机上能用吗"
+      ],
+      "keywords": [
+        "浏览器",
+        "IE",
+        "Chrome",
+        "Edge",
+        "兼容性",
+        "客户端",
+        "Safari"
+      ],
+      "related": [
+        "integration.miniprogram"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/.browserslistrc",
+          "note": "Chrome ≥ 87、Firefox ESR、Safari ≥ 14、Edge ≥ 88"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.data-isolation",
+      "title": "数据安全与企业之间的隔离",
+      "support": "yes",
+      "summary": "每个企业的数据存放在各自独立的数据库里，登录令牌绑定企业；企业内再按角色、数据可见范围控制谁能看什么。",
+      "can": [
+        "企业之间数据独立库存放、互不可见",
+        "企业内有角色、管理员权限、数据可见范围（仅添加、本人、本部门、全部）",
+        "有登录日志和操作日志，见「审计与日志」",
+        "访问走 HTTPS（域名部署时）"
+      ],
+      "cannot": [
+        "没有提供客户自管密钥或字段级加密",
+        "AI 功能会把必要的内容发给外部大模型服务处理，涉及敏感数据请先评估后再使用"
+      ],
+      "steps": [
+        "超管在「组织权限」设置成员角色和管理员权限",
+        "在表单里设置数据可见范围",
+        "定期在「审计与日志」查看登录日志和操作日志"
+      ],
+      "nav": [
+        {
+          "label": "打开登录日志",
+          "path": "/org-security/login-log"
+        }
+      ],
+      "alternatives": [
+        "对数据出境敏感的企业，可考虑私有化部署，或不使用 AI 功能"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "数据安全吗",
+        "别的企业能看到我们的数据吗",
+        "数据存在哪里",
+        "怎么设置谁能看什么",
+        "有没有权限控制",
+        "AI 会泄露数据吗"
+      ],
+      "keywords": [
+        "数据安全",
+        "数据隔离",
+        "多租户",
+        "权限控制",
+        "加密",
+        "数据存放",
+        "隐私",
+        "AI数据安全"
+      ],
+      "related": [
+        "integration.audit-log",
+        "integration.dengbao",
+        "integration.private-deploy"
+      ],
+      "sources": [
+        {
+          "path": "study/00-总览.md",
+          "note": "中心库加每个企业一个租户库，表单数据 Mongo 正文"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Prompt/PlatformPrimer.php",
+          "note": "AI 调用外部模型"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php",
+          "note": "「审计与日志」菜单"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.audit-log",
+      "title": "审计日志：登录日志与操作日志",
+      "support": "partial",
+      "summary": "「审计与日志」里有登录日志、操作日志和平台操作记录；免费版只能看近期登录日志，操作日志和更长回看期需要基础版及以上。",
+      "can": [
+        "「登录日志」记录时间、方式、设备和结果，免费版回看 7 天",
+        "「操作日志」记录成员的写操作，完整版回看 90 天并可导出"
+      ],
+      "cannot": [
+        "操作日志不记录表单内容本身",
+        "免费版没有操作日志",
+        "日志不能自行删除或修改"
+      ],
+      "steps": [
+        "左侧菜单进入「审计与日志」",
+        "点「登录日志」或「操作日志」，选条件查询",
+        "按时间、人员筛选，需要时导出"
+      ],
+      "nav": [
+        {
+          "label": "打开登录日志",
+          "path": "/org-security/login-log"
+        },
+        {
+          "label": "打开操作日志",
+          "path": "/org-security/operation-log"
+        }
+      ],
+      "alternatives": [
+        "免费版需要留痕：用表单自带的修改留痕功能"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "操作日志、90 天回看和导出属基础版及以上。",
+      "questions": [
+        "有操作日志吗",
+        "谁改了数据能查到吗",
+        "登录记录在哪看",
+        "日志能保存多久",
+        "能导出日志吗"
+      ],
+      "keywords": [
+        "审计",
+        "操作日志",
+        "登录日志",
+        "日志",
+        "留痕",
+        "审计与日志",
+        "追溯"
+      ],
+      "related": [
+        "integration.data-isolation"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/org-security/operation-log/index.vue",
+          "note": "需要完整版权益，免费版显示升级提示"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php",
+          "note": "basic_days=7、full_days=90、完整版为 BASIC 及以上"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php",
+          "note": "安全菜单改名为「审计与日志」"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.dengbao",
+      "title": "等保测评 / 安全认证",
+      "support": "no",
+      "summary": "资料里没有等保测评、ISO 27001 等安全认证的证明材料，不能向客户承诺通过等保。",
+      "cannot": [
+        "没有等保备案或测评报告",
+        "没有第三方渗透测试报告可对外提供"
+      ],
+      "nav": [],
+      "alternatives": [
+        "已有的安全能力：企业数据库隔离、角色与数据权限、登录和操作日志、HTTPS",
+        "客户需要等保：选择私有化部署到已通过等保的机房或云环境，由客户侧完成测评，交付团队配合整改"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "通过等保了吗",
+        "有等保三级吗",
+        "有安全认证吗",
+        "能提供安全测评报告吗",
+        "有 ISO 认证吗"
+      ],
+      "keywords": [
+        "等保",
+        "等级保护",
+        "安全认证",
+        "ISO27001",
+        "测评报告",
+        "渗透测试",
+        "合规"
+      ],
+      "related": [
+        "integration.data-isolation",
+        "integration.private-deploy",
+        "integration.xinchuang"
+      ],
+      "sources": [
+        {
+          "path": "product/00-总方案.md",
+          "note": "全库检索未见等保测评或认证材料，仅出现规划类字样"
+        },
+        {
+          "path": "README.md",
+          "note": "部署以测试和开发环境记录为主"
+        }
+      ],
+      "confidence": "low"
+    },
+    {
+      "id": "integration.attendance",
+      "title": "考勤打卡",
+      "support": "no",
+      "summary": "没有内置考勤打卡：没有定位签到、排班、班次、请假与考勤统计联动。",
+      "cannot": [
+        "没有定位打卡和外勤签到",
+        "没有排班和班次规则",
+        "没有考勤月报和与请假自动对账"
+      ],
+      "nav": [
+        {
+          "label": "打开应用市场",
+          "path": "/app-market/home"
+        }
+      ],
+      "alternatives": [
+        "简单打卡：建一张「打卡」表单，用「日期时间」字段（可默认当前时间）加成员字段记录，手机扫码打开填写",
+        "请假、外出：用流程表单走审批，数据工厂按月汇总，看板展示",
+        "完整考勤：到「应用市场」搜索「考勤」看是否有现成应用；搜不到可点「通知我」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "有考勤打卡吗",
+        "能定位打卡吗",
+        "能排班吗",
+        "能算迟到早退吗",
+        "请假怎么和考勤联动"
+      ],
+      "keywords": [
+        "考勤",
+        "打卡",
+        "签到",
+        "排班",
+        "迟到早退",
+        "请假",
+        "外勤"
+      ],
+      "related": [
+        "integration.calendar-schedule",
+        "integration.map-location"
+      ],
+      "sources": [
+        {
+          "path": "market-service/database/seeders/DiscoverySeeder.php",
+          "note": "「考勤」只是应用市场的搜索同义词，不是内置功能"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts",
+          "note": "无定位、打卡类字段"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.video-meeting",
+      "title": "视频会议",
+      "support": "no",
+      "summary": "没有视频会议、语音通话或直播功能。",
+      "cannot": [
+        "不能发起会议、音视频通话",
+        "没有会议室预约联动"
+      ],
+      "nav": [],
+      "alternatives": [
+        "会议预约和纪要可以用表单和审批做：建「会议申请」流程表单，记录时间、地点、参会人",
+        "会议链接可放在表单文本字段里，用站内信提醒参会人"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "有视频会议吗",
+        "能开线上会议吗",
+        "能语音通话吗",
+        "能做直播吗",
+        "会议室预约有吗"
+      ],
+      "keywords": [
+        "视频会议",
+        "在线会议",
+        "通话",
+        "直播",
+        "会议室预约",
+        "音视频"
+      ],
+      "related": [
+        "integration.im-chat",
+        "integration.calendar-schedule"
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "note": "仓库服务列表中没有音视频类服务（全库检索未见相关实现）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.im-chat",
+      "title": "即时聊天 / 群聊 / IM",
+      "support": "no",
+      "summary": "没有即时聊天和群聊：只有站内信通知（单向）和审批里的评论与意见。",
+      "cannot": [
+        "没有一对一、群聊天窗口",
+        "站内信是系统通知，不能自由对话",
+        "没有已读回执的聊天式沟通"
+      ],
+      "nav": [],
+      "alternatives": [
+        "审批流动态里可写审批意见、转交、加签沟通",
+        "通知用「消息推送设置」发站内信或微信",
+        "即时沟通仍建议用企业微信、钉钉等工具"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "有聊天功能吗",
+        "能在系统里发消息吗",
+        "有群聊吗",
+        "能 @ 同事吗",
+        "有即时通讯吗"
+      ],
+      "keywords": [
+        "聊天",
+        "IM",
+        "群聊",
+        "即时通讯",
+        "私信",
+        "沟通",
+        "站内信"
+      ],
+      "related": [
+        "integration.video-meeting"
+      ],
+      "sources": [
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "站内信为通知收件箱，推送渠道仅站内信和微信"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.email-system",
+      "title": "邮件系统 / 邮件通知",
+      "support": "no",
+      "summary": "没有企业邮箱或邮件收发功能，通知渠道也不包括邮件，只有站内信和微信。",
+      "cannot": [
+        "不能收发邮件",
+        "审批、表单提交不能发邮件通知",
+        "没有邮件模板和邮件群发"
+      ],
+      "nav": [],
+      "alternatives": [
+        "通知用站内信或微信服务号消息",
+        "需要给外部发正式通知：导出名单后用企业邮箱群发"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能发邮件通知吗",
+        "有邮箱功能吗",
+        "审批能发邮件吗",
+        "能群发邮件吗",
+        "能收邮件生成单据吗"
+      ],
+      "keywords": [
+        "邮件",
+        "邮箱",
+        "email",
+        "邮件通知",
+        "群发邮件",
+        "邮件模板"
+      ],
+      "related": [
+        "integration.webhook-outbound",
+        "integration.wechat-oa"
+      ],
+      "sources": [
+        {
+          "path": "study/13-消息中心与二维码服务.md",
+          "note": "消息渠道清单：站内信、微信；邮件渠道需另行开发"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/message-push/index.vue",
+          "note": "消息推送设置页无邮件渠道"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.gl-accounting",
+      "title": "财务总账 / 会计核算",
+      "support": "no",
+      "summary": "不是财务软件：没有会计科目、凭证、总账和报表，不能替代金蝶、用友的核算功能。",
+      "cannot": [
+        "没有会计科目和凭证",
+        "没有期末结账、财务三大报表",
+        "没有税务发票开具对接"
+      ],
+      "nav": [],
+      "alternatives": [
+        "业务台账：用表单记录收支、报销，用审批流走报销审批，用数据工厂和仪表盘统计汇总",
+        "核算和出报表仍用专业财务软件，业务数据可导出 Excel 给财务导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能做财务总账吗",
+        "有会计凭证吗",
+        "能出财务报表吗",
+        "能代替用友吗",
+        "能开发票吗"
+      ],
+      "keywords": [
+        "总账",
+        "会计",
+        "凭证",
+        "财务报表",
+        "发票",
+        "核算",
+        "记账"
+      ],
+      "related": [
+        "integration.erp-kingdee-yonyou",
+        "integration.payment"
+      ],
+      "sources": [
+        {
+          "path": "study/07-前端表单设计器与CUBE.md",
+          "note": "表单、审批、数据工厂、看板为通用组件，没有会计专用功能"
+        },
+        {
+          "path": "README.md",
+          "note": "仓库无财务核算服务"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.barcode-pda",
+      "title": "条码扫描 / PDA 手持终端",
+      "support": "partial",
+      "summary": "手机首页扫一扫能打开平台二维码、直达表单；但不能扫商品条码填进字段，也没有 PDA 终端专用适配。",
+      "can": [
+        "「二维码设置」可生成表单入口码，手机扫码打开对应表单",
+        "手机浏览器可直接用"
+      ],
+      "cannot": [
+        "表单里没有条码 / 二维码扫描字段，扫到的内容不能自动识别成商品或库位",
+        "没有 PDA 专用客户端和盘点离线功能"
+      ],
+      "steps": [
+        "进入「基础设置」→「二维码设置」",
+        "生成表单入口码并打印",
+        "员工用手机端首页的扫一扫或微信扫码，登录后填写表单"
+      ],
+      "nav": [
+        {
+          "label": "打开二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "扫码枪可当键盘使用：把「单行文本」字段聚焦后用扫码枪录入编码",
+        "盘点：建「盘点」表单，用扫码枪把编码录入文本字段，数据工厂汇总"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能扫条码吗",
+        "支持 PDA 吗",
+        "扫码枪能用吗",
+        "盘点能扫码吗",
+        "能给设备贴码扫码填表吗"
+      ],
+      "keywords": [
+        "条码",
+        "扫码",
+        "PDA",
+        "扫码枪",
+        "盘点",
+        "二维码",
+        "手持终端",
+        "扫码填报"
+      ],
+      "related": [
+        "integration.miniprogram",
+        "integration.inventory-auto"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/home/index.vue",
+          "note": "手机端「扫码填报」入口与扫码失败处理"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/qr-code/index.vue",
+          "note": "二维码设置页嵌入二维码服务"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts",
+          "note": "字段类型无条码扫描字段"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.rpa",
+      "title": "RPA / 机器人流程自动化",
+      "support": "no",
+      "summary": "没有 RPA：不能录制或编排对网页、桌面软件的自动操作。",
+      "cannot": [
+        "没有机器人流程设计器",
+        "不能自动登录其他系统取数或填表"
+      ],
+      "nav": [],
+      "alternatives": [
+        "平台内部的自动化用「生成规则」和消息推送实现",
+        "跨系统搬数据：导出文件后再导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有 RPA 吗",
+        "能自动操作别的系统吗",
+        "能做机器人流程吗",
+        "能自动抓取网页数据吗",
+        "能自动填报别的系统吗"
+      ],
+      "keywords": [
+        "RPA",
+        "机器人",
+        "流程自动化",
+        "网页抓取",
+        "自动填报",
+        "爬虫"
+      ],
+      "related": [
+        "integration.automation-trigger",
+        "integration.cross-system-workflow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/types.ts",
+          "note": "流程节点只有审核和条件分支"
+        },
+        {
+          "path": "README.md",
+          "note": "仓库无 RPA 相关服务"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.cross-system-workflow",
+      "title": "跨系统的工作流编排",
+      "support": "no",
+      "summary": "审批流只能在平台内部流转，节点只有「审核节点」和「条件分支」，不能调用外部系统或把流程串到别的系统。",
+      "cannot": [
+        "不能在流程里插入「调用接口」「执行脚本」节点",
+        "不能等待外部系统回调后继续",
+        "不支持并行分支和子流程的跨系统编排"
+      ],
+      "nav": [
+        {
+          "label": "打开审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "同一企业内的上下游单据：用「生成规则」在审批通过后自动生成下游表单记录",
+        "需要外部系统参与的环节：安排专人在审批中操作并填结果，再由下一节点继续"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "审批能调用外部系统吗",
+        "能做跨系统流程吗",
+        "审批能触发 ERP 吗",
+        "能做并行审批吗",
+        "流程能等外部回调吗"
+      ],
+      "keywords": [
+        "工作流",
+        "跨系统",
+        "流程编排",
+        "审批调用接口",
+        "子流程",
+        "并行分支"
+      ],
+      "related": [
+        "integration.automation-trigger",
+        "integration.webhook-outbound",
+        "integration.rpa"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/types.ts",
+          "note": "可插入节点类型仅审核节点与条件分支"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php",
+          "note": "生成规则仅在平台内表单之间联动"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.inventory-auto",
+      "title": "库存自动扣减 / 进销存联动",
+      "support": "no",
+      "summary": "没有内置库存引擎：出库单、销售单提交后不会自动扣减库存数量；只能用下游单据生成和统计汇总近似做到。",
+      "cannot": [
+        "不能在提交时对另一张表的数量做加减",
+        "不会在低库存时自动发提醒，也没有先进先出等库存规则"
+      ],
+      "nav": [
+        {
+          "label": "打开应用市场",
+          "path": "/app-market/home"
+        }
+      ],
+      "alternatives": [
+        "库存数 = 入库合计 − 出库合计：用数据工厂对入库、出库表按物料汇总，结果在聚合页或看板展示，定时重算",
+        "销售订单审批通过后，用「生成规则」自动生成出库单",
+        "要现成的进销存：到「应用市场」搜索「进销存」",
+        "低于安全库存的物料清单：在数据工厂里算出来，放到仪表盘明细表上看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "数据工厂、单据生成属基础版及以上功能。",
+      "questions": [
+        "出库后库存能自动减吗",
+        "能做进销存吗",
+        "库存怎么自动更新",
+        "能库存预警吗",
+        "采购入库能自动加库存吗"
+      ],
+      "keywords": [
+        "库存",
+        "自动扣减",
+        "进销存",
+        "出库",
+        "入库",
+        "库存预警",
+        "盘点"
+      ],
+      "related": [
+        "integration.cross-table-update",
+        "integration.barcode-pda",
+        "integration.plugin-market"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php",
+          "note": "回写只支持固定值、目标字段值、时间、个数四类，没有加减运算"
+        },
+        {
+          "path": "ai-service/app/Domain/CapabilityFit/CapabilityCatalog.php",
+          "note": "平台能力边界：字段公式只能引用本表单字段"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "d-stock.png",
+          "caption": "库存的替代做法：出入库单加定时汇总"
+        }
+      ]
+    },
+    {
+      "id": "integration.cross-table-update",
+      "title": "跨表自动更新数据",
+      "support": "no",
+      "summary": "不能自己设置「这张表一变就自动改那张表」。生成规则只会新建单据；把结果回写到上游单据的功能目前只有已预置的规则在用，页面上不能自己配置。",
+      "can": [
+        "「生成规则」可以在审批通过或被拒时自动新建下一张单据",
+        "系统里已经预置了回写的规则会照常执行，可以在规则列表「运行记录」的「回写」里查看"
+      ],
+      "cannot": [
+        "不能自己新增或修改回写",
+        "不能对数值做加减运算（如库存 −1）",
+        "字段公式不能引用别的表单的字段"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "一张单据要接着生成另一张：在栏目配置里点「生成规则」配置",
+        "跨表汇总展示：数据工厂做关联汇总后输出给看板",
+        "选择数据字段可从另一张表选一条记录并回填字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "单据生成属基础版及以上功能。",
+      "switches": [
+        "f_docgen"
+      ],
+      "questions": [
+        "能跨表自动更新吗",
+        "改了A表B表能自动变吗",
+        "审批完了能回写原单据吗",
+        "能跨表汇总吗",
+        "跨表公式支持吗"
+      ],
+      "keywords": [
+        "跨表",
+        "回写",
+        "自动更新",
+        "联动",
+        "汇总回填",
+        "跟随更新",
+        "关联更新"
+      ],
+      "related": [
+        "integration.automation-trigger",
+        "integration.inventory-auto"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php",
+          "note": "writebacks 说明与上限 5；sets 取值种类；并单 follow"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/writebacks-panel.vue",
+          "note": "回写运行记录与「重试」"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Writeback/WritebackRunner.php",
+          "note": "写的是把字段设成某值，被写字段必须仍为只读"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:960",
+          "note": "回写在页面上只显示不能改"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "integration.calendar-schedule",
+      "title": "日历视图 / 排班",
+      "support": "no",
+      "summary": "没有日历视图和排班功能：表单列表是表格，看板组件里也没有日历。",
+      "cannot": [
+        "不能按日期在日历上展示记录",
+        "没有排班表和班次轮转",
+        "没有会议室、车辆等资源占用视图"
+      ],
+      "nav": [],
+      "alternatives": [
+        "日期类提醒：表单日期字段加「消息推送设置」到点提醒",
+        "排班：用表单记录每人每天班次，数据工厂按人或按日汇总，用明细表展示",
+        "资源预约：用流程表单加冲突检查靠审批人工把关"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有日历视图吗",
+        "能排班吗",
+        "能做会议室预约吗",
+        "任务能按日历看吗",
+        "有班次管理吗"
+      ],
+      "keywords": [
+        "日历",
+        "排班",
+        "班次",
+        "日程",
+        "预约",
+        "日历视图"
+      ],
+      "related": [
+        "integration.gantt",
+        "integration.attendance"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/types/schema.ts",
+          "note": "仪表盘组件无日历"
+        },
+        {
+          "path": "ai-service/app/Domain/CapabilityFit/CapabilityCatalog.php",
+          "note": "平台能力边界：看板做不到地图、甘特图、日历排程"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "integration.gantt",
+      "title": "甘特图 / 项目进度图",
+      "support": "no",
+      "summary": "没有甘特图：仪表盘只有指标卡、柱状图、折线图、饼图、排行榜、明细表、进度条等十一种组件。",
+      "cannot": [
+        "不能按任务起止时间画条形进度",
+        "没有任务依赖和关键路径"
+      ],
+      "nav": [],
+      "alternatives": [
+        "进度展示：用「进度条」组件看完成率，用「明细表」列出计划与实际日期",
+        "需要更自由的图形：用「自定义页面」手写页面做可视化（只读）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有甘特图吗",
+        "能做项目进度图吗",
+        "能看任务时间线吗",
+        "项目管理能用吗",
+        "里程碑图能做吗"
+      ],
+      "keywords": [
+        "甘特图",
+        "项目进度",
+        "时间线",
+        "里程碑",
+        "任务排期",
+        "项目管理"
+      ],
+      "related": [
+        "integration.calendar-schedule",
+        "integration.custom-code"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/types/schema.ts",
+          "note": "DashboardWidgetType 共 11 种，无甘特图"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面可自由排版但只读"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

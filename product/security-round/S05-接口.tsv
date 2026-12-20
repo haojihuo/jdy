@@ -1,0 +1,55 @@
+服务	方法	路径	结论	实测还是读代码	备注
+forms-service	DELETE	/api/v1/forms/instances	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。别人的、别的栏目、别的企业、审批中的都删不掉，库已核对
+forms-service	GET	/api/v1/forms/instances	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。14 种身份、换栏目/系统头/企业/伪造身份头都只看到自己范围；收权、离职、移出系统立即生效
+forms-service	PATCH	/api/v1/forms/instances	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-04 改流水号；S05-05 旧定义绕过只读；S05-06 审批人绕过校验和锁定；S05-07 回包带隐藏字段。改别人的记录全部被拒，库没变
+forms-service	POST	/api/v1/forms/instances	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-02 公式合计不核对；S05-04 伪造流水号；S05-05 旧定义绕过只读；S05-03 富文本原样入库。越权新建、伪造创建人/企业/状态均无效
+forms-service	GET	/api/v1/forms/instances/detail	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。别人的、已删的、混搭编号都是 404/403
+forms-service	POST	/api/v1/forms/instances/export	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。默认只许管理员；放开后也只导出本人范围。表格文件公式注入前端已处理（读代码）
+forms-service	GET	/api/v1/forms/instances/history	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。看不到的记录 404；定义编号和记录混搭 404
+forms-service	GET	/api/v1/forms/instances/history/recent	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。只有企业超管等管理者能看，员工 403
+forms-service	POST	/api/v1/forms/instances/import/commit	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-01 跳过模式返回别人记录的编号；更新别人的记录被拒，库没变；别人的任务号 404
+forms-service	POST	/api/v1/forms/instances/import/finish	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。别人的任务号 404
+forms-service	POST	/api/v1/forms/instances/import/preview	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-01 查重不限数据范围，可逐个试出别人的值
+forms-service	POST	/api/v1/forms/instances/import/start	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。没有新增权限 403
+forms-service	GET	/api/v1/forms/instances/io-jobs	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-11 能新增的员工看得到全部人的任务、文件名
+forms-service	GET	/api/v1/forms/instances/io-settings	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。不含数据
+forms-service	PUT	/api/v1/forms/instances/io-settings	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-11 没有维护权限的管理员也能放开导出
+forms-service	POST	/api/v1/forms/instances/query	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。条件、排序、关键词、计数都限在本人范围；Mongo 操作符和正则注入无效。写错的条件会被悄悄忽略见 S05-12
+forms-service	DELETE	/api/v1/forms/instances/subform-lines	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。套用别人的行 404，库没变
+forms-service	GET	/api/v1/forms/instances/subform-lines	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。同上
+forms-service	PATCH	/api/v1/forms/instances/subform-lines	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-09 只读列可写；拿自己的记录套别人的行被拒
+forms-service	POST	/api/v1/forms/instances/subform-lines	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-09 只读列可写、可写不存在的子表；越权写入全部被拒
+forms-service	GET	/api/v1/forms/rules	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。只有能搭建该系统的人可看
+forms-service	POST	/api/v1/forms/rules	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-08 可引用范围外系统的字段作条件（越权建规则本身被拒）
+forms-service	POST	/api/v1/forms/rules/dry-run	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-08 可对范围外系统的记录反复试值
+forms-service	PUT	/api/v1/forms/rules/order	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。别的栏目的规则编号被忽略
+forms-service	GET	/api/v1/forms/rules/source-fields	有问题	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。S05-08 可读范围外系统的字段清单
+forms-service	DELETE	/api/v1/forms/rules/{id}	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。同上
+forms-service	PATCH	/api/v1/forms/rules/{id}	安全	实测	经网关逐个身份实测。直打内部端口：不带权限头就不限范围（口令只记日志不拦），列表已实测，归 S19。别的栏目/系统/企业的规则 404/403，库没变
+gateway	DELETE	/api/v1/forms/instances	安全	实测	别人的、别的栏目、别的企业、审批中的都删不掉，库已核对
+gateway	GET	/api/v1/forms/instances	安全	实测	14 种身份、换栏目/系统头/企业/伪造身份头都只看到自己范围；收权、离职、移出系统立即生效
+gateway	PATCH	/api/v1/forms/instances	有问题	实测	S05-04 改流水号；S05-05 旧定义绕过只读；S05-06 审批人绕过校验和锁定；S05-07 回包带隐藏字段。改别人的记录全部被拒，库没变
+gateway	POST	/api/v1/forms/instances	有问题	实测	S05-02 公式合计不核对；S05-04 伪造流水号；S05-05 旧定义绕过只读；S05-03 富文本原样入库。越权新建、伪造创建人/企业/状态均无效
+gateway	GET	/api/v1/forms/instances/detail	安全	实测	别人的、已删的、混搭编号都是 404/403
+gateway	POST	/api/v1/forms/instances/export	安全	实测	默认只许管理员；放开后也只导出本人范围。表格文件公式注入前端已处理（读代码）
+gateway	GET	/api/v1/forms/instances/history	安全	实测	看不到的记录 404；定义编号和记录混搭 404
+gateway	GET	/api/v1/forms/instances/history/recent	安全	实测	只有企业超管等管理者能看，员工 403
+gateway	POST	/api/v1/forms/instances/import/commit	有问题	实测	S05-01 跳过模式返回别人记录的编号；更新别人的记录被拒，库没变；别人的任务号 404
+gateway	POST	/api/v1/forms/instances/import/finish	安全	实测	别人的任务号 404
+gateway	POST	/api/v1/forms/instances/import/preview	有问题	实测	S05-01 查重不限数据范围，可逐个试出别人的值
+gateway	POST	/api/v1/forms/instances/import/start	安全	实测	没有新增权限 403
+gateway	GET	/api/v1/forms/instances/io-jobs	有问题	实测	S05-11 能新增的员工看得到全部人的任务、文件名
+gateway	GET	/api/v1/forms/instances/io-settings	安全	实测	不含数据
+gateway	PUT	/api/v1/forms/instances/io-settings	有问题	实测	S05-11 没有维护权限的管理员也能放开导出
+gateway	POST	/api/v1/forms/instances/query	安全	实测	条件、排序、关键词、计数都限在本人范围；Mongo 操作符和正则注入无效。写错的条件会被悄悄忽略见 S05-12
+gateway	DELETE	/api/v1/forms/instances/subform-lines	安全	实测	套用别人的行 404，库没变
+gateway	GET	/api/v1/forms/instances/subform-lines	安全	实测	同上
+gateway	PATCH	/api/v1/forms/instances/subform-lines	有问题	实测	S05-09 只读列可写；拿自己的记录套别人的行被拒
+gateway	POST	/api/v1/forms/instances/subform-lines	有问题	实测	S05-09 只读列可写、可写不存在的子表；越权写入全部被拒
+gateway	GET	/api/v1/forms/rules	安全	实测	只有能搭建该系统的人可看
+gateway	POST	/api/v1/forms/rules	有问题	实测	S05-08 可引用范围外系统的字段作条件（越权建规则本身被拒）
+gateway	POST	/api/v1/forms/rules/dry-run	有问题	实测	S05-08 可对范围外系统的记录反复试值
+gateway	PUT	/api/v1/forms/rules/order	安全	实测	别的栏目的规则编号被忽略
+gateway	GET	/api/v1/forms/rules/source-fields	有问题	实测	S05-08 可读范围外系统的字段清单
+gateway	DELETE	/api/v1/forms/rules/{id}	安全	实测	同上
+gateway	PATCH	/api/v1/forms/rules/{id}	安全	实测	别的栏目/系统/企业的规则 404/403，库没变

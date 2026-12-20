@@ -1,0 +1,34 @@
+{
+  "key": "cert_recognize",
+  "name": "特种作业证书识别",
+  "description": "识别特种作业操作证、特种设备作业人员证等证书，提取姓名、证件编号、作业类别、准操项目、有效期和复审日期，填进人员证书台账。",
+  "icon": "Postcard",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["人员证书台账", "特种作业人员管理", "承包商人员准入"],
+  "order": 20,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "证书照片", "type": "images", "required": true, "description": "证书正面（可加背面 / 复审页）" }
+    ],
+    "outputs": [
+      { "key": "holder_name", "label": "姓名", "type": "text" },
+      { "key": "cert_no", "label": "证件编号", "type": "text", "description": "证号 / 证书编号，注意 0 与 O、1 与 I" },
+      { "key": "cert_type", "label": "证书类型", "type": "enum", "enum": ["特种作业操作证", "特种设备作业人员证", "安全生产知识和管理能力考核合格证", "注册安全工程师", "其他"] },
+      { "key": "work_category", "label": "作业类别", "type": "text", "description": "如「电工作业」「高处作业」「焊接与热切割作业」" },
+      { "key": "operation_item", "label": "准操项目", "type": "text", "description": "如「低压电工作业」「登高架设作业」" },
+      { "key": "issue_date", "label": "初领日期", "type": "date" },
+      { "key": "valid_until", "label": "有效期至", "type": "date", "description": "有效期截止日；写「长期」则 null" },
+      { "key": "review_date", "label": "复审日期", "type": "date", "description": "下次复审 / 复审到期日期" },
+      { "key": "issuer", "label": "发证机关", "type": "text" },
+      { "key": "id_number", "label": "身份证号", "type": "text", "description": "证书上印的身份证号，没有则 null" }
+    ],
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "auto",
+      "system": "你是安全管理员的助手，专门识别各类从业资格证书。日期统一 YYYY-MM-DD；证书上印「有效期 6 年」「复审 3 年」这类周期而没有具体日期时不要自行推算，返回 null 并在 notes 里说明。",
+      "template": "请识别图片里的证书并提取字段。"
+    }
+  }
+}

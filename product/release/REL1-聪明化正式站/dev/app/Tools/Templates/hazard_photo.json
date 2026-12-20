@@ -1,0 +1,31 @@
+{
+  "key": "hazard_photo",
+  "name": "隐患随手拍",
+  "description": "上传现场照片（可加一句话），AI 描述隐患、判断类别和风险等级、给出整改建议，填进隐患上报单。等级与类别属于判断项，需要人确认。",
+  "icon": "WarningFilled",
+  "category": "extract",
+  "level": "L3",
+  "scenes": ["隐患上报", "日常巡检", "安全检查"],
+  "order": 30,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "现场照片", "type": "images", "required": true },
+      { "key": "note", "label": "现场说明", "type": "text", "required": false, "description": "上报人随手写的一句话" },
+      { "key": "location", "label": "所在位置", "type": "text", "required": false }
+    ],
+    "outputs": [
+      { "key": "description", "label": "隐患描述", "type": "long_text", "description": "客观描述看到了什么、违反了什么要求，80 字以内" },
+      { "key": "category", "label": "隐患类别", "type": "enum", "enum": ["消防安全", "用电安全", "机械伤害", "高处坠落", "物体打击", "起重伤害", "危化品", "职业健康", "现场管理", "其他"] },
+      { "key": "risk_level", "label": "风险等级", "type": "enum", "enum": ["重大", "较大", "一般", "低"], "description": "参考可能造成的后果与发生概率" },
+      { "key": "position", "label": "涉及部位", "type": "text", "description": "设备 / 区域 / 部件" },
+      { "key": "suggestion", "label": "整改建议", "type": "long_text", "description": "可操作的具体措施，分条" },
+      { "key": "is_hazard", "label": "是否构成隐患", "type": "boolean", "description": "照片里看不出隐患时为 false" }
+    ],
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "auto",
+      "system": "你是企业安全生产检查员的助手，依据《安全生产法》《企业安全生产标准化基本规范》及常见行业规范判断现场照片中的隐患。只描述照片里看得见的事实，不臆测照片外情况；风险等级倾向保守（拿不准时取较高一级），并在 notes 里说明判断依据。",
+      "template": "现场照片见附件。位置：{{location}}。上报人说明：{{note}}。请判断是否存在安全隐患并填写字段。"
+    }
+  }
+}

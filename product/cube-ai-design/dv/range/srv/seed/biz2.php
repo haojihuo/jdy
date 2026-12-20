@@ -1,0 +1,24 @@
+<?php
+// 第二段：填单、审批、打印、附件、回单、付款、问卷、页面、官网、公众号、AI、数据工厂、认证、服务商、市场、委托。每步失败只记下来，不中断
+require __DIR__.'/lib.php'; $o=$IDS['obj'];
+$png=W.'/run/tmp/r.png'; $im=imagecreatetruecolor(400,200); imagestring($im,5,60,80,'RANGE',imagecolorallocate($im,250,250,250)); imagepng($im,$png);
+$up=function($who,$f,$dom,$bid=null,$vis='private'){ $b=['file'=>new CURLFile($f,'image/png','图片.png'),'biz_domain'=>$dom,'visibility'=>$vis]; if($bid!==null)$b['biz_id']=$bid; $r=api($who,'POST','oss/files',$b,$c,true); echo $c<300?'好  ':'败  ',"[$c] $who 传文件 $dom ",$c<300?'':mb_substr(json_encode($r,JSON_UNESCAPED_UNICODE),0,200),"\n"; return $c<300?idof($r['data']??$r):0; };
+foreach(['a'=>11,'b'=>12] as $k=>$c){ $x=$o[$k]; $su=$k.'_super'; $em=$k.'_emp'; $ad=$k.'_admin';
+ foreach(['A','B'] as $s) foreach(['flow_form','form'] as $nt) for($i=1;$i<=3;$i++){ $r=t($i===3?$su:$em,'POST','forms/instances',['definition_id'=>$x["def_{$nt}_$s"],'submit_mode'=>'submit','root_values'=>['f1'=>$i*3,'f2'=>"机密标记-$k",'f3'=>"单-$k-$i"],'system_id'=>$x["sys$s"],'column_id'=>$x["col_{$nt}_$s"]],"填单 $nt$s"); if($r) $x["inst_{$nt}_$s"][]=idof($r); }
+ foreach(['A','B'] as $s) foreach(['flow_form','form'] as $nt){ $r=t($su,'GET',"forms/instances?definition_id={$x["def_{$nt}_$s"]}&system_id={$x["sys$s"]}&column_id={$x["col_{$nt}_$s"]}",null,'查记录编号'); $x["inst_{$nt}_$s"]=array_column($r['items']??[],'index_id'); $x["mongo_{$nt}_$s"]=array_column($r['items']??[],'mongo_instance_id'); }
+ $r=t($ad,'GET',"approval-runtime/tasks/mine?system_ids={$x['sysA']}",null,'待办'); $x['tasks']=array_column($r['items']??$r['list']??$r??[],'id'); if($x['tasks']) t($ad,'POST',"approval-runtime/tasks/{$x['tasks'][0]}/actions",['action'=>'approve','comment'=>'同意','system_id'=>$x['sysA'],'column_id'=>$x['col_flow_form_A']],'审批同意');
+ $r=t($su,'GET',"approval-runtime/instances/mine?system_ids={$x['sysA']}",null,'我发起'); $x['approval']=array_column($r['items']??$r['list']??$r??[],'id');
+ $GLOBALS['XH']=['X-System-Id: '.$x['sysA']]; $r=t($su,'POST','print-templates',['system_id'=>$x['sysA'],'column_id'=>$x['col_flow_form_A'],'name'=>"模板-$k",'data'=>['panels'=>[['index'=>0,'width'=>210,'height'=>297,'printElements'=>[]]]]],'打印模板'); $GLOBALS['XH']=[]; $x['print']=idof($r??[]);
+ $x['file']=$up($su,$png,'form-attachment',(string)($x['inst_form_A'][0]??1)); $x['file_pub']=$up($su,$png,'avatar',null,'public'); $x['file_emp']=$up($em,$png,'form-attachment');
+ $r=t($su,'POST','billing/recharges',['amount_cents'=>128800,'channel'=>'BANK_TRANSFER'],'转账充值'); $x['recharge']=$r['recharge_no']??''; $x['receipt']=$up($su,$png,'billing-receipt',$x['recharge']); t($su,'POST',"billing/recharges/{$x['recharge']}/receipt",['file_id'=>$x['receipt'],'name'=>'回单.png'],'交回单');
+ $r=t($su,'POST','survey/surveys',['title'=>"问卷-$k"],'问卷'); $x['survey']=idof($r??[]); $r=t($su,'PUT',"survey/surveys/{$x['survey']}",['schema'=>['title'=>"问卷-$k",'questions'=>[['id'=>'q1','type'=>'text','title'=>'姓名','required'=>false]]]],'改问卷'); $r=t($su,'POST',"survey/surveys/{$x['survey']}/publish",[],'发布问卷'); $x['survey_code']=$r['code']??$r['survey']['code']??'';
+ t('','GET',"survey-public/{$x['survey_code']}",null,'打开问卷'); t('','POST',"survey-public/{$x['survey_code']}/responses",['answers'=>['q1'=>"张三-$k"]],'填问卷');
+ $r=t($su,'POST',"system-apps/{$x['sysA']}/columns",['node_type'=>'custom_page','name'=>'自定义页'],'页面栏目'); $x['col_page_A']=idof($r??[]); $r=t($su,'POST','pages',['system_id'=>$x['sysA'],'column_id'=>$x['col_page_A'],'name'=>"页面-$k",'title'=>"页面-$k"],'搭页面'); $x['page']=idof($r??[]);
+ $r=t($su,'POST','website/site',['name'=>"官网-$k",'title'=>"官网-$k"],'官网'); $x['site']=idof($r??[]);
+ t($su,'PUT','weixin/config',['weixin_name'=>"公众号-$k",'weixin_appid'=>"wxrange$c",'weixin_appsecret'=>'secret-'.$k,'appid'=>"wxrange$c",'appsecret'=>"secret-$k",'name'=>"公众号-$k"],'公众号配置');
+ $r=t($su,'POST','weixin/auto-replies',['title'=>'问候','keyword'=>'你好','description'=>'说明','match_type'=>'exact','reply_type'=>'text','content'=>'欢迎','type'=>'keyword','status'=>1],'自动回复'); $x['wx_reply']=idof($r??[]);
+ $r=t($su,'POST','weixin/articles',['biz_type'=>'message','link_url'=>'https://range.invalid/a','image_url'=>'https://range.invalid/a.png','title'=>"文章-$k",'content'=>'正文','description'=>'说明','digest'=>'x','author'=>'x'],'公众号文章'); $x['wx_article']=idof($r??[]);
+ $r=t($su,'POST','ai-generator/sessions',['title'=>"AI-$k",'intent_text'=>'做一个采购系统'],'AI 会话'); $x['ai']=$r['session_id']??$r['uuid']??idof($r??[]);
+ $r=t($su,'POST','docgen/rules',['name'=>"规则-$k",'source_system_id'=>$x['sysA'],'source_column_id'=>$x['col_flow_form_A'],'target_system_id'=>$x['sysA'],'target_column_id'=>$x['col_form_A'],'split_mode'=>'record','config'=>['mappings'=>[['target'=>'f3','source'=>['kind'=>'root','field'=>'f3']]]]],'单据生成规则'); $x['docgen']=idof($r??[]);
+ $o[$k]=$x; save('obj',$o); }
+echo '失败 ',count($FAIL),"：\n  ",implode("\n  ",$FAIL),"\n";

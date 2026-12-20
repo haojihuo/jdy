@@ -1,0 +1,3629 @@
+{
+  "module": "ai",
+  "module_label": "AI 能力",
+  "entries": [
+    {
+      "id": "ai.one-sentence-system",
+      "title": "一句话生成业务系统",
+      "support": "yes",
+      "summary": "可以。用一句话说清要管什么，AI 会先追问、给目录，您确认后生成表单、流转、打印模板、报表和看板，发布后就能用。",
+      "can": [
+        "一次生成：表单字段、表单关联、流转、打印模板、报表、仪表盘",
+        "不用自己选行业专家，AI 会按需求自动安排，跨行业时由一位专家牵头、其他专家配合",
+        "发布前都能在右侧画布里看，用对话改",
+        "需求描述 4～2000 字"
+      ],
+      "steps": [
+        "在首页顶部输入框写下想要的系统，例如「设备点检管理，含台账、日常点检、异常审批」",
+        "点「AI 生成系统」，进入工作台",
+        "在左侧回答 AI 的需求确认问题，或点「全部按推荐来」",
+        "目录出来后检查一遍，看一下预计消耗的点数，点「确认，开始生成」",
+        "等表单、流转、打印、报表生成完，逐张看一遍",
+        "点右上「发布到系统」，在确认框里点「发布」",
+        "到 CUBE 里打开新系统使用"
+      ],
+      "nav": [
+        {
+          "label": "首页",
+          "path": "/home"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "各版本都能用，消耗套餐里的算力点，每月额度和当前余量以「费用中心」为准。",
+      "questions": [
+        "能不能说一句话就给我搭一套系统",
+        "AI 生成系统怎么用",
+        "我不会设计表单，AI 能帮我做吗",
+        "输入需求自动建系统支持吗",
+        "从哪里进 AI 搭建",
+        "想要一套设备点检系统，怎么让 AI 做",
+        "AI 建的系统能直接用吗"
+      ],
+      "keywords": [
+        "一句话生成",
+        "AI 生成系统",
+        "AI 搭建",
+        "自动建系统",
+        "智能搭建",
+        "工作台",
+        "AI 建表"
+      ],
+      "related": [
+        "ai.write-requirement",
+        "ai.outline-confirm",
+        "ai.publish-system",
+        "ai.acl-roles"
+      ],
+      "shot": {
+        "path": "/home",
+        "what": "首页顶部 AI 输入框与「AI 生成系统」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/home/modules/hero-launch.vue:128",
+          "note": "首页输入框与按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/chat-panel.vue:492",
+          "note": "目录确认按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:682",
+          "note": "发布确认框"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:80",
+          "note": "各版本都开通"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-build.mp4",
+          "caption": "视频：回答确认问题、生成系统并发布（演示企业），旧版界面，按钮名字略有不同"
+        },
+        {
+          "name": "d-ai-build.png",
+          "caption": "用一句话生成系统的五步"
+        },
+        {
+          "name": "s-home.jpg",
+          "caption": "首页的 AI 生成入口（演示企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.write-requirement",
+      "title": "需求怎么写、有没有行业模板",
+      "support": "yes",
+      "summary": "写清「谁用、管什么、哪些要审批、要打印什么」效果最好。新建后主内容区有分行业的示例，点一下就填进输入框，改好再发。",
+      "can": [
+        "示例按行业分组：生产制造、采购与供应链、销售与客户、行政与人事、工程与安全、教育与服务、跨领域一体化",
+        "行业专家由 AI 自动安排，也可以在悬浮球的「参与专家」里调整",
+        "也可以上传现有的表格、制度、照片作参考"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「创建系统」，直接进入工作台",
+        "在「主内容区」点一条接近的示例，需求会填进左边输入框，不会自动发送",
+        "按自己公司的叫法和审批层级改几句",
+        "有现成表格或截图，拖进输入框一起发",
+        "点发送，AI 会先分析，再问几个问题"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "需求怎么描述 AI 才听得懂",
+        "有没有现成的行业模板",
+        "提示词怎么写",
+        "不知道怎么写需求有例子吗",
+        "有没有安全生产的模板",
+        "写得越详细越好吗",
+        "制造业的系统有没有示例"
+      ],
+      "keywords": [
+        "需求描述",
+        "提示词",
+        "行业模板",
+        "示例",
+        "专家",
+        "怎么写",
+        "快捷模板"
+      ],
+      "related": [
+        "ai.one-sentence-system",
+        "ai.attachments",
+        "ai.expert-library"
+      ],
+      "shot": {
+        "path": "/ai-system",
+        "what": "新建系统后主内容区的行业示例"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/blank/examples-board.vue",
+          "note": "行业示例"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/industry-templates.ts:29",
+          "note": "行业示例清单"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-home.jpg",
+          "caption": "首页的 AI 生成入口（演示企业）"
+        },
+        {
+          "name": "s-ai-clarify.jpg",
+          "caption": "AI 追问需求，带「建议」的是推荐做法（演示企业），旧版界面，按钮名字略有不同"
+        }
+      ]
+    },
+    {
+      "id": "ai.outline-confirm",
+      "title": "生成前先确认需求和目录",
+      "support": "yes",
+      "summary": "会先确认再生成。AI 先列几道选择题确认需求，再给出系统目录，不满意就在对话里改，满意后点「确认，开始生成」。",
+      "can": [
+        "可以勾选要包含哪些模块，每题可选推荐项或「其他，我自己写」",
+        "没问清楚的，AI 会接着追问，最多 3 轮",
+        "专家安排得不合适，可以点右侧悬浮球，在「参与专家」里调整",
+        "目录可以让 AI 增加、改名、移动、删除分组和表单",
+        "先搭最常用的核心表单，其余列在「还有几项可以继续加」里，随时能加",
+        "确认前会显示预计消耗多少算力点"
+      ],
+      "cannot": [
+        "目录只有「分组 + 表单」两层，不能做三级菜单",
+        "目录定下来以后就不能再换专家"
+      ],
+      "steps": [
+        "在工作台左侧看需求确认卡，逐题勾选或自己填",
+        "点「就这样，规划目录」；想省事点「全部按推荐来」",
+        "目录出来后，在中间「目录」里看分组和表单清单",
+        "要改就在对话里说，例如「加一张供应商评价表，放到采购分组」",
+        "满意后点「确认，开始生成」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "生成前能不能先确认需求",
+        "追问的问题可以跳过吗",
+        "AI 理解错了我的需求怎么纠正",
+        "专家选错了能换吗",
+        "能不能先看看要建哪些表再生成",
+        "目录不对怎么改",
+        "可以少生成几张表吗",
+        "菜单能做三级吗"
+      ],
+      "keywords": [
+        "需求确认",
+        "追问",
+        "目录",
+        "栏目",
+        "换专家",
+        "确认生成",
+        "表单清单",
+        "预览"
+      ],
+      "related": [
+        "ai.one-sentence-system",
+        "ai.chat-modify",
+        "ai.scale-limit"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "需求确认卡与目录确认卡"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/clarify-card.vue:269",
+          "note": "按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/dock/dock-experts.vue",
+          "note": "换专家"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/chat-panel.vue:492",
+          "note": "目录确认卡"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Prompt/ModifyPrompt.php:66",
+          "note": "两层结构"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-build.mp4",
+          "caption": "视频：回答确认问题、生成系统并发布（演示企业），旧版界面，按钮名字略有不同"
+        },
+        {
+          "name": "d-ai-build.png",
+          "caption": "用一句话生成系统的五步"
+        },
+        {
+          "name": "s-ai-clarify.jpg",
+          "caption": "AI 追问需求，带「建议」的是推荐做法（演示企业），旧版界面，按钮名字略有不同"
+        }
+      ]
+    },
+    {
+      "id": "ai.scale-limit",
+      "title": "AI 一次能生成多大的系统",
+      "support": "partial",
+      "summary": "常规业务系统没问题，建议一套控制在 10～40 个栏目。很大的系统建议拆成几套，另外还受套餐的表单数和算力点限制。",
+      "can": [
+        "通用生成超过约 60 个栏目会提示过多，建议拆分",
+        "单张表单字段建议不超过 40 个",
+        "可以分几次生成多套系统"
+      ],
+      "cannot": [
+        "不适合一次生成几百张表的大型系统",
+        "不能突破套餐的系统数、单系统表单数和单次任务算力点上限",
+        "目录只有两层，不能做更深的菜单层级"
+      ],
+      "steps": [
+        "先在「费用中心」看本套餐的系统数、单系统表单数和算力点余量",
+        "需求里只写第一期必须上的模块",
+        "目录出来后核对表单数量，多了就让 AI 删减",
+        "第二期的模块用对话逐步增加，或另建一套系统"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "把大系统按部门或业务线拆成几套分别生成",
+        "先生成核心模块，发布后再用对话加表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "系统数、单系统表单数、单次 AI 任务可用点数都随套餐提高，免费版额度较小，适合试做小系统。",
+      "questions": [
+        "AI 能做多大的系统",
+        "能不能一次生成 ERP 全套",
+        "最多生成多少张表",
+        "表单太多会不会失败",
+        "免费版能生成几张表",
+        "系统能做几级菜单",
+        "AI 生成大概有没有上限"
+      ],
+      "keywords": [
+        "规模",
+        "上限",
+        "表单数量",
+        "ERP",
+        "大系统",
+        "拆分",
+        "最多几张"
+      ],
+      "related": [
+        "ai.one-sentence-system",
+        "ai.points-empty"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Precheck/Rules/OutlineRules.php:31",
+          "note": "栏目过多警告"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:47",
+          "note": "单系统表单数按版本限制"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:41",
+          "note": "单次任务点数上限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-ai-ready.jpg",
+          "caption": "生成完成，右上角点「发布到系统」（演示企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.generation-stuck",
+      "title": "生成到一半卡住或失败怎么办",
+      "support": "yes",
+      "summary": "先别重新建。任务在后台跑，刷新即可接着看；真停了可以点重新分析或让 AI 自己修，已生成的内容会保留。",
+      "can": [
+        "关掉页面或刷新，后台会继续生成，回来接着看",
+        "可以点「停止生成」，当前这一步做完后停下，表单多时要等一会儿；之后点「接着生成」",
+        "失联约 15 分钟的任务会自动释放，可以重新开始",
+        "个别表单没生成好时，其他表单不受影响"
+      ],
+      "steps": [
+        "先刷新页面，看左侧进度和提示",
+        "提示「需求还没分析完」就点「重新分析」",
+        "提示「有几处没生成好」就点「让 AI 修一遍」，或直接在对话里说怎么改",
+        "提示「AI 额度不足，这一步没有执行」，先补充算力点，再点「再试一次」",
+        "一直没动静，等约 15 分钟后重新点生成",
+        "还不行就记下系统名称和时间，联系平台客服"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 生成到一半卡住怎么办",
+        "一直转圈不动了",
+        "生成失败了要重新来吗",
+        "关了网页会不会断",
+        "刷新页面内容还在吗",
+        "生成可以暂停吗",
+        "有几张表是空的怎么办",
+        "AI 生成系统报错了"
+      ],
+      "keywords": [
+        "卡住",
+        "失败",
+        "中断",
+        "转圈",
+        "重试",
+        "停止",
+        "刷新",
+        "不动了",
+        "报错"
+      ],
+      "related": [
+        "ai.points-empty",
+        "ai.one-sentence-system"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "工作台左侧「有几处没生成好」提示卡"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:974",
+          "note": "重新分析"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:1006",
+          "note": "自动修复"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Pipeline/PipelineProgress.php:29",
+          "note": "15 分钟判失联"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:1018",
+          "note": "额度不足页"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.publish-system",
+      "title": "把 AI 生成的系统发布出来用",
+      "support": "yes",
+      "summary": "自检通过后点「发布到系统」，就会在 CUBE 里建出表单、流转、打印模板、报表和仪表盘。发布后再分配谁能看。",
+      "can": [
+        "发布时可以勾选「同时生成演示数据」",
+        "部分内容没建成功时可以重试，不会重复建",
+        "受套餐限制少建的报表，升级后可点「补齐报表」",
+        "发布后默认只有企业超管可见，要再加可见成员"
+      ],
+      "steps": [
+        "在工作台右上点「发布到系统」",
+        "看清确认框，决定要不要勾选演示数据，点「发布」",
+        "发布完成后回到「AI 系统设置」，在卡片上点「可见成员」，选人后点「保存」",
+        "点「表单权限」，逐张表单设置谁能看、能改哪些数据",
+        "让同事到 CUBE 里打开系统"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "发布的系统占用套餐的系统数；报表占用数据工厂额度，免费版额度较少，可能建不全。",
+      "questions": [
+        "AI 做好的系统怎么上线",
+        "发布之后同事看不到怎么办",
+        "怎么让员工用 AI 生成的系统",
+        "发布按钮在哪",
+        "发布失败了能重新发吗",
+        "谁可以发布系统",
+        "发布后默认谁能看"
+      ],
+      "keywords": [
+        "发布",
+        "上线",
+        "发布到系统",
+        "可见成员",
+        "表单权限",
+        "看不到系统",
+        "启用"
+      ],
+      "related": [
+        "ai.demo-data",
+        "ai.sync-changes",
+        "ai.acl-roles"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "「发布到系统」确认框"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:670",
+          "note": "发布确认说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/access-members-dialog.vue:110",
+          "note": "默认可见范围"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/PublishController.php:513",
+          "note": "发布还要搭建系统权限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-build.mp4",
+          "caption": "视频：回答确认问题、生成系统并发布（演示企业），旧版界面，按钮名字略有不同"
+        },
+        {
+          "name": "d-ai-build.png",
+          "caption": "用一句话生成系统的五步"
+        },
+        {
+          "name": "s-ai-ready.jpg",
+          "caption": "生成完成，右上角点「发布到系统」（演示企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.demo-data",
+      "title": "自动生成演示数据，也能一键清除",
+      "support": "yes",
+      "summary": "可以。发布时勾选或发布后手动生成，每张表单 6～8 条，流程单自动走完审批，报表马上有内容；不需要时可一键清除。",
+      "can": [
+        "可以生成、追加、清除",
+        "以企业里真实成员的身份提交，不会给同事留待办",
+        "清除时逐条核对，只删演示数据，手工录入的数据不动",
+        "一套系统演示数据总共不超过 200 条"
+      ],
+      "steps": [
+        "系统发布后，打开它的工作台",
+        "点顶栏最右的「演示数据」菜单",
+        "选「生成演示数据」，在确认框点「生成」",
+        "要更多就选「追加演示数据」",
+        "正式使用前选「清除演示数据」，点「清除」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "生成演示数据会消耗算力点，开始时余额至少要 5 点；清除不需要再生成内容。",
+      "questions": [
+        "能不能自动造一些测试数据",
+        "演示数据怎么删掉",
+        "看板是空的怎么展示给老板",
+        "清除演示数据会不会删掉真数据",
+        "给客户演示需要假数据",
+        "一键清空测试数据",
+        "演示数据会发通知给同事吗"
+      ],
+      "keywords": [
+        "演示数据",
+        "测试数据",
+        "假数据",
+        "样例数据",
+        "清除",
+        "造数",
+        "展示"
+      ],
+      "related": [
+        "ai.publish-system"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:739",
+          "note": "菜单项"
+        },
+        {
+          "path": "ai-service/app/Publish/DemoData/DemoDataSeeder.php:36",
+          "note": "总条数上限"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:705",
+          "note": "提交身份说明"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-build.mp4",
+          "caption": "视频：末尾发布时可勾选「同时生成演示数据」（演示企业），旧版界面，按钮名字略有不同"
+        }
+      ]
+    },
+    {
+      "id": "ai.chat-modify",
+      "title": "用对话修改 AI 生成的系统",
+      "support": "yes",
+      "summary": "可以。在工作台里直接说要改什么，AI 就会改表单、字段、流转和打印模板；大改动会先给方案让您同意。",
+      "can": [
+        "加、改名、移动、删除分组和表单",
+        "增删改字段、调顺序、加明细子表",
+        "换审批方式、增删审批节点、改节点审批人",
+        "重新生成打印模板、重新生成或删除报表",
+        "挂上或取下 AI 小工具",
+        "系统发布后，还能用对话新增、修改、删除业务数据和演示数据，都要您点确认才执行"
+      ],
+      "cannot": [
+        "字段的存储编码不能改；要换用途就删掉重建",
+        "普通字段和明细子表不能互相转换",
+        "普通表单不能直接加审批，需要是流程表单"
+      ],
+      "steps": [
+        "打开首页「我的系统」右上的「AI 系统设置」，在系统卡片上点「打开工作台」",
+        "在右侧点选要改的表单、字段或审批节点，再说更准",
+        "在左下对话框里写要求，例如「把供应商改成必填，后面加一个联系电话」",
+        "大改动会出方案卡，同意就点「同意，开始执行」",
+        "看一遍结果，不对就点「撤回这次改动」",
+        "已发布的系统还要点「同步到系统」才生效"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "每次对话修改都消耗少量算力点。",
+      "questions": [
+        "AI 生成完还能改吗",
+        "怎么加一个字段",
+        "审批多加一级怎么弄",
+        "能不能用说话的方式改系统",
+        "改错了字段名怎么办",
+        "删一张表怎么操作",
+        "AI 改动之前会不会先问我",
+        "打印模板不好看能重新生成吗"
+      ],
+      "keywords": [
+        "对话修改",
+        "改字段",
+        "加字段",
+        "改审批",
+        "修改系统",
+        "调整",
+        "方案"
+      ],
+      "related": [
+        "ai.undo-version",
+        "ai.sync-changes",
+        "ai.modify-dashboard"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "左侧对话框与右侧选中字段的画布"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Modify/ModifyOps.php:25",
+          "note": "允许的修改操作"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Prompt/ModifyPrompt.php:61",
+          "note": "限制"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/proposal-card.vue:82",
+          "note": "方案卡"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-ai-ready.jpg",
+          "caption": "生成完成，右上角点「发布到系统」（演示企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.modify-dashboard",
+      "title": "让 AI 改看板和图表",
+      "support": "yes",
+      "summary": "可以。建系统时 AI 会按行业和表单设计驾驶舱和各业务看板（图表类型、配色主题、布局各不相同）；之后在工作台对话里直接说就能改：加图、删图、换图表类型、改统计口径和时间范围、调位置大小、换整页主题。",
+      "can": [
+        "加一张图：「驾驶舱加一张隐患按月趋势」「加个按部门的排行」",
+        "换图表类型：柱状、条形、堆叠、折线、面积、饼图、环形、排行榜、进度、指标卡、明细表",
+        "改口径：按哪一项分组、算条数还是金额合计 / 平均、按年 / 季 / 月 / 周 / 日看、只看本月 / 今年 / 近 N 天、加固定条件",
+        "调位置和大小：「放到最上面」「占一整行」「挪到某张图后面」",
+        "换整页主题：清爽白、商务蓝调、深色科技、石墨专业、雾白办公、青绿运营、暖砂人文、紫灰分析、高对比清晰",
+        "加筛选（按部门 / 状态 / 日期联动筛选）、加分区标题，新建或删除整块看板"
+      ],
+      "cannot": [
+        "平台没有的图：地图、甘特图、日历、雷达图、漏斗图、仪表盘指针图（可以换成最接近的：占比用环形图、完成率用进度图）",
+        "内置主题下单张图单独配色（图表配色跟着主题走；要单独配色先换成「清爽白」主题）",
+        "看板按「谁登录只看自己 / 本部门」自动过滤（能看这块看板的人看到的都是全部数据）",
+        "AI 生成的系统仍不能进设计器手工拖看板，要改就在对话里说"
+      ],
+      "steps": [
+        "打开首页「我的系统」右上的「AI 系统设置」，在系统卡片上点「打开工作台」",
+        "在左侧目录点选要改的看板（不选也行，说清是哪块看板）",
+        "直接说要怎么改，例如「把隐患等级分布换成环形图，放到第一排」「整页换成深色大屏」",
+        "看右侧看板预览，已发布的系统满意后点「同步到系统」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "临时看一眼某种图，用「AI 问数」直接提问，会出图，还能导出图片",
+        "要按部门分开看：让 AI 给某个部门单独建一块看板、加上部门条件，再在「表单权限」里只发给这个部门的人",
+        "需要平台没有的图形，会写代码的可以用「自定义页面」自己做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "看板能不能换成饼图",
+        "AI 生成的驾驶舱怎么改",
+        "图表颜色能调吗",
+        "看板上想加一张图",
+        "仪表盘能自己拖拽吗",
+        "首页大屏不满意怎么调",
+        "驾驶舱能换成深色大屏吗",
+        "看板的图能挪位置吗"
+      ],
+      "keywords": [
+        "看板",
+        "仪表盘",
+        "图表",
+        "驾驶舱",
+        "大屏",
+        "饼图",
+        "改图表"
+      ],
+      "related": [
+        "ai.chat-modify",
+        "ai.insight-charts-export",
+        "ai.custom-page"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Modify/Ops/DashboardOps.php",
+          "note": "对话里改看板的操作（加图、换图、主题、布局）"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Artifacts/Dashboard/DashboardDesigner.php",
+          "note": "建系统时 AI 设计看板，失败用规则底稿"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/HideAiManagedSystemApps.php:17",
+          "note": "仍不能进设计器手工改"
+        },
+        {
+          "path": "upstream/newcube/backend/app/Http/Controllers/Api/V1/DashboardRuntimeQueryController.php:16",
+          "note": "看板取数不按表单数据权限过滤"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.undo-version",
+      "title": "撤回改动、恢复到以前的版本",
+      "support": "yes",
+      "summary": "可以。刚改的点「撤回这次改动」，更早的在「版本记录」里点「恢复到这一版」。已发布的系统恢复后还要同步一次。",
+      "can": [
+        "每次改动都会留一个版本",
+        "能看到哪一版是已发布的",
+        "恢复的是系统设计，不是业务数据"
+      ],
+      "steps": [
+        "打开首页「我的系统」右上的「AI 系统设置」，在系统卡片上点「打开工作台」",
+        "只撤最近一次：在对话里点「撤回这次改动」",
+        "退回更早：点右侧悬浮球，打开「版本记录」，找到那一版",
+        "点「恢复到这一版」",
+        "系统已经发布过的，再点「同步到系统」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "改错了能撤销吗",
+        "怎么恢复到昨天的版本",
+        "AI 改坏了怎么还原",
+        "有没有历史版本",
+        "能不能回滚",
+        "恢复版本会丢数据吗"
+      ],
+      "keywords": [
+        "撤销",
+        "撤回",
+        "回滚",
+        "版本历史",
+        "恢复",
+        "还原",
+        "后悔"
+      ],
+      "related": [
+        "ai.chat-modify",
+        "ai.sync-changes"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/dock/dock-versions.vue:84",
+          "note": "版本抽屉"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:835",
+          "note": "顶栏按钮"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.sync-changes",
+      "title": "改完以后同步到已发布的系统",
+      "support": "yes",
+      "summary": "已发布的系统改完不会马上生效，要点「同步到系统」。只更新有变化的部分，正在审批中的单据继续走旧流程。",
+      "can": [
+        "只写入变化的内容，不会重建整套系统",
+        "流转改动会启用新版本，在途单据不受影响",
+        "个别改动没同步成功会列出来，可以点「重试」"
+      ],
+      "cannot": [
+        "从系统里拿掉的流转，如果正在启用，平台删不掉，要手工停用"
+      ],
+      "steps": [
+        "在工作台改完后，看顶部是否显示「有改动未同步」",
+        "点「同步到系统」",
+        "有失败会弹出「有改动没能同步到系统」，看原因后点「重试」",
+        "到 CUBE 里打开表单检查一遍"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "删除字段或表单前，建议先把已有数据导出留底"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "改了字段为什么系统里没变化",
+        "同步按钮是干什么的",
+        "修改后怎么生效",
+        "改审批流会影响正在审批的单子吗",
+        "有改动未同步是什么意思",
+        "同步失败怎么办",
+        "改完要不要重新发布"
+      ],
+      "keywords": [
+        "同步",
+        "生效",
+        "有改动未同步",
+        "更新",
+        "在途审批",
+        "重新发布"
+      ],
+      "related": [
+        "ai.chat-modify",
+        "ai.undo-version"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "顶栏「有改动未同步」标签与「同步到系统」按钮"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Publish/BlueprintSyncer.php:21",
+          "note": "只同步变化"
+        },
+        {
+          "path": "ai-service/app/Publish/BlueprintSyncer.php:17",
+          "note": "在途审批"
+        },
+        {
+          "path": "ai-service/app/Publish/BlueprintSyncer.php:396",
+          "note": "需手工停用"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:848",
+          "note": "按钮"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.modify-existing-system",
+      "title": "让 AI 直接改我现有的手工系统",
+      "support": "no",
+      "summary": "目前不行。AI 只能修改由它生成的系统，之前自己手工搭的系统不能交给 AI 工作台改。",
+      "cannot": [
+        "不能把手工搭建的系统导入 AI 工作台",
+        "不能让 AI 在原系统上加表单、改字段或改审批"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "小改动直接到「基础设置 → CUBE系统设置」里手工改",
+        "想要 AI 来维护，就把现有表单截图或文档作为附件上传，让 AI 重新生成一套，再用 Excel 导入搬数据",
+        "手工系统的表单上可以挂 AI 小工具，先把拍照识别、自动填表用起来"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 能不能直接改我现有的系统",
+        "老系统能让 AI 帮忙加字段吗",
+        "我自己搭的系统 AI 能接手吗",
+        "AI 可以优化我已经在用的表单吗",
+        "能不能把旧系统导进 AI 工作台",
+        "手工做的系统能转成 AI 托管吗"
+      ],
+      "keywords": [
+        "现有系统",
+        "老系统",
+        "手工系统",
+        "接管",
+        "导入工作台",
+        "改造"
+      ],
+      "related": [
+        "ai.ai-system-manual-edit",
+        "ai.attachments",
+        "ai.bind-tool"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Modify/ModifyOps.php:25",
+          "note": "修改只作用于工作台里的蓝图"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/index.vue:357",
+          "note": "只列 AI 生成的系统"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.ai-system-manual-edit",
+      "title": "AI 生成的系统能不能自己手工改",
+      "support": "no",
+      "summary": "不能手工改结构。AI 生成的系统由 AI 托管，不出现在「CUBE系统设置」的可搭建列表里，要改就回工作台说。",
+      "cannot": [
+        "不能用表单设计器拖字段",
+        "不能用流程设计器手工画流转",
+        "不能手工改它的打印模板和看板（看板在工作台对话里能改：加图、换图、换主题、调位置）"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "打开工作台，选中要改的地方，用对话改，再「同步到系统」",
+        "可见成员、表单权限可以在「AI 系统设置」的卡片上直接设置",
+        "对细节要求很高的部分，另建一套手工系统来做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 生成的系统在设计器里怎么找不到",
+        "我想自己拖一下字段位置",
+        "能不能手工改 AI 做的表单",
+        "CUBE系统设置里没有 AI 建的系统",
+        "AI 托管是什么意思",
+        "可以取消 AI 托管吗"
+      ],
+      "keywords": [
+        "AI 托管",
+        "手工修改",
+        "设计器",
+        "找不到系统",
+        "拖拽",
+        "自己改"
+      ],
+      "related": [
+        "ai.chat-modify",
+        "ai.modify-existing-system"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/HideAiManagedSystemApps.php:17",
+          "note": "从可搭建列表过滤"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/index.vue:670",
+          "note": "发布确认框说明"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.attachments",
+      "title": "上传表格、制度、照片给 AI 参考",
+      "support": "yes",
+      "summary": "可以。把现有表格、制度文件或纸质单据照片传上去，AI 会识别里面的字段、表格列和流程，作为设计参考。",
+      "can": [
+        "图片：png、jpg、jpeg、webp",
+        "文档：pdf、docx、xlsx、pptx、csv、txt、md",
+        "单个不超过 10MB，一条消息最多 10 个；一次会话最多 50 个、合计 100MB",
+        "识别失败可以重试，传错可以删除",
+        "粘贴超过 1000 字的文字会自动变成一个文本附件，点一下可以恢复成文字",
+        "说「选项用附件里的」，AI 会把表格里的选项逐个取出来做成下拉"
+      ],
+      "cannot": [
+        "不支持老格式的 doc、xls，请先另存为新格式",
+        "扫描版 PDF 可能识别不出文字，建议截图上传",
+        "附件只用来参考结构，不会把里面的数据导进系统"
+      ],
+      "steps": [
+        "打开工作台，点输入框左下角的回形针，或者把文件直接拖进来",
+        "在同一条消息里说明怎么用，例如「按这张检查表的列来做点检表，部门做成下拉，选项用表里的」",
+        "点发送，附件会跟着这条消息一起发出",
+        "AI 生成后核对字段有没有漏"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "企业超管可以在「AI 系统设置 → 附件与联网」里关闭；附件会发送给外部大模型分析。",
+      "questions": [
+        "能不能把我们的纸质表拍给 AI 照着做",
+        "Excel 表格上传后能生成表单吗",
+        "可以传 Word 制度文件吗",
+        "上传文件多大",
+        "扫描件能识别吗",
+        "xls 传不上去",
+        "附件按钮点不了"
+      ],
+      "keywords": [
+        "附件",
+        "上传",
+        "图片",
+        "Excel",
+        "Word",
+        "PDF",
+        "照着做",
+        "纸质表单"
+      ],
+      "related": [
+        "ai.excel-to-data",
+        "ai.external-ai-data",
+        "ai.web-research"
+      ],
+      "shot": {
+        "path": "/ai-studio",
+        "what": "输入框左下角的回形针"
+      },
+      "sources": [
+        {
+          "path": "ai-service/config/ai_models.php:136",
+          "note": "图片格式"
+        },
+        {
+          "path": "ai-service/config/ai_models.php:137",
+          "note": "文档格式"
+        },
+        {
+          "path": "ai-service/config/ai_models.php:130",
+          "note": "单文件上限"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/chat/composer.vue",
+          "note": "附件与拖拽"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.excel-to-data",
+      "title": "把 Excel 数据直接变成系统数据",
+      "support": "partial",
+      "summary": "分两步：上传 Excel 给 AI 只会用来设计表单，数据不会自动进去；系统发布后，再用表单列表里的「导入」把数据导进来。",
+      "can": [
+        "AI 能照着 Excel 的表头设计字段",
+        "发布后每张表单可以用 Excel 导入数据"
+      ],
+      "cannot": [
+        "上传给 AI 的 Excel 不会自动录入成业务数据",
+        "不能一次把多个工作表分别导进多张表单"
+      ],
+      "steps": [
+        "在工作台点「附件」上传 Excel，让 AI 照着生成表单",
+        "发布系统",
+        "到 CUBE 打开对应表单的数据列表，点「导入」",
+        "按模板整理 Excel 后上传，核对后确认导入"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "没有导入权限或套餐不支持时，可以先手工录入，或升级套餐后导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "Excel 导入需要基础版及以上，每月导入行数随套餐不同；免费版只能把 Excel 当参考上传。",
+      "questions": [
+        "上传 Excel 能不能连数据一起进系统",
+        "历史数据怎么搬进来",
+        "AI 能直接把表格变成系统吗",
+        "以前的台账怎么导入",
+        "Excel 几千行数据会自动录入吗",
+        "表格转系统"
+      ],
+      "keywords": [
+        "Excel",
+        "导入数据",
+        "历史数据",
+        "台账",
+        "数据迁移",
+        "搬数据"
+      ],
+      "related": [
+        "ai.attachments"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Context/SessionContext.php:22",
+          "note": "附件只产出摘要给提示词"
+        },
+        {
+          "path": "overlay/patches.d/98-forms-import-export.mjs:9",
+          "note": "列表工具栏的导入导出"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "免费版不含导入"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "ai.web-research",
+      "title": "生成时联网查行业资料",
+      "support": "partial",
+      "summary": "可以。AI 觉得需要时会自动上网查，不用手动点；查到的内容和来源在右侧悬浮球的「资料来源」里看。",
+      "can": [
+        "自动判断要不要查、查什么",
+        "资料带来源链接，供核对",
+        "AI 按查到的规范补充字段和检查项"
+      ],
+      "cannot": [
+        "不能自己输入关键词去搜",
+        "一套系统自动查的次数有限，避免多花点数",
+        "只查公开网页，查不到需要登录的内容",
+        "企业在「附件与联网」里关掉联网，或关闭了外部 AI 授权时用不了"
+      ],
+      "steps": [
+        "直接说需求；想让它参考规范，就写明，例如「按危险化学品仓库管理规范来」",
+        "AI 需要时会自动查，对话里能看到它查了什么",
+        "点右侧悬浮球，打开「资料来源」，点链接核对",
+        "不合适的地方直接在对话里说怎么改"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "查不到时，自己找好规范文件，拖进输入框发给 AI"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "每次搜索消耗少量算力点。",
+      "switches": [
+        "AI_RESEARCH_ENABLED"
+      ],
+      "questions": [
+        "AI 能上网查资料吗",
+        "生成系统时会参考最新的国家标准吗",
+        "AI 查到的资料在哪里看",
+        "为什么没有联网按钮",
+        "AI 查的资料有来源吗",
+        "能不能关掉联网"
+      ],
+      "keywords": [
+        "联网",
+        "搜索",
+        "调研",
+        "国家标准",
+        "规范",
+        "上网",
+        "资料来源"
+      ],
+      "related": [
+        "ai.attachments"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/dock/dock-sources.vue",
+          "note": "资料来源"
+        },
+        {
+          "path": "ai-service/config/ai_models.php:158",
+          "note": "每会话次数"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/context-settings-dialog.vue:7",
+          "note": "企业开关"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.custom-page",
+      "title": "能力匹配与自定义页面",
+      "support": "partial",
+      "summary": "AI 会把需求逐条标成「标准能力」「自定义页面」或做不到。自定义页面可以出需求书；自动生成页面目前还没有对企业开放。",
+      "can": [
+        "逐条看每个需求用什么能力实现，不同意可以改判",
+        "为标准功能做不了的展示需求出一份页面需求书"
+      ],
+      "cannot": [
+        "自定义页面这一期只能看数据，不能新增、修改、删除",
+        "不能联网、不能调外部接口",
+        "目前只能写和看需求书，不能自动生成页面"
+      ],
+      "steps": [
+        "生成完成后，点右侧悬浮球，打开「能力匹配」",
+        "展开逐条查看，不合适的改判",
+        "有自定义页面的，在悬浮球的「自定义页面」里核对需求书并保存"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "页面展示类需求先用仪表盘、报表实现",
+        "确实需要的，联系平台客服评估定制"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "页面数量受套餐限制。",
+      "switches": [
+        "PAGE_AI_COMPANIES"
+      ],
+      "questions": [
+        "标准功能做不了的页面怎么办",
+        "能不能做一个自定义大屏",
+        "AI 能写个性化页面吗",
+        "能力匹配是什么意思",
+        "生成页面按钮没有",
+        "AI 说平台做不到怎么办"
+      ],
+      "keywords": [
+        "能力匹配",
+        "自定义页面",
+        "需求书",
+        "大屏",
+        "个性化",
+        "定制页面"
+      ],
+      "related": [
+        "ai.third-party-code",
+        "ai.modify-dashboard"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/CapabilityFit/CapabilityCatalog.php:77",
+          "note": "自定义页面只读"
+        },
+        {
+          "path": "page-service/config/assistant.php:5",
+          "note": "按企业名单开通"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/custom-page-cards.vue:105",
+          "note": "按钮"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.third-party-code",
+      "title": "让 AI 写代码或对接第三方系统",
+      "support": "no",
+      "summary": "AI 生成系统不会写自定义代码，也不会对接金蝶、用友、企业微信等外部系统，生成结果都是平台的标准功能。",
+      "cannot": [
+        "不能对接外部系统、设备或接口",
+        "不能自动发短信、邮件、微信提醒",
+        "不能写后台脚本或自定义定时任务",
+        "公式不能跨表单取数"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "数据用 Excel 导入、导出来回交换",
+        "站内提醒用消息推送功能",
+        "跨表单统计用数据工厂报表或 AI 问数",
+        "确实要对接的，联系平台客服评估定制开发"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 能不能帮我对接金蝶",
+        "能接企业微信吗",
+        "可以让 AI 写一段代码吗",
+        "能连我们的设备采集数据吗",
+        "审批完自动发短信可以做吗",
+        "AI 能不能做接口",
+        "生成的源码能给我吗"
+      ],
+      "keywords": [
+        "对接",
+        "接口",
+        "第三方",
+        "金蝶",
+        "用友",
+        "企业微信",
+        "写代码",
+        "源码",
+        "短信"
+      ],
+      "related": [
+        "ai.custom-page"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Prompt/PlatformPrimer.php:44",
+          "note": "生成边界"
+        },
+        {
+          "path": "ai-service/app/Domain/CapabilityFit/CapabilityCatalog.php:78",
+          "note": "平台做不到清单"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.ai-approver",
+      "title": "AI 生成的审批能指定审批人吗",
+      "support": "partial",
+      "summary": "AI 生成的审批人有三种：部门主管（可指定第几级）、表单里选的人员、发起人本人。不能直接写死某个人或某个角色。",
+      "can": [
+        "按直接主管、上级主管逐级审批",
+        "按表单里的人员字段，例如「安全管理员」来审批",
+        "按字段值走不同分支，例如金额大走两级",
+        "增删和改名审批节点"
+      ],
+      "cannot": [
+        "不能指定「固定由某某审批」",
+        "不能按角色或岗位审批"
+      ],
+      "steps": [
+        "打开首页「我的系统」右上的「AI 系统设置」，在系统卡片上点「打开工作台」",
+        "选中要改的审批节点",
+        "在对话里说清楚，例如「第二级改成上级主管」",
+        "要固定某人，就说「加一个审批负责人字段，第二级由他审批」",
+        "保存后点「同步到系统」，填表时在该字段选人"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "加一个人员字段作审批人，由填单人选择",
+        "需要固定到人或角色的，用手工搭建的流程表单来做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "审批人能不能直接定成张总",
+        "AI 做的流程能按角色审批吗",
+        "怎么让财务固定审批",
+        "金额超过一万要总经理批怎么设",
+        "审批节点怎么改人",
+        "能不能会签"
+      ],
+      "keywords": [
+        "审批人",
+        "指定审批人",
+        "角色审批",
+        "主管审批",
+        "条件分支",
+        "流程节点"
+      ],
+      "related": [
+        "ai.chat-modify",
+        "ai.modify-existing-system"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Generation/Prompt/ModifyPrompt.php:64",
+          "note": "三种审批人"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Artifacts/ApprovalFlowBuilder.php:18",
+          "note": "不支持角色"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.acl-roles",
+      "title": "谁能用 AI 建系统和问数",
+      "support": "yes",
+      "summary": "由企业超管在「权限设置」里分配，分管理员、编辑、只读三级。没进名单的员工不能用 AI 建系统，也不能用 AI 问数。",
+      "can": [
+        "管理员：全部能做，包括改专家库和权限名单",
+        "编辑：能新建、修改、生成报告、搭小工具",
+        "只读：能看系统、能用 AI 问数，不能改、不能生成报告",
+        "企业超管天然是管理员",
+        "在表单里使用小工具和语音输入，不需要进名单"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「权限设置」",
+        "选择员工，设为管理员、编辑或只读",
+        "保存后让对方刷新页面",
+        "要让对方能发布系统，还要在管理员权限里给他搭建系统的权限"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工说没有 AI 工作台权限",
+        "怎么让部门经理也能用 AI 问数",
+        "AI 权限在哪里设置",
+        "普通员工能用 AI 生成系统吗",
+        "只想让他看数据不让改",
+        "编辑和只读有什么区别",
+        "有编辑权限为什么不能发布"
+      ],
+      "keywords": [
+        "权限设置",
+        "只读",
+        "编辑",
+        "管理员",
+        "授权",
+        "没有权限",
+        "名单"
+      ],
+      "related": [
+        "ai.publish-system",
+        "ai.insight-ask",
+        "ai.insight-permission"
+      ],
+      "shot": {
+        "path": "/ai-system",
+        "what": "「AI 系统权限设置」弹窗"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Http/Middleware/AiAccessControl.php:19",
+          "note": "三级权限"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/acl-dialog.vue:28",
+          "note": "权限弹窗"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/PublishController.php:513",
+          "note": "发布另需权限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.generation-rules",
+      "title": "给 AI 定公司自己的生成规则",
+      "support": "yes",
+      "summary": "可以。在「生成规则」里写好公司的约定，比如每张表都带备注、金额用数字，以后 AI 生成系统都会照着做。",
+      "can": [
+        "类型有：命名规范、必带字段、字段类型约定、流程约定、看板约定、禁止项、自定义页面使用约束、其他",
+        "「从模板添加」里有几十条常用规则，可以一次选多条，再改成自己的",
+        "能检查的规则会在生成后自动查一遍，不合规让 AI 改一次",
+        "每条可以单独启用或停用",
+        "也可以在工作台对话里说「以后每张表都要有备注」，确认后自动加成规则"
+      ],
+      "cannot": [
+        "平台统一的规则始终生效，页面上不显示，也不能关",
+        "规则只影响以后的生成，不会自动改已有系统",
+        "标「只提示」的规则只给 AI 参考，不会自动检查"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「生成规则」",
+        "点「从模板添加」勾选几条，或点「自己写一条」",
+        "选类型、写标题和说明，按需填参数和生效阶段",
+        "点「保存」，确认「启用」已打开",
+        "新建一套系统，看校验结果里有没有提示"
+      ],
+      "nav": [
+        {
+          "label": "AI 生成规则",
+          "path": "/ai-settings/rules"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能让 AI 每次都按我们公司的规范来",
+        "怎么要求每张表都有备注字段",
+        "AI 起的名字太长能限制吗",
+        "金额超过一万必须两级审批能设规则吗",
+        "生成规则在哪",
+        "平台规则能关掉吗"
+      ],
+      "keywords": [
+        "生成规则",
+        "规范",
+        "命名规范",
+        "必带字段",
+        "企业标准",
+        "约定",
+        "模板"
+      ],
+      "related": [
+        "ai.expert-library",
+        "ai.train-own-ai"
+      ],
+      "shot": {
+        "path": "/ai-settings/rules",
+        "what": "规则列表与「从模板添加」"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Domain/Rules/RuleTypes.php:39",
+          "note": "规则类型"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-settings/rules/index.vue:180",
+          "note": "页面按钮"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-settings/rules/index.vue:141",
+          "note": "强制规则"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.expert-library",
+      "title": "专家库：让 AI 懂我们行业",
+      "support": "yes",
+      "summary": "可以新建自己的专家，上传行业规范、管理制度、台账模板，AI 会提炼成知识，以后生成同类系统就按它来。",
+      "can": [
+        "平台自带内置专家，可直接用",
+        "自建专家可以上传文件或粘贴文字",
+        "可以用「路由试验」试一句需求会不会交给这位专家",
+        "知识每次保存都有新版本，旧版可切回"
+      ],
+      "cannot": [
+        "内置专家不能修改，需要调整请自建",
+        "扫描版 PDF 读不出文字，请换成可复制文字的文件",
+        "专家影响的是生成系统，不是聊天问答机器人"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「专家库编辑」",
+        "点「新建」，填专家编码、名称、人设和关键词，点「保存」",
+        "进入「知识库」，点「上传文件」或「粘贴文字」",
+        "等状态变成「已就绪」",
+        "到「路由试验」输入一句需求，点「开始试验」看是否命中",
+        "创建系统后 AI 会自动匹配；也可以在工作台悬浮球的「参与专家」里加上这位专家"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "上传资料编译要消耗算力点，开始时余额至少要 5 点。",
+      "questions": [
+        "怎么让 AI 学习我们公司的制度",
+        "能上传行业规范给 AI 吗",
+        "专家库是干嘛的",
+        "自己建一个行业专家",
+        "内置专家为什么改不了",
+        "知识库怎么传资料"
+      ],
+      "keywords": [
+        "专家库",
+        "知识库",
+        "行业专家",
+        "制度",
+        "投喂",
+        "规范",
+        "知识包"
+      ],
+      "related": [
+        "ai.train-own-ai",
+        "ai.generation-rules"
+      ],
+      "shot": {
+        "path": "/ai-system",
+        "what": "专家库「知识库」页签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/expert-library/knowledge-panel.vue:95",
+          "note": "知识库"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/expert-library/index.vue:142",
+          "note": "内置只读"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/expert-library/route-test-panel.vue:92",
+          "note": "路由试验"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.train-own-ai",
+      "title": "训练成我们公司自己的 AI",
+      "support": "no",
+      "summary": "平台不提供训练或微调专属大模型。可以用专家库加生成规则，让 AI 按公司的资料和规范来做事。",
+      "cannot": [
+        "不能用企业数据训练出一个专属模型",
+        "不能把专属模型部署到自己服务器上使用",
+        "AI 不会自己悄悄记住习惯；想让它记住的，要写进「记忆库」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "AI 生成规则",
+          "path": "/ai-settings/rules"
+        }
+      ],
+      "alternatives": [
+        "把制度、规范、台账上传到「专家库」，生成系统时选用",
+        "把固定要求写成「生成规则」，每次自动执行",
+        "小工具里可以放参考资料和示例，让识别结果更贴合公司口径",
+        "在工作台对话里说「记住：我们的审批都要部门经理先批」，确认后存进「记忆库」，以后都会参考"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能训练成我们公司的 AI",
+        "可以用我们的数据微调模型吗",
+        "AI 用久了会越来越懂我们吗",
+        "能做一个企业专属大模型吗",
+        "私有化部署大模型可以吗",
+        "AI 会学习我们的数据吗"
+      ],
+      "keywords": [
+        "训练",
+        "微调",
+        "专属模型",
+        "私有化",
+        "企业大模型",
+        "学习",
+        "知识库"
+      ],
+      "related": [
+        "ai.expert-library",
+        "ai.generation-rules",
+        "ai.switch-model"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/config/ai_models.php:42",
+          "note": "只调用外部模型，没有训练入口"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/expert-library/knowledge-panel.vue:95",
+          "note": "替代做法"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/consent-panel.vue:125",
+          "note": "不训练"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.switch-model",
+      "title": "选模型或接自己的大模型",
+      "support": "partial",
+      "summary": "用 AI 生成系统时，可以在输入框下方选平台提供的几种模型，或保持「自动选模型」；不能接入自己的模型账号。",
+      "cannot": [
+        "AI 问数等其他功能由平台统一配置，不能选",
+        "不能接入企业自购的大模型账号",
+        "不能接入企业内网部署的模型"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "对效果不满意，先补充需求、附件、专家资料和生成规则",
+        "搭小工具时可以在「进阶设置」里选模型档位：自动、快速、深思、视觉",
+        "对服务商有合规要求的，由企业超管在「外部 AI 授权」里限定小工具可用的服务商"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能换成别的大模型",
+        "可以用通义千问吗",
+        "我们自己有 DeepSeek 账号能接吗",
+        "AI 用的是哪家的模型",
+        "能换成本地部署的模型吗",
+        "模型可以自己选吗"
+      ],
+      "keywords": [
+        "换模型",
+        "大模型",
+        "DeepSeek",
+        "Kimi",
+        "智谱",
+        "自有模型",
+        "密钥"
+      ],
+      "related": [
+        "ai.external-ai-data",
+        "ai.external-ai-consent"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/config/ai_models.php:80",
+          "note": "模型由平台环境配置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/logic-editor.vue:10",
+          "note": "小工具档位"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/consent-panel.vue:160",
+          "note": "服务商限定"
+        }
+      ],
+      "confidence": "high",
+      "can": [
+        "工作台输入框下方可以选模型，能选哪些以页面显示为准",
+        "可以打开「深度思考」，想得更细，但更慢、点数也用得更多"
+      ]
+    },
+    {
+      "id": "ai.external-ai-data",
+      "title": "我们的数据会不会发给外部大模型",
+      "support": "partial",
+      "summary": "会。AI 功能要调用外部大模型，用到的需求描述、提问和查询结果、识别的图片文字会发过去；不用 AI 的数据不会发。",
+      "can": [
+        "小工具和语音输入要先由企业超管授权才能用",
+        "附件和联网可以在企业端关闭",
+        "小工具的运行记录只保留文件名、识别结果和部分输入文字，不存原图"
+      ],
+      "cannot": [
+        "不能做到用 AI 功能但数据完全不出平台",
+        "建系统和 AI 问数不受「外部 AI 授权」开关控制，用了就会发送相关内容",
+        "平台不用这些数据训练模型，但无法替外部服务商作最终承诺"
+      ],
+      "steps": [
+        "由企业超管打开「AI小工具设置」，点「去授权」或「管理授权」",
+        "阅读「数据处理说明」，按需勾选图片、文件、个人信息和服务商",
+        "打开「AI 系统设置 → 附件与联网」，决定附件和联网是否开启",
+        "在「权限设置」里只给需要的人开通 AI 建系统和问数"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "敏感系统不要给员工开通 AI 问数",
+        "提需求和上传附件前先去掉客户名、证件号等敏感信息"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "数据会不会泄露给大模型公司",
+        "AI 问数会把我们的数据传出去吗",
+        "用 AI 安全吗",
+        "图片会保存在哪里",
+        "会拿我们的数据训练吗",
+        "能不能不让数据出去",
+        "涉密企业能用 AI 吗"
+      ],
+      "keywords": [
+        "数据安全",
+        "隐私",
+        "外发",
+        "大模型",
+        "泄露",
+        "训练",
+        "合规"
+      ],
+      "related": [
+        "ai.external-ai-consent",
+        "ai.insight-permission",
+        "ai.switch-model"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/config/tools.php:178",
+          "note": "数据处理说明"
+        },
+        {
+          "path": "ai-service/app/Insight/Agent/InsightAgent.php:27",
+          "note": "查询结果作为工具结果交给模型，未见授权检查"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/chat/composer.vue",
+          "note": "附件外发"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-aitool-consent.jpg",
+          "caption": "红框处决定是否允许外部 AI 服务（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.external-ai-consent",
+      "title": "外部 AI 授权怎么开、怎么关",
+      "support": "yes",
+      "summary": "小工具和语音输入要先授权。由企业超管在「AI小工具设置」页的授权面板里打开，随时可以关。",
+      "can": [
+        "可以分别控制：使用外部 AI、图片、文件、个人信息、允许的服务商",
+        "服务商不勾等于全部允许，勾了就只允许这些",
+        "关闭后已写入的数据不受影响，只是停止调用"
+      ],
+      "steps": [
+        "用企业超管账号打开「基础设置 → AI小工具设置」",
+        "在外部 AI 授权栏点「去授权」",
+        "打开总开关，按需打开图片、文件、个人信息",
+        "勾选「我已阅读并同意以上说明，代表企业作出授权」",
+        "点「保存授权」"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "提示企业未授权使用外部 AI 怎么办",
+        "外部 AI 授权在哪里开",
+        "语音输入说没有授权",
+        "小工具不能运行提示授权",
+        "谁可以授权",
+        "授权后能取消吗",
+        "证书识别说要个人信息授权"
+      ],
+      "keywords": [
+        "外部 AI 授权",
+        "未授权",
+        "去授权",
+        "个人信息",
+        "服务商",
+        "同意",
+        "开通"
+      ],
+      "related": [
+        "ai.external-ai-data",
+        "ai.voice-input"
+      ],
+      "shot": {
+        "path": "/ai-tools",
+        "what": "外部 AI 授权面板"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/consent-panel.vue:126",
+          "note": "仅超管"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/consent-panel.vue:179",
+          "note": "按钮"
+        },
+        {
+          "path": "ai-service/app/Tools/Access/ExternalAiConsent.php:104",
+          "note": "运行前检查"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-aitool-consent.jpg",
+          "caption": "红框处决定是否允许外部 AI 服务（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.points-usage",
+      "title": "算力点怎么扣、在哪看用量",
+      "support": "yes",
+      "summary": "AI 按实际处理量扣算力点，内容越多扣得越多；每月额度随套餐，1 号重置。用量明细在「费用中心」看。",
+      "can": [
+        "生成系统、对话修改、演示数据、问数、报告、小工具、资料编译都会扣点",
+        "发布（不带演示数据）、设权限、看系统不扣点",
+        "标准证照识别每次 0.5 点；隐患识别按固定点数；识别没成功不扣",
+        "看图张数、证照识别次数、语音分钟另有单独额度"
+      ],
+      "steps": [
+        "看工作台顶栏或问数页侧栏的额度角标（已用 / 总额），点它可以进费用中心",
+        "在「费用中心」查看本月已用、剩余和明细",
+        "小工具的累计消耗，在工具的「版本与记录」里看",
+        "批量运行小工具前，先点「估算点数」"
+      ],
+      "nav": [
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "每月算力点随版本提高，额度和资源包以「费用中心」为准。",
+      "questions": [
+        "算力点是怎么算的",
+        "生成一个系统要多少点",
+        "问一次数扣多少点",
+        "点数用在哪了能看明细吗",
+        "算力点每个月清零吗",
+        "失败了还扣点吗",
+        "额度什么时候重置"
+      ],
+      "keywords": [
+        "算力点",
+        "点数",
+        "额度",
+        "扣费",
+        "用量",
+        "明细",
+        "重置",
+        "消耗"
+      ],
+      "related": [
+        "ai.points-empty"
+      ],
+      "shot": {
+        "path": "/plan-center",
+        "what": "算力点用量与明细"
+      },
+      "sources": [
+        {
+          "path": "ai-service/config/deepseek.php:145",
+          "note": "计量规则"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:32",
+          "note": "各版本月额度"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/logic-tab.vue:100",
+          "note": "识别失败不扣"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-studio/modules/quota-badge.vue:91",
+          "note": "角标"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-usage.jpg",
+          "caption": "「用量」页，看各项用了多少（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.points-empty",
+      "title": "算力点用完了还能用吗",
+      "support": "partial",
+      "summary": "已有系统、表单、审批都照常用，只是新的 AI 操作会被拦住。可以升级套餐、买算力点包，或等下月 1 号重置。",
+      "can": [
+        "已生成并发布的系统不受影响",
+        "进行中的回答一般会先做完",
+        "专业版及以上可以开「余额续用」，超出部分从余额扣"
+      ],
+      "cannot": [
+        "用完后不能继续生成系统、问数、生成报告、运行小工具",
+        "单次任务超过套餐的单次上限时，即使还有余额也会停下",
+        "免费版不能购买算力点包，需要先升级"
+      ],
+      "steps": [
+        "看到额度不足提示时，点「购买资源包」或「升级套餐」",
+        "没有财务权限的，联系企业超管处理",
+        "补充后回到工作台点「再试一次」，内容接着做",
+        "想避免中断，提前在「费用中心」看余量"
+      ],
+      "nav": [
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "等下月额度重置后继续",
+        "小改动尽量一次说清，减少来回对话",
+        "把不着急的批量识别放到下个月做"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "算力点包需基础版及以上；「余额续用」需专业版及以上。具体以「费用中心」为准。",
+      "questions": [
+        "点数扣完了还能用吗",
+        "AI 额度不足怎么办",
+        "算力点用完系统会停吗",
+        "能单独买算力点吗",
+        "提示额度不足是什么意思",
+        "明明还有点数为什么停了",
+        "余额续用是什么"
+      ],
+      "keywords": [
+        "额度不足",
+        "算力点用完",
+        "购买资源包",
+        "升级套餐",
+        "余额续用",
+        "加油包",
+        "超额"
+      ],
+      "related": [
+        "ai.points-usage",
+        "ai.generation-stuck"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/config/deepseek.php:168",
+          "note": "进行中不中断"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:91",
+          "note": "专业版及以上"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:159",
+          "note": "算力点包"
+        },
+        {
+          "path": "ai-service/app/Billing/AiBilling.php:21",
+          "note": "单次任务上限"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-bill-packs.jpg",
+          "caption": "「资源包」页，点红框购买（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.insight-ask",
+      "title": "AI 问数：用大白话查业务数据",
+      "support": "yes",
+      "summary": "可以。直接问「上月故障最多的是哪个车间」，AI 会自己查表、算数、对比，给出结论、图表和依据。",
+      "can": [
+        "问多少、排名、明细、对比、环比同比、趋势、异常原因和建议",
+        "能接着上一个问题追问",
+        "不用选表单和时间，AI 会自己判断并说明口径",
+        "每人每天最多提问 200 次"
+      ],
+      "cannot": [
+        "只能问 AI 生成并已发布的系统",
+        "一次只问一套系统"
+      ],
+      "steps": [
+        "在首页「AI 问数」卡片点「进入问数」，或在「AI 系统设置」的系统卡片上点「AI问数」",
+        "在左上选择要问的系统",
+        "输入问题，例如「上个月各车间故障次数，哪个最多」，回车发送",
+        "看结论、图表和口径，不对就点「换个口径」里的选项",
+        "继续追问，例如「这个车间主要是哪些设备」"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        },
+        {
+          "label": "首页",
+          "path": "/home"
+        }
+      ],
+      "alternatives": [
+        "手工搭建的系统，用仪表盘、报表来看统计"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "各版本都能用，消耗套餐里的算力点，每月额度和当前余量以「费用中心」为准。",
+      "questions": [
+        "老板能不能直接问上月故障最多的是哪个车间",
+        "AI 问数怎么用",
+        "能用说话的方式查数据吗",
+        "怎么问本月销售额",
+        "可以问为什么下降吗",
+        "AI 问数在哪里打开",
+        "能不能对比这个月和上个月",
+        "一天能问多少次"
+      ],
+      "keywords": [
+        "AI 问数",
+        "查数",
+        "提问",
+        "统计",
+        "排名",
+        "对比",
+        "同比环比",
+        "趋势",
+        "智能分析"
+      ],
+      "related": [
+        "ai.insight-scope",
+        "ai.insight-permission",
+        "ai.insight-caliber",
+        "ai.insight-charts-export"
+      ],
+      "shot": {
+        "path": "/ai-insight",
+        "what": "提问后的结论、图表与口径"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/home/modules/insight-entry.vue:78",
+          "note": "首页入口"
+        },
+        {
+          "path": "ai-service/app/Insight/Agent/InsightPrompt.php:38",
+          "note": "回答原则"
+        },
+        {
+          "path": "ai-service/config/deepseek.php:106",
+          "note": "每日次数"
+        },
+        {
+          "path": "ai-service/app/Insight/InsightService.php:45",
+          "note": "只列已发布"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-insight.mp4",
+          "caption": "视频：用大白话问数、追问、生成报告（演示企业）"
+        },
+        {
+          "name": "s-insight.jpg",
+          "caption": "AI 问数的回答（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "ai.insight-scope",
+      "title": "问数能问手工系统、跨系统吗",
+      "support": "no",
+      "summary": "目前不行。AI 问数只支持 AI 生成并发布的系统，一次问一套；手工搭的系统和跨系统合并提问都不支持。",
+      "cannot": [
+        "不能问手工搭建的系统",
+        "不能一句话同时查两套系统的数据",
+        "明细子表里的字段不能用来分组统计",
+        "不能查平台以外的 Excel 或其他软件的数据"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "手工系统的统计用仪表盘、数据工厂报表做",
+        "两套系统分别提问，再自己汇总",
+        "明细子表要统计的，用报表汇总，或把关键字段放到主表"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 问数里为什么找不到我的系统",
+        "手工搭的系统能问数吗",
+        "能不能跨系统查数据",
+        "两个系统的数据能一起分析吗",
+        "能按明细里的物料统计吗",
+        "可以上传 Excel 让 AI 分析吗",
+        "问数提示这个系统不支持"
+      ],
+      "keywords": [
+        "跨系统",
+        "手工系统",
+        "找不到系统",
+        "子表",
+        "明细统计",
+        "不支持问数"
+      ],
+      "related": [
+        "ai.insight-ask",
+        "ai.modify-existing-system"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Insight/InsightService.php:462",
+          "note": "拦截提示"
+        },
+        {
+          "path": "ai-service/app/Insight/Tools/InsightToolbox.php:782",
+          "note": "子表限制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.insight-caliber",
+      "title": "问数的数字准不准、怎么核对",
+      "support": "yes",
+      "summary": "数字都来自系统实时查询，不是 AI 猜的。每个回答下面有「口径」和查询步骤，标「已核对」的数字和查询结果一致。",
+      "can": [
+        "口径里写明查了哪张表、什么时间范围、什么筛选条件",
+        "可以点「换个口径」里的选项重新算",
+        "表格行上点「明细」能看到是哪些记录",
+        "默认不含草稿单据"
+      ],
+      "cannot": [
+        "单位没写在字段名里时，AI 不会替您猜单位",
+        "原因分析和建议只供参考，重要决策请核对原始单据",
+        "受数据权限限制的人，数据量很大时只统计前 5000 条并会提示"
+      ],
+      "steps": [
+        "看回答下方的「口径」，核对表单、时间和筛选条件",
+        "在表格里点「明细」，抽查几条记录",
+        "口径不对就点「换个口径」里的选项，或直接说「按完成日期算」",
+        "仍有出入，到原表单列表用同样条件筛选比对"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 算的数对不对",
+        "问数结果和报表对不上",
+        "怎么知道 AI 是按什么算的",
+        "AI 会不会编数据",
+        "口径是什么意思",
+        "能看到底是哪几条记录吗",
+        "统计里包不包括草稿"
+      ],
+      "keywords": [
+        "口径",
+        "准确",
+        "核对",
+        "对不上",
+        "依据",
+        "明细",
+        "编造",
+        "草稿"
+      ],
+      "related": [
+        "ai.insight-ask",
+        "ai.insight-permission"
+      ],
+      "shot": {
+        "path": "/ai-insight",
+        "what": "回答下方的「口径」卡"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/caliber-card.vue:83",
+          "note": "口径卡"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/data-table.vue:11",
+          "note": "逐格核对"
+        },
+        {
+          "path": "ai-service/app/Insight/Agent/InsightPrompt.php:40",
+          "note": "不编数"
+        },
+        {
+          "path": "ai-service/app/Insight/Tools/InsightToolbox.php:349",
+          "note": "条数上限提示"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-insight.mp4",
+          "caption": "视频：用大白话问数、追问、生成报告（演示企业）"
+        },
+        {
+          "name": "s-insight.jpg",
+          "caption": "AI 问数的回答（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "ai.insight-charts-export",
+      "title": "问数出图表、导出 Excel 和图片",
+      "support": "yes",
+      "summary": "可以。回答会自动配柱状图、折线图、饼图等，表格能导出 Excel，图表能导出图片，文字能一键复制。",
+      "can": [
+        "图表有柱状、折线、饼图、横向排名、堆叠五种",
+        "表格点「导出 Excel」，图表点「导出图片」",
+        "可以在提问里说想要什么图，例如「用折线图」"
+      ],
+      "cannot": [
+        "明细一次最多列 50 条，分组最多 200 组",
+        "不能把问数的图表固定到看板上"
+      ],
+      "steps": [
+        "提问，例如「本月每天的产量趋势，用折线图」",
+        "点图表右上角的「导出图片」",
+        "点表格右上角的「导出 Excel」",
+        "要文字就点「复制回答」"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "alternatives": [
+        "要导出全部明细，到表单的数据列表里用「导出」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问数结果能导出 Excel 吗",
+        "图能不能下载放到 PPT 里",
+        "能画饼图吗",
+        "导出来只有 50 条怎么办",
+        "AI 能出图表吗",
+        "结果怎么发给领导"
+      ],
+      "keywords": [
+        "导出",
+        "Excel",
+        "图表",
+        "图片",
+        "饼图",
+        "折线图",
+        "下载",
+        "复制"
+      ],
+      "related": [
+        "ai.insight-ask",
+        "ai.insight-report"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/data-table.vue:10",
+          "note": "表格导出"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/answer-chart.vue:196",
+          "note": "图片导出"
+        },
+        {
+          "path": "ai-service/app/Insight/Tools/InsightToolbox.php:17",
+          "note": "明细上限"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.insight-permission",
+      "title": "AI 会不会让人看到没权限的数据",
+      "support": "yes",
+      "summary": "不会。AI 问数按提问人自己的表单数据权限来查：只能看本人数据的，问出来也只有本人的；查不到权限按无权处理。",
+      "can": [
+        "全部、本部门、本人等数据范围都会生效",
+        "回答里会说明「数据范围按你的权限」",
+        "没有某张表单权限的人，问不到那张表",
+        "每个人的问数会话只有自己能看到"
+      ],
+      "cannot": [
+        "报告是按生成人的权限出的，转发给别人前请自己把关"
+      ],
+      "steps": [
+        "在「AI 系统设置」的系统卡片上点「表单权限」，设好每张表单谁能看哪些数据",
+        "在「权限设置」里给需要问数的人开通只读或以上",
+        "用一个普通员工账号问同一个问题，核对结果范围"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 会不会看到别人没权限的数据",
+        "员工能不能通过 AI 问到工资",
+        "普通员工问全公司数据会怎样",
+        "问数怎么限制范围",
+        "为什么我和老板问出来的数不一样",
+        "别人能看到我问了什么吗"
+      ],
+      "keywords": [
+        "数据权限",
+        "越权",
+        "保密",
+        "本部门",
+        "本人数据",
+        "范围",
+        "隐私"
+      ],
+      "related": [
+        "ai.insight-caliber",
+        "ai.acl-roles"
+      ],
+      "shot": {
+        "path": "/ai-system",
+        "what": "「表单权限」弹窗"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Insight/Access/ScopeResolver.php:20",
+          "note": "按人解析数据范围"
+        },
+        {
+          "path": "ai-service/app/Insight/Access/FormAccess.php:12",
+          "note": "无权按拒绝"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/modules/caliber-card.vue:81",
+          "note": "范围提示"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/InsightReportController.php:182",
+          "note": "报告可见范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.insight-report",
+      "title": "让 AI 写 Word 分析报告",
+      "support": "yes",
+      "summary": "可以。在问数回答下点「生成报告」，或在报告管理里新建，一般 1～3 分钟出一份带数字和分析的 Word。",
+      "can": [
+        "报告要求可以自己写，例如「本周设备故障周报，给出原因和建议」",
+        "能预览、下载 Word、重新生成、删除",
+        "专业版及以上可以在线编辑",
+        "只有生成人和 AI 管理员能看到"
+      ],
+      "cannot": [
+        "只出 Word，不直接出 PDF 或 PPT",
+        "只读权限的人不能生成报告",
+        "不能套用公司自己的报告模板",
+        "在线编辑的改动保存在在线文档里，「下载 Word」下载的仍是原报告"
+      ],
+      "steps": [
+        "在问数回答下方点「生成报告」，或到「AI 系统设置」点「报告管理」再新建",
+        "写清报告要求，点「开始生成」",
+        "等 1～3 分钟，到「报告管理」查看",
+        "预览核对数字，点「下载 Word」"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "alternatives": [
+        "需要 PDF 或 PPT 的，下载 Word 后自己另存或改制"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "生成报告消耗算力点，开始时余额至少 5 点；在线编辑需专业版及以上。",
+      "questions": [
+        "AI 能写周报吗",
+        "能不能自动出月度分析报告",
+        "报告在哪里下载",
+        "能导出 PDF 吗",
+        "报告能在线改吗",
+        "生成报告要多久",
+        "别人能看到我的报告吗"
+      ],
+      "keywords": [
+        "报告",
+        "周报",
+        "月报",
+        "Word",
+        "下载",
+        "报告管理",
+        "分析报告"
+      ],
+      "related": [
+        "ai.insight-ask",
+        "ai.scheduled-report"
+      ],
+      "shot": {
+        "path": "/ai-system",
+        "what": "「报告管理」抽屉"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-insight/index.vue:561",
+          "note": "生成说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/reports-drawer.vue:278",
+          "note": "报告管理"
+        },
+        {
+          "path": "ai-service/app/Insight/Report/DocxRenderer.php:28",
+          "note": "只有 Word 渲染"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:87",
+          "note": "在线编辑专业版起"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-ai-insight.mp4",
+          "caption": "视频：用大白话问数、追问、生成报告（演示企业）"
+        },
+        {
+          "name": "s-ai-report.jpg",
+          "caption": "AI 报告预览，可下载 Word（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "ai.scheduled-report",
+      "title": "定时自动出报告、自动推送",
+      "support": "no",
+      "summary": "目前没有。AI 报告要人手动点生成，不能设成每周一自动出周报，也不能自动发给领导。",
+      "cannot": [
+        "不能定时自动生成报告",
+        "不能自动把报告发到微信、邮件或站内信",
+        "不能设指标异常时由 AI 主动提醒"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "固定看的指标做成仪表盘，随时打开就是最新数据",
+        "每周手动点一次「重新生成」，再把 Word 发出去",
+        "需要定期提醒的，用消息推送发站内提醒，让负责人自己来看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能每周一自动发周报",
+        "AI 能定时出报告吗",
+        "报告可以自动发给老板吗",
+        "指标超标 AI 会提醒我吗",
+        "月底自动生成月报",
+        "可以订阅报告吗"
+      ],
+      "keywords": [
+        "定时",
+        "自动发送",
+        "周报",
+        "订阅",
+        "推送",
+        "预警",
+        "提醒"
+      ],
+      "related": [
+        "ai.insight-report"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/routes/console.php:6",
+          "note": "定时任务里没有报告生成"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/InsightReportController.php:20",
+          "note": "只有手动创建"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "ai.insight-write",
+      "title": "让 AI 问数帮我改数据、录数据",
+      "support": "no",
+      "summary": "不行。AI 问数只能查，不能新增、修改、删除任何数据，也不能代替您提交或审批单据。",
+      "cannot": [
+        "不能说一句话让 AI 录一张单子",
+        "不能让 AI 批量改数据",
+        "不能让 AI 代为审批"
+      ],
+      "nav": [
+        {
+          "label": "AI 问数",
+          "path": "/ai-insight"
+        }
+      ],
+      "alternatives": [
+        "录单可以用表单里的 AI 小工具拍照填，或用输入法语音输入",
+        "批量录入用 Excel 导入",
+        "批量识别补字段，用数据列表里的「批量 AI」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能让 AI 帮我录入一条数据吗",
+        "AI 问数能改数据吗",
+        "可以让 AI 帮我审批吗",
+        "说一句话自动填单子行不行",
+        "AI 能不能批量改状态",
+        "让 AI 删掉重复数据"
+      ],
+      "keywords": [
+        "改数据",
+        "录入",
+        "只读",
+        "审批",
+        "批量修改",
+        "自动录单"
+      ],
+      "related": [
+        "ai.voice-input",
+        "ai.invoice-autofill",
+        "ai.tool-batch"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Insight/Agent/InsightPrompt.php:82",
+          "note": "只读"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.tool-templates",
+      "title": "AI 小工具有哪些现成模板",
+      "support": "yes",
+      "summary": "目前可用的有设备铭牌、特种作业证书、图片智能提取、表格照片转明细、文本提取、分类、文案、填写体检等；发票和执照类专用模板当前未开通。",
+      "can": [
+        "证件：特种作业证书",
+        "现场照片：设备铭牌、隐患随手拍、隐患识别（带法规依据）、图片智能提取、表格照片转明细",
+        "文字：文本智能提取、智能分类、整改措施生成、生成文案、填写体检",
+        "工作流：特种作业证有效期核验、隐患分级处置"
+      ],
+      "cannot": [
+        "身份证识别暂不开放",
+        "平台没有接通对应识别服务的模板，列表里不会出现",
+        "增值税发票、营业执照、银行卡、驾驶证、行驶证的专用识别模板当前未开通，列表里看不到"
+      ],
+      "steps": [
+        "打开「基础设置 → AI小工具设置」",
+        "点「浏览模板」，找到合适的",
+        "点「创建草稿并编辑」先调整，或点「直接启用」",
+        "到表单设计器里把它挂到字段上"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "各版本都能用；看图张数另有套餐额度。",
+      "questions": [
+        "AI 小工具都有什么",
+        "有没有现成的识别模板",
+        "能识别设备铭牌吗",
+        "拍隐患照片能自动写整改措施吗",
+        "纸质表格拍照能转成明细吗",
+        "AI 能帮我检查填得对不对吗",
+        "小工具在哪个菜单"
+      ],
+      "keywords": [
+        "AI 小工具",
+        "模板",
+        "铭牌",
+        "隐患识别",
+        "图片识别",
+        "文本提取",
+        "智能分类",
+        "填写体检"
+      ],
+      "related": [
+        "ai.invoice-autofill",
+        "ai.bind-tool",
+        "ai.build-tool",
+        "ai.external-ai-consent"
+      ],
+      "shot": {
+        "path": "/ai-tools",
+        "what": "「浏览模板」弹窗"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Tools/Templates/TemplateRegistry.php:44",
+          "note": "模板清单读取"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/index.vue:336",
+          "note": "入口"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:7",
+          "note": "菜单名"
+        },
+        {
+          "path": "ai-service/config/tools.php:184",
+          "note": "身份证"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/ToolsController.php:335",
+          "note": "证照识别服务没配置时模板不能创建"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "发票、执照等照片：用「图片智能提取」，挂到表单时勾选要填的字段"
+      ],
+      "images": [
+        {
+          "name": "s-aitool-templates.jpg",
+          "caption": "AI 小工具模板列表，点红框使用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.invoice-autofill",
+      "title": "拍发票自动填表",
+      "support": "partial",
+      "summary": "发票专用识别模板当前未开通；可以用「图片智能提取」从发票照片里读出号码、金额等内容填进表单，结果要人工核对。",
+      "can": [
+        "用「图片智能提取」读发票照片，按您勾选的字段填写",
+        "可以设成上传完自动识别",
+        "默认先看对照卡，确认后再写入"
+      ],
+      "cannot": [
+        "「增值税发票识别」专用模板当前未开通",
+        "不能自动到税务系统查验发票真伪",
+        "识别工具本身不查重，同一张发票报两次它不会提醒",
+        "拍糊、遮挡、折角会影响识别"
+      ],
+      "steps": [
+        "企业超管先完成「外部 AI 授权」，并打开图片",
+        "在「AI小工具设置」点「浏览模板」，选「图片智能提取」，点「直接启用」",
+        "在表单设计器选中发票图片字段，点「挂一个 AI 小工具」，选它",
+        "勾选要填的字段，如发票号码、金额、开票日期，触发方式选「上传完自动」，点「保存绑定」",
+        "保存并发布表单，上传一张发票测试"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "发票上的货物明细：可以试「表格照片转明细」模板填进子表",
+        "查验真伪请到税务部门的查验平台",
+        "防重复可以在表单校验规则里给发票号码加「字段唯一」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "「图片智能提取」占用套餐的看图张数和算力点，以「费用中心」为准。",
+      "questions": [
+        "能不能拍发票自动填表",
+        "报销单可以自动识别发票吗",
+        "发票明细能填到子表吗",
+        "能查发票真假吗",
+        "同一张发票报两次能发现吗",
+        "发票识别免费版能用吗",
+        "电子发票能识别吗"
+      ],
+      "keywords": [
+        "发票",
+        "报销",
+        "OCR",
+        "识别",
+        "自动填表",
+        "验真",
+        "查重",
+        "增值税"
+      ],
+      "related": [
+        "ai.tool-templates",
+        "ai.bind-tool",
+        "ai.external-ai-consent"
+      ],
+      "shot": {
+        "path": "/ai-tools",
+        "what": "「图片智能提取」模板卡"
+      },
+      "sources": [
+        {
+          "path": "ai-service/app/Tools/Templates/image_extract.json:3",
+          "note": "通用看图模板"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/ToolsController.php:335",
+          "note": "证照识别服务没配置时模板不能创建"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/shared/binding.ts:20",
+          "note": "触发方式"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "ai.id-card-recognize",
+      "title": "识别身份证和各类证件",
+      "support": "partial",
+      "summary": "目前有专用模板可用的是特种作业证书；营业执照、银行卡、驾驶证、行驶证的专用识别当前未开通，身份证识别也暂不开放。",
+      "can": [
+        "特种作业证书：识别后自动填到姓名、证号、有效期等字段",
+        "「特种作业证 · 有效期核验」能算出证件是否快到期",
+        "营业执照等照片可以试「图片智能提取」，按勾选的字段填写，结果要人工核对"
+      ],
+      "cannot": [
+        "营业执照、银行卡、驾驶证、行驶证的专用识别模板当前未开通",
+        "身份证识别模板暂不开放",
+        "不能联网核实证件真伪"
+      ],
+      "steps": [
+        "企业超管在「外部 AI 授权」里打开图片和「个人信息处理」",
+        "在「AI小工具设置」点「浏览模板」，选「特种作业证书识别」；其他证照选「图片智能提取」",
+        "点「直接启用」",
+        "在表单设计器里挂到证件照片字段",
+        "上传一张证件测试并核对"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "alternatives": [
+        "身份证信息请手工填写，或只上传照片留档"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "特种作业证书和「图片智能提取」占用套餐的看图张数和算力点。",
+      "questions": [
+        "能不能扫身份证自动填",
+        "营业执照能识别吗",
+        "特种作业证拍照能录入吗",
+        "证件快过期能提醒吗",
+        "驾驶证识别怎么用",
+        "能核实证件是不是真的"
+      ],
+      "keywords": [
+        "身份证",
+        "营业执照",
+        "驾驶证",
+        "行驶证",
+        "特种作业证",
+        "银行卡",
+        "证件识别",
+        "有效期"
+      ],
+      "related": [
+        "ai.tool-templates",
+        "ai.external-ai-consent"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/config/tools.php:184",
+          "note": "身份证"
+        },
+        {
+          "path": "ai-service/app/Tools/Templates/cert_recognize.json:3",
+          "note": "特种作业证书"
+        },
+        {
+          "path": "ai-service/app/Tools/Templates/wf_cert_expiry.json:3",
+          "note": "有效期核验"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/consent-panel.vue:155",
+          "note": "个人信息授权"
+        },
+        {
+          "path": "ai-service/app/Http/Controllers/ToolsController.php:335",
+          "note": "证照识别服务没配置时模板不能创建"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-aitool-templates.jpg",
+          "caption": "模板列表右上就是「特种作业证书识别」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "ai.bind-tool",
+      "title": "把 AI 小工具挂到表单字段上",
+      "support": "yes",
+      "summary": "在表单设计器里选中字段，点「挂一个 AI 小工具」，设好填到哪些字段、什么时候触发就行。AI 生成的系统在工作台里说一句即可。",
+      "can": [
+        "触发方式：点按钮、上传完自动、填完离开时、提交前",
+        "写入方式：只填空值、覆盖、追加",
+        "结果处理：先看对照卡再写入、直接写入、只提示不改值",
+        "可以勾选要填的字段，「从表单反推」自动做一个工具",
+        "一个字段可以挂多个工具"
+      ],
+      "cannot": [
+        "「上传完自动」只能用在图片或附件字段",
+        "判断类结果（定级、是否合格）一定要人确认后才写入"
+      ],
+      "steps": [
+        "在「CUBE系统设置」里打开表单设计器，选中字段",
+        "在右侧属性里点「挂一个 AI 小工具」，选择已发布的工具",
+        "设置入参从哪来、结果填到哪些字段",
+        "选触发方式和结果处理方式，点「保存绑定」",
+        "保存并发布表单，填一张单测试",
+        "AI 生成的系统：在工作台对话里说「给照片字段挂上铭牌识别」，再点「同步到系统」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "小工具怎么加到表单里",
+        "上传照片后能不能自动识别",
+        "识别结果能直接填进去吗",
+        "提交前能不能让 AI 检查一遍",
+        "字段属性里找不到小工具",
+        "AI 生成的系统怎么挂小工具",
+        "识别的内容会不会覆盖我填的"
+      ],
+      "keywords": [
+        "挂小工具",
+        "绑定",
+        "触发方式",
+        "自动识别",
+        "对照卡",
+        "提交前检查",
+        "从表单反推"
+      ],
+      "related": [
+        "ai.tool-templates",
+        "ai.build-tool",
+        "ai.invoice-autofill"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "表单设计器字段属性里的「挂一个 AI 小工具」"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/designer/prop-ai-bindings.vue:142",
+          "note": "设计器入口"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/shared/binding.ts:48",
+          "note": "触发方式"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/designer/ai-binding-dialog.vue:588",
+          "note": "确认方式"
+        },
+        {
+          "path": "ai-service/app/Domain/Generation/Modify/ModifyOps.php:45",
+          "note": "工作台里挂载"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.build-tool",
+      "title": "自己做一个 AI 小工具",
+      "support": "yes",
+      "summary": "可以，不用写代码。说清楚要识别什么、输出什么，AI 生成草稿，测试没问题再发布；也可以从空白搭建。",
+      "can": [
+        "「AI 生成」：写描述，可附最多 3 张样例图",
+        "可以设输入输出、任务说明、示例和参考资料，还能引用专家库",
+        "有测试页，发布后有版本历史，可以恢复旧版",
+        "能继续用「对话修改」调整"
+      ],
+      "cannot": [
+        "不能在工具里调用外部接口或写代码",
+        "不能让工具直接改其他表单的数据"
+      ],
+      "steps": [
+        "打开「AI小工具设置」，点「创建工具」",
+        "选「AI 生成」，写清用途，上传样例图，点「生成并打开搭建器」",
+        "在「输入与输出」核对字段，在「处理方式」核对任务说明",
+        "到「测试」页用真实图片或文字试几次",
+        "点「发布」，再去表单里挂上"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "AI 生成草稿和测试运行都消耗算力点。",
+      "questions": [
+        "能不能自己做一个识别工具",
+        "我们有特殊的单据想让 AI 识别",
+        "自定义 AI 小工具怎么建",
+        "小工具识别不准怎么调",
+        "做工具要不要会编程",
+        "工具改坏了能恢复吗"
+      ],
+      "keywords": [
+        "自建工具",
+        "创建工具",
+        "AI 生成",
+        "空白搭建",
+        "提示词",
+        "测试",
+        "发布",
+        "自定义"
+      ],
+      "related": [
+        "ai.tool-workflow",
+        "ai.bind-tool",
+        "ai.expert-library"
+      ],
+      "shot": {
+        "path": "/ai-tools",
+        "what": "小工具搭建器「处理方式」页"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/index.vue:339",
+          "note": "入口"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/ai-draft-dialog.vue:133",
+          "note": "AI 生成"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/tool-builder.vue:33",
+          "note": "搭建步骤"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/history-panel.vue:65",
+          "note": "版本恢复"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.tool-workflow",
+      "title": "小工具里做多步工作流",
+      "support": "yes",
+      "summary": "可以。把处理方式切到「工作流」，先识别、再按规则分情况、再计算或补内容，适合证件到期核验、隐患分级这类场景。",
+      "can": [
+        "节点有大模型、条件判断、变量处理、知识检索等",
+        "条件判断和计算按固定规则执行，不消耗算力点",
+        "左侧「检查」会列出还没设好的地方"
+      ],
+      "cannot": [
+        "一条最多 30 个节点、8 个大模型节点，整条限时 180 秒",
+        "不能循环执行，也不能调用外部系统",
+        "工作流方式不能用「对话修改」，要在画布上改",
+        "「标准证照识别」节点当前未开通"
+      ],
+      "steps": [
+        "在小工具搭建器的「处理方式」里点「工作流」",
+        "点选画布上的节点，再从左侧添加下一个节点",
+        "点节点设置内容，在「结束」里指定每个输出的来源",
+        "看「检查」没有问题后，到「测试」运行",
+        "点「发布」"
+      ],
+      "nav": [
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "小工具能不能分几步处理",
+        "识别完再判断是否过期可以吗",
+        "工作流最多几个步骤",
+        "按风险等级走不同处理怎么做",
+        "AI 工作流和审批流是一回事吗",
+        "工作流跑一次扣几次点"
+      ],
+      "keywords": [
+        "工作流",
+        "多步骤",
+        "条件判断",
+        "节点",
+        "画布",
+        "有效期",
+        "分级"
+      ],
+      "related": [
+        "ai.build-tool",
+        "ai.tool-templates"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Tools/Workflow/WorkflowSpec.php:22",
+          "note": "节点上限"
+        },
+        {
+          "path": "ai-service/config/tools.php:142",
+          "note": "限时"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/workflow/workflow-editor.vue:404",
+          "note": "哪些节点扣点"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/center/tool-builder.vue:412",
+          "note": "限制"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "ai.tool-batch",
+      "title": "对已有数据批量运行 AI",
+      "support": "yes",
+      "summary": "可以。在数据列表勾选记录，点「批量 AI」，先估算点数再跑，一次最多 50 条。",
+      "can": [
+        "只用这张表单上已经挂好的小工具",
+        "先显示约消耗多少点，确认才开始",
+        "可以勾选「跑完后自动写入非判断类字段」",
+        "中途可以点「取消剩余」，已跑完的保留"
+      ],
+      "cannot": [
+        "一次最多 50 条，更多要分批",
+        "判断类结果不会自动写入，需要人工确认",
+        "不能定时自动跑"
+      ],
+      "steps": [
+        "先在表单字段上挂好小工具",
+        "到 CUBE 打开该表单的数据列表，勾选要处理的行",
+        "点「批量 AI」",
+        "选择用哪个挂载，点「估算点数」",
+        "确认后点「确认运行」，等待完成"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "按条消耗算力点，图片识别还占看图张数。",
+      "questions": [
+        "以前的几百张照片能批量识别吗",
+        "批量 AI 按钮是干什么的",
+        "能不能一次处理很多条数据",
+        "批量跑一次要多少点",
+        "一次最多多少条",
+        "批量识别能停吗"
+      ],
+      "keywords": [
+        "批量 AI",
+        "批量识别",
+        "历史数据",
+        "估算点数",
+        "勾选",
+        "50 条"
+      ],
+      "related": [
+        "ai.bind-tool",
+        "ai.points-usage"
+      ],
+      "shot": {
+        "path": "/cube",
+        "what": "数据列表工具栏「批量 AI」"
+      },
+      "sources": [
+        {
+          "path": "overlay/patch-upstream.mjs:53",
+          "note": "列表按钮"
+        },
+        {
+          "path": "ai-service/config/tools.php:103",
+          "note": "一次 50 条"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-tools/runtime/batch-run-dialog.vue:389",
+          "note": "取消"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "ai.voice-input",
+      "title": "说话转文字填表",
+      "support": "no",
+      "summary": "当前未开通：单行、多行文本字段有「语音输入」设置，但正式站还没配置语音识别服务，填表时用不了。平台开通后只在电脑端网页表单里可用。",
+      "can": [
+        "文字接在已有内容后面，说一句转一句",
+        "停顿不计时，没识别出文字不计时",
+        "一段最长 60 秒，会自动分段连续识别"
+      ],
+      "cannot": [
+        "正式站目前没有配置语音识别，打开设置后也识别不了",
+        "只支持文本字段，日期、数字、下拉不能语音填",
+        "手机端表单页面暂时没有这个按钮",
+        "AI 生成的系统进不了表单设计器，目前没有打开这个开关的地方",
+        "以普通话为主，不支持选择方言"
+      ],
+      "steps": [
+        "企业超管先完成「外部 AI 授权」",
+        "在「CUBE系统设置」打开表单设计器，选中文本字段",
+        "在右侧「语音输入」里打开「语音转文字」",
+        "保存并发布表单",
+        "填表时点字段下方「语音输入」，允许使用麦克风后开始说话",
+        "说完点「完成」，核对文字"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "alternatives": [
+        "电脑和手机都可以用输入法自带的语音输入，说完就填进当前字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "按每月分钟数计，不占算力点，分钟数随套餐提高，用完可买资源包。",
+      "questions": [
+        "填表能不能用说的",
+        "语音输入怎么开",
+        "手机上能语音填表吗",
+        "语音识别支持方言吗",
+        "麦克风打不开怎么办",
+        "语音转文字要钱吗",
+        "一次能说多久"
+      ],
+      "keywords": [
+        "语音输入",
+        "语音转文字",
+        "说话",
+        "麦克风",
+        "听写",
+        "普通话",
+        "方言"
+      ],
+      "related": [
+        "ai.external-ai-consent",
+        "ai.insight-write"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "表单设计器右侧「语音输入」开关"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/voice-input/designer/prop-voice-input.vue:54",
+          "note": "设计器开关"
+        },
+        {
+          "path": "overlay/vueweb/src/views/voice-input/shared/voice.ts:10",
+          "note": "仅文本字段"
+        },
+        {
+          "path": "ai-service/config/speech.php:32",
+          "note": "单段时长"
+        },
+        {
+          "path": "ai-service/app/Speech/SpeechService.php:22",
+          "note": "不计时"
+        },
+        {
+          "path": "mobile-h5/pages.json:221",
+          "note": "手机端全目录搜索未见语音输入实现"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站语音识别密钥未配置（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium",
+      "switches": [
+        "TENCENT_ASR_SECRET_ID"
+      ]
+    },
+    {
+      "id": "ai.mobile-ai",
+      "title": "手机上能用哪些 AI 功能",
+      "support": "partial",
+      "summary": "手机端可以用 AI 搭建系统、AI 问数和报告管理；小工具和语音输入目前只在电脑网页端的表单里用。",
+      "can": [
+        "「AI 搭建系统」：提问、确认、生成、发布",
+        "「AI 问数」：提问、追问、生成报告",
+        "「报告管理」：查看、预览报告",
+        "查看剩余点数和消耗明细"
+      ],
+      "cannot": [
+        "手机填表时没有 AI 小工具按钮",
+        "手机填表时没有语音输入按钮",
+        "专家库、生成规则、权限设置、搭小工具要在电脑上做"
+      ],
+      "steps": [
+        "用手机登录，点底部中间的 AI 按钮，或进入「工作台」的「AI 智造」",
+        "选「AI 搭建系统」「AI 问数」或「报告管理」",
+        "问数时点「切换」选择系统，再输入问题"
+      ],
+      "nav": [],
+      "alternatives": [
+        "要拍照识别，先用手机提交照片，再在电脑端列表用「批量 AI」处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机上能用 AI 问数吗",
+        "出差时用手机能查数据吗",
+        "手机能生成系统吗",
+        "手机拍照能自动识别填表吗",
+        "手机端 AI 在哪里",
+        "手机上怎么看报告"
+      ],
+      "keywords": [
+        "手机",
+        "移动端",
+        "手机端",
+        "AI 智造",
+        "随时查数",
+        "H5"
+      ],
+      "related": [
+        "ai.insight-ask",
+        "ai.voice-input",
+        "ai.tool-batch"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/pages/work/index.vue:56",
+          "note": "工作台入口"
+        },
+        {
+          "path": "mobile-h5/pages/ai/insight.vue:29",
+          "note": "手机问数"
+        },
+        {
+          "path": "mobile-h5/pages/ai/reports.vue:3",
+          "note": "手机报告"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

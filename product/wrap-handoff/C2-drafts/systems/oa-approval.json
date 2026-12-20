@@ -1,0 +1,366 @@
+{
+ "system": "OA 审批",
+ "roles": [
+  {
+   "key": "role:hr",
+   "name": "人事专员"
+  },
+  {
+   "key": "role:admin",
+   "name": "行政专员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "leave",
+   "type": "flow_form",
+   "name": "请假申请",
+   "fields": [
+    {
+     "code": "lv_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "申请人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "dept",
+     "type": "department_picker",
+     "label": "所在部门",
+     "default": "@dept"
+    },
+    {
+     "code": "leave_type",
+     "type": "select",
+     "label": "请假类型",
+     "required": true,
+     "options": [
+      "事假",
+      "病假",
+      "年假",
+      "调休",
+      "婚假",
+      "产假",
+      "其他"
+     ]
+    },
+    {
+     "code": "start",
+     "type": "date_time",
+     "label": "开始时间",
+     "required": true,
+     "format": "YYYY-MM-DD HH:mm"
+    },
+    {
+     "code": "end",
+     "type": "date_time",
+     "label": "结束时间",
+     "required": true,
+     "format": "YYYY-MM-DD HH:mm"
+    },
+    {
+     "code": "days",
+     "type": "number",
+     "label": "请假天数",
+     "required": true,
+     "precision": 1,
+     "description": "半天填 0.5"
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "请假事由",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事备案",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ],
+   "print": {
+    "name": "请假单",
+    "fields": [
+     "lv_no",
+     "applicant",
+     "leave_type",
+     "days",
+     "start",
+     "end",
+     "reason"
+    ],
+    "sign": [
+     "申请人",
+     "直属领导",
+     "人事"
+    ]
+   }
+  },
+  {
+   "key": "trip",
+   "type": "flow_form",
+   "name": "出差申请",
+   "fields": [
+    {
+     "code": "tr_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "出差人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "dest",
+     "type": "input_text",
+     "label": "目的地",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "start",
+     "type": "date_time",
+     "label": "出发日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "end",
+     "type": "date_time",
+     "label": "返回日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "days",
+     "type": "number",
+     "label": "出差天数",
+     "required": true,
+     "precision": 1
+    },
+    {
+     "code": "vehicle",
+     "type": "select",
+     "label": "交通工具",
+     "required": true,
+     "options": [
+      "高铁",
+      "飞机",
+      "汽车",
+      "其他"
+     ]
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "费用预算",
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "出差事由",
+     "required": true
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "出差申请单",
+    "fields": [
+     "tr_no",
+     "applicant",
+     "dest",
+     "vehicle",
+     "start",
+     "end",
+     "days",
+     "budget",
+     "reason"
+    ],
+    "sign": [
+     "出差人",
+     "直属领导"
+    ]
+   }
+  },
+  {
+   "key": "seal",
+   "type": "flow_form",
+   "name": "用印申请",
+   "fields": [
+    {
+     "code": "sl_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "申请人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "doc",
+     "type": "input_text",
+     "label": "文件名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "seal_type",
+     "type": "select",
+     "label": "印章类型",
+     "required": true,
+     "options": [
+      "公章",
+      "合同章",
+      "财务章",
+      "法人章"
+     ]
+    },
+    {
+     "code": "copies",
+     "type": "number",
+     "label": "盖章份数",
+     "required": true,
+     "default": "1"
+    },
+    {
+     "code": "receiver",
+     "type": "input_text",
+     "label": "文件送达单位",
+     "maxLength": 100
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "用印事由",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "待盖章文件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "直属领导审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "行政用印",
+     "mode": "role",
+     "role": "role:admin"
+    }
+   ],
+   "print": {
+    "name": "用印申请单",
+    "fields": [
+     "sl_no",
+     "applicant",
+     "doc",
+     "seal_type",
+     "copies",
+     "receiver",
+     "reason"
+    ],
+    "sign": [
+     "申请人",
+     "直属领导",
+     "行政"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "审批概览",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "请假单数",
+     "source": "leave",
+     "field": "lv_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "请假总天数",
+     "source": "leave",
+     "field": "days",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "出差单数",
+     "source": "trip",
+     "field": "tr_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "用印单数",
+     "source": "seal",
+     "field": "sl_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "请假类型分布",
+     "source": "leave",
+     "by": "leave_type",
+     "field": "days",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "印章使用次数",
+     "source": "seal",
+     "by": "seal_type",
+     "field": "sl_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "请假明细",
+     "source": "leave",
+     "fields": [
+      "lv_no",
+      "applicant",
+      "leave_type",
+      "start",
+      "end",
+      "days"
+     ]
+    }
+   ]
+  }
+ ]
+}

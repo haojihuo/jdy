@@ -1,0 +1,31 @@
+{
+  "key": "nameplate_extract",
+  "name": "设备铭牌识别",
+  "description": "拍一张设备铭牌，自动读出设备名称、型号、制造单位、出厂编号、出厂日期和主要额定参数，填进设备档案。",
+  "icon": "Cpu",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["设备档案", "特种设备台账", "设备点检"],
+  "order": 10,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "铭牌照片", "type": "images", "required": true, "description": "设备铭牌正面照片，可多张（正面 + 参数面）" },
+      { "key": "hint", "label": "补充说明", "type": "text", "required": false, "description": "例如「这是一台空压机」，帮助判断设备类型" }
+    ],
+    "outputs": [
+      { "key": "device_name", "label": "设备名称", "type": "text", "description": "铭牌上的产品名称，如「螺杆式空气压缩机」" },
+      { "key": "model", "label": "规格型号", "type": "text" },
+      { "key": "manufacturer", "label": "制造单位", "type": "text" },
+      { "key": "serial_no", "label": "出厂编号", "type": "text", "description": "出厂编号 / 产品编号 / 设备编号" },
+      { "key": "made_date", "label": "出厂日期", "type": "date", "description": "只有年月时按当月 1 日" },
+      { "key": "rated_params", "label": "额定参数", "type": "long_text", "description": "功率、电压、压力、容积、转速等，一行一项，保留原单位" },
+      { "key": "device_type", "label": "设备类别", "type": "text", "description": "压力容器 / 起重机械 / 电气设备 / 通用机械 等" }
+    ],
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "auto",
+      "system": "你是设备管理员的助手，专门辨认工业设备铭牌。铭牌常有反光、锈蚀、磨损，看不清的字符不要猜，整项返回 null。编号类字段注意区分数字 0 与字母 O、数字 1 与字母 I。",
+      "template": "请识别图片里的设备铭牌。{{hint}}"
+    }
+  }
+}

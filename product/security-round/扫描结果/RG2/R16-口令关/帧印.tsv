@@ -1,0 +1,30 @@
+zhenyin	GET	/zhenyin/v1/templates	正常 200	没钥匙 401
+zhenyin	POST	/zhenyin/v1/templates	正常 201	没钥匙 401
+zhenyin	GET	/zhenyin/v1/templates/:id	正常 200	没钥匙 401	另一家 404
+zhenyin	POST	/zhenyin/v1/assets	正常 201	没钥匙 401
+zhenyin	GET	/zhenyin/v1/assets	正常 200	没钥匙 401	另一家 200
+zhenyin	GET	/zhenyin/v1/assets/:id	正常 200	没钥匙 401	另一家 404
+zhenyin	POST	/zhenyin/v1/templates/:id/editor-sessions	正常 201	没钥匙 401	另一家 404
+zhenyin	GET	/zhenyin/e/:token	正常 302	乱写 410
+zhenyin	GET	/zhenyin/api/editor/:tpl	正常 200	没会话 401
+zhenyin	GET	/zhenyin/api/editor/:tpl/assets	正常 200	没会话 401
+zhenyin	POST	/zhenyin/api/editor/:tpl/assets	正常 201	没会话 401	只读链接 403	没带防跨站头 403
+zhenyin	PUT	/zhenyin/api/editor/:tpl/draft	正常 200	没会话 401	只读链接 403	没带防跨站头 403
+zhenyin	POST	/zhenyin/api/editor/:tpl/publish	正常 200	没会话 401	只读链接 403	没带防跨站头 403
+zhenyin	POST	/zhenyin/api/editor/:tpl/preview	正常 409	没会话 401
+zhenyin	GET	/zhenyin/api/editor/:tpl/renders/:id	正常 404	没会话 401
+zhenyin	GET	/zhenyin/api/editor/:tpl/versions	正常 200	没会话 401
+zhenyin	GET	/zhenyin/v1/templates/:id/versions	正常 200	没钥匙 401	另一家 404
+zhenyin	GET	/zhenyin/v1/templates/:id/versions/:version	正常 200	没钥匙 401	另一家 404
+zhenyin	GET	/zhenyin/v1/renders	正常 200	没钥匙 401
+zhenyin	POST	/zhenyin/v1/renders	正常 422	没钥匙 401	另一家 404
+zhenyin	POST	/zhenyin/v1/renders/batch	正常 207	没钥匙 401	另一家 207
+zhenyin	GET	/zhenyin/v1/renders/:id	正常 404	没钥匙 401	另一家 404
+zhenyin	POST	/zhenyin/v1/renders/:id/cancel	正常 404	没钥匙 401	另一家 404
+zhenyin	GET	/zhenyin/files/*	正常 200	去掉签名 403
+zhenyin	GET	/zhenyin/lib/:file	正常 404
+zhenyin	GET	/zhenyin/{静态页面}	正常 404
+zhenyin	GET	/zhenyin/health	正常 200
+zhenyin	GET	/zhenyin/healthz	正常 200
+zhenyin	POST	/zhenyin/v1/templates/:id/duplicate	正常 201	没钥匙 401	另一家 404
+zhenyin	DELETE	/zhenyin/v1/templates/:id	正常 204	没钥匙 401	另一家 404

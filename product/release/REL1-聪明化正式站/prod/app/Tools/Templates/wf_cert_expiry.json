@@ -1,0 +1,89 @@
+{
+  "key": "wf_cert_expiry",
+  "name": "特种作业证 · 有效期核验",
+  "description": "工作流：先看图读出证书上的姓名、证号、作业类别和有效期，再按规则算距到期还有几天、是有效、即将到期（60 天内）还是已过期。到期状态是算出来的，不是模型判断的。",
+  "icon": "Timer",
+  "category": "check",
+  "level": "L2",
+  "scenes": ["人员证书台账", "特种作业人员管理", "承包商人员准入"],
+  "order": 21,
+  "definition": {
+    "personal_data": true,
+    "inputs": [
+      { "key": "photo", "label": "证书照片", "type": "images", "required": true, "description": "证书正面（可加背面 / 复审页）" }
+    ],
+    "outputs": [
+      { "key": "holder_name", "label": "姓名", "type": "text" },
+      { "key": "cert_no", "label": "证件编号", "type": "text" },
+      { "key": "work_category", "label": "作业类别", "type": "text" },
+      { "key": "valid_until", "label": "有效期至", "type": "date" },
+      { "key": "days_left", "label": "距到期天数", "type": "number" },
+      { "key": "cert_status", "label": "证书状态", "type": "enum", "enum": ["有效", "即将到期", "已过期", "无法判断"] },
+      { "key": "advice", "label": "处理意见", "type": "text" }
+    ],
+    "logic": {
+      "mode": "workflow",
+      "workflow": {
+        "nodes": [
+          { "id": "start", "type": "start", "name": "开始", "pos": [40, 160] },
+          {
+            "id": "read", "type": "llm", "name": "读证书", "pos": [320, 160],
+            "inputs": [{ "key": "photo", "from": "start.photo" }],
+            "config": {
+              "model_tier": "auto",
+              "system": "你是安全管理员的助手，专门识别各类从业资格证书。日期统一 YYYY-MM-DD；证书上印「有效期 6 年」「复审 3 年」这类周期而没有具体日期时不要自行推算，返回 null 并在 notes 里说明。",
+              "template": "请识别图片里的证书并提取字段。"
+            },
+            "outputs": [
+              { "key": "holder_name", "label": "姓名", "type": "text" },
+              { "key": "cert_no", "label": "证件编号", "type": "text", "description": "证号 / 证书编号，注意 0 与 O、1 与 I" },
+              { "key": "work_category", "label": "作业类别", "type": "text", "description": "如「电工作业」「高处作业」「焊接与热切割作业」" },
+              { "key": "valid_until", "label": "有效期至", "type": "date", "description": "有效期截止日；写「长期」则 null" }
+            ]
+          },
+          {
+            "id": "calc", "type": "transform", "name": "算到期状态", "pos": [620, 160],
+            "assigns": [
+              { "key": "days_left", "label": "距到期天数", "op": "date_diff", "from": { "today": 0 }, "to": "read.valid_until" },
+              {
+                "key": "cert_status", "label": "证书状态", "op": "case",
+                "cases": [
+                  { "match": "all", "conditions": [{ "left": "read.valid_until", "op": "empty" }], "then": { "const": "无法判断" } },
+                  { "match": "all", "conditions": [{ "left": "calc.days_left", "op": "lt", "right": { "const": 0 } }], "then": { "const": "已过期" } },
+                  { "match": "all", "conditions": [{ "left": "calc.days_left", "op": "lte", "right": { "const": 60 } }], "then": { "const": "即将到期" } }
+                ],
+                "else": { "const": "有效" }
+              },
+              {
+                "key": "advice", "label": "处理意见", "op": "case",
+                "cases": [
+                  { "match": "all", "conditions": [{ "left": "calc.cert_status", "op": "eq", "right": { "const": "已过期" } }], "then": { "const": "证书已过期，不得安排上岗，请先换证或复审。" } },
+                  { "match": "all", "conditions": [{ "left": "calc.cert_status", "op": "eq", "right": { "const": "即将到期" } }], "then": { "const": "证书 60 天内到期，请提醒本人尽快办理复审。" } },
+                  { "match": "all", "conditions": [{ "left": "calc.cert_status", "op": "eq", "right": { "const": "无法判断" } }], "then": { "const": "没有读到有效期，请人工核对证书原件。" } }
+                ],
+                "else": { "const": "证书在有效期内。" }
+              }
+            ]
+          },
+          {
+            "id": "end", "type": "end", "name": "结束", "pos": [920, 160],
+            "outputs": {
+              "holder_name": ["read.holder_name"],
+              "cert_no": ["read.cert_no"],
+              "work_category": ["read.work_category"],
+              "valid_until": ["read.valid_until"],
+              "days_left": ["calc.days_left"],
+              "cert_status": ["calc.cert_status"],
+              "advice": ["calc.advice"]
+            }
+          }
+        ],
+        "edges": [
+          { "from": "start", "to": "read" },
+          { "from": "read", "to": "calc" },
+          { "from": "calc", "to": "end" }
+        ]
+      }
+    }
+  }
+}

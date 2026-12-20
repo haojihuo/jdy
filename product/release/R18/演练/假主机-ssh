@@ -1,0 +1,10 @@
+#!/bin/bash
+# 演练用的假 ssh：把 r17.sh 要发到正式站各机的命令，改到开发服务器的假主机目录里执行。地址不是 fake-* 的一律拒绝。
+h=; while (($#)); do case $1 in -o) shift;; -*) ;; root@fake-*) h=${1#root@fake-}; shift; break;; *) echo "假 ssh 拒绝 $1" >&2; exit 97;; esac; shift; done
+[[ $h == edge ]] && h=e; c="$*"; I=$R18_WORK/inject; id=$(date +%s)$RANDOM$RANDOM
+m=; if [[ -s $I ]]; then while IFS='|' read -r ih re mode; do if [[ $ih == "$h" && "$c" =~ $re ]]; then m=$mode; grep -vF "$ih|$re|$mode" "$I" > "$I.n"; mv "$I.n" "$I"; echo "    [注入 $h $mode]" >&2; break; fi; done < "$I"; fi
+[[ $m != 断线前 ]] || { cat > /dev/null; exit 255; }
+c=$(sed -E 's#/opt/jdy2#/tmp/h/opt/jdy2#g; s#/root/r18#/tmp/h/root/r18#g; s#/etc/cron\.d#/tmp/h/etc/cron.d#g; s#setsid nohup (bash [^ ]+ > [^ ]+ 2>&1 < /dev/null) &#\1 ;#' <<< "$c")
+/usr/bin/ssh -o BatchMode=yes -o ControlMaster=auto -o ControlPath=/tmp/r18f-%r -o ControlPersist=120 root@64.83.33.218 "bash /srv/jdy-work/R18F-run.sh $h $id $(base64 <<< "$c" | tr -d '\n')"; r=$?
+[[ $m != 执行后断线 ]] || exit 255
+exit $r

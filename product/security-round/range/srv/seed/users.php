@@ -1,0 +1,7 @@
+<?php
+$R=getenv('R'); $W="/srv/jdy-work/$R"; $root="$W/app/newcube/services/users-service"; require "$root/vendor/autoload.php"; $app=require "$root/bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); use Illuminate\Support\Facades\DB; umask(0077);
+$U=require __DIR__.'/people.php'; $nc=getenv('NEWCO'); $rd=$nc?"$W/run/co/".explode(':',$nc)[1]:"$W/run"; $pf="$rd/passwords.json"; $pw=is_file($pf)?json_decode(file_get_contents($pf),true):[]; $out=[];
+foreach($U as $id=>$u){ $pw[$id]??='Rg'.bin2hex(random_bytes(6)).'7a'; if(!App\Models\User::find($id)){ App\Models\User::query()->forceCreate(['id'=>$id,'name'=>$u['n'],'username'=>"range$id",'mobile'=>($nc?'199'.str_pad((string)$id,8,'0',STR_PAD_LEFT):'1990002'.str_pad((string)$id,4,'0',STR_PAD_LEFT)),'email'=>"u$id@range.invalid",'password'=>Illuminate\Support\Facades\Hash::make($pw[$id]),'status'=>1,'must_change_password'=>0]);
+ DB::table('user_companies')->insert(['user_id'=>$id,'company_id'=>$u['c'],'member_status'=>'active','permission_level'=>$u['l'],'is_owner'=>$u['l']==='super_admin'?1:0,'created_at'=>now(),'updated_at'=>now()]); }
+ $x=App\Models\User::find($id); $m=App\Models\UserCompany::query()->where('user_id',$id)->where('company_id',$u['c'])->first(); $out[$u['k']]=$app->make(App\Domain\Auth\AuthService::class)->issueCompanySessionToken($x->refresh(),$u['c'],$m)['token']; }
+file_put_contents($pf,json_encode($pw)); file_put_contents("$rd/tokens.json",json_encode($out)); echo '用户 ',count($out)," 个（口令在 run/passwords.json，登录凭证在 run/tokens.json，都不输出）\n";

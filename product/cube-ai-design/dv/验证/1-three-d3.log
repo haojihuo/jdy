@@ -1,0 +1,49 @@
+系统 38
+清单 17 AI 搭建助手 等你回答 资料 收起 「设备管理1440-81839」建好了。说说你要管什么，我来搭给你看；想自己动手也行，随时可以换人。 我们有六十多台设备，坏了要报修，修要花钱得审批，每个月还要巡检。一共 3 张表单。 已深度思考（用时 1 秒） 没有完全匹配的行业专家，按通用方式理解 已深度思考（用时 1 秒） 目录规划完成（3 张表单） 目录排好了，您看看有没有漏的。 我打算这样搭，你看行不行： 维修申请（要审批） 流程表单 设备档案 普通表单 巡检记录 普通表单 维修申请的审批流 画完图纸再定 演示大约 1 分 50 秒，可以随时快进。预计再用 16～58 点，你的套餐不限点数；看演示、暂停、撤销都不花点数。 开始搭 我想改一改 自动选模型 深度思考
+搭完用时 142
+AI 搭建助手 搭好了 资料 收起 「设备管理1440-81839」建好了。说说你要管什么，我来搭给你看；想自己动手也行，随时可以换人。 我们有六十多台设备，坏了要报修，修要花钱得审批，每个月还要巡检。一共 3 张表单。 已深度思考（用时 1 秒） 没有完全匹配的行业专家，按通用方式理解 已深度思考（用时 1 秒） 目录规划完成（3 张表单） 目录排好了，您看看有没有漏的。 搭好了。每一张都能点开看，想改哪里直接跟我说，或者自己动手改。 设备档案 已保存 维修申请 已保存 巡检记录 已保存 维修申请的审批流 等你启用 发布前还差 5 件事 「维修申请」的审批流还是草稿，看过没问题后请你点「启用」 去启用 还没有给这个系统加能用它的人。请你先到「组织权限 → 系统管理」里加人，发布时才选得到 去加人 「设备档案」还没有发布，选好谁能用之后请你点「发布」 去设置 「维修申请」还没有发布，选好谁能用之后请你点「发布」 去设置 「巡检记录」还没有发布，选好谁能用之后请你点「发布」 去设置 现在还没发布，员工看不到。 发布给员工 先试填一张 自动选模型 深度思考
+[
+  '46 null group 设备管理',
+  '47 46 form 设备档案',
+  '48 46 flow_form 维修申请',
+  '49 46 form 巡检记录'
+]
+设备档案 25 设备名称:input_text* | 设备编号:serial_number | 存放位置:input_text | 设备类型:select | 购置日期:date_time | 购置金额:number | 保管人:member_picker | 备注:textarea
+维修申请 26 维修单号:serial_number | 维修设备:select_data* | 存放位置:input_text | 紧急程度:radio* | 预计费用:number* | 期望完成日期:date_time | 故障描述:textarea | 更换配件:subform(配件名称,数量,单价,小计) | 配件合计:number
+巡检记录 27 巡检单号:serial_number | 巡检设备:select_data* | 巡检日期:date_time | 巡检结果:radio* | 检查项目:checkbox | 现场照片:image_upload | 巡检人:member_picker | 备注:textarea
+审批 [["维修申请",[["draft",1,{"nodes":[{"cc":{"mode":"member","roles":[],"members":[],"memberFieldId":null,"deptLeaderLevel":1,"memberFieldLabel":null,"memberFieldMulti":false},"id":"appr_mxq9yu5g_1","name":"直属上级审批","type":"approval","fields":[],"buttons":[{"key":"approve","name":"同意","label":"同意","enabled":true},{"key":"reject","name":"拒绝","label":"拒绝","enabled":true},{"key":"transfer","name":"转交","label":"转交","enabled":false,"candidates":[]},{"key":"addSign","name":"加签","label":"加签","enabled":false,"candidates":[]},{"key":"rollback","name":"退回","label":"退回","scope":"all_before","enabled":false,"resumeMode":"restart","commentRequired":true}],"advanced":{"autoApprove":[],"emptyPolicy":"pause","emptyPolicyMembers":[]},"approver":{"mode":"deptLeader","roles":[],"members":[],"strategy":"all","memberFieldId":null,"deptLeaderLevel":1,"memberFieldLabel":null,"memberFieldMulti":false},"signature":{"enabled":false,"required":false}},{"id":"cond_mxq9yyux_2","name":"条件分支","type":"condition","branches":[{"id":"branch_mxq9yyux_3","name":"大额（预计费用 ≥ 20000）","children":[{"cc":{"mode":"member","roles":[],"members":[],"memberFieldId":null,"deptLeaderLevel":1,"memberFieldLabel":null,"memberFieldMulti":false},"id":"appr_mxq9zenv_8","name":"部门负责人审批","type":"approval","fields":[],"buttons":[{"key":"approve","name":"同意","label":"同意","enabled":true},{"key":"reject","name":"拒绝","label":"拒绝","enabled":true},{"key":"transfer","name":"转交","label":"转交","enabled":false,"candidates":[]},{"key":"addSign","name":"加签","label":"加签","enabled":false,"candidates":[]},{"key":"rollback","name":"退回","label":"退回","scope":"all_before","enabled":false,"resumeMode":"restart","commentRequired":true}],"advanced":{"autoApprove":[],"emptyPolicy":"pause","emptyPolicyMembers":[]},"approver":{"mode":"deptLeader","roles":[],"members":[],"strategy":"all","memberFieldId":null,"deptLeaderLevel":2,"memberFieldLabel":null,"memberFieldMulti":false},"signature":{"enabled":false,"required":false}},{"cc":{"mode":"member","roles":[],"members":[],"memberFieldId":null,"deptLeaderLevel":1,"memberFieldLabel":null,"memberFieldMulti":false},"id":"appr_mxq9zjny_9","name":"总经理审批","type":"approval","fields":[],"buttons":[{"key":"approve","name":"同意","label":"同意","enabled":true},{"key":"reject","name":"拒绝","label":"拒绝","enabled":true},{"key":"transfer","name":"转交","label":"转交","enabled":false,"candidates":[]},{"key":"addSign","name":"加签","label":"加签","enabled":false,"candidates":[]},{"key":"rollback","name":"退回","label":"退回","scope":"all_before","enabled":false,"resumeMode":"restart","commentRequired":true}],"advanced":{"autoApprove":[],"emptyPolicy":"pause","emptyPolicyMembers":[]},"approver":{"mode":"deptLeader","roles":[],"members":[],"strategy":"all","memberFieldId":null,"deptLeaderLevel":3,"memberFieldLabel":null,"memberFieldMulti":false},"signature":{"enabled":false,"required":false}}],"priority":1,"condition":{"logic":"all","rules":[{"id":"rule_mxq9z52i_6","value":"20000","value2":null,"fieldId":"field_1797434249672_b
+存了几次 [
+  { column_id: 47, n: 1 },
+  { column_id: 48, n: 1 },
+  { column_id: 49, n: 1 }
+]
+PASS  1440 三张表单都存下
+PASS  1440 每张只存一次
+PASS  1440 关联指向设备档案
+PASS  1440 公式在
+PASS  1440 审批草稿 1 条，没启用
+PASS  1440 一张表单也没有被发布
+PASS  1440 页面没有脚本报错
+脚本报错 [] 
+接口报错 [
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=47',
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=47',
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=48',
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=48',
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=49',
+  '404 GET /api/v1/forms/designer/definitions?system_id=38&column_id=49'
+]
+[
+  'POST /api/v1/system-apps/38/columns true',
+  'POST /api/v1/system-apps/38/columns true',
+  'PUT /api/v1/system-apps/38/columns/47/name true',
+  'POST /api/v1/forms/designer/definitions true',
+  'POST /api/v1/system-apps/38/columns true',
+  'PUT /api/v1/system-apps/38/columns/48/name true',
+  'POST /api/v1/forms/designer/definitions true',
+  'POST /api/v1/system-apps/38/columns true',
+  'PUT /api/v1/system-apps/38/columns/49/name true',
+  'POST /api/v1/forms/designer/definitions true',
+  'POST /api/v1/approval-flows true'
+]
+{ pass: 7, fail: 0 }

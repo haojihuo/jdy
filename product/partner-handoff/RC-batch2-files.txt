@@ -1,0 +1,210 @@
+# RC：委托第二批（W1–W5、WK、XB2）应提交的文件清单（相对仓库根的完整路径）
+# 生成：2026-12-07，基线 HEAD=1f34dae。依据各交接单第 1 段文件清单 + git status 交叉核对。
+# 用法：grep -v '^#' RC-batch2-files.txt | grep -v '^$' | sed 's/[[:space:]]*#.*$//' | xargs git add --
+#       然后 git apply --cached product/partner-handoff/RC-batch2-mixed.patch（混合文件只取第二批 hunk）
+# 标注：[漏列] = 交接单文件清单没写、但内容明确属于第二批（注释带 W*/WK/XB2 标记或是第二批文档）
+# 混合文件（不在本清单，走补丁）：ai-service/bootstrap/providers.php（只取 W3 一行）、installer-service/app/Http/Controllers/TaskController.php（去掉市场 MI 的 MarketTasks::KINDS 引用）
+
+# ---------------- W1 installer-service ----------------
+installer-service/.env.example
+installer-service/app/Console/Commands/InstallerWork.php
+installer-service/app/Models/Task.php
+installer-service/app/Providers/AppServiceProvider.php    # 含 W1 给市场留的 is_file 守卫自动发现（无市场文件时无影响）
+installer-service/app/Tasks/BaseHandler.php
+installer-service/app/Tasks/DelegationPublishHandler.php
+installer-service/app/Tasks/DelegationRollbackHandler.php
+installer-service/app/Tasks/DelegationSnapshotHandler.php
+installer-service/app/Tasks/SandboxCloneHandler.php
+installer-service/app/Tasks/TaskRegistry.php
+installer-service/app/Tasks/TaskRunner.php
+installer-service/app/Tasks/Dispatcher.php
+installer-service/app/Tasks/LaneLocks.php
+installer-service/app/Tasks/LaneRegistry.php
+installer-service/app/Tasks/ResidualCleanupHandler.php
+installer-service/app/Tasks/WritesCompany.php
+installer-service/app/Tenant/HttpProductionWriter.php
+installer-service/app/Tenant/OssClient.php
+installer-service/app/Tenant/OssCopier.php
+installer-service/bootstrap/app.php                       # 含 W1 给市场留的 routes/market.php is_file 守卫
+installer-service/config/installer.php
+installer-service/phpunit.xml
+installer-service/database/migrations/2026_12_09_610001_installer_lanes_and_oss_maps.php
+installer-service/tests/Feature/W1PublishTest.php
+installer-service/tests/Feature/W1SchedulerTest.php
+installer-service/tests/Feature/XB2Test.php                # XB2
+installer-service/tests/Feature/CompanyLockMysqlTest.php   # XB2
+installer-service/tests/RealEnv/real_publish_rollback.php
+installer-service/tests/RealEnv/run.sh
+installer-service/tests/RealEnv/users_stub.php
+
+# ---------------- W1 / XB2 jdy-tenant-kit ----------------
+packages/jdy-tenant-kit/src/Merge/MergeApplier.php
+packages/jdy-tenant-kit/src/Merge/UndoCapableWriter.php
+packages/jdy-tenant-kit/src/Merge/ProductionStateReader.php   # XB2（P1-3）[漏列：XB2 无文件清单]
+packages/jdy-tenant-kit/src/Reader/TenantReader.php
+packages/jdy-tenant-kit/src/Snapshot/Rollbacker.php
+packages/jdy-tenant-kit/src/Support/OssRefs.php
+packages/jdy-tenant-kit/tests/Support/EmulatedWriter.php
+packages/jdy-tenant-kit/tests/Unit/W1UndoTest.php
+packages/jdy-tenant-kit/tests/Unit/XB2UndoGuardTest.php       # XB2
+
+# ---------------- W1 partner-service Sandbox ----------------
+partner-service/app/Modules/Sandbox/Console/SandboxTick.php
+partner-service/app/Modules/Sandbox/SandboxServiceProvider.php
+partner-service/app/Modules/Sandbox/Services/SandboxService.php
+partner-service/app/Modules/Sandbox/Services/ResidualService.php
+partner-service/app/Modules/Sandbox/Http/AdminResidualController.php
+partner-service/routes/modules/sandbox.php
+partner-service/database/migrations/2026_12_09_600001_create_sbx_residuals_table.php
+partner-service/tests/Modules/Sandbox/W1ResidualTest.php
+
+# ---------------- W1 / XB2 上游 overlay（57 撤销口）----------------
+overlay/patches.d/57-sandbox-delete-endpoints.mjs
+overlay/newcube/services/company-service/app/Providers/Jdy2SandboxUndoCompanyServiceProvider.php
+overlay/newcube/services/company-service/app/Http/Controllers/Jdy2SandboxUndoPublishController.php
+overlay/newcube/services/company-service/app/Http/Middleware/Jdy2SandboxUndoToken.php     # XB2（P1-2 专用口令）[漏列]
+overlay/newcube/services/company-service/tests/Feature/Jdy2SandboxUndoPublishTest.php
+overlay/newcube/services/company-service/config/jdy2.php                                 # XB2 installer_undo_token [漏列]
+overlay/newcube/services/forms-service/app/Providers/Jdy2SandboxUndoFormsServiceProvider.php
+overlay/newcube/services/forms-service/app/Http/Middleware/Jdy2SandboxUndoToken.php
+overlay/newcube/services/forms-service/app/Http/Controllers/Jdy2SandboxUndoDefinitionsController.php
+overlay/newcube/services/forms-service/tests/Feature/Jdy2SandboxUndoDefinitionsTest.php
+overlay/newcube/services/forms-service/config/jdy2_delegation.php                        # XB2 installer_undo_token [漏列]
+overlay/newcube/services/print-service/app/Providers/Jdy2SandboxUndoPrintServiceProvider.php
+overlay/newcube/services/print-service/app/Http/Middleware/Jdy2SandboxUndoPrintToken.php
+overlay/newcube/services/print-service/app/Http/Controllers/Jdy2SandboxUndoPrintTemplatesController.php
+overlay/newcube/services/print-service/tests/Feature/Jdy2SandboxUndoPrintTemplatesTest.php
+overlay/newcube/services/print-service/config/jdy2_print.php                             # XB2 installer_undo_token [漏列]
+
+# ---------------- W1 前端 ----------------
+overlay/vueweb/src/views/platform-manage/partner-sandbox-residuals/index.vue
+overlay/vueweb/src/views/platform-manage/partner-sandbox-residuals/routes.ts
+overlay/vueweb/src/views/service-provider/delegation-review/modules/publish-report.vue
+overlay/vueweb/src/service/api/partner-sandbox.ts
+overlay/vueweb/src/typings/partner-sandbox.d.ts
+
+# ---------------- W2 网关 ----------------
+overlay/newcube/backend/app/Support/Jdy2/Jdy2DelegationColumns.php
+overlay/newcube/backend/app/Support/Jdy2/Jdy2DelegationActiveStore.php
+overlay/newcube/backend/app/Http/Controllers/Api/V1/Jdy2DelegationNotifyController.php
+overlay/newcube/backend/app/Http/Middleware/Jdy2DelegationGuard.php
+overlay/newcube/backend/app/Support/Jdy2/Jdy2DelegationRoutes.php
+overlay/newcube/backend/app/Support/Jdy2/Jdy2DelegationAuditSpool.php
+overlay/newcube/backend/app/Support/Jdy2/Jdy2DelegationPartnerClient.php
+overlay/newcube/backend/app/Http/Middleware/Jdy2DelegationMenu.php
+overlay/newcube/backend/app/Http/Middleware/Jdy2DelegationDesignLock.php
+overlay/newcube/backend/app/Providers/Jdy2DelegationServiceProvider.php
+overlay/newcube/backend/config/jdy2_delegation.php
+overlay/newcube/backend/tests/Feature/Jdy2DelegationGuardTest.php
+overlay/newcube/backend/tests/Feature/Jdy2DelegationEffectiveAccessE2ETest.php
+partner-service/app/Modules/Delegation/Support/GatewayNotifier.php
+
+# ---------------- W3 上游服务端 + ai 扣费归属 ----------------
+overlay/newcube/services/forms-service/app/Http/Controllers/Jdy2DelegationInstancesController.php
+overlay/newcube/services/forms-service/tests/Feature/Jdy2DelegationInstancesTest.php
+overlay/newcube/services/forms-service/tests/Feature/Jdy2DelegationInstancesE2ETest.php
+overlay/newcube/services/company-service/app/Support/Jdy2/Delegation/DelegateMembers.php
+overlay/newcube/services/company-service/app/Support/Jdy2/Delegation/DelegateMemberConflict.php
+overlay/newcube/services/company-service/app/Http/Controllers/Jdy2DelegationMembersController.php
+overlay/newcube/services/company-service/app/Providers/Jdy2DelegationCompanyServiceProvider.php
+overlay/newcube/services/company-service/app/Http/Middleware/Jdy2DelegationShadowMemberGuard.php
+overlay/newcube/services/company-service/tests/Feature/Jdy2DelegationShadowMembersTest.php
+overlay/newcube/services/users-service/app/Support/Jdy2/Delegation/DelegateSessionReporter.php
+overlay/newcube/services/users-service/config/jdy2_delegation.php
+overlay/newcube/services/users-service/app/Console/Commands/Jdy2DelegationSessionFlush.php
+overlay/newcube/services/users-service/database/migrations/2026_12_09_700001_create_jdy2_delegate_session_outbox_table.php
+overlay/newcube/services/users-service/tests/Feature/Jdy2DelegationSessionOutboxTest.php
+ai-service/app/Support/Billing/BillingClient.php
+ai-service/app/Support/Billing/DelegateAttribution.php
+ai-service/app/Providers/Jdy2DelegateBillingServiceProvider.php
+ai-service/tests/Feature/DelegateBillingAttributionTest.php
+# ai-service/bootstrap/providers.php → 混合，见 RC-batch2-mixed.patch
+
+# ---------------- W4 partner Delegation + 前端 ----------------
+partner-service/app/Modules/Delegation/Services/GatewaySignal.php
+partner-service/app/Modules/Delegation/Services/DelegationService.php
+partner-service/app/Modules/Delegation/Services/AccessSync.php
+partner-service/app/Modules/Delegation/Services/DataChanges.php
+partner-service/app/Modules/Delegation/Services/DesignLocks.php
+partner-service/app/Modules/Delegation/Services/Timers.php
+partner-service/app/Modules/Delegation/Support/Status.php
+partner-service/app/Modules/Delegation/Listeners/PartnerLifecycleListener.php
+partner-service/app/Modules/Delegation/DelegationServiceProvider.php
+partner-service/app/Modules/Delegation/Http/Controllers/AdminController.php
+partner-service/app/Modules/Delegation/config.php
+partner-service/routes/modules/delegation.php
+partner-service/database/migrations/2026_12_09_500002_add_dlg_events_report_indexes.php
+partner-service/tests/Modules/Delegation/Batch2W4Test.php
+partner-service/tests/Modules/Delegation/AcceptConcurrencyMysqlTest.php
+partner-service/tests/Modules/Delegation/DataRollbackTest.php
+partner-service/tests/Modules/Delegation/DelegationTestCase.php
+overlay/patches.d/78-partner-delegation-fe.mjs
+overlay/vueweb/src/components/delegation/delegate-boot.ts
+overlay/vueweb/src/components/delegation/delegate-session.ts
+overlay/vueweb/src/components/delegation/delegate-runtime.ts
+overlay/vueweb/src/components/delegation/use-delegate-enter.ts
+overlay/vueweb/src/components/delegation/delegation-dict.ts
+overlay/vueweb/src/views/delegate-enter/index.vue
+overlay/vueweb/src/views/platform-manage/partner-delegations/index.vue
+overlay/vueweb/src/views/service-provider/delegations/components/detail-drawer.vue
+overlay/vueweb/src/views/partner-center/delegations/components/workbench-drawer.vue
+overlay/vueweb/src/service/api/partner-delegation.ts
+overlay/vueweb/src/typings/partner-delegation.d.ts
+
+# ---------------- W5 ----------------
+page-service/app/Providers/Jdy2InternalTokenServiceProvider.php
+page-service/config/jdy2_internal.php
+page-service/bootstrap/providers.php            # 只有 W5 一行（已核对 diff，无 AG 改动）
+page-service/tests/Feature/Jdy2InternalTokenTest.php
+server/28-partner-batch2.sh
+server/jdy2.conf.example                        # 含 W5 键 + XB2 JDY2_INSTALLER_UNDO_TOKEN，无市场/AI/H5 键（已核对）
+partner-service/app/Modules/Flow/Services/InstancePresenter.php
+partner-service/app/Modules/Core/Services/ExitedPenaltyRefunds.php
+partner-service/app/Modules/Core/CoreServiceProvider.php
+partner-service/app/Modules/Core/Services/WalletRefunds.php
+partner-service/database/seeders/FlowSeeder.php
+overlay/vueweb/src/views/partner-join/components/role-cards.vue
+partner-service/tests/Modules/Flow/W5LegacyFlowTest.php
+partner-service/tests/Modules/Core/W5ExitedPenaltyRefundTest.php
+
+# ---------------- WK 集成 ----------------
+overlay/newcube/backend/app/Http/Middleware/InjectPartnerMenus.php      # 只加残留清理菜单 1 行（无市场改动）
+partner-service/app/Modules/Core/Services/MenuContext.php              # 只加 1 个 key（无市场改动）
+overlay/newcube/backend/tests/Feature/Jdy2PartnerGatewayTest.php
+overlay/vueweb/src/components/partner/partner-routes.ts
+overlay/vueweb/src/views/platform-manage/partner-plans/index.vue
+overlay/vueweb/src/views/platform-manage/partner-plans/modules/plan-editor.vue
+server/apply-overlay.sh                         # WK + XB2，全部 hunk 属第二批（已核对，无市场/H5 改动）
+server/lib.sh                                   # WK env_same
+server/07-cron.sh                               # WK cron + XB2 grep 修正
+server/22-page-service.sh                       # WK（W5 口令）
+server/25-installer-service.sh                  # WK/XB2 kit_switch + 撤销口令
+
+# ---------------- XB2 ----------------
+partner-service/app/Modules/Core/Services/DualReview.php
+partner-service/database/migrations/2026_12_09_600002_add_first_review_to_pt_admin_requests.php
+partner-service/tests/Modules/Core/BillingFlowAlignmentTest.php
+partner-service/tests/Modules/Core/X1MoneyFixTest.php
+partner-service/tests/Modules/Score/YPenaltyReverseTest.php
+server/04-fpm-nginx.sh                          # XB2 P2-2 grep -q → >/dev/null
+server/10-hardsys.sh                            # 同上
+server/11-survey-service.sh                     # 同上
+server/16-qrstudio.sh                           # 同上
+server/17-oss-service.sh                        # 同上
+server/23-billing-service.sh                    # 同上（只有 grep 两处，无市场改动）
+server/24-partner-service.sh                    # 同上
+server/harden.sh                                # 同上
+
+# ---------------- 文档（28 的 S2 检查读交接单，必须随代码提交）----------------
+product/16-委托第二批研发契约.md                       # [漏列：契约本身]
+product/partner-handoff/W1.md
+product/partner-handoff/W2.md
+product/partner-handoff/W3.md
+product/partner-handoff/W4.md
+product/partner-handoff/W5.md
+product/partner-handoff/W5-演练手册.md
+product/partner-handoff/WK.md
+product/partner-handoff/XB2.md
+product/partner-handoff/RB2-review.md                  # [漏列：第二批复核报告]
+product/partner-handoff/00-总控联调清单.md              # [漏列：只新增「第二批（W 包）」一节]
+product/partner-handoff/RC.md                          # [可选：本次切分说明]

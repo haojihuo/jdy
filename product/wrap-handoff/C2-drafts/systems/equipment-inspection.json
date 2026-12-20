@@ -1,0 +1,381 @@
+{
+ "system": "设备巡检",
+ "roles": [
+  {
+   "key": "role:inspector",
+   "name": "巡检员"
+  },
+  {
+   "key": "role:maintainer",
+   "name": "维修负责人"
+  }
+ ],
+ "columns": [
+  {
+   "key": "device",
+   "type": "form",
+   "name": "设备台账",
+   "fields": [
+    {
+     "code": "dev_no",
+     "type": "serial_number",
+     "label": "设备编号"
+    },
+    {
+     "code": "dev_name",
+     "type": "input_text",
+     "label": "设备名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "model",
+     "type": "input_text",
+     "label": "规格型号",
+     "maxLength": 100
+    },
+    {
+     "code": "location",
+     "type": "input_text",
+     "label": "安装位置",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "cycle",
+     "type": "select",
+     "label": "巡检周期",
+     "required": true,
+     "options": [
+      "每日",
+      "每周",
+      "每月"
+     ]
+    },
+    {
+     "code": "use_date",
+     "type": "date_time",
+     "label": "投用日期",
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "dev_status",
+     "type": "select",
+     "label": "设备状态",
+     "required": true,
+     "options": [
+      "运行",
+      "停用",
+      "维修中"
+     ],
+     "default": "运行"
+    },
+    {
+     "code": "keeper",
+     "type": "member_picker",
+     "label": "责任人"
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "设备照片"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "inspect",
+   "type": "form",
+   "name": "巡检记录",
+   "publish": "roles",
+   "roles": [
+    "role:inspector"
+   ],
+   "fields": [
+    {
+     "code": "ins_no",
+     "type": "serial_number",
+     "label": "记录编号"
+    },
+    {
+     "code": "device",
+     "type": "select_data",
+     "label": "设备",
+     "required": true,
+     "source": "device",
+     "display": [
+      "dev_no",
+      "dev_name",
+      "location"
+     ],
+     "map": {
+      "dev_name": "dev_name",
+      "location": "location"
+     }
+    },
+    {
+     "code": "dev_name",
+     "type": "input_text",
+     "label": "设备名称",
+     "maxLength": 100
+    },
+    {
+     "code": "location",
+     "type": "input_text",
+     "label": "安装位置",
+     "maxLength": 100
+    },
+    {
+     "code": "inspect_date",
+     "type": "date_time",
+     "label": "巡检时间",
+     "required": true,
+     "format": "YYYY-MM-DD HH:mm",
+     "default": "@now"
+    },
+    {
+     "code": "inspector",
+     "type": "member_picker",
+     "label": "巡检人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "look",
+     "type": "radio",
+     "label": "外观与清洁",
+     "required": true,
+     "options": [
+      "正常",
+      "异常"
+     ]
+    },
+    {
+     "code": "run",
+     "type": "radio",
+     "label": "运行声音与振动",
+     "required": true,
+     "options": [
+      "正常",
+      "异常"
+     ]
+    },
+    {
+     "code": "safe",
+     "type": "radio",
+     "label": "安全防护装置",
+     "required": true,
+     "options": [
+      "正常",
+      "异常"
+     ]
+    },
+    {
+     "code": "result",
+     "type": "radio",
+     "label": "巡检结论",
+     "required": true,
+     "options": [
+      "正常",
+      "异常"
+     ]
+    },
+    {
+     "code": "problem",
+     "type": "textarea",
+     "label": "异常说明"
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "现场照片"
+    }
+   ]
+  },
+  {
+   "key": "repair",
+   "type": "flow_form",
+   "name": "报修单",
+   "fields": [
+    {
+     "code": "rp_no",
+     "type": "serial_number",
+     "label": "报修单号"
+    },
+    {
+     "code": "device",
+     "type": "select_data",
+     "label": "设备",
+     "required": true,
+     "source": "device",
+     "display": [
+      "dev_no",
+      "dev_name",
+      "location"
+     ],
+     "map": {
+      "dev_name": "dev_name",
+      "location": "location"
+     }
+    },
+    {
+     "code": "dev_name",
+     "type": "input_text",
+     "label": "设备名称",
+     "maxLength": 100
+    },
+    {
+     "code": "location",
+     "type": "input_text",
+     "label": "安装位置",
+     "maxLength": 100
+    },
+    {
+     "code": "fault",
+     "type": "textarea",
+     "label": "故障描述",
+     "required": true
+    },
+    {
+     "code": "urgency",
+     "type": "select",
+     "label": "紧急程度",
+     "required": true,
+     "options": [
+      "一般",
+      "紧急",
+      "停机"
+     ],
+     "default": "一般"
+    },
+    {
+     "code": "reporter",
+     "type": "member_picker",
+     "label": "报修人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "cost",
+     "type": "number",
+     "label": "预计维修费用",
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "故障照片"
+    }
+   ],
+   "approval": [
+    {
+     "name": "维修负责人派单",
+     "mode": "role",
+     "role": "role:maintainer"
+    }
+   ],
+   "print": {
+    "name": "设备维修单",
+    "fields": [
+     "rp_no",
+     "dev_name",
+     "location",
+     "urgency",
+     "reporter",
+     "cost",
+     "fault"
+    ],
+    "sign": [
+     "报修人",
+     "维修负责人",
+     "验收人"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "设备看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "设备总数",
+     "source": "device",
+     "field": "dev_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "巡检次数",
+     "source": "inspect",
+     "field": "ins_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "报修次数",
+     "source": "repair",
+     "field": "rp_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "预计维修费用",
+     "source": "repair",
+     "field": "cost",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "巡检结论分布",
+     "source": "inspect",
+     "by": "result",
+     "field": "ins_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "报修按紧急程度",
+     "source": "repair",
+     "by": "urgency",
+     "field": "rp_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "设备状态分布",
+     "source": "device",
+     "by": "dev_status",
+     "field": "dev_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "报修次数按设备",
+     "source": "repair",
+     "by": "dev_name",
+     "field": "rp_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "报修明细",
+     "source": "repair",
+     "fields": [
+      "rp_no",
+      "dev_name",
+      "location",
+      "urgency",
+      "reporter",
+      "cost"
+     ]
+    }
+   ]
+  }
+ ]
+}

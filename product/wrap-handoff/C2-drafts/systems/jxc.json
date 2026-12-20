@@ -1,0 +1,559 @@
+{
+ "system": "进销存",
+ "roles": [
+  {
+   "key": "role:warehouse",
+   "name": "仓管员"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "g_base",
+   "type": "group",
+   "name": "基础资料"
+  },
+  {
+   "key": "goods",
+   "type": "form",
+   "name": "商品档案",
+   "parent": "g_base",
+   "fields": [
+    {
+     "code": "sku_no",
+     "type": "serial_number",
+     "label": "商品编号"
+    },
+    {
+     "code": "goods_name",
+     "type": "input_text",
+     "label": "商品名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "spec",
+     "type": "input_text",
+     "label": "规格型号",
+     "maxLength": 100
+    },
+    {
+     "code": "unit",
+     "type": "select",
+     "label": "单位",
+     "required": true,
+     "options": [
+      "个",
+      "件",
+      "箱",
+      "套",
+      "台",
+      "千克",
+      "米"
+     ]
+    },
+    {
+     "code": "price",
+     "type": "number",
+     "label": "参考单价",
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "safe_qty",
+     "type": "number",
+     "label": "最低库存",
+     "description": "低于这个数量时请安排采购"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "supplier",
+   "type": "form",
+   "name": "供应商",
+   "parent": "g_base",
+   "fields": [
+    {
+     "code": "sup_no",
+     "type": "serial_number",
+     "label": "供应商编号"
+    },
+    {
+     "code": "sup_name",
+     "type": "input_text",
+     "label": "供应商名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "contact",
+     "type": "input_text",
+     "label": "联系人",
+     "maxLength": 100
+    },
+    {
+     "code": "contact_way",
+     "type": "input_text",
+     "label": "联系方式",
+     "maxLength": 100
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "purchase",
+   "type": "flow_form",
+   "name": "采购单",
+   "publish": "roles",
+   "roles": [
+    "role:warehouse",
+    "role:finance"
+   ],
+   "fields": [
+    {
+     "code": "po_no",
+     "type": "serial_number",
+     "label": "采购单号"
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "采购说明",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "supplier",
+     "type": "select_data",
+     "label": "供应商",
+     "required": true,
+     "source": "supplier",
+     "display": [
+      "sup_name",
+      "contact"
+     ],
+     "map": {
+      "sup_name": "sup_name"
+     }
+    },
+    {
+     "code": "sup_name",
+     "type": "input_text",
+     "label": "供应商名称",
+     "maxLength": 100
+    },
+    {
+     "code": "in_date",
+     "type": "date_time",
+     "label": "预计到货日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "items",
+     "type": "subform",
+     "label": "采购明细",
+     "required": true,
+     "children": [
+      {
+       "code": "goods",
+       "type": "select_data",
+       "label": "商品",
+       "required": true,
+       "source": "goods",
+       "display": [
+        "sku_no",
+        "goods_name",
+        "spec",
+        "price"
+       ],
+       "map": {
+        "goods_name": "goods_name",
+        "price": "price"
+       }
+      },
+      {
+       "code": "goods_name",
+       "type": "input_text",
+       "label": "商品名称",
+       "maxLength": 100
+      },
+      {
+       "code": "qty",
+       "type": "number",
+       "label": "数量",
+       "required": true,
+       "precision": 2
+      },
+      {
+       "code": "price",
+       "type": "number",
+       "label": "单价",
+       "required": true,
+       "semantic": "money",
+       "precision": 2
+      },
+      {
+       "code": "line_amount",
+       "type": "number",
+       "label": "小计",
+       "semantic": "money",
+       "precision": 2,
+       "formula": "[qty]*[price]"
+      }
+     ]
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "采购金额",
+     "semantic": "money",
+     "precision": 2,
+     "formula": "SUM([line_amount])"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "仓管确认",
+     "mode": "role",
+     "role": "role:warehouse"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "采购单",
+    "fields": [
+     "po_no",
+     "in_date",
+     "sup_name",
+     "amount",
+     "title"
+    ],
+    "sign": [
+     "制单人",
+     "仓管员",
+     "财务"
+    ],
+    "subform": "items"
+   }
+  },
+  {
+   "key": "sales",
+   "type": "flow_form",
+   "name": "销售单",
+   "fields": [
+    {
+     "code": "so_no",
+     "type": "serial_number",
+     "label": "销售单号"
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "销售说明",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "out_date",
+     "type": "date_time",
+     "label": "发货日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "items",
+     "type": "subform",
+     "label": "销售明细",
+     "required": true,
+     "children": [
+      {
+       "code": "goods",
+       "type": "select_data",
+       "label": "商品",
+       "required": true,
+       "source": "goods",
+       "display": [
+        "sku_no",
+        "goods_name",
+        "spec",
+        "price"
+       ],
+       "map": {
+        "goods_name": "goods_name",
+        "price": "price"
+       }
+      },
+      {
+       "code": "goods_name",
+       "type": "input_text",
+       "label": "商品名称",
+       "maxLength": 100
+      },
+      {
+       "code": "qty",
+       "type": "number",
+       "label": "数量",
+       "required": true,
+       "precision": 2
+      },
+      {
+       "code": "price",
+       "type": "number",
+       "label": "单价",
+       "required": true,
+       "semantic": "money",
+       "precision": 2
+      },
+      {
+       "code": "line_amount",
+       "type": "number",
+       "label": "小计",
+       "semantic": "money",
+       "precision": 2,
+       "formula": "[qty]*[price]"
+      }
+     ]
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "销售金额",
+     "semantic": "money",
+     "precision": 2,
+     "formula": "SUM([line_amount])"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "仓管发货",
+     "mode": "role",
+     "role": "role:warehouse"
+    }
+   ],
+   "print": {
+    "name": "销售出库单",
+    "fields": [
+     "so_no",
+     "out_date",
+     "cust_name",
+     "amount",
+     "title"
+    ],
+    "sign": [
+     "制单人",
+     "仓管员",
+     "客户签收"
+    ],
+    "subform": "items"
+   }
+  },
+  {
+   "key": "stock",
+   "type": "form",
+   "name": "出入库登记",
+   "publish": "roles",
+   "roles": [
+    "role:warehouse"
+   ],
+   "fields": [
+    {
+     "code": "st_no",
+     "type": "serial_number",
+     "label": "登记编号"
+    },
+    {
+     "code": "kind",
+     "type": "radio",
+     "label": "类型",
+     "required": true,
+     "options": [
+      "入库",
+      "出库"
+     ]
+    },
+    {
+     "code": "reason",
+     "type": "select",
+     "label": "原因",
+     "required": true,
+     "options": [
+      "采购入库",
+      "销售出库",
+      "退货",
+      "盘盈",
+      "盘亏",
+      "其他"
+     ]
+    },
+    {
+     "code": "st_date",
+     "type": "date_time",
+     "label": "日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "goods",
+     "type": "select_data",
+     "label": "商品",
+     "required": true,
+     "source": "goods",
+     "display": [
+      "sku_no",
+      "goods_name",
+      "spec"
+     ],
+     "map": {
+      "goods_name": "goods_name"
+     }
+    },
+    {
+     "code": "goods_name",
+     "type": "input_text",
+     "label": "商品名称",
+     "maxLength": 100
+    },
+    {
+     "code": "qty",
+     "type": "number",
+     "label": "数量",
+     "required": true,
+     "precision": 2,
+     "description": "填正数，出库也填正数"
+    },
+    {
+     "code": "change",
+     "type": "number",
+     "label": "数量变动",
+     "precision": 2,
+     "formula": "IF([kind]=\"入库\",[qty],0-[qty])",
+     "description": "自动计算：入库为正，出库为负"
+    },
+    {
+     "code": "bill_no",
+     "type": "input_text",
+     "label": "关联单号",
+     "maxLength": 100
+    },
+    {
+     "code": "operator",
+     "type": "member_picker",
+     "label": "经办人",
+     "default": "@me"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "库存看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "当前库存总量",
+     "source": "stock",
+     "field": "change",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "采购金额合计",
+     "source": "purchase",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "销售金额合计",
+     "source": "sales",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "商品种类",
+     "source": "goods",
+     "field": "sku_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "各商品当前库存",
+     "source": "stock",
+     "by": "goods_name",
+     "field": "change",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "采购金额按供应商",
+     "source": "purchase",
+     "by": "sup_name",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "table",
+     "title": "出入库明细",
+     "source": "stock",
+     "fields": [
+      "st_no",
+      "kind",
+      "reason",
+      "st_date",
+      "goods_name",
+      "qty"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1736 @@
+diff -ruN orig/billing-service/app/Billing/Commission/CommissionService.php work/billing-service/app/Billing/Commission/CommissionService.php
+--- orig/billing-service/app/Billing/Commission/CommissionService.php	2026-12-09 15:53:52
++++ work/billing-service/app/Billing/Commission/CommissionService.php	2026-12-16 01:11:54
+@@ -351,8 +351,10 @@
+         if ($totalRefunded >= (int) $src->paid_cash_cents) {
+             $cut = $left; // 全退：剩下的佣金全部冲掉（不留四舍五入的尾差）
+         } else {
+-            $baseCut = (int) $src->base_ratio_bp >= 10000 ? $refundCash : self::bp($refundCash, (int) $src->base_ratio_bp);
+-            $cut = min($left, self::bp($baseCut, (int) $item->rate_bp));
++            // 按计提后的累计退款算应冲总额，再减已冲的：多次小额退款不会因为每次各自四舍五入而多冲或少冲
++            $since = (int) DB::table('commission_refunds')->where('source_key', $sourceKey)->where('item_id', $item->id)->sum('refund_cash_cents') + $refundCash;
++            $baseCut = (int) $src->base_ratio_bp >= 10000 ? $since : self::bp($since, (int) $src->base_ratio_bp);
++            $cut = min($left, max(0, self::bp($baseCut, (int) $item->rate_bp) - (int) $item->reversed_cents));
+         }
+         if ($cut <= 0) {
+             DB::table('commission_refunds')->insert($rec + ['mode' => 'NONE', 'item_id' => $item->id]);
+@@ -440,7 +442,9 @@
+         $wallet = null;
+         if ($partnerCompanyId !== null && $partnerCompanyId > 0) {
+             $w = DB::table('typed_wallets')->where('company_id', $partnerCompanyId)->where('wallet_code', CommissionWallet::code())->first();
+-            $wallet = ['wallet_code' => CommissionWallet::code(), 'available_cents' => (int) ($w->available_cents ?? 0), 'frozen_cents' => (int) ($w->frozen_cents ?? 0)];
++            $avail = (int) ($w->available_cents ?? 0);
++            $wallet = ['wallet_code' => CommissionWallet::code(), 'available_cents' => $avail, 'frozen_cents' => (int) ($w->frozen_cents ?? 0),
++                'withdrawable_cents' => max(0, $avail - CommissionWallet::owed($partnerCompanyId))];
+         }
+ 
+         return [
+diff -ruN orig/billing-service/app/Billing/Commission/CommissionStatementService.php work/billing-service/app/Billing/Commission/CommissionStatementService.php
+--- orig/billing-service/app/Billing/Commission/CommissionStatementService.php	2026-12-08 10:19:35
++++ work/billing-service/app/Billing/Commission/CommissionStatementService.php	2026-12-16 01:11:54
+@@ -137,7 +137,7 @@
+             if ($st->status !== 'FIRST_APPROVED') {
+                 throw BillingException::conflict('STATE_CONFLICT', '账单已处理', ['state' => $st->status, 'allowed' => ['GENERATED', 'FIRST_APPROVED']]);
+             }
+-            if ((int) $st->first_reviewer_id === $reviewer) {
++            if ((int) $st->first_reviewer_id === $reviewer || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $st->first_reviewer_id, $reviewer))) { // 按员工判
+                 throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '初审和复核必须是两个不同的人');
+             }
+ 
+diff -ruN orig/billing-service/app/Billing/Commission/CommissionWallet.php work/billing-service/app/Billing/Commission/CommissionWallet.php
+--- orig/billing-service/app/Billing/Commission/CommissionWallet.php	2026-12-08 10:20:14
++++ work/billing-service/app/Billing/Commission/CommissionWallet.php	2026-12-16 01:11:54
+@@ -76,6 +76,22 @@
+             ->whereIn('txn_no', $txns)->sum('amount_cents');
+     }
+ 
++    /** 这家企业还欠平台的佣金：未抵完的欠款 + 还没抵扣的退款追偿。提现要先留出这部分，否则退款发生在入账之后时追不回来 */
++    public static function owed(int $companyId): int
++    {
++        if ($companyId <= 0 || ! Schema::hasTable('commission_debts')) {
++            return 0;
++        }
++        $subjects = DB::table('commission_items')->where('partner_company_id', $companyId)->distinct()->pluck('subject_id')->all();
++        if ($subjects === []) {
++            return 0;
++        }
++        $debt = (int) DB::table('commission_debts')->whereIn('subject_id', $subjects)->where('status', 'OPEN')->sum('remaining_cents');
++        $claw = (int) DB::table('commission_items')->whereIn('subject_id', $subjects)->where('item_type', 'CLAWBACK')->whereIn('status', ['DUE', 'IN_STATEMENT'])->sum('amount_cents');
++
++        return $debt + max(0, -$claw);
++    }
++
+     public static function code(): string
+     {
+         return strtoupper((string) config('billing.commission.wallet_code', self::CODE)) ?: self::CODE;
+diff -ruN orig/billing-service/app/Billing/Market/MarketRefundService.php work/billing-service/app/Billing/Market/MarketRefundService.php
+--- orig/billing-service/app/Billing/Market/MarketRefundService.php	2026-12-08 10:20:07
++++ work/billing-service/app/Billing/Market/MarketRefundService.php	2026-12-16 01:11:54
+@@ -201,7 +201,7 @@
+                 }
+                 throw BillingException::conflict('STATE_CONFLICT', '退款单已处理', ['state' => $f->status, 'allowed' => ['PENDING']]);
+             }
+-            if ((int) $f->requested_by === $reviewer) {
++            if ((int) $f->requested_by === $reviewer || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $f->requested_by, $reviewer))) { // 按员工判
+                 throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
+             }
+             $o = DB::table('orders')->where('order_no', $f->order_no)->lockForUpdate()->first();
+diff -ruN orig/billing-service/app/Billing/Market/StatementService.php work/billing-service/app/Billing/Market/StatementService.php
+--- orig/billing-service/app/Billing/Market/StatementService.php	2026-12-07 22:49:34
++++ work/billing-service/app/Billing/Market/StatementService.php	2026-12-16 01:11:54
+@@ -479,7 +479,7 @@
+             if ($op->status !== 'PENDING') {
+                 throw BillingException::conflict('STATE_CONFLICT', '操作单已处理', ['state' => $op->status, 'allowed' => ['PENDING']]);
+             }
+-            if ($reviewer <= 0 || (int) $op->requested_by === $reviewer) {
++            if ($reviewer <= 0 || (int) $op->requested_by === $reviewer || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $op->requested_by, $reviewer))) { // 按员工判
+                 throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
+             }
+             $txn = null;
+diff -ruN orig/billing-service/app/Billing/Partner/TypedWalletService.php work/billing-service/app/Billing/Partner/TypedWalletService.php
+--- orig/billing-service/app/Billing/Partner/TypedWalletService.php	2026-12-07 21:57:00
++++ work/billing-service/app/Billing/Partner/TypedWalletService.php	2026-12-16 01:11:54
+@@ -217,7 +217,7 @@
+         $exitRefund = $op === 'refund-to-cash' && strtoupper((string) ($in['reason_code'] ?? '')) === 'EXIT';
+         // 双人：deduct 一律要；其他按钱包类型配置的 dual_review（既认操作名，也认平台配置页的业务名，见 DUAL_REVIEW_ALIASES）
+         if ($op === 'deduct' || $exitRefund || in_array($op, self::dualReviewOps((array) ($rules['dual_review'] ?? [])), true)) {
+-            if ($operator <= 0 || $approver <= 0 || $operator === $approver) {
++            if ($operator <= 0 || $approver <= 0 || $operator === $approver || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same($operator, $approver))) {
+                 throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '这个操作需要另一个人审核（approver_id 必须填且不同于 operator_id）', ['op' => $op]);
+             }
+         }
+@@ -242,6 +242,13 @@
+                         throw BillingException::conflict('WALLET_RULE_VIOLATION', '只能退回超出应缴的部分', [
+                             'wallet_code' => $code, 'op' => $op, 'refundable_cents' => max(0, $excess), 'required_cents' => (int) $w->required_cents,
+                         ]);
++                    }
++                }
++                // 推广收益转出前先留出还没还清的佣金（退款发生在入账之后的追偿、欠款）
++                if (in_array($op, ['refund-to-cash', 'transfer-to-cash'], true) && $code === \App\Billing\Commission\CommissionWallet::code()) {
++                    $can = max(0, (int) $w->available_cents - \App\Billing\Commission\CommissionWallet::owed($cid));
++                    if ($amount > $can) {
++                        throw BillingException::conflict('COMMISSION_DEBT_HOLD', '有退款产生的佣金待扣回，暂时只能提现超出部分', ['wallet_code' => $code, 'op' => $op, 'withdrawable_cents' => $can]);
+                     }
+                 }
+                 $opNo = Ids::make('TW');
+diff -ruN orig/billing-service/tests/Feature/CommissionWithdrawHoldTest.php work/billing-service/tests/Feature/CommissionWithdrawHoldTest.php
+--- orig/billing-service/tests/Feature/CommissionWithdrawHoldTest.php	1970-01-01 07:00:00
++++ work/billing-service/tests/Feature/CommissionWithdrawHoldTest.php	2026-12-16 01:12:55
+@@ -0,0 +1,62 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Billing\Commission\CommissionService;
++use App\Billing\Commission\CommissionWallet;
++use App\Billing\Partner\TypedWalletService;
++use App\Billing\Support\BillingException;
++use Illuminate\Support\Facades\DB;
++use Tests\TestCase;
++
++/** C3：多次部分退款累计冲佣没有尾差；提现要留出退款追偿和欠款 */
++class CommissionWithdrawHoldTest extends TestCase
++{
++    private function item(string $status, int $base = 1000, int $rate = 1550): int
++    {
++        $amount = CommissionService::bp($base, $rate);
++        $id = (int) DB::table('commission_items')->insertGetId(['item_no' => 'CM-T1', 'idempotency_key' => 't1', 'item_type' => 'ACCRUAL', 'source_key' => 'order:T1', 'subject_id' => 501,
++            'partner_company_id' => 7, 'company_id' => 5, 'order_no' => 'T1', 'revenue_type' => 'RENEWAL', 'tier_code' => 'BASIC', 'rate_bp' => $rate, 'base_cents' => $base, 'amount_cents' => $amount,
++            'original_cents' => $amount, 'reversed_cents' => 0, 'status' => $status, 'paid_at' => now(), 'cooling_ends_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
++        DB::table('commission_sources')->insert(['source_key' => 'order:T1', 'order_no' => 'T1', 'order_type' => 'RENEW', 'company_id' => 5, 'revenue_type' => 'RENEWAL', 'paid_cash_cents' => $base,
++            'base_ratio_bp' => 10000, 'base_cents' => $base, 'paid_at' => now(), 'status' => 'ACCRUED', 'item_id' => $id, 'next_attempt_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
++
++        return $id;
++    }
++
++    public function test_many_small_refunds_do_not_drift(): void
++    {
++        $id = $this->item('PENDING'); // 155 分
++        foreach (range(1, 90) as $n) { // 每次退 10 分，单独算是 1.55 → 2 分，90 次会冲掉 155 分全部
++            DB::transaction(fn () => app(CommissionService::class)->onRefund('order:T1', 10, 'r'.$n));
++        }
++        $this->assertSame(CommissionService::bp(900, 1550), (int) DB::table('commission_items')->where('id', $id)->value('reversed_cents'));
++        DB::transaction(fn () => app(CommissionService::class)->onRefund('order:T1', 100, 'last'));
++        $this->assertSame(0, (int) DB::table('commission_items')->where('id', $id)->value('amount_cents'));
++    }
++
++    public function test_withdraw_keeps_back_clawback_and_debt(): void
++    {
++        $this->item('SETTLED', 100000, 1500); // 已入账 15000
++        DB::transaction(fn () => app(CommissionService::class)->onRefund('order:T1', 40000, 'r1')); // 追偿 6000
++        DB::table('commission_debts')->insert(['subject_id' => 501, 'amount_cents' => 2000, 'remaining_cents' => 2000, 'status' => 'OPEN', 'created_at' => now(), 'updated_at' => now()]);
++        $this->assertSame(8000, CommissionWallet::owed(7));
++        $this->assertSame(0, CommissionWallet::owed(8));
++        $w = app(\App\Billing\WalletService::class);
++        DB::transaction(function () use ($w) {
++            $w->lock(7);
++            $w->lockTyped(7, CommissionWallet::code());
++            $w->post(7, 'COMMISSION_CREDIT', 'CS-T', 'commission-credit:CS-T', [[\App\Billing\Support\Accounts::COMMISSION, 'D', 15000], [\App\Billing\Support\Accounts::TYPED_AVAILABLE, 'C', 15000, CommissionWallet::code()]], 'test', 900);
++        });
++        $op = fn (int $amount, string $key) => app(TypedWalletService::class)->op('refund-to-cash', ['company_id' => 7, 'wallet_code' => CommissionWallet::code(), 'amount_cents' => $amount,
++            'idempotency_key' => $key, 'operator_id' => 1, 'approver_id' => 901, 'reason' => '提现']);
++        try {
++            $op(7001, 'w1');
++            $this->fail('超出可提金额应被拦');
++        } catch (BillingException $e) {
++            $this->assertSame('COMMISSION_DEBT_HOLD', $e->errorCode);
++        }
++        $op(7000, 'w2');
++        $this->assertSame(8000, (int) DB::table('typed_wallets')->where('company_id', 7)->where('wallet_code', CommissionWallet::code())->value('available_cents'));
++    }
++}
+diff -ruN orig/market-service/app/Modules/Core/Services/DualReview.php work/market-service/app/Modules/Core/Services/DualReview.php
+--- orig/market-service/app/Modules/Core/Services/DualReview.php	2026-12-09 00:42:34
++++ work/market-service/app/Modules/Core/Services/DualReview.php	2026-12-16 01:10:32
+@@ -104,10 +104,13 @@
+         if ($r->attributes->get('delegate_id') || ! $r->attributes->get('platform_admin')) {
+             throw MarketException::platformOnly();
+         }
+-        DB::table('mkt_dual_reviews')->where('id', $id)->where('status', 'PENDING')->update([
++        $won = DB::table('mkt_dual_reviews')->where('id', $id)->where('status', 'PENDING')->update([
+             'status' => 'REJECTED', 'reviewed_by' => MarketContext::userId($r), 'reviewed_at' => now(),
+             'review_note' => $note !== null ? mb_substr($note, 0, 500) : null, 'open_key' => null, 'updated_at' => now(),
+         ]);
++        if ($won !== 1) { // 另一位审核人刚批准或驳回：不能再记一次驳回、也不能发驳回事件
++            throw MarketException::stateConflict('EXECUTING', ['PENDING'], '审核单正在被处理');
++        }
+         $this->audit->log($r, 'dual_review.reject', 'dual_review', $id, ['status' => 'PENDING'], ['status' => 'REJECTED'], reason: $note);
+         MarketEvents::emit('core.dual_review.rejected', ['id' => $id, 'action' => $req->action, 'payload' => Clock::decode($req->payload)], 'drr:'.$id);
+     }
+diff -ruN orig/market-service/app/Modules/Listing/Http/Controllers/AdminListingController.php work/market-service/app/Modules/Listing/Http/Controllers/AdminListingController.php
+--- orig/market-service/app/Modules/Listing/Http/Controllers/AdminListingController.php	2026-12-10 04:07:31
++++ work/market-service/app/Modules/Listing/Http/Controllers/AdminListingController.php	2026-12-16 01:12:55
+@@ -44,6 +44,7 @@
+         return Api::ok(Api::page($q->select(['v.*', 'p.title', 'p.product_type', 'p.source_type', 'p.owner_partner_id as owner']), $r, fn ($x) => [
+             'id' => (int) $x->id, 'review_no' => $x->review_no, 'product_id' => (int) $x->product_id, 'title' => $x->title, 'product_type' => $x->product_type, 'source_type' => $x->source_type,
+             'owner_partner_id' => (int) $x->owner, 'kind' => $x->kind, 'level' => $x->level, 'stage' => $x->stage, 'status' => $x->status, 'similarity' => $x->similarity !== null ? (float) $x->similarity : null,
++            'first_reviewer_id' => $x->first_reviewer_id, 'claimed_by' => $x->claimed_by, 'escalated_at' => $x->escalated_at,
+             'flags' => Clock::decode($x->flags), 'sla_due_at' => $x->sla_due_at, 'overdue' => $x->sla_due_at !== null && $x->sla_due_at < Clock::ts(), 'created_at' => (string) $x->created_at]));
+     }
+ 
+@@ -66,8 +67,8 @@
+ 
+     public function approve(Request $r, int $id): JsonResponse
+     {
+-        $b = $r->validate(['note' => 'nullable|string|max:500']);
+-        $res = $this->pipeline->approve($id, Ctx::userId($r), $b['note'] ?? null);
++        $b = $r->validate(['note' => 'nullable|string|max:500', 'revision' => 'nullable|integer|min:1']);
++        $res = $this->pipeline->approve($id, Ctx::userId($r), $b['note'] ?? null, isset($b['revision']) ? (int) $b['revision'] : null);
+         $this->audit->log($r, 'listing.review.approve', 'review', $id, null, $res);
+ 
+         return Api::ok($res);
+@@ -80,6 +81,67 @@
+         $this->audit->log($r, 'listing.review.reject', 'review', $id, null, $b);
+ 
+         return Api::ok($res);
++    }
++
++    public function claim(Request $r, int $id): JsonResponse
++    {
++        $res = $this->pipeline->claim($id, Ctx::userId($r));
++        $this->audit->log($r, 'listing.review.claim', 'review', $id, null, null);
++
++        return Api::ok($res);
++    }
++
++    public function escalate(Request $r, int $id): JsonResponse
++    {
++        $b = $r->validate(['note' => 'required|string|max:500']);
++        $res = $this->pipeline->escalate($id, Ctx::userId($r), $b['note']);
++        $this->audit->log($r, 'listing.review.escalate', 'review', $id, null, $b);
++
++        return Api::ok($res);
++    }
++
++    /** 退回修改（不算驳回，不扣服务商评分） */
++    public function returnBack(Request $r, int $id): JsonResponse
++    {
++        $b = $r->validate(['reason' => 'required|string|max:500', 'locate' => 'nullable|array']);
++        $res = $this->pipeline->returnForRevision($id, $b['reason'], (array) ($b['locate'] ?? []), Ctx::userId($r));
++        $this->audit->log($r, 'listing.review.return', 'review', $id, null, $b);
++
++        return Api::ok($res);
++    }
++
++    /** 与上一个过审版本的差异（变更审核单给改前 / 改后），形状同 TenantDiff 组件的 {tree} */
++    public function diff(int $id): JsonResponse
++    {
++        $rv = DB::table('mkl_reviews')->where('id', $id)->first() ?? throw MarketException::notFound('审核单不存在');
++
++        return Api::ok(app(\App\Modules\Listing\Services\ReviewDiff::class)->tree($rv));
++    }
++
++    // ---------- 商品举报 ----------
++    public function productReports(Request $r): JsonResponse
++    {
++        $q = DB::table('mkl_product_reports as x')->leftJoin('mkt_products as p', 'p.id', '=', 'x.product_id')->orderByDesc('x.id');
++        $r->filled('status') && $q->where('x.status', $r->query('status'));
++        $r->filled('q') && $q->where(fn ($w) => $w->where('p.title', 'like', '%'.$r->query('q').'%')->orWhere('x.content', 'like', '%'.$r->query('q').'%'));
++
++        return Api::ok(Api::page($q->select(['x.*', 'p.title as product_title']), $r));
++    }
++
++    /** 处理举报只记结论；要下架走强制下架（双人），抄袭走抄袭裁定 */
++    public function decideProductReport(Request $r, int $id): JsonResponse
++    {
++        $b = $r->validate(['uphold' => 'required|boolean', 'note' => 'required|string|max:500']);
++        $n = DB::table('mkl_product_reports')->where('id', $id)->where('status', 'PENDING')->update(['status' => $b['uphold'] ? 'RESOLVED' : 'DISMISSED', 'note' => $b['note'],
++            'handled_by' => Ctx::userId($r), 'handled_at' => now(), 'open_key' => null, 'updated_at' => now()]);
++        $row = DB::table('mkl_product_reports')->where('id', $id)->first() ?? throw MarketException::notFound('举报不存在');
++        if ($n !== 1) {
++            throw MarketException::stateConflict((string) $row->status, ['PENDING'], '这条举报已处理');
++        }
++        app(\App\Modules\Core\Services\Notifier::class)->resolveTodo('mkl-report:'.$id);
++        $this->audit->log($r, 'listing.report.decide', 'product', (int) $row->product_id, null, ['report_id' => $id] + $b);
++
++        return Api::ok($row);
+     }
+ 
+     public function rerun(int $id): JsonResponse
+diff -ruN orig/market-service/app/Modules/Listing/Http/Controllers/PartnerListingController.php work/market-service/app/Modules/Listing/Http/Controllers/PartnerListingController.php
+--- orig/market-service/app/Modules/Listing/Http/Controllers/PartnerListingController.php	2026-12-10 04:11:14
++++ work/market-service/app/Modules/Listing/Http/Controllers/PartnerListingController.php	2026-12-16 01:10:32
+@@ -168,7 +168,7 @@
+     {
+         $s = $this->writerFor($r, $id, 'edit');
+ 
+-        return Api::ok($this->listings->update($id, $r->all(), $s));
++        return Api::ok($this->listings->update($id, $r->all(), $s, Ctx::userId($r)));
+     }
+ 
+     public function saveSku(Request $r, int $id, ?int $skuId = null): JsonResponse
+@@ -184,7 +184,7 @@
+         $s = $this->writerFor($r, $id, 'edit');
+         $b = $r->validate(['items' => 'required|array|min:2|max:8', 'items.*.child_product_id' => 'required|integer', 'items.*.child_sku_id' => 'required|integer']);
+ 
+-        return Api::ok($this->listings->saveBundleItems($id, $r->input('items'), $s));
++        return Api::ok($this->listings->saveBundleItems($id, $r->input('items'), $s, Ctx::userId($r)));
+     }
+ 
+     /** 一步建组合：{title, bundle_kind, items[], price_cents, ...资料} */
+@@ -321,7 +321,10 @@
+     /** 伙伴看审核单：相似商品只给相似度，不给对方是谁（不泄露别家商品） */
+     private function forOwner(array $rv): array
+     {
+-        unset($rv['similar_product_id']);
++        unset($rv['similar_product_id'], $rv['first_reviewer_id'], $rv['claimed_by'], $rv['claimed_at'], $rv['escalated_at'], $rv['escalate_note']); // 平台内部的审核人和复核说明不给伙伴
++        if (isset($rv['logs'])) {
++            $rv['logs'] = array_values(array_map(static fn ($l) => array_diff_key($l, ['operator_id' => 1]), array_filter($rv['logs'], static fn ($l) => ! in_array($l['event'], ['claimed', 'escalated', 'first_approved'], true))));
++        }
+         if (isset($rv['reports']['fingerprint'])) {
+             $rv['reports']['fingerprint'] = ['similarity' => $rv['reports']['fingerprint']['similarity'] ?? null];
+         }
+diff -ruN orig/market-service/app/Modules/Listing/Http/Controllers/ProductReportController.php work/market-service/app/Modules/Listing/Http/Controllers/ProductReportController.php
+--- orig/market-service/app/Modules/Listing/Http/Controllers/ProductReportController.php	1970-01-01 07:00:00
++++ work/market-service/app/Modules/Listing/Http/Controllers/ProductReportController.php	2026-12-16 01:11:54
+@@ -0,0 +1,44 @@
++<?php
++
++namespace App\Modules\Listing\Http\Controllers;
++
++use App\Http\Middleware\MarketContext as Ctx;
++use App\Modules\Core\Services\Notifier;
++use App\Support\Api;
++use App\Support\Clock;
++use App\Support\MarketException;
++use Illuminate\Database\QueryException;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++use Illuminate\Routing\Controller;
++use Illuminate\Support\Facades\DB;
++
++/** 企业举报商品：在售 / 暂停的，或自己买过的；同一商品待处理时不能重复举报，每家企业每天最多 10 条 */
++final class ProductReportController extends Controller
++{
++    private const DAILY = 10;
++
++    public function store(Request $r, int $id, Notifier $notifier): JsonResponse
++    {
++        $b = $r->validate(['kind' => 'required|in:PLAGIARISM,FALSE_ADVERTISING,ILLEGAL_CONTENT,SECURITY,OTHER', 'content' => 'required|string|min:5|max:1000']);
++        $cid = Ctx::companyId($r);
++        $p = DB::table('mkt_products')->where('id', $id)->first(['id', 'title', 'status']);
++        if ($p === null || (! in_array($p->status, ['ON_SALE', 'PAUSED'], true) && ! DB::table('lic_licenses')->where('product_id', $id)->where('company_id', $cid)->exists())) {
++            throw MarketException::productNotFound();
++        }
++        if (DB::table('mkl_product_reports')->where('company_id', $cid)->where('created_at', '>=', Clock::now()->subDay()->format('Y-m-d H:i:s'))->count() >= self::DAILY) {
++            throw MarketException::validation(['content' => ['今天举报次数已达上限，请明天再试']]);
++        }
++        try {
++            $rid = (int) DB::table('mkl_product_reports')->insertGetId(['product_id' => $id, 'company_id' => $cid, 'user_id' => Ctx::userId($r), 'kind' => $b['kind'], 'content' => $b['content'],
++                'status' => 'PENDING', 'open_key' => 1, 'created_at' => now(), 'updated_at' => now()]);
++        } catch (QueryException) {
++            throw MarketException::duplicate('您已举报过这个商品，平台正在处理');
++        }
++        foreach ((array) config('market.platform_company_ids', []) as $pc) {
++            $notifier->todo('market.report', (int) $pc, null, '商品被举报：'.$p->title, '/platform-manage/market-feedback', 'mkl-report:'.$rid);
++        }
++
++        return Api::ok(['id' => $rid, 'status' => 'PENDING']);
++    }
++}
+diff -ruN orig/market-service/app/Modules/Listing/Services/ListingChanges.php work/market-service/app/Modules/Listing/Services/ListingChanges.php
+--- orig/market-service/app/Modules/Listing/Services/ListingChanges.php	1970-01-01 07:00:00
++++ work/market-service/app/Modules/Listing/Services/ListingChanges.php	2026-12-16 01:10:32
+@@ -0,0 +1,179 @@
++<?php
++
++namespace App\Modules\Listing\Services;
++
++use App\Modules\Catalog\Services\Catalog;
++use App\Modules\Catalog\Services\ProductEditor;
++use App\Modules\Pricing\Services\PolicyResolver;
++use App\Modules\Pricing\Services\PricingEngine;
++use App\Support\Clock;
++use App\Support\MarketException;
++use Illuminate\Support\Facades\DB;
++
++/**
++ * 服务商商品过审以后再改价、改资料、改组合项：不立即生效，存成变更审核单（mkl_reviews.kind = CHANGE），两位平台审核人通过后才落库。
++ * 审核期间按原价、原资料继续销售。待审单里再改 = 合并进同一张单，revision +1 并清掉初审（初审人没看过新内容）。
++ * 变更内容存在 reports.change = {product: {字段: 新值}, skus: {键: {sku_id, in}}, bundle_items}，reports.change_diff 给审核页看改前 / 改后。
++ */
++final class ListingChanges
++{
++    public const NEEDS_REVIEW = ['APPROVED', 'ON_SALE', 'OFF_SHELF', 'PAUSED'];
++
++    /** 买家看得到或影响交易的资料；allow_curated、allow_joint、底价、定时上下架是服务商自己的经营设置，直接生效 */
++    private const PRODUCT = ['title', 'subtitle', 'icon', 'media', 'description', 'template_subtype', 'service_kind', 'back_category_id', 'install_mode', 'ai_generated',
++        'after_sale_days', 'usage_cost_mode', 'depends', 'meta', 'category_ids', 'tag_ids'];
++
++    private const SKU = ['name', 'spec', 'pricing_mode', 'install_mode', 'period_months', 'seats', 'max_instances', 'version_policy', 'update_months', 'trial_days',
++        'list_price_cents', 'min_qty', 'max_qty', 'edition', 'milestones', 'regions'];
++
++    public function __construct(private readonly Catalog $catalog, private readonly ProductEditor $editor, private readonly PricingEngine $pricing, private readonly PolicyResolver $policy) {}
++
++    public static function applies(array $p): bool
++    {
++        return (int) $p['owner_partner_id'] > 0 && in_array($p['status'], self::NEEDS_REVIEW, true);
++    }
++
++    /** @return array{0: array, 1: array} [要审的, 直接生效的] */
++    public static function splitProduct(array $in): array
++    {
++        $review = array_intersect_key($in, array_flip(self::PRODUCT));
++
++        return [$review, array_diff_key($in, $review)];
++    }
++
++    /** 只动上下架状态的规格修改不用审（下架规格不会让买家吃亏，重新启用的是审过的价格） */
++    public static function skuNeedsReview(array $in): bool
++    {
++        return array_intersect_key($in, array_flip(self::SKU)) !== [];
++    }
++
++    /** @param array{product?: array, sku?: array{sku_id: ?int, in: array}, bundle_items?: list<array>} $patch */
++    public function request(array $p, array $patch, int $userId): void
++    {
++        DB::transaction(function () use ($p, $patch, $userId) {
++            DB::table('mkt_products')->where('id', $p['id'])->lockForUpdate()->first(); // 同一商品的变更排队，避免两次保存互相覆盖
++            $r = DB::table('mkl_reviews')->where('product_id', $p['id'])->where('open_key', 1)->lockForUpdate()->first();
++            if ($r !== null && ($r->kind !== 'CHANGE' || $r->status !== 'MANUAL')) {
++                throw MarketException::stateConflict('IN_REVIEW', [], '这个商品有版本正在审核，等审核结束或撤回后再改');
++            }
++            $rep = $r !== null ? Clock::decode($r->reports) : [];
++            $c = (array) ($rep['change'] ?? []) + ['product' => [], 'skus' => [], 'bundle_items' => null];
++            $c['product'] = ($patch['product'] ?? []) + $c['product'];
++            if (isset($patch['sku'])) {
++                $in = array_intersect_key($patch['sku']['in'], array_flip(self::SKU));
++                $sid = $patch['sku']['sku_id'];
++                $key = $sid ? 's'.$sid : 'new:'.($in['name'] ?? '');
++                $c['skus'][$key] = ['sku_id' => $sid, 'in' => $in + (array) ($c['skus'][$key]['in'] ?? [])];
++            }
++            if (isset($patch['bundle_items'])) {
++                $c['bundle_items'] = $patch['bundle_items'];
++            }
++            [$c, $diff] = $this->reduce($p, $c);
++            $pipeline = app(ReviewPipeline::class);
++            if ($diff === []) {
++                $r !== null && $pipeline->withdraw((int) $p['id'], $userId); // 改回原样 = 撤回变更
++
++                return;
++            }
++            $rep = ['change' => $c, 'change_diff' => $diff] + $rep;
++            $r === null ? $pipeline->openChange($p, $rep, $userId) : $pipeline->reviseChange((int) $r->id, $rep, $userId);
++        });
++    }
++
++    /** 复核通过时落库（调用方事务里）。按现在的定价规则再校验一次，不过就抛错，单子保持待审 */
++    public function apply(object $r, int $reviewerId): void
++    {
++        $p = $this->catalog->product((int) $r->product_id) ?? throw MarketException::productNotFound();
++        if (! self::applies($p)) {
++            throw MarketException::stateConflict((string) $p['status'], self::NEEDS_REVIEW, '商品当前状态不能应用变更');
++        }
++        $c = (array) (Clock::decode($r->reports)['change'] ?? []);
++        if (! empty($c['product'])) {
++            $this->editor->updateProduct((int) $p['id'], $c['product']);
++            $p = $this->catalog->product((int) $p['id']);
++        }
++        if (! empty($c['bundle_items'])) {
++            app(Listings::class)->assertBundleItems($p, $c['bundle_items']);
++            $this->editor->saveBundleItems((int) $p['id'], $c['bundle_items']);
++        }
++        foreach ((array) ($c['skus'] ?? []) as $s) {
++            $old = $s['sku_id'] ? DB::table('mkt_skus')->where('id', $s['sku_id'])->value('list_price_cents') : null;
++            $id = $this->editor->saveSku((int) $p['id'], (array) $s['in'], $s['sku_id'] ? (int) $s['sku_id'] : null);
++            $new = (int) DB::table('mkt_skus')->where('id', $id)->value('list_price_cents');
++            if ($old !== null && (int) $old !== $new) {
++                DB::table('mkp_price_changes')->insert(['product_id' => (int) $p['id'], 'sku_id' => $id, 'old_cents' => (int) $old, 'new_cents' => $new, 'kind' => 'LIST',
++                    'operator_id' => (int) $r->submitted_by, 'created_at' => now()]);
++            }
++        }
++        $policy = $this->policy->resolve($this->pricing->contextFor($p))['policy'];
++        foreach ($this->catalog->skus((int) $p['id'], null, true) as $s) {
++            foreach ($this->pricing->skuErrors($s, $policy, (string) $p['product_type']) as $e) {
++                throw MarketException::pricing($e['code'], '规格「'.$s['name'].'」：'.$e['message'], $e['field'] ?? null, $e['allowed'] ?? null);
++            }
++        }
++    }
++
++    /** 去掉和现在一样的值，算出改前 / 改后 */
++    private function reduce(array $p, array $c): array
++    {
++        $diff = [];
++        $cur = $p;
++        $cur['category_ids'] = DB::table('mkt_product_categories')->where('product_id', $p['id'])->orderBy('category_id')->pluck('category_id')->map(fn ($v) => (int) $v)->all();
++        $cur['tag_ids'] = DB::table('mkt_product_tags')->where('product_id', $p['id'])->orderBy('tag_id')->pluck('tag_id')->map(fn ($v) => (int) $v)->all();
++        foreach ($c['product'] as $k => $v) {
++            if (in_array($k, ['category_ids', 'tag_ids'], true)) {
++                $v = array_values(array_unique(array_map('intval', (array) $v)));
++                sort($v);
++            }
++            if (self::same($cur[$k] ?? null, $v)) {
++                unset($c['product'][$k]);
++
++                continue;
++            }
++            $diff[] = ['target' => 'product', 'field' => $k, 'before' => $cur[$k] ?? null, 'after' => $v];
++        }
++        foreach ($c['skus'] as $key => $s) {
++            $old = $s['sku_id'] ? ($this->catalog->sku((int) $s['sku_id']) ?? throw MarketException::notFound('SKU 不存在')) : [];
++            foreach ($s['in'] as $k => $v) {
++                if ($old !== [] && self::same($old[$k] ?? null, $v)) {
++                    unset($c['skus'][$key]['in'][$k]);
++
++                    continue;
++                }
++                $diff[] = ['target' => 'sku', 'sku_id' => $s['sku_id'], 'sku_name' => $old['name'] ?? ($s['in']['name'] ?? ''), 'field' => $k, 'before' => $old[$k] ?? null, 'after' => $v];
++            }
++            if ($c['skus'][$key]['in'] === []) {
++                unset($c['skus'][$key]);
++            }
++        }
++        if ($c['bundle_items'] !== null) {
++            $pick = static fn (array $items) => array_map(static fn ($i) => ['child_product_id' => (int) $i['child_product_id'], 'child_sku_id' => (int) $i['child_sku_id'], 'qty' => (int) ($i['qty'] ?? 1),
++                'alloc_mode' => ($i['alloc_mode'] ?? '') === 'FIXED' ? 'FIXED' : 'BY_LIST_PRICE', 'alloc_fixed_cents' => $i['alloc_fixed_cents'] ?? null], array_values($items));
++            $before = $pick($this->catalog->bundleItems((int) $p['id']));
++            $after = $pick($c['bundle_items']);
++            if (self::same($before, $after)) {
++                $c['bundle_items'] = null;
++            } else {
++                $diff[] = ['target' => 'bundle_items', 'field' => 'bundle_items', 'before' => $before, 'after' => $after];
++            }
++        }
++
++        return [$c, $diff];
++    }
++
++    private static function same(mixed $a, mixed $b): bool
++    {
++        $n = static function (mixed $v) use (&$n): mixed {
++            if (is_array($v)) {
++                $v = array_map($n, $v);
++                array_is_list($v) || ksort($v);
++
++                return $v === [] ? '' : $v;
++            }
++
++            return is_bool($v) ? ($v ? '1' : '0') : (string) $v;
++        };
++
++        return $n($a) === $n($b);
++    }
++}
+diff -ruN orig/market-service/app/Modules/Listing/Services/Listings.php work/market-service/app/Modules/Listing/Services/Listings.php
+--- orig/market-service/app/Modules/Listing/Services/Listings.php	2026-12-09 15:53:24
++++ work/market-service/app/Modules/Listing/Services/Listings.php	2026-12-16 01:10:32
+@@ -92,7 +92,7 @@
+         return $this->detail($id);
+     }
+ 
+-    public function update(int $productId, array $in, array $seller): array
++    public function update(int $productId, array $in, array $seller, int $userId = 0): array
+     {
+         $p = $this->owned($productId, $seller);
+         if (in_array($p['status'], ['IN_REVIEW', 'FORCE_DELISTED', 'ARCHIVED', 'LOCKED'], true)) {
+@@ -102,6 +102,13 @@
+             $this->checkCategory($in['back_category_id'], $seller);
+         }
+         unset($in['product_type'], $in['code'], $in['source_type'], $in['source_ref'], $in['status'], $in['owner_partner_id'], $in['bundle_kind'], $in['price_status']);
++        if (ListingChanges::applies($p)) { // 已过审的商品：买家看得到的资料走变更审核，经营设置直接生效
++            [$review, $in] = ListingChanges::splitProduct($in);
++            if ($review !== []) {
++                $this->requireMaterials($review + $p);
++                app(ListingChanges::class)->request($p, ['product' => $review], $userId);
++            }
++        }
+         $this->editor->updateProduct($productId, $in);
+ 
+         return $this->detail($productId);
+@@ -133,6 +140,11 @@
+                 throw MarketException::pricing($e['code'], $e['message'], $e['field'] ?? null, $e['allowed'] ?? null, $e['trace'] ?? []);
+             }
+         }
++        if (ListingChanges::applies($p) && (! $skuId || ListingChanges::skuNeedsReview($in))) { // 改价再审：原价继续有效，两人审核通过后才换
++            app(ListingChanges::class)->request($p, ['sku' => ['sku_id' => $skuId, 'in' => $in]], $userId);
++
++            return $this->detail($productId);
++        }
+         $id = $this->editor->saveSku($productId, $in, $skuId);
+         $new = (int) DB::table('mkt_skus')->where('id', $id)->value('list_price_cents');
+         if ($old !== null && (int) $old->list_price_cents !== $new) {
+@@ -144,7 +156,7 @@
+     }
+ 
+     /** 同伙伴组合 / 搭配购的子项（子项必须是本伙伴在售商品或平台免费组件） */
+-    public function saveBundleItems(int $productId, array $items, array $seller): array
++    public function saveBundleItems(int $productId, array $items, array $seller, int $userId = 0): array
+     {
+         $p = $this->owned($productId, $seller);
+         if ($p['product_type'] !== 'BUNDLE') {
+@@ -153,6 +165,19 @@
+         if (count($items) > 8) {
+             throw MarketException::validation(['items' => ['组合子项最多 8 个']]);
+         }
++        $this->assertBundleItems($p, $items);
++        if (ListingChanges::applies($p)) {
++            app(ListingChanges::class)->request($p, ['bundle_items' => array_values($items)], $userId);
++
++            return $this->detail($productId);
++        }
++        $this->editor->saveBundleItems($productId, $items);
++
++        return $this->detail($productId);
++    }
++
++    public function assertBundleItems(array $p, array $items): void
++    {
+         $cross = in_array($p['bundle_kind'] ?? '', ['JOINT', 'SOLUTION'], true);
+         foreach ($items as $it) {
+             $c = $this->catalog->product((int) ($it['child_product_id'] ?? 0));
+@@ -165,9 +190,6 @@
+                 throw MarketException::validation(['items' => ['子项只能是本伙伴在售商品或平台免费组件（二期不开放平台付费组件，M2 §3.1）']]);
+             }
+         }
+-        $this->editor->saveBundleItems($productId, $items);
+-
+-        return $this->detail($productId);
+     }
+ 
+     /** 打包：installer package_export → build.done 回来登记包、清单 */
+diff -ruN orig/market-service/app/Modules/Listing/Services/ReviewDiff.php work/market-service/app/Modules/Listing/Services/ReviewDiff.php
+--- orig/market-service/app/Modules/Listing/Services/ReviewDiff.php	1970-01-01 07:00:00
++++ work/market-service/app/Modules/Listing/Services/ReviewDiff.php	2026-12-16 01:11:54
+@@ -0,0 +1,72 @@
++<?php
++
++namespace App\Modules\Listing\Services;
++
++use App\Support\Clock;
++use Illuminate\Support\Facades\DB;
++
++/** 审核页「差异」：版本审核对比上一个过审版本的表单 / 字段清单；变更审核给每一项的改前 / 改后。形状 = 前端 TenantDiff 的 {tree: DiffNode[]} */
++final class ReviewDiff
++{
++    private const LABELS = ['title' => '标题', 'subtitle' => '副标题', 'icon' => '图标', 'media' => '截图', 'description' => '详细说明', 'back_category_id' => '类目', 'category_ids' => '展示类目',
++        'tag_ids' => '标签', 'after_sale_days' => '售后天数', 'install_mode' => '安装方式', 'meta' => '扩展资料', 'depends' => '依赖', 'name' => '规格名', 'pricing_mode' => '定价方式',
++        'list_price_cents' => '价格（分）', 'period_months' => '周期（月）', 'seats' => '席位', 'trial_days' => '试用天数', 'update_months' => '更新期（月）', 'bundle_items' => '组合子项'];
++
++    public function tree(object $rv): array
++    {
++        if ($rv->kind === 'CHANGE') {
++            $nodes = [];
++            foreach ((array) (Clock::decode($rv->reports)['change_diff'] ?? []) as $d) {
++                $sku = $d['target'] === 'sku';
++                $key = $sku ? 'sku:'.($d['sku_id'] ?? $d['sku_name']) : $d['target'];
++                $nodes[$key] ??= ['key' => $key, 'type' => 'form', 'name' => $sku ? '规格「'.$d['sku_name'].'」' : ($d['target'] === 'product' ? '商品资料' : '组合子项'),
++                    'op' => $sku && empty($d['sku_id']) ? 'added' : 'modified', 'changes' => []];
++                $nodes[$key]['changes'][] = ['path' => $d['field'], 'label' => self::LABELS[$d['field']] ?? $d['field'], 'before' => $d['before'], 'after' => $d['after']];
++            }
++
++            return ['against' => null, 'tree' => array_values($nodes)];
++        }
++        $v = $rv->version_id ? DB::table('mkt_product_versions')->where('id', $rv->version_id)->first() : null;
++        $prev = $v === null ? null : DB::table('mkt_product_versions')->where('product_id', $rv->product_id)->where('version_no', '<', $v->version_no)
++            ->whereIn('review_status', ['RELEASED', 'SUPERSEDED'])->orderByDesc('version_no')->first();
++        if ($prev === null) {
++            return ['against' => null, 'tree' => []];
++        }
++        $a = $this->forms(Clock::decode($prev->inventory_json));
++        $b = $this->forms(Clock::decode($v->inventory_json));
++        $tree = [];
++        foreach ($a + $b as $name => $_) {
++            $x = $a[$name] ?? null;
++            $y = $b[$name] ?? null;
++            $fields = [];
++            foreach (($x ?? []) + ($y ?? []) as $label => $__) {
++                $from = $x[$label] ?? null;
++                $to = $y[$label] ?? null;
++                if ($from === $to) {
++                    continue;
++                }
++                $fields[] = ['key' => 'field:'.$name.'/'.$label, 'type' => 'field', 'name' => (string) $label, 'op' => $from === null ? 'added' : ($to === null ? 'removed' : 'modified'),
++                    'changes' => $from !== null && $to !== null ? [['path' => 'type', 'label' => '字段类型', 'before' => $from, 'after' => $to]] : []];
++            }
++            $op = $x === null ? 'added' : ($y === null ? 'removed' : ($fields !== [] ? 'modified' : 'unchanged'));
++            $op !== 'unchanged' && $tree[] = ['key' => 'form:'.$name, 'type' => 'form', 'name' => (string) $name, 'op' => $op, 'children' => $fields];
++        }
++
++        return ['against' => $prev->version, 'tree' => $tree];
++    }
++
++    /** @return array<string, array<string, string>> 表单名 => [字段标题 => 类型] */
++    private function forms(array $inventory): array
++    {
++        $out = [];
++        foreach ((array) ($inventory['forms'] ?? []) as $f) {
++            $name = (string) ($f['name'] ?? $f['key'] ?? '');
++            $out[$name] ??= [];
++            foreach ((array) ($f['fields'] ?? []) as $x) {
++                $out[$name][(string) ($x['label'] ?? '')] = (string) ($x['type'] ?? '');
++            }
++        }
++
++        return $out;
++    }
++}
+diff -ruN orig/market-service/app/Modules/Listing/Services/ReviewPipeline.php work/market-service/app/Modules/Listing/Services/ReviewPipeline.php
+--- orig/market-service/app/Modules/Listing/Services/ReviewPipeline.php	2026-12-09 15:53:18
++++ work/market-service/app/Modules/Listing/Services/ReviewPipeline.php	2026-12-16 01:10:32
+@@ -29,11 +29,14 @@
+ 
+     public const DUPLICATE = 0.95;
+ 
++    /** 认领有效期（分钟） */
++    public const CLAIM_MINUTES = 30;
++
+     /** 驳回原因里属于「安全类」的（扣分事件带 security=true，M2 §6.2 #4） */
+     public const SECURITY_REASONS = ['SCRIPT', 'DATA_RESIDUE', 'MALICIOUS_LINK', 'LEAK', 'PII', 'CONTENT_UNSAFE', 'SECURITY'];
+ 
+     public const REASON_CODES = ['INFO_MISMATCH', 'SCREENSHOT_FAKE', 'EXAGGERATED', 'SUPPORT_UNREALISTIC', 'PRICE_UNREASONABLE', 'BUNDLE_UNREASONABLE', 'IP_ISSUE',
+-        'PLAGIARISM', 'DUPLICATE_LISTING', 'SCRIPT', 'DATA_RESIDUE', 'MALICIOUS_LINK', 'LEAK', 'PII', 'CONTENT_UNSAFE', 'SECURITY', 'QUALITY', 'OTHER'];
++        'PLAGIARISM', 'DUPLICATE_LISTING', 'SCRIPT', 'DATA_RESIDUE', 'MALICIOUS_LINK', 'LEAK', 'PII', 'CONTENT_UNSAFE', 'SECURITY', 'QUALITY', 'MATERIAL_INCOMPLETE', 'OTHER'];
+ 
+     public function __construct(
+         private readonly ProductStateMachine $sm,
+@@ -113,43 +116,154 @@
+         };
+     }
+ 
+-    /** 人审通过：有包的 → package_sign（签完才 RELEASED）；组合 / 服务 → 商品直接 APPROVED */
+-    public function approve(int $id, int $reviewerId, ?string $note): array
++    /**
++     * 人审通过。服务商商品（以及没有提审人、或已转复核的单子）要两位不同的平台审核人：第一位 = 初审（单子仍待人审），第二位 = 复核，复核通过才生效。
++     * 平台自营：提审人 + 一位审核人，已经是两个人。两人判断按员工（SameStaff），没有开关可以关掉。
++     * $revision = 审核人看到的内容版本；内容在这之后变过就拒绝，避免批准没看过的内容。行锁 + 状态判断防并发重复审核。
++     */
++    public function approve(int $id, int $reviewerId, ?string $note, ?int $revision = null): array
+     {
+-        $r = $this->row($id);
+-        if ($r->status !== 'MANUAL') {
+-            throw MarketException::stateConflict((string) $r->status, ['MANUAL'], '只有待人审的单子能通过');
+-        }
+-        if ($reviewerId > 0 && $reviewerId === (int) $r->submitted_by) {
+-            throw MarketException::dualReviewRequired(); // 平台自营：提审人不能自己审
+-        }
+-        $p = $this->catalog->product((int) $r->product_id) ?? throw MarketException::productNotFound();
+-        if ($p['source_type'] === 'sandbox_work' && $r->version_id) {
+-            // M2 §2.4 ⑧：人审通过前再按包哈希校验一次客户同意（客户可能中途撤回 / 包被换）
+-            $v = $this->catalog->version((int) $r->version_id);
+-            $chk = app(PartnerWorks::class)->verify((int) $p['source_ref'], (int) $p['owner_partner_id'], (string) $v['package_sha256']);
+-            if (empty($chk['ok'])) {
+-                throw MarketException::validation(['source' => ['客户同意已失效：'.($chk['reason'] ?? '')]], '来源不合法，不能通过');
++        $this->recheckConsent($this->row($id)); // 调 partner，放在行锁外
++        [$r, $final] = DB::transaction(function () use ($id, $reviewerId, $note, $revision) {
++            $r = $this->lockManual($id, $reviewerId, '只有待人审的单子能通过');
++            if ($reviewerId <= 0 || self::samePerson($reviewerId, (int) $r->submitted_by)) {
++                throw MarketException::dualReviewRequired();
+             }
+-        }
+-        DB::table('mkl_reviews')->where('id', $id)->update(['reviewer_id' => $reviewerId, 'updated_at' => now()]);
+-        $this->log($id, 'MANUAL_REVIEW', 'approved', ['note' => $note], $reviewerId);
+-        if ($r->kind === 'LISTING') {
+-            if ($p['status'] === 'IN_REVIEW') {
+-                $this->sm->transition((int) $p['id'], 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
++            if ($revision !== null && $revision !== (int) $r->revision) {
++                throw MarketException::stateConflict('REVISED', [], '审核内容刚刚有更新，请刷新后重新查看');
+             }
+-            $this->close($id, 'APPROVED', 'DONE');
+-            $this->tellOwner($r, '「'.$p['title'].'」审核通过', '可以在「商品管理」上架了', 'rv-ok:'.$id);
++            $needTwo = (int) $r->owner_partner_id > 0 || (int) $r->submitted_by <= 0 || $r->escalated_at !== null;
++            if ($needTwo && $r->first_reviewer_id === null) {
++                DB::table('mkl_reviews')->where('id', $id)->update(['first_reviewer_id' => $reviewerId, 'first_reviewed_at' => now(), 'claimed_by' => null, 'claimed_at' => null, 'updated_at' => now()]);
++                $this->log($id, 'MANUAL_REVIEW', 'first_approved', ['note' => $note], $reviewerId);
+ 
+-            return $this->shape($id);
++                return [$r, false];
++            }
++            if ($needTwo && self::samePerson($reviewerId, (int) $r->first_reviewer_id)) {
++                throw MarketException::dualReviewRequired();
++            }
++            $p = $this->catalog->product((int) $r->product_id) ?? throw MarketException::productNotFound();
++            DB::table('mkl_reviews')->where('id', $id)->update(['reviewer_id' => $reviewerId, 'claimed_by' => null, 'claimed_at' => null, 'updated_at' => now()]);
++            $this->log($id, 'MANUAL_REVIEW', 'approved', ['note' => $note], $reviewerId);
++            if ($r->kind === 'CHANGE') {
++                app(ListingChanges::class)->apply($r, $reviewerId);
++                $this->close($id, 'APPROVED', 'DONE');
++                $this->tellOwner($r, '「'.$p['title'].'」的改价 / 改资料已通过', '变更已生效', 'rv-ok:'.$id);
++
++                return [$r, false];
++            }
++            if ($r->kind === 'LISTING') {
++                if ($p['status'] === 'IN_REVIEW') {
++                    $this->sm->transition((int) $p['id'], 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
++                }
++                $this->close($id, 'APPROVED', 'DONE');
++                $this->tellOwner($r, '「'.$p['title'].'」审核通过', '可以在「商品管理」上架了', 'rv-ok:'.$id);
++
++                return [$r, false];
++            }
++            $this->sm->versionTransition((int) $r->version_id, 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
++            if (\App\Modules\SiteItems\Services\SiteReview::handles($p)) { // Q1：官网素材没有签名，人审通过即发布
++                app(\App\Modules\SiteItems\Services\SiteReview::class)->release($this->row($id), $reviewerId);
++
++                return [$r, false];
++            }
++            DB::table('mkl_reviews')->where('id', $id)->update(['stage' => 'SIGNING', 'status' => 'SIGNING', 'updated_at' => now()]);
++
++            return [$r, true];
++        });
++        $final && $this->requestSign($r);
++
++        return $this->shape($id);
++    }
++
++    /** 认领：30 分钟内别人不能对这张单做决定，避免两人同时审同一步；认领人自己可以续。决定或超时后自动释放 */
++    public function claim(int $id, int $reviewerId): array
++    {
++        DB::transaction(function () use ($id, $reviewerId) {
++            $r = $this->lockManual($id, $reviewerId, '只有待人审的单子能认领');
++            if ($reviewerId <= 0 || self::samePerson($reviewerId, (int) $r->submitted_by) || self::samePerson($reviewerId, (int) $r->first_reviewer_id)) {
++                throw MarketException::dualReviewRequired();
++            }
++            DB::table('mkl_reviews')->where('id', $id)->update(['claimed_by' => $reviewerId, 'claimed_at' => now(), 'updated_at' => now()]);
++            $this->log($id, 'MANUAL_REVIEW', 'claimed', [], $reviewerId);
++        });
++
++        return $this->shape($id);
++    }
++
++    /** 转复核：写明要复核的点，单子留在队列里由别人处理；自营商品转复核后也要两位审核人 */
++    public function escalate(int $id, int $reviewerId, string $note): array
++    {
++        DB::transaction(function () use ($id, $reviewerId, $note) {
++            $this->lockManual($id, $reviewerId, '只有待人审的单子能转复核');
++            DB::table('mkl_reviews')->where('id', $id)->update(['escalated_by' => $reviewerId, 'escalated_at' => now(), 'escalate_note' => mb_substr($note, 0, 500),
++                'claimed_by' => null, 'claimed_at' => null, 'updated_at' => now()]);
++            $this->log($id, 'MANUAL_REVIEW', 'escalated', ['note' => $note], $reviewerId);
++        });
++
++        return $this->shape($id);
++    }
++
++    /** 退回修改：不算驳回（不扣服务商评分）；版本和首次上架的商品回到草稿，改完可以直接再提审，不用重新打包 */
++    public function returnForRevision(int $id, string $reason, array $locate, int $reviewerId): array
++    {
++        $release = DB::transaction(function () use ($id, $reason, $locate, $reviewerId) {
++            $r = $this->lockManual($id, $reviewerId, '只有待人审的单子能退回修改');
++            DB::table('mkl_reviews')->where('id', $id)->update(['reason_code' => 'RETURNED', 'reason' => mb_substr($reason, 0, 500), 'locate' => Clock::json($locate ?: null), 'reviewer_id' => $reviewerId, 'updated_at' => now()]);
++            $this->log($id, 'MANUAL_REVIEW', 'returned', ['reason' => $reason, 'locate' => $locate], $reviewerId);
++            if ($r->version_id) {
++                $this->sm->versionTransition((int) $r->version_id, 'WITHDRAWN', '退回修改：'.$reason, $reviewerId, ['review_id' => $id]);
++                $this->sm->versionTransition((int) $r->version_id, 'DRAFT', '退回修改，可重新提审', $reviewerId, ['review_id' => $id]);
++            }
++            $p = $this->catalog->product((int) $r->product_id);
++            $first = $p !== null && $p['status'] === 'IN_REVIEW';
++            $first && $this->sm->transition((int) $r->product_id, 'DRAFT', '退回修改：'.$reason, $reviewerId, ['review_id' => $id]);
++            $this->close($id, 'RETURNED', 'DONE');
++            $this->tellOwner($r, '「'.($p['title'] ?? '').'」需要修改后重新提审', $reason, 'rv-back:'.$id);
++
++            return $first && empty($p['first_listed_at']) ? (int) $r->product_id : 0;
++        });
++        $release > 0 && $this->quota->release($release, 'returned');
++
++        return $this->shape($id);
++    }
++
++    public static function samePerson(int $a, int $b): bool
++    {
++        return $a > 0 && $b > 0 && ($a === $b || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same($a, $b)));
++    }
++
++    /** 行锁取待人审的单子；被别人认领且没过期的不能动 */
++    private function lockManual(int $id, int $reviewerId, string $message): object
++    {
++        $r = DB::table('mkl_reviews')->where('id', $id)->lockForUpdate()->first() ?? throw MarketException::notFound('审核单不存在');
++        if ($r->status !== 'MANUAL') {
++            throw MarketException::stateConflict((string) $r->status, ['MANUAL'], $message);
+         }
+-        $this->sm->versionTransition((int) $r->version_id, 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
+-        if (\App\Modules\SiteItems\Services\SiteReview::handles($p)) { // Q1：官网素材没有签名，人审通过即发布
+-            return app(\App\Modules\SiteItems\Services\SiteReview::class)->release($this->row($id), $reviewerId);
++        $this->assertNotClaimedByOther($r, $reviewerId);
++
++        return $r;
++    }
++
++    private function assertNotClaimedByOther(object $r, int $reviewerId): void
++    {
++        if ($r->claimed_by !== null && (int) $r->claimed_by !== $reviewerId && Clock::parse((string) $r->claimed_at)?->addMinutes(self::CLAIM_MINUTES) > Clock::now()) {
++            throw MarketException::stateConflict('CLAIMED', [], '这张审核单正由另一位审核人处理');
+         }
+-        $this->requestSign($r);
++    }
+ 
+-        return $this->shape($id);
++    /** M2 §2.4 ⑧：人审通过前再按包哈希校验一次客户同意（客户可能中途撤回 / 包被换） */
++    private function recheckConsent(object $r): void
++    {
++        $p = $r->version_id ? $this->catalog->product((int) $r->product_id) : null;
++        if ($p === null || $p['source_type'] !== 'sandbox_work' || $r->status !== 'MANUAL') {
++            return;
++        }
++        $v = $this->catalog->version((int) $r->version_id);
++        $chk = app(PartnerWorks::class)->verify((int) $p['source_ref'], (int) $p['owner_partner_id'], (string) $v['package_sha256']);
++        if (empty($chk['ok'])) {
++            throw MarketException::validation(['source' => ['客户同意已失效：'.($chk['reason'] ?? '')]], '来源不合法，不能通过');
++        }
+     }
+ 
+     /** 签名任务（人审通过后；签名失败可由平台重试） */
+@@ -183,63 +297,95 @@
+         return $this->shape($id);
+     }
+ 
+-    /** 驳回：标准原因码 + 说明 + 定位（表单 / 字段）；从未上架的还配额 */
++    /** 驳回：标准原因码 + 说明 + 定位（表单 / 字段）；从未上架的还配额。一位审核人就能驳回；行锁防止和「通过」同时生效 */
+     public function reject(int $id, string $code, string $reason, array $locate, int $operatorId, string $stage = 'MANUAL_REVIEW'): array
+     {
+-        $r = $this->row($id);
+-        if (! in_array($r->status, ['RUNNING', 'MANUAL'], true)) {
+-            throw MarketException::stateConflict((string) $r->status, ['RUNNING', 'MANUAL'], '审核单已结束');
+-        }
+         if (! in_array($code, self::REASON_CODES, true)) {
+             throw MarketException::validation(['reason_code' => ['原因码不对']]);
+         }
+-        DB::table('mkl_reviews')->where('id', $id)->update(['reason_code' => $code, 'reason' => mb_substr($reason, 0, 500), 'locate' => Clock::json($locate ?: null),
+-            'reviewer_id' => $operatorId ?: null, 'updated_at' => now()]);
+-        $this->log($id, $stage, 'rejected', ['code' => $code, 'reason' => $reason, 'locate' => $locate], $operatorId);
+-        if ($r->version_id) {
+-            $this->sm->versionTransition((int) $r->version_id, 'REJECTED', $code.'：'.$reason, $operatorId ?: null, ['review_id' => $id]);
+-        }
+-        $p = $this->catalog->product((int) $r->product_id);
+-        if ($p !== null && $p['status'] === 'IN_REVIEW') {
+-            $this->sm->transition((int) $r->product_id, 'REJECTED', $code.'：'.$reason, $operatorId ?: null, ['review_id' => $id]);
+-            if (empty($p['first_listed_at'])) {
+-                $this->quota->release((int) $r->product_id, 'rejected'); // 草稿与已驳回不占配额（M2 §1.1）
++        $release = DB::transaction(function () use ($id, $code, $reason, $locate, $operatorId, $stage) {
++            $r = DB::table('mkl_reviews')->where('id', $id)->lockForUpdate()->first() ?? throw MarketException::notFound('审核单不存在');
++            if (! in_array($r->status, ['RUNNING', 'MANUAL'], true)) {
++                throw MarketException::stateConflict((string) $r->status, ['RUNNING', 'MANUAL'], '审核单已结束');
+             }
+-        }
+-        $this->close($id, 'REJECTED', 'DONE');
+-        if ((int) $r->owner_partner_id > 0) {
+-            $this->partnerEvent('market.review.rejected', 'rv:'.$id, ['partner_subject_id' => (int) $r->owner_partner_id, 'membership_id' => $p['listing_role_id'] ?? null,
+-                'product_id' => (int) $r->product_id, 'review_no' => $r->review_no, 'reason_code' => $code, 'reason_group' => in_array($code, self::SECURITY_REASONS, true) ? 'SECURITY' : 'OTHER',
+-                'security' => in_array($code, self::SECURITY_REASONS, true)]);
+-        }
+-        $this->tellOwner($r, '「'.($p['title'] ?? '').'」审核未通过', $reason, 'rv-no:'.$id);
++            if ($operatorId > 0) {
++                $this->assertNotClaimedByOther($r, $operatorId);
++            }
++            DB::table('mkl_reviews')->where('id', $id)->update(['reason_code' => $code, 'reason' => mb_substr($reason, 0, 500), 'locate' => Clock::json($locate ?: null),
++                'reviewer_id' => $operatorId ?: null, 'updated_at' => now()]);
++            $this->log($id, $stage, 'rejected', ['code' => $code, 'reason' => $reason, 'locate' => $locate], $operatorId);
++            if ($r->version_id) {
++                $this->sm->versionTransition((int) $r->version_id, 'REJECTED', $code.'：'.$reason, $operatorId ?: null, ['review_id' => $id]);
++            }
++            $p = $this->catalog->product((int) $r->product_id);
++            $first = $p !== null && $p['status'] === 'IN_REVIEW';
++            $first && $this->sm->transition((int) $r->product_id, 'REJECTED', $code.'：'.$reason, $operatorId ?: null, ['review_id' => $id]);
++            $this->close($id, 'REJECTED', 'DONE');
++            if ((int) $r->owner_partner_id > 0) {
++                $this->partnerEvent('market.review.rejected', 'rv:'.$id, ['partner_subject_id' => (int) $r->owner_partner_id, 'membership_id' => $p['listing_role_id'] ?? null,
++                    'product_id' => (int) $r->product_id, 'review_no' => $r->review_no, 'reason_code' => $code, 'reason_group' => in_array($code, self::SECURITY_REASONS, true) ? 'SECURITY' : 'OTHER',
++                    'security' => in_array($code, self::SECURITY_REASONS, true)]);
++            }
++            $this->tellOwner($r, '「'.($p['title'] ?? '').'」审核未通过', $reason, 'rv-no:'.$id);
+ 
++            return $first && empty($p['first_listed_at']) ? (int) $r->product_id : 0;
++        });
++        $release > 0 && $this->quota->release($release, 'rejected'); // 草稿与已驳回不占配额（M2 §1.1）
++
+         return $this->shape($id);
+     }
+ 
+     /** 伙伴撤回：版本 WITHDRAWN；首次上架的商品回到 DRAFT */
+     public function withdraw(int $productId, int $userId): array
+     {
+-        $r = DB::table('mkl_reviews')->where('product_id', $productId)->where('open_key', 1)->first() ?? throw MarketException::stateConflict('NONE', ['IN_REVIEW'], '没有进行中的审核');
+-        if (! in_array($r->status, ['RUNNING', 'MANUAL'], true)) {
+-            throw MarketException::stateConflict((string) $r->status, ['RUNNING', 'MANUAL'], '已在签名，不能撤回');
+-        }
+-        if ($r->version_id) {
+-            $this->sm->versionTransition((int) $r->version_id, 'WITHDRAWN', '伙伴撤回', $userId);
+-        }
+-        $p = $this->catalog->product($productId);
+-        if ($p !== null && $p['status'] === 'IN_REVIEW') {
+-            $this->sm->transition($productId, 'DRAFT', '伙伴撤回审核', $userId);
+-            if (empty($p['first_listed_at'])) {
+-                $this->quota->release($productId, 'withdrawn');
++        [$id, $release] = DB::transaction(function () use ($productId, $userId) {
++            $r = DB::table('mkl_reviews')->where('product_id', $productId)->where('open_key', 1)->lockForUpdate()->first() ?? throw MarketException::stateConflict('NONE', ['IN_REVIEW'], '没有进行中的审核');
++            if (! in_array($r->status, ['RUNNING', 'MANUAL'], true)) {
++                throw MarketException::stateConflict((string) $r->status, ['RUNNING', 'MANUAL'], '已在签名，不能撤回');
+             }
+-        }
+-        $this->log((int) $r->id, (string) $r->stage, 'withdrawn', [], $userId);
+-        $this->close((int) $r->id, 'WITHDRAWN', 'DONE');
++            if ($r->version_id) {
++                $this->sm->versionTransition((int) $r->version_id, 'WITHDRAWN', '伙伴撤回', $userId);
++            }
++            $p = $this->catalog->product($productId);
++            $first = $p !== null && $p['status'] === 'IN_REVIEW';
++            $first && $this->sm->transition($productId, 'DRAFT', '伙伴撤回审核', $userId);
++            $this->log((int) $r->id, (string) $r->stage, 'withdrawn', [], $userId);
++            $this->close((int) $r->id, 'WITHDRAWN', 'DONE');
+ 
+-        return $this->shape((int) $r->id);
++            return [(int) $r->id, $first && empty($p['first_listed_at'])];
++        });
++        $release && $this->quota->release($productId, 'withdrawn');
++
++        return $this->shape($id);
+     }
+ 
++    /** 已过审商品的变更审核单（ListingChanges 调，调用方事务里） */
++    public function openChange(array $p, array $reports, int $userId): int
++    {
++        $id = (int) DB::table('mkl_reviews')->insertGetId(['review_no' => app(Sequence::class)->next('RV'), 'product_id' => (int) $p['id'], 'version_id' => null,
++            'owner_partner_id' => (int) $p['owner_partner_id'], 'owner_company_id' => (int) $p['owner_company_id'], 'kind' => 'CHANGE', 'level' => 'MATERIAL', 'stage' => 'MANUAL_REVIEW',
++            'status' => 'MANUAL', 'reports' => Clock::json($reports), 'flags' => Clock::json(self::changeFlags($reports)), 'submitted_by' => $userId, 'open_key' => 1, 'created_at' => now(), 'updated_at' => now()]);
++        $this->log($id, 'SUBMIT', 'submitted', ['change' => true], $userId);
++        $this->toManual($id);
++
++        return $id;
++    }
++
++    /** 待审的变更又改了：换内容、版本号 +1、清掉初审和认领 */
++    public function reviseChange(int $id, array $reports, int $userId): void
++    {
++        DB::table('mkl_reviews')->where('id', $id)->update(['reports' => Clock::json($reports), 'flags' => Clock::json(self::changeFlags($reports)), 'revision' => DB::raw('revision + 1'),
++            'submitted_by' => $userId, 'first_reviewer_id' => null, 'first_reviewed_at' => null, 'claimed_by' => null, 'claimed_at' => null, 'updated_at' => now()]);
++        $this->log($id, 'MANUAL_REVIEW', 'revised', [], $userId);
++    }
++
++    private static function changeFlags(array $reports): array
++    {
++        $price = array_filter((array) ($reports['change_diff'] ?? []), static fn ($d) => in_array($d['field'], ['list_price_cents', 'pricing_mode', 'period_months'], true));
++
++        return $price !== [] ? ['PRICE_CHANGE'] : ['MATERIAL_CHANGE'];
++    }
++
+     /** G8：按 LSH 桶找候选，排除本伙伴自己的商品，取最大相似度 */
+     public function fingerprintCheck(object $r, array $verifyData): array
+     {
+@@ -288,6 +434,8 @@
+             'owner_partner_id' => (int) $r->owner_partner_id, 'kind' => $r->kind, 'level' => $r->level, 'diff_score' => $r->diff_score !== null ? (float) $r->diff_score : null,
+             'stage' => $r->stage, 'status' => $r->status, 'similarity' => $r->similarity !== null ? (float) $r->similarity : null, 'similar_product_id' => $r->similar_product_id !== null ? (int) $r->similar_product_id : null,
+             'flags' => Clock::decode($r->flags), 'reason_code' => $r->reason_code, 'reason' => $r->reason, 'locate' => Clock::decode($r->locate), 'reports' => Clock::decode($r->reports),
++            'first_reviewer_id' => $r->first_reviewer_id !== null ? (int) $r->first_reviewer_id : null, 'claimed_by' => $r->claimed_by !== null ? (int) $r->claimed_by : null, 'claimed_at' => $r->claimed_at,
++            'escalated_at' => $r->escalated_at, 'escalate_note' => $r->escalate_note, 'revision' => (int) $r->revision,
+             'sla_due_at' => $r->sla_due_at, 'decided_at' => $r->decided_at, 'created_at' => (string) $r->created_at];
+         if ($withLogs) {
+             $out['logs'] = DB::table('mkl_review_logs')->where('review_id', $id)->orderBy('id')->get()->map(fn ($l) => ['stage' => $l->stage, 'event' => $l->event, 'data' => Clock::decode($l->data),
+@@ -415,7 +563,7 @@
+         DB::table('mkl_reviews')->where('id', $id)->update(['stage' => 'MANUAL_REVIEW', 'status' => 'MANUAL', 'sla_due_at' => Clock::ts(Clock::now()->addHours($hours)), 'updated_at' => now()]);
+         $this->log($id, 'MANUAL_REVIEW', 'queued', ['sla_hours' => $hours]);
+         foreach ((array) config('market.platform_company_ids', []) as $cid) {
+-            $this->notifier->todo('market.review', (int) $cid, null, '商品待人审：'.$r->review_no, '/platform-manage/market/reviews?id='.$id, 'mkl-review:'.$id);
++            $this->notifier->todo('market.review', (int) $cid, null, '商品待人审：'.$r->review_no, '/platform-manage/market-reviews?id='.$id, 'mkl-review:'.$id);
+         }
+     }
+ 
+@@ -530,7 +678,7 @@
+     {
+         if ((int) $r->owner_company_id > 0) {
+             $this->notifier->notify('market.listing.review', [['company_id' => (int) $r->owner_company_id, 'role' => 'SUPER_ADMIN']],
+-                ['title' => $title, 'content' => mb_substr($content, 0, 300), 'link' => '/partner-center/works?product='.$r->product_id, 'ref' => $ref]);
++                ['title' => $title, 'content' => mb_substr($content, 0, 300), 'link' => '/partner-center/market-works?product='.$r->product_id, 'ref' => $ref]);
+         }
+     }
+ 
+diff -ruN orig/market-service/app/Modules/SiteItems/Services/SiteReview.php work/market-service/app/Modules/SiteItems/Services/SiteReview.php
+--- orig/market-service/app/Modules/SiteItems/Services/SiteReview.php	2026-12-09 15:53:04
++++ work/market-service/app/Modules/SiteItems/Services/SiteReview.php	2026-12-16 01:10:32
+@@ -114,7 +114,7 @@
+             $fresh = $this->catalog->product((int) $r->product_id);
+             $this->notifier->notify('market.listing.review', [['company_id' => (int) $r->owner_company_id, 'role' => 'SUPER_ADMIN']], [
+                 'title' => '「'.($p['title'] ?? '').'」审核通过', 'content' => ($fresh['status'] ?? '') === 'APPROVED' ? '可以在「商品管理」上架了' : '新版本已发布，已购企业可以在官网后台选择升级',
+-                'link' => '/partner-center/works?product='.$r->product_id, 'ref' => 'rv-ok:'.$r->id]);
++                'link' => '/partner-center/market-works?product='.$r->product_id, 'ref' => 'rv-ok:'.$r->id]);
+         }
+ 
+         return app(ReviewPipeline::class)->shape((int) $r->id);
+@@ -141,7 +141,7 @@
+         DB::table('mkl_reviews')->where('id', $id)->update(['stage' => 'MANUAL_REVIEW', 'status' => 'MANUAL', 'sla_due_at' => Clock::ts(Clock::now()->addHours($hours)), 'updated_at' => now()]);
+         $this->log($id, 'MANUAL_REVIEW', 'queued', ['sla_hours' => $hours]);
+         foreach ((array) config('market.platform_company_ids', []) as $cid) {
+-            $this->notifier->todo('market.review', (int) $cid, null, '官网素材待人审：'.$r->review_no, '/platform-manage/market/reviews?id='.$id, 'mkl-review:'.$id);
++            $this->notifier->todo('market.review', (int) $cid, null, '官网素材待人审：'.$r->review_no, '/platform-manage/market-reviews?id='.$id, 'mkl-review:'.$id);
+         }
+     }
+ 
+diff -ruN orig/market-service/database/migrations/2026_12_17_300001_add_two_person_review_to_market_reviews.php work/market-service/database/migrations/2026_12_17_300001_add_two_person_review_to_market_reviews.php
+--- orig/market-service/database/migrations/2026_12_17_300001_add_two_person_review_to_market_reviews.php	1970-01-01 07:00:00
++++ work/market-service/database/migrations/2026_12_17_300001_add_two_person_review_to_market_reviews.php	2026-12-16 01:10:32
+@@ -0,0 +1,30 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++/** C3：服务商商品两人审核（初审 → 复核）、认领、转复核。revision 在审核内容变化时 +1，审核人按看到的版本提交，防止批准没看过的内容 */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('mkl_reviews', function (Blueprint $t) {
++            $t->unsignedBigInteger('first_reviewer_id')->nullable();
++            $t->timestamp('first_reviewed_at')->nullable();
++            $t->unsignedBigInteger('claimed_by')->nullable();
++            $t->timestamp('claimed_at')->nullable();
++            $t->unsignedBigInteger('escalated_by')->nullable();
++            $t->timestamp('escalated_at')->nullable();
++            $t->string('escalate_note', 500)->nullable();
++            $t->unsignedInteger('revision')->default(1);
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::table('mkl_reviews', function (Blueprint $t) {
++            $t->dropColumn(['first_reviewer_id', 'first_reviewed_at', 'claimed_by', 'claimed_at', 'escalated_by', 'escalated_at', 'escalate_note', 'revision']);
++        });
++    }
++};
+diff -ruN orig/market-service/database/migrations/2026_12_17_300002_create_market_product_reports_table.php work/market-service/database/migrations/2026_12_17_300002_create_market_product_reports_table.php
+--- orig/market-service/database/migrations/2026_12_17_300002_create_market_product_reports_table.php	1970-01-01 07:00:00
++++ work/market-service/database/migrations/2026_12_17_300002_create_market_product_reports_table.php	2026-12-16 01:10:32
+@@ -0,0 +1,33 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++/** C3：企业举报商品。open_key 保证同一企业对同一商品同时只有一条待处理 */
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('mkl_product_reports', function (Blueprint $t) {
++            $t->id();
++            $t->unsignedBigInteger('product_id')->index();
++            $t->unsignedBigInteger('company_id')->index();
++            $t->unsignedBigInteger('user_id')->default(0);
++            $t->string('kind', 24);
++            $t->string('content', 1000);
++            $t->string('status', 12)->default('PENDING')->index(); // PENDING / RESOLVED / DISMISSED
++            $t->string('note', 500)->nullable();
++            $t->unsignedBigInteger('handled_by')->nullable();
++            $t->timestamp('handled_at')->nullable();
++            $t->unsignedTinyInteger('open_key')->nullable();
++            $t->timestamps();
++            $t->unique(['product_id', 'company_id', 'open_key']);
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('mkl_product_reports');
++    }
++};
+diff -ruN orig/market-service/routes/modules/listing.php work/market-service/routes/modules/listing.php
+--- orig/market-service/routes/modules/listing.php	2026-12-07 23:56:07
++++ work/market-service/routes/modules/listing.php	2026-12-16 01:11:54
+@@ -37,11 +37,21 @@
+     Route::post('bundles', [P::class, 'createBundle']);
+ });
+ 
++Route::prefix('v1/market')->middleware('market.web')->group(function () {
++    Route::post('products/{id}/report', [\App\Modules\Listing\Http\Controllers\ProductReportController::class, 'store'])->whereNumber('id'); // 企业举报商品
++});
++
+ Route::prefix('v1/market/admin')->middleware('market.admin')->group(function () {
+     Route::get('reviews', [A::class, 'reviews']);
+     Route::get('reviews/{id}', [A::class, 'review'])->whereNumber('id');
+     Route::post('reviews/{id}/approve', [A::class, 'approve'])->whereNumber('id');
+     Route::post('reviews/{id}/reject', [A::class, 'reject'])->whereNumber('id');
++    Route::post('reviews/{id}/claim', [A::class, 'claim'])->whereNumber('id');
++    Route::post('reviews/{id}/escalate', [A::class, 'escalate'])->whereNumber('id');
++    Route::post('reviews/{id}/return', [A::class, 'returnBack'])->whereNumber('id');
++    Route::get('reviews/{id}/diff', [A::class, 'diff'])->whereNumber('id');
++    Route::get('product-reports', [A::class, 'productReports']);
++    Route::post('product-reports/{id}/decide', [A::class, 'decideProductReport'])->whereNumber('id');
+     Route::post('reviews/{id}/rerun', [A::class, 'rerun'])->whereNumber('id');
+     Route::post('reviews/{id}/retry-sign', [A::class, 'retrySign'])->whereNumber('id');
+     Route::post('reviews/{id}/enter-sandbox', [A::class, 'enterSandbox'])->whereNumber('id');
+diff -ruN orig/market-service/tests/Modules/Listing/ListingTest.php work/market-service/tests/Modules/Listing/ListingTest.php
+--- orig/market-service/tests/Modules/Listing/ListingTest.php	2026-12-10 04:11:14
++++ work/market-service/tests/Modules/Listing/ListingTest.php	2026-12-16 01:11:54
+@@ -107,6 +107,7 @@
+         // 伙伴看不到平台以外的东西：审核单里不给相似商品 id
+         $this->getJson('/api/v1/market/partner/products/'.$pid.'/reviews', $this->gw(301))->assertOk()->assertJsonMissingPath('data.items.0.similar_product_id');
+ 
++        $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(902))->assertOk()->assertJsonPath('data.status', 'MANUAL');
+         $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', ['note' => 'ok'], $this->admin())->assertOk()->assertJsonPath('data.status', 'SIGNING');
+         $sign = $this->lastTask('package_sign');
+         $this->assertFalse($sign['payload']['encrypt']);
+diff -ruN orig/market-service/tests/Modules/Listing/ReviewChainTest.php work/market-service/tests/Modules/Listing/ReviewChainTest.php
+--- orig/market-service/tests/Modules/Listing/ReviewChainTest.php	1970-01-01 07:00:00
++++ work/market-service/tests/Modules/Listing/ReviewChainTest.php	2026-12-16 01:11:54
+@@ -0,0 +1,188 @@
++<?php
++
++namespace Tests\Modules\Listing;
++
++use App\Modules\Core\Services\MarketEvents;
++use Database\Seeders\PricingSeeder;
++use Illuminate\Support\Facades\DB;
++use Tests\TestCase;
++
++/** C3：服务商商品两人审核（通过、驳回、退回修改）、认领、转复核、改价再审、差异、举报 */
++final class ReviewChainTest extends TestCase
++{
++    use MbFakes;
++
++    private const A = '/api/v1/market/admin/';
++
++    private const P = '/api/v1/market/partner/products/';
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->seed(PricingSeeder::class);
++        $this->fakeUpstreams();
++        $this->partner(301, 31);
++    }
++
++    /** 提审并走到待人审，返回 [product_id, review_id, version_id] */
++    private function toManual(string $version = '1.0.0', ?int $pid = null, ?array $inv = null): array
++    {
++        $pid ??= $this->draftProduct(301);
++        [$vid] = $this->buildPackage(301, $pid, $version, $inv, 'ch-'.$version);
++        $this->postJson(self::P.$pid.'/submit', [], $this->gw(301))->assertOk();
++        $this->installerEvent('verify.done', $this->lastTask('package_verify')['task_id'], ['passed' => true]);
++        $rid = (int) DB::table('mkl_reviews')->where('version_id', $vid)->orderByDesc('id')->value('id');
++        $this->installerEvent('smoke.done', $this->lastTask('smoke_install')['task_id'], ['passed' => true]);
++        if (DB::table('mkl_reviews')->where('id', $rid)->value('stage') === 'UPGRADE_DRILL') {
++            $this->installerEvent('drill.done', $this->lastTask('upgrade_drill')['task_id'], ['passed' => true]);
++        }
++        $this->assertSame('MANUAL', DB::table('mkl_reviews')->where('id', $rid)->value('status'));
++
++        return [$pid, $rid, $vid];
++    }
++
++    private function act(int $rid, string $act, array $body, int $user)
++    {
++        return $this->postJson(self::A."reviews/{$rid}/{$act}", $body, $this->admin($user));
++    }
++
++    private function onSale(): array
++    {
++        [$pid, $rid, $vid] = $this->toManual();
++        $this->act($rid, 'approve', [], 900)->assertOk();
++        $this->act($rid, 'approve', [], 901)->assertOk();
++        $t = $this->lastTask('package_sign');
++        $this->installerEvent('sign.done', $t['task_id'], ['unsigned_sha256' => str_repeat('a', 64), 'package_sha256' => hash('sha256', 's'.$vid), 'key_id' => 'k1']);
++        $this->postJson(self::P.$pid.'/publish', [], $this->gw(301))->assertOk();
++
++        return [$pid, (int) DB::table('mkt_skus')->where('product_id', $pid)->value('id')];
++    }
++
++    public function test_partner_product_needs_two_different_reviewers(): void
++    {
++        [$pid, $rid] = $this->toManual();
++        $this->act($rid, 'approve', [], 900)->assertOk()->assertJsonPath('data.status', 'MANUAL')->assertJsonPath('data.first_reviewer_id', 900);
++        $this->assertSame('IN_REVIEW', DB::table('mkt_products')->where('id', $pid)->value('status'));
++        $this->assertSame([], $this->lastTask('package_sign'));
++        $this->act($rid, 'approve', [], 900)->assertStatus(409)->assertJsonPath('code', 'DUAL_REVIEW_REQUIRED');
++        $this->act($rid, 'approve', [], 901)->assertOk()->assertJsonPath('data.status', 'SIGNING');
++        $this->act($rid, 'approve', [], 902)->assertStatus(409);
++        $this->act($rid, 'reject', ['reason_code' => 'OTHER', 'reason' => '晚到的驳回'], 902)->assertStatus(409);
++        // 服务商看不到平台审核人是谁
++        $this->getJson(self::P.$pid.'/reviews', $this->gw(301))->assertOk()->assertJsonMissingPath('data.items.0.first_reviewer_id')->assertJsonMissingPath('data.items.0.logs.0.operator_id');
++    }
++
++    public function test_second_reviewer_can_reject_after_first_approval(): void
++    {
++        [$pid, $rid] = $this->toManual();
++        $this->act($rid, 'approve', [], 900)->assertOk();
++        $this->act($rid, 'reject', ['reason_code' => 'MATERIAL_INCOMPLETE', 'reason' => '资料不完整'], 901)->assertOk()->assertJsonPath('data.status', 'REJECTED');
++        $this->assertSame('REJECTED', DB::table('mkt_products')->where('id', $pid)->value('status'));
++        $this->assertSame(1, DB::table('mkt_outbox')->where('payload', 'like', '%market.review.rejected%')->count());
++    }
++
++    public function test_return_for_revision_keeps_package_and_does_not_penalise(): void
++    {
++        [$pid, $rid, $vid] = $this->toManual();
++        $this->act($rid, 'return', ['reason' => '请补充使用说明'], 900)->assertOk()->assertJsonPath('data.status', 'RETURNED');
++        $this->assertSame('DRAFT', DB::table('mkt_products')->where('id', $pid)->value('status'));
++        $this->assertSame('DRAFT', DB::table('mkt_product_versions')->where('id', $vid)->value('review_status'));
++        $this->assertFalse(DB::table('mkt_outbox')->where('payload', 'like', '%market.review.rejected%')->exists());
++        $this->assertSame([], $this->quotaUsed);
++        $this->getJson(self::P.$pid, $this->gw(301))->assertOk()->assertJsonPath('data.review.reason', '请补充使用说明');
++        $this->putJson(self::P.$pid, ['description' => '<p>补充了说明</p>'], $this->gw(301))->assertOk();
++        $this->postJson(self::P.$pid.'/submit', [], $this->gw(301))->assertOk()->assertJsonPath('data.version_id', $vid);
++    }
++
++    public function test_claim_blocks_others_until_it_expires_and_escalation(): void
++    {
++        [, $rid] = $this->toManual();
++        $this->act($rid, 'claim', [], 900)->assertOk()->assertJsonPath('data.claimed_by', 900);
++        foreach (['claim' => [], 'approve' => [], 'reject' => ['reason_code' => 'OTHER', 'reason' => 'x'], 'return' => ['reason' => 'x'], 'escalate' => ['note' => 'x']] as $act => $body) {
++            $this->act($rid, $act, $body, 901)->assertStatus(409);
++        }
++        $this->act($rid, 'escalate', ['note' => '疑似抄袭'], 900)->assertOk()->assertJsonPath('data.escalate_note', '疑似抄袭')->assertJsonPath('data.claimed_by', null);
++        $this->act($rid, 'claim', [], 901)->assertOk();
++        DB::table('mkl_reviews')->where('id', $rid)->update(['claimed_at' => now()->subHour()]);
++        $this->act($rid, 'approve', [], 902)->assertOk();
++        // 企业用户和服务商不能操作审核
++        $this->postJson(self::A."reviews/{$rid}/claim", [], $this->gw(301))->assertStatus(403);
++    }
++
++    public function test_price_change_on_sale_product_is_reviewed_again(): void
++    {
++        [$pid, $sku] = $this->onSale();
++        $price = fn () => (int) DB::table('mkt_skus')->where('id', $sku)->value('list_price_cents');
++        $this->putJson(self::P.$pid.'/skus/'.$sku, ['list_price_cents' => 109900], $this->gw(301))->assertOk();
++        $this->assertSame(99900, $price(), '审核通过前按原价卖');
++        $r = DB::table('mkl_reviews')->where('product_id', $pid)->where('kind', 'CHANGE')->first();
++        $this->assertSame('MANUAL', $r->status);
++        $rid = (int) $r->id;
++        $this->getJson(self::A."reviews/{$rid}/diff", $this->admin())->assertOk()->assertJsonPath('data.tree.0.changes.0.before', 99900)->assertJsonPath('data.tree.0.changes.0.after', 109900);
++        $this->act($rid, 'approve', ['revision' => 1], 900)->assertOk();
++        // 初审后又改：清掉初审，按旧内容提交的复核被拒
++        $this->putJson(self::P.$pid.'/skus/'.$sku, ['list_price_cents' => 119900], $this->gw(301))->assertOk();
++        $this->assertSame(1, DB::table('mkl_reviews')->where('product_id', $pid)->where('kind', 'CHANGE')->count());
++        $this->act($rid, 'approve', ['revision' => 1], 901)->assertStatus(409);
++        $this->act($rid, 'approve', ['revision' => 2], 901)->assertOk()->assertJsonPath('data.status', 'MANUAL');
++        $this->assertSame(99900, $price());
++        $this->act($rid, 'approve', ['revision' => 2], 900)->assertOk()->assertJsonPath('data.status', 'APPROVED');
++        $this->assertSame(119900, $price());
++        $this->assertSame(1, DB::table('mkp_price_changes')->where('sku_id', $sku)->where('old_cents', 99900)->where('new_cents', 119900)->count());
++        $this->assertSame('ON_SALE', DB::table('mkt_products')->where('id', $pid)->value('status'));
++    }
++
++    public function test_material_change_reviewed_settings_immediate_and_revert_closes(): void
++    {
++        [$pid] = $this->onSale();
++        $this->putJson(self::P.$pid, ['allow_joint' => true], $this->gw(301))->assertOk();
++        $this->assertFalse(DB::table('mkl_reviews')->where('product_id', $pid)->where('kind', 'CHANGE')->exists());
++        $old = DB::table('mkt_products')->where('id', $pid)->value('title');
++        $this->putJson(self::P.$pid, ['title' => '换了个标题'], $this->gw(301))->assertOk();
++        $this->assertSame($old, DB::table('mkt_products')->where('id', $pid)->value('title'));
++        $this->postJson(self::P.$pid.'/skus', ['name' => '专业版', 'pricing_mode' => 'ONE_TIME', 'list_price_cents' => 129900], $this->gw(301))->assertOk();
++        $this->assertSame(1, DB::table('mkt_skus')->where('product_id', $pid)->count());
++        $rid = (int) DB::table('mkl_reviews')->where('product_id', $pid)->where('kind', 'CHANGE')->value('id');
++        $this->act($rid, 'reject', ['reason_code' => 'PRICE_UNREASONABLE', 'reason' => '价格说明不清楚'], 900)->assertOk();
++        $this->assertSame('ON_SALE', DB::table('mkt_products')->where('id', $pid)->value('status'), '驳回变更不影响在售');
++        $this->putJson(self::P.$pid, ['title' => '再换一次'], $this->gw(301))->assertOk();
++        $this->putJson(self::P.$pid, ['title' => $old], $this->gw(301))->assertOk();
++        $this->assertSame('WITHDRAWN', DB::table('mkl_reviews')->where('product_id', $pid)->orderByDesc('id')->value('status'));
++    }
++
++    public function test_change_cannot_be_applied_after_partner_locked(): void
++    {
++        [$pid, $sku] = $this->onSale();
++        $this->putJson(self::P.$pid.'/skus/'.$sku, ['list_price_cents' => 109900], $this->gw(301))->assertOk();
++        $rid = (int) DB::table('mkl_reviews')->where('product_id', $pid)->where('kind', 'CHANGE')->value('id');
++        $this->act($rid, 'approve', [], 900)->assertOk();
++        MarketEvents::emit('partner.membership.paused', ['subject_id' => 31], 'pp:31');
++        $this->assertSame('LOCKED', DB::table('mkt_products')->where('id', $pid)->value('status'));
++        $this->act($rid, 'approve', [], 901)->assertStatus(409);
++        $this->assertSame(99900, (int) DB::table('mkt_skus')->where('id', $sku)->value('list_price_cents'));
++    }
++
++    public function test_version_diff_tree(): void
++    {
++        [$pid] = $this->onSale();
++        [, $rid] = $this->toManual('2.0.0', $pid, $this->inventory(['隐患等级', '整改期限', '责任人', '新增字段']));
++        $c = collect($this->getJson(self::A."reviews/{$rid}/diff", $this->admin())->assertOk()->json('data.tree.0.children'))->keyBy('name');
++        $this->assertSame('added', $c['新增字段']['op']);
++        $this->assertSame('removed', $c['隐患描述']['op']);
++    }
++
++    public function test_product_report(): void
++    {
++        [$pid] = $this->onSale();
++        $body = ['kind' => 'FALSE_ADVERTISING', 'content' => '宣传与实际不符'];
++        $id = $this->postJson("/api/v1/market/products/{$pid}/report", $body, $this->gw(5))->assertOk()->json('data.id');
++        $this->postJson("/api/v1/market/products/{$pid}/report", $body, $this->gw(5))->assertStatus(409);
++        $this->postJson("/api/v1/market/products/{$pid}/report", $body, $this->gw(6))->assertOk();
++        $hidden = $this->draftProduct(301, '未上架');
++        $this->postJson("/api/v1/market/products/{$hidden}/report", $body, $this->gw(5))->assertStatus(404);
++        $this->getJson(self::A.'product-reports', $this->gw(301))->assertStatus(403);
++        $this->getJson(self::A.'product-reports?status=PENDING', $this->admin())->assertOk()->assertJsonPath('data.total', 2);
++        $this->postJson(self::A."product-reports/{$id}/decide", ['uphold' => true, 'note' => '已要求整改'], $this->admin())->assertOk()->assertJsonPath('data.status', 'RESOLVED');
++        $this->postJson(self::A."product-reports/{$id}/decide", ['uphold' => false, 'note' => 'x'], $this->admin())->assertStatus(409);
++    }
++}
+diff -ruN orig/market-service/tests/Modules/SiteItems/SiteItemsKitTest.php work/market-service/tests/Modules/SiteItems/SiteItemsKitTest.php
+--- orig/market-service/tests/Modules/SiteItems/SiteItemsKitTest.php	2026-12-09 17:53:50
++++ work/market-service/tests/Modules/SiteItems/SiteItemsKitTest.php	2026-12-16 01:11:54
+@@ -102,6 +102,7 @@
+         $v1 = (int) $this->post('/api/v1/market/partner/site-items/products/'.$pid.'/package', ['version' => '1.0.0', 'file' => UploadedFile::fake()->createWithContent('p.zip', self::sectionZip())],
+             $this->gw(301, 10, 'admin') + ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.site_key', 'pk31_promo_band_1')->json('data.version_id');
+         $this->postJson('/api/v1/market/partner/products/'.$pid.'/submit', [], $this->gw(301))->assertOk();
++        $this->postJson('/api/v1/market/admin/reviews/'.DB::table('mkl_reviews')->where('version_id', $v1)->value('id').'/approve', [], $this->admin(902))->assertOk();
+         $this->postJson('/api/v1/market/admin/reviews/'.DB::table('mkl_reviews')->where('version_id', $v1)->value('id').'/approve', [], $this->admin())->assertOk();
+         $this->postJson('/api/v1/market/partner/products/'.$pid.'/publish', [], $this->gw(301))->assertOk();
+         $this->assertSame([], $this->kitStatus);
+@@ -116,6 +117,7 @@
+         $this->submit(81, 'pk31_promo_band_1', '1.2.0')->assertStatus(422)->assertJsonPath('data.errors.0.code', 'site_key_conflict');
+ 
+         // 过审 → listed 回写（带市场商品 / 版本、价格模式）
++        $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(902))->assertOk();
+         $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin())->assertOk();
+         $this->assertSame(80, $this->kitStatus[0][0]);
+         $this->assertSame('listed', $this->kitStatus[0][1]['status']);
+@@ -163,6 +165,7 @@
+         $code = (string) DB::table('mkt_products')->where('id', $pid)->value('code');
+         $this->get('/api/v1/market/public/site-items/'.$code.'/shots/0')->assertStatus(404); // 未上架：不公开
+         $this->postJson('/api/v1/market/partner/products/'.$pid.'/submit', [], $this->gw(301))->assertOk();
++        $this->postJson('/api/v1/market/admin/reviews/'.DB::table('mkl_reviews')->where('version_id', $vid)->value('id').'/approve', [], $this->admin(902))->assertOk();
+         $this->postJson('/api/v1/market/admin/reviews/'.DB::table('mkl_reviews')->where('version_id', $vid)->value('id').'/approve', [], $this->admin())->assertOk();
+         $this->postJson('/api/v1/market/partner/products/'.$pid.'/publish', [], $this->gw(301))->assertOk();
+ 
+diff -ruN orig/market-service/tests/Modules/SiteItems/SiteItemsTest.php work/market-service/tests/Modules/SiteItems/SiteItemsTest.php
+--- orig/market-service/tests/Modules/SiteItems/SiteItemsTest.php	2026-12-09 17:56:55
++++ work/market-service/tests/Modules/SiteItems/SiteItemsTest.php	2026-12-16 01:11:54
+@@ -162,6 +162,7 @@
+         $code = DB::table('mkt_products')->where('id', $pid)->value('code');
+         $this->getJson('/api/v1/market/site-items/'.$code, $this->gw(5))->assertStatus(404);
+ 
++        $this->postJson('/api/v1/market/admin/reviews/'.$rv->id.'/approve', [], $this->admin(902))->assertOk();
+         $this->postJson('/api/v1/market/admin/reviews/'.$rv->id.'/approve', ['note' => 'ok'], $this->admin())->assertOk()->assertJsonPath('data.status', 'RELEASED');
+         $this->assertSame([], $this->tasks, '通过后也不签名');
+         $this->assertSame('RELEASED', DB::table('mkt_product_versions')->where('id', $vid)->value('review_status'));
+@@ -318,6 +319,7 @@
+         $this->postJson('/api/v1/market/partner/products/'.$pid.'/submit', [], $this->gw(301))->assertOk();
+         $this->get('/api/v1/internal/market/site-packages/'.$vid.'?company_id=301', $this->internal('site-service'))->assertStatus(404);
+         $rid = (int) DB::table('mkl_reviews')->where('product_id', $pid)->value('id');
++        $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(902))->assertOk();
+         $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin())->assertOk();
+         // 已过审但未上架：别家企业没授权 → 拒；主人企业可以
+         $this->get('/api/v1/internal/market/site-packages/'.$vid.'?company_id=5', $this->internal('site-service'))->assertStatus(404)->assertJsonPath('code', 'LICENSE_NOT_FOUND');
+diff -ruN orig/overlay/vueweb/src/components/market-seller/seller-dict.ts work/overlay/vueweb/src/components/market-seller/seller-dict.ts
+--- orig/overlay/vueweb/src/components/market-seller/seller-dict.ts	2026-12-16 01:12:41
++++ work/overlay/vueweb/src/components/market-seller/seller-dict.ts	2026-12-16 01:12:55
+@@ -114,6 +114,7 @@
+   SUPERSEDED: m('已被替代', 'info'),
+   REJECTED: m('已驳回', 'danger'),
+   WITHDRAWN: m('已撤回', 'info'),
++  RETURNED: m('退回修改', 'warning', '按退回说明修改后可直接重新提审'),
+   YANKED: m('已召回', 'danger', '新装不再使用该版本'),
+ };
+ 
+diff -ruN orig/overlay/vueweb/src/service/api/market-admin.ts work/overlay/vueweb/src/service/api/market-admin.ts
+--- orig/overlay/vueweb/src/service/api/market-admin.ts	2026-12-16 01:12:41
++++ work/overlay/vueweb/src/service/api/market-admin.ts	2026-12-16 01:12:55
+@@ -218,16 +218,11 @@
+   } as Api.MarketAdmin.ReviewTask;
+ }
+ 
+-/** 与上一版差异：MB 未出审核专用 diff 口（差异在打包扫描报告与版本 diff_score 里） */
+-export async function fetchReviewDiff(_id: number, _params?: Q): Promise<Record<string, any>> {
+-  return notReady('审核差异对比');
++/** 差异：版本审核对比上一个过审版本，变更审核给改前 / 改后；节点自带明细，不用再按节点取 */
++export async function fetchReviewDiff(id: number): Promise<Record<string, any>> {
++  return mkGet(`${MA}/reviews/${id}/diff`);
+ }
+ 
+-/** 差异节点详情按需加载（TenantDiff loadDetail）：同上 */
+-export async function fetchReviewDiffNode(_id: number, _key: string): Promise<Record<string, any>> {
+-  return notReady('审核差异节点');
+-}
+-
+ /** 重跑机审（MB rerun） */
+ export async function rerunReviewTask(id: number) {
+   return mkSend<Record<string, any>>('post', `${MA}/reviews/${id}/rerun`);
+@@ -238,7 +233,7 @@
+   return mkSend<Record<string, any>>('post', `${MA}/reviews/${id}/retry-sign`);
+ }
+ 
+-export async function approveReviewTask(id: number, body?: { note?: string }) {
++export async function approveReviewTask(id: number, body?: { note?: string; revision?: number }) {
+   return mkSend<Api.MarketAdmin.ReviewTask>('post', `${MA}/reviews/${id}/approve`, body);
+ }
+ 
+@@ -247,16 +242,21 @@
+   return mkSend<Api.MarketAdmin.ReviewTask>('post', `${MA}/reviews/${id}/reject`, body);
+ }
+ 
+-/** 转复核：MB 无此口（人审单人决定；复核走驳回后重提） */
+-export async function escalateReviewTask(_id: number, _body: { note: string }): Promise<Api.MarketAdmin.ReviewTask> {
+-  return notReady('转复核');
++/** 退回修改：{reason, locate}，不算驳回 */
++export async function returnReviewTask(id: number, body: Q) {
++  return mkSend<Api.MarketAdmin.ReviewTask>('post', `${MA}/reviews/${id}/return`, body);
+ }
+ 
+-/** 认领：MB 无此口（队列按 SLA 排序，不做占用） */
+-export async function claimReviewTask(_id: number): Promise<Api.MarketAdmin.ReviewTask> {
+-  return notReady('认领');
++/** 转复核：写明要复核的点，由另一位审核人处理 */
++export async function escalateReviewTask(id: number, body: { note: string }) {
++  return mkSend<Api.MarketAdmin.ReviewTask>('post', `${MA}/reviews/${id}/escalate`, body);
+ }
+ 
++/** 认领：30 分钟内别人不能处理这张单 */
++export async function claimReviewTask(id: number) {
++  return mkSend<Api.MarketAdmin.ReviewTask>('post', `${MA}/reviews/${id}/claim`);
++}
++
+ // ======================= 坑位 / 专题 / 推广位审核 =======================
+ 
+ /** 坑位位置（MB Curation::PLACEMENTS） */
+@@ -562,10 +562,13 @@
+ /**
+  * 反馈：MB 有 feedback/reviews（评价审核，状态 PENDING / PUBLISHED / HIDDEN / REJECTED，缺省 PENDING）、
+  * feedback/questions（问答，PENDING / PUBLISHED / HIDDEN）、feedback/reports（伙伴对评价的申诉，PENDING / UPHELD / DISMISSED）。
+- * 页面的「评价申诉」= 后端 reports；页面的「举报」（买家举报商品）后端没有。
++ * 页面的「评价申诉」= 后端 reports；页面的「举报」（企业举报商品）= product-reports。
+  */
+ export async function fetchAdminFeedback(kind: 'reviews' | 'questions' | 'appeals' | 'reports', params?: Q): Promise<P<Record<string, any>>> {
+-  if (kind === 'reports') return notReady('商品举报');
++  if (kind === 'reports') {
++    const r = toMkPaged<Record<string, any>>(await mkGet(`${MA}/product-reports`, params));
++    return { ...r, items: r.items.map((x) => ({ ...x, reporter_label: `企业 #${x.company_id}` })) };
++  }
+   const path = kind === 'appeals' ? 'reports' : kind;
+   const p = toMkPaged<Record<string, any>>(await mkGet(`${MA}/feedback/${path}`, params));
+   const items = p.items.map((x) => {
+@@ -597,7 +600,7 @@
+   if (kind === 'reviews' || kind === 'questions') {
+     return mkSend<Record<string, any>>('post', `${MA}/feedback/${kind}/${id}/moderate`, { action: act, reason: note });
+   }
+-  return notReady('商品举报处理');
++  return mkSend<Record<string, any>>('post', `${MA}/product-reports/${id}/decide`, { uphold: act === 'resolve', note });
+ }
+ 
+ // ======================= 搜索运营（MB Discovery） =======================
+diff -ruN orig/overlay/vueweb/src/views/platform-manage/market-reviews/index.vue work/overlay/vueweb/src/views/platform-manage/market-reviews/index.vue
+--- orig/overlay/vueweb/src/views/platform-manage/market-reviews/index.vue	2026-12-16 01:12:41
++++ work/overlay/vueweb/src/views/platform-manage/market-reviews/index.vue	2026-12-16 01:12:55
+@@ -150,6 +150,8 @@
+           <ElOption value="SIGN_FAILED" label="签名失败" />
+           <ElOption value="RELEASED" label="已发布" />
+           <ElOption value="REJECTED" label="已驳回" />
++          <ElOption value="APPROVED" label="变更已通过" />
++          <ElOption value="RETURNED" label="退回修改" />
+           <ElOption value="WITHDRAWN" label="已撤回" />
+         </ElSelect>
+         <ElSelect v-model="query.stage" @change="search">
+@@ -172,7 +174,13 @@
+         <ElTableColumn label="商品" min-width="220">
+           <template #default="{ row }">
+             <div class="title">{{ row.product_title || `#${row.product_id}` }}</div>
+-            <div class="ms-sub">{{ labelOf(PRODUCT_TYPES, row.product_type) }} · v{{ row.version }}</div>
++            <div class="ms-sub">
++              {{ labelOf(PRODUCT_TYPES, row.product_type) }}
++              <template v-if="row.kind === 'CHANGE'"> · 改价 / 改资料</template>
++              <template v-else-if="row.version"> · v{{ row.version }}</template>
++            </div>
++            <ElTag v-if="row.first_reviewer_id" size="small" type="warning">待复核</ElTag>
++            <ElTag v-if="row.escalated_at" size="small" type="danger">已转复核</ElTag>
+           </template>
+         </ElTableColumn>
+         <ElTableColumn label="版本级别" width="110">
+diff -ruN orig/overlay/vueweb/src/views/platform-manage/market-reviews/modules/review-detail.vue work/overlay/vueweb/src/views/platform-manage/market-reviews/modules/review-detail.vue
+--- orig/overlay/vueweb/src/views/platform-manage/market-reviews/modules/review-detail.vue	2026-12-16 01:12:41
++++ work/overlay/vueweb/src/views/platform-manage/market-reviews/modules/review-detail.vue	2026-12-16 01:12:55
+@@ -41,11 +41,12 @@
+ import { isSiteItem } from '@/views/app-market/site-items/api';
+ import {
+   approveReviewTask,
++  claimReviewTask,
++  returnReviewTask,
+   escalateReviewTask,
+   rerunReviewTask,
+   retrySignReviewTask,
+   fetchReviewDiff,
+-  fetchReviewDiffNode,
+   fetchReviewTask,
+   rejectReviewTask,
+ } from '@/service/api/market-admin';
+@@ -109,12 +110,6 @@
+   if (t === 'diff') loadDiff();
+ });
+ 
+-/** 差异节点详情：按需取（审核页对象可能几百个字段，不一次全拉） */
+-async function loadNodeDetail(node: any): Promise<Record<string, any> | null> {
+-  if (!props.taskId) return null;
+-  return fetchReviewDiffNode(props.taskId, String(node?.key ?? ''));
+-}
+-
+ /** 机审报告扁平成条目，给「驳回 → 定位」多选 */
+ const machineIssues = computed<Api.MarketPartner.ScanIssue[]>(() => {
+   const r = task.value?.machine_report;
+@@ -138,7 +133,7 @@
+ }
+ 
+ const consent = computed(() => (task.value?.consent ?? null) as Record<string, any> | null);
+-const isFirst = computed(() => !task.value?.version || /^1\.0(\.0)?$/.test(String(task.value.version)));
++const isFirst = computed(() => !isChange.value && (!task.value?.version || /^1\.0(\.0)?$/.test(String(task.value.version))));
+ 
+ // ---------------- 操作 ----------------
+ 
+@@ -146,12 +141,12 @@
+ const REJECT_REASONS: { code: string; label: string }[] = [
+   { code: 'SECURITY', label: '包安全（脚本 / 外联 / 权限）' },
+   { code: 'DATA_RESIDUE', label: '原企业数据残留 / 个人信息' },
+-  { code: 'SMOKE_FAILED', label: '试装或冒烟未通过' },
++  { code: 'QUALITY', label: '试装或冒烟未通过' },
+   { code: 'PLAGIARISM', label: '与在售商品或平台模板高度相似' },
+-  { code: 'CONTENT_MISMATCH', label: '标题 / 截图与实际不符' },
+-  { code: 'EXAGGERATION', label: '夸大或无法兑现的承诺' },
+-  { code: 'PRICING', label: '定价不合理' },
+-  { code: 'IP_CONSENT', label: '来源或客户同意记录不符' },
++  { code: 'INFO_MISMATCH', label: '标题 / 截图与实际不符' },
++  { code: 'EXAGGERATED', label: '夸大或无法兑现的承诺' },
++  { code: 'PRICE_UNREASONABLE', label: '定价不合理' },
++  { code: 'IP_ISSUE', label: '来源或客户同意记录不符' },
+   { code: 'MATERIAL_INCOMPLETE', label: '资料不完整' },
+   { code: 'OTHER', label: '其他' },
+ ];
+@@ -166,7 +161,7 @@
+   if (!task.value) return;
+   acting.value = true;
+   try {
+-    await approveReviewTask(task.value.id);
++    await approveReviewTask(task.value.id, { revision: task.value.revision });
+     emit('done');
+   } catch (e) {
+     handleSellerError(e, '审核通过失败');
+@@ -197,6 +192,37 @@
+   }
+ }
+ 
++async function claim() {
++  if (!task.value) return;
++  acting.value = true;
++  try {
++    await claimReviewTask(task.value.id);
++    await load();
++  } catch (e) {
++    handleSellerError(e, '认领失败');
++  } finally {
++    acting.value = false;
++  }
++}
++
++const returnOpen = ref(false);
++const returnReason = ref('');
++async function returnBack() {
++  if (!task.value || !returnReason.value.trim()) return;
++  acting.value = true;
++  try {
++    await returnReviewTask(task.value.id, { reason: returnReason.value.trim() });
++    returnOpen.value = false;
++    emit('done');
++  } catch (e) {
++    handleSellerError(e, '退回失败');
++  } finally {
++    acting.value = false;
++  }
++}
++
++const isChange = computed(() => task.value?.kind === 'CHANGE');
++
+ async function escalate() {
+   if (!task.value || !escalateNote.value.trim()) return;
+   acting.value = true;
+@@ -260,8 +286,12 @@
+         </div>
+       </div>
+ 
+-      <ReviewStages :stages="task.stages" :review-status="task.stage || task.status" :is-first="isFirst" />
++      <ElAlert v-if="task.first_reviewer_id && canAct" type="info" :closable="false" show-icon :title="`初审已通过（审核人 #${task.first_reviewer_id}），需要另一位审核人复核`" />
++      <ElAlert v-if="task.escalate_note" type="warning" :closable="false" show-icon :title="`转复核说明：${task.escalate_note}`" />
++      <ElAlert v-if="isChange && canAct" type="info" :closable="false" show-icon title="在售商品改价 / 改资料：通过前按原价、原资料销售，请在「差异」里核对" />
+ 
++      <ReviewStages v-if="!isChange" :stages="task.stages" :review-status="task.stage || task.status" :is-first="isFirst" />
++
+       <ElTabs v-model="tab" class="review-detail__tabs">
+         <ElTabPane label="机审报告" name="machine">
+           <ScanReport :report="task.machine_report" max-height="420" />
+@@ -294,10 +324,10 @@
+             <pre v-if="smoke.log" class="review-detail__log">{{ smoke.log }}</pre>
+           </template>
+         </ElTabPane>
+-        <ElTabPane label="与上一版差异" name="diff">
++        <ElTabPane :label="isChange ? '改动内容' : '与上一版差异'" name="diff">
+           <ElSkeleton v-if="diffLoading" :rows="6" animated />
+           <ElEmpty v-else-if="isFirst && !diff?.tree?.length" description="首个版本，没有上一版可对比" :image-size="64" />
+-          <TenantDiff v-else :diff="diff" :load-detail="loadNodeDetail" :height="460" />
++          <TenantDiff v-else :diff="diff" :height="460" />
+         </ElTabPane>
+         <ElTabPane :label="`相似商品 ${similar.length || ''}`" name="similar">
+           <ElEmpty v-if="!similar.length" description="结构指纹没有命中相似商品" :image-size="64" />
+@@ -359,9 +389,12 @@
+ 
+       <div v-if="canAct" class="review-detail__actions">
+         <!-- 「进审核沙箱」按钮本轮不渲染（见文件头注释：MARKET_REVIEW_ENTER_SANDBOX） -->
+-        <ElButton type="primary" :loading="acting" @click="approve">审核通过</ElButton>
++        <ElButton type="primary" :loading="acting" @click="approve">{{ task.first_reviewer_id ? '复核通过' : '审核通过' }}</ElButton>
++        <ElButton :disabled="acting" @click="returnOpen = true">退回修改</ElButton>
+         <ElButton type="danger" plain :disabled="acting" @click="rejectOpen = true">驳回</ElButton>
+-        <!-- MKI：MB 没有「转复核」口（人审单人决定），按钮不渲染；escalate() 保留待后端补 -->
++        <ElButton :disabled="acting" @click="escalateOpen = true">转复核</ElButton>
++        <ElButton :disabled="acting" @click="claim">{{ task.claimed_by ? '续认领' : '认领' }}</ElButton>
++        <span v-if="task.claimed_by" class="ms-sub">审核人 #{{ task.claimed_by }} 已认领（30 分钟内有效）</span>
+       </div>
+       <div v-else-if="canRerun || canRetrySign" class="review-detail__actions">
+         <ElButton v-if="canRerun" :loading="acting" @click="pipelineAct('rerun')">重跑当前阶段</ElButton>
+@@ -388,6 +421,15 @@
+       <template #footer>
+         <ElButton @click="rejectOpen = false">取消</ElButton>
+         <ElButton type="danger" :loading="acting" @click="reject">确认驳回</ElButton>
++      </template>
++    </ElDialog>
++
++    <ElDialog v-model="returnOpen" title="退回修改" width="480px" append-to-body>
++      <p class="ms-sub">不算驳回，不影响服务商评分；服务商改完可以直接重新提审。</p>
++      <ElInput v-model="returnReason" type="textarea" :rows="3" maxlength="500" placeholder="写明要改什么" />
++      <template #footer>
++        <ElButton @click="returnOpen = false">取消</ElButton>
++        <ElButton type="primary" :disabled="!returnReason.trim()" :loading="acting" @click="returnBack">确认退回</ElButton>
+       </template>
+     </ElDialog>
+ 
+diff -ruN orig/partner-service/app/Modules/Commission/Http/Controllers/PartnerController.php work/partner-service/app/Modules/Commission/Http/Controllers/PartnerController.php
+--- orig/partner-service/app/Modules/Commission/Http/Controllers/PartnerController.php	2026-12-08 10:23:26
++++ work/partner-service/app/Modules/Commission/Http/Controllers/PartnerController.php	2026-12-16 01:11:54
+@@ -95,6 +95,8 @@
+         $code = (string) config('commission.wallet_code', 'PROMO_EARNINGS');
+         $wallets = $this->billing->typedWallets($cid);
+         $available = (int) ($wallets[$code]['available_cents'] ?? 0);
++        $hold = $this->get($sid.'/overview', ['company_id' => $cid])['wallet'] ?? []; // billing 新版给 withdrawable_cents（扣掉退款追偿和欠款）；执行时 billing 会再拦一次
++        $available = min($available, (int) ($hold['withdrawable_cents'] ?? $available));
+         if ((int) $in['amount_cents'] > $available) {
+             throw new PartnerException('INSUFFICIENT_BALANCE', '推广收益余额不足', 402, ['available_cents' => $available]);
+         }

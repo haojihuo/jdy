@@ -1,0 +1,355 @@
+{
+ "system": "安全隐患排查",
+ "roles": [
+  {
+   "key": "role:safety",
+   "name": "安全员"
+  },
+  {
+   "key": "role:director",
+   "name": "安全总监"
+  }
+ ],
+ "columns": [
+  {
+   "key": "area",
+   "type": "form",
+   "name": "区域档案",
+   "fields": [
+    {
+     "code": "area_code",
+     "type": "serial_number",
+     "label": "区域编号"
+    },
+    {
+     "code": "area_name",
+     "type": "input_text",
+     "label": "区域名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "manager",
+     "type": "member_picker",
+     "label": "区域负责人",
+     "required": true
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "主要风险说明"
+    }
+   ]
+  },
+  {
+   "key": "hazard",
+   "type": "flow_form",
+   "name": "隐患登记",
+   "publish": "roles",
+   "roles": [
+    "role:safety",
+    "role:director"
+   ],
+   "fields": [
+    {
+     "code": "hz_no",
+     "type": "serial_number",
+     "label": "隐患编号"
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "隐患概述",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "area",
+     "type": "select_data",
+     "label": "所在区域",
+     "required": true,
+     "source": "area",
+     "display": [
+      "area_code",
+      "area_name"
+     ],
+     "map": {
+      "area_name": "area_name"
+     }
+    },
+    {
+     "code": "area_name",
+     "type": "input_text",
+     "label": "区域名称",
+     "maxLength": 100
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "隐患类别",
+     "required": true,
+     "options": [
+      "设备设施",
+      "用电",
+      "消防",
+      "作业行为",
+      "环境",
+      "管理",
+      "其他"
+     ]
+    },
+    {
+     "code": "level",
+     "type": "select",
+     "label": "隐患等级",
+     "required": true,
+     "options": [
+      "一般",
+      "较大",
+      "重大"
+     ],
+     "default": "一般"
+    },
+    {
+     "code": "find_date",
+     "type": "date_time",
+     "label": "发现日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "finder",
+     "type": "member_picker",
+     "label": "发现人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "detail",
+     "type": "textarea",
+     "label": "隐患描述",
+     "required": true
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "隐患照片"
+    },
+    {
+     "code": "measure",
+     "type": "textarea",
+     "label": "整改措施",
+     "required": true
+    },
+    {
+     "code": "fixer",
+     "type": "member_picker",
+     "label": "整改责任人",
+     "required": true
+    },
+    {
+     "code": "deadline",
+     "type": "date_time",
+     "label": "整改期限",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "cost",
+     "type": "number",
+     "label": "预计整改费用",
+     "semantic": "money",
+     "precision": 2
+    }
+   ],
+   "approval": [
+    {
+     "name": "安全员复核",
+     "mode": "role",
+     "role": "role:safety"
+    },
+    {
+     "name": "安全总监审批",
+     "mode": "role",
+     "role": "role:director"
+    }
+   ],
+   "print": {
+    "name": "隐患整改通知书",
+    "fields": [
+     "hz_no",
+     "area_name",
+     "category",
+     "level",
+     "find_date",
+     "finder",
+     "fixer",
+     "deadline",
+     "cost",
+     "title",
+     "detail",
+     "measure"
+    ],
+    "sign": [
+     "安全员",
+     "安全总监",
+     "整改责任人"
+    ]
+   }
+  },
+  {
+   "key": "accept",
+   "type": "form",
+   "name": "整改验收",
+   "publish": "roles",
+   "roles": [
+    "role:safety"
+   ],
+   "fields": [
+    {
+     "code": "ac_no",
+     "type": "serial_number",
+     "label": "验收编号"
+    },
+    {
+     "code": "hazard",
+     "type": "select_data",
+     "label": "隐患",
+     "required": true,
+     "source": "hazard",
+     "display": [
+      "hz_no",
+      "title",
+      "area_name"
+     ],
+     "map": {
+      "title": "hazard_title",
+      "area_name": "area_name"
+     }
+    },
+    {
+     "code": "hazard_title",
+     "type": "input_text",
+     "label": "隐患概述",
+     "maxLength": 100
+    },
+    {
+     "code": "area_name",
+     "type": "input_text",
+     "label": "区域名称",
+     "maxLength": 100
+    },
+    {
+     "code": "accept_date",
+     "type": "date_time",
+     "label": "验收日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "checker",
+     "type": "member_picker",
+     "label": "验收人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "result",
+     "type": "radio",
+     "label": "验收结论",
+     "required": true,
+     "options": [
+      "通过",
+      "不通过"
+     ]
+    },
+    {
+     "code": "opinion",
+     "type": "textarea",
+     "label": "验收意见",
+     "required": true
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "整改后照片"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "安全看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "隐患总数",
+     "source": "hazard",
+     "field": "hz_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "验收次数",
+     "source": "accept",
+     "field": "ac_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "预计整改费用",
+     "source": "hazard",
+     "field": "cost",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "隐患等级分布",
+     "source": "hazard",
+     "by": "level",
+     "field": "hz_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "隐患按类别",
+     "source": "hazard",
+     "by": "category",
+     "field": "hz_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "隐患按区域",
+     "source": "hazard",
+     "by": "area_name",
+     "field": "hz_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "验收结论分布",
+     "source": "accept",
+     "by": "result",
+     "field": "ac_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "隐患清单",
+     "source": "hazard",
+     "fields": [
+      "hz_no",
+      "title",
+      "area_name",
+      "level",
+      "fixer",
+      "deadline"
+     ]
+    }
+   ]
+  }
+ ]
+}

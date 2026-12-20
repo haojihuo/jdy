@@ -1,0 +1,79 @@
+diff --git a/ai-service/bootstrap/providers.php b/ai-service/bootstrap/providers.php
+index 38b258d..2dc204a 100644
+--- a/ai-service/bootstrap/providers.php
++++ b/ai-service/bootstrap/providers.php
+@@ -2,4 +2,5 @@
+ 
+ return [
+     App\Providers\AppServiceProvider::class,
++    App\Providers\Jdy2DelegateBillingServiceProvider::class,
+ ];
+diff --git a/installer-service/app/Http/Controllers/TaskController.php b/installer-service/app/Http/Controllers/TaskController.php
+index 45ab988..725e0ea 100644
+--- a/installer-service/app/Http/Controllers/TaskController.php
++++ b/installer-service/app/Http/Controllers/TaskController.php
+@@ -4,6 +4,7 @@
+ 
+ use App\Models\Task;
+ use App\Support\InstallerException;
++use App\Tasks\Dispatcher;
+ use App\Tasks\TaskRegistry;
+ use App\Tasks\TaskRunner;
+ use Illuminate\Database\QueryException;
+@@ -13,17 +14,18 @@
+ use Illuminate\Validation\Rule;
+ 
+ /**
+- * 安装器任务接口（只给 partner-service 调）。建任务只入表，真正执行在 installer:work（单实例），
+- * 所以接口永远很快返回；调用方轮询 GET tasks/{id}?after_seq= 取增量日志。
++ * 安装器任务接口（只给 partner-service 调）。建任务只入表，真正执行在 installer:work，所以接口永远很快返回；
++ * 调用方轮询 GET tasks/{id}?after_seq= 取增量日志。
++ * W1：入表后立即在后台拉起该通道的 worker（Dispatcher），不等下一分钟的 cron；cron 只兜底。
+  */
+ class TaskController
+ {
+-    public function __construct(private readonly TaskRegistry $registry, private readonly TaskRunner $runner) {}
++    public function __construct(private readonly TaskRegistry $registry, private readonly TaskRunner $runner, private readonly Dispatcher $dispatcher) {}
+ 
+     public function store(Request $request): JsonResponse
+     {
+         $v = $request->validate([
+-            'kind' => ['required', 'string', Rule::in(Task::KINDS)],
++            'kind' => ['required', 'string', Rule::in($this->registry->kinds())], // W1：以注册表为准（RC 切分：市场 MI 的 array_diff(…MarketTasks::KINDS) 随市场一起提交）
+             'idempotency_key' => ['required', 'string', 'max:128'],
+             'payload' => ['required', 'array'],
+             'run_now' => ['sometimes', 'boolean'],
+@@ -38,6 +40,8 @@ public function store(Request $request): JsonResponse
+         try {
+             $task = DB::transaction(fn () => Task::query()->create([
+                 'kind' => $v['kind'],
++                'lane' => $this->registry->lane($v['kind']),
++                'lock_company_id' => $this->registry->writeCompanyId($v['kind'], $payload),
+                 'status' => 'PENDING',
+                 'idempotency_key' => $v['idempotency_key'],
+                 'company_id' => (int) ($payload['origin_company_id'] ?? 0),
+@@ -54,8 +58,10 @@ public function store(Request $request): JsonResponse
+         }
+ 
+         // 只读任务（提交审核时的差异计算）：调用方要同步拿结果，就在本请求里执行，不等 cron worker
+-        if (($v['run_now'] ?? false) && in_array($task->kind, TaskRunner::RUN_NOW_KINDS, true) && $this->runner->claim($task)) {
++        if (($v['run_now'] ?? false) && in_array($task->kind, TaskRunner::RUN_NOW_KINDS, true) && $this->runner->claim($task, 'http')) {
+             $this->runner->run($task);
++        } elseif ($task->refresh()->status === 'PENDING') {
++            $this->dispatcher->kick((string) $task->lane);
+         }
+ 
+         return $this->ok($this->detail($task->refresh(), 0) + ['replayed' => false], 201);
+@@ -69,8 +75,10 @@ public function index(Request $request): JsonResponse
+                 $q->where($k, (int) $request->query($k));
+             }
+         }
+-        if ($request->filled('kind')) {
+-            $q->where('kind', (string) $request->query('kind'));
++        foreach (['kind', 'lane', 'status'] as $k) {
++            if ($request->filled($k)) {
++                $q->where($k, (string) $request->query($k));
++            }
+         }
+         $limit = max(1, min(100, (int) $request->query('limit', 20)));
+ 

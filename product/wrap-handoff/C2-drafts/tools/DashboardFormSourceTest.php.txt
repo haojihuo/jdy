@@ -1,0 +1,37 @@
+<?php
+
+namespace Jdy2\TenantKit\Tests\Market;
+
+use Jdy2\TenantKit\Adapters\AdapterRegistry;
+use Jdy2\TenantKit\Archive\Jdpkg;
+use Jdy2\TenantKit\Portable\PackageInstaller;
+use Jdy2\TenantKit\Portable\Portabilizer;
+use Jdy2\TenantKit\Tests\Market\Support\MarketTestCase;
+use Jdy2\TenantKit\Tests\Market\Support\MemoryAssets;
+
+/** 看板直连表单写成 form:<栏目 id> 时，装到新企业要指向新企业自己的栏目（以前原样带过去，指向别的表单或什么都没有） */
+final class DashboardFormSourceTest extends MarketTestCase
+{
+    public function test_form_source_follows_the_installed_column(): void
+    {
+        $logical = $this->read($this->src, $this->srcDocs, $this->ids['app']);
+        $page = array_key_first($logical->ofType('page'));
+        $src = 'form:'.$this->ids['hazard'];
+        $o = $logical->get($page);
+        $o['data']['schema']['widgets'] = [['widgetId' => 'w_1', 'widgetType' => 'metric', 'datasetId' => $src, 'dataSource' => ['sourceType' => 'form', 'sourceId' => $src]]];
+        $logical->put($page, 'page', $o['name'], $o['system'], $o['parent'], $o['data']);
+        $pkg = (new Portabilizer(new MemoryAssets()))->export($logical, ['roles' => $this->roles(), 'package' => ['id' => 'pkg_d', 'name' => '看板', 'version' => '1.0.0', 'publisher' => ['partner_id' => 0, 'name' => '平台']]])['package'];
+        $this->assertStringNotContainsString('"'.$src.'"', (string) json_encode(array_values($pkg->ofType('page'))[0]['data']));
+
+        [$tdb, $tdocs, $tw] = $this->tenant(22);
+        $tw->createColumn($tw->createApp('占号'), 'form', '占号', null, 'x');
+        $res = (new PackageInstaller(new AdapterRegistry(), new MemoryAssets()))->install(Jdpkg::read(Jdpkg::write($pkg), null)['package'], $tw, ['target' => 'new_system', 'bindings' => $this->bindings(), 'tag' => 'mk1']);
+        $this->assertSame('succeeded', $res['status'], json_encode($res['errors'], JSON_UNESCAPED_UNICODE));
+        $out = $this->read($tdb, $tdocs, $res['system_id']);
+        $w = array_values($out->ofType('page'))[0]['data']['schema']['widgets'][0];
+        $name = $logical->get('col:'.$this->ids['hazard'])['name'];
+        $new = array_key_first(array_filter($out->ofType('column'), static fn (array $c) => $c['name'] === $name));
+        $this->assertSame('form:'.substr((string) $new, 4), $w['datasetId']);
+        $this->assertSame($w['datasetId'], $w['dataSource']['sourceId']);
+    }
+}

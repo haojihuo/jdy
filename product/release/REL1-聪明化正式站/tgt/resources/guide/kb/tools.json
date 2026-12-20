@@ -1,0 +1,1488 @@
+{
+  "module": "tools",
+  "module_label": "问卷、在线文档与剪辑",
+  "entries": [
+    {
+      "id": "tools.survey-create-publish",
+      "title": "创建、发布和管理问卷（收集中 / 暂停 / 结束）",
+      "support": "yes",
+      "summary": "在「问卷管理」→「我的问卷」新建问卷，拖题型搭好后发布，就能拿到链接收答卷；可随时暂停、恢复、结束。",
+      "can": [
+        "新建方式有「空白问卷」和「从模板创建」，也可「复制问卷」",
+        "编辑器改动会自动保存草稿；发布后再改题目，要点「发布更新」才会对外生效",
+        "状态有草稿、收集中、已暂停、已结束；暂停和结束后可「恢复收集」",
+        "一份问卷最多 200 道题，每题最多 100 个选项",
+        "管理员能管企业全部问卷，普通员工只能管自己创建的（列表可切换「只看我的」/「企业全部」）"
+      ],
+      "steps": [
+        "左侧菜单进入「问卷管理」→「我的问卷」",
+        "点「新建问卷」，选「空白问卷」或「从模板创建」，填标题后点「创建」",
+        "在编辑器里从左侧题型面板添加题目，右侧设置题目属性，右边手机预览实时查看",
+        "点「发布」，问卷进入「收集中」",
+        "回到列表，用「分享」拿链接和二维码，用「统计」看结果",
+        "需要停止收集时点「暂停收集」或「结束收集」，之后可点「恢复收集」"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "问卷数量和每月答卷数受套餐限制，具体数字以「费用中心」为准。",
+      "questions": [
+        "怎么做一个问卷？",
+        "平台有问卷功能吗",
+        "问卷发布以后还能改题目吗",
+        "怎么暂停问卷收集",
+        "问卷能不能复制一份",
+        "做问卷在哪个菜单",
+        "我想做个员工满意度调查",
+        "问卷最多能放多少道题"
+      ],
+      "keywords": [
+        "问卷",
+        "调查",
+        "问卷管理",
+        "我的问卷",
+        "发布问卷",
+        "暂停收集",
+        "结束收集",
+        "复制问卷",
+        "满意度调查",
+        "报名表"
+      ],
+      "related": [
+        "tools.survey-question-types",
+        "tools.survey-share-public",
+        "tools.survey-templates"
+      ],
+      "shot": {
+        "path": "/survey/list",
+        "what": "我的问卷列表（含新建问卷按钮和状态标签）"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey/list/index.vue",
+          "note": "列表按钮：新建问卷、发布、发布更新、暂停收集、结束收集、恢复收集、复制问卷"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/SurveyController.php",
+          "note": "发布、暂停、恢复、结束状态机，草稿与发布版分离"
+        },
+        {
+          "path": "survey-service/config/survey.php",
+          "note": "max_questions=200、max_options=100"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectSurveyMenu.php",
+          "note": "菜单「问卷管理」下有「我的问卷」「模板中心」"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-question-types",
+      "title": "问卷支持哪些题型（21 种）",
+      "support": "yes",
+      "summary": "有单选、多选、下拉、判断、单行 / 多行文本、多项填空、数字、日期、联系方式、评分、量表、NPS、滑块、矩阵、排序、文件上传、手写签名，以及段落说明和分页符。",
+      "can": [
+        "选择类：单选题、多选题、下拉题、判断题",
+        "填空类：单行文本、多行文本、多项填空、数字题、日期时间、联系方式",
+        "评分类：评分题、量表题、NPS 量表、滑块题",
+        "高级类：矩阵单选、矩阵多选、排序题、文件上传、手写签名",
+        "排版类：段落说明、分页符；单行文本可限定格式（文本、数字、手机号、邮箱、身份证）",
+        "选项可设「其他」填写项；文件上传默认单文件 10MB、每题最多 5 个文件，手写签名图最大 2MB"
+      ],
+      "cannot": [
+        "没有地图定位题、条码扫描题、省市区级联题"
+      ],
+      "steps": [
+        "进入问卷编辑器",
+        "在左侧题型面板按「选择题」「填空题」「评分题」「高级题型」「排版」分组找到题型",
+        "点击或拖到画布",
+        "右侧「题目设置」里设标题、是否必答、选项等"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要选省市区，可用「下拉题」自己录入选项，或用单行文本让填写人输入",
+        "要收集位置，可用单行文本让填写人手输地址"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷有哪些题型",
+        "能不能做矩阵题",
+        "问卷能让人上传图片吗",
+        "有没有手写签名题",
+        "问卷能做 NPS 吗",
+        "有没有排序题",
+        "能做打分题吗",
+        "问卷里能放省市区选择吗"
+      ],
+      "keywords": [
+        "题型",
+        "单选",
+        "多选",
+        "矩阵",
+        "排序题",
+        "NPS",
+        "评分题",
+        "量表",
+        "手写签名",
+        "文件上传",
+        "填空"
+      ],
+      "related": [
+        "tools.survey-create-publish",
+        "tools.survey-logic"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "21 种题型枚举，TEXT_FORMATS 含手机号、邮箱、身份证"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey/shared/question-types.ts",
+          "note": "前端题型面板与分组名称"
+        },
+        {
+          "path": "survey-service/config/survey.php",
+          "note": "max_file_mb=10、max_files_per_question=5"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-logic",
+      "title": "问卷的显示逻辑和跳题",
+      "support": "partial",
+      "summary": "可以让某题只在选了特定选项时才出现，也可以选了某个选项后跳到指定题或直接结束；条件只能基于前面的选择类题目，组合条件有限。",
+      "can": [
+        "「显示条件」：本题只在前面某道选择题选中指定选项（多个选项任一命中）时显示",
+        "「跳题」：单选、下拉、判断、量表题选中某个选项后，可跳到后面某题或「直接结束问卷」",
+        "被跳过的题不作答、不校验必答，服务端提交时也按同一规则重算"
+      ],
+      "cannot": [
+        "条件来源只能是单选、多选、下拉、判断、量表这几类题，文本、数字题答案不能当条件",
+        "显示条件只能指向一道前置题，不能写「A 且 B」这类多题组合",
+        "多选题不能设跳题"
+      ],
+      "steps": [
+        "在编辑器画布选中要控制的题目",
+        "右侧切到逻辑设置，「显示条件」里选「当这道题」，再勾「选中了以下任一选项」",
+        "要跳题：选中选择题，在「跳题（选中选项后）」里给选项选「跳到 某题」或「直接结束问卷」",
+        "在右侧手机预览里试填验证"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "需要多条件组合时，可拆成两页：第一页用选择题分流，第二页分别放不同题目并配显示条件",
+        "需要按数字大小分流，可把数字区间做成选择题选项让填写人自己选"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷能不能做跳题",
+        "选了是以后才显示后面的题怎么设",
+        "问卷有逻辑分支吗",
+        "问卷能根据答案结束吗",
+        "多选题能跳题吗",
+        "问卷能按两个条件一起控制显示吗"
+      ],
+      "keywords": [
+        "跳题",
+        "逻辑",
+        "显示条件",
+        "分支",
+        "条件显示",
+        "跳转",
+        "直接结束问卷"
+      ],
+      "related": [
+        "tools.survey-question-types"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey-editor/modules/logic-props.vue",
+          "note": "「显示条件」「跳题」界面和提示文字"
+        },
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "LOGIC_SOURCE / JUMP_SOURCE 限定来源题型"
+        },
+        {
+          "path": "survey-service/app/Survey/Visibility.php",
+          "note": "服务端重放显示逻辑"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.survey-share-public",
+      "title": "问卷公开链接、二维码和匿名填写",
+      "support": "yes",
+      "summary": "发布后点「分享」可复制链接、下载二维码；默认公开匿名填写，拿到链接的人不用登录就能答，手机和电脑都能打开。",
+      "can": [
+        "「分享问卷」弹窗里有「复制链接」「下载二维码」「在新窗口打开」",
+        "「谁可以填写」选「公开匿名填写」时无需登录，答卷匿名",
+        "可设置「记录 IP / 设备信息」开关",
+        "提交后可显示自定义结束语，或自动跳转到指定链接"
+      ],
+      "cannot": [
+        "公开链接的域名由平台统一配置，企业不能绑定自己的域名"
+      ],
+      "steps": [
+        "问卷发布后，在「我的问卷」找到它点「分享」",
+        "点「复制链接」发给对方，或「下载二维码」印出来",
+        "在编辑器「谁可以填写」里确认选的是「公开匿名填写」"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要用自己的域名，可把平台链接放进自己官网的跳转按钮里"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "填写端不受功能开关限制；每月答卷数超出套餐额度后仍会收下，但会提醒管理员。",
+      "questions": [
+        "问卷怎么发给客户填",
+        "问卷有二维码吗",
+        "不登录能填问卷吗",
+        "问卷能匿名吗",
+        "问卷链接怎么生成",
+        "给外部人员填问卷要不要账号"
+      ],
+      "keywords": [
+        "公开链接",
+        "分享问卷",
+        "二维码",
+        "匿名",
+        "外部填写",
+        "免登录",
+        "复制链接"
+      ],
+      "related": [
+        "tools.survey-login-only",
+        "tools.survey-limits"
+      ],
+      "shot": {
+        "path": "/survey/list",
+        "what": "「分享问卷」弹窗"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey/list/modules/share-dialog.vue",
+          "note": "分享弹窗按钮文字"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey-editor/modules/survey-props.vue",
+          "note": "谁可以填写、记录 IP / 设备信息、结束页设置"
+        },
+        {
+          "path": "survey-service/routes/api.php",
+          "note": "公开填写走无需登录的公开接口"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-login-only",
+      "title": "问卷只允许本企业员工登录后填写",
+      "support": "partial",
+      "summary": "「谁可以填写」选「需登录平台账号」后，只有本企业成员登录后才能答，答卷会记录填写人；外企业账号不能填。",
+      "can": [
+        "在编辑器「谁可以填写」选「需登录平台账号」",
+        "答卷明细里显示「填写人」",
+        "可配合「按账号」限制每人只填一次"
+      ],
+      "cannot": [
+        "只认津点云账号，不能对接企业自己的账号体系或钉钉、企业微信登录",
+        "登录的账号必须属于问卷所在企业，其他企业的账号会被拒绝"
+      ],
+      "steps": [
+        "进入问卷编辑器，打开问卷设置",
+        "在「谁可以填写」选「需登录平台账号」",
+        "发布并把链接发给员工；员工打开后按提示登录"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要面向外部人员收集又想知道是谁，可在题目里加「联系方式」题，让填写人自填姓名和手机"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷能不能只让员工填",
+        "问卷能记录是谁填的吗",
+        "问卷需要登录才能填怎么设置",
+        "内部调查怎么防止外人填",
+        "实名问卷怎么做"
+      ],
+      "keywords": [
+        "实名",
+        "需登录",
+        "仅员工",
+        "内部问卷",
+        "填写人",
+        "按账号",
+        "登录填写"
+      ],
+      "related": [
+        "tools.survey-share-public",
+        "tools.survey-limits"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey-editor/modules/survey-props.vue",
+          "note": "「需登录平台账号」说明：仅限本企业成员"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php",
+          "note": "登录填写时核对当前登录企业与问卷所属企业"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.survey-limits",
+      "title": "问卷限填、定时开始截止、限收份数",
+      "support": "partial",
+      "summary": "可设开始和截止时间、最多收集份数，也能限制每人只填一次；但「每人」按设备、IP 或账号判断，前两者不是真正的身份。",
+      "can": [
+        "「开始时间」「截止时间」都可选，到点自动开放 / 关闭",
+        "「最多收集份数」填 0 表示不限，满了自动停止",
+        "「每人只能填一次（去重方式）」可选「不限制」「按设备」「按 IP」「按账号」"
+      ],
+      "cannot": [
+        "按设备、按 IP 去重不能防止换手机、换网络后重填；严格限一人一份要用「需登录」加「按账号」",
+        "不能设置每天限填几次这类周期限制"
+      ],
+      "steps": [
+        "进入问卷编辑器，打开问卷设置",
+        "在「开始时间（可选）」「截止时间（可选）」填写时间",
+        "在「最多收集份数（0 不限）」填份数",
+        "在「每人只能填一次（去重方式）」选一种方式",
+        "保存后设置立即生效，无需重新发布"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要严格一人一份：把「谁可以填写」设为「需登录平台账号」，去重方式选「按账号」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷能设截止时间吗",
+        "能不能限制每人只填一次",
+        "问卷收到多少份自动关闭",
+        "同一个人能重复提交吗",
+        "怎么防止刷问卷",
+        "问卷定时开始怎么设"
+      ],
+      "keywords": [
+        "限填",
+        "截止时间",
+        "收集份数",
+        "去重",
+        "按设备",
+        "按IP",
+        "一人一次",
+        "防重复",
+        "定时开放"
+      ],
+      "related": [
+        "tools.survey-login-only",
+        "tools.survey-share-public"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/SchemaNormalizer.php",
+          "note": "settings：start_at、end_at、max_responses、limit_per（none/device/ip/user）"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey-editor/modules/survey-props.vue",
+          "note": "界面标签文字"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php",
+          "note": "alreadySubmitted 去重逻辑"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.survey-exam",
+      "title": "用问卷做考试：自动判分、限时、及格线",
+      "support": "yes",
+      "summary": "问卷可开「考试模式」：给选择题、判断题、填空题等设标准答案和分值，交卷自动判分，可设限时、及格分，以及交卷后显示什么。",
+      "can": [
+        "可判分的题型：单选、下拉、判断、多选、单行文本、数字题、多项填空",
+        "多选题可开「少选（无错选）得一半分」，多项填空可开「按答对空数给分」",
+        "可设「试卷总分」「及格分」「限时（分钟，0 不限）」，限时最长 600 分钟",
+        "「交卷后」可选：不显示成绩、显示分数、分数 + 解析",
+        "统计页有平均分、最高分、最低分、成绩分布，列表上考试问卷有「考试」标记",
+        "标准答案不会下发到答题人的页面"
+      ],
+      "cannot": [
+        "不能防切屏、不能拍照监考；简答题等主观题不会自动判分"
+      ],
+      "steps": [
+        "进入问卷编辑器，打开问卷设置，找到「考试模式」并打开",
+        "设置「限时（分钟，0 不限）」「及格分」和「交卷后」显示方式",
+        "逐题选中，在「题目设置」里填标准答案、分值和解析",
+        "发布后分享链接给考生",
+        "在「统计」页的「答卷明细」查看得分、用时和是否超时"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "主观题可放「多行文本」，答完在「答卷明细」里人工查看，分数另外记录（系统里不能手工改分）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能用问卷做考试吗",
+        "考试自动算分怎么设置",
+        "能限制考试时间吗",
+        "怎么设置及格线",
+        "考完能不能直接看到分数",
+        "有没有在线测评功能",
+        "培训考核用什么做"
+      ],
+      "keywords": [
+        "考试",
+        "测评",
+        "判分",
+        "自动评分",
+        "及格分",
+        "限时",
+        "标准答案",
+        "试卷",
+        "培训考核",
+        "答题"
+      ],
+      "related": [
+        "tools.survey-stats",
+        "tools.survey-limits"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/ExamScorer.php",
+          "note": "判分规则、部分得分"
+        },
+        {
+          "path": "survey-service/app/Survey/SchemaNormalizer.php",
+          "note": "exam：enabled、timeLimit≤600、passScore、reveal"
+        },
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "SCORABLE 可判分题型"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey-editor/modules/survey-props.vue",
+          "note": "考试模式、限时、及格分、交卷后选项"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.survey-stats",
+      "title": "问卷统计分析和答卷明细",
+      "support": "yes",
+      "summary": "「统计」页有「统计分析」和「答卷明细」两个页签：逐题图表、答卷总数、今日新增、平均用时、最近 30 天趋势，明细可搜索和删除。",
+      "can": [
+        "统计分析：逐题分布、均值、NPS、矩阵、排序名次、最近 30 天回收趋势",
+        "答卷明细：每份答卷的提交时间、用时、填写人，可搜索答案内容 / 填写人 / IP，可单份查看和删除",
+        "考试问卷另有平均分、最高分、最低分和成绩分布"
+      ],
+      "cannot": [
+        "统计口径以当前发布版为准，改过题目或选项后，旧答卷里对不上的部分不会计入图表",
+        "不能自定义报表或交叉分析"
+      ],
+      "steps": [
+        "在「我的问卷」点问卷上的「统计」",
+        "在「统计分析」页签看图表",
+        "切到「答卷明细」，用搜索框查答案内容、填写人或 IP",
+        "点某一行查看该份答卷详情"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要做交叉分析，可「导出 Excel」后用表格软件处理，或导入到表单后用数据工厂和仪表盘分析"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷结果在哪里看",
+        "能看到每个人填了什么吗",
+        "问卷有统计图表吗",
+        "怎么看填写趋势",
+        "能删除某份答卷吗",
+        "改了题目以后旧数据还在吗"
+      ],
+      "keywords": [
+        "问卷统计",
+        "答卷明细",
+        "图表",
+        "回收趋势",
+        "平均用时",
+        "答卷总数",
+        "查看结果",
+        "数据分析"
+      ],
+      "related": [
+        "tools.survey-export",
+        "tools.survey-exam"
+      ],
+      "shot": {
+        "path": "/survey/stats",
+        "what": "问卷统计页「统计分析」页签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey/stats/index.vue",
+          "note": "页签「统计分析」「答卷明细」及指标卡文字"
+        },
+        {
+          "path": "overlay/vueweb/src/views/survey/stats/modules/responses-tab.vue",
+          "note": "明细搜索、删除"
+        },
+        {
+          "path": "survey-service/app/Survey/StatsBuilder.php",
+          "note": "统计口径为当前发布版"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-export",
+      "title": "问卷答卷导出 Excel",
+      "support": "partial",
+      "summary": "「答卷明细」页可「导出 Excel」，包含提交时间、用时、填写人和逐题答案；只有 Excel 一种格式，没有定时导出或自动推送。",
+      "can": [
+        "在「答卷明细」点「导出 Excel」得到 xlsx 文件",
+        "考试问卷导出会多出得分、是否及格、是否超时列"
+      ],
+      "cannot": [
+        "不支持导出 PDF、Word 报告",
+        "不支持定时自动导出，也不能自动推送到邮箱或其他系统",
+        "上传的附件不会打包进 Excel，只能在明细里逐份查看"
+      ],
+      "steps": [
+        "在「我的问卷」点「统计」",
+        "切到「答卷明细」页签",
+        "点「导出 Excel」"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要把结果转进表单继续处理：导出 Excel 后，打开普通表单的数据列表点「导入」（需基础版及以上，单次最多 5000 行）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷结果能导出吗",
+        "能导出成 Excel 吗",
+        "问卷数据怎么下载",
+        "问卷附件能一起导出吗",
+        "能导出 PDF 报告吗"
+      ],
+      "keywords": [
+        "导出",
+        "导出Excel",
+        "下载答卷",
+        "xlsx",
+        "问卷数据导出",
+        "答卷导出"
+      ],
+      "related": [
+        "tools.survey-stats",
+        "tools.survey-to-form"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey/stats/modules/responses-tab.vue",
+          "note": "按钮「导出 Excel」"
+        },
+        {
+          "path": "survey-service/app/Survey/XlsxWriter.php",
+          "note": "只生成 xlsx"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "表单导入上限 5000 行"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-survey-export.jpg",
+          "caption": "「答卷明细」里点红框导出 Excel（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-templates",
+      "title": "问卷模板和企业自己的模板",
+      "support": "yes",
+      "summary": "「模板中心」有内置模板（满意度、报名、员工调研、培训测评等），也能把自己的问卷「另存为模板」，下次直接使用。",
+      "can": [
+        "内置模板可预览后「使用此模板」，创建后进入编辑器随意改，不影响模板本身",
+        "任何问卷可「另存为模板」成为「企业模板」，每个企业最多 200 个",
+        "企业模板可「删除」，内置模板不能删，成员只能删自己建的"
+      ],
+      "steps": [
+        "左侧菜单进入「问卷管理」→「模板中心」",
+        "点模板的「预览」查看，满意后点「使用模板」",
+        "填写问卷标题，点「创建并编辑」",
+        "要沉淀自己的模板：在「我的问卷」点「另存为模板」"
+      ],
+      "nav": [
+        {
+          "label": "打开模板中心",
+          "path": "/survey/template"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷有现成模板吗",
+        "怎么把做好的问卷存成模板",
+        "满意度调查模板在哪",
+        "能不能套用别人的问卷",
+        "报名表模板有吗"
+      ],
+      "keywords": [
+        "问卷模板",
+        "模板中心",
+        "企业模板",
+        "另存为模板",
+        "使用模板",
+        "满意度模板"
+      ],
+      "related": [
+        "tools.survey-create-publish"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/survey/template/index.vue",
+          "note": "按钮：预览、使用此模板、创建并编辑、删除、企业模板"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/TemplateController.php",
+          "note": "内置模板不可删、企业模板上限"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-survey-template.jpg",
+          "caption": "新建问卷时可从模板挑选（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.survey-to-form",
+      "title": "问卷答卷自动进入表单 / 触发审批",
+      "support": "no",
+      "summary": "问卷是独立的收集工具，和 CUBE 里的表单、审批互不联通：答卷不会自动变成表单记录，也不会触发审批流或通知。",
+      "cannot": [
+        "答卷不会自动写入表单数据",
+        "提交后不能自动发起审批、发消息通知管理员或生成单据",
+        "问卷和表单的字段、权限互不共用"
+      ],
+      "nav": [
+        {
+          "label": "打开我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "需要走审批、台账的内容，直接用「流程表单」收集；表单目前不支持对外公开填写，外部人员填写才用问卷",
+        "已经收了问卷想转成表单数据：「导出 Excel」后打开普通表单的数据列表点「导入」（需基础版及以上，单次最多 5000 行）",
+        "要有人及时看到新答卷：目前只能定期进入「统计」页查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "问卷提交后能自动进表单吗",
+        "问卷答完能触发审批吗",
+        "有人填了问卷能通知我吗",
+        "问卷和表单是什么关系",
+        "问卷数据怎么同步到系统里"
+      ],
+      "keywords": [
+        "问卷转表单",
+        "答卷同步",
+        "提交通知",
+        "触发审批",
+        "问卷联动",
+        "自动同步"
+      ],
+      "related": [
+        "tools.survey-export",
+        "tools.survey-stats"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/routes/api.php",
+          "note": "路由里只有问卷、模板、统计、答卷、附件接口，没有对接表单或审批的接口"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php",
+          "note": "提交流程只写入问卷自己的答卷表"
+        },
+        {
+          "path": "upstream/vueweb/src/views/share/form-share-mock-storage.ts",
+          "note": "表单分享页用的是本地模拟存储，不能对外真实收集"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.survey-quota",
+      "title": "问卷数量和答卷额度（套餐限制）",
+      "support": "partial",
+      "summary": "问卷功能各套餐都有，但可建问卷份数和每月答卷数随套餐增加；答卷超额不会丢，仍会收下并提醒管理员。",
+      "can": [
+        "免费版也能用问卷，但份数和答卷数较少",
+        "超出每月答卷额度后，答卷仍会保存，只是被标记超额并提醒管理员",
+        "附件占用计入企业存储额度"
+      ],
+      "cannot": [
+        "问卷份数达到套餐上限后不能再新建 / 复制，要先删旧问卷或升级套餐"
+      ],
+      "steps": [
+        "进入「费用中心」查看当前套餐的问卷份数和答卷额度",
+        "额度不足时按提示「升级套餐」或购买资源包"
+      ],
+      "nav": [
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "不再使用的旧问卷可先导出 Excel，再删除腾出名额"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "免费版、基础版问卷份数有上限，专业版及以上不限份数；每月答卷数随套餐递增，具体数字和价格以「费用中心」为准。",
+      "switches": [
+        "f_survey"
+      ],
+      "questions": [
+        "问卷能建几份",
+        "免费版能用问卷吗",
+        "答卷超过额度会怎样",
+        "问卷收了很多会收费吗",
+        "问卷数量达到上限怎么办"
+      ],
+      "keywords": [
+        "问卷额度",
+        "问卷数量上限",
+        "答卷额度",
+        "套餐限制",
+        "超额",
+        "费用中心"
+      ],
+      "related": [
+        "tools.survey-create-publish"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/Billing/SurveyBilling.php",
+          "note": "问卷数 STOCK、答卷 FLOW 超了仍收只标记"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "max_surveys、survey_responses 各版本额度，f_survey 全版本开放"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-usage.jpg",
+          "caption": "「用量」页里有「问卷」份数（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "tools.weboffice-edit",
+      "title": "在线编辑 Word / Excel 文档（WPS 在线）",
+      "support": "partial",
+      "summary": "平台接入了 WPS 在线编辑，目前唯一的入口是 AI 生成的数据报告：在「报告管理」里点「在线编辑」直接在浏览器改 Word，改动自动保存；专业版及以上才有。",
+      "can": [
+        "AI 报告可用「在线编辑」（有写权限）或「在线查看」（只读）在浏览器里打开",
+        "编辑器支持文字、表格、演示、PDF 四类文件，改动保存在在线文档的版本里",
+        "新页签全屏打开，无需安装 Office"
+      ],
+      "cannot": [
+        "在线修改不会回写到报告本身；「下载 Word」仍是按下载人重新生成的那份",
+        "没有「上传我自己的 Word / Excel 来在线编辑」的菜单入口"
+      ],
+      "steps": [
+        "在 CUBE 系统设置页点「AI生成系统」进入 AI 系统设置页",
+        "打开「报告管理」，选一份已生成的报告进入预览",
+        "点「在线编辑」（只读用户显示「在线查看」）",
+        "在新页签里编辑，改动自动保存"
+      ],
+      "nav": [
+        {
+          "label": "打开 CUBE 系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "要编辑自己的文件，可在本机用 Word / Excel 修改后，作为附件传回表单",
+        "要和表单数据联动的表格，用表单加数据工厂、仪表盘实现，而不是电子表格"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "在线文档属专业版及以上功能，每月可打开次数和同时编辑人数随套餐增加，以「费用中心」为准。",
+      "switches": [
+        "f_weboffice"
+      ],
+      "questions": [
+        "能在线编辑 Word 吗",
+        "平台有在线文档功能吗",
+        "能在线改 Excel 吗",
+        "WPS 在线怎么用",
+        "报告能直接在线修改吗",
+        "在线文档要哪个套餐",
+        "我想上传合同在线协同改"
+      ],
+      "keywords": [
+        "在线文档",
+        "WPS",
+        "在线编辑",
+        "在线查看",
+        "Word在线",
+        "Excel在线",
+        "报告管理",
+        "协同编辑"
+      ],
+      "related": [
+        "tools.weboffice-own-file",
+        "tools.weboffice-collab"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "AI 系统设置页「报告管理」抽屉里的「在线编辑」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/reports-drawer.vue",
+          "note": "「报告管理」；按钮「在线编辑」/「在线查看」；在线改动不回写报告"
+        },
+        {
+          "path": "overlay/vueweb/src/views/weboffice/index.vue",
+          "note": "WPS 编辑页，缺文件参数时报错"
+        },
+        {
+          "path": "weboffice-service/app/WebOffice/OfficeType.php",
+          "note": "支持的扩展名分文字、表格、演示、PDF"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "f_weboffice 仅专业版及以上为 1"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.weboffice-own-file",
+      "title": "上传自己的 Word / Excel / PPT 在线编辑",
+      "support": "no",
+      "summary": "界面上没有让用户上传任意文件并在线编辑的入口；在线文档目前只服务于 AI 报告。",
+      "cannot": [
+        "菜单里没有「在线文档」或「文档中心」",
+        "表单附件字段里的文件只能下载或预览，不能在线编辑",
+        "不能在线新建空白 Word / Excel"
+      ],
+      "nav": [],
+      "alternatives": [
+        "表单附件字段可放 Word / Excel 供下载，改完重新上传",
+        "要多人维护的清单，用表单加列表视图，支持 Excel 导入导出（导入需基础版及以上，单次最多 5000 行；单次导出免费版 1000 行、基础版 5000 行、专业版和旗舰版 1 万行）",
+        "需要在线办公套件，建议使用企业已有的 WPS、腾讯文档等，把链接记录在表单的文本字段里"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "能上传 Word 在线编辑吗",
+        "平台有网盘或文档库吗",
+        "能在线新建 Excel 吗",
+        "多人在线编辑表格",
+        "合同模板能在线改吗"
+      ],
+      "keywords": [
+        "文档库",
+        "网盘",
+        "在线新建",
+        "上传文档",
+        "在线表格",
+        "协同文档",
+        "合同在线编辑"
+      ],
+      "related": [
+        "tools.weboffice-edit"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/service/api/weboffice.ts",
+          "note": "前端只有 AI 报告抽屉调用 createWebOfficeDocument"
+        },
+        {
+          "path": "overlay/vueweb/src/views/weboffice/index.vue",
+          "note": "路由为隐藏页，只接受 file 参数打开已登记文件"
+        },
+        {
+          "path": "overlay/vueweb/src/views/ai-system/routes.ts",
+          "note": "weboffice 路由 hideInMenu，不进菜单"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "tools.weboffice-collab",
+      "title": "在线文档多人协同与编辑权限",
+      "support": "partial",
+      "summary": "同一份在线文档目前同企业成员都可编辑，支持多人同时编辑；同时编辑人数和每月打开次数受套餐限制。",
+      "can": [
+        "目前的设置：同企业成员都可编辑",
+        "只读打开时默认不允许下载、复制、打印"
+      ],
+      "cannot": [
+        "企业自己不能改成「仅创建者和管理员可编辑」，这由平台统一设置",
+        "依赖 WPS 在线服务可用，服务不通时无法打开",
+        "同时编辑人数和每月打开次数受套餐限制"
+      ],
+      "steps": [
+        "从「报告管理」点「在线编辑」打开",
+        "把页面链接发给同事，对方登录同一企业账号即可同时编辑"
+      ],
+      "nav": [],
+      "alternatives": [
+        "需要严格版本管理的文件，建议每次定稿后下载保存，并在表单附件里留档"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "同时编辑数、每月打开次数随套餐变化，以「费用中心」为准。",
+      "switches": [
+        "f_weboffice",
+        "WEBOFFICE_EDIT_POLICY"
+      ],
+      "questions": [
+        "在线文档能多人同时改吗",
+        "谁能编辑在线文档",
+        "在线文档能限制只读吗",
+        "只读的人能下载吗",
+        "在线文档同时编辑人数有限制吗"
+      ],
+      "keywords": [
+        "协同",
+        "多人编辑",
+        "只读",
+        "编辑权限",
+        "同时编辑",
+        "在线文档权限"
+      ],
+      "related": [
+        "tools.weboffice-edit"
+      ],
+      "sources": [
+        {
+          "path": "weboffice-service/config/weboffice.php",
+          "note": "edit_policy、readonly_export、WPS 依赖"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php",
+          "note": "wps_sessions、wps_concurrency 额度"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "tools.jianji-enterprise",
+      "title": "企业能不能用剪辑工具 / 做视频",
+      "support": "no",
+      "summary": "企业端没有视频剪辑功能：平台里的「帧印」是给平台运营方做推广视频模板的内部引擎，不是面向企业员工的通用剪辑软件。",
+      "cannot": [
+        "企业菜单里没有视频剪辑入口",
+        "不能做时间轴剪辑、裁剪拼接、转场、调色",
+        "不能自动加字幕、配音，也没有 AI 剪辑"
+      ],
+      "nav": [],
+      "alternatives": [
+        "做宣传视频请使用专业剪辑软件；产品演示、培训资料可把视频文件作为附件放进表单",
+        "如果您是合作伙伴，可在「合作伙伴中心」的「推广」里用平台提供的模板一键生成带自己品牌和邀请二维码的推广视频（目前已开放）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member",
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "平台能剪辑视频吗",
+        "有没有视频编辑功能",
+        "能不能自动加字幕",
+        "AI 剪辑视频有吗",
+        "能做宣传短视频吗",
+        "视频怎么做模板"
+      ],
+      "keywords": [
+        "剪辑",
+        "视频剪辑",
+        "帧印",
+        "视频编辑",
+        "字幕",
+        "AI剪辑",
+        "短视频",
+        "视频制作"
+      ],
+      "related": [
+        "tools.jianji-partner-promo"
+      ],
+      "sources": [
+        {
+          "path": "jianji/README.md",
+          "note": "帧印定位：视频叠加模板引擎，平台方设计模板，系统通过接口换字换图批量出片"
+        },
+        {
+          "path": "overlay/vueweb/src/components/partner/partner-routes.ts",
+          "note": "企业菜单无剪辑入口，只有合作伙伴「推广」和平台「推广模板」"
+        },
+        {
+          "path": "jianji/packages/engine/src/schema.ts",
+          "note": "图层类型仅文字、图片、形状、贴纸、二维码、马赛克，无字幕识别或 AI 能力"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.jianji-partner-promo",
+      "title": "合作伙伴一键生成推广视频",
+      "support": "partial",
+      "summary": "合作伙伴在「合作伙伴中心」的「推广」页选平台提供的视频模板，点「生成我的视频」，得到带自己品牌和邀请二维码的成片可下载。目前已开放。",
+      "can": [
+        "在「推广」页挑选模板，点「生成我的视频」或「再次生成」",
+        "视频里自动套入伙伴名称、联系人、电话、服务地区和邀请二维码",
+        "生成完成后可「下载」，也可「重新生成」",
+        "客户扫码注册后自动绑定为该伙伴的客户"
+      ],
+      "cannot": [
+        "不能自己上传底片做模板，模板由平台运营方制作",
+        "每个伙伴每天实际渲染次数有上限，成片保留一段时间后过期",
+        "平台没有上架合适的模板时无法生成"
+      ],
+      "steps": [
+        "进入「合作伙伴中心」→「推广」",
+        "在「对外电话」「对外联系人」「服务地区」里填好并「保存」",
+        "挑一个模板，点「生成我的视频」",
+        "生成完成后在记录里点「下载」"
+      ],
+      "nav": [
+        {
+          "label": "打开推广页",
+          "path": "/partner-center/promo"
+        }
+      ],
+      "alternatives": [
+        "暂时没有合适的模板时，直接发推广链接或二维码"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED"
+      ],
+      "questions": [
+        "合作伙伴怎么生成推广视频",
+        "推广视频在哪里做",
+        "推广视频能带我的二维码吗",
+        "推广视频每天能生成几次",
+        "推广视频现在开放了吗"
+      ],
+      "keywords": [
+        "推广视频",
+        "帧印",
+        "合作伙伴推广",
+        "邀请二维码",
+        "生成我的视频",
+        "推广模板",
+        "成片下载"
+      ],
+      "related": [
+        "tools.jianji-enterprise",
+        "tools.jianji-template-editor"
+      ],
+      "shot": {
+        "path": "/partner-center/promo",
+        "what": "合作伙伴中心「推广」页的模板卡片和「生成我的视频」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/promo/index.vue",
+          "note": "按钮「生成我的视频」「再次生成」「下载」「重新生成」，未开放提示"
+        },
+        {
+          "path": "partner-service/config/promo.php",
+          "note": "总开关默认 false；每伙伴每天 10 次；成片保留 90 天"
+        },
+        {
+          "path": "partner-service/routes/modules/promo.php",
+          "note": "合作伙伴端和平台端路由"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.jianji-template-editor",
+      "title": "帧印模板编辑器（平台运营方用）",
+      "support": "yes",
+      "summary": "平台管理员在「平台管理」→「推广模板」里新建模板并进入帧印编辑器：给示例视频叠加文字、图片、形状、贴纸、二维码、马赛克图层，设置出现时间、动画和变量，发布后供合作伙伴批量出片。",
+      "can": [
+        "图层类型：文字、图片、形状、贴纸、二维码、马赛克，最多 50 个图层、30 个变量",
+        "每个图层可设出现时间、进入动画（渐显、滑入、缩放、弹出、打字机、数字滚动等）、退出动画和循环动画",
+        "可加背景音乐和音效，最多 8 条音轨",
+        "版本不可变：每次发布生成新版本快照，成片只用已发布版本",
+        "示例视频（底片）支持 MP4、MOV、WebM，大小上限与新建模板直传一致"
+      ],
+      "cannot": [
+        "没有时间轴剪辑、转场、调色、多段视频拼接",
+        "没有 AI 字幕、AI 配音、AI 生成画面",
+        "底片格式只认 MP4、MOV、WebM，AVI、MKV 要先转成 MP4"
+      ],
+      "steps": [
+        "平台管理员进入「平台管理」→「推广模板」",
+        "点「新建推广模板」，上传示例视频（底片）",
+        "点编辑进入帧印编辑器，添加图层并设置动画和变量",
+        "发布后回到「推广模板」，同步版本并上架给合作伙伴"
+      ],
+      "nav": [
+        {
+          "label": "打开推广模板",
+          "path": "/platform-manage/partner-promo-templates"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED"
+      ],
+      "questions": [
+        "帧印编辑器怎么用",
+        "推广视频模板怎么做",
+        "帧印支持哪些图层",
+        "底片能传多大",
+        "模板能不能设置动画",
+        "帧印有 AI 能力吗"
+      ],
+      "keywords": [
+        "帧印",
+        "模板编辑器",
+        "推广模板",
+        "图层",
+        "动画",
+        "变量",
+        "底片",
+        "示例视频",
+        "发布版本"
+      ],
+      "related": [
+        "tools.jianji-limits",
+        "tools.jianji-partner-promo"
+      ],
+      "sources": [
+        {
+          "path": "jianji/packages/engine/src/schema.ts",
+          "note": "图层类型、LIMITS（50 图层、30 变量、8 音轨）、动画枚举"
+        },
+        {
+          "path": "jianji/apps/web/src/editor/Editor.tsx",
+          "note": "示例视频上传先校验格式与大小（工作区未提交改动）"
+        },
+        {
+          "path": "jianji/apps/server/src/config.ts",
+          "note": "MAX_SAMPLE_VIDEO_BYTES：示例视频上限，工作区未提交改动"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-promo-templates/index.vue",
+          "note": "平台端「推广模板」页"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "tools.jianji-limits",
+      "title": "帧印出片的限制和保留期（平台运维）",
+      "support": "partial",
+      "summary": "帧印按模板和变量出片：底片最长 600 秒、单文件最大 500MB，图片最大 20MB；成片和素材有保留期，批量出片一次最多 100 条。",
+      "can": [
+        "通过接口按模板批量出片，一次最多 100 条，任务异步排队并可取消",
+        "渲染完成可通过回调通知，成片用带签名的链接下载",
+        "编辑器预览和成片使用同一绘制引擎，字体一致"
+      ],
+      "cannot": [
+        "帧印没有对企业开放的管理界面，租户和密钥只能用命令行管理",
+        "成片默认只保留 7 天（平台推广功能另设 90 天）",
+        "底片格式限 MP4、MOV、WebM"
+      ],
+      "steps": [
+        "运维用部署脚本部署帧印并写入环境变量",
+        "在平台推广配置里填入帧印地址、密钥和回调密钥",
+        "在「推广模板」页发布模板后，合作伙伴即可生成"
+      ],
+      "nav": [],
+      "alternatives": [
+        "成片过期后可在伙伴端点「重新生成」"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED",
+        "MAX_SAMPLE_VIDEO_BYTES",
+        "RETENTION_DAYS"
+      ],
+      "questions": [
+        "帧印视频最长多长",
+        "底片最大多少 MB",
+        "成片保留多久",
+        "批量出片一次多少条",
+        "帧印怎么部署"
+      ],
+      "keywords": [
+        "帧印",
+        "出片",
+        "渲染",
+        "保留期",
+        "批量出片",
+        "视频限制",
+        "部署帧印"
+      ],
+      "related": [
+        "tools.jianji-template-editor"
+      ],
+      "sources": [
+        {
+          "path": "jianji/README.md",
+          "note": "API 摘要：批量最多 100 条；管理操作只有命令行；运维命令"
+        },
+        {
+          "path": "jianji/apps/server/src/config.ts",
+          "note": "maxVideoBytes 500MB、maxVideoSeconds 600、maxImageBytes 20MB、retentionDays 7"
+        },
+        {
+          "path": "server/35-jianji.sh",
+          "note": "部署脚本写入 MAX_SAMPLE_VIDEO_BYTES 与保留天数（工作区未提交改动）"
+        },
+        {
+          "path": "partner-service/config/promo.php",
+          "note": "成片保留 90 天、每日渲染上限、在途上限"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "tools.jianji-ai",
+      "title": "有没有 AI 剪辑 / AI 生成视频",
+      "support": "no",
+      "summary": "没有。帧印是模板换字换图的出片引擎，代码里没有语音识别、AI 字幕、AI 配音或 AI 生成画面能力。",
+      "cannot": [
+        "不能根据一句话自动生成视频",
+        "不能自动识别语音加字幕",
+        "不能 AI 配音或换脸"
+      ],
+      "nav": [],
+      "alternatives": [
+        "平台的 AI 能力集中在「AI生成系统」（一句话生成表单、审批、看板）和 AI 问数 / 报告上，不涉及视频",
+        "视频类需求请使用第三方视频 AI 工具，成片作为附件放进表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member",
+        "partner"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 能自动剪视频吗",
+        "有 AI 生成视频吗",
+        "能自动配字幕吗",
+        "AI 配音有吗",
+        "平台的 AI 能做什么"
+      ],
+      "keywords": [
+        "AI剪辑",
+        "AI视频",
+        "自动字幕",
+        "AI配音",
+        "文生视频",
+        "智能剪辑"
+      ],
+      "related": [
+        "tools.jianji-enterprise"
+      ],
+      "sources": [
+        {
+          "path": "jianji/packages/engine/src/schema.ts",
+          "note": "图层与动画枚举里没有任何 AI 相关类型"
+        },
+        {
+          "path": "jianji/README.md",
+          "note": "架构只含引擎、渲染 Worker、API 和编辑器，无 AI 模块"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

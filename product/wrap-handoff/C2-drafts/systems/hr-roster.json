@@ -1,0 +1,333 @@
+{
+ "system": "人事花名册",
+ "roles": [
+  {
+   "key": "role:hr",
+   "name": "人事专员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "employee",
+   "type": "form",
+   "name": "员工档案",
+   "publish": "roles",
+   "roles": [
+    "role:hr"
+   ],
+   "fields": [
+    {
+     "code": "emp_no",
+     "type": "serial_number",
+     "label": "工号"
+    },
+    {
+     "code": "emp_name",
+     "type": "input_text",
+     "label": "姓名",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "gender",
+     "type": "radio",
+     "label": "性别",
+     "required": true,
+     "options": [
+      "男",
+      "女"
+     ]
+    },
+    {
+     "code": "member",
+     "type": "member_picker",
+     "label": "系统账号",
+     "description": "员工已开通账号时选择"
+    },
+    {
+     "code": "dept",
+     "type": "department_picker",
+     "label": "部门",
+     "required": true
+    },
+    {
+     "code": "post",
+     "type": "input_text",
+     "label": "岗位",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "join_date",
+     "type": "date_time",
+     "label": "入职日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "edu",
+     "type": "select",
+     "label": "学历",
+     "options": [
+      "高中及以下",
+      "大专",
+      "本科",
+      "硕士及以上"
+     ]
+    },
+    {
+     "code": "emp_status",
+     "type": "select",
+     "label": "状态",
+     "required": true,
+     "options": [
+      "试用",
+      "正式",
+      "离职"
+     ],
+     "default": "试用"
+    },
+    {
+     "code": "contract_end",
+     "type": "date_time",
+     "label": "合同到期日",
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "证件与合同"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "regular",
+   "type": "flow_form",
+   "name": "转正申请",
+   "fields": [
+    {
+     "code": "rg_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "emp_name",
+     "type": "input_text",
+     "label": "姓名",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "post",
+     "type": "input_text",
+     "label": "岗位",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "join_date",
+     "type": "date_time",
+     "label": "入职日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "regular_date",
+     "type": "date_time",
+     "label": "拟转正日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "summary",
+     "type": "textarea",
+     "label": "试用期总结",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事审核",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ],
+   "print": {
+    "name": "转正审批表",
+    "fields": [
+     "rg_no",
+     "emp_name",
+     "post",
+     "join_date",
+     "regular_date",
+     "summary"
+    ],
+    "sign": [
+     "本人",
+     "部门负责人",
+     "人事"
+    ]
+   }
+  },
+  {
+   "key": "resign",
+   "type": "flow_form",
+   "name": "离职申请",
+   "fields": [
+    {
+     "code": "rs_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "emp_name",
+     "type": "input_text",
+     "label": "姓名",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "post",
+     "type": "input_text",
+     "label": "岗位",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "last_day",
+     "type": "date_time",
+     "label": "最后工作日",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "kind",
+     "type": "select",
+     "label": "离职类型",
+     "required": true,
+     "options": [
+      "个人原因",
+      "合同到期",
+      "协商解除",
+      "其他"
+     ]
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "离职原因",
+     "required": true
+    },
+    {
+     "code": "handover",
+     "type": "textarea",
+     "label": "工作交接说明",
+     "required": true
+    },
+    {
+     "code": "receiver",
+     "type": "member_picker",
+     "label": "交接人"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "人事审核",
+     "mode": "role",
+     "role": "role:hr"
+    }
+   ],
+   "print": {
+    "name": "离职审批表",
+    "fields": [
+     "rs_no",
+     "emp_name",
+     "post",
+     "last_day",
+     "kind",
+     "reason",
+     "handover"
+    ],
+    "sign": [
+     "本人",
+     "部门负责人",
+     "人事"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "人事看板",
+   "publish": "roles",
+   "roles": [
+    "role:hr"
+   ],
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "档案总数",
+     "source": "employee",
+     "field": "emp_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "转正申请数",
+     "source": "regular",
+     "field": "rg_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "离职申请数",
+     "source": "resign",
+     "field": "rs_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "人员状态分布",
+     "source": "employee",
+     "by": "emp_status",
+     "field": "emp_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "学历分布",
+     "source": "employee",
+     "by": "edu",
+     "field": "emp_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "离职类型分布",
+     "source": "resign",
+     "by": "kind",
+     "field": "rs_no",
+     "agg": "count"
+    }
+   ]
+  }
+ ]
+}

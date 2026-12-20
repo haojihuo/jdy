@@ -1,0 +1,1493 @@
+{
+  "module": "website",
+  "module_label": "企业官网",
+  "entries": [
+    {
+      "id": "website.menu-entry",
+      "title": "企业官网入口在哪（当前未开放）",
+      "support": "no",
+      "summary": "当前未开放：企业官网还没有对企业开放，左侧没有「官网」菜单，升级套餐也暂时用不了。",
+      "can": [
+        "平台开启后：专业版及以上套餐的超级管理员和管理员，左侧会出现「官网」，含概览、页面编辑、风格、内容、站点设置、发布与版本"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "普通员工看不到官网菜单"
+      ],
+      "steps": [
+        "当前未开放，不用在菜单里找",
+        "有建站需求的，联系平台客服登记",
+        "平台开启后，刷新页面，从左侧「官网」→「概览」进入"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "官网功能点包含在专业版、旗舰版；免费版、基础版只能读，不能新建或编辑。具体以「费用中心」为准。",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "JDY2_WEBSITE_MENU",
+        "f_website",
+        "SITE_ENABLED"
+      ],
+      "questions": [
+        "我们有企业官网功能吗？",
+        "侧栏为什么没有官网菜单？",
+        "怎么开通企业官网？",
+        "官网功能要什么套餐？",
+        "能不能直接用平台做公司网站？",
+        "普通员工能管理官网吗？",
+        "官网菜单怎么打开？",
+        "能不能做公司官网",
+        "支持建网站吗"
+      ],
+      "keywords": [
+        "企业官网",
+        "官网",
+        "官网菜单",
+        "官网入口",
+        "公司网站",
+        "建站",
+        "f_website",
+        "专业版",
+        "菜单隐藏",
+        "开通官网"
+      ],
+      "related": [
+        "website.wizard-ai-draft",
+        "website.delegate-build"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:12",
+          "note": "hide_website 默认 true，官网一级菜单不下发"
+        },
+        {
+          "path": "product/e2e/M1-菜单调整.md:7",
+          "note": "隐藏期间直接输 URL 进官网页会被拦（403）"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectWebsiteMenu.php:34",
+          "note": "官网菜单仅超管、管理员且套餐含 f_website"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:94",
+          "note": "f_website 在专业版、旗舰版开启"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.wizard-ai-draft",
+      "title": "用 AI 向导一键生成官网",
+      "support": "no",
+      "summary": "当前未开放：AI 一键生成官网属于「官网」功能，目前还没有对企业开放。",
+      "can": [
+        "平台开启后：每个企业只能有 1 个官网",
+        "平台开启后：输入项：公司名称、行业、主营业务、城市、电话，可选地址、邮箱、Logo、现场照片（有上限）、参考网站地址（只参考栏目结构，不复制文字图片）",
+        "平台开启后：栏目按行业预选，可勾选调整；可选风格偏好",
+        "平台开启后：生成后 3 套方案并排「预览」，不满意点「都不满意，换一批」",
+        "平台开启后：AI 没有生成出方案就不扣点（例如模型暂不可用，这时会先给行业默认方案）"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "平台关闭 AI 起稿时向导提示「AI 起稿暂不可用」，只能到「页面编辑」手动搭建",
+        "AI 点数不足时不能起稿，需到套餐中心充值"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「概览」，点「用 AI 起稿」",
+        "在「创建官网」填公司名称、行业、主营业务等，选风格偏好和栏目",
+        "点「生成 3 套方案」，等预览出来",
+        "选一套点「用这套方案开始编辑 →」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "专业版及以上可用；每次起稿约 30 AI 点，从套餐 AI 点额度里扣。",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "SITE_AI_ENABLED",
+        "SITE_AI_POINTS_DRAFT",
+        "f_website"
+      ],
+      "questions": [
+        "AI 能帮我自动生成官网吗？",
+        "AI 起稿要花多少点数？",
+        "AI 生成的官网满意度不高能重来吗？",
+        "官网可以参考别人的网站吗？",
+        "每个公司能建几个官网？",
+        "AI 向导要填哪些资料？",
+        "AI 起稿失败了会扣点吗？"
+      ],
+      "keywords": [
+        "AI起稿",
+        "官网向导",
+        "创建官网",
+        "生成官网",
+        "AI建站",
+        "3套方案",
+        "行业模板",
+        "风格偏好",
+        "AI点数",
+        "开通官网"
+      ],
+      "related": [
+        "website.theme-style",
+        "website.section-editor",
+        "website.ai-rewrite"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/wizard/index.vue:252",
+          "note": "每企业 1 个官网、起稿约 30 点、生成 3 套、不满意换一批"
+        },
+        {
+          "path": "site-service/config/site_ai.php:19",
+          "note": "起稿、改写点数；失败不扣"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/components/site-gate.vue:67",
+          "note": "开通引导文案与套餐未开通提示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.theme-style",
+      "title": "换主题、改配色、Logo 和字体",
+      "support": "no",
+      "summary": "当前未开放：官网换主题、配色、Logo 属于「官网」功能，目前还没有对企业开放。",
+      "can": [
+        "平台开启后：切换主题，预览电脑和手机效果",
+        "平台开启后：改站点名称（最多 40 字）、Logo、主色、辅色，可「用主题默认配色」还原",
+        "平台开启后：标题字体只用系统自带字体，不从外部加载",
+        "平台开启后：还可到「主题与区块市场」获取服务商做的主题"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "不能自己写 CSS 或脚本",
+        "改完必须「发布」，访客才会看到"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「风格」",
+        "在「主题」里点选一套，在「品牌」里改站点名称、Logo、主色、辅色、标题字体",
+        "看右侧首页预览，满意后点「保存」，再到「发布与版本」发布"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "f_website"
+      ],
+      "questions": [
+        "官网能换主题吗？",
+        "官网颜色怎么改成我们公司的？",
+        "怎么上传公司 Logo？",
+        "官网字体能换吗？",
+        "有哪些官网模板可选？",
+        "改了风格怎么没生效？"
+      ],
+      "keywords": [
+        "官网主题",
+        "换风格",
+        "主色",
+        "辅色",
+        "Logo",
+        "字体",
+        "稳重蓝",
+        "科技深色",
+        "简约白",
+        "配色",
+        "官网模板"
+      ],
+      "related": [
+        "website.section-editor",
+        "website.theme-market",
+        "website.publish-rollback"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/style/index.vue:127",
+          "note": "主题、品牌、主辅色、字体、保存后需发布"
+        },
+        {
+          "path": "site-service/resources/themes/steady-blue/theme.json:1",
+          "note": "内置主题：稳重蓝，另有科技深色、简约白两套目录"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ]
+    },
+    {
+      "id": "website.section-editor",
+      "title": "拖区块搭页面：加删区块、调顺序、手机预览",
+      "support": "no",
+      "summary": "当前未开放：官网页面编辑（加删区块、调顺序）目前还没有对企业开放。",
+      "can": [
+        "平台开启后：区块类型包括导航栏、首屏大图、数据亮点、服务宫格、图文介绍、案例墙、合作伙伴、新闻列表、项目公示、资质证书、团队、时间线、招聘、下载、留言预约、联系方式地图、号召横幅、页脚",
+        "平台开启后：每个区块有多种样式（变体）可切换，参数用表单填，不用写代码",
+        "平台开启后：新建页面设页面名称、标识和访问路径，页面可单独设 SEO 标题和描述",
+        "平台开启后：有「撤销」和「预览新窗口」；每站最多 50 页，每页最多 40 个区块"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "不支持拖拽自由排版、画布式布局或写自定义代码",
+        "区块里只能用平台白名单内的链接和参数，超限内容会被拒绝保存"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「页面编辑」",
+        "左栏点「+ 新页面」建页面，点「+ 添加区块」选区块和样式",
+        "拖动区块左侧的 ⋮⋮ 调整顺序，点击区块在右栏改文字、图片和样式",
+        "用上方「电脑 / 手机」切换预览，改好后点「发布」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "f_website"
+      ],
+      "questions": [
+        "官网怎么加一个新闻栏目？",
+        "能自己拖拽排版吗？",
+        "官网有手机版吗？",
+        "区块顺序能调吗？",
+        "官网最多能建几页？",
+        "能不能写自己的代码放到官网？",
+        "怎么加一个公司介绍页面？"
+      ],
+      "keywords": [
+        "页面编辑",
+        "区块",
+        "官网编辑器",
+        "拖拽",
+        "加页面",
+        "手机预览",
+        "新闻列表",
+        "案例墙",
+        "首屏大图",
+        "区块变体",
+        "自由排版"
+      ],
+      "related": [
+        "website.content-forms",
+        "website.ai-rewrite",
+        "website.free-layout-no"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/editor/index.vue:659",
+          "note": "页面树、区块列表、预览、撤销、发布"
+        },
+        {
+          "path": "site-service/config/site.php:55",
+          "note": "最多 50 页、每页 40 个区块"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/components/add-section-dialog.vue:66",
+          "note": "添加区块对话框与样式选择"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.ai-rewrite",
+      "title": "AI 改写区块文案",
+      "support": "no",
+      "summary": "当前未开放：官网文案 AI 改写目前还没有对企业开放。",
+      "can": [
+        "平台开启后：五种改写方式：更专业、更简洁、突出资质、突出案例、自己说",
+        "平台开启后：返回后显示改动对比和消耗点数，可「再改一版」，点「采用」才写回草稿",
+        "平台开启后：AI 点数不足时提示到套餐中心充值"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "只改文案，不改区块结构和排版",
+        "编辑器里没有「AI 生成 SEO」按钮，SEO 需到站点设置手填",
+        "整页 AI 重新排版入口不在编辑器里"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「页面编辑」，点中某个区块",
+        "在右侧点「✦ AI 改写这个区块的文案」",
+        "选改写方式，点「开始改写」，核对改动后点「采用」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "每次改写约 2 AI 点，从套餐 AI 点额度扣。",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "SITE_AI_ENABLED",
+        "SITE_AI_POINTS_REWRITE"
+      ],
+      "questions": [
+        "AI 能帮我润色官网文字吗？",
+        "AI 改写要花点数吗？",
+        "改写后不满意能还原吗？",
+        "能让 AI 把介绍写得突出我们的资质吗？",
+        "AI 能重新排版整个页面吗？",
+        "AI 能帮我写 SEO 描述吗？"
+      ],
+      "keywords": [
+        "AI改写",
+        "润色",
+        "文案",
+        "更专业",
+        "更简洁",
+        "突出资质",
+        "突出案例",
+        "AI点数",
+        "官网文案"
+      ],
+      "related": [
+        "website.wizard-ai-draft",
+        "website.seo-analytics"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/components/ai-rewrite.vue:22",
+          "note": "五种改写方式、2 AI 点、点采用才写回"
+        },
+        {
+          "path": "site-service/config/site_ai.php:19",
+          "note": "改写与 SEO 的点数配置"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.content-forms",
+      "title": "新闻、案例、公示用表单管理，官网自动更新",
+      "support": "no",
+      "summary": "当前未开放：用表单维护官网新闻、案例的功能目前还没有对企业开放。",
+      "can": [
+        "平台开启后：在区块的「数据来自低代码表单」里选系统、表单，设字段对应、最多 5 条筛选、排序和显示条数（1–50）",
+        "平台开启后：「内容」页汇总本站用到的内容来源，可「去表单管理」「改数据来源」，也会提示还在手填的区块",
+        "平台开启后：只显示已提交的记录"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "只能读取你有权限的表单；委托代建的服务商不能新接或更换数据来源",
+        "不适合需要审批后才展示的内容时，需自行在表单里加「是否发布」筛选字段"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「页面编辑」，点中新闻列表等可取表单数据的区块",
+        "在「数据来自低代码表单」开启，选系统和表单，设字段对应、筛选与条数",
+        "到「官网」→「内容」查看汇总，需要增删内容时点「去表单管理 ↗」",
+        "在表单里录入或修改记录，约 5 分钟后官网自动更新"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "SITE_CONTENT_AUTO_PROVISION"
+      ],
+      "questions": [
+        "官网的新闻怎么更新？",
+        "能把表单里的数据展示到官网吗？",
+        "更新内容要重新发布吗？",
+        "项目公示怎么同步到官网？",
+        "官网案例能和系统联动吗？",
+        "更新后多久生效？"
+      ],
+      "keywords": [
+        "内容管理",
+        "数据来源",
+        "表单联动",
+        "新闻",
+        "案例",
+        "项目公示",
+        "自动更新",
+        "字段对应",
+        "5分钟",
+        "招聘"
+      ],
+      "related": [
+        "website.section-editor",
+        "website.lead-form"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/content/index.vue:95",
+          "note": "内容来源汇总、5 分钟自动更新、去表单管理"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/components/source-picker.vue:178",
+          "note": "数据来源选择、字段对应、筛选与条数、5 分钟更新"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.publish-rollback",
+      "title": "发布、撤回上线与版本回滚",
+      "support": "no",
+      "summary": "当前未开放：官网发布、撤回和版本回滚目前还没有对企业开放。",
+      "can": [
+        "平台开启后：发布前自动检查：ICP 备案号、图片是否换成自有图、SEO、导航死链、留言表单是否绑定",
+        "平台开启后：可写发布备注；版本记录显示版本号、时间、操作人、状态，可预览任一版本",
+        "平台开启后：「回滚到此版」线上立即换成该版本，草稿不受影响",
+        "平台开启后：「撤回上线」后访客看到「网站暂未开放」，内容和版本保留，可重新发布"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "ICP 备案号没填不能发布",
+        "命中敏感词或不明外链的内容会转人工审核，通过后才自动上线",
+        "官网被平台下线时不能再发布或回滚",
+        "被平台下线的官网，访客看到的是「网站已关闭」"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「发布与版本」，先看「发布前检查」，按「去处理」补齐必须处理项",
+        "点「发布当前修改」，填备注，点「发布」",
+        "要回退时在发布记录点「回滚到此版」，写原因后点「确认回滚」"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "降级到不含官网的套餐后，只能读和撤回、删除，不能再发布或改。",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "SITE_SAFETY_ENABLED",
+        "f_website"
+      ],
+      "questions": [
+        "官网怎么发布上线？",
+        "发布错了怎么撤回？",
+        "能回到以前的版本吗？",
+        "发布后访客多久能看到？",
+        "为什么我不能发布？",
+        "官网下线怎么操作？",
+        "发布后还在审核是怎么回事？"
+      ],
+      "keywords": [
+        "发布",
+        "上线",
+        "撤回上线",
+        "下线",
+        "回滚",
+        "版本",
+        "发布前检查",
+        "发布记录",
+        "草稿",
+        "内容审核"
+      ],
+      "related": [
+        "website.icp-filing",
+        "website.offline-maintenance",
+        "website.slug-address"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/publish/index.vue:55",
+          "note": "发布前检查项"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/publish/index.vue:490",
+          "note": "发布、撤回、回滚弹窗及文案"
+        },
+        {
+          "path": "site-service/routes/api.php:56",
+          "note": "写操作需 f_website，unpublish 和 DELETE 不拦"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ]
+    },
+    {
+      "id": "website.offline-maintenance",
+      "title": "官网被下线或显示「维护中」是怎么回事",
+      "support": "no",
+      "summary": "当前未开放：官网还没有对企业开放，现在不会有企业官网被下线或维护的情况。",
+      "can": [
+        "平台开启后：页面顶部会显示：已被平台下线（含原因）、维护中（企业停用或欠费）、审核中、审核未通过及原因",
+        "平台开启后：审核未通过时按原因修改后重新发布即可",
+        "平台开启后：维护中不删除任何数据，恢复后自动上线"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "被平台下线后不能自行恢复，需联系平台",
+        "平台下线与恢复需两位管理员审核，期间无法催办"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "在任一官网页面顶部看提示条，了解状态和原因",
+        "审核未通过：修改内容后到「发布与版本」重新发布",
+        "被下线：联系平台客服说明情况，申请复核"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "SITE_SAFETY_ENABLED",
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "我的官网被下线了怎么办？",
+        "官网显示维护中是什么意思？",
+        "发布后一直在审核怎么办？",
+        "审核不通过怎么办？",
+        "欠费会不会删我官网？",
+        "为什么我的官网访问不了？"
+      ],
+      "keywords": [
+        "官网下线",
+        "维护中",
+        "内容审核",
+        "审核驳回",
+        "违规",
+        "敏感词",
+        "欠费",
+        "官网打不开",
+        "恢复上线"
+      ],
+      "related": [
+        "website.publish-rollback"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/components/site-gate.vue:20",
+          "note": "下线、维护中、审核中、驳回提示文案"
+        },
+        {
+          "path": "site-service/routes/site-admin.php:21",
+          "note": "平台下线与恢复走双审变更"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.slug-address",
+      "title": "官网访问地址与修改地址标识",
+      "support": "no",
+      "summary": "当前未开放：官网访问地址设置目前还没有对企业开放。",
+      "can": [
+        "平台开启后：访问地址可复制；改标识前先点「检查」看是否可用",
+        "平台开启后：改后旧地址自动跳转到新地址一个月",
+        "平台开启后：保留词（如 www、admin、api 等）不能用作标识"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "只提供平台地址，不能自选完全不同的域名",
+        "已发出去的链接和二维码需要自己尽快更新"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「发布与版本」，在「访问地址」点「地址标识」旁的「修改」",
+        "输入新标识，点「检查」，显示「可以使用」后点「保存」",
+        "在确认弹窗点「确认修改」"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "官网网址能改吗？",
+        "官网地址怎么自己定？",
+        "改了网址旧链接还能用吗？",
+        "地址标识有什么限制？",
+        "怎么获得好记的官网网址？"
+      ],
+      "keywords": [
+        "访问地址",
+        "地址标识",
+        "slug",
+        "官网网址",
+        "旧地址跳转",
+        "二级域名",
+        "改网址",
+        "保留词"
+      ],
+      "related": [
+        "website.custom-domain-no",
+        "website.publish-rollback"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/publish/index.vue:290",
+          "note": "标识修改流程与旧地址跳转提示"
+        },
+        {
+          "path": "site-service/config/site.php:36",
+          "note": "保留标识与旧地址跳转 30 天"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ]
+    },
+    {
+      "id": "website.custom-domain-no",
+      "title": "官网绑定自己的域名",
+      "support": "no",
+      "summary": "不支持绑定自己的域名。而且官网功能本身当前未开放，开启后也只有平台提供的访问地址。",
+      "cannot": [
+        "发布与版本页只有平台地址和地址标识，没有「绑定域名」功能",
+        "不能把 www 域名通过 CNAME 指向官网，也没有证书管理"
+      ],
+      "alternatives": [
+        "用自己的域名另外建站，在网站上放平台问卷或登录页的链接",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "官网能绑我自己的域名吗？",
+        "怎么用 www.我们公司.com 访问官网？",
+        "能配置 CNAME 吗？",
+        "官网支持 https 自有证书吗？",
+        "域名备案和官网怎么结合？",
+        "能用二级域名吗？"
+      ],
+      "keywords": [
+        "自有域名",
+        "绑定域名",
+        "CNAME",
+        "域名解析",
+        "证书",
+        "https",
+        "独立域名",
+        "官网域名"
+      ],
+      "related": [
+        "website.slug-address",
+        "website.icp-filing"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/publish/index.vue:379",
+          "note": "页面文案：当前只提供平台地址，绑定自有域名在二期开放"
+        },
+        {
+          "path": "site-service/routes/api.php:23",
+          "note": "路由表里没有域名绑定接口"
+        }
+      ],
+      "confidence": "high",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ]
+    },
+    {
+      "id": "website.icp-filing",
+      "title": "官网的 ICP 备案怎么办",
+      "support": "no",
+      "summary": "当前未开放：官网还没有对企业开放，暂时不需要在平台里填备案号。开放后没填 ICP 备案号不能发布，平台不代办备案。",
+      "can": [
+        "平台开启后：在「公司信息与备案」填「ICP 备案号」（格式如「津ICP备12345678号-1」）和可选的公安备案号",
+        "平台开启后：备案号显示在页脚；发布前检查会提示格式问题"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "平台不提供备案代办或备案查询服务",
+        "未备案的网站不能在大陆公开访问，需企业自行备案后再填"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「站点设置」，切到「公司信息与备案」页签",
+        "填「ICP 备案号」，需要时填「公安备案号」，点「保存」",
+        "到「发布与版本」重新发布"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "官网需要备案吗？",
+        "没有 ICP 备案号能发布吗？",
+        "你们能帮我们备案吗？",
+        "备案号填在哪？",
+        "公安备案要填吗？",
+        "备案号格式不对怎么办？"
+      ],
+      "keywords": [
+        "ICP备案",
+        "备案号",
+        "公安备案",
+        "网站备案",
+        "备案",
+        "页脚备案",
+        "发布检查"
+      ],
+      "related": [
+        "website.publish-rollback",
+        "website.custom-domain-no"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/settings/index.vue:366",
+          "note": "ICP 备案号、公安备案号输入与未填不能发布提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/components/website-view.ts:94",
+          "note": "备案号格式校验与未备案不能公开访问提示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.seo-analytics",
+      "title": "SEO、导航、页脚信息和访问统计",
+      "support": "no",
+      "summary": "当前未开放：官网的导航、SEO 和访问统计目前还没有对企业开放。",
+      "can": [
+        "平台开启后：SEO：站点标题最多 60 字、关键词、描述；每个页面还可单独设标题和描述",
+        "平台开启后：导航：菜单名称、本站页面或 http(s) 外链、二级子菜单，可「按现有页面重新生成」",
+        "平台开启后：统计代码：只填 ID，支持百度统计和 51.la",
+        "平台开启后：概览页显示近 7 天访问（PV）和留言数"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "不能嵌入自己的统计脚本或任意代码",
+        "没有访问来源、热力图等详细报表"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「站点设置」",
+        "在「导航」「SEO」「统计代码」等页签填写后点「保存」",
+        "到「发布与版本」发布后生效"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "官网能做 SEO 优化吗？",
+        "怎么接百度统计？",
+        "官网导航怎么改？",
+        "能看官网访问量吗？",
+        "搜索引擎能收录我的官网吗？",
+        "能加 Google 统计吗？"
+      ],
+      "keywords": [
+        "SEO",
+        "网站标题",
+        "关键词",
+        "网站描述",
+        "导航",
+        "百度统计",
+        "51la",
+        "访问量",
+        "PV",
+        "收录",
+        "页脚信息"
+      ],
+      "related": [
+        "website.icp-filing",
+        "website.ai-rewrite"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/settings/index.vue:334",
+          "note": "导航最多 12 项、SEO 字段、统计代码页签"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/components/website-view.ts:110",
+          "note": "统计服务只支持百度统计与 51.la"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/overview/index.vue:96",
+          "note": "概览页近 7 天访问 PV"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ]
+    },
+    {
+      "id": "website.lead-form",
+      "title": "官网留言 / 预约表单收集线索",
+      "support": "no",
+      "summary": "当前未开放：官网留言、预约表单目前还没有对企业开放，对外收集线索请用问卷。",
+      "can": [
+        "平台开启后：选系统、表单，并做字段对应，可「按字段名自动对应」",
+        "平台开启后：设「每天最多」收多少条，超过当天不再收",
+        "平台开启后：提交内容在表单里跟进，概览页显示留言数",
+        "平台开启后：没绑定接收表单时，发布前检查会提示「必须处理」"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "留言只能写进已有的低代码表单，不会发邮件或短信通知",
+        "访客提交有频次限制和每日条数上限"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "在「页面编辑」里给页面加「留言 / 预约」区块",
+        "进「站点设置」→「留言表单」，选系统和表单，做字段对应，设「每天最多」，点「保存」",
+        "发布后访客提交的内容出现在该表单里"
+      ],
+      "nav": [],
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "SITE_PUBLIC_FORM_ENABLED"
+      ],
+      "questions": [
+        "官网客户留言去哪看？",
+        "怎么收集官网咨询线索？",
+        "留言表单能自己加字段吗？",
+        "有人刷留言怎么办？",
+        "留言能进 CRM 吗？",
+        "留言会通知我吗？"
+      ],
+      "keywords": [
+        "留言",
+        "预约表单",
+        "线索收集",
+        "官网线索",
+        "字段对应",
+        "防刷",
+        "咨询",
+        "联系表单",
+        "每天最多"
+      ],
+      "related": [
+        "website.content-forms",
+        "website.publish-rollback"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/settings/index.vue:440",
+          "note": "留言表单页签：系统、表单、字段对应、每天最多"
+        },
+        {
+          "path": "overlay/vueweb/src/views/website/publish/index.vue:76",
+          "note": "有留言区块但没绑表单则不能发布"
+        },
+        {
+          "path": "site-service/config/site.php:49",
+          "note": "每分钟、每日留言限流与每日上限默认值"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.multilang-no",
+      "title": "官网中英文 / 多语言切换",
+      "support": "no",
+      "summary": "不支持：官网没有多语言版本和语言切换入口。而且官网功能本身当前未开放。",
+      "cannot": [
+        "站点设置、页面编辑里没有语言选项，也不能给同一页面配多语言版本",
+        "AI 起稿和改写只生成当前文案，不做翻译"
+      ],
+      "alternatives": [
+        "对外收集信息可以用「问卷管理」做一份英文问卷",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "官网能做英文版吗？",
+        "支持中英文切换吗？",
+        "能做多语言官网吗？",
+        "官网文案能自动翻译吗？",
+        "外贸站怎么做？"
+      ],
+      "keywords": [
+        "多语言",
+        "英文版",
+        "中英文",
+        "语言切换",
+        "国际化",
+        "翻译",
+        "外贸站"
+      ],
+      "related": [
+        "website.section-editor",
+        "website.ai-rewrite"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/settings/index.vue:334",
+          "note": "站点设置页签：导航、公司信息、SEO、统计、留言表单，没有语言设置"
+        },
+        {
+          "path": "site-service/config/site.php:14",
+          "note": "站点配置项中没有语言或多语言相关项"
+        }
+      ],
+      "confidence": "medium",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ]
+    },
+    {
+      "id": "website.free-layout-no",
+      "title": "官网自由排版、自写代码、多站点或电商",
+      "support": "no",
+      "summary": "官网只用平台固定的区块拼页面，不支持拖拽自由排版、客户自写 HTML、脚本或 CSS，也不支持一个企业多个官网和在线下单支付。",
+      "cannot": [
+        "官网功能本身当前未开放",
+        "每个企业只能有 1 个官网",
+        "没有画布式自由排版，只能在平台区块和样式里选",
+        "不能嵌入自己的 JavaScript，统计代码也只收 ID",
+        "没有商城、在线下单、会员登录功能"
+      ],
+      "alternatives": [
+        "要自由排版、商城或会员体系，用第三方建站工具，在网站上放平台问卷的链接",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "官网能写自己的代码吗？",
+        "能自由拖拽设计页面吗？",
+        "能建多个官网吗？",
+        "官网能在线下单收款吗？",
+        "能做会员登录吗？",
+        "能插入第三方 JS 吗？"
+      ],
+      "keywords": [
+        "自由排版",
+        "自定义代码",
+        "JS",
+        "多站点",
+        "商城",
+        "在线下单",
+        "会员登录",
+        "HTML",
+        "CSS",
+        "第三方脚本"
+      ],
+      "related": [
+        "website.section-editor",
+        "website.theme-market"
+      ],
+      "sources": [
+        {
+          "path": "product/27-企业官网方案.md:8",
+          "note": "方案明确不做拖拽自由排版、客户自写代码、电商、多站点、会员登录"
+        },
+        {
+          "path": "site-service/routes/api.php:21",
+          "note": "一企业一个站点，路由里没有多站点接口"
+        }
+      ],
+      "confidence": "medium",
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ]
+    },
+    {
+      "id": "website.theme-market",
+      "title": "主题与区块市场：用服务商做的主题和区块",
+      "support": "no",
+      "summary": "当前未开放：「主题与区块市场」在官网里面，官网还没有对企业开放；应用市场里的官网主题、区块领了也暂时用不上。",
+      "can": [
+        "平台开启后：页签：整站主题、页面区块、已拥有；可按价格（免费/收费/已拥有）、出品方筛选",
+        "平台开启后：详情页用自己的内容试穿，可看电脑和手机效果",
+        "平台开启后：应用主题时按新主题重新套用配色字体，页面内容不变，发布后才对访客生效",
+        "平台开启后：区块应用后在「页面编辑 → 添加区块」里使用；授权过期的区块已在页面的不受影响，但不能再添加"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "平台关闭合作伙伴主题时只显示官方素材",
+        "收费素材要先在应用市场购买；授权失效时需续费",
+        "官网菜单隐藏时，这个入口同样看不到"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "进「官网」→「主题与区块市场」，在「整站主题」或「页面区块」里浏览",
+        "点素材看详情，先试穿；需要购买的点去应用市场购买",
+        "在「已拥有」点「查看 / 应用」，主题确认后应用到草稿",
+        "到「发布与版本」发布"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "JDY2_SITE_MARKET_MENU",
+        "MARKET_SITE_ITEMS_ENABLED",
+        "MARKET_ENABLED"
+      ],
+      "questions": [
+        "官网有更多模板可以买吗？",
+        "怎么用服务商做的官网主题？",
+        "买的区块在哪用？",
+        "授权过期了会怎样？",
+        "能先试用再买吗？",
+        "官网主题市场是什么？"
+      ],
+      "keywords": [
+        "主题市场",
+        "区块市场",
+        "官网模板",
+        "买主题",
+        "服务商主题",
+        "试穿",
+        "已拥有",
+        "授权续费",
+        "一键应用"
+      ],
+      "related": [
+        "website.theme-style",
+        "website.partner-kit"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/theme-market/index.vue:217",
+          "note": "主题与区块市场说明、页签、筛选、应用主题说明"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectSiteMarketMenu.php:12",
+          "note": "该菜单挂在「官网」下，随官网菜单显隐"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "对外收集信息或发通知：用「问卷管理」建问卷，标题和说明写自己公司名称，发布后有公开链接和二维码",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ]
+    },
+    {
+      "id": "website.delegate-build",
+      "title": "让合作伙伴代建官网（授权与确认发布）",
+      "support": "no",
+      "summary": "当前未开放：官网和官网建设服务都还没有对企业开放，不能授权合作伙伴代建。",
+      "can": [
+        "平台开启后：超管点「授权服务商」，选本企业买过的官网建设服务单；也可点「授权平台协助」，平台只改草稿、不发布",
+        "平台开启后：授权有有效期，可「续期」「撤销」，撤销立即失效；有「访问记录」可查",
+        "平台开启后：合作伙伴点发布会产生一张待确认申请，在「确认发布」页签点「发布上线」或「驳回」（驳回要写原因）",
+        "平台开启后：数据来源只能用你在「内容」里选好的表单"
+      ],
+      "cannot": [
+        "目前左侧没有「官网」菜单，直接输入地址也打不开，需由平台开启（开启后还需专业版及以上套餐）",
+        "代建服务商不能看表单数据、不能改官网访问地址、不能撤回官网、不能用 AI 扣你的点数",
+        "新建、续期授权和改设置只有企业超管；管理员可撤销授权、确认发布",
+        "需要先在应用市场购买官网建设服务；官网菜单隐藏时入口同样看不到"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启官网后的操作",
+        "在应用市场买官网建设服务，拿到服务单",
+        "进「官网」→「服务商代建授权」（改名后显示为「合作伙伴代建授权」），点「授权服务商」选服务单",
+        "合作伙伴进入编辑，点发布后在「确认发布」页签预览并点「发布上线」",
+        "不需要时在「授权」页签点「撤销」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "在「生态合作 → 合作伙伴名录」找合作伙伴，线下另行建站",
+        "确实需要官网的，联系平台客服登记，了解开放安排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "SITE_DELEGATE_ENABLED",
+        "SITE_DELEGATE_ALLOW_AI",
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "MARKET_SERVICE_PRODUCTS_ENABLED"
+      ],
+      "questions": [
+        "能找人帮我搭官网吗？",
+        "服务商代建官网能看到我的数据吗？",
+        "怎么授权服务商编辑官网？",
+        "授权能撤销吗？",
+        "代建发布要我确认吗？",
+        "代建服务怎么买？"
+      ],
+      "keywords": [
+        "官网代建",
+        "代建授权",
+        "服务商代建",
+        "授权平台协助",
+        "确认发布",
+        "官网建设服务",
+        "撤销授权",
+        "访问记录"
+      ],
+      "related": [
+        "website.partner-site-projects",
+        "website.menu-entry",
+        "partner.help-me-build"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/website/delegate/index.vue:272",
+          "note": "授权服务商、授权平台协助、续期撤销、确认发布"
+        },
+        {
+          "path": "product/site-handoff/Q3.md:7",
+          "note": "代建范围：只能改官网，不能看表单数据，发布默认需客户确认，AI 默认不允许"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:40",
+          "note": "官网子项「服务商代建授权」改名「合作伙伴代建授权」"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "website.partner-site-projects",
+      "title": "合作伙伴代企业建官网（代建项目）",
+      "support": "no",
+      "summary": "当前未开放：客户端的「官网」还没有启用，官网建设服务也不能上架售卖，所以暂时接不到代建项目，「代建项目」列表会是空的。",
+      "can": [
+        "平台开启后：「代建项目」列表看企业、官网、状态、有效期、发布状态",
+        "平台开启后：伙伴管理员可「指派员工」（填用户 ID，最多 20 人），管理员不用指派也能进入",
+        "平台开启后：代建中有待确认发布申请时可「撤回申请」，也可「结束」项目或「退出代建」",
+        "平台开启后：代建请求都有访问记录和审计"
+      ],
+      "cannot": [
+        "目前客户没有入口授权你代建官网，需由平台开启",
+        "只能改官网编辑器里的内容，到不了表单数据或其他系统接口",
+        "不能新接或更换数据来源，不能撤回官网、不能改访问地址，AI 默认不可用",
+        "客户未授权或授权失效时看不到项目"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "先在应用市场上架并卖出「官网建设」服务，客户在企业端授权",
+        "进「合作伙伴中心」→「代建项目」，在列表点「进入编辑」",
+        "改好后点发布，等客户在「确认发布」处通过；需要时点「撤回申请」"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "SITE_DELEGATE_ENABLED",
+        "SITE_DELEGATE_ALLOW_AI",
+        "JDY2_WEBSITE_MENU_HIDDEN",
+        "MARKET_SERVICE_PRODUCTS_ENABLED"
+      ],
+      "questions": [
+        "客户授权后我怎么进他们官网编辑？",
+        "代建官网需要客户确认发布吗？",
+        "代建项目在哪看？",
+        "能不能用 AI 帮客户写官网内容？",
+        "怎么指派员工做官网代建？"
+      ],
+      "keywords": [
+        "代建项目",
+        "官网代建",
+        "代建授权",
+        "进入编辑",
+        "指派员工",
+        "确认发布",
+        "退出代建"
+      ],
+      "related": [
+        "website.delegate-build"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/site-projects/index.vue:273",
+          "note": "代建项目列表、指派员工、结束、退出代建"
+        },
+        {
+          "path": "product/site-handoff/Q3.md:7",
+          "note": "代建路径白名单、不能 AI、不能改数据来源"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "有建站客户的，先在线下签约，用其他工具建站",
+        "在「官网素材」里先练手制作主题和区块，导出备用"
+      ]
+    },
+    {
+      "id": "website.partner-kit",
+      "title": "合作伙伴做官网主题 / 区块并上架售卖",
+      "support": "partial",
+      "summary": "目前只能做、不能卖：合作伙伴可在「官网素材」里制作主题和区块、检查、预览、导出；服务商上架当前未开放，不能提交审核和销售。",
+      "can": [
+        "「新建素材」选区块或主题、填标识和名称，从示例或空白开始",
+        "在线编辑文件、上传图片和必需的桌面/手机截图，预览可切换主题和宽度",
+        "「检查」列出错误和文件行号，「导出 zip」「导入 zip」，「版本」查看审核结果"
+      ],
+      "cannot": [
+        "不能写 JavaScript，轮播、选项卡、折叠、看大图由平台提供",
+        "服务商上架当前未开放，「提交上架」按钮置灰，需由平台开启"
+      ],
+      "steps": [
+        "进「合作伙伴中心」→「官网素材」，点「新建素材」",
+        "在编辑器改文件、传图片和截图，点「检查」直到通过",
+        "点「导出 zip」留存，等平台开放上架后再提交"
+      ],
+      "nav": [
+        {
+          "label": "打开官网素材",
+          "path": "/partner-center/site-kit"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "partner"
+      ],
+      "plans": [],
+      "switches": [
+        "SITE_PARTNER_KIT_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SITE_ITEMS_ENABLED"
+      ],
+      "questions": [
+        "我做的官网模板怎么上架卖？",
+        "能给平台做官网区块赚钱吗？",
+        "素材包能写 JS 吗？",
+        "官网素材怎么提交审核？",
+        "素材要什么格式？",
+        "为什么提交上架按钮是灰的？"
+      ],
+      "keywords": [
+        "官网素材",
+        "素材工具",
+        "主题开发",
+        "区块开发",
+        "提交上架",
+        "导出zip",
+        "服务商开发",
+        "官网模板上架"
+      ],
+      "related": [
+        "partner.market-apply",
+        "website.theme-market",
+        "partner.distribution"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/partner-center/site-kit/index.vue:143",
+          "note": "素材工具页：新建素材、导入 zip、提交说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/partner-center/site-kit/components/listing-gate.ts:24",
+          "note": "平台未开放服务商上架或不在白名单时不能提交"
+        },
+        {
+          "path": "product/site-handoff/Q2-服务商开发指南.md:5",
+          "note": "只交数据不交代码，不能写 JavaScript"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "暂不能提交时，可先在素材工具里制作、检查并导出 zip，待资格开放后再提交"
+      ]
+    }
+  ]
+}

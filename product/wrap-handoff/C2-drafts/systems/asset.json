@@ -1,0 +1,344 @@
+{
+ "system": "固定资产",
+ "roles": [
+  {
+   "key": "role:asset_admin",
+   "name": "资产管理员"
+  }
+ ],
+ "columns": [
+  {
+   "key": "asset",
+   "type": "form",
+   "name": "资产台账",
+   "publish": "roles",
+   "roles": [
+    "role:asset_admin"
+   ],
+   "fields": [
+    {
+     "code": "asset_no",
+     "type": "serial_number",
+     "label": "资产编号"
+    },
+    {
+     "code": "asset_name",
+     "type": "input_text",
+     "label": "资产名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "类别",
+     "required": true,
+     "options": [
+      "电子设备",
+      "办公家具",
+      "机器设备",
+      "车辆",
+      "其他"
+     ]
+    },
+    {
+     "code": "model",
+     "type": "input_text",
+     "label": "规格型号",
+     "maxLength": 100
+    },
+    {
+     "code": "value",
+     "type": "number",
+     "label": "原值",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "buy_date",
+     "type": "date_time",
+     "label": "购入日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "location",
+     "type": "input_text",
+     "label": "存放地点",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "keeper",
+     "type": "member_picker",
+     "label": "保管人"
+    },
+    {
+     "code": "asset_status",
+     "type": "select",
+     "label": "状态",
+     "required": true,
+     "options": [
+      "在用",
+      "闲置",
+      "维修中",
+      "已报废"
+     ],
+     "default": "闲置"
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "资产照片"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "borrow",
+   "type": "flow_form",
+   "name": "领用申请",
+   "fields": [
+    {
+     "code": "bo_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "领用人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "asset_name",
+     "type": "input_text",
+     "label": "资产名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "asset_no",
+     "type": "input_text",
+     "label": "资产编号",
+     "maxLength": 100,
+     "description": "由资产管理员发放时核对"
+    },
+    {
+     "code": "use_date",
+     "type": "date_time",
+     "label": "领用日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "return_date",
+     "type": "date_time",
+     "label": "预计归还日期",
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "用途",
+     "required": true
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "资产管理员发放",
+     "mode": "role",
+     "role": "role:asset_admin"
+    }
+   ],
+   "print": {
+    "name": "资产领用单",
+    "fields": [
+     "bo_no",
+     "applicant",
+     "asset_name",
+     "asset_no",
+     "use_date",
+     "return_date",
+     "reason"
+    ],
+    "sign": [
+     "领用人",
+     "部门负责人",
+     "资产管理员"
+    ]
+   }
+  },
+  {
+   "key": "scrap",
+   "type": "flow_form",
+   "name": "报废申请",
+   "fields": [
+    {
+     "code": "sc_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "asset_name",
+     "type": "input_text",
+     "label": "资产名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "asset_no",
+     "type": "input_text",
+     "label": "资产编号",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "kind",
+     "type": "select",
+     "label": "报废原因",
+     "required": true,
+     "options": [
+      "损坏无法修复",
+      "超过使用年限",
+      "技术淘汰",
+      "丢失",
+      "其他"
+     ]
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "情况说明",
+     "required": true
+    },
+    {
+     "code": "residual",
+     "type": "number",
+     "label": "预计残值",
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "资产照片"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "资产管理员确认",
+     "mode": "role",
+     "role": "role:asset_admin"
+    }
+   ],
+   "print": {
+    "name": "资产报废单",
+    "fields": [
+     "sc_no",
+     "asset_name",
+     "asset_no",
+     "kind",
+     "residual",
+     "reason"
+    ],
+    "sign": [
+     "申请人",
+     "部门负责人",
+     "资产管理员"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "资产看板",
+   "publish": "roles",
+   "roles": [
+    "role:asset_admin"
+   ],
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "资产数量",
+     "source": "asset",
+     "field": "asset_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "资产原值合计",
+     "source": "asset",
+     "field": "value",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "领用申请数",
+     "source": "borrow",
+     "field": "bo_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "报废申请数",
+     "source": "scrap",
+     "field": "sc_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "原值按类别",
+     "source": "asset",
+     "by": "category",
+     "field": "value",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "资产状态分布",
+     "source": "asset",
+     "by": "asset_status",
+     "field": "asset_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "报废原因分布",
+     "source": "scrap",
+     "by": "kind",
+     "field": "sc_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "资产清单",
+     "source": "asset",
+     "fields": [
+      "asset_no",
+      "asset_name",
+      "category",
+      "value",
+      "location",
+      "asset_status"
+     ]
+    }
+   ]
+  }
+ ]
+}

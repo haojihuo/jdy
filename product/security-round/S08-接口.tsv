@@ -1,0 +1,64 @@
+服务	方法	路径	结论	实测还是读代码	备注
+company-service	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/aggregate/definition	安全	实测	authorizeDashboardDesignable：仅设计器可用范围管理员可读；a_emp/跨企业/未登录 403/401
+company-service	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/aggregate/definition	安全	实测	写入需表单设计器维护权限+范围：a_emp/收回权限/没勾维护/跨企业/未登录全被拒；a_admin_a 仅限其 A 系统
+company-service	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/definition	安全	实测	authorizeDashboardDesignable：仅设计器可用范围管理员可读；a_emp/跨企业/未登录 403/401
+company-service	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/definition	安全	实测	写入需表单设计器维护权限+范围：a_emp/收回权限/没勾维护/跨企业/未登录全被拒；a_admin_a 仅限其 A 系统
+company-service	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/published	安全	实测	发布成员+系统可访问校验：员工本人可读定义，非成员/跨企业/未登录被拒(403/401)
+datafactory-service	GET	/api/v1/connections	安全	实测	列表只回 has_password 布尔，不回明文密码(Z-042)；company 严格隔离(直连换头只见本企业)
+datafactory-service	POST	/api/v1/connections	安全	实测	创建需先连通(内网地址被 Z-043 拒 422)；company 隔离；未登录/低权被拒
+datafactory-service	POST	/api/v1/connections/test	安全	实测	Z-043 SSRF 守卫实测：127.0.0.1/localhost/[::1]/10./192.168./100.64./169.254/metadata.google.internal/0.0.0.0 全 422 拒；非常规端口拒；对外错误脱敏
+datafactory-service	DELETE	/api/v1/connections/{connectionId}	安全	实测	company 严格隔离：跨企业(直连 co12→co11 连接)404/「连接不存在」；改址错误脱敏；PUT 改 host/user 触发 Z-042 需重填密码
+datafactory-service	PUT	/api/v1/connections/{connectionId}	安全	实测	company 严格隔离：跨企业(直连 co12→co11 连接)404/「连接不存在」；改址错误脱敏；PUT 改 host/user 触发 Z-042 需重填密码
+datafactory-service	GET	/api/v1/connections/{connectionId}/tables	安全	实测	company 严格隔离：跨企业(直连 co12→co11 连接)404/「连接不存在」；改址错误脱敏；PUT 改 host/user 触发 Z-042 需重填密码
+datafactory-service	GET	/api/v1/connections/{connectionId}/tables/{table}/fields	安全	实测	company 严格隔离：跨企业(直连 co12→co11 连接)404/「连接不存在」；改址错误脱敏；PUT 改 host/user 触发 Z-042 需重填密码
+datafactory-service	GET	/api/v1/cube/apps	安全	实测	CubeGatewayClient 仅带 X-Company-Id：跨企业/他系统 system_id 一律 404；需数据工厂菜单；未登录/低权被拒
+datafactory-service	GET	/api/v1/cube/apps/{appId}/menus	安全	实测	CubeGatewayClient 仅带 X-Company-Id：跨企业/他系统 system_id 一律 404；需数据工厂菜单；未登录/低权被拒
+datafactory-service	GET	/api/v1/cube/menus/{menuId}/fields	安全	实测	CubeGatewayClient 仅带 X-Company-Id：跨企业/他系统 system_id 一律 404；需数据工厂菜单；未登录/低权被拒
+datafactory-service	POST	/api/v1/cube/menus/{menuId}/preview	安全	实测	CubeGatewayClient 仅带 X-Company-Id：跨企业/他系统 system_id 一律 404；需数据工厂菜单；未登录/低权被拒
+datafactory-service	GET	/api/v1/data-sources	安全	实测	company+app 隔离；需数据工厂菜单；未登录/低权被拒(data-sources/test 路由 404 被 {sourceCode} 覆盖)
+datafactory-service	GET	/api/v1/data-sources/test	安全	实测	company+app 隔离；需数据工厂菜单；未登录/低权被拒(data-sources/test 路由 404 被 {sourceCode} 覆盖)
+datafactory-service	GET	/api/v1/data-sources/{sourceCode}/fields	安全	实测	company+app 隔离；需数据工厂菜单；未登录/低权被拒(data-sources/test 路由 404 被 {sourceCode} 覆盖)
+datafactory-service	GET	/api/v1/data-sources/{sourceCode}/preview	安全	实测	company+app 隔离；需数据工厂菜单；未登录/低权被拒(data-sources/test 路由 404 被 {sourceCode} 覆盖)
+datafactory-service	POST	/api/v1/datasets/cube-menu	安全	实测	跨企业用他企业 connection_id 被拒(查无连接)；需菜单；未登录/低权被拒
+datafactory-service	POST	/api/v1/datasets/database	安全	实测	跨企业用他企业 connection_id 被拒(查无连接)；需菜单；未登录/低权被拒
+datafactory-service	DELETE	/api/v1/file-import/sources/{sourceCode}	安全	实测	job/source 按 company 归属：跨企业 jobId/sourceCode 404；upload 校验 OSS 文件归属(enterprise_id);未登录/低权被拒
+datafactory-service	POST	/api/v1/file-import/upload	安全	实测	job/source 按 company 归属：跨企业 jobId/sourceCode 404；upload 校验 OSS 文件归属(enterprise_id);未登录/低权被拒
+datafactory-service	POST	/api/v1/file-import/{jobId}/confirm	安全	实测	job/source 按 company 归属：跨企业 jobId/sourceCode 404；upload 校验 OSS 文件归属(enterprise_id);未登录/低权被拒
+datafactory-service	POST	/api/v1/file-import/{jobId}/parse	安全	实测	job/source 按 company 归属：跨企业 jobId/sourceCode 404；upload 校验 OSS 文件归属(enterprise_id);未登录/低权被拒
+datafactory-service	GET	/api/v1/flows	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/quota	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/save	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	PATCH	/api/v1/flows/title	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	DELETE	/api/v1/flows/{flowId}	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/{flowId}	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/{flowId}/copy	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	DELETE	/api/v1/flows/{flowId}/draft	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/{flowId}/draft	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/{flowId}/draft	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/{flowId}/output-data	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/{flowId}/publish	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/{flowId}/run	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/{flowId}/run-logs	安全	实测	run 日志按 company+flow 归属；跨企业(直连换头)404；错误堆栈已抹(Z-004)；rerun 偶发500(非安全，运行中态健壮性)
+datafactory-service	GET	/api/v1/flows/{flowId}/run-logs/{logId}	安全	实测	run 日志按 company+flow 归属；跨企业(直连换头)404；错误堆栈已抹(Z-004)；rerun 偶发500(非安全，运行中态健壮性)
+datafactory-service	POST	/api/v1/flows/{flowId}/run-logs/{logId}/rerun	安全	实测	run 日志按 company+flow 归属；跨企业(直连换头)404；错误堆栈已抹(Z-004)；rerun 偶发500(非安全，运行中态健壮性)
+datafactory-service	GET	/api/v1/flows/{flowId}/run-logs/{logId}/status	安全	实测	run 日志按 company+flow 归属；跨企业(直连换头)404；错误堆栈已抹(Z-004)；rerun 偶发500(非安全，运行中态健壮性)
+datafactory-service	GET	/api/v1/flows/{flowId}/schedule	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	POST	/api/v1/flows/{flowId}/schedule	安全	实测	CompanyScope/OutputTableOwnershipGuard：跨企业 flowId 全 404；客户端自带物理表名被忽略(服务端生成 df_rt_<co>_..)；未登录/低权被拒
+datafactory-service	GET	/api/v1/flows/{flowId}/scheduled-run	安全	实测+读代码	服务侧 VerifyCronCallbackSecret：直连无/错 secret 401；要求 company 与 flow 一致(RunCompanyContextGuard)
+gateway	GET	/api/v1/data-factory/flows/{flowId}/scheduled-run	安全	实测	DataFactoryCronCallbackGuard：无 X-Cron-Secret/错误 secret 一律 401(Unauthorized)；用户 Bearer 也不认
+gateway	ANY	/api/v1/data-factory/{path?}	安全	实测	网关 Jdy2DataFactoryGuard：拒 %XX/控制字符/internal/.. ；强制数据工厂菜单(enforce)；未登录401、无菜单403；/internal/ 直连下游被挡
+gateway	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/aggregate/definition	安全	实测	authorizeDashboardDesignable：仅设计器可用范围管理员可读；a_emp/跨企业/未登录 403/401
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/aggregate/definition	安全	实测	写入需表单设计器维护权限+范围：a_emp/收回权限/没勾维护/跨企业/未登录全被拒；a_admin_a 仅限其 A 系统
+gateway	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/definition	安全	实测	authorizeDashboardDesignable：仅设计器可用范围管理员可读；a_emp/跨企业/未登录 403/401
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/definition	安全	实测	写入需表单设计器维护权限+范围：a_emp/收回权限/没勾维护/跨企业/未登录全被拒；a_admin_a 仅限其 A 系统
+gateway	GET	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/published	安全	实测	发布成员+系统可访问校验：员工本人可读定义，非成员/跨企业/未登录被拒(403/401)
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query	有问题	实测	S08-1 已发布看板不转发表单 data_scope：manage_own 员工经看板看到全企业合计/去重值。低权/跨企业/未登录其余越权均被拒，库已核对
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/aggregate	有问题	实测	S08-1 已发布看板不转发表单 data_scope：manage_own 员工经看板看到全企业合计/去重值。低权/跨企业/未登录其余越权均被拒，库已核对
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/draft-aggregate	安全	实测	仅设计器维护权限可用(draft 走 authorizeDashboardDesignable)；低权/查看者/跨企业/未登录全 403/401；跨系统取数受 company+系统范围限制
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/draft-dataset	安全	实测	仅设计器维护权限可用(draft 走 authorizeDashboardDesignable)；低权/查看者/跨企业/未登录全 403/401；跨系统取数受 company+系统范围限制
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/draft-field-distinct	安全	实测	仅设计器维护权限可用(draft 走 authorizeDashboardDesignable)；低权/查看者/跨企业/未登录全 403/401；跨系统取数受 company+系统范围限制
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/draft-table	安全	实测	仅设计器维护权限可用(draft 走 authorizeDashboardDesignable)；低权/查看者/跨企业/未登录全 403/401；跨系统取数受 company+系统范围限制
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/field-distinct	有问题	实测	S08-1 已发布看板不转发表单 data_scope：manage_own 员工经看板看到全企业合计/去重值。低权/跨企业/未登录其余越权均被拒，库已核对
+gateway	POST	/api/v1/system-apps/{systemAppId}/columns/{columnId}/dashboard/runtime-query/table	有问题	实测	S08-2 sort_field 自授权把未绑定敏感字段(身份证)投影进明细 items；叠加 S08-1 查看者无视表单数据范围看全企业行。14 身份实测，库已核对
+gateway	GET	/api/v1/system-apps/{systemAppId}/dashboard/data-factory/flows	安全	实测	走 authorizeDashboardDesignable + company 隔离；a_emp/跨企业/未登录被拒；只读本企业已发布数据流
+gateway	GET	/api/v1/system-apps/{systemAppId}/dashboard/data-factory/flows/{flowId}/fields	安全	实测	走 authorizeDashboardDesignable + company 隔离；a_emp/跨企业/未登录被拒；只读本企业已发布数据流

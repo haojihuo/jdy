@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 工作台 · 计划模式原型（跨表单）</title>
+<style>
+:root{
+  --pri:#409eff;--pri-soft:#ecf5ff;
+  --tx:#303133;--tx2:#606266;--tx3:#909399;--line:#e4e7ed;--line2:#ebeef5;--bg:#f5f7fa;
+  --add:#16a34a;--add-soft:#ecfdf3;--add-line:#86efac;
+  --mod:#2563eb;--mod-soft:#eff6ff;--mod-line:#93c5fd;
+  --del:#dc2626;--del-soft:#fef2f2;--del-line:#fca5a5;
+  --rel:#94a3b8;--rel-soft:#f8fafc;
+  --move:#7c3aed;--move-soft:#f5f3ff;
+  --warn:#b45309;--warn-soft:#fffbeb;--warn-line:#fcd34d;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--tx);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+
+.btn{height:32px;padding:0 15px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;white-space:nowrap;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.btn:hover{border-color:#c6e2ff;background:var(--pri-soft);color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:#66b1ff;border-color:#66b1ff;color:#fff}
+.btn.plain{color:var(--pri);border-color:#a0cfff;background:var(--pri-soft)}
+.btn.plain:hover{background:var(--pri);color:#fff}
+.btn.sm{height:28px;padding:0 11px;font-size:12px}
+.btn.xs{height:24px;padding:0 8px;font-size:12px}
+.btn.txt{border-color:transparent;background:transparent}
+.btn.txt:hover{background:#f2f3f5;color:var(--tx)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;border:1px solid #d9ecff;background:var(--pri-soft);color:var(--pri);white-space:nowrap}
+.tag.ok{border-color:#e1f3d8;background:#f0f9eb;color:#67c23a}
+.tag.warn{border-color:#faecd8;background:#fdf6ec;color:#e6a23c}
+
+/* 演示条 */
+.demo{flex:none;display:flex;align-items:center;gap:10px;padding:6px 14px;background:#1f2937;color:#e5e7eb;font-size:12px}
+.demo b{color:#fff;font-weight:600}
+.demo button{height:24px;padding:0 10px;border-radius:4px;border:1px solid #4b5563;background:#374151;color:#e5e7eb;font-size:12px}
+.demo button.on{background:#409eff;border-color:#409eff;color:#fff}
+.demo .sp{flex:1}
+
+/* 顶栏 */
+.hd{flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line2)}
+.hd .div{width:1px;height:16px;background:var(--line)}
+.hd h1{margin:0 4px;font-size:16px;font-weight:600}
+.hd .sp{flex:1}
+
+/* 三栏 */
+.bd{flex:1;min-height:0;display:flex;overflow:hidden}
+.chat{flex:0 0 32%;min-width:400px;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line2)}
+.chat-t{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line2);font-weight:600}
+.chat-t label{font-weight:400;font-size:12px;color:var(--tx3);display:flex;align-items:center;gap:6px;cursor:pointer}
+.sw{position:relative;width:32px;height:16px;border-radius:8px;background:#dcdfe6;transition:.2s;border:0;padding:0}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--pri)}.sw.on::after{left:18px}
+.msgs{flex:1;min-height:0;overflow-y:auto;padding:18px 14px 20px;display:flex;flex-direction:column;gap:18px}
+.u{align-self:flex-end;max-width:85%;background:var(--pri-soft);border-radius:10px 10px 2px 10px;padding:8px 12px;font-size:13px;line-height:1.7;white-space:pre-wrap}
+.ai{display:flex;gap:8px;align-items:flex-start}
+.ai .av{flex:none;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#409eff,#8b5cf6);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:600}
+.ai .ab{flex:1;min-width:0;font-size:13px;line-height:1.7;color:var(--tx2)}
+.mtag{display:inline-block;font-size:11px;color:var(--tx3);margin-bottom:4px}
+.mtag i{font-style:normal;padding:0 6px;border-radius:3px;background:#f2f3f5}
+.mtag i.plan{background:#f3f0ff;color:#6d28d9}
+.think{color:var(--tx3);font-size:13px}
+.think span{display:inline-block;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.txt-msg p{margin:0 0 6px}
+.txt-msg ol,.txt-msg ul{margin:4px 0 6px;padding-left:20px}
+.txt-msg li{margin:2px 0}
+.txt-msg h4{margin:8px 0 2px;font-size:13px;color:var(--tx)}
+.undo{color:var(--pri);background:none;border:0;padding:0;font-size:12px}
+.undo:hover{text-decoration:underline}
+
+/* 对话卡 */
+.card{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px 14px 14px;font-size:13px;line-height:1.65;color:var(--tx2)}
+.card.dim{opacity:.55}
+.card.danger{border-color:var(--del-line)}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:6px}
+.card-h b{font-size:14px;color:var(--tx);font-weight:600}
+.card-h small{font-size:12px;color:var(--tx3)}
+.card p{margin:0 0 8px}
+.scope{margin:0 0 8px;padding:7px 10px;border-radius:6px;background:#f5f7fa;color:var(--tx);font-weight:600}
+.grp{margin-top:8px}
+.grp-h{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--tx);margin-bottom:3px}
+.grp-h .new{font-size:11px;color:var(--add);font-weight:600}
+.items{margin:0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:4px}
+.items li{display:flex;gap:6px;align-items:flex-start}
+.chip{flex:none;font-size:11px;line-height:18px;padding:0 6px;border-radius:3px;margin-top:2px;font-weight:600;white-space:nowrap}
+.chip.add{background:var(--add-soft);color:var(--add);border:1px solid var(--add-line)}
+.chip.mod{background:var(--mod-soft);color:var(--mod);border:1px solid var(--mod-line)}
+.chip.del{background:var(--del-soft);color:var(--del);border:1px solid var(--del-line)}
+.chip.pend{background:#fff7ed;color:#c2410c;border:1px solid #fdba74}
+.chip.rel{background:var(--rel-soft);color:#64748b;border:1px solid #cbd5e1}
+.chip.move{background:var(--move-soft);color:var(--move);border:1px solid #c4b5fd}
+.loss{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--del-soft);border:1px solid var(--del-line);color:#991b1b}
+.loss b{display:block;margin-bottom:2px}
+.loss ul{margin:0;padding-left:18px}
+.note{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--warn-soft);border:1px solid var(--warn-line);color:var(--warn)}
+.since{margin-bottom:8px;padding:6px 10px;border-radius:6px;background:#f3f0ff;color:#5b21b6}
+.card-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.card-f .sep{flex:1}
+.counts{font-size:12px;color:var(--tx3);margin-top:8px}
+.counts em{font-style:normal;font-weight:600}
+.a{color:var(--add)}.m{color:var(--mod)}.d{color:var(--del)}.p{color:#c2410c}
+.check{margin:6px 0 0;padding:8px 10px;border-radius:6px;background:#f0fdf4;border:1px solid var(--add-line);color:#166534}
+.check ul{margin:2px 0 0;padding-left:18px}
+.contrast{padding:8px 10px;border-radius:6px;border:1px dashed #a78bfa;background:#faf5ff;color:#5b21b6;font-size:12px}
+
+/* 输入框 */
+.composer{flex:none;margin:0 12px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 10px}
+.composer:focus-within{border-color:var(--pri)}
+.composer textarea{width:100%;border:0;resize:none;outline:0;min-height:58px;font-size:13px;line-height:1.6}
+.cbar{display:flex;align-items:center;gap:8px;margin-top:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;padding:2px;background:#f5f7fa}
+.seg button{height:22px;padding:0 10px;border:0;border-radius:11px;background:transparent;font-size:12px;color:var(--tx2)}
+.seg button.on{background:#fff;color:var(--tx);box-shadow:0 1px 2px rgb(0 0 0/12%);font-weight:600}
+.seg button.on.plan{color:#6d28d9}
+.model{font-size:12px;color:var(--tx3)}
+.cbar .sp{flex:1}
+.send{width:30px;height:30px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:15px;display:grid;place-items:center}
+.send:disabled{background:#c0c4cc}
+.mode-hint{font-size:11px;color:var(--tx3);margin-top:4px}
+.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgb(64 158 255/50%)}70%{box-shadow:0 0 0 8px rgb(64 158 255/0)}100%{box-shadow:0 0 0 0 rgb(64 158 255/0)}}
+
+/* 目录 */
+.tree{flex:none;width:200px;border-right:1px solid var(--line2);background:#fafbfc;padding:10px 8px;overflow:auto}
+.tree h3{margin:4px 8px 8px;font-size:13px;color:var(--tx3);font-weight:500}
+.tg{padding:6px 8px;font-size:13px;color:var(--tx3)}
+.tn{display:flex;align-items:center;gap:6px;width:100%;padding:7px 8px 7px 20px;border:0;background:none;border-radius:6px;text-align:left;font-size:13px}
+.tn:hover{background:#eef1f6}
+.tn.on{background:var(--pri-soft);color:var(--pri);font-weight:600}
+.tn .dot{width:6px;height:6px;border-radius:50%;margin-left:auto}
+.tn .dot.fresh{background:var(--add)}
+
+/* 主内容区 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}
+.tabbar{flex:none;height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line2)}
+.tabbar b{font-size:14px}
+.tabbar span{color:var(--tx3);font-size:13px}
+.tabs{margin-left:auto;display:flex;gap:18px;height:100%}
+.tabs button{border:0;background:none;height:100%;padding:0 2px;font-size:13px;color:var(--tx2);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--pri);border-color:var(--pri)}
+.pending{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--warn-soft);border-bottom:1px solid var(--warn-line);color:var(--warn);font-size:13px}
+.pending .sp{flex:1}
+.canvas{flex:1;min-height:0;overflow:auto;padding:20px 24px;background:#f7f8fa}
+.sheet{max-width:860px;margin:0 auto;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:20px 22px}
+.sheet h2{margin:0 0 14px;font-size:16px}
+.cv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}
+.cv-f{min-width:0}
+.cv-f.full{grid-column:1/-1}
+.cv-f .lb{font-size:13px;color:var(--tx2);margin-bottom:4px}
+.cv-f .lb i{color:#f56c6c;font-style:normal;margin-right:2px}
+.cv-f .ip{min-height:32px;border:1px solid #dcdfe6;border-radius:4px;padding:5px 10px;font-size:12px;color:#a8abb2;display:flex;align-items:center}
+.cv-f.fresh .ip{border-color:var(--add);background:var(--add-soft)}
+.cv-f.fresh .lb::after{content:"刚改的";margin-left:6px;font-size:11px;color:var(--add)}
+.cv-f.changed .ip{border-color:var(--mod);background:var(--mod-soft)}
+.cv-f.changed .lb::after{content:"刚改的";margin-left:6px;font-size:11px;color:var(--mod)}
+.cv-flow{margin-top:18px;font-size:13px;color:var(--tx2)}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgb(0 0 0/45%);display:grid;place-items:center;z-index:50}
+.dlg{width:min(1200px,96vw);height:min(900px,94vh);background:#fff;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgb(0 0 0/25%)}
+.dlg-h{flex:none;display:flex;align-items:center;gap:10px;padding:14px 20px 10px}
+.dlg-h h2{margin:0;font-size:17px}
+.dlg-h small{color:var(--tx3)}
+.dlg-h .sp{flex:1}
+.x{width:30px;height:30px;border:0;background:none;font-size:20px;color:var(--tx3);border-radius:4px}
+.x:hover{background:#f2f3f5}
+.legend{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 20px;background:#fafbfc;border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);font-size:13px}
+.legend .lg{display:flex;align-items:center;gap:6px}
+.legend .bx{width:26px;height:16px;border-radius:3px;border:2px solid}
+.legend .bx.add{border-color:var(--add);background:var(--add-soft)}
+.legend .bx.mod{border-color:var(--mod);background:var(--mod-soft)}
+.legend .bx.del{border-color:var(--del);background:var(--del-soft)}
+.legend .bx.rel{border:2px dashed var(--rel);background:var(--rel-soft)}
+.legend .bx.pend{border:2px dashed #ea580c;background:#fff7ed}
+.legend .ar{width:30px;height:0;border-top:3px dashed var(--move);position:relative}
+.legend .ar::after{content:"";position:absolute;right:-2px;top:-7px;border:5px solid transparent;border-left:8px solid var(--move)}
+.legend .sum{margin-left:auto;color:var(--tx2)}
+.legend .sum em{font-style:normal;font-weight:600}
+.publish-note{flex:none;padding:6px 20px;font-size:12px;color:var(--warn);background:var(--warn-soft);border-bottom:1px solid var(--warn-line)}
+.dtabs{flex:none;display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.dtabs button{display:flex;align-items:center;gap:6px;padding:8px 13px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;background:none;font-size:14px;color:var(--tx2);margin-bottom:-1px;white-space:nowrap}
+.dtabs button.on{background:#fff;border-color:var(--line);color:var(--tx);font-weight:600}
+.dtabs .bdg{font-size:11px;padding:0 6px;border-radius:9px;line-height:17px;font-weight:500}
+.bdg.m{background:var(--mod-soft);color:var(--mod)}
+.bdg.r{background:#f1f5f9;color:#64748b}
+.bdg.a{background:var(--add-soft);color:var(--add)}
+.bdg.p{background:#fff7ed;color:#c2410c}
+.bdg.v{background:#f3f0ff;color:#6d28d9}
+.dlg-b{flex:1;min-height:0;overflow:auto;padding:14px 20px 20px}
+
+/* 总览 */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:8px;border:2px solid #f97316;background:#fff7ed;color:#9a3412;margin-bottom:12px}
+.alert .ic{flex:none;width:22px;height:22px;border-radius:50%;background:#f97316;color:#fff;display:grid;place-items:center;font-weight:700}
+.alert b{color:#7c2d12}
+.alert .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ov-cap{font-size:13px;color:var(--tx2);margin:2px 0 6px}
+.graph{width:100%;border:1px solid var(--line2);border-radius:8px;background:#fcfcfd;display:block}
+.gcard{height:100%;border-radius:8px;background:#fff;border:2px solid var(--line);padding:8px 10px;font-size:12px;line-height:1.5;color:var(--tx2);cursor:pointer;overflow:hidden;position:relative;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.gcard:hover{box-shadow:0 2px 10px rgb(0 0 0/12%)}
+.gcard.mod{border-color:var(--mod)}
+.gcard.add{border-color:var(--add);background:#fbfffc}
+.gcard.rel{border:2px dashed var(--rel);background:var(--rel-soft)}
+.gcard h4{margin:0 0 2px;font-size:14px;color:var(--tx);display:flex;align-items:center;gap:6px}
+.gcard .cnt{font-size:12px;margin-bottom:3px}
+.gcard ul{margin:0;padding-left:14px}
+.gcard li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .vchg{position:absolute;right:6px;top:6px;font-size:11px;padding:0 6px;border-radius:3px;background:#7c3aed;color:#fff}
+.gcard.flash{animation:flash 1s ease-in-out 3}
+@keyframes flash{50%{box-shadow:0 0 0 6px rgb(124 58 237/35%)}}
+.glabel{font-size:11px;font-weight:600;paint-order:stroke;stroke:#fcfcfd;stroke-width:4px;stroke-linejoin:round}
+
+.xflow{margin-top:14px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px}
+.xflow h5{margin:0 0 8px;font-size:13px}
+.xrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;row-gap:8px}
+.xbox{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;background:#fff}
+.xbox b{display:block;font-size:13px;color:var(--tx)}
+.xbox.add{border:2px solid var(--add);background:var(--add-soft)}
+.xstep{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--tx3);min-width:120px;text-align:center}
+.xstep .ln{width:100%;border-top:2px dashed #cbd5e1;margin:3px 0;position:relative}
+.xstep .ln::after{content:"";position:absolute;right:-2px;top:-6px;border:5px solid transparent;border-left:8px solid #cbd5e1}
+.xstep.add{color:var(--add);font-weight:600}
+.xstep.add .ln{border-top:2px solid var(--add)}
+.xstep.add .ln::after{border-left-color:var(--add)}
+
+/* 单据详细页 */
+.fpage{border-radius:8px;padding:16px 18px;border:1px solid var(--line2)}
+.fpage.related{border:2px dashed #cbd5e1;background:var(--rel-soft)}
+.fpage.added{border:2px solid var(--add);background:#fbfffc}
+.fpage-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.fpage-h h3{margin:0;font-size:16px}
+.fpage-n{font-size:13px;color:var(--tx3);margin-bottom:12px}
+.sec{font-size:13px;font-weight:600;color:var(--tx);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.sec::after{content:"";flex:1;height:1px;background:var(--line2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.f{position:relative;border:1px solid var(--line);border-radius:6px;padding:9px 11px 10px;background:#fff;min-width:0}
+.f.full{grid-column:1/-1}
+.f .lb{font-size:13px;color:var(--tx);font-weight:500;margin-bottom:5px;padding-right:64px}
+.f .lb i{color:#f56c6c;font-style:normal;margin-right:2px}
+.f .ip{min-height:30px;border:1px solid #e4e7ed;border-radius:4px;padding:4px 9px;font-size:12px;color:#a8abb2;background:#fff;display:flex;align-items:center}
+.tech{color:#c0c4cc;margin-left:4px}
+.f .bd2{position:absolute;right:8px;top:8px;font-size:11px;font-weight:600;padding:0 6px;border-radius:3px;line-height:18px;color:#fff}
+.f .chg{margin-top:7px;font-size:12px;line-height:1.6}
+.f .chg s{color:var(--tx3)}
+.f .cause{margin-top:6px;font-size:12px;font-weight:600;color:var(--mod)}
+.f .mv{margin-top:6px;font-size:12px;color:var(--move);font-weight:600}
+.f.add{border:2px solid var(--add);background:var(--add-soft)}
+.f.add .bd2{background:var(--add)}
+.f.add .chg{color:#166534}
+.f.mod{border:2px solid var(--mod);background:var(--mod-soft)}
+.f.mod .bd2{background:var(--mod)}
+.f.mod .chg{color:#1e40af}
+.f.mod .arrow{font-weight:700;margin:0 4px}
+.f.del{border:2px solid var(--del);background:var(--del-soft)}
+.f.del .bd2{background:var(--del)}
+.f.del .lb,.f.del .ip{text-decoration:line-through;color:#b91c1c}
+.f.del .chg{color:#991b1b}
+.f.del .cause{color:var(--del)}
+.f.pend{border:2px dashed #ea580c;background:#fff7ed;animation:pend 1.6s infinite}
+.f.pend .bd2{background:#ea580c}
+.f.pend .chg{color:#9a3412}
+@keyframes pend{50%{box-shadow:0 0 0 4px rgb(234 88 12/18%)}}
+.f .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fpage.related .f{border-color:#e2e8f0}
+.fpage.related .f .lb{color:#64748b}
+.warnline{margin-top:6px;font-size:12px;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:4px 7px}
+.sub{width:100%;border-collapse:collapse;font-size:12px;margin-top:2px}
+.sub th,.sub td{border:1px solid #e4e7ed;padding:5px 8px;text-align:left;font-weight:normal}
+.sub th{background:#f5f7fa;color:var(--tx2)}
+.sub td{color:#c0c4cc;height:26px}
+.flow{display:flex;align-items:stretch;flex-wrap:wrap;row-gap:10px}
+.fn{width:190px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;position:relative;font-size:12px;color:var(--tx2)}
+.fn b{display:block;font-size:13px;color:var(--tx);margin-bottom:2px;padding-right:38px}
+.fn.edge{width:auto;min-width:60px;display:grid;place-items:center;border-radius:20px;background:#f5f7fa;font-weight:600}
+.fn .bd2{position:absolute;right:7px;top:8px;font-size:11px;font-weight:600;padding:0 6px;border-radius:3px;line-height:18px;color:#fff}
+.fn.add{border:2px solid var(--add);background:var(--add-soft)}
+.fn.add .bd2{background:var(--add)}
+.fn.add .chg{color:#166534}
+.fn.cross{border-style:dashed}
+.fn .chg{margin-top:4px;line-height:1.55}
+.fa{display:grid;place-items:center;width:28px;color:#c0c4cc;font-size:18px}
+.metric{display:flex;flex-direction:column;gap:10px}
+.dlg-f{flex:none;display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line2);background:#fff}
+.dlg-f .hint{flex:1;font-size:12px;color:var(--tx3)}
+
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#303133;color:#fff;padding:9px 16px;border-radius:6px;font-size:13px;z-index:80;box-shadow:0 6px 20px rgb(0 0 0/20%);max-width:80vw}
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <b>原型演示</b><span>（这一条不是产品界面）</span>
+  <button id="dPlan" class="on" type="button">① 先看方案（计划模式）</button>
+  <button id="dDefault" type="button">② 直接改（默认模式，对比）</button>
+  <span class="sp"></span>
+  <span>提示：点发送开始；在原型里处理「会失效」那一项，或说「整改单的巡检备注留着让人手填」看第 2 版</span>
+  <button id="dReset" type="button">从头再来</button>
+</div>
+
+<header class="hd">
+  <button class="btn txt" type="button">‹ 返回</button>
+  <span class="div"></span>
+  <h1>门店巡检与整改管理</h1>
+  <span class="tag">AI 托管</span>
+  <span class="tag ok" id="phaseTag">已发布</span>
+  <span class="sp"></span>
+  <button class="btn pri" id="syncBtn" type="button" hidden>同步到系统</button>
+</header>
+
+<div class="bd">
+  <section class="chat">
+    <div class="chat-t">对话
+      <label><button class="sw" id="techSw" type="button" aria-label="看技术细节"></button>看技术细节</label>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer">
+      <textarea id="draft"></textarea>
+      <div class="cbar">
+        <div class="seg" role="group" aria-label="改法">
+          <button type="button" id="mDefault" title="说完就改，改完告诉你改了什么">直接改</button>
+          <button type="button" id="mPlan" class="plan" title="先出方案和原型图，你点头了再改">先看方案</button>
+        </div>
+        <span class="model">自动选模型 ▾</span>
+        <span class="sp"></span>
+        <span class="model" id="keyHint"></span>
+        <button class="send pulse" id="sendBtn" type="button" aria-label="发送">↑</button>
+      </div>
+      <div class="mode-hint" id="modeHint"></div>
+    </div>
+  </section>
+
+  <nav class="tree" id="tree"></nav>
+
+  <section class="main">
+    <div class="tabbar"><b>主内容区</b><span id="cvName"></span></div>
+    <div class="pending" id="pendingBar" hidden>
+      <span>有一版方案等你确认，<b>系统还没改</b>。右边看到的仍是现在的样子。</span>
+      <span class="sp"></span>
+      <button class="btn sm plain" type="button" data-open-preview>查看原型图</button>
+    </div>
+    <div class="canvas"><div class="sheet" id="canvas"></div></div>
+  </section>
+</div>
+
+<div class="mask" id="mask" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-h">
+      <h2 id="dlgTitle">原型图 · 只是预览，系统还没改</h2>
+      <small id="dlgVer"></small>
+      <span class="sp"></span>
+      <button class="x" type="button" id="dlgClose" aria-label="关闭">×</button>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="bx add"></span><b class="a">绿色 = 新增</b></span>
+      <span class="lg"><span class="bx mod"></span><b class="m">蓝色 = 修改</b></span>
+      <span class="lg"><span class="bx del"></span><b class="d">红色 = 删除 / 断开</b></span>
+      <span class="lg"><span class="bx rel"></span>灰色虚线 = 有关联，这次不改</span>
+      <span class="lg"><span class="ar"></span><b style="color:var(--move)">挪过去</b></span>
+      <span class="lg"><span class="bx pend"></span><b class="p">会失效，要你定</b></span>
+      <span class="sum" id="dlgSum"></span>
+    </div>
+    <div class="publish-note">这个系统已经在用。点「就这样做」后改的是工作台里的新版本，正在用的系统要再点「同步到系统」才会变。</div>
+    <div class="dtabs" id="dtabs"></div>
+    <div class="dlg-b" id="dlgBody"></div>
+    <div class="dlg-f">
+      <span class="hint" id="dlgHint">点「就这样做」才会真的改，几张单据一起改，要么全改好，要么一处都不动。</span>
+      <button class="btn" type="button" data-reject>不要了</button>
+      <button class="btn" type="button" data-more>我还要改</button>
+      <button class="btn pri" type="button" data-accept>就这样做</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const T = {
+    serial: ['自动编号', '流水号'],
+    text: ['手写一行字', '单行文本'],
+    para: ['写一段话', '多行文本'],
+    date: ['选日期', '日期时间'],
+    member: ['选一个人', '成员单选'],
+    pick: ['从几个固定选项里选一个', '下拉框'],
+    img: ['拍照或传图片', '图片'],
+    sub: ['一行一行填的明细', '子表单'],
+    relStore: ['从「门店档案」里选', '选择数据'],
+    relInspect: ['从「巡检单」里选', '选择数据'],
+    relFix: ['从「整改单」里选', '选择数据'],
+    fromInspect: ['从巡检单自动带出，不用填', '选择数据·带入'],
+    storeFromInspect: ['自动带出巡检单上的门店，不用填', '选择数据·带入'],
+    fromFix: ['从整改单自动带出，不用填', '选择数据·带入'],
+    metric: ['统计数字', '数据工厂报表'],
+  };
+
+  const DEMAND = '巡检单里的整改期限挪到整改单里，再加个复查单，整改完了自动生成复查单，店名都改成从门店档案里选，巡检单的备注删了';
+  const ORDER = ['inspect', 'fix', 'recheck', 'report', 'store'];
+
+  // ---------- 现在的系统 ----------
+  function baseForms() {
+    return {
+      store: {
+        name: '门店档案', group: '门店管理',
+        fields: [
+          { label: '门店编号', t: 'serial' },
+          { label: '门店名称', t: 'text', req: true },
+          { label: '所属区域', t: 'pick', opts: '华东 / 华南 / 华北' },
+          { label: '店长', t: 'member', req: true },
+          { label: '地址', t: 'text' },
+          { label: '营业状态', t: 'pick', opts: '营业中 / 装修中 / 已关店' },
+        ],
+      },
+      inspect: {
+        name: '巡检单', group: '巡检管理',
+        fields: [
+          { label: '巡检单号', t: 'serial' },
+          { id: 'store', label: '店名', t: 'text', req: true },
+          { label: '巡检日期', t: 'date', req: true },
+          { label: '巡检人', t: 'member', req: true },
+          { label: '巡检项目', t: 'sub', full: true, cols: ['检查项', '是否合格', '问题描述', '问题照片'] },
+          { label: '总体结论', t: 'pick', opts: '合格 / 需整改', req: true },
+          { id: 'due', label: '整改期限', t: 'date' },
+          { id: 'remark', label: '备注', t: 'para', full: true },
+        ],
+        after: [{ name: '总体结论选「需整改」时 → 自动生成整改单', st: '' }],
+      },
+      fix: {
+        name: '整改单', group: '巡检管理',
+        fields: [
+          { label: '整改单号', t: 'serial' },
+          { label: '对应巡检单', t: 'relInspect', req: true },
+          { id: 'store', label: '店名', t: 'fromInspect' },
+          { id: 'remark', label: '巡检备注', t: 'fromInspect' },
+          { label: '问题描述', t: 'para', full: true },
+          { id: 'owner', label: '整改负责人', t: 'member', req: true },
+          { label: '整改说明', t: 'para', full: true },
+          { label: '整改照片', t: 'img' },
+          { label: '复核结论', t: 'pick', opts: '通过 / 不通过，重新整改' },
+        ],
+        flow: [{ name: '店长整改', who: '店长' }, { name: '区域经理复核', who: '区域经理' }],
+        after: [],
+      },
+      report: {
+        name: '巡检统计', group: '报表', kind: 'report',
+        fields: [
+          { id: 'byStore', label: '各门店问题数', t: 'metric', full: true, opts: '按巡检单的「店名」分组' },
+          { id: 'overdue', label: '整改超期数', t: 'metric', full: true, opts: '巡检单的「整改期限」已过、还没复核通过的' },
+          { label: '本月巡检次数', t: 'metric', full: true, opts: '按巡检单计数' },
+        ],
+      },
+    };
+  }
+
+  // ---------- 方案（res：整改单「巡检备注」怎么处理 —— null 未定 / drop 一起删 / manual 改手填 / keep 备注不删） ----------
+  function planForms(res) {
+    const f = baseForms();
+    const fi = (form, id) => f[form].fields.find((x) => x.id === id);
+
+    Object.assign(fi('inspect', 'store'), {
+      st: 'mod', before: 'text', t: 'relStore',
+      chg: '不再手打，从门店档案里挑，门店名统一',
+      warn: '已有 126 张老单子的店名是手打的：老单子照原样显示，新单子从门店档案选（待研发实测确认）',
+      item: '「店名」：手写一行字 → 从「门店档案」里选',
+    });
+    Object.assign(fi('inspect', 'due'), {
+      st: 'del', move: '挪到整改单 →',
+      chg: '巡检单上不再有这一项。已填的 41 张：按「对应巡检单」搬到整改单（39 张对得上；2 张没开整改单，留在老巡检单里只能查看）',
+      item: '「整改期限」挪到整改单（已填的 41 张跟着搬）',
+    });
+    if (res !== 'keep') {
+      Object.assign(fi('inspect', 'remark'), {
+        st: 'del', chg: '已有 126 张，其中 37 张填过备注，删掉后这些备注不再显示',
+        item: '删掉「备注」（37 张填过，删后不再显示）',
+      });
+    }
+
+    // 整改单
+    const fix = f.fix.fields;
+    fix.splice(fix.findIndex((x) => x.id === 'owner') + 1, 0, {
+      id: 'due', label: '整改期限', t: 'date', req: true, st: 'add', move: '← 从巡检单挪来',
+      chg: '整改负责人对着这个期限改。老数据：39 张整改单按「对应巡检单」自动补上期限',
+      item: '加「整改期限」（从巡检单挪来，老数据一起搬）',
+    });
+    Object.assign(fi('fix', 'store'), {
+      st: 'mod', before: 'fromInspect', t: 'storeFromInspect', cause: '因为巡检单的「店名」改了',
+      chg: '带过来的不再是手打的字，而是门店档案里的那家门店，可以点开看门店信息',
+      item: '「店名」跟着巡检单变：带过来的是门店档案里的门店',
+    });
+    const remark = fi('fix', 'remark');
+    if (res === null) {
+      Object.assign(remark, {
+        st: 'pend', cause: '因为巡检单的「备注」删了',
+        chg: '这一项是从巡检单的「备注」带过来的，删了以后它会失效：新整改单带不出东西，已带过来的 37 条怎么办也要定',
+        options: true, item: '「巡检备注」会失效，要你定',
+      });
+    } else if (res === 'drop') {
+      Object.assign(remark, {
+        st: 'del', cause: '因为巡检单的「备注」删了',
+        chg: '一起删掉。已带过来的 37 条内容不再显示', item: '「巡检备注」一起删掉（37 条不再显示）',
+      });
+    } else if (res === 'manual') {
+      Object.assign(remark, {
+        st: 'mod', before: 'fromInspect', t: 'para', cause: '因为巡检单的「备注」删了',
+        chg: '不再从巡检单带，改成整改时手写；已带过来的 37 条内容原样保留', item: '「巡检备注」改成手写，已有的 37 条保留',
+      });
+    }
+    f.fix.after = [{
+      name: '复核通过 → 自动生成复查单', st: 'add',
+      chg: '带过去：对应整改单、店名', item: '复核通过后自动生成复查单（跨单据新步骤）',
+    }];
+
+    // 复查单（新的）
+    f.recheck = {
+      name: '复查单', group: '巡检管理', added: true,
+      fields: [
+        { label: '复查单号', t: 'serial' },
+        { label: '对应整改单', t: 'relFix', req: true },
+        { label: '店名', t: 'fromFix' },
+        { label: '复查日期', t: 'date', req: true },
+        { label: '复查人', t: 'member', req: true },
+        { label: '复查结果', t: 'pick', opts: '通过 / 不通过', req: true },
+        { label: '复查照片', t: 'img' },
+        { label: '复查说明', t: 'para', full: true },
+      ].map((x) => Object.assign(x, { st: 'add' })),
+      item: '整张新单据：对应整改单、店名、复查日期、复查人、复查结果、复查照片、复查说明',
+    };
+
+    // 报表
+    Object.assign(f.report.fields[0], {
+      st: 'mod', cause: '因为巡检单的「店名」改了', opts: '按门店档案里的门店分组',
+      chg: '老单子按手打的名字归类，新单子按门店档案归类；同一家店在过渡期可能分成两行',
+      item: '「各门店问题数」改按门店档案归类',
+    });
+    Object.assign(f.report.fields[1], {
+      st: 'mod', cause: '因为「整改期限」挪到了整改单', opts: '整改单的「整改期限」已过、还没复核通过的',
+      chg: '改从整改单取期限', item: '「整改超期数」改从整改单取期限',
+    });
+    return f;
+  }
+
+  function edgesOf(res) {
+    return [
+      { id: 'e1', st: 'add', label: '巡检单的店名从这里选 · 新' },
+      { id: 'e2', st: 'same', label: '需整改时自动生成（原有）' },
+      { id: 'e3', st: 'move', label: '「整改期限」挪过去' },
+      { id: 'e4', st: 'mod', label: '带入店名 · 跟着变' },
+      { id: 'e5', st: res === 'keep' ? 'same' : 'del', label: res === 'keep' ? '带入备注（不变）' : '带入备注 · 断开' },
+      { id: 'e6', st: 'add', label: '复核通过后自动生成 · 新' },
+      { id: 'e7', st: 'add', label: '选对应整改单、带入店名 · 新' },
+      { id: 'e8', st: 'mod', label: '按店名统计 · 跟着变' },
+      { id: 'e9', st: 'del', label: '超期统计不再从这里取' },
+      { id: 'e10', st: 'add', label: '超期统计改从这里取 · 新' },
+    ];
+  }
+
+  // ---------- 计数 ----------
+  function tally(form) {
+    const c = { a: 0, m: 0, d: 0, p: 0 };
+    if (!form) return c;
+    if (form.added) { c.a = 1; return c; }
+    [...form.fields, ...(form.after || [])].forEach((x) => {
+      if (x.st === 'add') c.a++;
+      else if (x.st === 'mod') c.m++;
+      else if (x.st === 'del') c.d++;
+      else if (x.st === 'pend') c.p++;
+    });
+    return c;
+  }
+
+  function total(forms) {
+    const c = { a: 0, m: 0, d: 0, p: 0 };
+    ORDER.forEach((k) => { const t = tally(forms[k]); c.a += t.a; c.m += t.m; c.d += t.d; c.p += t.p; });
+    return c;
+  }
+
+  function cntText(c, withZero) {
+    const parts = [];
+    if (c.a || withZero) parts.push('<em class="a">新增 ' + c.a + '</em>');
+    if (c.m || withZero) parts.push('<em class="m">修改 ' + c.m + '</em>');
+    if (c.d || withZero) parts.push('<em class="d">删除 ' + c.d + '</em>');
+    if (c.p) parts.push('<em class="p">要你定 ' + c.p + '</em>');
+    return parts.join(' · ');
+  }
+
+  const sig = (form) => JSON.stringify(form || null);
+
+  // ---------- 状态 ----------
+  const S = {
+    mode: 'plan', phase: 'idle', version: 0, res: null, applied: false, tech: false,
+    cvForm: 'inspect', dlgTab: 'overview', fresh: false, busy: false, changed: [], delta: '', history: [],
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const msgs = $('msgs');
+
+  function toast(text) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function typeText(t) {
+    const pair = T[t];
+    return esc(pair[0]) + (S.tech ? '<span class="tech">（' + esc(pair[1]) + '）</span>' : '');
+  }
+
+  // ---------- 对话 ----------
+  function push(html) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = html;
+    const node = wrap.firstElementChild;
+    msgs.appendChild(node);
+    msgs.scrollTop = msgs.scrollHeight;
+    return node;
+  }
+  function userSay(text) { push('<div class="u">' + esc(text) + '</div>'); }
+  function aiSay(inner, planTag) {
+    const tag = planTag === undefined ? '' : '<span class="mtag"><i class="' + (planTag ? 'plan' : '') + '">' + (planTag ? '先看方案' : '直接改') + '</i></span>';
+    return push('<div class="ai"><span class="av">AI</span><div class="ab">' + tag + inner + '</div></div>');
+  }
+  function thinking(done) {
+    S.busy = true; syncComposer();
+    const node = aiSay('<div class="think">正在查这几张单据之间的关联 <span>…</span></div>');
+    setTimeout(() => { node.remove(); S.busy = false; syncComposer(); done(); }, 900);
+  }
+  function intro() {
+    msgs.innerHTML = '';
+    aiSay('<div class="txt-msg"><p>「门店巡检与整改管理」已经发布，门店在用。现在有门店档案、巡检单、整改单和一张巡检统计。想改哪里，直接说。</p></div>');
+  }
+
+  const LABEL = { add: '新增', mod: '修改', del: '删除', pend: '要你定' };
+
+  function groupItems(forms) {
+    return ORDER.filter((k) => k !== 'store' && forms[k]).map((k) => {
+      const form = forms[k];
+      let lines;
+      if (form.added) lines = [['add', form.item]];
+      else lines = [...form.fields, ...(form.after || [])].filter((x) => x.st).map((x) => [x.st, x.item]);
+      if (!lines.length) return '';
+      const flash = S.changed.includes(k) && S.version > 1 ? ' <span class="chip move">这版有变化</span>' : '';
+      return '<div class="grp"><div class="grp-h">' + esc(form.name) + (form.added ? '<span class="new">新的单据</span>' : '') + flash + '</div><ul class="items">'
+        + lines.map(([st, text]) => '<li><span class="chip ' + st + '">' + LABEL[st] + '</span><span>' + esc(text) + '</span></li>').join('')
+        + '</ul></div>';
+    }).join('');
+  }
+
+  function planCard() {
+    const forms = planForms(S.res);
+    const c = total(forms);
+    const since = S.version > 1 ? '<div class="since">比上一版：' + esc(S.delta) + '</div>' : '';
+    const losses = ['巡检单已有 126 张，37 张填过「备注」，删掉后不再显示'];
+    if (S.res === 'keep') losses.length = 0;
+    if (S.res === 'drop') losses.push('整改单的「巡检备注」一起删，已带过来的 37 条不再显示');
+    const lossBox = losses.length ? '<div class="loss"><b>会丢掉的</b><ul>' + losses.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul></div>' : '';
+    const pend = S.res === null
+      ? '<div class="loss" style="border-width:2px;border-color:#f97316;background:#fff7ed;color:#9a3412"><b>⚠ 有 1 处会失效，要你定</b>巡检单的「备注」删了以后，<b style="display:inline">整改单的「巡检备注」会失效</b>（它是从备注带过来的）。三选一：'
+        + '<div class="card-f" style="margin-top:6px"><button class="btn xs" type="button" data-res="drop">一起删掉（推荐）</button><button class="btn xs" type="button" data-res="manual">改成手填</button><button class="btn xs" type="button" data-res="keep">巡检单备注不删了</button></div></div>'
+      : '';
+    return '<div class="card" data-card="' + S.version + '">'
+      + '<div class="card-h"><b>我的方案：整改期限挪到整改单，加复查单并自动生成，店名从门店档案选，删巡检单备注</b>'
+      + (S.version > 1 ? '<small>第 ' + S.version + ' 版</small>' : '') + '</div>'
+      + since
+      + '<div class="scope">这次会动 4 张：巡检单、整改单、新建的复查单、巡检统计；门店档案只被引用，不改。</div>'
+      + groupItems(forms)
+      + '<div class="counts">一共 ' + (c.a + c.m + c.d + c.p) + ' 处：' + cntText(c, false) + '</div>'
+      + lossBox + pend
+      + '<div class="note">几张单据一起改：要么全部改好，要么一处都不动。</div>'
+      + '<div class="card-f">'
+      + '<button class="btn plain" type="button" data-open-preview>▣ 查看原型图</button><span class="sep"></span>'
+      + '<button class="btn sm" type="button" data-reject>不要了</button>'
+      + '<button class="btn sm" type="button" data-more>我还要改</button>'
+      + '<button class="btn sm pri" type="button" data-accept>就这样做</button>'
+      + '</div></div>';
+  }
+
+  function dimOldCards() {
+    msgs.querySelectorAll('.card[data-card]').forEach((card) => {
+      if (Number(card.dataset.card) !== S.version && !card.classList.contains('dim')) {
+        card.classList.add('dim');
+        card.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        card.querySelector('.card-h').insertAdjacentHTML('beforeend', '<small>（已被第 ' + S.version + ' 版替代）</small>');
+      }
+    });
+  }
+  function lockCards(label) {
+    msgs.querySelectorAll('.card .card-f').forEach((f) => {
+      f.innerHTML = '<span style="color:var(--tx3);font-size:12px">' + esc(label) + '</span>';
+    });
+  }
+
+  function reportLines(res) {
+    const forms = planForms(res);
+    return ORDER.filter((k) => k !== 'store').map((k) => {
+      const form = forms[k];
+      const lines = form.added ? [form.item] : [...form.fields, ...(form.after || [])].filter((x) => x.st).map((x) => x.item);
+      return { name: form.name, lines };
+    }).filter((g) => g.lines.length);
+  }
+
+  function reportMsg(res, fromPlan) {
+    const groups = reportLines(res);
+    const n = groups.reduce((s, g) => s + g.lines.length, 0);
+    const body = groups.map((g) => '<h4>' + esc(g.name) + '</h4><ol>' + g.lines.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ol>').join('');
+    const check = fromPlan
+      ? '<div class="check"><b>和原型对账：4 张单据、原型里的 ' + n + ' 处都改好了 ✓</b><ul>'
+        + groups.map((g) => '<li>' + esc(g.name) + '：' + g.lines.length + ' 处 ✓</li>').join('') + '</ul></div>'
+      : '';
+    return '<div class="txt-msg"><p>' + (fromPlan ? '按你确认的原型改好了，4 张一起改的。' : '改好了。') + '这次实际改了：</p>' + body
+      + check
+      + '<p style="margin-top:8px">老数据：39 张整改单补上了「整改期限」；2 张巡检单没开整改单，期限留在老巡检单里能查看。</p>'
+      + '<p>「复核通过后自动生成复查单」从下一张复核通过的整改单开始生效。</p>'
+      + '<p>正在用的系统还没变，点右上角「同步到系统」后才会改过去。</p>'
+      + '<button class="undo" type="button" data-undo>↶ 撤回这次改动（4 张一起撤回）</button></div>';
+  }
+
+  // ---------- 改版本 ----------
+  const DELTA = {
+    drop: '只动了整改单：「巡检备注」一起删掉。',
+    manual: '只动了整改单：「巡检备注」不删，改成整改时手写，已有的 37 条保留。',
+    keep: '巡检单的「备注」不删了，整改单的「巡检备注」照常带入。动到巡检单、整改单两张。',
+  };
+
+  function newVersion(res) {
+    if (S.phase !== 'proposed') return;
+    if (res === S.res) { toast('这一版已经是这样了'); return; }
+    const before = planForms(S.res);
+    const after = planForms(res);
+    S.changed = ORDER.filter((k) => sig(before[k]) !== sig(after[k]));
+    S.res = res;
+    S.version++;
+    S.delta = DELTA[res];
+    aiSay(planCard(), true);
+    dimOldCards();
+    S.dlgTab = 'overview';
+    render();
+    if (!$('mask').hidden) renderDlg();
+    toast('出了第 ' + S.version + ' 版：' + S.changed.map((k) => after[k].name).join('、') + ' 有变化');
+  }
+
+  // ---------- 发送 ----------
+  function send() {
+    if (S.busy) return;
+    const text = $('draft').value.trim();
+    if (!text) return;
+    $('draft').value = '';
+    $('sendBtn').classList.remove('pulse');
+    userSay(text);
+
+    if (S.phase === 'done' || S.phase === 'rejected') {
+      thinking(() => aiSay('<div class="txt-msg"><p>（原型只演示到这里。点顶上「从头再来」可以重看一遍。）</p></div>'));
+      return;
+    }
+    if (S.phase === 'confirming') {
+      if (/不要|算了/.test(text)) return defaultCancel();
+      return defaultConfirm();
+    }
+    if (S.phase === 'proposed') {
+      if (/不要了|算了|先不改/.test(text)) return reject();
+      if (/^(可以|就这样|行|好的?|按这个)/.test(text)) return accept();
+      let res = 'manual';
+      if (/一起删/.test(text)) res = 'drop';
+      else if (/备注.*(别删|不删|留着)/.test(text) && !/整改单|巡检备注/.test(text)) res = 'keep';
+      thinking(() => newVersion(res));
+      return;
+    }
+
+    if (S.mode === 'plan') {
+      thinking(() => {
+        S.phase = 'proposed'; S.version = 1; S.res = null; S.changed = []; S.dlgTab = 'overview';
+        aiSay(planCard(), true);
+        render();
+      });
+    } else {
+      thinking(() => {
+        S.phase = 'confirming';
+        aiSay('<div class="card danger"><div class="card-h"><b>这样改会丢掉一些内容，先跟你确认</b></div>'
+          + '<p>会丢掉的：</p><ol style="margin:0 0 6px;padding-left:20px"><li>「巡检单」的「备注」这一项，已经填过的内容不再显示</li><li>「巡检单」的「整改期限」这一项，已经填过的内容不再显示</li><li>「整改单」的「巡检备注」这一项，已经填过的内容不再显示</li></ol>'
+          + '<p>改完以后是这样：「整改单」加了「整改期限」；新建「复查单」；「巡检单」的「店名」改成从「门店档案」里选……</p>'
+          + '<p>确定这样改，回一句「可以」；不想丢，说「算了」。</p>'
+          + '<div class="card-f"><button class="btn sm pri" type="button" data-dconfirm>可以</button><button class="btn sm" type="button" data-dcancel>不要</button></div></div>'
+          + '<div style="height:8px"></div><div class="contrast">对比：「直接改」模式下，牵涉好几张单据时只有这一段文字。看不出整改单、统计报表会跟着变，也看不出老数据怎么搬；点「可以」就全改了。</div>', false);
+        render();
+      });
+    }
+  }
+
+  function defaultConfirm() {
+    if (S.phase !== 'confirming') return;
+    lockCards('已确认');
+    thinking(() => {
+      S.phase = 'done'; S.res = 'drop'; S.applied = true; S.fresh = true;
+      aiSay(reportMsg('drop', false), false);
+      render();
+    });
+  }
+  function defaultCancel() {
+    if (S.phase !== 'confirming') return;
+    lockCards('已取消');
+    S.phase = 'rejected';
+    aiSay('<div class="txt-msg"><p>好的，不改了，系统保持现在的样子。</p></div>');
+    render();
+  }
+
+  function accept() {
+    if (S.phase !== 'proposed') return;
+    if (S.res === null) {
+      S.dlgTab = 'fix';
+      if ($('mask').hidden) openDlg('fix'); else renderDlg();
+      toast('还有 1 处要你定：整改单的「巡检备注」会失效，先选一个处理办法');
+      return;
+    }
+    closeDlg();
+    lockCards('已确认，按第 ' + S.version + ' 版执行');
+    thinking(() => {
+      S.phase = 'done'; S.applied = true; S.fresh = true;
+      aiSay(reportMsg(S.res, true), true);
+      render();
+      toast('4 张单据一起改好了，右边画布已更新');
+    });
+  }
+  function reject() {
+    if (S.phase !== 'proposed') return;
+    closeDlg();
+    lockCards('这版方案已放下');
+    S.phase = 'rejected';
+    aiSay('<div class="txt-msg"><p>好的，这版方案先放下，4 张单据一点没变。想改什么随时说。</p></div>');
+    render();
+    toast('方案已作废，系统没有任何变化');
+  }
+  function more() {
+    const tab = S.dlgTab;
+    closeDlg();
+    const d = $('draft');
+    const forms = planForms(S.res);
+    const target = forms[tab] && tab !== 'store' ? forms[tab].name : '';
+    d.value = target === '整改单' || !target ? '整改单里的巡检备注留着，改成让人手填' : '';
+    d.placeholder = target ? '说说「' + target + '」哪里不对' : '说说哪里不对，可以点名是哪张单据';
+    d.focus();
+    toast(target ? '说说「' + target + '」哪里要改，我只改那一张' : '直接说哪里不对，我出下一版');
+  }
+  function undo() {
+    S.applied = false; S.fresh = false; S.phase = 'rejected';
+    msgs.querySelectorAll('[data-undo]').forEach((b) => { b.disabled = true; b.textContent = '已撤回'; });
+    aiSay('<div class="txt-msg"><p>已经撤回，4 张单据都回到改之前的样子了。正在用的系统本来就还没变。</p></div>');
+    render();
+  }
+
+  // ---------- 目录 + 画布 ----------
+  function appliedForms() {
+    const f = planForms(S.res);
+    Object.values(f).forEach((form) => {
+      form.fields = form.fields.filter((x) => x.st !== 'del').map((x) => Object.assign({}, x, {
+        fresh: x.st === 'add' ? 'fresh' : (x.st === 'mod' ? 'changed' : ''),
+      }));
+      if (form.after) form.after = form.after.filter((x) => x.st !== 'del');
+    });
+    return f;
+  }
+
+  function render() {
+    $('phaseTag').textContent = S.applied ? '有改动未同步' : '已发布';
+    $('phaseTag').className = 'tag ' + (S.applied ? 'warn' : 'ok');
+    $('syncBtn').hidden = !S.applied;
+    $('pendingBar').hidden = S.phase !== 'proposed';
+    $('techSw').classList.toggle('on', S.tech);
+    $('mDefault').classList.toggle('on', S.mode === 'default');
+    $('mPlan').classList.toggle('on', S.mode === 'plan');
+    $('modeHint').textContent = S.mode === 'plan'
+      ? '先看方案：我先画原型图给你看，你点「就这样做」才改。这个系统会记住你的选择。'
+      : '直接改：说完就改，改完告诉你改了什么，不满意可以撤回。这个系统会记住你的选择。';
+    if (!$('draft').placeholder || S.phase !== 'proposed') {
+      $('draft').placeholder = S.phase === 'proposed' ? '对方案有什么意见，直接说，可以点名是哪张单据'
+        : (S.mode === 'plan' ? '说说想怎么改，我先画给你看，你点头了再改' : '想改哪里、想加什么，直接说');
+    }
+
+    const forms = S.applied ? appliedForms() : baseForms();
+    if (!forms[S.cvForm]) S.cvForm = 'inspect';
+    const groups = {};
+    ['store', 'inspect', 'fix', 'recheck', 'report'].forEach((k) => { if (forms[k]) (groups[forms[k].group] = groups[forms[k].group] || []).push(k); });
+    let tree = '<h3>目录</h3>';
+    Object.entries(groups).forEach(([g, keys]) => {
+      tree += '<div class="tg">▾ ' + esc(g) + '</div>';
+      keys.forEach((k) => {
+        const fresh = S.fresh && k !== 'store';
+        tree += '<button type="button" class="tn' + (k === S.cvForm ? ' on' : '') + '" data-tree="' + k + '">' + esc(forms[k].name)
+          + '<span class="dot' + (fresh ? ' fresh' : '') + '"></span></button>';
+      });
+    });
+    $('tree').innerHTML = tree;
+
+    const form = forms[S.cvForm];
+    $('cvName').textContent = form.name;
+    let html = '<h2>' + esc(form.name) + '</h2><div class="cv-grid">' + form.fields.map((f) => {
+      const cls = ['cv-f'];
+      if (f.full || f.t === 'sub' || f.t === 'para') cls.push('full');
+      if (S.fresh && f.fresh) cls.push(f.fresh);
+      const inner = f.t === 'sub'
+        ? '<table class="sub"><tr>' + f.cols.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr><tr>' + f.cols.map(() => '<td></td>').join('') + '</tr></table>'
+        : '<div class="ip">' + typeText(f.t) + (f.opts ? '：' + esc(f.opts) : '') + '</div>';
+      return '<div class="' + cls.join(' ') + '"><div class="lb">' + (f.req ? '<i>*</i>' : '') + esc(f.label) + '</div>' + inner + '</div>';
+    }).join('') + '</div>';
+    if (form.flow) html += '<div class="cv-flow"><b>审批流：</b>发起 → ' + form.flow.map((n) => esc(n.name)).join(' → ') + ' → 结束</div>';
+    if (form.after && form.after.length) html += '<div class="cv-flow"><b>流程走完以后：</b>' + form.after.map((n) => esc(n.name)).join('；') + '</div>';
+    $('canvas').innerHTML = html;
+  }
+
+  // ---------- 原型弹窗 ----------
+  function openDlg(tab) {
+    if (S.phase !== 'proposed') { toast('这版方案已经处理过了'); return; }
+    S.dlgTab = tab || 'overview';
+    $('mask').hidden = false;
+    renderDlg();
+    $('dlgClose').focus();
+  }
+  function closeDlg() { $('mask').hidden = true; }
+
+  function badge(x) {
+    if (!x.st) return '';
+    const text = x.st === 'pend' ? '会失效' : (x.move ? (x.st === 'del' ? '挪走' : '挪来') : LABEL[x.st]);
+    return '<span class="bd2">' + text + '</span>';
+  }
+
+  function fieldBox(f) {
+    const cls = ['f'];
+    if (f.full || f.t === 'sub' || f.t === 'para' || f.t === 'metric' || f.options) cls.push('full');
+    if (f.st) cls.push(f.st);
+    let inner;
+    if (f.t === 'sub') {
+      inner = '<div class="ip" style="display:block;padding:6px"><div style="margin-bottom:4px">' + typeText('sub') + '，每行填：</div>'
+        + '<table class="sub"><tr>' + f.cols.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr><tr>' + f.cols.map(() => '<td></td>').join('') + '</tr></table></div>';
+    } else {
+      inner = '<div class="ip">' + typeText(f.t) + (f.opts ? '：' + esc(f.opts) : '') + '</div>';
+    }
+    let more = '';
+    if (f.move) more += '<div class="mv">' + esc(f.move) + '</div>';
+    if (f.cause) more += '<div class="cause">' + esc(f.cause) + '</div>';
+    if (f.st === 'mod' && f.before) more += '<div class="chg"><s>' + typeText(f.before) + '</s><span class="arrow">→</span><b>' + typeText(f.t) + '</b><br>' + esc(f.chg || '') + '</div>';
+    else if (f.chg) more += '<div class="chg">' + esc(f.chg) + '</div>';
+    if (f.warn) more += '<div class="warnline">' + esc(f.warn) + '</div>';
+    if (f.options) {
+      more += '<div class="opts"><b style="font-size:12px;color:#9a3412;align-self:center">处理办法：</b>'
+        + '<button class="btn xs pri" type="button" data-res="drop">一起删掉（推荐）</button>'
+        + '<button class="btn xs" type="button" data-res="manual">留着，改成手填</button>'
+        + '<button class="btn xs" type="button" data-res="keep">巡检单的备注不删了</button></div>';
+    }
+    return '<div class="' + cls.join(' ') + '">' + badge(f)
+      + '<div class="lb">' + (f.req ? '<i>*</i>' : '') + esc(f.label) + '</div>' + inner + more + '</div>';
+  }
+
+  function tabBadge(forms, k) {
+    if (k === 'overview') return '';
+    if (S.version > 1 && S.changed.includes(k)) return '<span class="bdg v">这版有变化</span>';
+    if (k === 'store') return '<span class="bdg r">关联 · 不改</span>';
+    if (forms[k].added) return '<span class="bdg a">新的</span>';
+    const c = tally(forms[k]);
+    if (c.p) return '<span class="bdg p">要你定</span>';
+    return '<span class="bdg m">' + (c.a + c.m + c.d) + ' 处</span>';
+  }
+
+  function renderDlg() {
+    const forms = planForms(S.res);
+    const c = total(forms);
+    $('dlgVer').textContent = '第 ' + S.version + ' 版方案' + (S.version > 1 ? ' · ' + S.delta : '');
+    $('dlgSum').innerHTML = '这次动 4 张，共 ' + (c.a + c.m + c.d + c.p) + ' 处：' + cntText(c, true).replace(/<em/g, '<b').replace(/<\/em>/g, '</b>');
+    const tabs = [['overview', '全局总览']].concat(ORDER.map((k) => [k, forms[k].name]));
+    $('dtabs').innerHTML = tabs.map(([k, name]) => '<button type="button" class="' + (S.dlgTab === k ? 'on' : '') + '" data-dlgtab="' + k + '">' + esc(name) + tabBadge(forms, k) + '</button>').join('');
+    $('dlgBody').innerHTML = S.dlgTab === 'overview' ? overview(forms) : detail(forms, S.dlgTab);
+    $('dlgBody').scrollTop = 0;
+  }
+
+  // 总览：卡片 + 连线（SVG，随弹窗宽度缩放）
+  const BOX = {
+    store: { x: 20, y: 20, w: 230, h: 130 },
+    report: { x: 600, y: 20, w: 250, h: 130 },
+    inspect: { x: 20, y: 270, w: 230, h: 170 },
+    fix: { x: 450, y: 270, w: 230, h: 170 },
+    recheck: { x: 880, y: 270, w: 230, h: 170 },
+  };
+  const COLOR = { add: '#16a34a', mod: '#2563eb', del: '#dc2626', same: '#94a3b8', move: '#7c3aed' };
+  const GEO = {
+    e1: [[135, 150], [135, 270], [145, 212, 'start']],
+    e2: [[250, 295], [450, 295], [350, 289, 'middle']],
+    e3: [[250, 335], [450, 335], [350, 329, 'middle']],
+    e4: [[250, 375], [450, 375], [350, 369, 'middle']],
+    e5: [[250, 415], [450, 415], [350, 409, 'middle']],
+    e6: [[680, 315], [880, 315], [780, 309, 'middle']],
+    e7: [[680, 395], [880, 395], [780, 389, 'middle']],
+    e8: [[190, 270], [600, 55], [470, 112, 'middle']],
+    e9: [[225, 270], [600, 120], [412, 205, 'middle']],
+    e10: [[600, 270], [690, 150], [650, 222, 'start']],
+  };
+
+  function gcard(forms, k) {
+    const form = forms[k];
+    const b = BOX[k];
+    let cls = 'mod', chip = '<span class="chip mod">有改动</span>';
+    if (k === 'store') { cls = 'rel'; chip = '<span class="chip rel">关联 · 不改</span>'; }
+    else if (form.added) { cls = 'add'; chip = '<span class="chip add">新的单据</span>'; }
+    else if (form.kind === 'report') chip = '<span class="chip mod">报表 · 跟着变</span>';
+    const c = tally(form);
+    const cnt = k === 'store' ? '<span style="color:var(--tx3)">新增 0 · 修改 0 · 删除 0</span>'
+      : (form.added ? '<em class="a" style="font-style:normal;font-weight:600">整张新增 · ' + form.fields.length + ' 项</em>' : cntText(c, true));
+    const lines = k === 'store' ? ['巡检单的店名改从这里选', '18 家门店，这次不改']
+      : (form.added ? ['整改单复核通过后自动生成', '对应整改单、复查结果、复查照片…']
+        : [...form.fields, ...(form.after || [])].filter((x) => x.st).map((x) => x.item));
+    const flash = S.version > 1 && S.changed.includes(k);
+    return '<foreignObject x="' + b.x + '" y="' + b.y + '" width="' + b.w + '" height="' + b.h + '">'
+      + '<div xmlns="http://www.w3.org/1999/xhtml" class="gcard ' + cls + (flash ? ' flash' : '') + '" data-dlgtab="' + k + '" role="button" tabindex="0">'
+      + (flash ? '<span class="vchg">这版有变化</span>' : '')
+      + '<h4>' + esc(form.name) + ' ' + chip + '</h4><div class="cnt">' + cnt + '</div>'
+      + '<ul>' + lines.slice(0, 4).map((l) => '<li title="' + esc(l) + '">' + esc(l) + '</li>').join('') + '</ul></div></foreignObject>';
+  }
+
+  function overview(forms) {
+    const edges = edgesOf(S.res);
+    const markers = Object.entries(COLOR).map(([k, col]) => '<marker id="ar-' + k + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="' + col + '"/></marker>').join('');
+    const lines = edges.map((e) => {
+      const [[x1, y1], [x2, y2], [lx, ly, anchor]] = GEO[e.id];
+      const col = COLOR[e.st];
+      const dash = e.st === 'same' ? '6 5' : (e.st === 'move' ? '8 4' : (e.st === 'del' ? '3 4' : ''));
+      const width = e.st === 'move' ? 3 : 2;
+      return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + col + '" stroke-width="' + width + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' marker-end="url(#ar-' + e.st + ')"/>'
+        + (e.st === 'del' ? '<text x="' + ((x1 + x2) / 2) + '" y="' + ((y1 + y2) / 2 + 5) + '" text-anchor="middle" font-size="16" font-weight="700" fill="' + col + '" class="glabel">✕</text>' : '')
+        + '<text x="' + lx + '" y="' + ly + '" text-anchor="' + anchor + '" fill="' + col + '" class="glabel">' + esc(e.label) + '</text>';
+    }).join('');
+    const cards = ['store', 'report', 'inspect', 'fix', 'recheck'].map((k) => gcard(forms, k)).join('');
+
+    const alert = S.res === null
+      ? '<div class="alert"><span class="ic">!</span><div><b>有 1 处会失效，要你定：</b>巡检单的「备注」删了以后，<b>整改单的「巡检备注」会失效</b>（它是从巡检单的备注带过来的，新整改单会带不出东西）。'
+        + '<div class="opts"><button class="btn xs pri" type="button" data-res="drop">一起删掉（推荐）</button><button class="btn xs" type="button" data-res="manual">留着，改成手填</button><button class="btn xs" type="button" data-res="keep">巡检单的备注不删了</button><button class="btn xs txt" type="button" data-dlgtab="fix">去整改单看 ›</button></div></div></div>'
+      : '';
+
+    const xflow = '<div class="xflow"><h5>跨单据流程</h5><div class="xrow">'
+      + '<div class="xbox"><b>巡检单</b>巡检员提交</div>'
+      + '<div class="xstep"><span>结论「需整改」时自动生成</span><span class="ln"></span><span>原有</span></div>'
+      + '<div class="xbox"><b>整改单</b>店长整改 → 区域经理复核</div>'
+      + '<div class="xstep add"><span>复核通过后自动生成</span><span class="ln"></span><span>新增</span></div>'
+      + '<div class="xbox add"><b>复查单</b>复查人复查（新的单据）</div>'
+      + '</div></div>';
+
+    return alert
+      + '<div class="ov-cap">这次改动涉及的单据和它们之间的关系。<b>点卡片</b>看那张单据的详细改动。箭头指向用数据的一方。线的颜色：绿＝新连上，蓝＝跟着变，红＝断开，灰虚线＝不变，紫＝挪过去。</div>'
+      + '<svg class="graph" viewBox="0 0 1130 460" role="img" aria-label="单据关系总览"><defs>' + markers + '</defs>' + lines + cards + '</svg>'
+      + xflow;
+  }
+
+  function detail(forms, k) {
+    const f = forms[k];
+    if (k === 'store') {
+      return '<div class="fpage related"><div class="fpage-h"><h3>门店档案</h3><span class="chip rel">有关联 · 这次不改</span></div>'
+        + '<div class="fpage-n">这张表不改。改完以后，巡检单的「店名」从这里选；整改单、复查单的店名跟着带过去。门店有增减要在这里维护。现在有 18 家门店。</div>'
+        + '<div class="grid">' + f.fields.map(fieldBox).join('') + '</div></div>';
+    }
+    const NOTE = {
+      inspect: '巡检员每次到店填一张。已有 126 张。',
+      fix: '巡检结论「需整改」时自动生成。已有 58 张，现在有 4 张在流程里（按老流程走完）。',
+      recheck: '新的单据。整改单复核通过后自动生成一张，也可以手工新建。',
+      report: '统计报表。下面两项统计用到了这次改动的字段，会跟着变。',
+    };
+    const head = f.added ? '<span class="chip add">新的单据 · 整张新增</span>' : (f.kind === 'report' ? '<span class="chip mod">跟着变</span>' : '<span class="chip mod">有改动</span>');
+    let html = '<div class="fpage' + (f.added ? ' added' : '') + '"><div class="fpage-h"><h3>' + esc(f.name) + '</h3>' + head + '</div>'
+      + '<div class="fpage-n">' + esc(NOTE[k]) + '</div>'
+      + '<div class="sec">' + (f.kind === 'report' ? '统计项' : '填写页') + '</div><div class="grid">' + f.fields.map(fieldBox).join('') + '</div>';
+    if (f.flow || (f.after && f.after.length)) {
+      html += '<div class="sec">流程</div><div class="flow"><div class="fn edge">发起</div>';
+      (f.flow || []).forEach((n) => { html += '<div class="fa">→</div><div class="fn"><b>' + esc(n.name) + '</b>' + esc(n.who) + ' 来做</div>'; });
+      html += '<div class="fa">→</div><div class="fn edge">结束</div>';
+      (f.after || []).forEach((n) => {
+        html += '<div class="fa">⇢</div><div class="fn cross ' + (n.st || '') + '">' + badge(n) + '<b>' + esc(n.name) + '</b>跨单据' + (n.chg ? '<div class="chg">' + esc(n.chg) + '</div>' : '') + '</div>';
+      });
+      html += '</div>';
+    }
+    return html + '</div>';
+  }
+
+  // ---------- 事件 ----------
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button,[data-dlgtab]');
+    if (!t) return;
+    if (t.hasAttribute('data-open-preview')) return openDlg();
+    if (t.hasAttribute('data-accept')) return accept();
+    if (t.hasAttribute('data-reject')) return reject();
+    if (t.hasAttribute('data-more')) return more();
+    if (t.hasAttribute('data-undo')) return undo();
+    if (t.hasAttribute('data-dconfirm')) return defaultConfirm();
+    if (t.hasAttribute('data-dcancel')) return defaultCancel();
+    if (t.dataset.res) {
+      const label = { drop: '整改单的巡检备注一起删掉', manual: '整改单的巡检备注留着，改成手填', keep: '巡检单的备注不删了' }[t.dataset.res];
+      userSay(label);
+      return thinking(() => newVersion(t.dataset.res));
+    }
+    if (t.dataset.dlgtab) { S.dlgTab = t.dataset.dlgtab; return renderDlg(); }
+    if (t.dataset.tree) { S.cvForm = t.dataset.tree; return render(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    const card = e.target.closest && e.target.closest('.gcard');
+    if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); S.dlgTab = card.dataset.dlgtab; renderDlg(); }
+  });
+
+  $('sendBtn').addEventListener('click', send);
+  // 回车 = 换行；Ctrl+回车发送（Windows、苹果都认），苹果上 ⌘+回车 也发送；输入法拼字时不发送
+  const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+  $('keyHint').textContent = isMac ? '回车换行，Ctrl+回车 或 ⌘+回车 发送' : '回车换行，Ctrl+回车发送';
+  $('draft').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+    if (e.ctrlKey || (isMac && e.metaKey)) { e.preventDefault(); send(); }
+  });
+  $('mDefault').addEventListener('click', () => { S.mode = 'default'; render(); });
+  $('mPlan').addEventListener('click', () => { S.mode = 'plan'; render(); });
+  $('techSw').addEventListener('click', () => { S.tech = !S.tech; render(); if (!$('mask').hidden) renderDlg(); });
+  $('dlgClose').addEventListener('click', closeDlg);
+  $('mask').addEventListener('click', (e) => { if (e.target === $('mask')) closeDlg(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('mask').hidden) closeDlg(); });
+  $('syncBtn').addEventListener('click', () => toast('（演示）已同步到正在用的系统'));
+
+  function syncComposer() { $('sendBtn').disabled = S.busy; }
+
+  function reset(mode) {
+    Object.assign(S, { mode, phase: 'idle', version: 0, res: null, applied: false, fresh: false, cvForm: 'inspect', dlgTab: 'overview', busy: false, changed: [], delta: '' });
+    closeDlg();
+    $('dPlan').classList.toggle('on', mode === 'plan');
+    $('dDefault').classList.toggle('on', mode === 'default');
+    intro();
+    $('draft').value = DEMAND;
+    $('draft').placeholder = '';
+    $('sendBtn').classList.add('pulse');
+    syncComposer();
+    render();
+  }
+  $('dPlan').addEventListener('click', () => reset('plan'));
+  $('dDefault').addEventListener('click', () => reset('default'));
+  $('dReset').addEventListener('click', () => reset(S.mode));
+
+  reset('plan');
+})();
+</script>
+</body>
+</html>

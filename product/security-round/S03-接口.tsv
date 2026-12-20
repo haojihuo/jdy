@@ -1,0 +1,99 @@
+服务	方法	路径	结论	实测还是读代码	备注
+company-service	GET	/api/v1/admin-perm/groups	安全	实测	读/写仅超管（a2 实测低权 403）
+company-service	POST	/api/v1/admin-perm/groups	安全	实测	读/写仅超管（a2 实测低权 403）
+company-service	DELETE	/api/v1/admin-perm/groups/{id}	安全	实测	读/写仅超管（a2 实测低权 403）
+company-service	GET	/api/v1/admin-perm/groups/{id}	安全	实测	读/写仅超管（a2 实测低权 403）
+company-service	PATCH	/api/v1/admin-perm/groups/{id}	安全	实测	读/写仅超管（a2 实测低权 403）
+company-service	PUT	/api/v1/admin-perm/groups/{id}/build-scope	安全	实测	仅超管(Jdy2OrgGuard)；撤范围即时生效(a5 实测 S1→S2 立刻 403)；perm_key 格式校验
+company-service	PUT	/api/v1/admin-perm/groups/{id}/items	安全	实测	仅超管(Jdy2OrgGuard)；撤范围即时生效(a5 实测 S1→S2 立刻 403)；perm_key 格式校验
+company-service	PUT	/api/v1/admin-perm/groups/{id}/members	安全	实测	仅超管(Jdy2OrgGuard)；撤范围即时生效(a5 实测 S1→S2 立刻 403)；perm_key 格式校验
+company-service	GET	/api/v1/companies	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	POST	/api/v1/companies	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	GET	/api/v1/companies/me/subscription	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	DELETE	/api/v1/companies/{id}	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	GET	/api/v1/companies/{id}	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	PUT	/api/v1/companies/{id}	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	POST	/api/v1/companies/{id}/provision-db	安全	实测	同网关结论（ViewerCompanyScope/超管）
+company-service	GET	/api/v1/company-cert/applications	安全	读代码	审核仅平台超管
+company-service	POST	/api/v1/company-cert/applications	安全	读代码	审核仅平台超管
+company-service	GET	/api/v1/company-cert/applications/{id}	安全	读代码	审核仅平台超管
+company-service	POST	/api/v1/company-cert/applications/{id}/approve	安全	读代码	审核仅平台超管
+company-service	POST	/api/v1/company-cert/applications/{id}/reject	安全	读代码	审核仅平台超管
+company-service	GET	/api/v1/company-cert/me	安全	读代码	审核仅平台超管
+company-service	GET	/api/v1/company-cert/me/applications	安全	读代码	审核仅平台超管
+company-service	GET	/api/v1/industries/cascader/options	安全	实测	公开行业参考数据，只读，不含企业数据
+company-service	GET	/api/v1/industries/search	安全	实测	公开行业参考数据，只读，不含企业数据
+company-service	GET	/api/v1/member-menu-grants/catalog	安全	读代码	菜单目录，internalOrg 可读
+company-service	GET	/api/v1/member-menu-grants/{iamUserId}	安全	实测	仅 internalOrg=edit；只能授权员工、只认本企业在职（a2 实测）
+company-service	PUT	/api/v1/member-menu-grants/{iamUserId}	安全	实测	仅 internalOrg=edit；只能授权员工、只认本企业在职（a2 实测）
+company-service	POST	/api/v1/org/depts	安全	实测	写要 internalOrg/超管；成环/跨企业部门号被拦（a2/a3 实测）。员工可读部门树精简字段
+company-service	GET	/api/v1/org/depts/tree	安全	实测	写要 internalOrg/超管；成环/跨企业部门号被拦（a2/a3 实测）。员工可读部门树精简字段
+company-service	DELETE	/api/v1/org/depts/{id}	安全	实测	写要 internalOrg/超管；成环/跨企业部门号被拦（a2/a3 实测）。员工可读部门树精简字段
+company-service	PATCH	/api/v1/org/depts/{id}	安全	实测	写要 internalOrg/超管；成环/跨企业部门号被拦（a2/a3 实测）。员工可读部门树精简字段
+company-service	PATCH	/api/v1/org/depts/{id}/move	安全	实测	写要 internalOrg/超管；成环/跨企业部门号被拦（a2/a3 实测）。员工可读部门树精简字段
+company-service	GET	/api/v1/org/members	安全(低)	实测	普通员工可读成员列表(姓名/部门/工号)但不含手机号/邮箱/角色；manageFields=false 生效（a1 实测）
+company-service	POST	/api/v1/org/members	安全	实测	非超管只能加员工；全角/零宽/数组角色不能提权（a2/a3 实测，导入列别名两端 trim 一致）
+company-service	GET	/api/v1/org/members/export	安全	实测	仅超管/internalOrg=edit（a1 实测员工/无权管理员 403）
+company-service	POST	/api/v1/org/members/import	安全	实测	非超管导入非员工被拦；BOM/零宽表头两端都不识别→按员工入库，不提权（a3 实测）
+company-service	GET	/api/v1/org/members/import-template	安全	实测	仅超管/internalOrg（a1 实测 403）
+company-service	GET	/api/v1/org/members/stats	安全	实测	仅超管/internalOrg（a1 实测 403）
+company-service	DELETE	/api/v1/org/members/{iamUserId}	安全	实测	非超管不能删超管；创建人不可删（a2 实测）。遗留：移除不清 sys_app_access_member，见报告 问题4
+company-service	GET	/api/v1/org/members/{iamUserId}	安全(低)	实测	员工可读单个成员精简字段（a1 实测）
+company-service	PATCH	/api/v1/org/members/{iamUserId}	有问题(中)	实测	改角色/冻结/移除被 Jdy2OrgGuard 正确拦；但 internalOrg=edit 管理员可改「代开且从未登录」超管的手机号(DelegateBindGuard 放行)，配合已知初始密码=接管该超管（a2/a3 实测 200）。见报告 问题2
+company-service	GET	/api/v1/org/members/{iamUserId}/transfers	安全	实测	仅超管/internalOrg（a1 实测 403）
+gateway	GET	/api/v1/admin-perm/catalog	安全	实测	转发 company-service；写操作 company 侧 Jdy2OrgGuard 要求超管（a2/a5 实测低权一律 403）
+gateway	GET	/api/v1/admin-perm/domains	安全	实测	转发 company-service；写操作 company 侧 Jdy2OrgGuard 要求超管（a2/a5 实测低权一律 403）
+gateway	ANY	/api/v1/admin-perm/{path?}	安全	实测	转发 company-service；写操作 company 侧 Jdy2OrgGuard 要求超管（a2/a5 实测低权一律 403）
+gateway	GET	/api/v1/companies	安全	实测	ViewerCompanyScope 只给本人所属企业；平台超管才无限制（a1 实测乙超管看不到甲）
+gateway	POST	/api/v1/companies	安全	读代码	仅平台超管建企业（PlatformRouteGuard）
+gateway	GET	/api/v1/companies/me/subscription	安全	读代码	本企业套餐只读
+gateway	DELETE	/api/v1/companies/{id}	安全	实测	PUT/DELETE 仅本企业超管或平台端（a2 实测低权/跨企业 403）
+gateway	GET	/api/v1/companies/{id}	安全	实测	详情按 ViewerCompanyScope 过滤（a1 实测乙超管查甲 404）
+gateway	PUT	/api/v1/companies/{id}	安全	实测	PUT/DELETE 仅本企业超管或平台端（a2 实测低权/跨企业 403）
+gateway	GET	/api/v1/company-cert/applications	安全	读代码	申请方查看/提交本企业资质
+gateway	POST	/api/v1/company-cert/applications	安全	读代码	申请方查看/提交本企业资质
+gateway	GET	/api/v1/company-cert/applications/{id}	安全	读代码	申请方查看/提交本企业资质
+gateway	POST	/api/v1/company-cert/applications/{id}/approve	安全	读代码	审核仅平台超管（PlatformRouteGuard + 控制器）
+gateway	POST	/api/v1/company-cert/applications/{id}/reject	安全	读代码	审核仅平台超管（PlatformRouteGuard + 控制器）
+gateway	POST	/api/v1/company-cert/licenses/{fileId}/recognize	安全	读代码	申请方查看/提交本企业资质
+gateway	GET	/api/v1/company-cert/me	安全	读代码	申请方查看/提交本企业资质
+gateway	GET	/api/v1/company-cert/me/applications	安全	读代码	申请方查看/提交本企业资质
+gateway	GET	/api/v1/industries/cascader/options	安全	实测	公开行业参考数据，只读，不含企业数据
+gateway	GET	/api/v1/industries/search	安全	实测	公开行业参考数据，只读，不含企业数据
+gateway	GET	/api/v1/member-menu-grants/catalog	安全	实测	转发 company-service；写要 internalOrg=edit 且只能授权员工（a2 实测）
+gateway	ANY	/api/v1/member-menu-grants/{path?}	安全	实测	转发 company-service；写要 internalOrg=edit 且只能授权员工（a2 实测）
+gateway	ANY	/api/v1/org/{path?}	安全	实测	转发 company-service org/*；路径 %/..\ 400，internal 段 404（a3 实测路径穿越全部 400/404）
+gateway	GET	/api/v1/role	安全	实测	网关 Jdy2PlatformRouteGuard 把 role* 一律 404（a2 实测 POST role=404）
+gateway	POST	/api/v1/role	安全	实测	网关 Jdy2PlatformRouteGuard 把 role* 一律 404（a2 实测 POST role=404）
+gateway	POST	/api/v1/role/batch-delete	安全	实测	网关 Jdy2PlatformRouteGuard 把 role* 一律 404（a2 实测 POST role=404）
+gateway	DELETE	/api/v1/role/{id}	安全	实测	网关 Jdy2PlatformRouteGuard 把 role* 一律 404（a2 实测 POST role=404）
+gateway	PUT	/api/v1/role/{id}	安全	实测	网关 Jdy2PlatformRouteGuard 把 role* 一律 404（a2 实测 POST role=404）
+gateway	POST	/api/v1/user/avatar	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+gateway	GET	/api/v1/users	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+gateway	POST	/api/v1/users	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+gateway	GET	/api/v1/users/menu	安全	实测	唯一放行的 users 接口，返回本人菜单
+gateway	DELETE	/api/v1/users/{id}	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+gateway	GET	/api/v1/users/{id}	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+gateway	PUT	/api/v1/users/{id}	安全	实测	users* 写接口被 Jdy2PlatformRouteGuard 404（a2 实测 PUT users/{id}=404）；avatar 读代码为本人
+users-service	GET	/api/v1/role	安全	读代码	内部接口，网关不转发 role 写（gateway 侧 404）
+users-service	POST	/api/v1/role	安全	读代码	内部接口，网关不转发 role 写（gateway 侧 404）
+users-service	POST	/api/v1/role/batch-delete	安全	读代码	内部接口，网关不转发 role 写（gateway 侧 404）
+users-service	DELETE	/api/v1/role/{id}	安全	读代码	内部接口，网关不转发 role 写（gateway 侧 404）
+users-service	PUT	/api/v1/role/{id}	安全	读代码	内部接口，网关不转发 role 写（gateway 侧 404）
+users-service	POST	/api/v1/user-companies/ensure	有问题(低)	读代码	内部接口，依赖 token enforce
+users-service	POST	/api/v1/user-companies/ensure-batch	有问题(低)	读代码	内部接口，依赖 token enforce
+users-service	PATCH	/api/v1/user-companies/member-status	有问题(中)	读代码	同上，无应用层鉴权，依赖 token enforce；写成员状态
+users-service	PATCH	/api/v1/user-companies/permission-level	有问题(中)	实测	内部接口无应用层鉴权，仅靠 INTERNAL_TOKEN_ENFORCE；dev 现为 false，直打 127.0.0.1 伪造即可把任意人设为 super_admin(a5 实测 200 写库)。端口仅本机监听。见报告 问题5
+users-service	GET	/api/v1/users	有问题(低)	读代码	内部用户 CRUD，依赖 token enforce
+users-service	POST	/api/v1/users	有问题(低)	读代码	内部用户 CRUD，依赖 token enforce
+users-service	GET	/api/v1/users/batch	有问题(低)	读代码	内部查询接口（手机号/成员），依赖 token enforce；dev enforce=off 可直查
+users-service	GET	/api/v1/users/lookup	有问题(低)	读代码	内部查询接口（手机号/成员），依赖 token enforce；dev enforce=off 可直查
+users-service	POST	/api/v1/users/lookup-by-mobiles	有问题(低)	读代码	内部查询接口（手机号/成员），依赖 token enforce；dev enforce=off 可直查
+users-service	GET	/api/v1/users/menu	安全	读代码	本人菜单
+users-service	POST	/api/v1/users/provision-by-mobile	有问题(低)	实测	内部接口无应用层鉴权，依赖 token enforce（a5 实测可调，缺企业参数 422）
+users-service	POST	/api/v1/users/provision-by-mobiles	有问题(低)	实测	内部接口无应用层鉴权，依赖 token enforce（a5 实测可调，缺企业参数 422）
+users-service	GET	/api/v1/users/search-mobile	有问题(低)	读代码	内部查询接口（手机号/成员），依赖 token enforce；dev enforce=off 可直查
+users-service	DELETE	/api/v1/users/{id}	有问题(低)	读代码	内部用户 CRUD，依赖 token enforce
+users-service	GET	/api/v1/users/{id}	有问题(低)	读代码	内部用户 CRUD，依赖 token enforce
+users-service	PUT	/api/v1/users/{id}	有问题(低)	读代码	内部用户 CRUD，依赖 token enforce
+users-service	PATCH	/api/v1/users/{id}/mobile	安全	读代码	Jdy2IdentityGuard：改已启用成员手机号 422（接管防护）

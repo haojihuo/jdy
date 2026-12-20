@@ -1,0 +1,3 @@
+import { open, browser, BASE } from './lib.mjs';
+const t = await open(Number(process.argv[2] ?? 101), 'login'), { page } = t; const dump = async (n, k = 700) => { await t.shot(n); console.log(`--- ${n} ${page.url()}\n`, (await page.locator('body').innerText()).slice(0, k)); };
+try { await t.login(); await dump('登录后'); await page.goto(BASE + '/basic-settings/cube-system'); await page.waitForTimeout(6000); await dump('系统管理'); await page.locator('button:visible', { hasText: '新建系统' }).first().click(); await page.waitForTimeout(1200); await dump('新建弹窗', 3000); console.log(await page.locator('.el-dialog:visible').first().evaluate(n => n.outerHTML.slice(0, 3000))); } catch (e) { console.log(e.message); await t.shot('err'); } console.log(t.errors, t.bad); await browser.close();

@@ -1,0 +1,3460 @@
+{
+  "module": "data",
+  "module_label": "系统搭建与数据管理",
+  "entries": [
+    {
+      "id": "data.create-system",
+      "title": "新建一个业务系统",
+      "support": "yes",
+      "summary": "在「CUBE系统设置」点「新建系统」，填名称就能建一个空系统，再往里面加表单、流程和仪表盘。",
+      "can": [
+        "新建系统，填名称（最多 50 字），可选上传图标（图片，2MB 以内）",
+        "一个企业可以建多个系统，比如客户管理、进销存、人事各一个",
+        "按名称或编码搜索系统",
+        "用「AI生成系统」描述需求，让 AI 先搭一版",
+        "建好后在系统卡片的设置菜单点「修改」，改名称和图标"
+      ],
+      "cannot": [
+        "系统编码由平台自动生成，不能改"
+      ],
+      "steps": [
+        "左侧菜单打开「基础设置」→「CUBE系统设置」",
+        "点「新建系统」",
+        "填「名称」，需要的话「上传图标」",
+        "点「确定」",
+        "点新出现的系统卡片，进入栏目设置，开始加分组和表单",
+        "建好后到「组织权限」→「系统管理」添加可以使用的成员"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "不想从零搭，可以用「AI生成系统」描述需求让 AI 先搭一版"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "能建几个系统由套餐决定，见「费用中心」。",
+      "switches": [],
+      "questions": [
+        "怎么新建一个系统",
+        "我想做个客户管理，从哪开始",
+        "在哪里建应用",
+        "刚注册，第一步该干什么",
+        "新增一个进销存系统怎么弄",
+        "系统图标怎么传",
+        "系统名字写错了怎么改",
+        "能不能让 AI 帮我搭系统"
+      ],
+      "keywords": [
+        "新建系统",
+        "创建应用",
+        "CUBE系统设置",
+        "系统配置",
+        "系统图标",
+        "搭建系统",
+        "AI生成系统",
+        "系统改名"
+      ],
+      "related": [
+        "data.system-quota",
+        "data.column-types",
+        "data.open-system"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/system-config/list.vue",
+          "note": "系统卡片与「新建系统」"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/system-config/dialog.vue",
+          "note": "名称、图标限制"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "系统配置页，右上角的「新建系统」按钮和系统卡片"
+      },
+      "images": [
+        {
+          "name": "s-sys-create.jpg",
+          "caption": "新建系统时填名称，点红框按钮创建（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.system-quota",
+      "title": "系统、表单和数据量的上限",
+      "support": "partial",
+      "summary": "能建多少个系统、每个系统多少张表单、全企业能存多少条记录和多大附件，都由套餐决定，可在「费用中心」看用量。",
+      "can": [
+        "按目录默认值，系统数：免费版 1 个、基础版 3 个、专业版 10 个、旗舰版 50 个",
+        "每个系统的表单数：免费版 10 张、基础版 30 张、专业版 100 张、旗舰版不限",
+        "全企业记录数：免费版 5 千、基础版 10 万、专业版 100 万、旗舰版 1000 万条",
+        "附件等存储：免费版 1GB、基础版 20GB、专业版 100GB、旗舰版 1TB",
+        "子表里的行不单独算记录数，只算主表"
+      ],
+      "cannot": [
+        "不能自己调高上限，需要升级套餐或购买扩容包",
+        "草稿也会占记录数；删掉数据后不保证马上腾出记录额度"
+      ],
+      "steps": [
+        "打开「费用中心」",
+        "查看「数据与存储」等用量，对照上限",
+        "快满时升级套餐或购买扩容包"
+      ],
+      "nav": [
+        {
+          "label": "费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "alternatives": [
+        "用不到的系统可以删除，腾出系统个数",
+        "把能合并的表单合并，减少每个系统的表单数"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "以上是目录默认值，平台可能调整，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [
+        "BILLING_ENFORCE"
+      ],
+      "questions": [
+        "最多能建几个系统",
+        "能存多少条数据",
+        "数据量大了会不会放不下",
+        "提示系统数量已达到上限怎么办",
+        "附件空间有多大",
+        "子表的行算不算数据条数",
+        "一张表能放几十万条吗"
+      ],
+      "keywords": [
+        "数据量",
+        "上限",
+        "套餐额度",
+        "记录数",
+        "存储空间",
+        "系统数量",
+        "扩容"
+      ],
+      "related": [
+        "data.create-system",
+        "data.delete-system"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:45-49",
+          "note": "各套餐默认额度"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Billing/FormsQuota.php",
+          "note": "记录数与表单数检查"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-bill-usage.jpg",
+          "caption": "「用量」页看系统数、记录数和存储（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.delete-system",
+      "title": "删除一个系统",
+      "support": "partial",
+      "summary": "空系统可以直接删；里面还有数据的系统不让删。系统删掉后不能恢复，动手前先导出备份。",
+      "can": [
+        "删除没有数据的系统"
+      ],
+      "cannot": [
+        "系统里还有数据（包括草稿）时不能删，会提示「存在栏目数据，暂时不能删除」",
+        "删除后系统、栏目和成员授权都没有了，不能恢复"
+      ],
+      "steps": [
+        "先进系统，把每张表单的数据用「导出」备份",
+        "把各表单的数据（包括草稿）删干净，再删栏目；不要先删栏目，否则残留数据会挡住系统删除",
+        "打开「基础设置」→「CUBE系统设置」",
+        "在系统卡片上点设置图标，点「删除」并确认"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "只是不想让人用：到「组织权限」→「系统管理」移除成员，系统保留",
+        "栏目已先删、仍提示有数据时，联系平台客服说明情况（哪张表、大概时间），能否处理以客服答复为准。",
+        "误删后要重建：用「新建系统」或「AI生成系统」重搭，再用「导入」把导出的数据放回去"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么删掉一个系统",
+        "删除系统提示存在栏目数据",
+        "不用的应用怎么清理",
+        "系统删了还能恢复吗",
+        "先删表单还是先删系统",
+        "系统误删了怎么恢复",
+        "系统回收站在哪"
+      ],
+      "keywords": [
+        "删除系统",
+        "存在栏目数据",
+        "清理",
+        "停用系统",
+        "注销应用",
+        "恢复系统",
+        "误删",
+        "找回"
+      ],
+      "related": [
+        "data.delete-column",
+        "data.system-quota"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/SystemApps/SystemAppService.php",
+          "note": "删除前检查栏目数据"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/SystemColumns/SystemColumnService.php:82",
+          "note": "栏目数据检查"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.copy-system",
+      "title": "整套系统复制或导出迁移",
+      "support": "no",
+      "summary": "没有「复制系统」「导出系统」「导入系统」功能，也不能把整个系统直接搬到另一个企业。",
+      "can": [],
+      "cannot": [
+        "一键复制整个系统",
+        "把系统导出成文件，再导入别的企业",
+        "连数据一起迁移系统"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "单张表单可以复制结构：见「复制一张表单的结构」",
+        "数据用「导出」「导入」逐表搬，子表内容搬不了",
+        "用「AI生成系统」描述同样的需求，再生成一套",
+        "要给多家企业用同一套系统：目前只能在每家企业里分别搭建或用 AI 各生成一套，合作伙伴上架应用市场当前未开放"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "能不能复制一个系统",
+        "分公司想用一样的系统怎么办",
+        "系统能导出来给别人用吗",
+        "怎么把系统迁移到另一个账号",
+        "有没有系统模板导出",
+        "测试环境搬到正式环境"
+      ],
+      "keywords": [
+        "复制系统",
+        "导出系统",
+        "迁移",
+        "模板",
+        "克隆",
+        "搬家",
+        "备份系统"
+      ],
+      "related": [
+        "data.copy-form",
+        "data.create-system",
+        "data.export"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/system-config/list.vue",
+          "note": "卡片菜单只有「修改」「删除」"
+        },
+        {
+          "path": "upstream/newcube/backend/routes/api.php:197-205",
+          "note": "系统相关能力里没有复制和导出"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.copy-form",
+      "title": "复制一张表单的结构",
+      "support": "partial",
+      "summary": "没有一键复制表单的按钮，但可以在表单设计器用「完整 Schema」把一张表单的结构粘贴到另一张空表单。",
+      "can": [
+        "把字段和布局搬到同系统或别的系统的新表单",
+        "搬完再单独修改",
+        "大改表单前先复制一份文本留底，改坏了可以粘回来（设计器里保存后立即生效，没有历史版本）"
+      ],
+      "cannot": [
+        "不会带走数据、发布权限、流转、打印模板和数据校验",
+        "引用了别的表单或系统的字段（如「选择数据」）可能失效，要重新设置",
+        "粘贴会覆盖目标画板原有内容"
+      ],
+      "steps": [
+        "打开原表单的设计器，点右上角「完整 Schema」",
+        "点「复制当前画板 Schema」",
+        "新建一张同类型的空表单，进入设计器",
+        "点「完整 Schema」，清空文本框后粘贴",
+        "点「保存并应用」，再点「确认应用」",
+        "检查字段，尤其是关联别的表单的字段和公式",
+        "点「保存」，然后重新「发布表单」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "字段不多时直接重新拖一遍更稳妥",
+        "用 AI 帮忙生成相似的表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么复制一张表单",
+        "有张表差不多，能不能拷贝一份再改",
+        "表单能复制到另一个系统吗",
+        "完整 Schema 是干嘛的",
+        "不想重新拖字段怎么办",
+        "表单改坏了能退回上个版本吗"
+      ],
+      "keywords": [
+        "复制表单",
+        "克隆表单",
+        "完整 Schema",
+        "表单模板",
+        "拷贝",
+        "表单版本"
+      ],
+      "related": [
+        "data.copy-system",
+        "data.publish-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/index.vue:566-600",
+          "note": "粘贴结构并应用"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/components/designer-header.vue:71",
+          "note": "「完整 Schema」按钮"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "data.ai-managed-missing",
+      "title": "系统设置里找不到某个系统",
+      "support": "partial",
+      "summary": "AI 生成的系统不在「CUBE系统设置」里显示，要到「AI 系统设置」里改；普通系统看不到，多半是管理员权限没包含它。",
+      "can": [
+        "在「AI 系统设置」里找到 AI 托管的系统，打开工作台修改",
+        "正常使用这些系统录数据、看数据",
+        "从应用市场安装的应用目前都可以自己改设计"
+      ],
+      "cannot": [
+        "在「CUBE系统设置」里编辑 AI 托管的系统",
+        "对没有授权给自己的系统进行搭建"
+      ],
+      "steps": [
+        "先用搜索框确认名称没有打错",
+        "打开「基础设置」→「CUBE系统设置」，点「AI生成系统」",
+        "在「AI 托管的系统」里找到它，点「打开工作台」",
+        "如果页面说没有权限，让企业超管在「权限设置」里把你加进名单",
+        "如果是普通系统看不到，让超管检查你的管理员权限里「选择系统」是否包含它"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        },
+        {
+          "label": "管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        }
+      ],
+      "alternatives": [
+        "需要自己拖字段改的系统，用「新建系统」手工搭建"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [
+        "MARKET_LICENSE_ENFORCE"
+      ],
+      "questions": [
+        "AI 建的系统在系统设置里看不到",
+        "为什么系统列表里少了一个",
+        "CUBE里能用但设置里找不到",
+        "我是管理员怎么看不到这个系统",
+        "市场装的系统怎么改字段"
+      ],
+      "keywords": [
+        "找不到系统",
+        "AI托管",
+        "系统列表",
+        "看不到",
+        "市场应用"
+      ],
+      "related": [
+        "data.create-system",
+        "data.who-can-build"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/HideAiManagedSystemApps.php",
+          "note": "隐藏 AI 托管系统"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/EnforceMarketLicense.php",
+          "note": "市场托管系统限制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.column-types",
+      "title": "系统里能加哪几种栏目",
+      "support": "yes",
+      "summary": "系统左侧的栏目树可以加：分组、普通表单、流程表单、聚合页、仪表盘、自定义页面。",
+      "can": [
+        "「添加分组」：只用来归类，可以多层",
+        "「新建表单」：登记数据，保存就生效，不走审批",
+        "「新建流程表单」：提交后走审批",
+        "「新建仪表盘」：做统计图表",
+        "「新建自定义页面」：做个性化的只读页面（目前要自己写代码或用平台模板）"
+      ],
+      "cannot": [
+        "「新建聚合页」目前不建议用：超级管理员以外的人打开可能是空的，做统计请用仪表盘"
+      ],
+      "steps": [
+        "打开「基础设置」→「CUBE系统设置」，点系统卡片",
+        "在左侧栏目树上方点「+」",
+        "选择要加的类型，填名称",
+        "表单会直接进入设计器，拖字段后点「保存」",
+        "回到栏目页点「发布表单」，让成员能看到"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "普通表单和流程表单有什么区别",
+        "栏目有哪些类型",
+        "怎么在系统里加一张表",
+        "新建流程表单在哪",
+        "分组是干什么用的",
+        "怎么加仪表盘",
+        "聚合页员工打开是空的怎么办"
+      ],
+      "keywords": [
+        "栏目类型",
+        "普通表单",
+        "流程表单",
+        "分组",
+        "仪表盘",
+        "自定义页面",
+        "聚合页"
+      ],
+      "related": [
+        "data.manage-columns",
+        "data.convert-form",
+        "data.publish-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue",
+          "note": "栏目树的新建菜单"
+        },
+        {
+          "path": "overlay/patch-upstream.mjs:1055-1125",
+          "note": "新建自定义页面"
+        },
+        {
+          "path": "upstream/vueweb/src/views/aggregate-page/services/aggregate-api.ts:173",
+          "note": "聚合页展示数据对非超管为空"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "栏目树上方「+」展开的新建菜单"
+      },
+      "images": [
+        {
+          "name": "v-form-designer.mp4",
+          "caption": "视频：开头的「+」菜单列出各种栏目类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.manage-columns",
+      "title": "调整栏目顺序、分组和名称",
+      "support": "yes",
+      "summary": "在栏目树里直接拖动可以排序或拖进分组；鼠标移到栏目上会出现菜单，可以改名、删除、加子分组。",
+      "can": [
+        "同一层里拖动排序",
+        "把栏目拖进某个分组",
+        "分组里再「添加子分组」",
+        "「修改名称」"
+      ],
+      "cannot": [
+        "不能直接把分组里的栏目拖到外层的空白处",
+        "给不同的人设置不同的栏目顺序"
+      ],
+      "steps": [
+        "打开「基础设置」→「CUBE系统设置」，点系统卡片",
+        "按住栏目拖到目标位置，或拖到分组上放开",
+        "鼠标移到栏目上，点右侧菜单图标，选「修改名称」",
+        "栏目很多时用搜索框「输入名称来搜索」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "左边菜单顺序怎么调",
+        "表单怎么归类到一个文件夹",
+        "栏目改名在哪",
+        "怎么把表单移到另一个分组",
+        "分组里能不能再建分组",
+        "系统里表太多怎么整理"
+      ],
+      "keywords": [
+        "栏目排序",
+        "拖动",
+        "分组",
+        "子分组",
+        "修改名称",
+        "菜单顺序"
+      ],
+      "related": [
+        "data.column-types",
+        "data.delete-column"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue",
+          "note": "拖动规则与栏目菜单"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "data.convert-form",
+      "title": "普通表单改成流程表单",
+      "support": "no",
+      "summary": "表单类型建好以后不能改，普通表单和流程表单不能互相转换。",
+      "can": [],
+      "cannot": [
+        "把普通表单改成流程表单",
+        "把流程表单改成普通表单",
+        "转换时自动带走旧数据"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "新建一张「新建流程表单」，用「完整 Schema」把原表单的字段粘过去，再配流转",
+        "旧数据可先「导出」留档；流程表单不支持导入，历史数据建议留在原普通表单里查询",
+        "只想控制谁能改，可以用「发布表单」的权限，不一定要审批"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "普通表单怎么加审批",
+        "能不能把表单改成流程表单",
+        "建错类型了怎么办",
+        "表单类型能换吗",
+        "流程表单不想审批了能变回普通表单吗",
+        "已经录了数据的表怎么加审批"
+      ],
+      "keywords": [
+        "表单类型",
+        "转换",
+        "加审批",
+        "流程表单",
+        "普通表单"
+      ],
+      "related": [
+        "data.column-types",
+        "data.copy-form",
+        "data.import-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue",
+          "note": "「表单类型创建后不可更改」提示"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.delete-column",
+      "title": "删除表单、仪表盘或分组",
+      "support": "partial",
+      "summary": "栏目可以在栏目树里删除；删分组会连里面的栏目一起删。删掉后页面上没有恢复入口，请先导出数据。",
+      "can": [
+        "删除单个表单、仪表盘、页面",
+        "删除整个分组（会先确认）"
+      ],
+      "cannot": [
+        "自己在页面上恢复删掉的栏目",
+        "删除后继续查看或导出里面的数据"
+      ],
+      "steps": [
+        "先进入这张表单，用「导出」把数据备份",
+        "打开「基础设置」→「CUBE系统设置」，点系统卡片",
+        "鼠标移到栏目上，打开菜单，点「删除」",
+        "看清提示里的名称，再确认"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "不想让人看到：在「发布表单」里去掉对应权限，栏目和数据都保留",
+        "已经误删：尽快联系平台客服说明情况（哪张表、大概时间），能否处理以客服答复为准。"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "表单删了能恢复吗",
+        "误删了一张表怎么办",
+        "怎么删除一个栏目",
+        "删除分组会不会把里面的表也删了",
+        "不用的表单怎么下线"
+      ],
+      "keywords": [
+        "删除表单",
+        "删除栏目",
+        "误删",
+        "恢复表单",
+        "下线",
+        "删除分组"
+      ],
+      "related": [
+        "data.recycle-bin",
+        "data.delete-system",
+        "data.publish-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/tree.vue",
+          "note": "删除入口与级联确认"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/SystemColumns/SystemColumnService.php:384",
+          "note": "栏目为标记删除，恢复能力没有页面入口"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.open-system",
+      "title": "把系统开放给员工使用",
+      "support": "yes",
+      "summary": "新系统默认只有超级管理员看得到。要到「组织权限」→「系统管理」把员工加为权限成员，再发布里面的表单。",
+      "can": [
+        "按人添加能进入系统的成员",
+        "随时移除成员"
+      ],
+      "cannot": [
+        "只加进系统还不够，表单没有发布给他，他仍然看不到那张表"
+      ],
+      "steps": [
+        "打开「组织权限」→「系统管理」",
+        "在左侧选中系统",
+        "点「添加权限成员」，勾选员工",
+        "点「保存」（不点不生效）",
+        "再到「基础设置」→「CUBE系统设置」进入系统，逐张表单点「发布表单」设置权限",
+        "让员工刷新页面，在「CUBE」里查看"
+      ],
+      "nav": [
+        {
+          "label": "系统管理",
+          "path": "/org-permission/system-manage"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "员工看不到系统怎么办",
+        "怎么把系统给同事用",
+        "新建的系统为什么别人看不见",
+        "系统权限在哪设置",
+        "怎么不让某个人用这个系统",
+        "同事说菜单里没有客户管理"
+      ],
+      "keywords": [
+        "系统权限",
+        "添加权限成员",
+        "系统管理",
+        "开放系统",
+        "看不到系统",
+        "授权"
+      ],
+      "related": [
+        "data.open-by-dept",
+        "data.publish-form",
+        "data.cant-see-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/system-manage/index.vue:385-445",
+          "note": "添加权限成员与保存"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/SystemApps/SysAppAccessService.php",
+          "note": "超管看全部，其他人看授权"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/org-permission/system-manage",
+        "what": "左侧系统列表和右侧「添加权限成员」按钮"
+      },
+      "images": [
+        {
+          "name": "s-perm-system.jpg",
+          "caption": "系统的权限成员页，点红框添加人员（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.open-by-dept",
+      "title": "按部门自动开放系统",
+      "support": "no",
+      "summary": "系统只能按人授权，不能设成「某个部门的人自动有权限」。新员工入职要手工加一次。",
+      "can": [],
+      "cannot": [
+        "按部门、角色授权系统",
+        "新员工加入部门后自动获得系统权限"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [
+        "在「系统管理」点「添加权限成员」时，一次把整个部门的人都勾上",
+        "把「给新员工开系统」写进入职清单",
+        "表单层可以在「发布表单」选「全部成员」，这样人加进系统后就不用再逐表添加"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "能不能按部门授权系统",
+        "新员工进来自动有权限吗",
+        "每次来新人都要手动加吗",
+        "系统能不能开放给全公司",
+        "按岗位分配应用可以吗"
+      ],
+      "keywords": [
+        "按部门授权",
+        "角色授权",
+        "新员工",
+        "自动授权",
+        "批量授权"
+      ],
+      "related": [
+        "data.open-system",
+        "data.publish-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/system-manage/index.vue:308-443",
+          "note": "只有按成员添加"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.publish-form",
+      "title": "发布表单并设置谁能看能改",
+      "support": "yes",
+      "summary": "进入系统选中表单，点「发布表单」→「内部权限」，给不同的人设置仅添加、管理本人、本部门或全部数据。",
+      "can": [
+        "「仅添加数据」：只能填，看不到列表",
+        "「添加并管理本人数据」：看、改、删自己录的",
+        "「添加并管理本部门数据」：看、改、删同部门的人录的",
+        "「添加并管理全部数据」：看、改、删所有人的",
+        "成员可选「全部成员」或「设置成员」",
+        "仪表盘、自定义页面只设「查看」的人",
+        "同一个人命中多组权限时，按范围最大的算：全部、本部门、本人、仅添加"
+      ],
+      "cannot": [
+        "每种权限类型在一张表单里只能设一组",
+        "只能从已经加入这个系统的成员里选人",
+        "用小范围的权限去限制已经有大范围权限的人，要先把他从大范围那组移除"
+      ],
+      "steps": [
+        "先确认成员已在「组织权限」→「系统管理」里加入系统",
+        "打开「基础设置」→「CUBE系统设置」，进入系统，选中表单",
+        "点「发布表单」→「内部权限」",
+        "点「添加权限」，选「权限类型」",
+        "在「权限成员」里选「全部成员」或「设置成员」",
+        "需要时再添加另一种权限类型",
+        "点「发布」，让员工刷新页面"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "表单怎么发布给员工",
+        "怎么设置谁能填这张表",
+        "只让员工填不让看别人的",
+        "发布表单的权限类型有什么区别",
+        "仅添加数据是什么意思",
+        "怎么设置经理看全部、员工看自己",
+        "同一个人设了两种权限听谁的",
+        "设了只看本人为什么还能看全部"
+      ],
+      "keywords": [
+        "发布表单",
+        "内部发布",
+        "权限类型",
+        "仅添加数据",
+        "数据权限",
+        "权限成员",
+        "栏目权限",
+        "权限叠加",
+        "权限冲突"
+      ],
+      "related": [
+        "data.open-system",
+        "data.scope-own",
+        "data.scope-dept",
+        "data.view-only"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:31-38",
+          "note": "发布入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "内部权限设置"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "权限类型"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "多组权限取最宽"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「发布表单」弹窗里的「添加权限」和「权限类型」"
+      },
+      "images": [
+        {
+          "name": "v-form-designer.mp4",
+          "caption": "视频：新建表单、拖字段、设必填、发布（测试企业）"
+        },
+        {
+          "name": "s-perm-types.jpg",
+          "caption": "发布表单时，红框处选权限类型（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.cant-see-form",
+      "title": "员工看不到某张表单或数据",
+      "support": "yes",
+      "summary": "先查是否加进系统，再查表单有没有发布给他，最后查权限类型。多数情况是漏了其中一步。",
+      "can": [
+        "按顺序检查三层：系统成员、表单发布、数据范围",
+        "超级管理员不受这些限制，所以自己看得到不代表员工看得到"
+      ],
+      "cannot": [],
+      "steps": [
+        "到「组织权限」→「系统管理」，看他在不在「已授权人员」里，改完要点「保存」",
+        "到「基础设置」→「CUBE系统设置」进入系统，选中表单，点「发布表单」看权限成员里有没有他",
+        "如果他只看得到填写页，说明是「仅添加数据」，需要换成管理本人、本部门或全部",
+        "如果只看到部分数据，说明是本人或本部门范围",
+        "检查列表上有没有残留的搜索或高级搜索条件",
+        "让他刷新页面或重新登录再看"
+      ],
+      "nav": [
+        {
+          "label": "系统管理",
+          "path": "/org-permission/system-manage"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "员工说看不到表单",
+        "我能看到他看不到",
+        "同事进去是空白的",
+        "为什么他只能填不能看列表",
+        "数据怎么少了",
+        "员工打开提示没有权限"
+      ],
+      "keywords": [
+        "看不到数据",
+        "没有权限",
+        "数据少了",
+        "权限排查",
+        "空白"
+      ],
+      "related": [
+        "data.open-system",
+        "data.publish-form",
+        "data.scope-own"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "合并后的有效权限"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/components/sidebar.vue",
+          "note": "按权限显示栏目"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-system.jpg",
+          "caption": "系统的权限成员页，点红框添加人员（测试企业）"
+        },
+        {
+          "name": "d-permission.png",
+          "caption": "排查看不到数据的顺序"
+        }
+      ]
+    },
+    {
+      "id": "data.scope-own",
+      "title": "销售只能看自己的客户",
+      "support": "partial",
+      "summary": "给销售设「添加并管理本人数据」，他就只能看、改自己录入的客户。这里的「本人」指录入人，不是「负责人」字段。",
+      "can": [
+        "员工只看到自己新建的记录",
+        "同时给主管「本部门」或「全部」权限"
+      ],
+      "cannot": [
+        "按「负责人」「跟进人」字段决定谁能看",
+        "把一条记录的录入人改成别人，或批量移交给另一个人"
+      ],
+      "steps": [
+        "进入系统，选中客户表单，点「发布表单」→「内部权限」",
+        "点「添加权限」，选「添加并管理本人数据」，成员选销售",
+        "再点「添加权限」，给主管选「添加并管理本部门数据」或「添加并管理全部数据」",
+        "点「发布」",
+        "用一个销售账号登录核对一次",
+        "仪表盘不按这个范围过滤，不要随便把客户仪表盘开放给销售"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "让每个销售自己录入自己的客户，录入人就等于负责人",
+        "管理员代导入的客户，录入人是导入的人；最好让销售各自导入自己的那份",
+        "离职交接时，把客户导出，由接手人重新导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "销售只能看自己的客户怎么设",
+        "怎么让员工看不到别人的数据",
+        "客户分配给销售后他看不到",
+        "按负责人控制权限可以吗",
+        "员工离职客户怎么转给别人",
+        "我导入的客户销售看不到"
+      ],
+      "keywords": [
+        "本人数据",
+        "数据隔离",
+        "销售",
+        "客户",
+        "负责人",
+        "录入人",
+        "数据移交",
+        "私海"
+      ],
+      "related": [
+        "data.publish-form",
+        "data.scope-dept",
+        "data.dashboard-scope",
+        "data.import"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按创建人"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php",
+          "note": "按创建人过滤"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「权限类型」里的「添加并管理本人数据」"
+      },
+      "images": [
+        {
+          "name": "s-perm-types.jpg",
+          "caption": "发布表单时，红框处选权限类型（测试企业）"
+        },
+        {
+          "name": "d-permission.png",
+          "caption": "排查看不到数据的顺序"
+        }
+      ]
+    },
+    {
+      "id": "data.scope-dept",
+      "title": "部门主管看本部门的数据",
+      "support": "partial",
+      "summary": "设「添加并管理本部门数据」后，能看到和自己主部门相同的人录入的数据，但不包含下级部门。",
+      "can": [
+        "同一个主部门的人互相可见",
+        "主管和普通员工分别设置不同权限类型"
+      ],
+      "cannot": [
+        "自动包含下级部门的数据",
+        "自动包含兼职部门",
+        "离职人员录的数据不保证还在本部门范围里"
+      ],
+      "steps": [
+        "到「组织权限」→「内部组织」，确认主管和员工的主部门设置一致",
+        "进入系统，选中表单，点「发布表单」→「内部权限」",
+        "点「添加权限」，选「添加并管理本部门数据」，成员只选主管",
+        "普通员工另设「添加并管理本人数据」",
+        "点「发布」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "上级领导要看多个下级部门，给他「添加并管理全部数据」，再用「高级搜索」按部门字段筛选",
+        "各部门数据必须严格分开时，每个部门建一张表单，再分别发布"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "经理怎么看整个部门的数据",
+        "大区经理能看下面几个分部吗",
+        "本部门包含下级部门吗",
+        "主管看不到下属的数据",
+        "部门之间数据怎么隔离",
+        "兼职两个部门怎么算"
+      ],
+      "keywords": [
+        "本部门数据",
+        "下级部门",
+        "主管",
+        "数据范围",
+        "部门隔离",
+        "主部门"
+      ],
+      "related": [
+        "data.publish-form",
+        "data.scope-own"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "本部门按主部门相同取人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-types.jpg",
+          "caption": "发布表单时，红框处选权限类型（测试企业）"
+        },
+        {
+          "name": "d-permission.png",
+          "caption": "排查看不到数据的顺序"
+        }
+      ]
+    },
+    {
+      "id": "data.view-only",
+      "title": "只让人看数据，不让改",
+      "support": "no",
+      "summary": "普通表单没有「只能看、不能改」的权限。能看到数据的人，同时也能修改和删除那个范围内的数据。",
+      "can": [],
+      "cannot": [
+        "设置只读权限",
+        "设置「看全部，但只能改自己的」",
+        "单独关掉删除、导出或批量按钮给某些人"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "做一个仪表盘，用明细表展示数据，只给「查看」权限",
+        "用自定义页面做只读查询页（要自己写代码）",
+        "数据确认后不想再被改，在表单设计器的「数据校验」里设锁定规则",
+        "敏感表单改用流程表单，提交后一般不能直接改",
+        "用「修改记录」事后追查是谁改的"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "能不能只让看不让改",
+        "老板只看不动数据怎么设",
+        "怎么设只读权限",
+        "不想让员工删除数据",
+        "看全部但只能改自己的可以吗",
+        "怎么隐藏删除按钮"
+      ],
+      "keywords": [
+        "只读",
+        "查看权限",
+        "禁止修改",
+        "禁止删除",
+        "按钮权限"
+      ],
+      "related": [
+        "data.publish-form",
+        "data.history",
+        "data.field-permission"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "权限类型只有四种管理组合，按钮权限没有开放"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.field-permission",
+      "title": "不同部门看到不同字段",
+      "support": "no",
+      "summary": "普通表单不能按人或部门隐藏某个字段。能打开这条记录的人，会看到全部字段。",
+      "can": [],
+      "cannot": [
+        "对某些人隐藏成本价、电话等字段",
+        "不同部门编辑不同字段（普通表单）"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "流转设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "敏感字段单独建一张表单，用「选择数据」关联主表，只发布给有权限的人",
+        "流程表单可以在审批节点上设置每个字段可见、可编辑，适合多部门接力填写",
+        "给不同部门做不同的仪表盘或自定义页面，只放他们该看的内容",
+        "「列表设置」里隐藏列只影响自己的显示，不能当作保密手段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么让业务员看不到成本价",
+        "不同部门看不同字段可以吗",
+        "字段权限在哪设置",
+        "某个字段只让财务看",
+        "能不能隐藏客户电话给部分人",
+        "各部门只填自己那几项"
+      ],
+      "keywords": [
+        "字段权限",
+        "隐藏字段",
+        "成本价",
+        "敏感字段",
+        "字段可见",
+        "保密"
+      ],
+      "related": [
+        "data.view-only",
+        "data.publish-form",
+        "data.column-settings"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "字段权限没有开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/index.vue",
+          "note": "字段没有按人显示设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.who-can-build",
+      "title": "让同事也能搭建系统和表单",
+      "support": "yes",
+      "summary": "同事要先是「管理员」，再由超级管理员在「管理员权限配置」里给他设计器权限和能管的系统。普通员工不能搭建。",
+      "can": [
+        "按管理组授权：能维护、发布哪些系统的表单",
+        "限制管理员只能管指定的系统"
+      ],
+      "cannot": [
+        "普通员工身份不能搭建",
+        "管理员不能给自己或别人加管理员权限，只有超级管理员可以"
+      ],
+      "steps": [
+        "到「组织权限」→「内部组织」，把同事的身份改成「管理员」",
+        "打开「组织权限」→「管理员权限配置」，选择或新建管理组，把他加进去",
+        "打开表单设计器的维护、发布权限",
+        "在「选择系统」里选「全部系统」或指定系统",
+        "保存，让同事刷新页面"
+      ],
+      "nav": [
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "plan_note": "管理员人数有套餐上限，以「费用中心」为准。",
+      "switches": [],
+      "questions": [
+        "怎么让同事也能改表单",
+        "IT 同事没有设计权限",
+        "管理员为什么进不了表单设计",
+        "能不能只让他管一个系统",
+        "普通员工能建表单吗",
+        "怎么分配搭建权限"
+      ],
+      "keywords": [
+        "搭建权限",
+        "管理员",
+        "表单设计器",
+        "管理组",
+        "选择系统",
+        "授权搭建"
+      ],
+      "related": [
+        "data.open-system",
+        "data.ai-managed-missing"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/admin-permission/PermissionContent.vue:164-183",
+          "note": "选择系统范围"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormDesignerMaintainAccessService.php",
+          "note": "设计器权限判断"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-admin-group.jpg",
+          "caption": "管理组的权限设置，改完点红框保存（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.public-link",
+      "title": "让外部客户免登录填写表单",
+      "support": "no",
+      "summary": "系统里的表单不能生成外部链接，填写的人必须是企业成员并且登录。",
+      "can": [],
+      "cannot": [
+        "生成免登录的公开填写链接",
+        "把填写页面分享给客户直接提交",
+        "填写页上的「分享链接」不能当作对外收集数据的办法"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "收集外部客户、应聘者信息，用「问卷管理」做公开填写",
+        "由内部员工代客户录入",
+        "外部答卷需要进系统时，导出后再用「导入」放进表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "表单能发给客户填吗",
+        "能不能不登录就填",
+        "怎么生成表单二维码给外面的人",
+        "分享链接别人打不开",
+        "想做一个在线报名表",
+        "供应商自己填资料怎么弄"
+      ],
+      "keywords": [
+        "公开链接",
+        "外部填写",
+        "免登录",
+        "分享链接",
+        "二维码",
+        "报名表",
+        "收集信息"
+      ],
+      "related": [
+        "data.publish-form",
+        "data.import"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "公开链接页签关闭"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/components/share-link-dialog.vue:113",
+          "note": "分享链接仅为本地示意"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.dashboard-scope",
+      "title": "仪表盘会不会露出别人的数据",
+      "support": "partial",
+      "summary": "仪表盘按「能不能看这个仪表盘」控制，不会按表单的本人、本部门范围过滤，看的人会看到全部数据的统计和明细。",
+      "can": [
+        "用「发布表单」控制哪些人能看仪表盘",
+        "给老板做全公司汇总"
+      ],
+      "cannot": [
+        "同一个仪表盘让每个销售只看到自己的业绩",
+        "自动沿用表单的数据范围"
+      ],
+      "steps": [
+        "进入系统，选中仪表盘，点「发布表单」",
+        "只给可以看全部数据的人「查看」权限",
+        "检查仪表盘里有没有放客户明细、金额等敏感表格",
+        "点「发布」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "给员工看的仪表盘，只放汇总数字，不放明细表",
+        "按团队各做一个仪表盘，加筛选条件后分别发布",
+        "员工看自己的数据，直接用表单列表加「本人数据」权限"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "仪表盘员工能看到全部数据吗",
+        "设了本人数据仪表盘还是显示全部",
+        "每个销售只看自己的业绩图表",
+        "仪表盘数据权限怎么设",
+        "仪表盘会不会泄露数据"
+      ],
+      "keywords": [
+        "仪表盘权限",
+        "数据范围",
+        "业绩",
+        "看板权限",
+        "数据泄露"
+      ],
+      "related": [
+        "data.scope-own",
+        "data.publish-form"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/backend/app/Http/Controllers/Api/V1/DashboardRuntimeQueryController.php:16",
+          "note": "仪表盘取数不套用表单数据范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.search",
+      "title": "在列表里搜索数据",
+      "support": "yes",
+      "summary": "在表单列表右上角的搜索框输入关键词，会在所有主表字段里找；搜的是整张表，不只是当前这一页。",
+      "can": [
+        "输入名称、编号、电话等任意一段文字搜索",
+        "和「高级搜索」、排序一起用"
+      ],
+      "cannot": [
+        "搜不到子表里的内容",
+        "搜不到自己没有权限看的数据"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "在搜索框「搜索当前视图数据」输入关键词",
+        "查看结果，清空输入框恢复全部"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么查一个客户",
+        "列表里怎么搜索",
+        "搜索能搜到所有页吗",
+        "按手机号找客户怎么找",
+        "为什么明明有却搜不到",
+        "子表里的产品能搜吗"
+      ],
+      "keywords": [
+        "搜索",
+        "查询",
+        "关键词",
+        "查找数据",
+        "搜不到"
+      ],
+      "related": [
+        "data.advanced-search",
+        "data.column-settings"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1067",
+          "note": "列表搜索框"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:331",
+          "note": "参与搜索的字段"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.advanced-search",
+      "title": "按多个条件筛选数据",
+      "support": "partial",
+      "summary": "点「高级搜索」可以给每个字段填条件，多个条件要同时满足。不支持「或者」，也不支持金额区间。",
+      "can": [
+        "文本、数字、单选、多选、成员、部门、流水号等字段都能当条件",
+        "多选条件里选几项，满足其中一项就算",
+        "日期范围字段可以选起止时间",
+        "筛选后「导出」，只导出筛出来的数据"
+      ],
+      "cannot": [
+        "条件之间用「或者」",
+        "金额大于、小于、介于",
+        "普通日期字段选一段起止日期",
+        "按子表内容、录入人、录入时间筛选",
+        "保存常用条件，下次直接点"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "点「高级搜索」",
+        "在需要的字段里填条件",
+        "点「搜索」",
+        "恢复全部数据时点「重置」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "查某个月的数据：增加一个「月份」字段，按文字筛选，例如 2026-12",
+        "查金额区间：导出后在 Excel 里筛选，或加一个「金额档位」单选字段",
+        "需要「或者」或固定的常用统计：用仪表盘的筛选组件",
+        "按录入人筛选：表单里加「成员」字段记录经办人"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么按条件筛选",
+        "筛选本月的订单怎么弄",
+        "能不能查金额大于一万的",
+        "想同时查两个状态的数据",
+        "高级搜索在哪",
+        "能按录入人筛选吗",
+        "日期区间怎么筛"
+      ],
+      "keywords": [
+        "高级搜索",
+        "筛选",
+        "条件查询",
+        "日期区间",
+        "金额范围",
+        "过滤"
+      ],
+      "related": [
+        "data.search",
+        "data.saved-view",
+        "data.creator-column",
+        "data.export"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1083-1090",
+          "note": "高级搜索弹层"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/instance-query-params.ts:78",
+          "note": "各类字段的匹配方式"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/cube",
+        "what": "表单列表右上角「高级搜索」展开后的条件"
+      },
+      "images": [
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.saved-view",
+      "title": "保存常用筛选或自定义视图",
+      "support": "no",
+      "summary": "不能把筛选条件、排序和显示的列保存成一个视图，离开页面后要重新设置。",
+      "can": [],
+      "cannot": [
+        "保存筛选方案",
+        "建「我的待跟进」「本月订单」这类视图",
+        "把视图分享给同事"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "做一个仪表盘，用明细表加筛选，把常用口径固定下来",
+        "用自定义页面做一个固定条件的查询页（要自己写代码）",
+        "在表单里加状态字段，每次用「高级搜索」选一次"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "筛选条件能保存吗",
+        "每次都要重新筛选很麻烦",
+        "能不能建一个待跟进客户的视图",
+        "怎么自定义视图",
+        "视图能共享给同事吗"
+      ],
+      "keywords": [
+        "视图",
+        "保存筛选",
+        "筛选方案",
+        "自定义视图",
+        "常用条件"
+      ],
+      "related": [
+        "data.advanced-search",
+        "data.column-settings",
+        "data.board-calendar-gantt"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts",
+          "note": "列表条件只在当前页面内有效"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.board-calendar-gantt",
+      "title": "看板、日历、甘特图视图",
+      "support": "no",
+      "summary": "表单数据只有表格列表这一种展示方式，没有看板、日历、甘特图、卡片、画廊视图。",
+      "can": [],
+      "cannot": [
+        "按状态拖卡片的看板视图",
+        "按日期排开的日历视图",
+        "项目进度的甘特图",
+        "图片画廊视图"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "用仪表盘做各状态数量、进度条、排行和明细表",
+        "会写代码的，可以用「新建自定义页面」做一个只读的看板或日程展示页",
+        "在表单里加「状态」「开始日期」「结束日期」字段，用排序和高级搜索管理进度"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "有没有看板视图",
+        "能不能像日历一样看排班",
+        "项目进度甘特图怎么做",
+        "怎么按阶段拖动商机",
+        "有没有卡片视图",
+        "会议室预定想看日历",
+        "图片能不能瀑布流展示"
+      ],
+      "keywords": [
+        "看板",
+        "日历",
+        "甘特图",
+        "卡片视图",
+        "画廊",
+        "排期",
+        "项目进度"
+      ],
+      "related": [
+        "data.saved-view",
+        "data.column-types"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue",
+          "note": "数据管理只有表格列表"
+        },
+        {
+          "path": "page-service/resources/assistant/system.md:1",
+          "note": "自定义页面助手的能力范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.column-settings",
+      "title": "列表显示哪些列、怎么排序",
+      "support": "partial",
+      "summary": "点「列表设置」可以显示、隐藏、固定列和调整顺序，点表头可以排序。这些只在当前打开的页面有效，刷新后恢复默认。",
+      "can": [
+        "勾选要显示的列",
+        "拖动调整列的顺序",
+        "固定重要的列",
+        "用「列表框」显示表格边框",
+        "点表头按一个字段升序或降序，会对整张表排序，不只是当前页",
+        "默认最新录入的在最前面"
+      ],
+      "cannot": [
+        "保存成自己的默认设置",
+        "管理员统一给所有人设置列表列",
+        "用隐藏列来保密",
+        "同时按两个字段排序，或按子表列排序"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "点「列表设置」",
+        "勾选、拖动或固定列",
+        "点「应用」",
+        "点某一列的表头排序，再点一次换方向"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "把重要字段放在表单设计的前面，列表默认就靠前",
+        "长期固定的展示用仪表盘的明细表",
+        "要多列排序，先「导出」再到 Excel 里排"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "列表列太多怎么隐藏",
+        "怎么固定第一列",
+        "列的顺序怎么调",
+        "列表设置刷新就没了",
+        "能不能给所有人统一显示这几列",
+        "怎么把客户名称放最前面",
+        "怎么按金额从大到小排",
+        "默认排序能改吗",
+        "能按两个字段排序吗"
+      ],
+      "keywords": [
+        "列表设置",
+        "隐藏列",
+        "固定列",
+        "列顺序",
+        "显示字段",
+        "表格边框",
+        "排序",
+        "升序",
+        "降序",
+        "默认排序"
+      ],
+      "related": [
+        "data.field-permission",
+        "data.saved-view",
+        "data.creator-column"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/components/common/column-setting.vue",
+          "note": "列表设置面板"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:1889",
+          "note": "只更新当前页面"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:1653",
+          "note": "点表头排序"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceQueryService.php:861",
+          "note": "默认最新在前"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/cube",
+        "what": "「列表设置」弹层"
+      },
+      "images": [
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.creator-column",
+      "title": "查看谁录的、什么时候录的",
+      "support": "partial",
+      "summary": "列表里没有「录入人」「录入时间」列。可以在「修改记录」里看改动的人和时间，或在表单里加字段记录。",
+      "can": [
+        "打开单条记录，用「修改记录」看谁在什么时候改过"
+      ],
+      "cannot": [
+        "在列表里直接显示录入人、录入时间",
+        "按录入人、录入时间筛选或导出"
+      ],
+      "steps": [
+        "让管理员在表单设计器里加一个「成员」字段，叫「经办人」",
+        "再加一个「日期」字段，叫「登记日期」",
+        "设为必填，让填写人选择，或看字段是否支持默认值",
+        "保存后，列表、搜索和导出里都能用这两个字段"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "单条核对时打开记录看「修改记录」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么看这条数据是谁录的",
+        "列表能显示创建人吗",
+        "录入时间在哪看",
+        "想按录入人统计数量",
+        "导出里能带上提交人吗"
+      ],
+      "keywords": [
+        "创建人",
+        "录入人",
+        "创建时间",
+        "提交人",
+        "经办人"
+      ],
+      "related": [
+        "data.history",
+        "data.advanced-search",
+        "data.column-settings"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts",
+          "note": "列表列只来自表单字段"
+        },
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-history/history-entry.vue",
+          "note": "修改记录入口"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "data.add-edit-record",
+      "title": "新增、查看和修改一条数据",
+      "support": "yes",
+      "summary": "在表单列表点「新增」填写；每行右侧有查看、编辑、删除。能不能改取决于表单发布给你的权限。",
+      "can": [
+        "新增、编辑、删除权限范围内的数据",
+        "没填完可以「保存草稿」",
+        "点列表里子表那一格的「N 条」，直接看明细"
+      ],
+      "cannot": [
+        "流程表单提交后一般不能直接改，要退回或撤回后由发起人改",
+        "设成只由规则自动生成的表单，没有「新增」按钮",
+        "两个人同时改一条时，后保存的人会看到「记录已被他人修改，请刷新后重试」，要先复制自己填的内容，刷新后重新改"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "点「新增」，填写后提交",
+        "要修改时，在这一行点「编辑」，改完保存"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么录入一条数据",
+        "填错了怎么改",
+        "为什么没有新增按钮",
+        "为什么这条数据不能编辑",
+        "子表的明细在哪看",
+        "提交审批以后还能改吗",
+        "提示记录已被他人修改怎么办",
+        "两个人同时改会不会覆盖"
+      ],
+      "keywords": [
+        "新增",
+        "编辑",
+        "查看",
+        "录入数据",
+        "修改数据",
+        "明细",
+        "同时编辑",
+        "冲突"
+      ],
+      "related": [
+        "data.draft",
+        "data.publish-form",
+        "data.history"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1019",
+          "note": "工具栏"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1530",
+          "note": "行操作"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:29",
+          "note": "流程数据锁定提示"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:50",
+          "note": "并发修改提示"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-data-entry.mp4",
+          "caption": "视频：新增一条设备台账并提交（演示企业）"
+        },
+        {
+          "name": "s-form-entry.jpg",
+          "caption": "填表窗口（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.draft",
+      "title": "草稿箱：没填完先存着",
+      "support": "partial",
+      "summary": "填写时点「保存草稿」，不检查必填；之后在列表的「草稿箱」继续填。重要草稿请尽快提交，不要长期存放。",
+      "can": [
+        "没填完先保存，不检查必填项",
+        "在「草稿箱」里打开继续填或删除"
+      ],
+      "cannot": [
+        "在「草稿箱」里一次看到所有页的草稿（只列出当前列表页里的草稿）",
+        "把草稿当长期保存用，页面说明写的是保留 90 天"
+      ],
+      "steps": [
+        "填写时点「保存草稿」",
+        "回到表单列表，点「草稿箱」",
+        "点草稿卡片继续填写并提交"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "草稿箱里找不到时，翻到列表其他页，或在列表里找带「草稿」标记的记录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "填到一半能保存吗",
+        "草稿在哪里找",
+        "草稿箱数字和里面的条数对不上",
+        "草稿会不会自动删除",
+        "草稿别人能看到吗",
+        "怎么删除草稿"
+      ],
+      "keywords": [
+        "草稿",
+        "草稿箱",
+        "保存草稿",
+        "暂存",
+        "90天"
+      ],
+      "related": [
+        "data.add-edit-record",
+        "data.system-quota"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:2032-2033",
+          "note": "草稿箱与 90 天说明"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:651",
+          "note": "只取当前列表页的草稿"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-data-subform-fill.jpg",
+          "caption": "新增记录页，底部有「保存草稿」（测试企业）"
+        },
+        {
+          "name": "s-form-entry.jpg",
+          "caption": "填表窗口（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.batch-delete",
+      "title": "批量删除数据",
+      "support": "partial",
+      "summary": "在列表勾选多条后点「批量删除」，一次只能删当前页勾选的，每页最多 50 条。删除后自己不能恢复。",
+      "can": [
+        "勾选当前页多条一起删"
+      ],
+      "cannot": [
+        "跨页勾选或一键清空整张表",
+        "按筛选条件全部删除",
+        "删除后自行恢复",
+        "普通人员删除已提交审批的流程数据（只有超级管理员可以）"
+      ],
+      "steps": [
+        "先点「导出」备份一份",
+        "用「高级搜索」筛出要删的数据",
+        "把每页条数改成 50",
+        "勾选表头全选框",
+        "点「批量删除」，看清条数再确认",
+        "重复操作直到删完"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "测试数据很多时，可以新建一张结构相同的表单正式使用，旧表单停用",
+        "需要大批量清理时，联系平台客服说明情况（哪张表、大概时间），能否处理以客服答复为准。"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么一次删除多条",
+        "测试数据怎么全部清空",
+        "批量删除只能删一页吗",
+        "能不能清空整张表",
+        "流程数据为什么删不掉",
+        "删错了能恢复吗"
+      ],
+      "keywords": [
+        "批量删除",
+        "清空数据",
+        "全选删除",
+        "测试数据",
+        "删除数据"
+      ],
+      "related": [
+        "data.recycle-bin",
+        "data.export",
+        "data.advanced-search"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:1789",
+          "note": "只处理勾选的数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1050",
+          "note": "批量删除按钮"
+        },
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:44",
+          "note": "流程数据删除限制"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.batch-edit",
+      "title": "批量修改数据",
+      "support": "no",
+      "summary": "列表里没有「批量修改」按钮，不能勾选多条后一次改某个字段。普通表单可以用 Excel 导入来批量更新。",
+      "can": [],
+      "cannot": [
+        "勾选多条，统一改状态、负责人等字段",
+        "按筛选条件一次全部更新"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "「导出」要改的数据，在 Excel 里改好，再「导入」并选「更新已有记录」，用编号等唯一字段查重",
+        "导入只覆盖表格里有值的格子，所以不能用来清空字段",
+        "表单挂了 AI 小工具时，可以用「批量 AI」回填分类、摘要等字段",
+        "流程表单不支持导入，只能逐条处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "怎么批量改状态",
+        "能不能一次改多条数据",
+        "想把一百个客户换个负责人",
+        "批量修改在哪里",
+        "整列统一改成同一个值",
+        "价格要全部调整怎么办"
+      ],
+      "keywords": [
+        "批量修改",
+        "批量编辑",
+        "批量更新",
+        "统一修改",
+        "批量改状态"
+      ],
+      "related": [
+        "data.import-update",
+        "data.export",
+        "data.batch-delete"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1019-1135",
+          "note": "工具栏没有批量修改"
+        },
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "更新已有记录"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.recycle-bin",
+      "title": "回收站：恢复误删的数据",
+      "support": "no",
+      "summary": "没有回收站。删除一条数据后，页面上找不回来，也看不到它的修改记录。",
+      "can": [],
+      "cannot": [
+        "在回收站查看或恢复已删除的数据",
+        "撤销刚才的删除",
+        "查看是谁删掉的"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "如果之前导出过，用「导入」把数据补回去（子表、附件要手工补）",
+        "尽快联系平台客服说明情况（哪张表、大概时间），能否处理以客服答复为准。",
+        "平时定期「导出」备份重要表单",
+        "在「发布表单」里少给「管理全部数据」；在「数据校验」里设锁定规则，防止重要数据被改动"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "误删了数据怎么恢复",
+        "回收站在哪里",
+        "删掉的客户能找回来吗",
+        "不小心批量删除了怎么办",
+        "怎么知道是谁删的",
+        "能撤销删除吗"
+      ],
+      "keywords": [
+        "回收站",
+        "误删",
+        "恢复数据",
+        "找回",
+        "撤销",
+        "删除记录"
+      ],
+      "related": [
+        "data.batch-delete",
+        "data.export",
+        "data.history",
+        "data.delete-system"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/forms-service/app/Domain/Forms/FormInstanceService.php:1257",
+          "note": "删除后页面不再显示，没有恢复入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue",
+          "note": "工具栏没有回收站"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.comments",
+      "title": "在数据下面评论或@同事",
+      "support": "no",
+      "summary": "数据详情里没有评论区，也不能 @ 同事讨论。",
+      "can": [],
+      "cannot": [
+        "在一条记录下面留言讨论",
+        "@ 同事并给他发通知"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "在表单里加一个「跟进记录」子表，每行写日期、跟进人、内容",
+        "需要同事处理并留下意见，用流程表单，在审批意见里写",
+        "单独建「跟进记录」表单，用「选择数据」关联客户"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "能不能在客户下面写评论",
+        "怎么@同事看这条数据",
+        "数据能留言吗",
+        "跟进记录怎么记",
+        "想在单据里讨论"
+      ],
+      "keywords": [
+        "评论",
+        "留言",
+        "@同事",
+        "跟进记录",
+        "讨论",
+        "协作"
+      ],
+      "related": [
+        "data.history",
+        "data.add-edit-record"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue",
+          "note": "详情与列表没有评论功能"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.history",
+      "title": "查看谁改过这条数据",
+      "support": "partial",
+      "summary": "打开一条记录，点右上角「修改记录」，能看到谁、什么时间、把什么从什么改成了什么。",
+      "can": [
+        "看每次改动的时间、操作人、来源（网页、导入、审批等）",
+        "点「展开明细」看改前和改后的值，子表的增删改也有",
+        "能看到这条数据的人，就能看它的修改记录"
+      ],
+      "cannot": [
+        "看功能上线（2026 年 12 月）以前的改动",
+        "看已删除数据的修改记录",
+        "一次看整张表单所有数据的改动",
+        "一键退回到改之前",
+        "附件只记文件名，很长的内容会被截断；个别由系统自动写入的变更可能没有记录"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "在这一行点「查看」或「编辑」",
+        "点右上角「修改记录」",
+        "在要看的那一次上点「展开明细」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "要退回旧值：照着「改前」的内容手工改回去",
+        "要查整张表的变化：定期导出，用 Excel 对比"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [
+        "FORMS_HISTORY_ENABLED",
+        "FORMS_HISTORY_RETENTION_DAYS"
+      ],
+      "questions": [
+        "谁改了这条数据",
+        "怎么看修改历史",
+        "金额被人改了能查到吗",
+        "能不能知道改之前是什么",
+        "数据被改错了怎么还原",
+        "有没有操作日志",
+        "修改记录在哪看"
+      ],
+      "keywords": [
+        "修改记录",
+        "修改历史",
+        "留痕",
+        "操作日志",
+        "谁改的",
+        "改前改后",
+        "还原"
+      ],
+      "related": [
+        "data.recycle-bin",
+        "data.add-edit-record",
+        "data.creator-column"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-history/history-entry.vue",
+          "note": "修改记录抽屉"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_form_history.php",
+          "note": "保留与截断设置"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/cube",
+        "what": "记录弹窗右上角「修改记录」和展开的时间线"
+      },
+      "images": [
+        {
+          "name": "s-data-history.jpg",
+          "caption": "记录详情里的修改历史（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.import",
+      "title": "把老的 Excel 数据导入系统",
+      "support": "partial",
+      "summary": "普通表单的列表上点「导入」，按模板整理好数据就能批量录入，一次最多 5000 行。子表、附件、图片不能导入。",
+      "can": [
+        "支持 .xlsx、.xls、.csv，20MB 以内，一次最多 5000 行、100 列",
+        "文本、数字、日期、单选、多选、成员、部门、单条的选择数据都能导入",
+        "导入前能预览，错误的行可以下载报告",
+        "「下载导入模板」里有填写说明：成员写姓名或工号，部门重名写「上级/部门」，多个选项用顿号分开"
+      ],
+      "cannot": [
+        "导入子表、附件、图片、富文本、流水号、公式字段",
+        "导入流程表单",
+        "导入时自动触发消息推送",
+        "导入完成后一键撤销"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单，点「导入」",
+        "点「下载导入模板」，照「填写说明」整理数据",
+        "点「选择文件」上传，数据要放在第一个工作表，第一行是表头",
+        "核对每一列对应的「导入到字段」",
+        "选「查重字段」和「遇到重复」怎么处理",
+        "点「下一步：预览」，检查有没有错误",
+        "点「确认导入」，等到完成再关闭窗口",
+        "有失败的行就点「下载错误报告」，改好后再导一次"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "超过 5000 行就拆成多个文件",
+        "第一次先用 10 行试导，确认没问题再导全部",
+        "带明细的老单据，见「导入带子表的数据」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含导入，基础版及以上含导入，每月可导入行数按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [
+        "FORMS_IMPORT_ENABLED"
+      ],
+      "questions": [
+        "怎么把 Excel 数据导进来",
+        "老系统的客户资料怎么搬过来",
+        "能批量录入吗",
+        "一次能导入多少条",
+        "为什么没有导入按钮",
+        "导入支持什么格式",
+        "导入错了能撤回吗",
+        "导入模板在哪下载",
+        "成员和多选在表格里怎么填"
+      ],
+      "keywords": [
+        "导入",
+        "Excel导入",
+        "批量录入",
+        "老数据",
+        "迁移数据",
+        "csv",
+        "导入上限",
+        "导入模板",
+        "填写说明",
+        "工号"
+      ],
+      "related": [
+        "data.import-update",
+        "data.import-subform",
+        "data.import-errors",
+        "data.import-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "导入步骤"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出限制"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/FieldCatalog.php",
+          "note": "可导入字段"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/cube",
+        "what": "「导入」弹窗的列对应和预览步骤"
+      },
+      "images": [
+        {
+          "name": "d-import.png",
+          "caption": "Excel 导入四步"
+        },
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.import-update",
+      "title": "用导入更新已有数据，避免重复",
+      "support": "yes",
+      "summary": "导入时选「查重字段」，遇到重复可以跳过、更新已有记录或仍然新增，适合批量改数据。",
+      "can": [
+        "最多选 3 个字段一起判断重复，如客户编号、手机号",
+        "「更新已有记录」只覆盖表格里有值的格子，空格子保持原样"
+      ],
+      "cannot": [
+        "用空格子清空系统里的原值",
+        "用附件、多选等字段查重",
+        "更新自己没有权限改的数据"
+      ],
+      "steps": [
+        "先「导出」要改的数据，在 Excel 里修改，保留编号这一列",
+        "点「导入」，选择文件",
+        "把编号这类唯一的字段选为「查重字段」",
+        "在「遇到重复」里选「更新已有记录」",
+        "点「下一步：预览」，核对新增几条、更新几条",
+        "点「确认导入」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "只有流水号能区分记录时，先在表单里加一个可填写的编号字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含导入，基础版及以上含导入，每月可导入行数按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [
+        "FORMS_IMPORT_ENABLED"
+      ],
+      "questions": [
+        "重复导入会不会有两条",
+        "导入怎么覆盖原来的数据",
+        "怎么用 Excel 批量更新价格",
+        "导入时怎么去重",
+        "空白格会把原来的内容清掉吗",
+        "按手机号判断重复可以吗"
+      ],
+      "keywords": [
+        "查重",
+        "去重",
+        "更新已有记录",
+        "覆盖",
+        "重复数据",
+        "批量更新"
+      ],
+      "related": [
+        "data.import",
+        "data.batch-edit",
+        "data.import-errors"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "导入步骤"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出限制"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/FieldCatalog.php",
+          "note": "可导入字段"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.import-subform",
+      "title": "导入带子表明细的数据",
+      "support": "no",
+      "summary": "Excel 导入只支持主表字段，订单明细这类子表的行不能导入。",
+      "can": [],
+      "cannot": [
+        "一次导入订单和它的产品明细",
+        "单独往已有记录的子表里追加行",
+        "按合并单元格识别主表和明细"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "把明细单独建成一张普通表单，例如「订单明细」，用「选择数据」关联订单：先导入订单，再导入明细",
+        "老单据只用来查询时，把原始 Excel 作为附件放在主记录里",
+        "未完结的少量单据手工录入，已完结的只导主表汇总金额",
+        "以后新增的单据正常在子表里填，不受影响"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "免费版不含导入，基础版及以上含导入，每月可导入行数按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [],
+      "questions": [
+        "订单带明细怎么导入",
+        "子表能导入吗",
+        "老的出入库单有很多产品行怎么导",
+        "一个订单多行产品的 Excel 怎么处理",
+        "导入后子表是空的"
+      ],
+      "keywords": [
+        "子表导入",
+        "明细导入",
+        "订单明细",
+        "一对多",
+        "主子表",
+        "历史单据"
+      ],
+      "related": [
+        "data.import",
+        "data.export-subform"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "导入步骤"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出限制"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/FieldCatalog.php",
+          "note": "可导入字段"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.import-errors",
+      "title": "导入失败或部分失败怎么处理",
+      "support": "yes",
+      "summary": "有错的行不会导入，正确的行照常导入。点「下载错误报告」，改好出错的行，再导一次就行。",
+      "can": [
+        "错误报告里写明哪一行、什么原因",
+        "常见原因：必填没填、选项文字不一致、找不到成员或部门、日期或数字格式不对、不符合数据校验规则"
+      ],
+      "cannot": [
+        "整批自动撤销已经导入的行",
+        "关掉窗口后在后台继续导入（会显示「已中断」）"
+      ],
+      "steps": [
+        "导入结束后点「下载错误报告」",
+        "按原因修改出错的行",
+        "只保留这些出错的行，重新「导入」",
+        "如果中途关掉了窗口，在「导入导出记录」里看已经导了多少",
+        "重导整份文件时，一定要选「查重字段」，避免重复"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "选项对不上时，也可以先让管理员在表单里补上这个选项"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含导入，基础版及以上含导入，每月可导入行数按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [
+        "FORMS_IMPORT_ENABLED"
+      ],
+      "questions": [
+        "导入报错怎么办",
+        "有几行没导进去",
+        "提示找不到成员",
+        "导入中断了会不会重复",
+        "错误报告在哪下载",
+        "导入到一半关了页面",
+        "提示选项不存在"
+      ],
+      "keywords": [
+        "导入失败",
+        "错误报告",
+        "已中断",
+        "部分成功",
+        "格式不对",
+        "选项不存在"
+      ],
+      "related": [
+        "data.import",
+        "data.export-permission"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "导入步骤"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出限制"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/FieldCatalog.php",
+          "note": "可导入字段"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-import.png",
+          "caption": "Excel 导入四步"
+        }
+      ]
+    },
+    {
+      "id": "data.import-flow",
+      "title": "流程表单导入历史数据",
+      "support": "no",
+      "summary": "走审批的流程表单没有「导入」功能，只能逐条填写提交。",
+      "can": [],
+      "cannot": [
+        "往流程表单批量导入数据",
+        "批量发起审批",
+        "把历史单据直接导成「已通过」"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "另建一张普通表单，例如「历史请款单」，把老数据导进去查询",
+        "新业务从上线日开始用流程表单，老单据不搬",
+        "流程表单仍然可以「导出」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "流程表单怎么没有导入按钮",
+        "审批过的老单据能导进来吗",
+        "能不能批量提交审批",
+        "历史合同审批记录怎么迁移",
+        "请假记录想批量导入"
+      ],
+      "keywords": [
+        "流程表单导入",
+        "批量发起",
+        "历史审批",
+        "审批数据",
+        "没有导入按钮"
+      ],
+      "related": [
+        "data.import",
+        "data.convert-form"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/import-dialog.vue",
+          "note": "导入步骤"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出限制"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/FieldCatalog.php",
+          "note": "可导入字段"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.export",
+      "title": "把数据导出成 Excel",
+      "support": "partial",
+      "summary": "在列表点「导出」，勾选要的列即可下载 Excel。导出范围和你当前看到的筛选结果一致，单次行数按套餐：免费版 1000、基础版 5000、专业版和旗舰版 1 万。",
+      "can": [
+        "按当前搜索、筛选、排序导出",
+        "自己选择导出哪些列",
+        "流程表单也能导出"
+      ],
+      "cannot": [
+        "只导出勾选的几条",
+        "导出子表明细、附件文件本身、图片",
+        "超出套餐的单次行数（免费版 1000 行、基础版 5000 行、专业版和旗舰版 1 万行）",
+        "定时自动导出"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "先用搜索或「高级搜索」筛出要的数据",
+        "点「导出」",
+        "勾选要导出的列",
+        "再点「导出」，等待下载"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "数据太多就按条件分几次导出",
+        "只要几条时，先用条件筛到只剩这几条",
+        "需要明细或固定格式的单据，用「批量打印」或「生成单据」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "每次可导出的行数按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [
+        "FORMS_EXPORT_ENABLED"
+      ],
+      "questions": [
+        "怎么导出 Excel",
+        "能不能只导出这个月的",
+        "导出最多多少条",
+        "导出提示数据太多",
+        "能只导出勾选的吗",
+        "怎么备份数据",
+        "导出里附件怎么没有"
+      ],
+      "keywords": [
+        "导出",
+        "Excel导出",
+        "下载数据",
+        "备份",
+        "导出上限",
+        "报表导出"
+      ],
+      "related": [
+        "data.export-permission",
+        "data.export-subform",
+        "data.advanced-search",
+        "data.attachments"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/export-dialog.vue",
+          "note": "导出弹窗"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/app/Jdy2Io/ExportService.php",
+          "note": "导出范围与列表一致"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:93",
+          "note": "各套餐导出行数"
+        }
+      ],
+      "confidence": "high",
+      "shot": {
+        "path": "/cube",
+        "what": "「导出」弹窗的选列"
+      },
+      "images": [
+        {
+          "name": "s-data-export.jpg",
+          "caption": "导出窗口，可选字段和范围（测试企业）"
+        },
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "data.export-permission",
+      "title": "控制谁可以导出数据",
+      "support": "partial",
+      "summary": "每张表单可以设置「仅管理员」或「所有能查看数据的人」可以导出，默认是仅管理员。",
+      "can": [
+        "每张表单单独设置",
+        "导出的内容始终不超过这个人自己能看到的范围",
+        "点「导入导出记录」，查看谁在什么时间导入、导出过，结果怎样"
+      ],
+      "cannot": [
+        "指定某几个人或某个部门可以导出",
+        "导出时必须审批",
+        "从记录里重新下载当时的文件"
+      ],
+      "steps": [
+        "用能搭建这个系统的管理员账号登录",
+        "在「CUBE」进入系统，点开表单，点「导出」",
+        "在「谁可以导出」里选择「仅管理员」或「所有能查看数据的人」",
+        "让员工刷新页面后查看"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "员工偶尔需要数据，由管理员筛选后导出发给他",
+        "到「导入导出记录」查看谁导出过"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [
+        "FORMS_EXPORT_ENABLED"
+      ],
+      "questions": [
+        "员工为什么没有导出按钮",
+        "怎么禁止员工导出客户资料",
+        "导出权限在哪设置",
+        "能不能只让财务导出",
+        "怎么防止数据被导走",
+        "谁导出过客户数据",
+        "导入导出记录在哪看"
+      ],
+      "keywords": [
+        "导出权限",
+        "禁止导出",
+        "谁可以导出",
+        "数据安全",
+        "仅管理员",
+        "导入导出记录",
+        "导出日志"
+      ],
+      "related": [
+        "data.export",
+        "data.view-only"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/export-dialog.vue",
+          "note": "谁可以导出"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "默认仅管理员"
+        },
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/jobs-drawer.vue",
+          "note": "导入导出记录"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-data-export.jpg",
+          "caption": "导出窗口下方选「谁可以导出」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "data.export-subform",
+      "title": "导出子表明细",
+      "support": "no",
+      "summary": "导出的 Excel 里，子表只显示有多少行，不会展开每一行明细。",
+      "can": [],
+      "cannot": [
+        "把订单的产品明细逐行导出",
+        "主表和明细合在一张 Excel 里"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "要每张单据的明细：用「批量打印」，一次最多 50 条",
+        "要汇总分析明细：用「数据工厂」处理后做仪表盘",
+        "经常要逐行导出的明细，单独建成一张普通表单，用「选择数据」关联主表",
+        "临时看明细，点列表里子表那一格的「N 条」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [],
+      "questions": [
+        "导出后子表只显示几行",
+        "订单明细怎么导出来",
+        "想把每个产品的销量导到 Excel",
+        "子表数据能导出吗",
+        "导出来看不到明细内容"
+      ],
+      "keywords": [
+        "子表导出",
+        "明细导出",
+        "订单明细",
+        "展开明细",
+        "N行"
+      ],
+      "related": [
+        "data.export",
+        "data.import-subform"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/cube/system-manage/pages/data-manage/jdy2-io/export-dialog.vue",
+          "note": "子表导出为行数"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/runtime/batch-print-dialog.vue:294",
+          "note": "批量打印最多 50 条"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.attachments",
+      "title": "下载数据里的附件和图片",
+      "support": "partial",
+      "summary": "在列表或详情里点附件名，确认后就能下载；图片可以直接预览。不能把多条数据的附件一次打包下载。",
+      "can": [
+        "单个下载附件",
+        "预览图片",
+        "一个字段可以放多个文件，数量和大小由表单设置决定"
+      ],
+      "cannot": [
+        "批量打包下载",
+        "随 Excel 一起导出附件文件（只有文件名）",
+        "在线编辑表单里的附件"
+      ],
+      "steps": [
+        "在「CUBE」进入系统，点开表单",
+        "在附件那一列点文件，或打开详情后点文件",
+        "在「是否下载」提示里确认"
+      ],
+      "nav": [
+        {
+          "label": "CUBE",
+          "path": "/cube"
+        }
+      ],
+      "alternatives": [
+        "需要留存成套资料时，用「批量打印」或逐个下载",
+        "很大的文件可以放企业网盘，在表单里填链接"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "单个文件大小和总空间按套餐不同，具体额度和是否已含，以「费用中心」页面显示为准。",
+      "switches": [],
+      "questions": [
+        "附件怎么下载",
+        "能不能一次下载所有附件",
+        "合同附件批量导出",
+        "图片怎么看大图",
+        "附件最大能传多大",
+        "表单里的 Word 能直接改吗"
+      ],
+      "keywords": [
+        "附件",
+        "下载附件",
+        "打包下载",
+        "图片预览",
+        "批量下载",
+        "文件大小"
+      ],
+      "related": [
+        "data.export",
+        "data.online-docs",
+        "data.system-quota"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:724-740",
+          "note": "附件逐个确认下载"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:50",
+          "note": "单文件大小随套餐"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "data.online-docs",
+      "title": "在线编辑 Word、Excel 文档",
+      "support": "partial",
+      "summary": "目前只有 AI 生成的数据报告可以「在线编辑」「在线查看」；表单里的附件不能在线打开修改。",
+      "can": [
+        "在报告管理里在线查看、编辑 AI 报告文档",
+        "编辑后保留多个版本"
+      ],
+      "cannot": [
+        "在线编辑表单附件",
+        "直接新建一个在线文档或在线表格",
+        "文档里的修改自动写回系统数据"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「报告管理」",
+        "找到已生成的报告，点「在线编辑」或「在线查看」",
+        "看不到按钮或打不开时，请管理员确认套餐是否为专业版及以上"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "表单附件：下载后用本机 Office 修改，再重新上传",
+        "固定格式的合同、单据：用「生成单据」或打印模板从数据直接生成"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "专业版及以上包含，每月打开次数随套餐增加，以「费用中心」页面显示为准。",
+      "switches": [
+        "WPS_APP_ID"
+      ],
+      "questions": [
+        "能不能在线编辑 Word",
+        "附件里的 Excel 能直接改吗",
+        "在线文档在哪",
+        "怎么多人一起编辑文档",
+        "报告怎么在线修改",
+        "有没有类似 WPS 的在线表格"
+      ],
+      "keywords": [
+        "在线文档",
+        "WPS",
+        "在线编辑",
+        "Word",
+        "Excel",
+        "协同编辑",
+        "报告"
+      ],
+      "related": [
+        "data.attachments"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/reports-drawer.vue:260-305",
+          "note": "报告的在线编辑入口"
+        },
+        {
+          "path": "overlay/vueweb/src/views/weboffice/index.vue:82-102",
+          "note": "未配置时的提示"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "在线文档套餐"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "data.platform-data-switches",
+      "title": "平台：导入导出与修改记录开关",
+      "support": "yes",
+      "summary": "平台运维可以按环境开关表单导入、导出和修改记录；套餐是否含导入导出和行数在套餐目录里配。",
+      "can": [
+        "关闭或打开导入、导出",
+        "关闭修改记录，或设置保留天数（0 表示永久）"
+      ],
+      "cannot": [
+        "从前台页面直接切换这些环境开关",
+        "按单个企业关闭修改记录"
+      ],
+      "steps": [
+        "确认要改的开关和影响范围",
+        "由运维在表单服务的环境配置里修改并重载配置",
+        "用测试企业打开一张普通表单，核对「导入」「导出」「修改记录」是否按预期出现"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "",
+      "switches": [
+        "FORMS_IMPORT_ENABLED",
+        "FORMS_EXPORT_ENABLED",
+        "FORMS_HISTORY_ENABLED",
+        "FORMS_HISTORY_RETENTION_DAYS"
+      ],
+      "questions": [
+        "怎么关掉表单导入功能",
+        "修改记录能设保留多久",
+        "客户说导入按钮没有了查哪里",
+        "导出功能在哪里开关",
+        "历史记录占空间能自动清理吗"
+      ],
+      "keywords": [
+        "导入开关",
+        "导出开关",
+        "修改记录开关",
+        "保留天数",
+        "平台配置"
+      ],
+      "related": [
+        "data.import",
+        "data.export",
+        "data.history"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "导入导出开关"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_form_history.php",
+          "note": "修改记录开关"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

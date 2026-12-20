@@ -1,0 +1,43 @@
+{
+  "key": "vat_invoice",
+  "name": "增值税发票识别",
+  "description": "标准证照识别（腾讯云 OCR），读出发票代码、号码、开票日期、购销方、金额税额与明细行，用于报销 / 进销项台账。",
+  "icon": "Ticket",
+  "category": "recognize",
+  "level": "L1",
+  "scenes": ["发票台账", "费用报销", "进销项管理"],
+  "order": 41,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "发票照片", "type": "image", "required": true }
+    ],
+    "outputs": [
+      { "key": "invoice_code", "label": "发票代码", "type": "text" },
+      { "key": "invoice_no", "label": "发票号码", "type": "text" },
+      { "key": "date", "label": "开票日期", "type": "date" },
+      { "key": "seller", "label": "销售方名称", "type": "text" },
+      { "key": "seller_tax_no", "label": "销售方税号", "type": "text" },
+      { "key": "buyer", "label": "购买方名称", "type": "text" },
+      { "key": "buyer_tax_no", "label": "购买方税号", "type": "text" },
+      { "key": "amount", "label": "金额（不含税）", "type": "number" },
+      { "key": "tax", "label": "税额", "type": "number" },
+      { "key": "total", "label": "价税合计", "type": "number" },
+      {
+        "key": "items",
+        "label": "明细行",
+        "type": "table",
+        "item": [
+          { "key": "name", "label": "货物或应税劳务名称", "type": "text" },
+          { "key": "spec", "label": "规格型号", "type": "text" },
+          { "key": "unit", "label": "单位", "type": "text" },
+          { "key": "quantity", "label": "数量", "type": "number" },
+          { "key": "price", "label": "单价", "type": "number" },
+          { "key": "amount", "label": "金额", "type": "number" },
+          { "key": "tax_rate", "label": "税率", "type": "text" },
+          { "key": "tax", "label": "税额", "type": "number" }
+        ]
+      }
+    ],
+    "logic": { "mode": "ocr", "ocr_template": "vat_invoice" }
+  }
+}

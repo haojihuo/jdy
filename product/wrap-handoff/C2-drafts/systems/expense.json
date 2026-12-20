@@ -1,0 +1,354 @@
+{
+ "system": "报销费控",
+ "roles": [
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "budget",
+   "type": "form",
+   "name": "费用预算",
+   "publish": "roles",
+   "roles": [
+    "role:finance"
+   ],
+   "fields": [
+    {
+     "code": "dept_name",
+     "type": "input_text",
+     "label": "预算部门",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "year",
+     "type": "number",
+     "label": "年度",
+     "required": true
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "费用类型",
+     "required": true,
+     "options": [
+      "差旅",
+      "交通",
+      "招待",
+      "办公",
+      "通讯",
+      "其他"
+     ]
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "预算金额",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "claim",
+   "type": "flow_form",
+   "name": "费用报销",
+   "fields": [
+    {
+     "code": "cl_no",
+     "type": "serial_number",
+     "label": "报销单号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "报销人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "dept_name",
+     "type": "input_text",
+     "label": "报销部门",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "报销事由",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "items",
+     "type": "subform",
+     "label": "费用明细",
+     "required": true,
+     "children": [
+      {
+       "code": "category",
+       "type": "select",
+       "label": "费用类型",
+       "required": true,
+       "options": [
+        "差旅",
+        "交通",
+        "招待",
+        "办公",
+        "通讯",
+        "其他"
+       ]
+      },
+      {
+       "code": "occur",
+       "type": "date_time",
+       "label": "发生日期",
+       "required": true,
+       "format": "YYYY-MM-DD"
+      },
+      {
+       "code": "amount",
+       "type": "number",
+       "label": "金额",
+       "required": true,
+       "semantic": "money",
+       "precision": 2
+      },
+      {
+       "code": "note",
+       "type": "input_text",
+       "label": "说明",
+       "maxLength": 100
+      }
+     ]
+    },
+    {
+     "code": "total",
+     "type": "number",
+     "label": "报销合计",
+     "semantic": "money",
+     "precision": 2,
+     "formula": "SUM([amount])"
+    },
+    {
+     "code": "main_cat",
+     "type": "select",
+     "label": "主要费用类型",
+     "required": true,
+     "options": [
+      "差旅",
+      "交通",
+      "招待",
+      "办公",
+      "通讯",
+      "其他"
+     ],
+     "description": "用于看板统计"
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "发票与凭证"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "费用报销单",
+    "fields": [
+     "cl_no",
+     "applicant",
+     "dept_name",
+     "total",
+     "title"
+    ],
+    "sign": [
+     "报销人",
+     "部门负责人",
+     "财务"
+    ],
+    "subform": "items"
+   }
+  },
+  {
+   "key": "loan",
+   "type": "flow_form",
+   "name": "借款申请",
+   "fields": [
+    {
+     "code": "ln_no",
+     "type": "serial_number",
+     "label": "借款单号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "借款人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "dept_name",
+     "type": "input_text",
+     "label": "借款部门",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "借款事由",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "借款金额",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "repay",
+     "type": "date_time",
+     "label": "预计还款日",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "借款单",
+    "fields": [
+     "ln_no",
+     "applicant",
+     "dept_name",
+     "amount",
+     "repay",
+     "title"
+    ],
+    "sign": [
+     "借款人",
+     "部门负责人",
+     "财务"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "费用看板",
+   "publish": "roles",
+   "roles": [
+    "role:finance"
+   ],
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "预算合计",
+     "source": "budget",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "报销合计",
+     "source": "claim",
+     "field": "total",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "借款合计",
+     "source": "loan",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "报销单数",
+     "source": "claim",
+     "field": "cl_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "各部门预算",
+     "source": "budget",
+     "by": "dept_name",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "各部门报销",
+     "source": "claim",
+     "by": "dept_name",
+     "field": "total",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "报销按费用类型",
+     "source": "claim",
+     "by": "main_cat",
+     "field": "total",
+     "agg": "sum"
+    },
+    {
+     "type": "table",
+     "title": "报销明细",
+     "source": "claim",
+     "fields": [
+      "cl_no",
+      "applicant",
+      "dept_name",
+      "title",
+      "main_cat",
+      "total"
+     ]
+    }
+   ]
+  }
+ ]
+}

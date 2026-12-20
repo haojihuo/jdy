@@ -1,0 +1,4117 @@
+{
+  "module": "platform",
+  "module_label": "平台管理后台",
+  "entries": [
+    {
+      "id": "platform.customer-center-list",
+      "title": "客户中心：全平台企业客户一览",
+      "support": "yes",
+      "summary": "「平台管理 → 企业客户 → 客户中心」列出全平台企业的套餐、活跃、搭建、健康分，可按版本、状态、到期、标签等筛选，点一行进入客户 360 详情。",
+      "can": [
+        "看版本 / 周期、到期、订阅状态、钱包余额、成员（30 天活跃/总）、存储、已装应用、健康分 / 活跃度 / 流失风险 / 付费潜力",
+        "按版本、状态、认证状态、行业 / 地区、来源、标签、跟进人、注册时间、到期区间筛选",
+        "默认隐藏平台企业、沙箱、身份桥企业，可勾选「包含平台企业 / 沙箱 / 身份桥企业」显示"
+      ],
+      "cannot": [
+        "列表数据是 custops 夜间快照，不是实时值",
+        "导出按钮本期隐藏（导出要走审批，尚未开放）"
+      ],
+      "steps": [
+        "左侧菜单进入「平台管理 → 企业客户 → 客户中心」",
+        "用顶部统计卡（如到期、沉睡、高风险）或「更多筛选」缩小范围，企业名 / 企业号 / 编码可直接搜",
+        "点「列配置」调整要看的列，「恢复默认」还原",
+        "点一行进入该客户的 360 详情",
+        "数据是夜间快照，需要最新值时在详情页点「刷新快照」"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么看平台上所有企业客户",
+        "哪里能看到某个企业的套餐和到期时间",
+        "怎么找快到期的客户",
+        "沉睡客户在哪里看",
+        "高风险客户怎么筛",
+        "客户中心里的数据是实时的吗",
+        "怎么按企业名搜客户",
+        "健康分是什么",
+        "客户列表能导出 Excel 吗",
+        "怎么导出所有客户"
+      ],
+      "keywords": [
+        "客户中心",
+        "客户列表",
+        "客户360",
+        "企业客户",
+        "到期客户",
+        "沉睡",
+        "健康分",
+        "流失风险",
+        "筛选",
+        "快照",
+        "导出客户"
+      ],
+      "related": [
+        "platform.customer-360-build",
+        "platform.customer-health-rules",
+        "platform.customer-tags-followup"
+      ],
+      "shot": {
+        "path": "/platform-manage/customer-center",
+        "what": "客户列表与顶部统计卡"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/customer-list.vue",
+          "note": "列表筛选、列配置、导出隐藏、夜间快照"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/index.vue",
+          "note": "同一路由承载列表与详情"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-customer-filter.jpg",
+          "caption": "客户中心列表，红框处按条件筛选（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.customer-360-build",
+      "title": "怎么看一个客户搭了哪些系统",
+      "support": "yes",
+      "summary": "在客户中心点进客户详情，打开「搭建内容」页签，可按系统 / 栏目看表单、流程、仪表盘、打印模板、数据工厂、自定义页面、AI 小工具、问卷、单据规则等，只读，不含记录正文。",
+      "can": [
+        "看企业有几个系统、每个系统下的栏目与表单 / 流程 / 记录（30 天新增）数量",
+        "只读查看表单设计、流程图、仪表盘定义、打印模板、聚合页定义",
+        "某个数据源暂时取不到时，只有对应区块显示「暂不可用」，其它照常"
+      ],
+      "cannot": [
+        "不看表单里的业务记录正文",
+        "不能在这里改客户的搭建内容",
+        "写死系统本期不展示"
+      ],
+      "steps": [
+        "进入「平台管理 → 企业客户 → 客户中心」，搜到该企业后点一行",
+        "在详情页点「搭建内容」页签",
+        "按系统 / 栏目树展开，查看每个栏目下的表单、流程等数量",
+        "点某个对象的「查看」，用只读定义查看器看表单设计、流程图、页面结构、打印预览",
+        "需要看已装应用或安装任务，改点「已装应用」页签"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么看一个客户搭了哪些系统",
+        "客户建了多少张表单",
+        "能看客户的审批流程图吗",
+        "我想知道这个企业有没有用自定义页面",
+        "客户有没有搭仪表盘",
+        "平台能看到客户的表单设计吗",
+        "查客户搭建情况在哪"
+      ],
+      "keywords": [
+        "搭建内容",
+        "客户搭建",
+        "表单数量",
+        "流程图",
+        "只读查看",
+        "系统栏目",
+        "客户360",
+        "定义查看器"
+      ],
+      "related": [
+        "platform.customer-center-list",
+        "platform.support-view"
+      ],
+      "shot": {
+        "path": "/platform-manage/customer-center",
+        "what": "客户详情「搭建内容」页签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-build.vue",
+          "note": "搭建内容页签：系统/栏目/只读定义，不看记录正文"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/customer-detail.vue",
+          "note": "详情页签列表"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.customer-login-troubleshoot",
+      "title": "客户说登录不上，平台怎么排查",
+      "support": "yes",
+      "summary": "按顺序查：客户中心概况里的企业状态与订阅是否被暂停 / 冻结，成员页签里该账号是否「已冻结」，再到日志中心的登录日志看失败原因与时间。",
+      "can": [
+        "查企业状态、订阅到期、成员状态、登录成败记录",
+        "登录日志覆盖密码 / 短信 / 微信 / 委托进入的成功与失败"
+      ],
+      "cannot": [
+        "平台看不到也不能设置任何人的密码",
+        "手机号只显示脱敏后的值"
+      ],
+      "steps": [
+        "在「客户中心」搜到该企业，看「概况」页签的企业状态、订阅状态与到期（暂停的企业成员无法登录）",
+        "点「成员与组织」页签，看该成员状态是否「已冻结」，手机号只显示脱敏",
+        "到「日志与审计 → 登录日志」，按企业、用户或账号筛选，看成功 / 失败记录（账号只存掩码）",
+        "若企业被暂停，走「运维」页签发起「恢复企业」，需要另一位员工复核",
+        "若是超管忘记密码，走「运维」页签的「重置超管（发送重置链接）」"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        },
+        {
+          "label": "打开登录日志",
+          "path": "/platform-manage/log-login"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "客户说登录不上我怎么查",
+        "某个员工登录失败怎么看原因",
+        "企业被暂停了客户会怎样",
+        "怎么查一个账号的登录记录",
+        "客户忘记密码平台能帮他重置吗",
+        "成员被冻结了在哪看",
+        "登录日志能查多久"
+      ],
+      "keywords": [
+        "登录不上",
+        "登录失败",
+        "登录日志",
+        "冻结成员",
+        "企业暂停",
+        "重置超管",
+        "找回密码",
+        "排查"
+      ],
+      "related": [
+        "platform.customer-ops-suspend",
+        "platform.customer-ops-other-actions",
+        "platform.log-timeline-login"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-members.vue",
+          "note": "成员状态、已冻结、手机号脱敏"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-login/index.vue",
+          "note": "登录日志说明"
+        },
+        {
+          "path": "custops-service/app/Ops/OpsActions.php",
+          "note": "暂停 / 恢复 / 重置超管动作定义"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-plat-loginlog.jpg",
+          "caption": "日志中心的登录日志，账号和 IP 已遮挡（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.customer-tags-followup",
+      "title": "给客户打标签、指定跟进人",
+      "support": "partial",
+      "summary": "在客户详情「概况」页签可改客户标签（一家最多 20 个，也能新建 / 移除平台级标签）；列表上标签可筛选。跟进人在列表里只展示，客户中心这里没有改跟进人的入口。",
+      "can": [
+        "给客户打标签、新建 / 移除平台级标签（移除会同时从所有客户摘掉），记审计"
+      ],
+      "cannot": [
+        "客户中心不能改跟进人，跟进人只展示",
+        "一家客户最多 20 个标签"
+      ],
+      "steps": [
+        "进入客户详情，打开「概况」页签",
+        "在「跟进与标签」处点「改标签」",
+        "从已有标签里勾选，或点「新建标签」输入名称",
+        "点「确定」，整体替换这家客户的标签"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        },
+        {
+          "label": "打开客户管理",
+          "path": "/platform-manage/customer-manage"
+        }
+      ],
+      "alternatives": [
+        "改跟进人和客户画像走「平台管理 → 企业客户 → 客户管理」的「客户跟进」弹窗，可选最多 100 位跟进人"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给客户打标签",
+        "客户跟进人在哪改",
+        "能给客户记画像吗",
+        "标签最多能打几个",
+        "新建一个客户标签",
+        "标签删了会怎样"
+      ],
+      "keywords": [
+        "客户标签",
+        "跟进人",
+        "客户画像",
+        "客户跟进",
+        "打标签",
+        "标签管理"
+      ],
+      "related": [
+        "platform.customer-manage-native",
+        "platform.customer-center-list"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tag-editor.vue",
+          "note": "最多 20 个标签、移除标签从所有客户摘掉"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/customer-list.vue",
+          "note": "标签只读展示 / 筛选，跟进人只展示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/customer-manage/customer-follow-up-dialog.vue",
+          "note": "跟进人最多 100 人、客户画像"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.customer-health-rules",
+      "title": "健康分与评分规则（改规则要双人复核）",
+      "support": "yes",
+      "summary": "客户中心列表页头的「评分规则」可看健康分五个子分（活跃、使用深度、搭建、付费、体验）的权重与判定阈值，提交修改后需要另一位平台管理员复核通过才生效，并重算全部客户。",
+      "can": [
+        "看版本记录与差异、试算、回滚到某一版（同样要复核）"
+      ],
+      "cannot": [
+        "同一时间只能有一张待复核变更单，先处理完才能提交新的",
+        "提交人不能复核自己的变更单",
+        "客户数量过多时不做试算分布"
+      ],
+      "steps": [
+        "在「客户中心」列表页头点「评分规则」",
+        "查看生效规则与历史版本，可对比与上一版的差异",
+        "改参数后可先点「试算」看新旧分布对比（不写库）",
+        "点「提交复核」并写原因，生成变更单",
+        "另一位平台管理员在待复核处通过 / 拒绝，通过后立即生效为新版本并重算"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "健康分是怎么算的",
+        "怎么调整健康分的权重",
+        "客户评分规则改了为什么没生效",
+        "活跃度怎么判定",
+        "评分规则能回滚吗",
+        "沉睡客户的阈值在哪改"
+      ],
+      "keywords": [
+        "健康分",
+        "评分规则",
+        "画像评分",
+        "试算",
+        "活跃度",
+        "流失风险",
+        "付费潜力",
+        "规则版本"
+      ],
+      "related": [
+        "platform.customer-center-list",
+        "platform.ops-dual-review-why"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/score-rules.vue",
+          "note": "评分规则、试算、提交复核、回滚"
+        },
+        {
+          "path": "custops-service/app/Scoring/RuleChangeService.php",
+          "note": "规则变更单"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.customer-ops-extend",
+      "title": "怎么给某个客户延期",
+      "support": "yes",
+      "summary": "在客户详情「运维」页签发起「延期订阅」，填延期天数（1–366）和原因，二次验证后提交，另一位员工复核通过即执行，在当前到期日（已过期则从今天）基础上顺延，版本不变。",
+      "can": [
+        "单次最多延 366 天",
+        "执行结果记到企业端的「平台操作记录」"
+      ],
+      "cannot": [
+        "发起人不能自己复核",
+        "没开二次验证的员工不能发起"
+      ],
+      "steps": [
+        "进入「客户中心」，打开该企业详情，点「运维」页签",
+        "动作选「延期订阅」，填「延期天数」和运维原因（至少 4 个字）",
+        "点「发起」，输入身份验证器 App 的 6 位动态码",
+        "提示「已提交，等待另一位员工复核」，请另一位有权限的员工到同一页签的「待复核运维单」通过",
+        "通过后立即生效，并按动作站内信通知客户超管（站内信通道未接入时不通知）"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        },
+        {
+          "label": "打开企业费用",
+          "path": "/platform-manage/billing-companies"
+        }
+      ],
+      "alternatives": [
+        "还没开二次验证：先到个人的安全设置里绑定身份验证器 App，再发起"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "员工需要「延期订阅」权限点；内置「客服」角色可发起。（目前权限点是观察状态：越权只记录、不拦截，平台企业的管理员实际都能发起，靠内部规范约束）",
+      "switches": [
+        "CUSTOMER_CENTER_ENABLED",
+        "CS_OPS_ENABLED"
+      ],
+      "questions": [
+        "怎么给某客户延期",
+        "客户试用到期了想多给几天",
+        "订阅延期要几个人审核",
+        "延期订阅怎么操作",
+        "能给客户延长一年吗",
+        "延期之后客户会收到通知吗",
+        "修改客户到期时间在哪"
+      ],
+      "keywords": [
+        "延期",
+        "延期订阅",
+        "试用延期",
+        "到期时间",
+        "顺延",
+        "运维单",
+        "运维页签",
+        "修改使用时间"
+      ],
+      "related": [
+        "platform.ops-dual-review-why",
+        "platform.customer-manage-native",
+        "platform.billing-companies"
+      ],
+      "shot": {
+        "path": "/platform-manage/customer-center",
+        "what": "客户详情「运维」页签的发起表单"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-ops.vue",
+          "note": "运维页签：发起 / 复核 / 重试"
+        },
+        {
+          "path": "custops-service/app/Ops/OpsActions.php",
+          "note": "九个运维动作的定义、校验与效果"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/ops/ops-model.ts",
+          "note": "动作表单字段"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-ops.jpg",
+          "caption": "客户详情的运维操作，红框是操作按钮（测试企业）"
+        },
+        {
+          "name": "d-extend.png",
+          "caption": "给客户延期的流程"
+        }
+      ]
+    },
+    {
+      "id": "platform.customer-ops-suspend",
+      "title": "怎么暂停 / 恢复一家企业",
+      "support": "yes",
+      "summary": "在客户详情「运维」页签发起「暂停企业」或「恢复企业」，选原因类型（违规 / 欠费 / 其他），二次验证后提交，另一位员工复核通过即执行；暂停后全部成员被强制下线、无法登录，直到恢复。",
+      "can": [
+        "暂停与恢复都按动作站内信通知客户超管"
+      ],
+      "cannot": [
+        "已注销的企业不能在这里恢复",
+        "发起人不能自己复核"
+      ],
+      "steps": [
+        "进入「客户中心」，打开该企业详情，点「运维」页签",
+        "动作选「暂停企业」，选「暂停原因」（违反平台规则 / 欠费 / 其他）并写原因",
+        "点「发起」并输入 6 位动态码",
+        "另一位员工在「待复核运维单」里通过，立即暂停",
+        "恢复时同样发起「恢复企业」"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        },
+        {
+          "label": "打开客户管理",
+          "path": "/platform-manage/customer-manage"
+        }
+      ],
+      "alternatives": [
+        "「客户管理」页里的「关停」「恢复」不能直接生效，会提示需要双人复核，请在客户中心「运维」页签发起"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "权限点 ops:customer:status:edit，内置「客服」角色可发起。（目前权限点是观察状态：越权只记录、不拦截，平台企业的管理员实际都能发起，靠内部规范约束）",
+      "switches": [
+        "CUSTOMER_CENTER_ENABLED"
+      ],
+      "questions": [
+        "怎么暂停一家企业",
+        "企业欠费了怎么停掉",
+        "暂停后员工还能登录吗",
+        "怎么恢复被暂停的企业",
+        "关停企业和暂停有什么区别",
+        "违规企业怎么处理",
+        "暂停企业要谁审核"
+      ],
+      "keywords": [
+        "暂停企业",
+        "恢复企业",
+        "关停",
+        "强制下线",
+        "欠费",
+        "违规",
+        "运维单",
+        "停用企业"
+      ],
+      "related": [
+        "platform.ops-dual-review-why",
+        "platform.customer-manage-native",
+        "platform.customer-login-troubleshoot"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-ops.vue",
+          "note": "运维页签：发起 / 复核 / 重试"
+        },
+        {
+          "path": "custops-service/app/Ops/OpsActions.php",
+          "note": "九个运维动作的定义、校验与效果"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/ops/ops-model.ts",
+          "note": "动作表单字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/customer-manage/suspend-dialog.vue",
+          "note": "上游直接「关停企业」弹窗"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-ops.jpg",
+          "caption": "客户详情的运维操作，红框是操作按钮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.customer-gift-ai-points",
+      "title": "怎么送客户 AI 点 / 额度",
+      "support": "yes",
+      "summary": "两条路：客户详情「运维」页签的「赠送」（点数 / 额度、资源包或订阅天数，要二次验证和另一位员工复核）；或「套餐与计费 → 企业费用」详情里的「赠送额度」（选计量项、数量、有效期、写原因）。",
+      "can": [
+        "赠送点数 / 额度进赠送包、发放资源包，或把订阅天数顺延",
+        "每笔都要写原因并记审计",
+        "运维页签单次数量最大一亿，天数最多 366"
+      ],
+      "cannot": [
+        "「企业费用」里的赠送不走双人复核，请按内部规范使用",
+        "改全平台的 AI 点折算比例不在这里，见「AI 额度与限流」"
+      ],
+      "steps": [
+        "要走审批：「客户中心」→ 客户详情 →「运维」页签，动作选「赠送」，类型选「点数 / 额度」，计量项选 AI 点，填数量和有效天数、原因，「发起」并输入动态码，等另一位员工复核",
+        "要直接到账：进入「套餐与计费 → 企业费用」，搜到企业点详情，点「赠送额度」，选计量项、数量、有效期，填原因后确认",
+        "到账后在详情的「赠送与资源包」看到赠送记录，在日志中心「计费流水」可查"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        },
+        {
+          "label": "打开企业费用",
+          "path": "/platform-manage/billing-companies"
+        },
+        {
+          "label": "打开计费流水",
+          "path": "/platform-manage/log-billing"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "计量项名称以「计量项」页为准；不写价格。",
+      "questions": [
+        "怎么送客户 AI 点",
+        "客户 AI 额度用完了能补点吗",
+        "能给客户赠送套餐天数吗",
+        "赠送额度要审核吗",
+        "怎么给客户发资源包",
+        "送点数要写原因吗",
+        "客户的 AI 点怎么查"
+      ],
+      "keywords": [
+        "赠送",
+        "AI点",
+        "算力点",
+        "额度",
+        "资源包",
+        "赠送金",
+        "补点",
+        "赠送天数"
+      ],
+      "related": [
+        "platform.billing-companies",
+        "platform.ai-quota-settings",
+        "platform.ops-dual-review-why"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-ops.vue",
+          "note": "运维页签：发起 / 复核 / 重试"
+        },
+        {
+          "path": "custops-service/app/Ops/OpsActions.php",
+          "note": "九个运维动作的定义、校验与效果"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/ops/ops-model.ts",
+          "note": "动作表单字段"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-companies/index.vue",
+          "note": "赠送额度与指派版本，原因必填"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-plat-ops.jpg",
+          "caption": "客户详情的运维操作，红框是操作按钮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.customer-ops-other-actions",
+      "title": "冻结计费、改版本、撤销服务商授权、重置超管",
+      "support": "yes",
+      "summary": "客户详情「运维」页签另外还有：冻结 / 解冻计费、改版本、撤销服务商授权（终止一张委托单）、重置超管（给超管发一条带找回密码入口的站内信）。每个动作都要二次验证、写原因、另一位员工复核。",
+      "can": [
+        "重置超管只发站内信，由超管本人用绑定手机验证后自设新密码"
+      ],
+      "cannot": [
+        "改版本不能改到内部无限版和沙箱版",
+        "平台不能替客户设置或知道任何密码",
+        "站内信通道未接入时不会通知客户"
+      ],
+      "steps": [
+        "进入「客户中心」→ 客户详情 →「运维」页签",
+        "在动作下拉里选要做的动作并填写表单（冻结选范围：钱包自动扣费 / 超额续用 / 两者都；改版本选「新版本」「到期日」「周期」；撤销授权选进行中的委托单）",
+        "写运维原因，点「发起」并输入 6 位动态码",
+        "等另一位员工在「待复核运维单」通过，通过即执行",
+        "下游超时「执行结果未知」时，由发起人以外的员工点「重试执行」，用同一幂等键不会重复生效"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "各动作有独立权限点；目前权限点只记录不拦截。委托在正式站未开放，「撤销服务商授权」暂时没有可选的委托单。",
+      "questions": [
+        "怎么冻结客户的自动扣费",
+        "怎么给客户改套餐版本",
+        "怎么撤销服务商对客户的授权",
+        "客户超管换人了怎么重置",
+        "重置超管会不会把密码发给我",
+        "执行结果未知怎么办",
+        "运维页签有哪些动作"
+      ],
+      "keywords": [
+        "冻结计费",
+        "解冻",
+        "改版本",
+        "撤销服务商授权",
+        "重置超管",
+        "重试执行",
+        "运维动作",
+        "站内信"
+      ],
+      "related": [
+        "platform.ops-dual-review-why",
+        "platform.customer-ops-extend"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-ops.vue",
+          "note": "运维页签：发起 / 复核 / 重试"
+        },
+        {
+          "path": "custops-service/app/Ops/OpsActions.php",
+          "note": "九个运维动作的定义、校验与效果"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/ops/ops-model.ts",
+          "note": "动作表单字段"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-ops.jpg",
+          "caption": "客户详情的运维操作，红框是操作按钮（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.ops-dual-review-why",
+      "title": "为什么我提交的变更要别人审核",
+      "support": "yes",
+      "summary": "敏感改动要两个人：提交人不能复核自己。客户运维单、角色变更、配置变更、官网下线还强制输入身份验证器动态码；财务等其他敏感操作目前只记录、不强制动态码。",
+      "can": [
+        "适用于客户运维单、角色变更、评分规则、代查看申请、官网下线 / 恢复、财务调账与退款、结算付款等",
+        "配置变更单要两位其他员工复核"
+      ],
+      "cannot": [
+        "不能自己复核自己提交的单",
+        "没开二次验证的员工，做不了客户运维单、角色变更、配置变更、官网下线这几类操作",
+        "角色权限点目前是观察状态，越权只记录不拦截，不能当作已经生效的隔离"
+      ],
+      "steps": [
+        "先在个人入口「系统设置 → 员工与角色 → 我的二次验证」开启二次验证",
+        "提交变更时写原因并输入 6 位动态码",
+        "把单子交给另一位有对应权限点的员工，在该页的「待复核」处通过或拒绝",
+        "发起人发现填错，可自己撤回 / 驳回，无需别人"
+      ],
+      "nav": [
+        {
+          "label": "打开员工与角色",
+          "path": "/platform-manage/sys-staff"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "为什么我提交的变更要别人审核",
+        "能不能自己通过自己发起的单",
+        "双人审核是什么意思",
+        "二次验证是干什么用的",
+        "没有第二个人审核怎么办",
+        "哪些操作要双人复核"
+      ],
+      "keywords": [
+        "双人审核",
+        "双审",
+        "二次验证",
+        "2FA",
+        "复核",
+        "不能自审",
+        "变更单",
+        "L3"
+      ],
+      "related": [
+        "platform.staff-roles",
+        "platform.staff-two-factor",
+        "platform.sys-config-changes"
+      ],
+      "sources": [
+        {
+          "path": "ops-service/app/Rbac/BuiltinRoles.php",
+          "note": "内置角色与职责分离"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/customer-center/components/tab-ops.vue",
+          "note": "发起与复核都要 2FA、复核人必须是另一位员工"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-finance/components/review-table.vue",
+          "note": "发起人不能审批自己的申请"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_ops_perm.php",
+          "note": "哪些写操作始终要求动态码"
+        }
+      ],
+      "confidence": "medium",
+      "switches": [
+        "JDY2_OPS_RBAC_ENFORCE",
+        "JDY2_OPS_STEPUP_ENFORCE"
+      ],
+      "images": [
+        {
+          "name": "v-staff-role.mp4",
+          "caption": "视频：新建角色，另一位员工复核通过（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.support-view",
+      "title": "能不能进客户的系统帮他看（代查看）",
+      "support": "no",
+      "summary": "当前未开放：代查看开关在正式站是关的，平台端「代查看」和企业端「平台协助授权」菜单都不显示，不能进客户企业控台。",
+      "can": [
+        "平台开启后：红色横幅 + 全屏水印 + 剩余时间提示，每个请求都有记录，客户在授权页能看到每次访问",
+        "平台开启后：客户随时可撤销授权，立即生效",
+        "平台开启后：可强制结束进行中的会话"
+      ],
+      "cannot": [
+        "目前没有任何进入客户控台的入口；要启用需先完成安全复核，再由运维打开开关",
+        "只读：不能改数据、不能导出、不能下载附件原件",
+        "没有客户授权就不能进",
+        "功能开关未打开时整个页面和接口不可用",
+        "平台没有绕过客户授权进入客户控台、查看业务记录正文或导出客户数据的入口"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "请客户超管在企业端「审计与日志 → 平台协助授权」里生成一条授权（写明范围与时长）",
+        "平台员工进入「平台管理 → 企业客户 → 代查看」，在「发起」页签填企业 ID，点「查授权」",
+        "选客户授权，填时长（分钟，不超过授权到期）和原因（工单号与要排查的问题），点「提交（需二次验证）」",
+        "另一位员工在「待复核」页签通过",
+        "申请人在「我的申请」页签点「进入（需二次验证）」，新标签页以只读方式打开客户控台",
+        "结束时在「会话」页签点「结束」，或到期自动失效"
+      ],
+      "nav": [
+        {
+          "label": "打开客户中心",
+          "path": "/platform-manage/customer-center"
+        }
+      ],
+      "alternatives": [
+        "用客户中心的「概况」「搭建内容」页签看只读定义",
+        "请客户发截图、操作步骤和发生时间，或到「日志与审计」按企业查"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "开关默认关，需运维在服务器配置里打开；会话时长上限 4 小时。",
+      "switches": [
+        "CUSTOMER_SUPPORT_VIEW_ENABLED"
+      ],
+      "questions": [
+        "能不能进客户的系统帮他看",
+        "平台能看到客户的数据吗",
+        "怎么远程协助客户排查问题",
+        "代查看怎么申请",
+        "客户要授权才能代查看吗",
+        "代查看能不能改客户的数据",
+        "代查看会被客户知道吗",
+        "代查看一次能看多久",
+        "不经客户授权能直接进客户系统吗",
+        "平台管理员能导出客户数据吗"
+      ],
+      "keywords": [
+        "代查看",
+        "协助授权",
+        "平台协助",
+        "客户授权",
+        "只读",
+        "远程协助",
+        "进入客户系统",
+        "会话",
+        "绕过授权"
+      ],
+      "related": [
+        "platform.ops-dual-review-why",
+        "platform.customer-360-build"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/support-view/index.vue",
+          "note": "发起 / 待复核 / 我的申请 / 会话流程"
+        },
+        {
+          "path": "custops-service/config/custops_support.php",
+          "note": "开关默认关、时长上限 240 分钟、进入码 60 秒"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_support_view.php",
+          "note": "网关侧开关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.customer-manage-native",
+      "title": "客户管理与合同清单：看客户信息、合同；改套餐和到期日去客户中心",
+      "support": "partial",
+      "summary": "「企业客户 → 客户管理」用来看客户列表、认证和付款状态、合同清单。「修改使用时间」「更换套餐」会跳到客户中心该企业的「运维」页签，走双人复核；「关停」「恢复」在这里也不能直接生效，同样去客户中心发起。",
+      "can": [
+        "看企业账号列表、企业信息、认证 / 变更历史、状态变更记录",
+        "点「修改使用时间」「更换套餐」直接跳到客户中心「运维」页签发起申请"
+      ],
+      "cannot": [
+        "不能在这里一个人直接改套餐、改到期日、关停或恢复企业，系统会拒绝并提示需要双人复核",
+        "「合同清单」页的「导出清单」标注为功能开发中，目前导不出"
+      ],
+      "steps": [
+        "进入「平台管理 → 企业客户 → 客户管理」",
+        "按企业名称或状态找到客户，查看企业信息、认证与变更历史、状态变更记录",
+        "要延期、改版本：点「修改使用时间」或「更换套餐」，会跳到客户中心的「运维」页签",
+        "要暂停或恢复：到「客户中心」打开这家企业，在「运维」页签发起"
+      ],
+      "nav": [
+        {
+          "label": "打开客户管理",
+          "path": "/platform-manage/customer-manage"
+        },
+        {
+          "label": "打开合同清单",
+          "path": "/platform-manage/contract-list"
+        }
+      ],
+      "alternatives": [
+        "延期、改版本、暂停和恢复：用「客户中心 → 运维」，由另一位员工复核后生效"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "上游的客户管理页能做什么",
+        "怎么修改企业使用时间",
+        "更换套餐在哪",
+        "关停企业按钮在哪",
+        "客户管理和客户中心有什么区别",
+        "企业信息变更历史在哪看",
+        "哪里看客户合同",
+        "合同清单能导出吗",
+        "客户管理里点更换套餐为什么跳走了",
+        "提示需要双人复核怎么办"
+      ],
+      "keywords": [
+        "客户管理",
+        "更换套餐",
+        "修改使用时间",
+        "关停",
+        "企业信息",
+        "客户跟进",
+        "合同",
+        "认证状态",
+        "合同清单"
+      ],
+      "related": [
+        "platform.customer-ops-extend",
+        "platform.customer-ops-suspend"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/customer-manage/index.vue",
+          "note": "更多菜单：更换套餐、修改使用时间、关停、恢复"
+        },
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/customer-manage/extend-period-dialog.vue",
+          "note": "延长 / 缩短 / 固定到期日"
+        },
+        {
+          "path": "overlay/patches.d/99f-customer-plan-billing-sync.mjs",
+          "note": "更换套餐同步计费"
+        },
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/contract-list/index.vue",
+          "note": "合同清单与导出清单功能开发中提示"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/Jdy2CustomerDirectEditLock.php:20",
+          "note": "四个直改接口停用，返回需要双人复核"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.enterprise-audit",
+      "title": "企业认证审核（已暂停，仅看历史）",
+      "support": "no",
+      "summary": "认证审核页只用来看历史记录，人工审核已暂停；企业认证改为执照自动识别，但正式站还没配置识别服务，所以目前企业提交不了认证。",
+      "cannot": [
+        "页面提示「认证审核功能已暂停」，不再人工通过 / 驳回新申请",
+        "目前只展示已通过的历史记录",
+        "正式站没有配置执照识别服务，企业端的「一键代入」目前会失败"
+      ],
+      "nav": [
+        {
+          "label": "打开认证审核",
+          "path": "/platform-manage/enterprise-audit"
+        },
+        {
+          "label": "打开客户管理",
+          "path": "/platform-manage/customer-manage"
+        }
+      ],
+      "alternatives": [
+        "查看某家企业的认证状态与营业执照：「客户管理」企业信息弹窗里的认证 / 变更历史"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "企业认证在哪审核",
+        "客户提交了营业执照怎么审核",
+        "认证审核页为什么只能看",
+        "企业认证要人工通过吗",
+        "驳回企业认证在哪"
+      ],
+      "keywords": [
+        "认证审核",
+        "企业认证",
+        "营业执照",
+        "OCR",
+        "认证驳回",
+        "审核历史"
+      ],
+      "related": [
+        "platform.customer-manage-native"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/enterprise-audit/index.vue",
+          "note": "认证审核功能已暂停，本页面仅用于查看历史记录"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站执照识别密钥未配置（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.billing-plans",
+      "title": "配置套餐、价格、资源包与计量项",
+      "support": "yes",
+      "summary": "「套餐与计费 → 套餐与价格」可新建版本、改各计量项的配额上限与功能开关、改售卖价格、新增资源包；模板只增不改，每次保存生成新模板版本，只对之后的新购、续费、升级生效，已售订阅不受影响。 超额单价、平台单位成本和「拦截」开关在同组的「计量项」页改。",
+      "can": [
+        "可设试用天数、排序、最低版本、是否在售 / 停售",
+        "用量类资源包是总量，不按月清零"
+      ],
+      "cannot": [
+        "改了不会让已售订阅换配额，到期续费时才换到新版本",
+        "内部无限版、沙箱版不对外售卖",
+        "计量项编码和类型是种子数据，不能改"
+      ],
+      "steps": [
+        "进入「平台管理 → 套餐与计费 → 套餐与价格」",
+        "要新开版本点「新建版本」，版本编码用大写字母、数字、下划线",
+        "点某版本的「编辑」，在「版本配额」里设各计量项上限（空表示不限）和功能开关，点「保存为新版本」",
+        "在价格区点「新增价格」或「编辑」价格，选周期（月数）、金额（元）、是否对外售卖",
+        "在资源包区点「新增资源包」，编码以 PACK 开头，填计量项、数量、有效期",
+        "在「套餐与计费 → 计量项」改名称、超额单价、单位成本；临时放开限制时切「拦截」开关并二次确认（对所有企业立即生效，各服务缓存约 60 秒）"
+      ],
+      "nav": [
+        {
+          "label": "打开套餐与价格",
+          "path": "/platform-manage/billing-plans"
+        },
+        {
+          "label": "打开计量项",
+          "path": "/platform-manage/billing-meters"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "具体价格以页面配置为准，本库不记。",
+      "questions": [
+        "怎么新增一个套餐版本",
+        "怎么改套餐价格",
+        "套餐里的 AI 额度在哪配",
+        "改了套餐已购买的客户会变吗",
+        "怎么新增资源包",
+        "怎么让某个套餐停售",
+        "怎么设置试用天数",
+        "功能开关在哪配",
+        "超额单价在哪改",
+        "怎么关掉套餐用量拦截"
+      ],
+      "keywords": [
+        "套餐",
+        "套餐与价格",
+        "版本",
+        "价格",
+        "资源包",
+        "配额",
+        "试用",
+        "停售",
+        "模板版本",
+        "功能开关",
+        "计量项",
+        "超额单价",
+        "拦截"
+      ],
+      "related": [
+        "platform.billing-companies"
+      ],
+      "shot": {
+        "path": "/platform-manage/billing-plans",
+        "what": "版本编辑抽屉"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-plans/index.vue",
+          "note": "模板只增不改、已售订阅不受影响、资源包编码规则"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectBillingPlatformMenu.php",
+          "note": "菜单标题"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-meters/index.vue",
+          "note": "拦截开关、超额单价、只有 FLOW 类按量卖"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.billing-companies",
+      "title": "企业费用：看钱包与用量、指派版本、赠送",
+      "support": "yes",
+      "summary": "「套餐与计费 → 企业费用」按企业看当前版本、到期、钱包（现金 / 赠送金 / 冻结）、各计量项用量，可「指派版本」（含不对外售卖的版本）和「赠送额度」，原因必填并记审计。",
+      "can": [
+        "指派版本不产生订单、不扣钱，立即生效并同步上游套餐",
+        "有对账告警会显示在详情里"
+      ],
+      "cannot": [
+        "不在这里调账、退款，见「财务审核」",
+        "指派和赠送不走双人复核"
+      ],
+      "steps": [
+        "进入「平台管理 → 套餐与计费 → 企业费用」",
+        "按企业名称或 ID 搜索，点「详情」打开抽屉",
+        "点「指派版本」选版本、到期日（或永不过期）、周期，写原因后「确定指派」",
+        "点「赠送额度」选计量项、数量、有效期，写原因后「确定赠送」",
+        "需要止血时可在抽屉里冻结 / 解冻自动扣费"
+      ],
+      "nav": [
+        {
+          "label": "打开企业费用",
+          "path": "/platform-manage/billing-companies"
+        },
+        {
+          "label": "打开财务审核",
+          "path": "/platform-manage/billing-finance"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么看某企业的钱包余额",
+        "怎么手工给客户指派套餐",
+        "客户用了多少 AI 点在哪看",
+        "怎么给企业赠送额度",
+        "企业被对账冻结了怎么看",
+        "内部无限版怎么指派"
+      ],
+      "keywords": [
+        "企业费用",
+        "指派版本",
+        "钱包",
+        "余额",
+        "赠送",
+        "对账告警",
+        "订阅",
+        "用量"
+      ],
+      "related": [
+        "platform.customer-gift-ai-points",
+        "platform.finance-review",
+        "platform.customer-ops-other-actions"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-companies/index.vue",
+          "note": "指派版本 / 赠送额度，原因必填"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectBillingPlatformMenu.php",
+          "note": "菜单标题"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.package-config-legacy",
+      "title": "上游旧版「套餐配置」还能用吗",
+      "support": "no",
+      "summary": "不能当作现行入口：上游「套餐配置」已被「套餐与价格」取代，线上通过菜单隐藏配置默认不下发，避免两套套餐并存。",
+      "cannot": [
+        "旧页面不再作为配置入口，改它不会影响计费",
+        "菜单分组表里只把它列在套餐与计费组最末，万一下发也不要使用"
+      ],
+      "nav": [
+        {
+          "label": "打开套餐与价格",
+          "path": "/platform-manage/billing-plans"
+        }
+      ],
+      "alternatives": [
+        "套餐、价格、资源包一律在「套餐与价格」里改"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "上游的套餐配置在哪",
+        "为什么找不到套餐配置",
+        "套餐配置和套餐与价格哪个对",
+        "产品上架管理页面是什么"
+      ],
+      "keywords": [
+        "套餐配置",
+        "旧版套餐",
+        "package-config",
+        "产品上架管理",
+        "隐藏菜单"
+      ],
+      "related": [
+        "platform.billing-plans"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_guard.php",
+          "note": "套餐配置与产品上架占位页被隐藏"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_platform_menu.php",
+          "note": "套餐配置排在套餐与计费组最后"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.finance-review",
+      "title": "财务审核与报表对账：充值、调账、退款",
+      "support": "yes",
+      "summary": "「财务与结算 → 财务审核」处理四类单据：企业对公转账充值（核对回单后入账或驳回）、调账、后台入账、退款；调账 / 入账 / 退款由一人发起，必须另一位平台管理员通过。 收入、用量排行、成本毛利和每日对账结果在「报表与对账」页只读查看，对账不平会冻结该企业自动扣费。",
+      "can": [
+        "发起人发现填错可以自己驳回（相当于撤回）"
+      ],
+      "cannot": [
+        "自己发起的单不能自己通过，按钮置灰",
+        "回单地址只允许白名单内的文件"
+      ],
+      "steps": [
+        "进入「平台管理 → 财务与结算 → 财务审核」，标签上的角标是待审核数",
+        "「对公转账」：点「查看」回单，核对银行流水后点「确认入账」（按实际到账金额）或「驳回」",
+        "发起调账 / 后台入账 / 退款：点「发起调账」「发起后台入账」「发起退款」，选企业、填金额、方向和原因，「提交审核」",
+        "另一位平台管理员在对应标签的「审核」列点「确认通过」或「驳回」",
+        "通过后调账 / 入账 / 退款即发起，现金退款可填原充值单号原路退回"
+      ],
+      "nav": [
+        {
+          "label": "打开财务审核",
+          "path": "/platform-manage/billing-finance"
+        },
+        {
+          "label": "打开报表与对账",
+          "path": "/platform-manage/billing-reports"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "企业对公转账充值在哪审核",
+        "怎么给客户手工调账",
+        "退款在哪审批",
+        "后台入账是什么",
+        "发起人能不能自己审批",
+        "回单看不了怎么办",
+        "银行转账到了怎么入账",
+        "平台收入报表在哪",
+        "每天对账结果怎么看"
+      ],
+      "keywords": [
+        "对公转账",
+        "充值审核",
+        "回单",
+        "调账",
+        "后台入账",
+        "退款",
+        "双人审核",
+        "财务审核",
+        "收入报表",
+        "对账"
+      ],
+      "related": [
+        "platform.billing-settlements",
+        "platform.ops-dual-review-why"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-finance/index.vue",
+          "note": "四类单据与双人规则"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-finance/components/review-table.vue",
+          "note": "发起人不能自审，驳回不受限"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-reports/index.vue",
+          "note": "每天 01:30 对账，不平写告警并冻结自动扣费"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-finance.jpg",
+          "caption": "财务审核，核对后点红框「入账」（测试企业）"
+        },
+        {
+          "name": "d-transfer.png",
+          "caption": "对公转账买套餐的流程"
+        }
+      ]
+    },
+    {
+      "id": "platform.billing-settlements",
+      "title": "伙伴结算：结算单、付款、调账、欠款、退款审批",
+      "support": "yes",
+      "summary": "「财务与结算 → 伙伴结算」按六个页签处理：结算单、操作单审批、结算明细 / 调账、欠款追偿、退款审批、对账；每个改钱的动作（付款、扣保证金、调账 / 异议改判、确认收款、退款）都要另一位平台管理员审批。",
+      "can": [
+        "退款按支付构成原路退：现金回现金、钱包回原钱包、赠送金回赠送金"
+      ],
+      "cannot": [
+        "发起人不能审批自己的单",
+        "先行赔付已在应用市场双人审过，不会出现在待审里"
+      ],
+      "steps": [
+        "进入「平台管理 → 财务与结算 → 伙伴结算」",
+        "「结算单」页签先预览再「出单」；每天自动出单，这里主要补跑；对结算单点「发起付款」",
+        "「操作单审批」页签：另一位管理员录入线下对公转账的银行流水号后「批准并执行」或「驳回」",
+        "「结算明细 / 调账」页签：处理伙伴异议（维持原值单人即生效，作废 / 改金额要双人），也可「发起调账」",
+        "「欠款追偿」页签：先「发起扣保证金」，不足的部分「出应付平台款」（宽限 15 天）",
+        "「退款审批」页签：售后退款和安装失败自动退款需在这里由另一人批准后原路退回",
+        "「对账」页签重新对账，只读，不冻结企业"
+      ],
+      "nav": [
+        {
+          "label": "打开伙伴结算",
+          "path": "/platform-manage/billing-settlements"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "伙伴结算单在哪出",
+        "怎么给服务商付款",
+        "伙伴对结算有异议怎么处理",
+        "伙伴欠款怎么追",
+        "市场退款在哪审批",
+        "结算对不上怎么办",
+        "保证金怎么扣"
+      ],
+      "keywords": [
+        "伙伴结算",
+        "结算单",
+        "付款",
+        "异议",
+        "欠款",
+        "保证金",
+        "退款审批",
+        "对账",
+        "应付平台款"
+      ],
+      "related": [
+        "platform.finance-review",
+        "platform.market-orders-aftersales",
+        "platform.partner-score-complaints"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-settlements/index.vue",
+          "note": "六个页签与双人复核"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-settlements/modules/refunds-tab.vue",
+          "note": "售后退款与安装失败退款待审"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/billing-settlements/modules/debts-tab.vue",
+          "note": "先扣保证金再出应付平台款"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.partner-onboard-review",
+      "title": "服务商入驻在哪审核",
+      "support": "yes",
+      "summary": "「合作伙伴 → 伙伴申请审核」是平台审核任务队列：入驻、加身份、升降级、退出等申请都在这里办理，分「我的待办」「岗位池」「全部」「双人复核」。",
+      "can": [
+        "只看超时的单子，按截止时间处理"
+      ],
+      "cannot": [
+        "发起人不能复核自己的申请"
+      ],
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 伙伴申请审核」",
+        "在「岗位池」页签点「认领」，认领 2 小时未办会自动释放",
+        "点「审核」看申请资料，写审核意见，点「同意执行」或拒绝",
+        "批量处理只能选同一流程的同一节点，点「批量通过」",
+        "强制通过、强制终止、跳过缴费 / 考试节点的单子，去「双人复核」页签由第二位员工复核"
+      ],
+      "nav": [
+        {
+          "label": "打开伙伴申请审核",
+          "path": "/platform-manage/partner-reviews"
+        },
+        {
+          "label": "打开伙伴列表",
+          "path": "/platform-manage/partner-list"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "服务商入驻在哪审核",
+        "伙伴申请怎么通过",
+        "审核任务怎么认领",
+        "能批量通过入驻申请吗",
+        "强制通过是怎么回事",
+        "伙伴升降级申请在哪看",
+        "入驻申请超时了怎么办"
+      ],
+      "keywords": [
+        "入驻审核",
+        "伙伴申请审核",
+        "认领",
+        "岗位池",
+        "批量通过",
+        "强制通过",
+        "升降级",
+        "服务商入驻"
+      ],
+      "related": [
+        "platform.partner-flow-config",
+        "platform.partner-list-ops"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-reviews/index.vue",
+          "note": "待办范围、认领超时释放、批量同流程同节点、强制通过需双人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-partner-review.jpg",
+          "caption": "服务商审核列表，点红框处理（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.partner-flow-config",
+      "title": "配置伙伴入驻流程、门槛条件与角色类型",
+      "support": "yes",
+      "summary": "「合作伙伴」组里的「伙伴入驻流程」画布设计与发布版本（发布后在途申请按旧版本跑完）、「伙伴门槛条件」设入驻 / 升级的条件树、「伙伴角色与资质」定义角色类型与能力。",
+      "can": [
+        "门槛可以只展示进度不拦申请，也可设冷却期",
+        "下线角色类型后不能新申请，已有身份不受影响"
+      ],
+      "cannot": [
+        "门槛的指标是代码注册的，页面只能选用，不能新增指标",
+        "保存后企业端最多 5 分钟才看到新门槛"
+      ],
+      "steps": [
+        "进入「合作伙伴 → 伙伴入驻流程」，选流程设计画布并发布版本",
+        "进入「伙伴门槛条件」，左侧选角色、右侧选用途（入驻、升级、降级等），搭条件（指标、比较符、阈值，AND / OR 两层），可「用企业试算」后保存",
+        "进入「伙伴角色与资质」，新建或编辑角色类型，发布前先看影响预览",
+        "减少能力时选生效方式：默认各身份下次续费时生效；合规强制立即生效，需另一位管理员复核"
+      ],
+      "nav": [
+        {
+          "label": "打开伙伴入驻流程",
+          "path": "/platform-manage/partner-flows"
+        },
+        {
+          "label": "打开伙伴门槛条件",
+          "path": "/platform-manage/partner-conditions"
+        },
+        {
+          "label": "打开伙伴角色与资质",
+          "path": "/platform-manage/partner-roles"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么改伙伴入驻流程",
+        "入驻门槛在哪设置",
+        "怎么新增一种伙伴角色",
+        "升级条件怎么配",
+        "下线一种角色会怎样",
+        "改了门槛多久生效",
+        "合规强制收回能力怎么做"
+      ],
+      "keywords": [
+        "入驻流程",
+        "门槛条件",
+        "角色类型",
+        "资质",
+        "流程画布",
+        "影响预览",
+        "合规强制",
+        "试算"
+      ],
+      "related": [
+        "platform.partner-onboard-review",
+        "platform.partner-tiers"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-flows/index.vue",
+          "note": "流程画布与版本发布"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-conditions/index.vue",
+          "note": "条件树、试算、5 分钟生效"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-roles/index.vue",
+          "note": "影响预览与合规强制双人"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.partner-tiers",
+      "title": "合作等级、分成比例与手工指定等级",
+      "support": "yes",
+      "summary": "「合作等级与分成规则」可改等级门槛、名称和权益；改分成比例要写原因，另一位管理员复核后才生效。「手工指定等级」可给个别伙伴指定保底等级，同样要复核。",
+      "can": [
+        "指定的等级复核通过后立即生效并作为保底",
+        "降级先通知、有宽限"
+      ],
+      "cannot": [
+        "分成规则明细（按收入类型）在「推广与佣金 → 推广佣金」页的「分成规则」页签里改，这里不能改"
+      ],
+      "steps": [
+        "进入「合作伙伴 → 合作等级与分成规则」，改等级门槛（有效推广组织数）、名称、权益表并保存（立即生效，记配置版本）",
+        "改分成比例：点修改，写修改原因提交，另一位管理员在页内「复核」",
+        "进入「手工指定等级」，搜伙伴，点「指定合作等级」选等级并写原因，「提交复核」",
+        "需要取消保底，点「恢复自动」，回到按有效推广组织数定级"
+      ],
+      "nav": [
+        {
+          "label": "打开合作等级",
+          "path": "/platform-manage/partner-tiers"
+        },
+        {
+          "label": "打开手工指定等级",
+          "path": "/platform-manage/partner-tier-assign"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么调整伙伴分成比例",
+        "合作等级怎么定",
+        "怎么给某服务商手工升级",
+        "保底等级怎么取消",
+        "改分成要审核吗",
+        "等级门槛是多少个有效推广组织"
+      ],
+      "keywords": [
+        "合作等级",
+        "分成比例",
+        "手工指定等级",
+        "保底",
+        "有效推广组织",
+        "降级宽限",
+        "分成规则"
+      ],
+      "related": [
+        "platform.promo-commission",
+        "platform.partner-list-ops"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-tiers/index.vue",
+          "note": "分成比例修改需复核"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-tier-assign/index.vue",
+          "note": "手工指定等级双人复核、恢复自动"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.partner-list-ops",
+      "title": "伙伴列表：查看身份、强制退出、延期与恢复",
+      "support": "yes",
+      "summary": "「合作伙伴 → 伙伴列表」看全部伙伴名册与详情（身份、标记、钱包、礼包记录、操作审计、待复核），并对伙伴身份做强制退出、延期、恢复等平台端操作，均为双人审核。",
+      "can": [
+        "延期天数顺延到期日，不收费"
+      ],
+      "cannot": [
+        "发起人与审核人不能是同一人",
+        "强制退出的原因必填，会记审计并通知伙伴"
+      ],
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 伙伴列表」，搜伙伴后点进详情",
+        "在「身份」页签对某个身份点操作：发起清退 / 强制退出、延期、恢复",
+        "强制退出要选责任方（平台原因按剩余期限退年费，伙伴违规不退年费），写原因",
+        "提交后「已提交，等待另一位平台管理员复核」，由另一位在待复核处通过",
+        "恢复必须填写新的到期日"
+      ],
+      "nav": [
+        {
+          "label": "打开伙伴列表",
+          "path": "/platform-manage/partner-list"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么清退一个服务商",
+        "怎么给伙伴延期",
+        "被清退的伙伴能恢复吗",
+        "伙伴钱包在哪看",
+        "强制退出要谁复核",
+        "伙伴违规要不要退年费"
+      ],
+      "keywords": [
+        "伙伴列表",
+        "清退",
+        "强制退出",
+        "延期",
+        "恢复",
+        "伙伴身份",
+        "年费",
+        "保证金"
+      ],
+      "related": [
+        "platform.partner-onboard-review",
+        "platform.partner-score-complaints"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-list/modules/membership-op-dialog.vue",
+          "note": "强制退出 / 延期 / 恢复与双人审核"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-list/modules/subject-detail.vue",
+          "note": "详情页签"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.partner-directory",
+      "title": "服务商名录、主页审核与推广位",
+      "support": "yes",
+      "summary": "「名录与推广位」有「主页审核」「名录」「推广位」「处罚限制」「规则配置」「字典与敏感词」六个页签：审核伙伴主页（新旧对照、逐字段写驳回原因）、控制是否上名录与排序、管理付费推广位和处罚限制。",
+      "cannot": [
+        "付费加权有硬上限，不能无限加权"
+      ],
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 名录与推广位」",
+        "「主页审核」页签：对比新旧版本，通过或逐字段写驳回原因（2 个工作日内审完，超时标红）",
+        "「名录」页签：看每个伙伴是否上名录、排序分构成，可手动「全量重算」（每天 02:00 自动重算）",
+        "「推广位」页签：管理付费推广，付费加权上限之和不能超过 100",
+        "「规则配置」页签调上名录最低评分、四项权重、邀约上限等"
+      ],
+      "nav": [
+        {
+          "label": "打开名录与推广位",
+          "path": "/platform-manage/partner-directory"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "伙伴主页在哪审核",
+        "服务商名录排序怎么定",
+        "怎么下架一个服务商名录",
+        "推广位在哪管",
+        "敏感词在哪维护",
+        "名录评分门槛在哪改"
+      ],
+      "keywords": [
+        "名录",
+        "主页审核",
+        "推广位",
+        "排序分",
+        "敏感词",
+        "处罚限制",
+        "付费加权"
+      ],
+      "related": [
+        "platform.partner-onboard-review",
+        "platform.partner-score-complaints"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-directory/index.vue",
+          "note": "六个页签、主页审核 2 个工作日、付费加权上限"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.partner-leads",
+      "title": "公海池与新客线索的分配",
+      "support": "yes",
+      "summary": "「公海与新客线索」管理新客线索：客服名单、分配规则（平台客服轮询 / 按地区，或授权伙伴评分加权轮询）、公海池总览；线索要求 24 小时内首次联系，超时收回重分。",
+      "can": [
+        "改规则只影响之后的新分配，已分配线索不受影响"
+      ],
+      "cannot": [
+        "企业可在合作偏好里关闭回访，关闭后线索自动关闭"
+      ],
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 公海与新客线索」",
+        "「客服名单」页签添加平台客服（必须是平台企业成员）",
+        "「分配规则」页签选分配方式（只给平台客服 / 只给授权伙伴 / 先平台 N 天再转伙伴），设伙伴保护期与最低评分，保存",
+        "「新客线索」页签对未分配线索手动指派",
+        "「转化统计」页签看转化"
+      ],
+      "nav": [
+        {
+          "label": "打开公海与新客线索",
+          "path": "/platform-manage/partner-leads"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "新客线索怎么分给伙伴",
+        "公海池是什么",
+        "线索超时没人联系怎么办",
+        "怎么设置平台客服名单",
+        "线索分配规则怎么改"
+      ],
+      "keywords": [
+        "公海",
+        "新客线索",
+        "线索分配",
+        "客服名单",
+        "保护期",
+        "轮询",
+        "转化统计"
+      ],
+      "related": [
+        "platform.partner-coop-supervision"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-leads/index.vue",
+          "note": "客服名单 / 分配规则 / 公海池页签与 24 小时规则"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.partner-coop-supervision",
+      "title": "合作与对话监管：冻结、争议裁决、举报",
+      "support": "yes",
+      "summary": "「合作与对话监管」有「合作」「举报」页签：看全平台企业与伙伴的合作（含超时未答复），可冻结 / 解冻、做争议裁决、处理举报；看对话正文必须关联举报或争议并写原因，会记审计。",
+      "cannot": [
+        "看对话正文没有举报或争议关联就不能看"
+      ],
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 合作与对话监管」",
+        "「合作」页签筛「只看超时未答复」，对异常合作点「冻结合作」并写冻结原因（双方可见）",
+        "争议裁决选责任方：企业责任 / 伙伴责任 / 无责或双方协商",
+        "「举报」页签点「处理举报」，处理结果可选驳回、警告、扣分、限制主动联系、下架、提请清退",
+        "需要看对话时点「查看会话」，必须写原因"
+      ],
+      "nav": [
+        {
+          "label": "打开合作与对话监管",
+          "path": "/platform-manage/partner-coop"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么冻结一个合作",
+        "企业和伙伴吵架了平台怎么裁决",
+        "怎么处理消息举报",
+        "平台能看伙伴和企业的聊天记录吗",
+        "举报处理有哪些结果"
+      ],
+      "keywords": [
+        "合作监管",
+        "冻结合作",
+        "争议裁决",
+        "举报",
+        "对话记录",
+        "限制主动联系"
+      ],
+      "related": [
+        "platform.partner-score-complaints",
+        "platform.partner-leads"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-coop/index.vue",
+          "note": "冻结 / 争议裁决 / 举报处理、查看对话需原因并记审计"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.partner-delegations",
+      "title": "委托监管与沙箱残留清理",
+      "support": "no",
+      "summary": "当前未开放：委托和沙箱在正式站没有启用，「委托监管」没有数据，相关菜单可能不显示。",
+      "cannot": [
+        "目前没有委托单可监管，也没有沙箱残留要清理",
+        "发布任务还在进行且未超时，不能发起终止",
+        "没有补偿记录的残留条目不能自动重试"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进入「平台管理 → 合作伙伴 → 委托监管」，用「卡在发布中」等快捷筛选找异常单",
+        "点委托单看详情，需要终止时点「发起终止」，写至少 4 个字的原因，等另一位管理员复核",
+        "进入「沙箱残留清理」，一次只选同一张委托单的条目",
+        "带补偿记录的点「发起重试」，只能人工处理的点「标记已处理」并写原因",
+        "另一位管理员在审核待办里通过"
+      ],
+      "nav": [],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "委托单卡在发布中怎么办",
+        "怎么终止一张委托",
+        "沙箱残留是什么",
+        "怎么清理委托产生的残留",
+        "服务商代客搭建能看到过程吗"
+      ],
+      "keywords": [
+        "委托监管",
+        "委托单",
+        "发布中",
+        "沙箱残留",
+        "终止委托",
+        "设计锁",
+        "残留清理"
+      ],
+      "related": [
+        "platform.customer-ops-other-actions",
+        "platform.partner-coop-supervision"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-delegations/index.vue",
+          "note": "卡在发布中、发起终止双人、至少 4 字原因"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-sandbox-residuals/index.vue",
+          "note": "重试与人工关闭双人"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "can": [],
+      "alternatives": [
+        "企业与服务商的合作在「合作与对话监管」里查看",
+        "要启用委托，先由运维完成审计强制项，再打开委托开关"
+      ],
+      "switches": [
+        "JDY2_PARTNER_DELEGATION_ENABLED",
+        "JDY2_PARTNER_SANDBOX_ENABLED"
+      ]
+    },
+    {
+      "id": "platform.partner-score-complaints",
+      "title": "伙伴评分、处罚与投诉申诉",
+      "support": "yes",
+      "summary": "「评分与处罚规则」有伙伴分数、评分模型、处罚规则、标签、全局设置、状态建议、关联风控、故障窗口等页签；「投诉申诉与违约」有投诉工作台、申诉复核、违约账单、评价治理，扣分和处罚多为双人。",
+      "can": [
+        "人工标签必须设有效期和理由"
+      ],
+      "cannot": [
+        "处罚申诉期满或申诉驳回才正式扣，保证金不够的挂待缴"
+      ],
+      "steps": [
+        "进入「合作伙伴 → 评分与处罚规则」，在「伙伴分数」看分数详情，手工加减分需双人",
+        "在「评分模型」「处罚规则」配置分档处罚建议，可选只提醒不执行",
+        "进入「合作伙伴 → 投诉申诉与违约」，在「投诉工作台」受理或不予受理（写企业可见的理由）、发起调解",
+        "「申诉复核」页签复核伙伴申诉，复核人不能是原裁定人",
+        "「违约账单」页签看冻结 / 已扣 / 待缴"
+      ],
+      "nav": [
+        {
+          "label": "打开评分与处罚规则",
+          "path": "/platform-manage/partner-score"
+        },
+        {
+          "label": "打开投诉申诉与违约",
+          "path": "/platform-manage/partner-complaints"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给伙伴扣分",
+        "投诉怎么受理",
+        "伙伴申诉在哪复核",
+        "违约账单是什么",
+        "处罚规则怎么配",
+        "评价治理怎么用",
+        "关联风控看什么"
+      ],
+      "keywords": [
+        "伙伴评分",
+        "处罚规则",
+        "投诉",
+        "申诉",
+        "违约账单",
+        "评价治理",
+        "关联风控",
+        "标签"
+      ],
+      "related": [
+        "platform.partner-coop-supervision",
+        "platform.billing-settlements"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-score/index.vue",
+          "note": "评分页签"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-complaints/index.vue",
+          "note": "投诉 / 申诉 / 违约账单 / 评价治理"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.partner-reports",
+      "title": "伙伴报表",
+      "support": "yes",
+      "summary": "「合作伙伴 → 伙伴报表」汇总入驻漏斗、名录曝光、合作转化、委托交付、评分分布和收入，选日期范围后点「查询」，明细可导出 CSV。",
+      "steps": [
+        "进入「平台管理 → 合作伙伴 → 伙伴报表」",
+        "选开始、结束日期，点「查询」",
+        "分页签看入驻漏斗、名录曝光、合作转化、委托交付、评分分布、收入",
+        "需要明细时点导出（CSV）"
+      ],
+      "nav": [
+        {
+          "label": "打开伙伴报表",
+          "path": "/platform-manage/partner-reports"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "入驻转化率在哪看",
+        "伙伴收入报表",
+        "委托交付情况汇总",
+        "名录曝光数据在哪"
+      ],
+      "keywords": [
+        "伙伴报表",
+        "入驻漏斗",
+        "合作转化",
+        "委托交付",
+        "评分分布",
+        "CSV"
+      ],
+      "related": [
+        "platform.partner-onboard-review"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-reports/index.vue",
+          "note": "标签页懒加载、金额单位元、可导出 CSV"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.promo-templates",
+      "title": "推广视频 / 海报模板上架",
+      "support": "yes",
+      "summary": "「推广与佣金 → 推广模板」管理推广视频与海报模板：在帧印编辑器做模板、同步版本、配变量映射、预览后「上架」，上架后服务商才能用它一键生成。推广视频功能在正式站已开启。",
+      "can": [
+        "下架后服务商不能再用该模板生成"
+      ],
+      "cannot": [
+        "帧印服务连不上时，不能打开编辑器和生成视频"
+      ],
+      "steps": [
+        "进入「平台管理 → 推广与佣金 → 推广模板」",
+        "点「创建并打开编辑器」，在帧印编辑器里按约定给变量命名后保存",
+        "回到本页点「同步版本」，在「变量映射」里把变量对应到固定文字或服务商数据，「保存映射」",
+        "点「一键生成」做预览，确认预览与映射一致",
+        "点「上架」（会锁定当前同步版本与映射），可勾选夜间为全部服务商预生成"
+      ],
+      "nav": [
+        {
+          "label": "打开推广模板",
+          "path": "/platform-manage/partner-promo-templates"
+        },
+        {
+          "label": "打开注册与推广",
+          "path": "/platform-manage/sys-growth"
+        }
+      ],
+      "alternatives": [
+        "打不开编辑器时，先在「系统设置 → 注册与推广」看接入状态"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "PARTNER_PROMO_VIDEO_ENABLED"
+      ],
+      "questions": [
+        "推广视频模板怎么上架",
+        "服务商的推广海报从哪来",
+        "变量映射是什么",
+        "推广视频生成不了怎么办"
+      ],
+      "keywords": [
+        "推广模板",
+        "推广视频",
+        "海报",
+        "帧印",
+        "变量映射",
+        "上架模板"
+      ],
+      "related": [
+        "platform.sys-channels-readonly"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-promo-templates/index.vue",
+          "note": "同步版本、变量映射、上架锁定版本"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.promo-referral",
+      "title": "推荐归属：查询、改绑与解绑审核",
+      "support": "yes",
+      "summary": "「推荐归属」有「归属查询」「改绑解绑审核」「异常看板」「推广漏斗」页签：查企业被哪个服务商推荐，发起改绑 / 解绑（发起人即初审），另一位管理员复核才执行。",
+      "cannot": [
+        "发起人或初审人不能自己复核"
+      ],
+      "steps": [
+        "进入「平台管理 → 推广与佣金 → 推荐归属」",
+        "「归属查询」页签按企业 ID 或服务商查",
+        "点「发起改绑」或「发起解绑」，写原因码与理由",
+        "另一位平台管理员在「改绑解绑审核」点「复核通过并执行」",
+        "「异常看板」只做标记供人工判断，不会自动解绑或处罚"
+      ],
+      "nav": [
+        {
+          "label": "打开推荐归属",
+          "path": "/platform-manage/partner-referral"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "客户是谁推荐来的怎么查",
+        "怎么改绑推荐服务商",
+        "推荐关系能解绑吗",
+        "邀请码绑定异常怎么处理"
+      ],
+      "keywords": [
+        "推荐归属",
+        "改绑",
+        "解绑",
+        "邀请码",
+        "归属查询",
+        "推广漏斗"
+      ],
+      "related": [
+        "platform.promo-commission"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-referral/index.vue",
+          "note": "改绑解绑双人审核、异常只标记"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.promo-commission",
+      "title": "推广佣金：月度账单审核与分成规则",
+      "support": "yes",
+      "summary": "「推广佣金」有「月度账单审核」「佣金明细」「计提来源」「分成规则」「追偿欠款」页签：月度账单初审后需另一位管理员复核才入账，分成规则修改要一人提交、另一人复核。",
+      "can": [
+        "冷静期内的佣金不出账"
+      ],
+      "cannot": [
+        "不能复核自己提交的修改"
+      ],
+      "steps": [
+        "进入「平台管理 → 推广与佣金 → 推广佣金」",
+        "「月度账单审核」页签：对账单点「初审通过」，等另一位管理员复核",
+        "「佣金明细」页签看每笔推荐企业付款的计提快照（等级、比例、规则版本、基数）",
+        "「分成规则」页签改比例，写修改说明提交，另一位复核通过后之后的付款按新比例计提",
+        "账单有欠款可先抵欠款"
+      ],
+      "nav": [
+        {
+          "label": "打开推广佣金",
+          "path": "/platform-manage/partner-commission"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "推广佣金怎么发放",
+        "月度佣金账单在哪审",
+        "分成规则改了怎么生效",
+        "佣金明细在哪看",
+        "佣金冷静期是什么"
+      ],
+      "keywords": [
+        "推广佣金",
+        "月度账单",
+        "佣金明细",
+        "分成规则",
+        "冷静期",
+        "计提",
+        "抵欠款"
+      ],
+      "related": [
+        "platform.partner-tiers",
+        "platform.distribution-report",
+        "platform.promo-referral"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/partner-commission/index.vue",
+          "note": "初审 + 复核、分成规则双审、冷静期"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.distribution-report",
+      "title": "分销报表（服务商商品分销，只读）",
+      "support": "partial",
+      "summary": "「推广与佣金 → 分销报表」只读展示服务商商品（主题、区块、官网建设服务）分销的成交、预估佣金、分销人 / 商品排行和订单行明细，不提供任何改动入口；资金以计费的佣金明细为准。",
+      "can": [
+        "看订单数、成交额、预估分销佣金、退款"
+      ],
+      "cannot": [
+        "目前服务商上架未开放，基本没有分销订单，报表多为空",
+        "不能在这里改佣金或比例"
+      ],
+      "steps": [
+        "进入「平台管理 → 推广与佣金 → 分销报表」",
+        "选时间范围查看汇总、排行",
+        "点订单行看下单时的比例快照"
+      ],
+      "nav": [
+        {
+          "label": "打开分销报表",
+          "path": "/platform-manage/distribution-report"
+        }
+      ],
+      "alternatives": [
+        "真实金额到「推广佣金 → 佣金明细」按类型 DISTRIBUTION 核对"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "分销成交额在哪看",
+        "分销佣金怎么算",
+        "分销报表的数据是真的吗",
+        "谁是活跃分销人"
+      ],
+      "keywords": [
+        "分销报表",
+        "商品分销",
+        "分销佣金",
+        "分销人",
+        "排行",
+        "演示数据"
+      ],
+      "related": [
+        "platform.promo-commission",
+        "platform.website-admin"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/distribution-report/index.vue",
+          "note": "只读、演示数据提示、资金以 billing 为准"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.market-listing-review",
+      "title": "应用市场：商品、上架审核与卖家白名单",
+      "support": "partial",
+      "summary": "正式站应用市场已开，但服务商上架和自助申请未开放：「市场商品」「上架审核」目前只处理平台自营商品，「上架申请与白名单」菜单不显示。",
+      "can": [
+        "小版本 / 大版本、仅资料变更会标出，审核中旧版本照常销售"
+      ],
+      "cannot": [
+        "目前服务商上架、自助申请、优惠券、限时抢购、询价、订阅、撮合、付费推广、联合组合在正式站都未开放，对应写操作会提示功能暂未开放",
+        "市场目前为邀请制：不在白名单的伙伴不能上架",
+        "一期只开软件类（系统、模板、AI 小工具、同伙伴组合）",
+        "伙伴商品平台只能强制下架 / 召回 / 强制安全更新，不能直接改内容"
+      ],
+      "steps": [
+        "进入「平台管理 → 应用市场 → 上架审核」，按状态、级别、来源筛选，点「审核」看机审结果与新旧版本，通过或驳回",
+        "（平台开启服务商自助申请后）进入「上架申请与白名单」，审伙伴的上架申请，通过时写入授权类目并加入白名单，也可「移出」（写原因，已上架商品不受影响）",
+        "进入「市场商品」，对伙伴商品发起强制下架 / 召回 / 强制安全更新，在「双人待办」页签由另一位管理员通过",
+        "平台自营商品可「从系统一键打包」后上架"
+      ],
+      "nav": [
+        {
+          "label": "打开市场商品",
+          "path": "/platform-manage/market-products"
+        },
+        {
+          "label": "打开上架审核",
+          "path": "/platform-manage/market-reviews"
+        }
+      ],
+      "alternatives": [
+        "未开放的功能需运维在服务器配置里打开对应开关后才能写入"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "正式站只开了市场总开关，子功能都关着；实际状态以「功能开关与接入状态」为准。",
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SUBSCRIPTION_ENABLED",
+        "MARKET_COUPON_ENABLED",
+        "MARKET_QUOTE_ENABLED",
+        "MARKET_MARKETPLACE_ENABLED",
+        "MARKET_PAID_PROMOTION_ENABLED",
+        "MARKET_JOINT_BUNDLE_ENABLED",
+        "MARKET_FLASH_SALE_ENABLED",
+        "MARKET_SELF_APPLY_ENABLED"
+      ],
+      "questions": [
+        "伙伴上架的商品在哪审核",
+        "怎么把商品强制下架",
+        "怎么给服务商开上架权限",
+        "上架白名单在哪",
+        "审核超时了怎么办",
+        "商品召回怎么做",
+        "市场为什么不能上架"
+      ],
+      "keywords": [
+        "上架审核",
+        "市场商品",
+        "白名单",
+        "授权类目",
+        "强制下架",
+        "召回",
+        "人审",
+        "机审",
+        "上架申请"
+      ],
+      "related": [
+        "platform.market-operations",
+        "platform.market-orders-aftersales"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-reviews/index.vue",
+          "note": "审核队列与 SLA"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-applications/index.vue",
+          "note": "邀请制白名单"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-products/index.vue",
+          "note": "强制下架 / 召回双人"
+        },
+        {
+          "path": "market-service/config/market.php",
+          "note": "功能开关默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.market-operations",
+      "title": "应用市场运营：类目、坑位、组合、定价、活动、搜索",
+      "support": "partial",
+      "summary": "目前能用的是「市场类目」「坑位与专题」「定价规则」「搜索运营」；优惠券、限时特价、联合组合、付费推广在正式站都未开放。",
+      "can": [
+        "定价规则有试算器和伙伴视角预览"
+      ],
+      "cannot": [
+        "优惠券、限时特价、联合组合、付费推广等对应功能开关关闭时不能新建与启用"
+      ],
+      "steps": [
+        "「市场类目」：分前台类目（买家浏览）与后台类目（挂税目、准入、定价作用域），新增一级类目或加子类",
+        "「坑位与专题」：编排首页 BANNER / RECOMMEND / TOPIC 坑位与专题，付费推广位审核",
+        "「组合与补贴」：新建策展组合，设每单补贴；联合组合需各方同意后审批，补贴发起需另一位管理员审批",
+        "「定价规则」：上层锁定后下层只能收紧，单品特批要写原因与有效期并双人审批",
+        "「市场活动」：对应开关开启前不能启用活动",
+        "「搜索运营」：维护同义词、排序权重，次日离线打分后生效"
+      ],
+      "nav": [
+        {
+          "label": "打开市场类目",
+          "path": "/platform-manage/market-categories"
+        },
+        {
+          "label": "打开坑位与专题",
+          "path": "/platform-manage/market-slots"
+        },
+        {
+          "label": "打开组合与补贴",
+          "path": "/platform-manage/market-bundles"
+        },
+        {
+          "label": "打开定价规则",
+          "path": "/platform-manage/market-price-rules"
+        },
+        {
+          "label": "打开市场活动",
+          "path": "/platform-manage/market-promo"
+        },
+        {
+          "label": "打开搜索运营",
+          "path": "/platform-manage/market-search"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "正式站这些玩法目前都未开放，不要向客户承诺。",
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_PARTNER_LISTING_ENABLED",
+        "MARKET_SUBSCRIPTION_ENABLED",
+        "MARKET_COUPON_ENABLED",
+        "MARKET_QUOTE_ENABLED",
+        "MARKET_MARKETPLACE_ENABLED",
+        "MARKET_PAID_PROMOTION_ENABLED",
+        "MARKET_JOINT_BUNDLE_ENABLED",
+        "MARKET_FLASH_SALE_ENABLED",
+        "MARKET_QA_ENABLED"
+      ],
+      "questions": [
+        "怎么搞市场促销活动",
+        "首页推荐位在哪配",
+        "怎么设置平台补贴",
+        "市场抽佣规则在哪改",
+        "优惠券怎么发",
+        "搜索同义词怎么配",
+        "特批价格怎么申请"
+      ],
+      "keywords": [
+        "市场类目",
+        "坑位",
+        "专题",
+        "组合补贴",
+        "定价规则",
+        "特批",
+        "优惠券",
+        "限时特价",
+        "同义词",
+        "排序权重"
+      ],
+      "related": [
+        "platform.market-listing-review",
+        "platform.market-orders-aftersales"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-categories/index.vue",
+          "note": "前后台类目"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-slots/index.vue",
+          "note": "坑位与专题"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-bundles/index.vue",
+          "note": "组合与补贴"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-price-rules/index.vue",
+          "note": "层级锁定与特批"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-promo/index.vue",
+          "note": "活动受开关控制"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-search/index.vue",
+          "note": "同义词与权重"
+        },
+        {
+          "path": "market-service/config/market.php",
+          "note": "功能开关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "未开放的玩法需运维在服务器配置里打开对应市场开关；开关状态以「功能开关与接入状态」为准"
+      ]
+    },
+    {
+      "id": "platform.market-orders-aftersales",
+      "title": "应用市场交易：订单、售后、询价与撮合",
+      "support": "partial",
+      "summary": "「市场订单与授权」可看订单详情并「关闭订单」；「市场售后与赔付」做仲裁与先行赔付（限软件质量与服务未交付，双人）；询价和撮合在正式站都未开放，「询价报价监管」菜单不显示。退款本身在「伙伴结算 → 退款审批」。",
+      "cannot": [
+        "询价、撮合制目前未开放，需运维打开对应市场开关",
+        "伙伴商品平台只能在仲裁阶段介入",
+        "撮合制本期只做数据模型、流程和开关，不接真实分账通道",
+        "平台不代为报价，只处理异常"
+      ],
+      "steps": [
+        "「市场订单与授权」按订单号 / 企业 / 状态查，点详情看分摊、履约、授权、退款；需要时点「关闭订单」写原因（关闭后买家不能再付款）",
+        "「市场售后与赔付」对买家升级到平台的单做「仲裁」，选买家胜（按行退款）等结果；先行赔付点「发起先行赔付」",
+        "售后退款到「财务与结算 → 伙伴结算 → 退款审批」由另一人批准"
+      ],
+      "nav": [
+        {
+          "label": "打开市场订单与授权",
+          "path": "/platform-manage/market-orders"
+        },
+        {
+          "label": "打开市场售后与赔付",
+          "path": "/platform-manage/market-after-sales"
+        },
+        {
+          "label": "打开撮合制",
+          "path": "/platform-manage/market-marketplace"
+        },
+        {
+          "label": "打开伙伴结算",
+          "path": "/platform-manage/billing-settlements"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_QUOTE_ENABLED",
+        "MARKET_MARKETPLACE_ENABLED",
+        "MARKET_ENABLED"
+      ],
+      "questions": [
+        "市场订单怎么关闭",
+        "买家申请平台介入怎么仲裁",
+        "先行赔付是什么",
+        "询价单有问题怎么处理",
+        "撮合制是什么",
+        "市场退款怎么批"
+      ],
+      "keywords": [
+        "市场订单",
+        "关闭订单",
+        "售后仲裁",
+        "先行赔付",
+        "询价",
+        "报价监管",
+        "撮合制",
+        "经销制"
+      ],
+      "related": [
+        "platform.billing-settlements",
+        "platform.market-governance"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-orders/index.vue",
+          "note": "关单"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-after-sales/index.vue",
+          "note": "仲裁与先行赔付"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-quotes/index.vue",
+          "note": "只监管不报价"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-marketplace/index.vue",
+          "note": "撮合不接分账通道"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "can": [
+        "看订单详情（分摊、履约、授权、退款记录）并关闭订单",
+        "对升级到平台的售后单做仲裁，发起先行赔付（双人）"
+      ],
+      "alternatives": [
+        "买家要询价的，请引导去合作伙伴名录发起合作"
+      ]
+    },
+    {
+      "id": "platform.market-governance",
+      "title": "应用市场治理：评价举报、伙伴监管、安装任务与报表",
+      "support": "yes",
+      "summary": "「评价问答与举报」处理评价、问答、举报和伙伴申诉；「市场伙伴监管」看伙伴看板与风险雷达，处罚只出建议，由运营确认后到合作伙伴页面执行；「安装任务与残留」看安装 / 升级 / 卸载任务与残留；「市场报表」看 GMV、转化漏斗和排行。",
+      "cannot": [
+        "安装残留不要在租户库手工删除，仍未清理的需排查原因",
+        "处罚由伙伴页面执行，这里不直接处罚"
+      ],
+      "steps": [
+        "「评价问答与举报」：对举报点「处理举报」写处理说明，对评价「审核通过并展示」或「拒绝发布」，伙伴申诉 3 个工作日内裁定",
+        "「市场伙伴监管」：看告警类型与处罚建议，点「确认」并写说明；清退评审到「合作伙伴」页",
+        "「安装任务与残留」：失败任务可重试，残留项人工确认后忽略",
+        "「市场报表」：选日期范围看每日 GMV、转化漏斗、商品 / 服务商排行"
+      ],
+      "nav": [
+        {
+          "label": "打开评价问答与举报",
+          "path": "/platform-manage/market-feedback"
+        },
+        {
+          "label": "打开市场伙伴监管",
+          "path": "/platform-manage/market-supervision"
+        },
+        {
+          "label": "打开安装任务与残留",
+          "path": "/platform-manage/market-installs"
+        },
+        {
+          "label": "打开市场报表",
+          "path": "/platform-manage/market-reports"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "市场里的举报怎么处理",
+        "差评怎么处理",
+        "安装失败的任务怎么重试",
+        "市场成交数据在哪看",
+        "怎么监管违规伙伴"
+      ],
+      "keywords": [
+        "评价",
+        "举报",
+        "市场监管",
+        "处罚建议",
+        "安装任务",
+        "残留",
+        "市场报表",
+        "GMV"
+      ],
+      "related": [
+        "platform.market-orders-aftersales",
+        "platform.partner-score-complaints"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-feedback/index.vue",
+          "note": "举报与评价"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-supervision/index.vue",
+          "note": "处罚只出建议"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-installs/index.vue",
+          "note": "安装任务可重试"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/market-reports/index.vue",
+          "note": "按天汇总"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.ai-model-switch",
+      "title": "怎么切换 AI 模型（主备）",
+      "support": "yes",
+      "summary": "「AI 配置 → AI 模型主备」按用途（生成主链路、轻量判断、看图、文档解析、联网搜索、AI 问数）显示主备端点和熔断状态；先「探测全部提供方」全部通过，再在对应用途里选「固定用…」立即生效，或交还自动。长期生效要在服务器配置里改主模型。",
+      "can": [
+        "主模型连续失败（超时、5xx、限流、余额不足）会自动切到备用并熔断，到点后恢复"
+      ],
+      "cannot": [
+        "没有配置密钥的提供方不能切过去，页面只显示「未配置」",
+        "后台不提供填写或查看模型密钥的入口"
+      ],
+      "steps": [
+        "进入「平台管理 → AI 配置 → AI 模型主备」",
+        "点「探测全部提供方」（会发真实调用，消耗少量点数，记在平台企业），确认备用模型各项通过",
+        "在「生成主链路」「轻量判断」「看图」卡片里点「切换」，选要固定用的模型（立即生效，失败仍会自动换备用）",
+        "要恢复自动，选「交还自动」",
+        "要长期改主模型：目前「配置变更单」的服务器执行器没有开启，请运维在服务器配置里改"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 模型主备",
+          "path": "/platform-manage/ai-models"
+        },
+        {
+          "label": "打开配置变更单",
+          "path": "/platform-manage/sys-changes"
+        }
+      ],
+      "alternatives": [
+        "未配置备用模型密钥时，各用途只用原模型"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "页面只对平台企业超管下发。",
+      "questions": [
+        "怎么切换 AI 模型",
+        "主模型挂了怎么办",
+        "怎么把备用模型改成主模型",
+        "AI 生成特别慢怎么切模型",
+        "模型熔断是什么意思",
+        "探测模型会扣点吗",
+        "能在后台填模型密钥吗"
+      ],
+      "keywords": [
+        "AI模型",
+        "主备",
+        "切换模型",
+        "熔断",
+        "探测",
+        "固定用",
+        "交还自动",
+        "DeepSeek",
+        "Kimi"
+      ],
+      "related": [
+        "platform.sys-config-changes",
+        "platform.ai-quota-settings"
+      ],
+      "shot": {
+        "path": "/platform-manage/ai-models",
+        "what": "「生成主链路」卡片"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/ai-models/index.vue",
+          "note": "切换步骤、探测、熔断"
+        },
+        {
+          "path": "server/config-registry.json",
+          "note": "主模型可经配置变更单修改"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.ai-rules",
+      "title": "AI 生成规则（对所有企业生效）",
+      "support": "yes",
+      "summary": "「AI 配置 → AI 生成规则」维护平台规则：对所有企业生效的生成约定，可按阶段、类型设置，标「强制」的企业不能关，其余企业可在自己的规则页关掉。",
+      "can": [
+        "保存后对所有企业生效"
+      ],
+      "cannot": [
+        "强制规则企业不能关",
+        "企业还可以加自己的规则，平台规则不覆盖企业自有规则"
+      ],
+      "steps": [
+        "进入「平台管理 → AI 配置 → AI 生成规则」",
+        "点「新建规则」，选阶段（或所有阶段）、类型，写规则内容",
+        "选「强制」或「只提示」，勾选「启用」，保存",
+        "需要下线时「删除」，所有企业不再按它生成"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 生成规则",
+          "path": "/platform-manage/ai-rules"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "页面只对平台企业超管下发。",
+      "questions": [
+        "怎么让所有企业的 AI 都遵守某条规则",
+        "强制规则是什么",
+        "AI 生成规则在哪配",
+        "企业能关掉平台规则吗"
+      ],
+      "keywords": [
+        "AI规则",
+        "生成规则",
+        "强制规则",
+        "平台规则",
+        "阶段",
+        "约束"
+      ],
+      "related": [
+        "platform.ai-content-library"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/ai-rules/index.vue",
+          "note": "平台规则、强制不能关"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.ai-content-library",
+      "title": "提示词库、模式库与行业专家",
+      "support": "yes",
+      "summary": "三个 AI 内容页：「AI 提示词库」管各阶段系统提示词（草稿 → 试跑 → 设为生效需双审，可按企业名单灰度、一键回滚内置版）；「AI 模式库」维护流转 / 打印模板骨架；「AI 行业专家」管内置专家与知识包。",
+      "can": [
+        "生效后下一次生成起作用，已生成的系统不受影响"
+      ],
+      "cannot": [
+        "提示词设为生效不能自己复核",
+        "停用内置专家对所有企业立即生效"
+      ],
+      "steps": [
+        "提示词：进入「AI 配置 → AI 提示词库」，选阶段，「从内置版新建草稿」，改完点「试跑」，再「设为生效」写原因，另一位管理员复核",
+        "灰度：设为生效时填企业 ID 名单（最多 200 家），先灰度再全量，「灰度命中」页签可查某企业用哪个版本",
+        "出问题点「一键回滚到内置版」，所有库版本停用",
+        "模式库：进入「AI 模式库」，新建 / 改骨架，保存前会校验，改完下一次生成起作用，可「恢复内置」",
+        "行业专家：进入「AI 行业专家」，看内置专家使用情况，启用 / 停用，改知识包要启用新版本才生效"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 提示词库",
+          "path": "/platform-manage/sys-ai-prompts"
+        },
+        {
+          "label": "打开 AI 模式库",
+          "path": "/platform-manage/sys-ai-patterns"
+        },
+        {
+          "label": "打开 AI 行业专家",
+          "path": "/platform-manage/sys-ai-experts"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "页面随 AI 菜单下发，仅平台企业超管。",
+      "questions": [
+        "AI 提示词怎么改",
+        "提示词改坏了怎么回滚",
+        "怎么灰度某几家企业",
+        "审批流骨架在哪加",
+        "行业专家怎么启停",
+        "试跑是什么"
+      ],
+      "keywords": [
+        "提示词库",
+        "灰度",
+        "回滚",
+        "模式库",
+        "骨架",
+        "行业专家",
+        "知识包",
+        "试跑"
+      ],
+      "related": [
+        "platform.ai-rules",
+        "platform.ai-tools-templates"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-ai-prompts/index.vue",
+          "note": "设为生效双审、灰度、回滚内置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-ai-patterns/index.vue",
+          "note": "骨架校验与恢复内置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-ai-experts/index.vue",
+          "note": "内置专家与知识包"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.ai-quota-settings",
+      "title": "AI 额度与限流设置",
+      "support": "yes",
+      "summary": "「AI 额度与限流」改全平台 AI 的点数折算（每点 token 数、模型系数）、起步余额、预占、频率限制、流式连接上限等；影响所有企业，需写原因并确认，最多 30 秒生效；每项有上下限，删库值可回到服务器默认。",
+      "can": [
+        "看每项来源（默认 / 平台设置）与最近修改"
+      ],
+      "cannot": [
+        "额度强制等开关是只读的，要改请联系运维在服务器上改",
+        "各企业自己的套餐 AI 额度不在这里，在「套餐与价格」里按版本配"
+      ],
+      "steps": [
+        "进入「平台管理 → AI 配置 → AI 额度与限流」",
+        "在对应分组改「生效值」，注意「允许范围」",
+        "点「保存修改」，在确认弹窗核对改前改后，写修改原因并勾选「我已核对，确认对全平台生效」",
+        "需要还原点「恢复默认」"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 额度与限流",
+          "path": "/platform-manage/sys-ai-quota"
+        },
+        {
+          "label": "打开套餐与价格",
+          "path": "/platform-manage/billing-plans"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 点数怎么折算",
+        "怎么限制 AI 调用频率",
+        "AI 额度怎么设",
+        "每点多少 token 在哪改",
+        "客户 AI 点不够了怎么办"
+      ],
+      "keywords": [
+        "AI额度",
+        "限流",
+        "点数折算",
+        "起步余额",
+        "预占",
+        "每分钟",
+        "并发",
+        "token"
+      ],
+      "related": [
+        "platform.customer-gift-ai-points",
+        "platform.billing-plans"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-ai-quota/index.vue",
+          "note": "L2 确认、30 秒生效"
+        },
+        {
+          "path": "ai-service/app/Domain/PlatformSettings/AiSettingsRegistry.php",
+          "note": "设置项与范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.ai-tools-templates",
+      "title": "AI 小工具模板与自动绑定规则",
+      "support": "yes",
+      "summary": "「AI 小工具模板」管模板库（内置模板可改版、恢复内置，也能新增、下架 / 重新上架）和「自动绑定规则」（AI 生成字段时按表单名关键词自动给表单挂小工具）；写操作需写原因并确认。",
+      "cannot": [
+        "平台改版的内容会被代码里的内置版覆盖，之后跟随发版更新",
+        "有规则指向的模板下架后，这些规则命中时会跳过"
+      ],
+      "steps": [
+        "进入「平台管理 → AI 配置 → AI 小工具模板」，在「模板库」按标识 / 名称筛选",
+        "点「改版」或「新增模板」，保存",
+        "下架后所有企业都不能再从该模板创建（已创建的不受影响），在行里点「上架」可恢复",
+        "切到「自动绑定规则」页签增删改规则，带命中预览，可停用"
+      ],
+      "nav": [
+        {
+          "label": "打开 AI 小工具模板",
+          "path": "/platform-manage/sys-ai-tools"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "AI 小工具模板怎么上下架",
+        "怎么让表单自动挂 AI 小工具",
+        "下架模板会影响已创建的工具吗",
+        "自动绑定规则怎么配"
+      ],
+      "keywords": [
+        "小工具模板",
+        "自动绑定",
+        "下架",
+        "上架",
+        "改版",
+        "恢复内置",
+        "绑定规则"
+      ],
+      "related": [
+        "platform.ai-content-library"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-ai-tools/index.vue",
+          "note": "模板库与规则页签、L2 确认"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.push-message",
+      "title": "给企业推送平台消息",
+      "support": "yes",
+      "summary": "「消息与内容 → 推送消息管理」可创建面向企业的推送：选企业范围（全部或指定企业，可到企业全员或企业内角色），一次性或定时 / 重复发送，可停用 / 启用、查看各批次接收与已读未读。",
+      "can": [
+        "停用后续发送不补发停用期间错过的批次",
+        "接收范围可选企业全员、企业内角色，也有「仅超级管理员」"
+      ],
+      "cannot": [
+        "停用期间错过的批次不会补发",
+        "发送对象按任务里的明确企业与角色，不跨全平台猜收件人"
+      ],
+      "steps": [
+        "进入「平台管理 → 消息与内容 → 推送消息管理」",
+        "点新建，写标题与正文，选「企业范围」，需要时先选企业再选角色",
+        "选发送方式：一次性，或定时 / 重复",
+        "保存；之后可在列表对任务「停用」「启用」，查看批次与接收记录，失败的可重试"
+      ],
+      "nav": [
+        {
+          "label": "打开推送消息管理",
+          "path": "/platform-manage/push-message-manage"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给所有企业发通知",
+        "推送消息怎么定时发",
+        "怎么给企业超管发公告",
+        "推送发出去谁看了在哪查",
+        "能停掉一个定时推送吗"
+      ],
+      "keywords": [
+        "推送消息",
+        "公告",
+        "通知",
+        "定时推送",
+        "已读未读",
+        "企业全员",
+        "停用任务"
+      ],
+      "related": [
+        "platform.sys-channels-readonly"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/platform-manage/push-message-manage/index.vue",
+          "note": "复用消息服务推送管理页"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-manage/index.vue",
+          "note": "企业范围、停用、重试、已读未读"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-plat-push.jpg",
+          "caption": "平台推送的填写窗口，点红框提交（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.content-templates",
+      "title": "发布页面示例、组件库与问卷平台模板",
+      "support": "yes",
+      "summary": "「消息与内容 → 页面示例模板」有「页面示例」「组件库」「问卷模板」三个页签：把平台企业另存的自定义页面示例、问卷模板发布 / 下架给所有企业使用；组件库只读看页面 SDK 版本与组件清单。",
+      "cannot": [
+        "组件库页签只读"
+      ],
+      "steps": [
+        "进入「平台管理 → 消息与内容」下的模板页",
+        "「页面示例」页签选示例页，点发布，写原因并二次确认（影响所有企业）",
+        "「问卷模板」页签把平台企业另存的问卷模板发布为平台模板",
+        "下架同样写原因确认；企业端一键复制使用"
+      ],
+      "nav": [
+        {
+          "label": "打开页面示例模板",
+          "path": "/platform-manage/sys-templates"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么发布页面示例给所有企业",
+        "问卷模板怎么变成平台模板",
+        "组件库在哪看",
+        "下架模板影响已用的企业吗"
+      ],
+      "keywords": [
+        "页面示例",
+        "问卷模板",
+        "组件库",
+        "平台模板",
+        "发布模板",
+        "页面SDK"
+      ],
+      "related": [
+        "platform.website-admin"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-templates/index.vue",
+          "note": "三个页签与发布二次确认"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.website-admin",
+      "title": "企业官网：违规下线、代客调整与内容安全",
+      "support": "partial",
+      "summary": "「消息与内容 → 企业官网」可做站点下线 / 恢复（双审）、内容安全审核、授权后的代客调整。注意：正式站企业端「官网」菜单目前默认隐藏，企业还不能自助建站。",
+      "cannot": [
+        "企业端「官网」菜单目前隐藏，要对企业开放需运维改服务器配置",
+        "主题库、区块库、行业起稿模板本波只读（上架、服务商主题审核未做）"
+      ],
+      "steps": [
+        "进入「平台管理 → 消息与内容 → 企业官网」",
+        "「站点管理」搜企业 / 访问地址，点「下线」写原因并二次验证提交，另一位员工复核通过后立即下线（数据不删，客户后台能看到原因）",
+        "恢复同样走「恢复」，复核通过后恢复为下线前状态",
+        "「内容安全」页签对待审单通过或驳回（驳回写原因，客户可见），并维护词库与外链规则",
+        "需要代客改站点时点「查看 / 代客调整」，要有客户授权"
+      ],
+      "nav": [
+        {
+          "label": "打开企业官网",
+          "path": "/platform-manage/sys-website"
+        }
+      ],
+      "alternatives": [
+        "功能关闭时可在「系统设置 → 功能开关与接入状态」确认官网模块状态"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "SITE_ENABLED",
+        "JDY2_WEBSITE_MENU_HIDDEN"
+      ],
+      "questions": [
+        "企业官网违规了怎么下线",
+        "怎么恢复被下线的官网",
+        "官网内容安全审核在哪",
+        "平台能帮客户改官网吗",
+        "官网主题库能编辑吗"
+      ],
+      "keywords": [
+        "企业官网",
+        "站点管理",
+        "下线",
+        "恢复",
+        "内容安全",
+        "代客调整",
+        "主题库",
+        "区块库"
+      ],
+      "related": [
+        "platform.ops-dual-review-why",
+        "platform.distribution-report"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-website/index.vue",
+          "note": "站点管理与内容安全说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-website/components/website-admin-view.ts",
+          "note": "五个页签"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_website.php",
+          "note": "站点功能开关"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php",
+          "note": "官网菜单缺省隐藏"
+        }
+      ],
+      "confidence": "medium",
+      "can": [
+        "站点下线 / 恢复（L3 双审，数据不删）",
+        "处理内容安全待审单并维护词库与外链规则",
+        "查看站点预览、版本、访问记录"
+      ]
+    },
+    {
+      "id": "platform.log-timeline-login",
+      "title": "企业 / 用户时间线与登录日志",
+      "support": "yes",
+      "summary": "「日志与审计 → 企业 / 用户时间线」填企业 ID 或用户 ID，把登录日志、操作审计、业务事件（各取最近 50 条）合成一条时间线；「登录日志」看密码 / 短信 / 微信 / 委托进入的成功与失败，账号只存掩码。",
+      "can": [
+        "单次最多查 90 天，时间按北京时间显示",
+        "每次查询本身也会被记录"
+      ],
+      "cannot": [
+        "账号只存掩码，按账号查时由服务端比对"
+      ],
+      "steps": [
+        "进入「平台管理 → 日志与审计 → 企业 / 用户时间线」",
+        "输入企业 ID 或用户 ID（两个都填取交集），选时间范围（默认最近 7 天）",
+        "点一条看详情，或点「看全部登录 / 操作 / 事件」跳到对应分类页并带上条件",
+        "要查某个账号的登录，进「登录日志」按账号、企业或 IP 筛选"
+      ],
+      "nav": [
+        {
+          "label": "打开企业 / 用户时间线",
+          "path": "/platform-manage/log-timeline"
+        },
+        {
+          "label": "打开登录日志",
+          "path": "/platform-manage/log-login"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么查一家企业最近发生了什么",
+        "某个用户做过哪些操作",
+        "怎么查登录失败原因",
+        "日志最多能查多久",
+        "能按 IP 查登录吗"
+      ],
+      "keywords": [
+        "时间线",
+        "登录日志",
+        "企业时间线",
+        "用户时间线",
+        "登录失败",
+        "日志查询",
+        "90 天"
+      ],
+      "related": [
+        "platform.log-business",
+        "platform.log-access-export",
+        "platform.customer-login-troubleshoot"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-timeline/index.vue",
+          "note": "合成时间线、每类 50 条"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-login/index.vue",
+          "note": "登录日志、7 天默认 90 天上限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-plat-loginlog.jpg",
+          "caption": "日志中心的登录日志，账号和 IP 已遮挡（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.log-business",
+      "title": "操作审计、业务事件、AI 调用、计费流水、安全事件",
+      "support": "yes",
+      "summary": "日志与审计下的五个分类页：「操作审计」（企业侧与平台侧的写操作和敏感读，含级别、原因与双审单号）、「业务事件」（审批、安装、推广、短信、单据等事件索引）、「AI 调用」、「计费流水」（直接查计费，只读）、「安全事件」（登录爆破、越权、导出异常等）。",
+      "can": [
+        "操作审计可筛平台员工的操作",
+        "业务事件类型支持前缀"
+      ],
+      "cannot": [
+        "业务事件只存索引，明细以各业务服务为准",
+        "计费流水不改任何数据，调账走「财务审核」",
+        "AI 调用的扣点以计费流水为准，约 1 分钟延迟"
+      ],
+      "steps": [
+        "进入「平台管理 → 日志与审计」选对应分类页",
+        "设时间范围（默认最近 7 天，最多 90 天）与企业 / 用户 / 类型等条件，点「查询」",
+        "点一行看详情抽屉",
+        "「计费流水」输入企业 ID 看钱包流水，也可看月度用量排行"
+      ],
+      "nav": [
+        {
+          "label": "打开操作审计",
+          "path": "/platform-manage/log-audit"
+        },
+        {
+          "label": "打开业务事件",
+          "path": "/platform-manage/log-events"
+        },
+        {
+          "label": "打开 AI 调用",
+          "path": "/platform-manage/log-ai"
+        },
+        {
+          "label": "打开计费流水",
+          "path": "/platform-manage/log-billing"
+        },
+        {
+          "label": "打开安全事件",
+          "path": "/platform-manage/log-security"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "谁改了客户的套餐",
+        "平台员工的操作记录在哪看",
+        "AI 调用记录怎么查",
+        "客户的钱包流水怎么查",
+        "安全事件有哪些",
+        "审批事件在哪看"
+      ],
+      "keywords": [
+        "操作审计",
+        "业务事件",
+        "AI调用",
+        "计费流水",
+        "安全事件",
+        "日志",
+        "审计",
+        "平台员工操作"
+      ],
+      "related": [
+        "platform.log-timeline-login",
+        "platform.log-access-export"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-audit/index.vue",
+          "note": "审计说明"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-events/index.vue",
+          "note": "业务事件索引"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-ai/index.vue",
+          "note": "AI 调用"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-billing/index.vue",
+          "note": "直接查计费，只读"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-security/index.vue",
+          "note": "安全事件类别"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.log-system-tail",
+      "title": "系统运行与最近日志（排障用）",
+      "support": "partial",
+      "summary": "「系统运行」有错误 Top、慢接口、任务看板、失败任务、服务健康、汇聚状态六个页签；「最近日志」只读看白名单日志的最近若干行（脱敏快照，约每分钟更新）。依赖服务器侧日志汇聚和摘要任务，未上线时页面显示接口尚未上线。",
+      "can": [
+        "看服务健康（服务 /health、证书、磁盘）与日志汇聚器各来源状态"
+      ],
+      "cannot": [
+        "后台不直接读原始日志文件，只能看服务器脱敏后的摘要或快照",
+        "只能看白名单日志，不能自己指定路径",
+        "接口没上线时显示「尚未上线」"
+      ],
+      "steps": [
+        "进入「平台管理 → 日志与审计 → 系统运行」，选时间范围，切换页签看错误 Top、慢接口、任务看板等",
+        "进入「最近日志」，在「选择日志」选白名单里的日志，设「行数」查看",
+        "完整排障仍要到服务器上看"
+      ],
+      "nav": [
+        {
+          "label": "打开系统运行",
+          "path": "/platform-manage/log-system"
+        },
+        {
+          "label": "打开最近日志",
+          "path": "/platform-manage/log-tail"
+        }
+      ],
+      "alternatives": [
+        "需要完整日志请运维走服务器 SSH"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "线上哪个接口报错最多",
+        "定时任务失败了在哪看",
+        "服务器日志在哪看",
+        "最近日志为什么是空的",
+        "服务健康怎么看"
+      ],
+      "keywords": [
+        "系统运行",
+        "最近日志",
+        "慢接口",
+        "错误Top",
+        "任务看板",
+        "服务健康",
+        "日志汇聚",
+        "脱敏快照"
+      ],
+      "related": [
+        "platform.sys-overview-switches",
+        "platform.log-business"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-system/index.vue",
+          "note": "六个页签与依赖摘要"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-tail/index.vue",
+          "note": "白名单快照、每分钟更新"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.log-access-export",
+      "title": "谁看过日志、日志导出与留存",
+      "support": "partial",
+      "summary": "「谁看过日志」记录每次日志查询与导出，只追加；各日志页可发起导出（写原因，CSV 带水印，24 小时后过期），在「我的导出」下载。登录日志和操作审计默认在线保留 12 个月，之后归档。",
+      "can": [
+        "单次导出行数有上限（默认一万行，超出截断）",
+        "导出前网关先用同条件查 1 行校验"
+      ],
+      "cannot": [
+        "保留期可由运维调整：默认登录日志、操作审计 12 个月，业务事件 6 个月，安全事件约 2 年，日志查看记录约 3 年；过期后归档或清理，后台查不到",
+        "只读审计角色不能导出"
+      ],
+      "steps": [
+        "进入「日志与审计 → 谁看过日志」查访问记录",
+        "在需要导出的日志页点导出，填「导出原因」并勾选「我确认导出内容仅用于上述用途」，点「确认导出」",
+        "任务后台生成，在「我的导出」点「下载」（只显示你自己建的任务）",
+        "文件 24 小时后自动删除"
+      ],
+      "nav": [
+        {
+          "label": "打开谁看过日志",
+          "path": "/platform-manage/log-access"
+        },
+        {
+          "label": "打开企业 / 用户时间线",
+          "path": "/platform-manage/log-timeline"
+        }
+      ],
+      "alternatives": [
+        "要确认留存期限，请向运维核实当前分区与归档策略"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "留存月数由运维配置；企业端能回看的天数另按套餐（免费版 7 天，其他 90 天）。",
+      "switches": [
+        "JDY2_LOG_EXPORT_MAX_ROWS"
+      ],
+      "questions": [
+        "日志能导出吗",
+        "导出的日志文件能保存多久",
+        "谁看过某条日志能查吗",
+        "日志保留多久",
+        "导出为什么要写原因",
+        "导出最多多少行"
+      ],
+      "keywords": [
+        "日志导出",
+        "我的导出",
+        "谁看过日志",
+        "访问审计",
+        "日志留存",
+        "保留期限",
+        "水印"
+      ],
+      "related": [
+        "platform.log-business"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-access/index.vue",
+          "note": "访问审计只追加"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-center/components/log-export-dialog.vue",
+          "note": "导出需原因、24 小时过期、水印"
+        },
+        {
+          "path": "log-service/config/logcenter.php",
+          "note": "导出 24 小时与查询范围配置"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php",
+          "note": "导出行数上限"
+        },
+        {
+          "path": "log-service/ops/log-digest.php",
+          "note": "按月归档与按天清理的默认保留期"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.sms-not-received",
+      "title": "客户说短信没收到，平台在哪查",
+      "support": "partial",
+      "summary": "平台只能查「通道有没有配好」和「有没有发送记录」：到「系统设置 → 消息与通道」看短信驱动、签名、账号是否已配置（红黄绿），再到「日志与审计 → 业务事件」按短信类事件查记录；后台不能测试发送，也不显示短信平台余额。",
+      "can": [
+        "看短信驱动、短信宝账号是否已配置、短信验证码登录与找回密码开关状态",
+        "正式站已开启短信注册、短信登录和找回密码（电脑端）；手机端没有短信登录入口"
+      ],
+      "cannot": [
+        "密钥只显示是否已配置，后台不能填写或查看",
+        "本页只读，没有测试发送和余额查询",
+        "驱动为日志模式时不会真实发出短信",
+        "平台企业的成员不能用短信登录和短信找回密码"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置 → 消息与通道」，看短信一行的状态与「为什么红 / 黄」",
+        "点「立即探测」让服务器马上重跑一次检查，约 1 分钟出结果",
+        "进入「日志与审计 → 业务事件」，类型选短信相关事件，按企业或时间查",
+        "手机号在日志里只显示掩码",
+        "通道有问题需运维在服务器改配置并重跑脚本"
+      ],
+      "nav": [
+        {
+          "label": "打开消息与通道",
+          "path": "/platform-manage/sys-channels"
+        },
+        {
+          "label": "打开业务事件",
+          "path": "/platform-manage/log-events"
+        }
+      ],
+      "alternatives": [
+        "请运维在服务器上核对短信驱动与账号，并看服务器日志"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "短信没收到在哪查",
+        "验证码发不出去怎么办",
+        "短信通道配好了吗",
+        "怎么测试发短信",
+        "短信记录在哪看"
+      ],
+      "keywords": [
+        "短信",
+        "验证码",
+        "短信通道",
+        "短信宝",
+        "消息与通道",
+        "发不出",
+        "找回密码短信"
+      ],
+      "related": [
+        "platform.sys-channels-readonly",
+        "platform.log-business"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-overview/index.vue",
+          "note": "探测与只读说明"
+        },
+        {
+          "path": "server/config-registry.json",
+          "note": "短信模块键名与页面归属"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/log-events/index.vue",
+          "note": "业务事件含短信"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "platform.sys-overview-switches",
+      "title": "功能开关与接入状态总览",
+      "support": "yes",
+      "summary": "「系统设置 → 功能开关与接入状态」每个模块一行，红黄绿显示开关、依赖、健康；数据来自服务器每 5 分钟生成的脱敏快照，只读，密钥只显示「已配置 / 未配置」，可点「立即探测」让服务器尽快重跑一次。",
+      "can": [
+        "快照不新鲜或没通过自检时一律显示「状态未知」"
+      ],
+      "cannot": [
+        "本页没有任何修改入口",
+        "密钥不显示也不能在后台填写，换密钥要走服务器脚本"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置 → 功能开关与接入状态」",
+        "用「搜模块 / 配置键」或状态、分类筛选",
+        "点一个模块看开关、依赖和「为什么红 / 黄」",
+        "需要新数据点「立即探测」，约 1 分钟出结果",
+        "点「去配置」跳到对应只读通道页"
+      ],
+      "nav": [
+        {
+          "label": "打开功能开关与接入状态",
+          "path": "/platform-manage/sys-overview"
+        },
+        {
+          "label": "打开配置变更单",
+          "path": "/platform-manage/sys-changes"
+        }
+      ],
+      "alternatives": [
+        "「配置变更单」目前只能查看，改配置请联系运维"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "哪个功能开关开着",
+        "怎么看某个功能有没有启用",
+        "后台能改功能开关吗",
+        "为什么显示状态未知",
+        "模块红色是什么意思"
+      ],
+      "keywords": [
+        "功能开关",
+        "接入状态",
+        "红黄绿",
+        "立即探测",
+        "配置快照",
+        "模块状态",
+        "env"
+      ],
+      "related": [
+        "platform.sys-channels-readonly",
+        "platform.sys-config-changes"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-overview/index.vue",
+          "note": "只读快照、立即探测"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_ops_config.php",
+          "note": "快照新鲜度配置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.sys-channels-readonly",
+      "title": "通道与接入页：短信邮件、文档打印、二维码、存储、域名、安全强制、注册推广",
+      "support": "yes",
+      "summary": "系统设置下的七个只读页：「消息与通道」（短信、邮件、消息中心、小程序）、「文档与打印」、「二维码与移动 H5」、「存储与备份」、「域名与证书」、「安全强制开关」、「注册与推广」，只展示接入状态和为什么红 / 黄，不提供修改。",
+      "cannot": [
+        "全部只读，没有填写密钥、改开关的入口",
+        "测试发送、探测以外的操作不在这里"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置」对应页面",
+        "看每个模块的开关、依赖、健康状态",
+        "需要改配置时联系运维在服务器改配置并重跑脚本（「配置变更单」目前只能查看）"
+      ],
+      "nav": [
+        {
+          "label": "打开消息与通道",
+          "path": "/platform-manage/sys-channels"
+        },
+        {
+          "label": "打开文档与打印",
+          "path": "/platform-manage/sys-docs"
+        },
+        {
+          "label": "打开二维码与移动 H5",
+          "path": "/platform-manage/sys-qr-h5"
+        },
+        {
+          "label": "打开存储与备份",
+          "path": "/platform-manage/sys-storage"
+        },
+        {
+          "label": "打开域名与证书",
+          "path": "/platform-manage/sys-domain"
+        },
+        {
+          "label": "打开安全强制开关",
+          "path": "/platform-manage/sys-guards"
+        },
+        {
+          "label": "打开注册与推广",
+          "path": "/platform-manage/sys-growth"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "域名证书什么时候到期",
+        "存储备份状态在哪看",
+        "安全开关现在开着吗",
+        "打印出不了 PDF 查哪",
+        "二维码和 H5 地址在哪看",
+        "注册模式现在是什么"
+      ],
+      "keywords": [
+        "消息与通道",
+        "文档与打印",
+        "二维码",
+        "存储与备份",
+        "域名与证书",
+        "安全强制",
+        "注册模式",
+        "通道状态"
+      ],
+      "related": [
+        "platform.sys-overview-switches",
+        "platform.sms-not-received"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-channels/index.vue",
+          "note": "只读通道页"
+        },
+        {
+          "path": "server/config-registry.json",
+          "note": "各页对应的模块与键名"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_platform_menu.php",
+          "note": "系统设置组页面列表"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.sys-config-changes",
+      "title": "配置变更单：在线改少数配置",
+      "support": "no",
+      "summary": "当前未开放：服务器执行器在正式站是关的，「发起变更」按钮不可点，这页目前只能查看。改配置请联系运维在服务器上改。",
+      "can": [
+        "批准前可「拒绝」「撤回」，拒绝必须写原因"
+      ],
+      "cannot": [
+        "执行器未开启，目前不能发起变更单",
+        "只有登记表里的 5 项能改，其余配置仍要 SSH",
+        "已有的单只能查看、拒绝、撤回，不会执行",
+        "提交人不能复核自己的单"
+      ],
+      "steps": [
+        "当前未开放，下面是执行器开启后的操作",
+        "进入「平台管理 → 系统设置 → 配置变更单」",
+        "点「发起变更」，选配置项和新值（只能从选项里选），写原因",
+        "输入 6 位动态码提交",
+        "两位其他员工在「待复核」里通过",
+        "执行器开启后约 1 分钟内执行；未执行的单 24 小时后作废，待执行的单可撤回 / 拒绝"
+      ],
+      "nav": [
+        {
+          "label": "打开配置变更单",
+          "path": "/platform-manage/sys-changes"
+        }
+      ],
+      "alternatives": [
+        "执行器关闭或配置项不在清单内，请联系运维在服务器上改"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "执行器开关由运维在服务器上打开。",
+      "switches": [
+        "OPS_CONFIG_CHANGES_ENABLED",
+        "OPS_CONFIG_EXECUTOR_ENABLED"
+      ],
+      "questions": [
+        "怎么在线改配置",
+        "为什么我提交的配置变更没生效",
+        "配置变更要几个人审核",
+        "能在后台改哪些配置",
+        "改错了能回滚吗",
+        "主模型怎么在线改"
+      ],
+      "keywords": [
+        "配置变更单",
+        "在线改配置",
+        "执行器",
+        "双审",
+        "worker",
+        "主模型",
+        "回滚",
+        "registry"
+      ],
+      "related": [
+        "platform.ai-model-switch",
+        "platform.ops-dual-review-why",
+        "platform.sys-overview-switches"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-changes/index.vue",
+          "note": "发起 / 复核 / 撤回与执行说明"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_config_changes.php",
+          "note": "执行器开关默认关、24 小时作废"
+        },
+        {
+          "path": "server/config-registry.json",
+          "note": "首批 5 项可改键"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "platform.sys-custom-page",
+      "title": "自定义页面：模型链、限额与页面助手开放范围",
+      "support": "partial",
+      "summary": "「系统设置 → 自定义页面」可看页面助手的模型链与限额，并修改「页面助手开放范围」。正式站默认只对平台企业开放，要给客户用需在这里加企业或改成按套餐开放。",
+      "can": [
+        "看每个模型厂商的密钥是否已配置、一轮最大回合 / 截图 / token 上限等限额",
+        "开放方式有三种：全部企业、按套餐加名单、只按名单"
+      ],
+      "cannot": [
+        "模型密钥与限额本身只读，改要走服务器",
+        "页面助手任务排队超过 3 分钟没人接，可能服务器上没装后台进程，需运维处理",
+        "没放进开放范围的企业，即使套餐含页面助手也用不了"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置 → 自定义页面」",
+        "在「开放范围」选开放方式并填企业号名单（逗号、空格或换行隔开）",
+        "点保存，写原因并确认",
+        "需要还原点「恢复为服务器默认」"
+      ],
+      "nav": [
+        {
+          "label": "打开自定义页面",
+          "path": "/platform-manage/sys-custom-page"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "页面助手对哪些企业开放",
+        "怎么给某家企业开通页面助手",
+        "页面助手用的什么模型",
+        "页面助手一直排队怎么办"
+      ],
+      "keywords": [
+        "自定义页面",
+        "页面助手",
+        "开放范围",
+        "企业名单",
+        "模型链",
+        "限额",
+        "L2"
+      ],
+      "related": [
+        "platform.content-templates",
+        "platform.sys-overview-switches"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-custom-page/index.vue",
+          "note": "开放范围名单上限 500、L2 确认、排队提示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        },
+        {
+          "path": "page-service/app/Page/Admin/AssistAccess.php",
+          "note": "三种开放方式"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "模型密钥与限额要调整，请运维在服务器配置里改并重跑脚本"
+      ],
+      "switches": [
+        "PAGE_AI_COMPANIES"
+      ]
+    },
+    {
+      "id": "platform.staff-roles",
+      "title": "平台员工与角色：添加员工、授角色、数据范围、离职",
+      "support": "partial",
+      "summary": "可登记平台员工、授角色、停用或办离职，授角色要另一位员工复核。但角色权限点目前只记录不拦截，平台企业的管理员实际都能打开各后台页面。",
+      "can": [
+        "内置角色有超级管理员、平台管理员（过渡）、运营经理、审核员、客服、财务、财务主管、伙伴经理、AI 运营、运维工程师、安全合规",
+        "角色可勾选权限点，职责分离冲突（如财务写与运维写）会被拦下，超管可填原因强制"
+      ],
+      "cannot": [
+        "超级管理员角色锁定，永远拥有全部权限点，不能改不能删",
+        "离职后不能直接再启用",
+        "提交人不能复核自己的变更单",
+        "角色目前不会真正限制能看、能做什么（观察状态），需运维把强制开关切到开启才生效",
+        "数据范围目前只保存，不做过滤"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置 → 员工与角色」，「员工」页签点「添加员工」，填登录用户 ID（必须是平台企业在职成员）和姓名",
+        "点「授角色」选角色，写原因，输入动态码「二次验证并提交」",
+        "另一位有权限的员工在「待复核」页签通过，才生效",
+        "数据范围、备注可在「修改」里保存（本期只存储与下发，不做过滤）",
+        "要停用点「停用」，要离职点「办理离职」；二次验证丢了点「重置 2FA」，他需重新扫码绑定",
+        "新员工没有登录密码时，到「组织权限 → 内部组织」成员行点「重置密码」，把一次性临时密码告诉本人"
+      ],
+      "nav": [
+        {
+          "label": "打开员工与角色",
+          "path": "/platform-manage/sys-staff"
+        }
+      ],
+      "alternatives": [
+        "在正式拦截前，用内部制度约束，并定期到「日志与审计 → 操作审计」核对",
+        "不该进后台的人，不要设成平台企业的管理员"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "plan_note": "切到强制档前请确认至少两位超管已开启二次验证。",
+      "switches": [
+        "JDY2_OPS_RBAC_ENFORCE",
+        "JDY2_OPS_STEPUP_ENFORCE",
+        "OPS_STAFF_UI_ENABLED"
+      ],
+      "questions": [
+        "怎么新增平台员工",
+        "怎么给员工授角色",
+        "员工离职了怎么处理",
+        "谁能给别人授权",
+        "为什么授角色要别人审核",
+        "新建一个自定义角色",
+        "角色冲突提示是什么"
+      ],
+      "keywords": [
+        "平台员工",
+        "员工与角色",
+        "授角色",
+        "权限点",
+        "离职",
+        "职责分离",
+        "超级管理员",
+        "变更单",
+        "数据范围"
+      ],
+      "related": [
+        "platform.staff-two-factor",
+        "platform.ops-dual-review-why"
+      ],
+      "shot": {
+        "path": "/platform-manage/sys-staff",
+        "what": "员工列表与授角色弹窗"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/components/staff-panel.vue",
+          "note": "员工操作与授角色变更单"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/components/role-panel.vue",
+          "note": "角色与权限点、职责分离"
+        },
+        {
+          "path": "ops-service/app/Rbac/BuiltinRoles.php",
+          "note": "内置角色"
+        },
+        {
+          "path": "ops-service/config/ops.php",
+          "note": "强制档位与首位超管自动登记"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_ops.php",
+          "note": "网关侧判定档位默认 shadow"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-staff-role.mp4",
+          "caption": "视频：新建角色，另一位员工复核通过（测试企业）"
+        },
+        {
+          "name": "s-plat-staff.jpg",
+          "caption": "员工列表，可授角色、重置二次验证、停用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "platform.staff-two-factor",
+      "title": "平台员工二次验证（2FA）的开启与重置",
+      "support": "yes",
+      "summary": "授角色、客户运维单、配置变更、官网下线等操作强制要动态码，其余敏感操作目前只记录不强制。在「员工与角色 → 我的二次验证」用身份验证器 App 扫码绑定。",
+      "can": [
+        "支持常见身份验证器 App",
+        "动态码验证通过后 5 分钟内有效；连续输错 5 次锁 15 分钟"
+      ],
+      "cannot": [
+        "未开启二次验证的员工不能发起或复核上面这几类强制操作",
+        "动态码窗口很短，输错多次会锁定"
+      ],
+      "steps": [
+        "进入「平台管理 → 系统设置 → 员工与角色 → 我的二次验证」",
+        "点「开启二次验证」，用身份验证器 App 扫码（扫不了可手动输入密钥，密钥只展示这一次）",
+        "输入 App 上的 6 位动态码，点「确认开启」",
+        "关闭时要输入当前动态码",
+        "手机换了或丢了：请超级管理员在「员工」页签对你点「重置 2FA」，再重新绑定"
+      ],
+      "nav": [
+        {
+          "label": "打开员工与角色",
+          "path": "/platform-manage/sys-staff"
+        }
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "二次验证怎么开",
+        "动态码输错被锁了怎么办",
+        "换手机后怎么重新绑定",
+        "为什么操作要输 6 位动态码",
+        "谁能重置别人的二次验证"
+      ],
+      "keywords": [
+        "二次验证",
+        "2FA",
+        "动态码",
+        "TOTP",
+        "身份验证器",
+        "重置2FA",
+        "绑定"
+      ],
+      "related": [
+        "platform.staff-roles",
+        "platform.ops-dual-review-why"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/components/my-two-factor.vue",
+          "note": "绑定 / 关闭流程"
+        },
+        {
+          "path": "ops-service/config/ops.php",
+          "note": "凭证 5 分钟、错 5 次锁 15 分钟"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "switches": [
+        "JDY2_OPS_STEPUP_ENFORCE"
+      ],
+      "images": [
+        {
+          "name": "s-plat-staff.jpg",
+          "caption": "员工列表右侧的「重置2FA」（测试企业）"
+        }
+      ]
+    }
+  ]
+}

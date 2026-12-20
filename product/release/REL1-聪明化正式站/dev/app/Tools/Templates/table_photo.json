@@ -1,0 +1,24 @@
+{
+  "key": "table_photo",
+  "name": "表格照片转明细",
+  "description": "拍纸质记录表 / 点检表 / 清单照片，AI 按目标明细表的列把每一行读出来。出参由挂载时选的明细表字段决定。",
+  "icon": "Grid",
+  "category": "extract",
+  "level": "L2",
+  "scenes": ["纸质点检表录入", "盘点清单", "签到表"],
+  "order": 90,
+  "definition": {
+    "inputs": [
+      { "key": "photo", "label": "表格照片", "type": "images", "required": true },
+      { "key": "hint", "label": "补充说明", "type": "text", "required": false, "description": "例如「第一行是表头」「只要前 10 行」" }
+    ],
+    "outputs": [],
+    "dynamic_outputs": true,
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "auto",
+      "system": "你是表格录入助手。按图片中表格的行逐行提取，列对应目标明细表的列；空单元格给 null；看不清的单元格给 null 而不是猜；不要漏行、不要合并行。",
+      "template": "请把图片中的表格转成明细行。{{hint}}"
+    }
+  }
+}

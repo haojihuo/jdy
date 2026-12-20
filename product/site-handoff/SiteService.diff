@@ -1,0 +1,37 @@
+--- /root/jdy2-preSITE1-20261218-065815/SiteService_opt_jdy2_src_site-service.php	2026-12-09 05:31:12.000000000 -0500
++++ /opt/jdy2/src/site-service/app/Site/SiteService.php	2026-12-18 07:04:40.981433012 -0500
+@@ -95,6 +95,34 @@
+         if (isset($input['theme']) && is_string($input['theme']) && $input['theme'] !== '' && ! is_array($input['config'] ?? null)) {
+             $config['theme'] = $input['theme'];
+         }
++        // AI 起稿方案（S4 向导新站直接 POST {config}）只有正文、不带导航栏 / 页脚：按主题骨架补上，
++        // 否则发布出来没有导航、没有页脚，也显示不了备案号（SITE1 2026-12-18）。显式给了的（含 null）不动。
++        $filled = [];
++        if (is_array($input['config'] ?? null)) {
++            $skel = $this->skeleton(is_string($config['theme'] ?? null) ? $config['theme'] : '', '');
++            foreach (['header', 'footer'] as $slot) {
++                if (! array_key_exists($slot, $config) && isset($skel[$slot])) {
++                    $config[$slot] = $skel[$slot];
++                    $filled[] = $slot;
++                }
++            }
++            if ($filled !== [] && $this->validator->errors($config, $this->validateOptions(null, $actor)) !== []) {
++                foreach ($filled as $slot) {
++                    $config[$slot]['props'] = (array) ($this->sections->get((string) $config[$slot]['type'])['fixture']['props'] ?? []);
++                }
++                if ($this->validator->errors($config, $this->validateOptions(null, $actor)) !== []) {
++                    foreach ($filled as $slot) {
++                        $config[$slot]['props'] = [];
++                    }
++                }
++                if ($this->validator->errors($config, $this->validateOptions(null, $actor)) !== []) {
++                    // 还不行就不补，保持原样（报原来的错）
++                    foreach ($filled as $slot) {
++                        unset($config[$slot]);
++                    }
++                }
++            }
++        }
+         // 新站还没有素材：带 asset: 的引用一律不认
+         if (! is_array($input['config'] ?? null) && $this->validator->errors($config, $this->validateOptions(null, $actor)) !== []) {
+             // 骨架里导航 / 页脚的示例参数不合规（比如变体参数链到还没有的「联系我们」页）：先退回 fixture.props，再不行退回空参数（按 schema default 补）

@@ -1,0 +1,2616 @@
+{
+  "__about": ["内置「安全评价机构与CRM」专家知识包，手写而非模型生成。","","依据：《安全评价机构与CRM专家场景需求说明书 v1.0》(2026-10-14) 第 1~24 章及其核验的官方资料","S1 安全评价检测检验机构管理办法（2026 修订）、S2 应急〔2026〕60号 安全评价机构资质条件、","S3 应急〔2023〕99号 指导意见、S5 GB/T 16483—2008、S6 GB/T 17519—2013、S7 办法解读。","","定位：这是一家专业技术服务机构的经营与项目交付系统。核心对象是客户、厂区、委托、合同、","评价项目、资料、证据、报告、整改和档案；不是受评企业的安全生产台账（那是 safety_production 专家）。","","沿用平台能力：不建组织权限、租户、部门或成员管理表。项目负责人、编制人、审核人、勘查人员","一律用 member_picker / member_multi，承办部门用 department_picker。客户联系人与外部专家是外部","业务对象，用普通字段登记，不混同平台成员。","","modules[].priority：core 必出；recommended 默认出；optional 看澄清答案。","core + recommended = 通用业务链（CRM、合同收费、受理立项、计划、资格、收资、图纸、现场、依据、","分析、整改、报告、签发交付、质量、档案、公开、客户服务）。化学品与 SDS、投标与框架、项目成本、","历史迁移为 optional，答了才展开（验收用例 T01：一句话只给业务骨架）。","","approval_hint / print_hint 只取 PatternCatalog 的内置骨架编码，不自造；print_templates 留空。","completeness_rules 的 field_required 只挂在 core 模块的表单上，避免条件模块把分数永远压低。","","已知表达边界：条件问题的触发条件、未知值策略，以及并发、幂等、保存期限计算等运行时约束，","知识包契约表达不了，属引擎与业务服务；提醒周期与归档期限按依据和机构制度配置，不预设统一年审。"],
+  "modules": [
+    {
+      "key": "crm_customer",
+      "name": "客户与关系",
+      "priority": "core",
+      "purpose": "客户主体、集团关系、厂区与联系人的唯一权威来源；一个客户全景页要能回答谁签约、谁受评、对象在哪、做过哪些服务、欠多少款、下次联系谁。客户联系人是外部业务对象，不是平台成员",
+      "regulation_refs": ["需求说明书 B01","需求说明书 5 客户对象","需求说明书 19 客户集团—法人—厂区"],
+      "forms": [
+        {
+          "key": "frm_customer",
+          "name": "客户主体",
+          "node_type": "form",
+          "purpose": "登记法人客户及其集团归属、行业与服务关系；集团总部与下属法人分别建档，不因名称相似自动合并；更名保留生效日期，历史合同与报告仍指向当时主体",
+          "fields": [
+            {"code":"customer_code","label":"客户编码","type":"serial_number","required":true,"options":[]},
+            {"code":"customer_name","label":"客户名称","type":"input_text","required":true,"options":[]},
+            {"code":"credit_code","label":"统一社会信用代码","type":"input_text","required":false,"options":[]},
+            {"code":"group_name","label":"所属集团","type":"input_text","required":false,"options":[]},
+            {"code":"industry","label":"所属行业","type":"select","required":true,"options":["危险化学品生产储存使用","非煤矿山与尾矿库","金属冶炼","工贸","仓储物流","建筑施工","其他"]},
+            {"code":"business_scope","label":"主要经营活动","type":"textarea","required":false,"options":[]},
+            {"code":"reg_address","label":"注册地址","type":"input_text","required":false,"options":[]},
+            {"code":"relation_type","label":"服务关系","type":"select","required":true,"options":["潜在客户","合作客户","历史客户","集团总部","已合并"]},
+            {"code":"source","label":"客户来源","type":"select","required":true,"options":["转介绍","市场营销","招投标","老客户续单","其他"]},
+            {"code":"rename_history","label":"更名与主体变化记录","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"跟进成员","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["有效","暂停合作","停用"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按行业与服务关系统计客户数","按跟进成员统计客户数"],
+          "alerts": ["同一统一社会信用代码重复建档的客户","有在办项目但状态已停用的客户"]
+        },
+        {
+          "key": "frm_customer_site",
+          "name": "厂区与装置",
+          "node_type": "form",
+          "purpose": "厂区是评价对象的实际地点，单独保存地址、负责人、装置清单与重大变化；不用注册地址代替现场地点，一个法人可以有多个厂区",
+          "fields": [
+            {"code":"site_code","label":"厂区编码","type":"serial_number","required":true,"options":[]},
+            {"code":"customer","label":"所属客户","type":"select_data","required":true,"options":[]},
+            {"code":"site_name","label":"厂区名称","type":"input_text","required":true,"options":[]},
+            {"code":"site_address","label":"厂区地址","type":"input_text","required":true,"options":[]},
+            {"code":"site_manager","label":"厂区负责人","type":"input_text","required":false,"options":[]},
+            {"code":"facilities","label":"装置与业务范围","type":"textarea","required":true,"options":[]},
+            {"code":"prior_services","label":"既往评价与服务","type":"textarea","required":false,"options":[]},
+            {"code":"major_changes","label":"重大变化记录","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["在产","在建","拟建","停产","已拆除"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按客户统计厂区与装置数量"],
+          "alerts": ["有项目在办但厂区状态为已拆除","地址为空的厂区"]
+        },
+        {
+          "key": "frm_customer_contact",
+          "name": "客户联系人",
+          "node_type": "form",
+          "purpose": "客户方的外部联系人，按用途区分签约、技术对接、整改、收票、付款、收件；人员变更后历史沟通仍保留原联系人",
+          "fields": [
+            {"code":"customer","label":"所属客户","type":"select_data","required":true,"options":[]},
+            {"code":"site","label":"所属厂区","type":"select_data","required":false,"options":[]},
+            {"code":"contact_name","label":"姓名","type":"input_text","required":true,"options":[]},
+            {"code":"position","label":"岗位职责","type":"input_text","required":false,"options":[]},
+            {"code":"phone","label":"电话","type":"input_text","required":true,"options":[]},
+            {"code":"email","label":"邮箱","type":"input_text","required":false,"options":[]},
+            {"code":"roles","label":"联系人用途","type":"multi_select","required":true,"options":["签约联系人","技术对接人","整改负责人","收票人","付款联系人","报告收件人"]},
+            {"code":"preference","label":"沟通偏好","type":"select","required":false,"options":["电话","微信","邮件","现场拜访"]},
+            {"code":"relation_status","label":"关系状态","type":"select","required":true,"options":["在任","已调岗","已离任"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按客户统计各用途联系人"],
+          "alerts": ["有在办项目但没有技术对接人的客户","报告收件人已离任的客户"]
+        }
+      ]
+    },
+    {
+      "key": "crm_pipeline",
+      "name": "线索与商机",
+      "priority": "core",
+      "purpose": "线索查重、商机跟进、需求确认与报价版本。没有承接能力的需求标记不承接或待核验，不为推进销售忽略业务范围；报价不得承诺保证取证、包通过",
+      "regulation_refs": ["需求说明书 B02","需求说明书 5 线索与商机","S1 管理办法 执业禁止"],
+      "forms": [
+        {
+          "key": "frm_opportunity",
+          "name": "线索与商机",
+          "node_type": "form",
+          "purpose": "从线索到赢单或输单的全过程记录：服务需求、目标对象、预计范围、预算、决策接口、竞争情况与下一步行动",
+          "fields": [
+            {"code":"opp_no","label":"商机编号","type":"serial_number","required":true,"options":[]},
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"site","label":"目标厂区","type":"select_data","required":false,"options":[]},
+            {"code":"service_type","label":"服务类型","type":"multi_select","required":true,"options":["安全预评价","安全验收评价","安全现状评价","专项咨询","年度安全顾问"]},
+            {"code":"trigger_reason","label":"需求触发","type":"select","required":true,"options":["新建项目","建设项目验收","现状评价或复评","监管要求","工艺装置变更","续约或年度服务","其他"]},
+            {"code":"scope_summary","label":"预计范围","type":"textarea","required":true,"options":[]},
+            {"code":"budget","label":"预算或预计金额","type":"number","required":false,"options":[]},
+            {"code":"expected_sign_date","label":"预计签约日","type":"date_time","required":false,"options":[]},
+            {"code":"stage","label":"商机阶段","type":"select","required":true,"options":["线索","已验证","需求确认","报价中","投标中","商务谈判","赢单","输单","暂停"]},
+            {"code":"capability_check","label":"承接能力判断","type":"select","required":true,"options":["可承接","待核验","不承接"]},
+            {"code":"competition","label":"竞争或投标情况","type":"textarea","required":false,"options":[]},
+            {"code":"next_action","label":"下一步行动","type":"input_text","required":false,"options":[]},
+            {"code":"next_action_date","label":"下次跟进日期","type":"date_time","required":false,"options":[]},
+            {"code":"owner","label":"跟进成员","type":"member_picker","required":true,"options":[]},
+            {"code":"lost_reason","label":"输单或暂停原因","type":"select","required":false,"options":["价格","竞争对手","预算取消","需求搁置","能力范围不符","其他"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按阶段统计商机数量与预计金额","按来源与跟进成员统计赢单率"],
+          "alerts": ["下次跟进日期已过仍未更新的商机","承接能力为不承接但阶段仍在推进的商机"]
+        },
+        {
+          "key": "frm_followup",
+          "name": "跟进记录",
+          "node_type": "form",
+          "purpose": "每一次与客户沟通的时间、对接人、客户要求与我方回应；输单或暂停不删除历史沟通",
+          "fields": [
+            {"code":"opportunity","label":"关联商机","type":"select_data","required":true,"options":[]},
+            {"code":"contact_time","label":"沟通时间","type":"date_time","required":true,"options":[]},
+            {"code":"contact_person","label":"客户对接人","type":"input_text","required":true,"options":[]},
+            {"code":"channel","label":"沟通方式","type":"select","required":true,"options":["电话","微信","邮件","现场拜访","会议"]},
+            {"code":"customer_request","label":"客户要求","type":"textarea","required":true,"options":[]},
+            {"code":"our_response","label":"我方回应","type":"textarea","required":false,"options":[]},
+            {"code":"next_action","label":"下一步行动","type":"input_text","required":false,"options":[]},
+            {"code":"next_date","label":"下次沟通日期","type":"date_time","required":false,"options":[]},
+            {"code":"owner","label":"记录人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按商机统计跟进次数与间隔"],
+          "alerts": ["超过 30 天没有跟进记录的在推进商机"]
+        },
+        {
+          "key": "frm_quotation",
+          "name": "报价单",
+          "node_type": "flow_form",
+          "purpose": "每一版报价都保留范围、工作量、价格、假设、排除项与有效期；新版不覆盖旧版。报价内容不得包含保证取证、包通过等承诺",
+          "fields": [
+            {"code":"quote_no","label":"报价单号","type":"serial_number","required":true,"options":[]},
+            {"code":"opportunity","label":"关联商机","type":"select_data","required":true,"options":[]},
+            {"code":"version","label":"报价版本","type":"number","required":true,"options":[]},
+            {"code":"quote_date","label":"报价日期","type":"date_time","required":true,"options":[]},
+            {"code":"valid_until","label":"有效期至","type":"date_time","required":true,"options":[]},
+            {"code":"items","label":"服务明细","type":"subform","required":true,"options":[]},
+            {"code":"assumptions","label":"假设与排除项","type":"textarea","required":true,"options":[]},
+            {"code":"total_amount","label":"报价总额","type":"number","required":true,"options":[]},
+            {"code":"tax_mode","label":"税价口径","type":"select","required":true,"options":["含税","不含税"]},
+            {"code":"payment_terms","label":"付款条件","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"报价人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"报价状态","type":"select","required":true,"options":["草稿","已发出","已接受","已失效","已被新版替代"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["报价转合同转化率"],
+          "alerts": ["有效期已过但状态仍为已发出的报价单"]
+        }
+      ]
+    },
+    {
+      "key": "bidding_framework",
+      "name": "投标与框架服务",
+      "priority": "optional",
+      "purpose": "招投标响应、保证金与中标结果；年度框架合同下的服务请求、排期、次数或额度核销。正式评价委托另起项目，不在服务单里完成",
+      "regulation_refs": ["需求说明书 Q08","需求说明书 20 年度框架服务"],
+      "forms": [
+        {
+          "key": "frm_bid",
+          "name": "投标记录",
+          "node_type": "flow_form",
+          "purpose": "招标要求、响应文件、人员承诺、澄清、中标与保证金退回任务",
+          "fields": [
+            {"code":"bid_no","label":"投标编号","type":"serial_number","required":true,"options":[]},
+            {"code":"opportunity","label":"关联商机","type":"select_data","required":true,"options":[]},
+            {"code":"tender_name","label":"招标项目名称","type":"input_text","required":true,"options":[]},
+            {"code":"tender_requirements","label":"招标关键要求","type":"textarea","required":true,"options":[]},
+            {"code":"response_docs","label":"响应文件","type":"attachment","required":false,"options":[]},
+            {"code":"committed_members","label":"承诺投入人员","type":"member_multi","required":true,"options":[]},
+            {"code":"clarifications","label":"澄清与答疑","type":"textarea","required":false,"options":[]},
+            {"code":"deposit_amount","label":"保证金金额","type":"number","required":false,"options":[]},
+            {"code":"deposit_status","label":"保证金状态","type":"select","required":false,"options":["未缴","已缴","已退回","被没收"]},
+            {"code":"bid_result","label":"投标结果","type":"select","required":true,"options":["待开标","中标","未中标","废标"]},
+            {"code":"result_date","label":"结果日期","type":"date_time","required":false,"options":[]},
+            {"code":"owner","label":"投标负责人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["投标中标率"],
+          "alerts": ["已出结果但保证金仍未退回的投标"]
+        },
+        {
+          "key": "frm_framework_order",
+          "name": "框架服务单",
+          "node_type": "flow_form",
+          "purpose": "框架合同下的一次服务请求：响应期限、排期、执行人、成果与额度消耗；超范围事项另行报价",
+          "fields": [
+            {"code":"order_no","label":"服务单号","type":"serial_number","required":true,"options":[]},
+            {"code":"contract","label":"框架合同","type":"select_data","required":true,"options":[]},
+            {"code":"request_desc","label":"服务请求","type":"textarea","required":true,"options":[]},
+            {"code":"requested_at","label":"请求时间","type":"date_time","required":true,"options":[]},
+            {"code":"response_deadline","label":"响应期限","type":"date_time","required":true,"options":[]},
+            {"code":"scheduled_range","label":"排期","type":"date_range","required":false,"options":[]},
+            {"code":"assignees","label":"执行人员","type":"member_multi","required":true,"options":[]},
+            {"code":"deliverable","label":"成果说明","type":"textarea","required":false,"options":[]},
+            {"code":"completion_evidence","label":"完成凭证","type":"attachment","required":false,"options":[]},
+            {"code":"quota_used","label":"本次消耗次数或额度","type":"number","required":true,"options":[]},
+            {"code":"quota_balance","label":"剩余额度","type":"number","required":false,"options":[]},
+            {"code":"out_of_scope_quote","label":"超范围报价金额","type":"number","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待受理","已排期","执行中","已完成","已取消"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按合同统计服务次数与剩余额度"],
+          "alerts": ["超过响应期限仍未排期的服务单","剩余额度不足以覆盖本次消耗的服务单"]
+        }
+      ]
+    },
+    {
+      "key": "contract_billing",
+      "name": "合同与收费",
+      "priority": "core",
+      "purpose": "合同范围行、变更、收款计划、应收、到账核销与开票五类事实分开记录；合同金额按范围行分摊到项目，只计一次；欠款不得改变技术结论",
+      "regulation_refs": ["需求说明书 B03","需求说明书 6 合同收费与经营结案","需求说明书 R41 R42"],
+      "forms": [
+        {
+          "key": "frm_contract",
+          "name": "合同",
+          "node_type": "flow_form",
+          "purpose": "合同表头与范围行：签约、受评、付款主体可以不同；范围行明确厂区、装置、阶段、交付成果、份数介质与整改复核次数；一合同可拆多个项目",
+          "fields": [
+            {"code":"contract_no","label":"合同编号","type":"serial_number","required":true,"options":[]},
+            {"code":"opportunity","label":"来源商机","type":"select_data","required":false,"options":[]},
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"signing_party","label":"签约主体","type":"input_text","required":true,"options":[]},
+            {"code":"assessed_party","label":"受评主体","type":"input_text","required":true,"options":[]},
+            {"code":"paying_party","label":"付款主体","type":"input_text","required":true,"options":[]},
+            {"code":"service_type","label":"服务类型","type":"multi_select","required":true,"options":["安全预评价","安全验收评价","安全现状评价","专项咨询","年度安全顾问"]},
+            {"code":"contract_amount","label":"合同金额","type":"number","required":true,"options":[]},
+            {"code":"tax_mode","label":"税价口径","type":"select","required":true,"options":["含税","不含税"]},
+            {"code":"sign_date","label":"签订日期","type":"date_time","required":true,"options":[]},
+            {"code":"service_period","label":"服务期限","type":"date_range","required":true,"options":[]},
+            {"code":"payment_terms","label":"收款条件","type":"textarea","required":true,"options":[]},
+            {"code":"our_contact","label":"我方联系人","type":"member_picker","required":true,"options":[]},
+            {"code":"customer_contact","label":"客户签约联系人","type":"input_text","required":false,"options":[]},
+            {"code":"scope_lines","label":"合同范围行","type":"subform","required":true,"options":[]},
+            {"code":"contract_file","label":"合同文件","type":"attachment","required":false,"options":[]},
+            {"code":"status","label":"合同状态","type":"select","required":true,"options":["草稿","审批中","已生效","履约中","履约完成","已终止"]}
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按月份统计合同生效额与变更净额","按客户统计合同金额与在办项目数"],
+          "alerts": ["已生效但没有任何范围行的合同","范围行分摊金额合计与合同金额不一致的合同"]
+        },
+        {
+          "key": "frm_contract_change",
+          "name": "合同变更",
+          "node_type": "flow_form",
+          "purpose": "扩大装置范围、增加现场次数或新增报告时先评估工作量与专业能力，再办理范围与费用变更；补充协议只体现调整，不改写原合同",
+          "fields": [
+            {"code":"change_no","label":"变更编号","type":"serial_number","required":true,"options":[]},
+            {"code":"contract","label":"原合同","type":"select_data","required":true,"options":[]},
+            {"code":"change_type","label":"变更类型","type":"select","required":true,"options":["范围扩大","范围缩减","金额调整","期限调整","主体变更","补充协议"]},
+            {"code":"reason","label":"变更原因","type":"textarea","required":true,"options":[]},
+            {"code":"before_desc","label":"变更前","type":"textarea","required":true,"options":[]},
+            {"code":"after_desc","label":"变更后","type":"textarea","required":true,"options":[]},
+            {"code":"workload_assessment","label":"工作量与能力评估","type":"textarea","required":true,"options":[]},
+            {"code":"amount_delta","label":"金额增减","type":"number","required":false,"options":[]},
+            {"code":"affected_projects","label":"受影响项目","type":"textarea","required":false,"options":[]},
+            {"code":"effective_date","label":"生效日期","type":"date_time","required":false,"options":[]},
+            {"code":"applicant","label":"申请人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["草稿","审批中","已生效","已驳回"]}
+          ],
+          "approval_hint": "two_level",
+          "print_hint": "standard_document",
+          "reports": ["按变更类型统计变更次数与金额"],
+          "alerts": ["只改金额未更新受影响项目的变更"]
+        },
+        {
+          "key": "frm_receivable_plan",
+          "name": "收款计划与应收",
+          "node_type": "form",
+          "purpose": "收款计划是约定，应收是触发条件达成后的事实；两者都不代表已到账。按合同与项目分摊，形成到期金额、到期日与责任人",
+          "fields": [
+            {"code":"contract","label":"合同","type":"select_data","required":true,"options":[]},
+            {"code":"project","label":"归属项目","type":"select_data","required":false,"options":[]},
+            {"code":"milestone","label":"付款节点","type":"select","required":true,"options":["预付款","阶段款","交付款","尾款","质保款"]},
+            {"code":"planned_amount","label":"计划金额","type":"number","required":true,"options":[]},
+            {"code":"planned_date","label":"计划日期","type":"date_time","required":true,"options":[]},
+            {"code":"trigger_condition","label":"触发条件","type":"input_text","required":true,"options":[]},
+            {"code":"trigger_done","label":"触发条件是否达成","type":"radio","required":true,"options":["未达成","已达成"]},
+            {"code":"due_date","label":"到期日","type":"date_time","required":false,"options":[]},
+            {"code":"due_amount","label":"应收金额","type":"number","required":true,"options":[]},
+            {"code":"settled_amount","label":"已核销金额","type":"number","required":false,"options":[]},
+            {"code":"owner","label":"催收责任人","type":"member_picker","required":true,"options":[]},
+            {"code":"ar_status","label":"应收状态","type":"select","required":true,"options":["未到期","已到期","部分核销","已核销","逾期"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["应收账龄分析","按客户统计到期应收与未收余额"],
+          "alerts": ["已到期超过 30 天仍未核销的应收","触发条件未达成但状态为已到期的应收"]
+        },
+        {
+          "key": "frm_receipt",
+          "name": "到账与核销",
+          "node_type": "flow_form",
+          "purpose": "实际到账按明细分配到合同与项目，未分配余额单列；退款、折让与坏账保留独立记录和业务依据",
+          "fields": [
+            {"code":"receipt_no","label":"到账编号","type":"serial_number","required":true,"options":[]},
+            {"code":"receipt_date","label":"到账日期","type":"date_time","required":true,"options":[]},
+            {"code":"payer","label":"付款方","type":"input_text","required":true,"options":[]},
+            {"code":"bank_account","label":"收款账户","type":"input_text","required":false,"options":[]},
+            {"code":"amount","label":"到账金额","type":"number","required":true,"options":[]},
+            {"code":"confirm_basis","label":"确认依据","type":"select","required":true,"options":["银行流水","财务人工确认"]},
+            {"code":"allocations","label":"核销明细","type":"subform","required":true,"options":[]},
+            {"code":"unallocated_amount","label":"未分配余额","type":"number","required":true,"options":[]},
+            {"code":"refund_flag","label":"是否退款","type":"radio","required":true,"options":["否","是"]},
+            {"code":"refund_reason","label":"退款或折让原因","type":"textarea","required":false,"options":[]},
+            {"code":"confirmed_by","label":"确认人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待核销","部分核销","已核销","已退款"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按月份统计到账与核销金额"],
+          "alerts": ["到账超过 7 天仍有未分配余额的收款"]
+        },
+        {
+          "key": "frm_invoice",
+          "name": "开票申请与记录",
+          "node_type": "flow_form",
+          "purpose": "开票不是到账：记录申请、开具、红冲或作废、抬头与关联合同，与应收和到账分别统计",
+          "fields": [
+            {"code":"invoice_req_no","label":"开票申请号","type":"serial_number","required":true,"options":[]},
+            {"code":"contract","label":"合同","type":"select_data","required":true,"options":[]},
+            {"code":"buyer_title","label":"购票主体","type":"input_text","required":true,"options":[]},
+            {"code":"buyer_tax_no","label":"购票方税号","type":"input_text","required":false,"options":[]},
+            {"code":"content","label":"开票内容","type":"input_text","required":true,"options":[]},
+            {"code":"amount","label":"开票金额","type":"number","required":true,"options":[]},
+            {"code":"invoice_type","label":"发票类型","type":"select","required":true,"options":["增值税专用发票","增值税普通发票","电子发票"]},
+            {"code":"invoice_no","label":"发票号码","type":"input_text","required":false,"options":[]},
+            {"code":"invoice_date","label":"开票日期","type":"date_time","required":false,"options":[]},
+            {"code":"red_flag","label":"票据状态","type":"select","required":true,"options":["正常","红冲","作废"]},
+            {"code":"linked_receivable","label":"对应应收","type":"select_data","required":false,"options":[]},
+            {"code":"applicant","label":"申请人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"申请状态","type":"select","required":true,"options":["待审批","待开具","已开具","已驳回"]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按合同统计开票金额与开票余额"],
+          "alerts": ["开票金额累计超过合同金额的合同"]
+        }
+      ]
+    },
+    {
+      "key": "intake_project",
+      "name": "受理与立项",
+      "priority": "core",
+      "purpose": "承接审查输出接受、有条件接受待补充、不接受三种结论；范围基线记录空间、技术、外部关系与排除项；有能力承接且范围明确才能立项，不能先做完再补受理",
+      "regulation_refs": ["需求说明书 B04","需求说明书 8 受理 立项与评价范围","S1 管理办法 项目组配置"],
+      "forms": [
+        {
+          "key": "frm_intake_review",
+          "name": "范围与受理评审",
+          "node_type": "flow_form",
+          "purpose": "受理前的业务判断：委托来源、拟评价对象、服务目的、行业、阶段、边界与排除项、资质适配、专业覆盖、利益关联与受理结论",
+          "fields": [
+            {"code":"intake_no","label":"受理编号","type":"serial_number","required":true,"options":[]},
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"site","label":"受评厂区","type":"select_data","required":true,"options":[]},
+            {"code":"contract_scope_line","label":"合同范围行","type":"input_text","required":false,"options":[]},
+            {"code":"service_type","label":"评价类型","type":"select","required":true,"options":["安全预评价","安全验收评价","安全现状评价","专项咨询","年度安全顾问"]},
+            {"code":"project_stage","label":"项目阶段","type":"select","required":true,"options":["拟建","在建","试运行或验收","在产","改扩建","变更"]},
+            {"code":"purpose","label":"服务目的","type":"textarea","required":true,"options":[]},
+            {"code":"industry","label":"适用行业","type":"select","required":true,"options":["危险化学品生产储存使用","非煤矿山与尾矿库","金属冶炼","工贸","仓储物流","建筑施工","其他"]},
+            {"code":"boundary_physical","label":"空间与设施边界","type":"textarea","required":true,"options":[]},
+            {"code":"baseline_date","label":"时间基准日","type":"date_time","required":true,"options":[]},
+            {"code":"exclusions","label":"排除项及依据","type":"textarea","required":true,"options":[]},
+            {"code":"qualification_match","label":"机构资质范围适配","type":"select","required":true,"options":["覆盖","部分覆盖待核","不覆盖"]},
+            {"code":"required_disciplines","label":"所需专业","type":"multi_select","required":true,"options":["化工工艺","安全工程","电气仪控","机械设备","建筑消防","矿山","冶金","其他"]},
+            {"code":"conflict_check","label":"利益关联核查","type":"select","required":true,"options":["无关联","有关联已回避","待核查"]},
+            {"code":"difficulty","label":"难度与周期判断","type":"select","required":false,"options":["常规","较复杂","复杂"]},
+            {"code":"conclusion","label":"受理结论","type":"select","required":true,"options":["接受","有条件接受待补充","不接受"]},
+            {"code":"conclusion_reason","label":"结论理由与待补事项","type":"textarea","required":true,"options":[]},
+            {"code":"reviewer","label":"评审人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按结论统计受理数量"],
+          "alerts": ["受理结论为不接受但已立项的委托","资质范围不覆盖但受理结论为接受的委托"]
+        },
+        {
+          "key": "frm_project",
+          "name": "评价项目",
+          "node_type": "form",
+          "purpose": "项目是交付与归档的主线：绑定合同范围行与范围快照、评价类型、行业、阶段、基准日、法定项目组组长、团队与承办部门。同一厂区不同阶段分别建项目并保留前后关系",
+          "fields": [
+            {"code":"project_no","label":"项目编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project_name","label":"项目名称","type":"input_text","required":true,"options":[]},
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"assessed_party","label":"受评主体","type":"input_text","required":true,"options":[]},
+            {"code":"site","label":"受评厂区","type":"select_data","required":true,"options":[]},
+            {"code":"contract","label":"合同","type":"select_data","required":true,"options":[]},
+            {"code":"scope_line","label":"合同范围行","type":"input_text","required":false,"options":[]},
+            {"code":"service_type","label":"评价类型","type":"select","required":true,"options":["安全预评价","安全验收评价","安全现状评价","专项咨询","年度安全顾问"]},
+            {"code":"industry","label":"行业","type":"select","required":true,"options":["危险化学品生产储存使用","非煤矿山与尾矿库","金属冶炼","工贸","仓储物流","建筑施工","其他"]},
+            {"code":"stage","label":"项目阶段","type":"select","required":true,"options":["拟建","在建","试运行或验收","在产","改扩建","变更"]},
+            {"code":"scope_desc","label":"范围说明与排除项","type":"textarea","required":true,"options":[]},
+            {"code":"baseline_date","label":"基准日期","type":"date_time","required":true,"options":[]},
+            {"code":"manager","label":"项目负责人","type":"member_picker","required":true,"options":[]},
+            {"code":"legal_leader","label":"法定项目组组长","type":"member_picker","required":true,"options":[]},
+            {"code":"team","label":"项目成员","type":"member_multi","required":true,"options":[]},
+            {"code":"department","label":"承办部门","type":"department_picker","required":true,"options":[]},
+            {"code":"planned_range","label":"计划起止","type":"date_range","required":true,"options":[]},
+            {"code":"workload_days","label":"工作量（人日）","type":"number","required":false,"options":[]},
+            {"code":"predecessor_project","label":"前序阶段项目","type":"select_data","required":false,"options":[]},
+            {"code":"risk_notes","label":"风险事项","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"项目状态","type":"select","required":true,"options":["已立项","执行中","暂停","待签发","已交付","已归档","已终止"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按类型、行业与状态统计项目数","按承办部门统计在办项目"],
+          "alerts": ["没有法定项目组组长的在办项目","计划结束日已过但仍在执行中的项目"]
+        }
+      ]
+    },
+    {
+      "key": "project_plan",
+      "name": "项目执行计划",
+      "priority": "core",
+      "purpose": "节点进度由真实完成证据支撑，不靠手工拖到 100%；暂停、延期、恢复分别记录客户等待与内部等待；团队分工与资格核验挂在成员上",
+      "regulation_refs": ["需求说明书 B05","需求说明书 9 项目计划与过程节点"],
+      "forms": [
+        {
+          "key": "frm_project_plan",
+          "name": "项目计划与节点",
+          "node_type": "form",
+          "purpose": "八个标准节点的计划、调整、实际与完成证据；依赖关系明确，现场变更可让已完成分析重新进入复核",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"milestone","label":"节点","type":"select","required":true,"options":["受理与任务安排","收资与资料审查","现场工作","分析与报告初稿","内部审校","外部评审与修订","签发与交付","公开归档与结案"]},
+            {"code":"deliverable","label":"必需成果","type":"textarea","required":true,"options":[]},
+            {"code":"depends_on","label":"依赖节点","type":"input_text","required":false,"options":[]},
+            {"code":"planned_start","label":"原计划开始","type":"date_time","required":true,"options":[]},
+            {"code":"planned_end","label":"原计划结束","type":"date_time","required":true,"options":[]},
+            {"code":"adjusted_end","label":"调整后结束","type":"date_time","required":false,"options":[]},
+            {"code":"actual_start","label":"实际开始","type":"date_time","required":false,"options":[]},
+            {"code":"actual_end","label":"实际结束","type":"date_time","required":false,"options":[]},
+            {"code":"owner","label":"节点负责人","type":"member_picker","required":true,"options":[]},
+            {"code":"completion_evidence","label":"完成证据","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"节点状态","type":"select","required":true,"options":["未开始","进行中","已完成","已暂停"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["项目节点完成率","原计划与调整计划差异统计"],
+          "alerts": ["已过计划结束日仍未完成的节点","状态已完成但没有完成证据的节点"]
+        },
+        {
+          "key": "frm_project_suspension",
+          "name": "暂停变更与恢复",
+          "node_type": "flow_form",
+          "purpose": "暂停、延期、范围变更、恢复与终止：记录原因、责任方、已完成成果、交期影响与恢复条件；恢复前检查资料版本、现场状态、人员与法规是否变化",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"change_type","label":"事项类型","type":"select","required":true,"options":["暂停","延期","范围变更","恢复","终止"]},
+            {"code":"reason","label":"原因","type":"textarea","required":true,"options":[]},
+            {"code":"responsible_party","label":"责任方","type":"select","required":true,"options":["客户","机构","第三方","不可抗力"]},
+            {"code":"wait_type","label":"等待类型","type":"select","required":false,"options":["客户等待","内部等待","其他"]},
+            {"code":"start_date","label":"起始日期","type":"date_time","required":true,"options":[]},
+            {"code":"end_date","label":"结束日期","type":"date_time","required":false,"options":[]},
+            {"code":"completed_work","label":"已完成成果","type":"textarea","required":false,"options":[]},
+            {"code":"delivery_impact","label":"对合同交期的影响","type":"textarea","required":false,"options":[]},
+            {"code":"resume_conditions","label":"恢复条件","type":"textarea","required":false,"options":[]},
+            {"code":"resume_checks","label":"恢复前检查项","type":"multi_select","required":false,"options":["资料版本","现场状态","人员可用","法规依据"]},
+            {"code":"applicant","label":"申请人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "simple_record",
+          "reports": ["按责任方统计暂停与延期时长"],
+          "alerts": ["暂停超过 90 天没有恢复条件的项目"]
+        },
+        {
+          "key": "frm_project_team",
+          "name": "项目团队与分工",
+          "node_type": "form",
+          "purpose": "项目组组长、负责人、编制、校核、技术审核、过程控制、勘查与签发角色都指向平台成员；角色与资格核验结论绑定，变更有交接",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"member","label":"成员","type":"member_picker","required":true,"options":[]},
+            {"code":"role","label":"角色","type":"select","required":true,"options":["项目组组长","项目负责人","编制人","校核人","技术审核人","过程控制","勘查人员","签发人"]},
+            {"code":"discipline","label":"承担专业","type":"input_text","required":true,"options":[]},
+            {"code":"duties","label":"职责与任务","type":"textarea","required":false,"options":[]},
+            {"code":"qualification_check","label":"资格核验结论","type":"select","required":true,"options":["满足","不满足","待核"]},
+            {"code":"work_period","label":"参与时段","type":"date_range","required":false,"options":[]},
+            {"code":"change_note","label":"变更说明","type":"textarea","required":false,"options":[]},
+            {"code":"handover_to","label":"交接给","type":"member_picker","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["在岗","已交接","已退出"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按专业统计项目组覆盖"],
+          "alerts": ["资格核验不满足但仍在岗的项目组成员","离职成员仍承担签发人角色的项目"]
+        }
+      ]
+    },
+    {
+      "key": "qualification",
+      "name": "机构资质与专业资格",
+      "priority": "core",
+      "purpose": "管理资格而不是再建成员中心：机构资质、人员资格（关联平台成员）、项目适配核验与外部专家。项目组组长条件按现行规则同时满足，不能任选其一",
+      "regulation_refs": ["需求说明书 B06","需求说明书 7 机构资质与项目人员适配","S1 管理办法（2026 修订）","S2 应急〔2026〕60号 资质条件"],
+      "forms": [
+        {
+          "key": "frm_org_qualification",
+          "name": "机构资质",
+          "node_type": "form",
+          "purpose": "证书编号、认可机关、业务范围、有效期、状态、变更延续材料与核验来源；预警针对有效期与持续条件，不预设统一年审",
+          "fields": [
+            {"code":"cert_no","label":"证书编号","type":"input_text","required":true,"options":[]},
+            {"code":"issuing_authority","label":"认可机关","type":"input_text","required":true,"options":[]},
+            {"code":"business_scope","label":"业务范围","type":"textarea","required":true,"options":[]},
+            {"code":"issue_date","label":"发证日期","type":"date_time","required":true,"options":[]},
+            {"code":"valid_until","label":"有效期至","type":"date_time","required":true,"options":[]},
+            {"code":"status","label":"资质状态","type":"select","required":true,"options":["有效","变更中","延续中","暂停","注销"]},
+            {"code":"verify_source","label":"核验来源","type":"input_text","required":true,"options":[]},
+            {"code":"verify_date","label":"核验日期","type":"date_time","required":true,"options":[]},
+            {"code":"change_materials","label":"变更延续材料","type":"attachment","required":false,"options":[]},
+            {"code":"continuity_gap","label":"持续条件差距与整改","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"资质管理员","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["资质有效期与状态一览"],
+          "alerts": ["有效期不足 180 天的资质","状态为暂停但仍有在办项目引用的资质"]
+        },
+        {
+          "key": "frm_staff_qualification",
+          "name": "人员专业能力",
+          "node_type": "form",
+          "purpose": "关联平台成员，记录专业、学历、注册资格、职称、评价师等级、行业经历、专职属性（劳动合同与社保期间）与核验结果；兼职和外部人员分别标识",
+          "fields": [
+            {"code":"member","label":"成员","type":"member_picker","required":true,"options":[]},
+            {"code":"discipline","label":"专业","type":"input_text","required":true,"options":[]},
+            {"code":"education","label":"学历专业","type":"input_text","required":false,"options":[]},
+            {"code":"registered_qualification","label":"注册安全工程师","type":"select","required":true,"options":["高级注册安全工程师","中级注册安全工程师","初级注册安全工程师","无"]},
+            {"code":"registered_specialty","label":"注册专业类别","type":"select","required":false,"options":["化工安全","金属冶炼安全","矿山安全","建筑施工安全","道路运输安全","煤矿安全","其他安全"]},
+            {"code":"title","label":"职称","type":"select","required":true,"options":["正高级","高级","中级","初级","无"]},
+            {"code":"assessor_level","label":"安全评价师等级","type":"select","required":true,"options":["一级","二级","三级","无"]},
+            {"code":"industry_years","label":"本行业工作年限","type":"number","required":true,"options":[]},
+            {"code":"employment_type","label":"任职关系","type":"select","required":true,"options":["专职","兼职","外部"]},
+            {"code":"social_insurance_period","label":"本机构缴纳社保期间","type":"date_range","required":false,"options":[]},
+            {"code":"valid_until","label":"最近资格有效期至","type":"date_time","required":false,"options":[]},
+            {"code":"evidence","label":"证书与证明材料","type":"attachment","required":false,"options":[]},
+            {"code":"verify_result","label":"核验结果","type":"select","required":true,"options":["已核验","待核验","核验不通过"]},
+            {"code":"verify_date","label":"核验日期","type":"date_time","required":false,"options":[]},
+            {"code":"status","label":"在岗状态","type":"select","required":true,"options":["在岗","离职","资格到期","待核验"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按专业与资格等级统计人员","专职技术人员数量"],
+          "alerts": ["资格有效期不足 90 天的人员","离职人员仍在在办项目中承担角色"]
+        },
+        {
+          "key": "frm_project_fit",
+          "name": "项目人员适配核验",
+          "node_type": "form",
+          "purpose": "按时点核对：商机或受理、组建项目组、现场勘验前后、报告审核签发、资格变更离职。经营负责人不自动满足法定组长条件",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"member","label":"成员","type":"member_picker","required":true,"options":[]},
+            {"code":"role","label":"核对角色","type":"select","required":true,"options":["项目组组长","专业成员","编制人","审核人","签发人","勘查人员"]},
+            {"code":"check_point","label":"检查时点","type":"select","required":true,"options":["商机或受理","组建项目组","现场勘验前后","报告审核签发","资格变更离职","延续与持续条件"]},
+            {"code":"required_condition","label":"应满足条件","type":"textarea","required":true,"options":[]},
+            {"code":"actual_evidence","label":"实际证据","type":"textarea","required":true,"options":[]},
+            {"code":"fit_result","label":"适配结论","type":"select","required":true,"options":["满足","不满足","待核"]},
+            {"code":"impact","label":"不满足时的影响与处理","type":"textarea","required":false,"options":[]},
+            {"code":"checker","label":"核验人","type":"member_picker","required":true,"options":[]},
+            {"code":"check_date","label":"核验日期","type":"date_time","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按检查时点统计适配通过率"],
+          "alerts": ["适配结论为不满足仍进入签发的项目"]
+        },
+        {
+          "key": "frm_external_expert",
+          "name": "外部专家支持",
+          "node_type": "flow_form",
+          "purpose": "外部专家单独记录身份、专业、参与范围、回避声明、成果与费用；不视为专职人员，不替代项目组法定配置，不得变相转包评价项目",
+          "fields": [
+            {"code":"expert_name","label":"专家姓名","type":"input_text","required":true,"options":[]},
+            {"code":"organization","label":"所在单位","type":"input_text","required":false,"options":[]},
+            {"code":"discipline","label":"专业领域","type":"input_text","required":true,"options":[]},
+            {"code":"expertise","label":"专业经历","type":"textarea","required":false,"options":[]},
+            {"code":"project","label":"支持项目","type":"select_data","required":true,"options":[]},
+            {"code":"support_item","label":"支持事项","type":"textarea","required":true,"options":[]},
+            {"code":"participation_range","label":"参与日期","type":"date_range","required":true,"options":[]},
+            {"code":"scope_boundary","label":"委托边界","type":"textarea","required":true,"options":[]},
+            {"code":"conflict_declaration","label":"回避声明","type":"attachment","required":false,"options":[]},
+            {"code":"output","label":"成果文件","type":"attachment","required":false,"options":[]},
+            {"code":"review_result","label":"成果审查结论","type":"select","required":false,"options":["可采用","限范围采用","不采用"]},
+            {"code":"fee","label":"费用","type":"number","required":false,"options":[]},
+            {"code":"owner","label":"对接负责人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "simple_record",
+          "reports": ["按项目统计外部支持费用"],
+          "alerts": ["没有回避声明的外部专家支持","支持事项包含报告编制或签发的记录"]
+        }
+      ]
+    },
+    {
+      "key": "document_collection",
+      "name": "资料收集与补正",
+      "priority": "core",
+      "purpose": "按评价类型、行业、阶段与范围生成条件化资料清单；提供、审查、补正三类状态独立；收到附件不等于审查通过，一份文件可支持多个资料项",
+      "regulation_refs": ["需求说明书 B07","需求说明书 10 条件化资料清单","需求说明书 R08 R09 R10 R11"],
+      "forms": [
+        {
+          "key": "frm_document_request",
+          "name": "资料需求清单",
+          "node_type": "form",
+          "purpose": "18 类候选资料按项目裁剪：每项有用途、触发条件、必需性、提供方与计划时间；不适用须说明理由",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"category","label":"资料类别","type":"select","required":true,"options":["D01 委托与范围","D02 手续与沿革","D03 外部环境","D04 工艺技术","D05 物料与SDS","D06 图纸与布置","D07 设备管道","D08 电气仪控","D09 公辅工程","D10 消防安全设施","D11 管理与作业","D12 应急准备","D13 检测与测量","D14 建设试运行","D15 历史与变更","D16 行业专项","D17 其他专业成果","D18 机构过程文件"]},
+            {"code":"item_name","label":"资料项","type":"input_text","required":true,"options":[]},
+            {"code":"trigger_condition","label":"触发条件","type":"input_text","required":true,"options":[]},
+            {"code":"necessity","label":"必需性","type":"select","required":true,"options":["必需","条件必需","辅助","经判断不适用"]},
+            {"code":"purpose","label":"用途","type":"textarea","required":true,"options":[]},
+            {"code":"scope_version","label":"适用范围与版本要求","type":"input_text","required":false,"options":[]},
+            {"code":"provider","label":"提供方","type":"input_text","required":false,"options":[]},
+            {"code":"planned_date","label":"计划提供日期","type":"date_time","required":false,"options":[]},
+            {"code":"not_applicable_reason","label":"不适用理由","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"催收负责人","type":"member_picker","required":true,"options":[]},
+            {"code":"provide_status","label":"提供状态","type":"select","required":true,"options":["待提供","部分提供","已提供","不适用"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["按项目统计资料缺项","按类别统计提供完成率"],
+          "alerts": ["必需资料超过计划日期仍待提供","必需性为不适用但没有理由的资料项"]
+        },
+        {
+          "key": "frm_document_register",
+          "name": "资料与版本登记",
+          "node_type": "form",
+          "purpose": "客户提交的最小上下文：资料项、主体与对象、来源、形成与接收日期、版本、原件与页数、可读性、替代关系与采用标识；扫描件提取文本与原件关联保存",
+          "fields": [
+            {"code":"doc_no","label":"资料编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"request_item","label":"对应资料项","type":"select_data","required":true,"options":[]},
+            {"code":"title","label":"文件标题","type":"input_text","required":true,"options":[]},
+            {"code":"subject","label":"适用主体与对象","type":"input_text","required":true,"options":[]},
+            {"code":"source","label":"来源渠道","type":"select","required":true,"options":["客户上传","邮件转存","纸件扫描","外部机构","机构自产"]},
+            {"code":"form_date","label":"形成日期","type":"date_time","required":false,"options":[]},
+            {"code":"received_at","label":"接收时间","type":"date_time","required":true,"options":[]},
+            {"code":"version","label":"版本","type":"input_text","required":true,"options":[]},
+            {"code":"is_original","label":"是否原件","type":"radio","required":true,"options":["原件","复印或扫描件","译文或摘录"]},
+            {"code":"pages","label":"页数","type":"number","required":false,"options":[]},
+            {"code":"legibility","label":"可读性","type":"select","required":true,"options":["清晰","部分模糊","不可读"]},
+            {"code":"supersedes","label":"替代的旧版本","type":"input_text","required":false,"options":[]},
+            {"code":"file","label":"文件","type":"attachment","required":true,"options":[]},
+            {"code":"extracted_text","label":"提取文本（待核实）","type":"textarea","required":false,"options":[]},
+            {"code":"adopted","label":"本次采用","type":"radio","required":true,"options":["未采用","本次采用","限范围采用"]},
+            {"code":"receiver","label":"接收人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按来源与可读性统计资料"],
+          "alerts": ["同一资料项存在多个本次采用版本","不可读但被标记本次采用的资料"]
+        },
+        {
+          "key": "frm_document_review",
+          "name": "资料审查与补正",
+          "node_type": "flow_form",
+          "purpose": "适用性、真实性、一致性、时效性审查；可支持事项与局限；缺项冲突反馈客户并复核。审查状态与补正状态分开",
+          "fields": [
+            {"code":"document","label":"资料","type":"select_data","required":true,"options":[]},
+            {"code":"applicability","label":"适用性","type":"select","required":true,"options":["适用","限范围适用","不适用","待核实"]},
+            {"code":"authenticity","label":"真实性核实","type":"select","required":true,"options":["已核实","待核实","存疑"]},
+            {"code":"consistency","label":"一致性与时效性","type":"textarea","required":false,"options":[]},
+            {"code":"supports","label":"可支持事项","type":"textarea","required":true,"options":[]},
+            {"code":"limitations","label":"局限","type":"textarea","required":false,"options":[]},
+            {"code":"gaps_conflicts","label":"缺项与冲突","type":"textarea","required":false,"options":[]},
+            {"code":"review_status","label":"审查状态","type":"select","required":true,"options":["未审","待核实","可采用","限范围采用","不匹配","被替代"]},
+            {"code":"feedback_to_customer","label":"反馈客户内容","type":"textarea","required":false,"options":[]},
+            {"code":"correction_status","label":"补正状态","type":"select","required":true,"options":["无需补正","待反馈","已反馈","待复核","已解决"]},
+            {"code":"reviewer","label":"审查人","type":"member_picker","required":true,"options":[]},
+            {"code":"review_date","label":"审查日期","type":"date_time","required":true,"options":[]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "simple_record",
+          "reports": ["按审查状态统计资料"],
+          "alerts": ["审查状态为不匹配但资料仍标记本次采用","补正待反馈超过 15 天的资料"]
+        }
+      ]
+    },
+    {
+      "key": "chemicals_sds",
+      "name": "化学品与SDS",
+      "priority": "optional",
+      "purpose": "物料清单覆盖原辅料、中间体、产品、副产物、清洗剂与废弃物；SDS 匹配实际供应商产品、组成浓度与物态；关键参数保留条件、单位与来源，未知不填 0，冲突不静默取值；不设统一失效期",
+      "regulation_refs": ["需求说明书 B08","需求说明书 11 SDS/MSDS","S5 GB/T 16483—2008","S6 GB/T 17519—2013","需求说明书 R12—R16"],
+      "forms": [
+        {
+          "key": "frm_material",
+          "name": "物料与产品清单",
+          "node_type": "form",
+          "purpose": "按实际活动登记物料的名称、供应商、组成、物态、工况、数量与数量口径；年耗量、库存量、罐容与评价采用量分开",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"material_no","label":"内部物料号","type":"input_text","required":true,"options":[]},
+            {"code":"trade_name","label":"商品名","type":"input_text","required":true,"options":[]},
+            {"code":"standard_name","label":"规范名称","type":"input_text","required":false,"options":[]},
+            {"code":"manufacturer","label":"制造商或供应商","type":"input_text","required":true,"options":[]},
+            {"code":"grade","label":"型号等级","type":"input_text","required":false,"options":[]},
+            {"code":"substance_type","label":"物质类型","type":"select","required":true,"options":["单一物质","混合物"]},
+            {"code":"cas_no","label":"适用 CAS 号","type":"input_text","required":false,"options":[]},
+            {"code":"composition","label":"组分与浓度","type":"textarea","required":true,"options":[]},
+            {"code":"confidential","label":"组分保密说明","type":"radio","required":false,"options":["无","供应商保密"]},
+            {"code":"material_role","label":"物料角色","type":"select","required":true,"options":["原料","辅料","中间体","产品","副产物","清洗剂","废弃物"]},
+            {"code":"unit_location","label":"使用单元与位置","type":"input_text","required":true,"options":[]},
+            {"code":"physical_state","label":"物态","type":"select","required":true,"options":["气态","液态","固态","粉尘","液化气体"]},
+            {"code":"operating_conditions","label":"温压与用途","type":"input_text","required":false,"options":[]},
+            {"code":"quantity_assessed","label":"评价采用数量","type":"number","required":true,"options":[]},
+            {"code":"quantity_unit","label":"计量单位","type":"select","required":true,"options":["千克","吨","升","立方米","件"]},
+            {"code":"quantity_basis","label":"数量口径","type":"select","required":true,"options":["最大存在量","库存量","罐容","年耗量","设计量"]},
+            {"code":"storage_mode","label":"储存与输送方式","type":"input_text","required":false,"options":[]},
+            {"code":"owner","label":"登记人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按单元与物料角色统计物料","按物态统计评价采用数量"],
+          "alerts": ["数量口径为年耗量却被用作评价采用量的物料","没有任何 SDS 登记的物料"]
+        },
+        {
+          "key": "frm_sds_register",
+          "name": "SDS 登记与版本核查",
+          "node_type": "form",
+          "purpose": "文件语言、编制单位、发布修订日期、版本、取得渠道、16 部分内容检查与匹配结论；新版不匹配实际产品时不自动覆盖旧版",
+          "fields": [
+            {"code":"material","label":"物料","type":"select_data","required":true,"options":[]},
+            {"code":"language","label":"文件语言","type":"select","required":true,"options":["中文","英文","其他"]},
+            {"code":"issuer","label":"编制单位","type":"input_text","required":true,"options":[]},
+            {"code":"issue_date","label":"发布或修订日期","type":"date_time","required":true,"options":[]},
+            {"code":"version","label":"版本号","type":"input_text","required":true,"options":[]},
+            {"code":"obtained_via","label":"取得渠道","type":"select","required":true,"options":["供应商提供","客户提供","公开渠道","其他"]},
+            {"code":"obtained_at","label":"取得日期","type":"date_time","required":false,"options":[]},
+            {"code":"file","label":"SDS 原件","type":"attachment","required":true,"options":[]},
+            {"code":"pages","label":"页数","type":"number","required":false,"options":[]},
+            {"code":"sections_check","label":"16 部分内容检查","type":"multi_select","required":false,"options":["化学品及企业标识","危险性概述","成分/组成信息","急救措施","消防措施","泄漏应急处理","操作处置与储存","接触控制和个体防护","理化特性","稳定性和反应性","毒理学信息","生态学信息","废弃处置","运输信息","法规信息","其他信息"]},
+            {"code":"label_match","label":"与标签及采购资料匹配","type":"select","required":true,"options":["匹配","部分匹配","不匹配","待核"]},
+            {"code":"match_result","label":"与实际产品匹配结论","type":"select","required":true,"options":["匹配","待核实","不匹配"]},
+            {"code":"match_notes","label":"匹配说明与缺项","type":"textarea","required":false,"options":[]},
+            {"code":"adopted","label":"本次采用","type":"radio","required":true,"options":["未采用","本次采用","限范围采用"]},
+            {"code":"reviewer","label":"核查人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按匹配结论统计 SDS"],
+          "alerts": ["匹配结论为不匹配但标记本次采用的 SDS","混合物物料只对应纯物质 SDS 的记录"]
+        },
+        {
+          "key": "frm_hazard_parameter",
+          "name": "关键危险参数核实",
+          "node_type": "form",
+          "purpose": "危险性分类、闪点等参数的原值、单位、试验条件、来源定位；多来源冲突时记录双方并由技术人员决定处置，不平均、不择低、不择最新",
+          "fields": [
+            {"code":"material","label":"物料","type":"select_data","required":true,"options":[]},
+            {"code":"sds","label":"来源 SDS","type":"select_data","required":false,"options":[]},
+            {"code":"parameter","label":"参数","type":"select","required":true,"options":["危险性分类","闪点","爆炸极限","沸点","自燃温度","蒸气压","毒性","稳定性与禁忌物","其他"]},
+            {"code":"value","label":"原值","type":"input_text","required":true,"options":[]},
+            {"code":"unit","label":"单位","type":"input_text","required":true,"options":[]},
+            {"code":"test_condition","label":"试验条件与方法","type":"input_text","required":false,"options":[]},
+            {"code":"source_location","label":"来源定位（页码或章节）","type":"input_text","required":true,"options":[]},
+            {"code":"conflict_flag","label":"是否存在冲突","type":"radio","required":true,"options":["否","是"]},
+            {"code":"conflict_sources","label":"冲突来源与数值","type":"textarea","required":false,"options":[]},
+            {"code":"resolution","label":"处置","type":"select","required":true,"options":["采用本值","待核实","试验确认","有说明的分析假设","未知未提供"]},
+            {"code":"affected_analysis","label":"受影响计算与章节","type":"textarea","required":false,"options":[]},
+            {"code":"confirmed_by","label":"确认人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按参数统计冲突数量"],
+          "alerts": ["存在冲突但处置仍为待核实的参数"]
+        }
+      ]
+    },
+    {
+      "key": "drawings",
+      "name": "图纸与技术文件",
+      "priority": "recommended",
+      "purpose": "图纸按专业、版次、设计/竣工/现状状态登记；不同图种对应不同事实，不相互顶替；PFD/P&ID 可非比例但不能量实距；图实差异与图纸间冲突形成核实事项",
+      "regulation_refs": ["需求说明书 B09","需求说明书 12 图纸资料","需求说明书 R17 R18 R19"],
+      "forms": [
+        {
+          "key": "frm_drawing_register",
+          "name": "图纸目录与版次",
+          "node_type": "form",
+          "purpose": "图名图号、专业、覆盖范围、阶段状态、出图单位、版本、变更号、替代关系、图签、比例说明与可读性；文件名带最终版不等于最终采用版",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"drawing_name","label":"图名","type":"input_text","required":true,"options":[]},
+            {"code":"drawing_no","label":"图号","type":"input_text","required":true,"options":[]},
+            {"code":"discipline","label":"图纸专业","type":"select","required":true,"options":["总平面与周边","工艺流程 PFD","管道仪表 P&ID","设备与储存布置","消防与疏散","建筑平立剖","电气","仪控","行业专项"]},
+            {"code":"coverage","label":"装置与覆盖范围","type":"input_text","required":true,"options":[]},
+            {"code":"stage_status","label":"图纸状态","type":"select","required":true,"options":["设计图","施工图","竣工图","现状核实图","状态未知"]},
+            {"code":"issuer","label":"出图单位","type":"input_text","required":false,"options":[]},
+            {"code":"version_date","label":"版本日期","type":"date_time","required":true,"options":[]},
+            {"code":"change_no","label":"变更号","type":"input_text","required":false,"options":[]},
+            {"code":"supersedes","label":"替代的旧版本","type":"input_text","required":false,"options":[]},
+            {"code":"title_block_signed","label":"图签签署情况","type":"select","required":true,"options":["完整","不完整","无图签"]},
+            {"code":"scale","label":"比例","type":"select","required":true,"options":["有比例","非比例","未知"]},
+            {"code":"sheets","label":"张数","type":"number","required":false,"options":[]},
+            {"code":"legibility","label":"可读性","type":"select","required":true,"options":["清晰","部分模糊","裁切或缺页","不可读"]},
+            {"code":"file","label":"图纸文件","type":"attachment","required":true,"options":[]},
+            {"code":"adopted","label":"本次采用","type":"radio","required":true,"options":["未采用","本次采用","限范围采用"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按专业与状态统计图纸"],
+          "alerts": ["同一图号多个本次采用版本","需判断间距但为非比例或裁切的总平面图"]
+        },
+        {
+          "key": "frm_drawing_issue",
+          "name": "审图问题与图实差异",
+          "node_type": "flow_form",
+          "purpose": "图纸间冲突、图实差异、缺图、版本疑问：关联对象位号、图中位置、现场事实、证据、原因、处理与受影响内容；只改报告文字不算解决",
+          "fields": [
+            {"code":"drawing","label":"图纸","type":"select_data","required":true,"options":[]},
+            {"code":"issue_type","label":"问题类型","type":"select","required":true,"options":["图纸间冲突","图实差异","缺图或缺页","版本疑问","可读性不足","AI 识图待核实"]},
+            {"code":"tag_no","label":"对象位号","type":"input_text","required":true,"options":[]},
+            {"code":"drawing_position","label":"图中位置","type":"input_text","required":false,"options":[]},
+            {"code":"site_fact","label":"现场事实","type":"textarea","required":true,"options":[]},
+            {"code":"evidence","label":"照片或测量证据","type":"attachment","required":false,"options":[]},
+            {"code":"cause","label":"差异原因","type":"textarea","required":false,"options":[]},
+            {"code":"resolution","label":"处理结论","type":"textarea","required":false,"options":[]},
+            {"code":"affected_items","label":"受影响记录、计算与章节","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待核实","核实中","已处理","已转范围变更"]},
+            {"code":"owner","label":"处理人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "simple_record",
+          "reports": ["按类型统计审图问题"],
+          "alerts": ["图实差异已处理但没有受影响内容说明"]
+        }
+      ]
+    },
+    {
+      "key": "site_survey",
+      "name": "现场勘查与证据",
+      "priority": "core",
+      "purpose": "计划与实际分开：实际记录真正进入的区域、运行状态、到场人员、未覆盖内容及原因；每条现场事实关联对象、人员、时间与原始证据；现场技术服务告知按现行办法记录真实提交凭证",
+      "regulation_refs": ["需求说明书 B10","需求说明书 13 收资与现场工作","S1 管理办法 第十八条","需求说明书 R20—R23"],
+      "forms": [
+        {
+          "key": "frm_survey_plan",
+          "name": "工作方案与现场计划",
+          "node_type": "form",
+          "purpose": "单元初稿、现场路线、重点风险、计划人员与日期、测量与访谈任务、客户配合、准入与安全条件",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"plan_version","label":"方案版本","type":"input_text","required":true,"options":[]},
+            {"code":"units_draft","label":"评价单元初稿","type":"textarea","required":true,"options":[]},
+            {"code":"route","label":"现场路线与区域","type":"textarea","required":true,"options":[]},
+            {"code":"focus_risks","label":"重点风险","type":"textarea","required":false,"options":[]},
+            {"code":"planned_members","label":"计划到场人员","type":"member_multi","required":true,"options":[]},
+            {"code":"planned_range","label":"计划现场日期","type":"date_range","required":true,"options":[]},
+            {"code":"measurement_tasks","label":"测量任务","type":"textarea","required":false,"options":[]},
+            {"code":"interview_tasks","label":"访谈任务","type":"textarea","required":false,"options":[]},
+            {"code":"customer_cooperation","label":"客户配合事项","type":"textarea","required":false,"options":[]},
+            {"code":"access_safety","label":"准入与安全条件","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"方案编制人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按项目统计计划现场次数"],
+          "alerts": ["现场日期临近但没有告知记录的计划"]
+        },
+        {
+          "key": "frm_site_notice",
+          "name": "现场技术服务告知",
+          "node_type": "flow_form",
+          "purpose": "开展现场技术服务前七个工作日内书面告知项目实施地资质认可机关的办理记录：对象、提交时间、材料、方式、回执与变更；没有真实提交凭证不能标为已告知",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"site_location","label":"项目实施地","type":"input_text","required":true,"options":[]},
+            {"code":"planned_site_dates","label":"计划现场时间","type":"date_range","required":true,"options":[]},
+            {"code":"notify_authority","label":"告知对象","type":"input_text","required":true,"options":[]},
+            {"code":"legal_basis","label":"适用依据","type":"input_text","required":true,"options":[]},
+            {"code":"submitted_at","label":"实际提交时间","type":"date_time","required":false,"options":[]},
+            {"code":"submitted_materials","label":"提交材料","type":"attachment","required":false,"options":[]},
+            {"code":"method","label":"告知方式","type":"select","required":true,"options":["线上系统","书面送达","邮寄","其他"]},
+            {"code":"receipt","label":"回执","type":"attachment","required":false,"options":[]},
+            {"code":"receipt_status","label":"办理状态","type":"select","required":true,"options":["未提交","已提交待回执","已回执","需补正","不适用"]},
+            {"code":"correction","label":"补正说明","type":"textarea","required":false,"options":[]},
+            {"code":"plan_change_note","label":"计划变更处理","type":"textarea","required":false,"options":[]},
+            {"code":"submitter","label":"经办人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按项目统计告知办理状态"],
+          "alerts": ["现场已开展但告知状态为未提交","状态为已回执但没有回执文件"]
+        },
+        {
+          "key": "frm_site_survey",
+          "name": "现场勘验记录",
+          "node_type": "flow_form",
+          "purpose": "实际进入的区域、运行状态、到场与陪同人员、检查范围、抽样方法、测量条件、勘验事实、异常、未覆盖内容及原因",
+          "fields": [
+            {"code":"survey_no","label":"勘验编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"plan","label":"对应现场计划","type":"select_data","required":false,"options":[]},
+            {"code":"actual_date","label":"实际勘验时间","type":"date_time","required":true,"options":[]},
+            {"code":"location","label":"场所或位号","type":"input_text","required":true,"options":[]},
+            {"code":"attendees","label":"实际到场人员","type":"member_multi","required":true,"options":[]},
+            {"code":"accompanying","label":"客户陪同人员","type":"input_text","required":false,"options":[]},
+            {"code":"operating_status","label":"运行状态","type":"select","required":true,"options":["正常运行","停产","检修","试运行","夜班或低负荷"]},
+            {"code":"items","label":"勘验事项","type":"subform","required":true,"options":[]},
+            {"code":"facts","label":"勘验事实","type":"textarea","required":true,"options":[]},
+            {"code":"sampling_method","label":"抽样方法与范围","type":"textarea","required":false,"options":[]},
+            {"code":"measurement_conditions","label":"测量条件","type":"textarea","required":false,"options":[]},
+            {"code":"anomalies","label":"异常与待确认事项","type":"textarea","required":false,"options":[]},
+            {"code":"uncovered_areas","label":"未覆盖区域","type":"textarea","required":false,"options":[]},
+            {"code":"uncover_reason","label":"未覆盖原因","type":"textarea","required":false,"options":[]},
+            {"code":"coverage_ratio","label":"区域覆盖情况（已查/计划）","type":"input_text","required":false,"options":[]},
+            {"code":"recorder","label":"记录人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "inspection_checklist",
+          "reports": ["按项目统计勘验次数与覆盖情况"],
+          "alerts": ["有未覆盖区域但没有补勘安排的项目","勘验人员与计划人员不一致的记录"]
+        },
+        {
+          "key": "frm_evidence",
+          "name": "影像与访谈证据",
+          "node_type": "form",
+          "purpose": "原件、采集人、时间、地点对象、拍摄方向、说明、引用位置与处理副本关系；访谈记录受访岗位、陈述、抽样范围与矛盾；跨项目重复照片形成疑点供人工核验",
+          "fields": [
+            {"code":"evidence_no","label":"证据编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"survey","label":"勘验记录","type":"select_data","required":false,"options":[]},
+            {"code":"evidence_type","label":"证据类型","type":"select","required":true,"options":["照片","视频","访谈","抽查记录","测量原始值"]},
+            {"code":"original","label":"原件","type":"attachment","required":true,"options":[]},
+            {"code":"captured_by","label":"采集人","type":"member_picker","required":true,"options":[]},
+            {"code":"captured_at","label":"采集时间","type":"date_time","required":true,"options":[]},
+            {"code":"location_object","label":"地点与对象","type":"input_text","required":true,"options":[]},
+            {"code":"direction_desc","label":"拍摄方向或说明","type":"input_text","required":false,"options":[]},
+            {"code":"interviewee_position","label":"受访岗位","type":"input_text","required":false,"options":[]},
+            {"code":"statement","label":"陈述与抽查内容","type":"textarea","required":false,"options":[]},
+            {"code":"sampling_scope","label":"抽样期间与范围","type":"input_text","required":false,"options":[]},
+            {"code":"contradictions","label":"矛盾与进一步核实","type":"textarea","required":false,"options":[]},
+            {"code":"processed_copy","label":"处理副本","type":"attachment","required":false,"options":[]},
+            {"code":"cited_in","label":"引用位置","type":"input_text","required":false,"options":[]},
+            {"code":"doubt_flag","label":"疑点标记","type":"select","required":false,"options":["无","跨项目重复","时间冲突","位号不一致","待人工核验"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计证据数量"],
+          "alerts": ["存在疑点标记但未处理的证据","被引用但没有原件的证据"]
+        },
+        {
+          "key": "frm_measurement_ref",
+          "name": "检测测量引用",
+          "node_type": "form",
+          "purpose": "外部检测检验与本机构测量的引用：出具主体与能力范围、对象位号、参数方法单位、日期条件、结果与限制；不自动继承其他专业结论",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"issuer","label":"出具主体","type":"input_text","required":true,"options":[]},
+            {"code":"report_no","label":"报告编号","type":"input_text","required":true,"options":[]},
+            {"code":"object_tag","label":"对象位号","type":"input_text","required":true,"options":[]},
+            {"code":"parameter","label":"参数","type":"input_text","required":true,"options":[]},
+            {"code":"method","label":"方法","type":"input_text","required":false,"options":[]},
+            {"code":"value","label":"原始值","type":"input_text","required":true,"options":[]},
+            {"code":"unit","label":"单位","type":"input_text","required":true,"options":[]},
+            {"code":"measured_at","label":"检测日期","type":"date_time","required":true,"options":[]},
+            {"code":"conditions","label":"条件","type":"input_text","required":false,"options":[]},
+            {"code":"issuer_capability","label":"出具主体能力范围","type":"select","required":true,"options":["能力范围内","待核","超范围"]},
+            {"code":"result","label":"结果与结论","type":"textarea","required":false,"options":[]},
+            {"code":"limitations","label":"引用限制","type":"textarea","required":false,"options":[]},
+            {"code":"page_ref","label":"页码定位","type":"input_text","required":false,"options":[]},
+            {"code":"file","label":"报告文件","type":"attachment","required":false,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按出具主体统计引用数量"],
+          "alerts": ["能力范围为超范围但被引用的检测结果"]
+        },
+        {
+          "key": "frm_resurvey",
+          "name": "补勘与复查",
+          "node_type": "flow_form",
+          "purpose": "图纸缺项、设备变更、资料冲突、未进入区域或整改复核触发的补勘：需解决问题、范围、人员、计划与实际结果，是否满足验证目标",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"trigger_reason","label":"触发原因","type":"select","required":true,"options":["图纸缺项","设备或工艺变更","资料冲突","未进入区域","整改现场复核","审校意见","其他"]},
+            {"code":"issue_to_resolve","label":"需解决的问题","type":"textarea","required":true,"options":[]},
+            {"code":"scope","label":"补勘范围","type":"textarea","required":true,"options":[]},
+            {"code":"members","label":"参与人员","type":"member_multi","required":true,"options":[]},
+            {"code":"planned_date","label":"计划日期","type":"date_time","required":true,"options":[]},
+            {"code":"actual_date","label":"实际日期","type":"date_time","required":false,"options":[]},
+            {"code":"result","label":"实际结果","type":"textarea","required":false,"options":[]},
+            {"code":"goal_met","label":"是否满足验证目标","type":"radio","required":false,"options":["是","否","部分"]},
+            {"code":"owner","label":"负责人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "simple_record",
+          "reports": ["按触发原因统计补勘次数"],
+          "alerts": ["计划日期已过仍未执行的补勘"]
+        }
+      ]
+    },
+    {
+      "key": "basis_methods",
+      "name": "依据与评价方法",
+      "priority": "core",
+      "purpose": "依据库带版本、生效状态、适用地区行业阶段、条款与核验日期；方法按对象与目的选用并说明局限；方法名称不等于完成分析",
+      "regulation_refs": ["需求说明书 B11","需求说明书 14 依据、方法与计算","需求说明书 R25 R26"],
+      "forms": [
+        {
+          "key": "frm_basis_applicability",
+          "name": "依据适用性",
+          "node_type": "form",
+          "purpose": "法律、法规、规章、国家与行业标准、地方要求、客户制度分开标识；记录现行状态、条款定位、采用理由与过渡规则",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"doc_type","label":"依据类型","type":"select","required":true,"options":["法律","行政法规","部门规章","国家标准","行业标准","地方要求","规范性文件","客户内部制度"]},
+            {"code":"doc_no","label":"文件编号","type":"input_text","required":true,"options":[]},
+            {"code":"doc_name","label":"文件名称","type":"input_text","required":true,"options":[]},
+            {"code":"issue_date","label":"发布日期","type":"date_time","required":false,"options":[]},
+            {"code":"effective_date","label":"实施日期","type":"date_time","required":false,"options":[]},
+            {"code":"status","label":"现行状态","type":"select","required":true,"options":["现行","废止","被替代","待核实"]},
+            {"code":"region_industry_stage","label":"适用地区行业阶段","type":"input_text","required":false,"options":[]},
+            {"code":"clauses","label":"采用条款","type":"textarea","required":true,"options":[]},
+            {"code":"source","label":"来源","type":"input_text","required":true,"options":[]},
+            {"code":"verify_date","label":"核验日期","type":"date_time","required":true,"options":[]},
+            {"code":"adoption_reason","label":"采用理由与过渡规则","type":"textarea","required":true,"options":[]},
+            {"code":"judgement","label":"适用判断","type":"select","required":true,"options":["适用","部分适用","不适用","待专业核实"]},
+            {"code":"reviewer","label":"确认人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型与状态统计依据"],
+          "alerts": ["状态为废止但仍被判断适用的依据","核验日期早于项目基准日的依据"]
+        },
+        {
+          "key": "frm_method_selection",
+          "name": "评价方法选择",
+          "node_type": "form",
+          "purpose": "安全检查表、预先危险性分析、FMEA、HAZOP、事故后果分析等按适用性选用，记录目的、适用单元、输入要求、参与专业与局限",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"unit","label":"评价单元","type":"select_data","required":true,"options":[]},
+            {"code":"method","label":"方法","type":"select","required":true,"options":["安全检查表法","预先危险性分析","故障类型和影响分析","危险与可操作性分析 HAZOP","事故后果分析","作业条件危险性评价","事件树或故障树","其他"]},
+            {"code":"purpose","label":"分析目的","type":"textarea","required":true,"options":[]},
+            {"code":"rationale","label":"选用理由","type":"textarea","required":true,"options":[]},
+            {"code":"inputs_required","label":"所需输入资料","type":"textarea","required":true,"options":[]},
+            {"code":"participants","label":"参与人员","type":"member_multi","required":true,"options":[]},
+            {"code":"limitations","label":"局限说明","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["拟选用","进行中","已完成","不适用"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按方法统计使用次数"],
+          "alerts": ["已完成但没有对应计算底稿的方法记录"]
+        }
+      ]
+    },
+    {
+      "key": "hazard_analysis",
+      "name": "辨识与分析计算",
+      "priority": "core",
+      "purpose": "评价单元覆盖矩阵、危险有害因素、方法与计算底稿、符合性判断与变更影响传播；输入、假设、证据、方法与结论能够对应，旧结果标记被替代而不是删除",
+      "regulation_refs": ["需求说明书 B12","需求说明书 14 评价分析","需求说明书 R24 R27 R28 R31 R33"],
+      "forms": [
+        {
+          "key": "frm_assessment_unit",
+          "name": "评价单元",
+          "node_type": "form",
+          "purpose": "每个单元记录边界、设施与活动、物料、工况、接口、责任专业与证据；共用设施建立接口，排除范围写出依据",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"unit_code","label":"单元编码","type":"input_text","required":true,"options":[]},
+            {"code":"unit_name","label":"单元名称","type":"input_text","required":true,"options":[]},
+            {"code":"boundary","label":"单元边界","type":"textarea","required":true,"options":[]},
+            {"code":"facilities_activities","label":"设施与活动","type":"textarea","required":true,"options":[]},
+            {"code":"materials","label":"涉及物料","type":"textarea","required":false,"options":[]},
+            {"code":"operating_modes","label":"工况","type":"multi_select","required":true,"options":["正常运行","开停车","检维修","异常工况","施工交叉"]},
+            {"code":"interfaces","label":"公辅与外部接口","type":"textarea","required":false,"options":[]},
+            {"code":"exclusions","label":"排除内容","type":"textarea","required":false,"options":[]},
+            {"code":"exclusion_basis","label":"排除依据","type":"textarea","required":false,"options":[]},
+            {"code":"responsible_discipline","label":"责任专业","type":"input_text","required":true,"options":[]},
+            {"code":"owner","label":"单元负责人","type":"member_picker","required":true,"options":[]},
+            {"code":"coverage_status","label":"覆盖状态","type":"select","required":true,"options":["待辨识","辨识中","已分析","已复核"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按项目统计单元覆盖状态"],
+          "alerts": ["有排除内容但没有排除依据的单元","基准日后仍为待辨识的单元"]
+        },
+        {
+          "key": "frm_hazard_identification",
+          "name": "危险有害因素辨识",
+          "node_type": "form",
+          "purpose": "地点活动、工况、触发条件、可能事件、后果对象、现有措施、证据与待核实事项",
+          "fields": [
+            {"code":"unit","label":"评价单元","type":"select_data","required":true,"options":[]},
+            {"code":"location_activity","label":"地点与活动","type":"input_text","required":true,"options":[]},
+            {"code":"operating_mode","label":"工况","type":"select","required":true,"options":["正常运行","开停车","检维修","异常工况","施工交叉"]},
+            {"code":"hazard_category","label":"因素类别","type":"select","required":true,"options":["火灾爆炸","中毒窒息","机械伤害","触电","高处坠落","灼烫","坍塌","物体打击","车辆伤害","粉尘","其他"]},
+            {"code":"trigger_condition","label":"触发条件","type":"textarea","required":true,"options":[]},
+            {"code":"possible_event","label":"可能事件","type":"textarea","required":true,"options":[]},
+            {"code":"consequence_target","label":"后果与影响对象","type":"textarea","required":false,"options":[]},
+            {"code":"existing_measures","label":"现有措施","type":"textarea","required":false,"options":[]},
+            {"code":"evidence_refs","label":"证据编号","type":"input_text","required":false,"options":[]},
+            {"code":"method","label":"辨识方法","type":"input_text","required":false,"options":[]},
+            {"code":"pending_verification","label":"待核实事项","type":"textarea","required":false,"options":[]},
+            {"code":"identified_by","label":"辨识人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按单元与类别统计危险有害因素"],
+          "alerts": ["有待核实事项但单元已标为已复核"]
+        },
+        {
+          "key": "frm_calculation",
+          "name": "方法与计算底稿",
+          "node_type": "flow_form",
+          "purpose": "输入原值、统一单位、参数来源、边界假设、模型或软件版本、过程文件、结果、复核与敏感性需求；可重现，不用结果截图替代",
+          "fields": [
+            {"code":"calc_no","label":"底稿编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"unit","label":"评价单元","type":"select_data","required":true,"options":[]},
+            {"code":"method","label":"方法","type":"input_text","required":true,"options":[]},
+            {"code":"inputs","label":"输入参数","type":"subform","required":true,"options":[]},
+            {"code":"unified_units","label":"单位统一说明","type":"textarea","required":false,"options":[]},
+            {"code":"assumptions","label":"边界假设","type":"textarea","required":true,"options":[]},
+            {"code":"model_version","label":"模型或软件版本","type":"input_text","required":false,"options":[]},
+            {"code":"process_file","label":"过程文件","type":"attachment","required":false,"options":[]},
+            {"code":"result","label":"结果","type":"textarea","required":true,"options":[]},
+            {"code":"sensitivity_needed","label":"需要敏感性分析","type":"radio","required":false,"options":["否","是"]},
+            {"code":"limitations","label":"局限","type":"textarea","required":false,"options":[]},
+            {"code":"preparer","label":"编制人","type":"member_picker","required":true,"options":[]},
+            {"code":"reviewer","label":"复核人","type":"member_picker","required":true,"options":[]},
+            {"code":"review_result","label":"复核结论","type":"select","required":true,"options":["待复核","通过","需修改","被替代"]},
+            {"code":"superseded_by","label":"被哪份底稿替代","type":"input_text","required":false,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按项目统计底稿复核状态"],
+          "alerts": ["复核结论为需修改但已被报告引用的底稿","编制人与复核人为同一成员的底稿"]
+        },
+        {
+          "key": "frm_fact_judgement",
+          "name": "事实证据判断",
+          "node_type": "form",
+          "purpose": "判断命题、事实来源、相反证据、依据条款、分析、结论与限制、报告章节、复核记录；缺证据或有反证的判断逐项列出",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"unit","label":"评价单元","type":"select_data","required":false,"options":[]},
+            {"code":"proposition","label":"判断命题","type":"textarea","required":true,"options":[]},
+            {"code":"fact_source","label":"事实来源","type":"textarea","required":true,"options":[]},
+            {"code":"evidence_refs","label":"证据编号","type":"input_text","required":false,"options":[]},
+            {"code":"counter_evidence","label":"相反证据","type":"textarea","required":false,"options":[]},
+            {"code":"basis_clause","label":"依据条款","type":"input_text","required":true,"options":[]},
+            {"code":"analysis","label":"分析","type":"textarea","required":true,"options":[]},
+            {"code":"conclusion","label":"结论","type":"select","required":true,"options":["符合","不符合","无法判断","待补证据"]},
+            {"code":"limitations","label":"结论限制","type":"textarea","required":false,"options":[]},
+            {"code":"report_section","label":"报告章节","type":"input_text","required":false,"options":[]},
+            {"code":"reviewer","label":"复核人","type":"member_picker","required":true,"options":[]},
+            {"code":"review_date","label":"复核日期","type":"date_time","required":false,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按结论统计判断数量","缺证据与有反证的判断清单"],
+          "alerts": ["结论为符合但证据编号为空的判断","存在相反证据但未在限制中披露的判断"]
+        },
+        {
+          "key": "frm_change_impact",
+          "name": "数据变更影响",
+          "node_type": "form",
+          "purpose": "范围、物料、设备、参数、图纸或现场状态变化后，沿参数—计算—建议—结论—报告版本追踪受影响内容；保留原值与更正依据",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"change_type","label":"变更类型","type":"select","required":true,"options":["范围","物料","设备","参数或单位","图纸版本","现场状态"]},
+            {"code":"original_value","label":"原值","type":"input_text","required":true,"options":[]},
+            {"code":"corrected_value","label":"更正值","type":"input_text","required":true,"options":[]},
+            {"code":"correction_basis","label":"更正依据","type":"textarea","required":true,"options":[]},
+            {"code":"affected_calculations","label":"受影响计算","type":"textarea","required":false,"options":[]},
+            {"code":"affected_recommendations","label":"受影响建议","type":"textarea","required":false,"options":[]},
+            {"code":"affected_sections","label":"受影响报告章节","type":"textarea","required":false,"options":[]},
+            {"code":"affected_reviews","label":"需重新触发的审校","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"处理人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"传播状态","type":"select","required":true,"options":["待处理","处理中","已传播","已重审"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计变更数量"],
+          "alerts": ["待处理超过 7 天的变更影响"]
+        }
+      ]
+    },
+    {
+      "key": "findings_rectification",
+      "name": "建议与整改复核",
+      "priority": "core",
+      "purpose": "问题事实、对策建议、客户整改、机构复核分层：承诺、提交照片、资料复核与现场复核分别记录；机构人员负责技术复核，客户联系人承担整改反馈；紧急风险及时告知",
+      "regulation_refs": ["需求说明书 B13","需求说明书 15 问题、对策建议与整改复核","需求说明书 R29 R30 R34"],
+      "forms": [
+        {
+          "key": "frm_finding",
+          "name": "问题与对策建议",
+          "node_type": "flow_form",
+          "purpose": "场所位号、观察时间、事实、证据、依据、影响单元与章节；建议对应目标状态、优先性、验证方式；是否构成重大事故隐患须引用依据并经专业确认",
+          "fields": [
+            {"code":"finding_no","label":"问题编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"unit","label":"评价单元","type":"select_data","required":false,"options":[]},
+            {"code":"location_tag","label":"场所或位号","type":"input_text","required":true,"options":[]},
+            {"code":"observed_at","label":"发生或观察时间","type":"date_time","required":true,"options":[]},
+            {"code":"category","label":"问题类别","type":"select","required":true,"options":["现场发现","隐患判定","对策建议","资料缺项","审核意见转化"]},
+            {"code":"fact","label":"事实描述","type":"textarea","required":true,"options":[]},
+            {"code":"evidence_refs","label":"证据编号","type":"input_text","required":false,"options":[]},
+            {"code":"basis","label":"适用依据","type":"input_text","required":false,"options":[]},
+            {"code":"risk_impact","label":"风险影响","type":"textarea","required":false,"options":[]},
+            {"code":"severity","label":"紧急程度","type":"select","required":true,"options":["一般","较大","紧急"]},
+            {"code":"recommendation","label":"对策建议","type":"textarea","required":true,"options":[]},
+            {"code":"priority","label":"优先性","type":"select","required":true,"options":["立即","近期","计划内"]},
+            {"code":"target_state","label":"目标状态","type":"textarea","required":true,"options":[]},
+            {"code":"verification_method","label":"验证方式","type":"select","required":true,"options":["资料复核","现场复核","检测确认","设计或专业确认"]},
+            {"code":"needs_professional_confirm","label":"需专业确认","type":"radio","required":false,"options":["否","是"]},
+            {"code":"report_section","label":"报告章节","type":"input_text","required":false,"options":[]},
+            {"code":"owner","label":"提出人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["发现","已确认形成建议","客户整改中","反馈已提交","待复核","复核通过","需补充","仍有残余问题"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["问题整改闭环统计","按类别与紧急程度统计问题"],
+          "alerts": ["紧急问题超过 24 小时没有告知记录","状态为复核通过但没有复核记录的问题"]
+        },
+        {
+          "key": "frm_rectification_feedback",
+          "name": "整改反馈与复核",
+          "node_type": "flow_form",
+          "purpose": "客户整改联系人、计划与实际措施、反馈证据、延期原因、残余问题；机构复核人、方式、依据、是否满足关闭条件与结论",
+          "fields": [
+            {"code":"finding","label":"问题","type":"select_data","required":true,"options":[]},
+            {"code":"customer_contact","label":"客户整改联系人","type":"input_text","required":true,"options":[]},
+            {"code":"planned_date","label":"客户计划完成日期","type":"date_time","required":false,"options":[]},
+            {"code":"actual_measures","label":"实际整改措施","type":"textarea","required":true,"options":[]},
+            {"code":"completed_at","label":"客户完成时间","type":"date_time","required":false,"options":[]},
+            {"code":"feedback_evidence","label":"反馈证据","type":"attachment","required":false,"options":[]},
+            {"code":"delay_reason","label":"延期原因","type":"textarea","required":false,"options":[]},
+            {"code":"residual_issues","label":"残余问题","type":"textarea","required":false,"options":[]},
+            {"code":"reviewer","label":"机构复核人","type":"member_picker","required":true,"options":[]},
+            {"code":"review_method","label":"复核方式","type":"select","required":true,"options":["资料复核","现场复核","检测确认"]},
+            {"code":"review_basis","label":"复核依据与证据","type":"textarea","required":false,"options":[]},
+            {"code":"review_date","label":"复核日期","type":"date_time","required":false,"options":[]},
+            {"code":"review_conclusion","label":"复核结论","type":"select","required":true,"options":["待复核","复核通过","需补充","仍有残余问题","不满足关闭条件"]},
+            {"code":"close_reason","label":"关闭或不关闭理由","type":"textarea","required":false,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按复核方式统计复核结论"],
+          "alerts": ["只有照片没有复核记录超过 15 天的反馈"]
+        },
+        {
+          "key": "frm_urgent_risk",
+          "name": "紧急风险告知",
+          "node_type": "flow_form",
+          "purpose": "对紧急危险线索按机构制度及时告知客户与适用对象并记录处置，不等待普通催办周期",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"finding","label":"关联问题","type":"select_data","required":false,"options":[]},
+            {"code":"risk_desc","label":"风险描述","type":"textarea","required":true,"options":[]},
+            {"code":"discovered_at","label":"发现时间","type":"date_time","required":true,"options":[]},
+            {"code":"notified_to","label":"告知对象","type":"input_text","required":true,"options":[]},
+            {"code":"notified_at","label":"告知时间","type":"date_time","required":true,"options":[]},
+            {"code":"method","label":"告知方式","type":"select","required":true,"options":["电话","书面","现场口头并补书面","线上"]},
+            {"code":"evidence","label":"告知凭证","type":"attachment","required":false,"options":[]},
+            {"code":"customer_response","label":"客户处置回应","type":"textarea","required":false,"options":[]},
+            {"code":"follow_up","label":"后续跟进","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"告知人","type":"member_picker","required":true,"options":[]},
+            {"code":"main_leader","label":"上报负责人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["按项目统计紧急告知次数"],
+          "alerts": ["发现后超过 24 小时才告知的紧急风险"]
+        }
+      ]
+    },
+    {
+      "key": "report_authoring",
+      "name": "报告编制与审校",
+      "priority": "core",
+      "purpose": "报告任务、章节、版本、资料引用与一致性、逐条审校意见与过程控制检查；意见关闭需有修改定位与复核结果，仅回复已改不算关闭；版本分初稿、送审稿、修订稿、签发版、交付版、公开版",
+      "regulation_refs": ["需求说明书 B14","需求说明书 16 报告编制与审校","需求说明书 R32 R35"],
+      "forms": [
+        {
+          "key": "frm_report",
+          "name": "报告编制与版本",
+          "node_type": "form",
+          "purpose": "报告号、类型、范围基准日、模板版本、采用资料快照、章节任务、结论、附件与版次修改说明；优先管理 Word/PDF 文件与版本",
+          "fields": [
+            {"code":"report_no","label":"报告编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"report_type","label":"报告类型","type":"select","required":true,"options":["安全预评价报告","安全验收评价报告","安全现状评价报告","专项咨询报告","其他"]},
+            {"code":"baseline_date","label":"范围基准日","type":"date_time","required":true,"options":[]},
+            {"code":"template_version","label":"模板版本","type":"input_text","required":false,"options":[]},
+            {"code":"document_snapshot","label":"采用资料快照","type":"textarea","required":true,"options":[]},
+            {"code":"chapters","label":"章节任务","type":"subform","required":true,"options":[]},
+            {"code":"version_label","label":"版本类型","type":"select","required":true,"options":["初稿","送审稿","修订稿","签发版","交付版","公开版"]},
+            {"code":"version_no","label":"版次","type":"number","required":true,"options":[]},
+            {"code":"change_note","label":"本版修改说明","type":"textarea","required":false,"options":[]},
+            {"code":"conclusion","label":"评价结论摘要","type":"textarea","required":false,"options":[]},
+            {"code":"report_file","label":"报告文件","type":"attachment","required":false,"options":[]},
+            {"code":"attachments","label":"附件","type":"attachment","required":false,"options":[]},
+            {"code":"chief_editor","label":"主编制人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["编制中","待校核","审校中","待签发","已签发","已替代"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按类型与状态统计报告","版本演进一览"],
+          "alerts": ["签发版之后仍有未关闭必须关闭意见的报告","没有资料快照的送审稿"]
+        },
+        {
+          "key": "frm_report_citation",
+          "name": "资料引用与一致性",
+          "node_type": "form",
+          "purpose": "章节、表格、结论引用的资料版本、页码、图号、位号、照片或记录编号；客户名称、产能、设备数量、物料、单位、日期全文一致性检查",
+          "fields": [
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"section","label":"章节或表格","type":"input_text","required":true,"options":[]},
+            {"code":"cited_object","label":"引用对象类型","type":"select","required":true,"options":["资料","图纸","照片或影像","检测报告","计算底稿","勘验记录","SDS"]},
+            {"code":"cited_ref","label":"引用编号","type":"input_text","required":true,"options":[]},
+            {"code":"cited_version","label":"引用版本","type":"input_text","required":true,"options":[]},
+            {"code":"page_or_tag","label":"页码、图号或位号","type":"input_text","required":false,"options":[]},
+            {"code":"consistency_check","label":"一致性检查","type":"select","required":true,"options":["一致","不一致","待核"]},
+            {"code":"notes","label":"说明","type":"textarea","required":false,"options":[]},
+            {"code":"checker","label":"检查人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按报告统计引用数量与不一致项"],
+          "alerts": ["引用版本不是本次采用版本的记录"]
+        },
+        {
+          "key": "frm_review_comment",
+          "name": "报告审校意见",
+          "node_type": "flow_form",
+          "purpose": "校核、专业审核、技术负责人审核、过程控制检查、外部评审、客户反馈的逐条意见：所审版本、定位、性质、修改要求、回复、修改证据与复核；不采纳、撤回、合并有说明",
+          "fields": [
+            {"code":"comment_no","label":"意见编号","type":"serial_number","required":true,"options":[]},
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"review_stage","label":"审校阶段","type":"select","required":true,"options":["校核","专业审核","技术负责人审核","过程控制检查","外部评审","客户反馈"]},
+            {"code":"reviewer","label":"审查人","type":"member_picker","required":true,"options":[]},
+            {"code":"reviewed_version","label":"所审版本","type":"input_text","required":true,"options":[]},
+            {"code":"location","label":"页或章节定位","type":"input_text","required":true,"options":[]},
+            {"code":"category","label":"意见性质","type":"select","required":true,"options":["重大技术问题","依据与方法","参数与计算","结论与证据","文字编辑","格式一致性"]},
+            {"code":"must_close","label":"是否必须关闭","type":"radio","required":true,"options":["必须关闭","建议性"]},
+            {"code":"requirement","label":"修改要求","type":"textarea","required":true,"options":[]},
+            {"code":"deadline","label":"修改期限","type":"date_time","required":false,"options":[]},
+            {"code":"reply","label":"编制人回复","type":"textarea","required":false,"options":[]},
+            {"code":"modification_evidence","label":"实际修改位置与证据","type":"textarea","required":false,"options":[]},
+            {"code":"verifier","label":"复核人","type":"member_picker","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待回复","已回复待复核","已关闭","不采纳","已撤回","已合并"]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["审校意见关闭率","按性质统计意见"],
+          "alerts": ["必须关闭但状态为已回复待复核超过 7 天的意见","状态为已关闭但没有修改证据的意见"]
+        },
+        {
+          "key": "frm_process_control",
+          "name": "过程控制检查",
+          "node_type": "flow_form",
+          "purpose": "承接、资格、现场、记录、审校与资料链完整性检查，与技术内容审查分别记录；偏差、不符合与纠正措施",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"stage","label":"检查阶段","type":"select","required":true,"options":["受理与任务安排","收资与资料审查","现场工作","分析与报告初稿","内部审校","外部评审与修订","签发与交付","公开归档与结案"]},
+            {"code":"checked_items","label":"检查项","type":"subform","required":true,"options":[]},
+            {"code":"deviations","label":"偏差","type":"textarea","required":false,"options":[]},
+            {"code":"nonconformities","label":"不符合项","type":"textarea","required":false,"options":[]},
+            {"code":"corrective_actions","label":"纠正措施","type":"textarea","required":false,"options":[]},
+            {"code":"checker","label":"检查人","type":"member_picker","required":true,"options":[]},
+            {"code":"check_date","label":"检查日期","type":"date_time","required":true,"options":[]},
+            {"code":"conclusion","label":"检查结论","type":"select","required":true,"options":["通过","有条件通过","不通过"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "inspection_checklist",
+          "reports": ["按阶段统计过程控制结论"],
+          "alerts": ["不通过但项目仍进入签发的检查"]
+        }
+      ]
+    },
+    {
+      "key": "issuance_delivery",
+      "name": "评审签发与交付",
+      "priority": "core",
+      "purpose": "外部评审、签发前检查、真实签署、交付签收与交付后更正；审定版、签发版、交付版对应，收件对象可追踪；更正保留原版并通知",
+      "regulation_refs": ["需求说明书 B15","需求说明书 16 报告审校：意见、签发与更正","需求说明书 R35 R36 R37"],
+      "forms": [
+        {
+          "key": "frm_external_review",
+          "name": "外部评审记录",
+          "node_type": "form",
+          "purpose": "合同或适用要求触发的客户评审、专家会议、监管反馈：会议时间、参与专家、所审版本、意见原件、逐项处置与结论；客户满意不等于技术认可",
+          "fields": [
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"trigger_basis","label":"触发依据","type":"select","required":true,"options":["合同约定","适用要求","客户要求","监管反馈"]},
+            {"code":"meeting_date","label":"评审时间","type":"date_time","required":true,"options":[]},
+            {"code":"experts","label":"参与专家与单位","type":"textarea","required":true,"options":[]},
+            {"code":"reviewed_version","label":"所审版本","type":"input_text","required":true,"options":[]},
+            {"code":"comments_file","label":"意见原件","type":"attachment","required":false,"options":[]},
+            {"code":"items","label":"逐项处置","type":"subform","required":true,"options":[]},
+            {"code":"supplements_needed","label":"需补充事项","type":"textarea","required":false,"options":[]},
+            {"code":"conclusion","label":"评审结论","type":"select","required":true,"options":["通过","修改后通过","需重新评审"]},
+            {"code":"organizer","label":"组织人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "standard_document",
+          "reports": ["按触发依据统计评审次数"],
+          "alerts": ["评审意见未全部处置但报告已签发"]
+        },
+        {
+          "key": "frm_issuance",
+          "name": "报告签发",
+          "node_type": "flow_form",
+          "purpose": "签发前检查必须关闭的意见、人员适配、结论证据、采用快照与附件一致性；经确认的最终版真实签署与签章；签发版固定保留",
+          "fields": [
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"final_version","label":"签发版本","type":"input_text","required":true,"options":[]},
+            {"code":"precheck","label":"签发前检查","type":"multi_select","required":true,"options":["必须关闭意见已全部关闭","人员适配核验通过","关键结论有证据对应","采用资料快照与附件一致","过程控制检查通过"]},
+            {"code":"precheck_notes","label":"检查说明","type":"textarea","required":false,"options":[]},
+            {"code":"signatories","label":"签署人员","type":"member_multi","required":true,"options":[]},
+            {"code":"seal_date","label":"签章日期","type":"date_time","required":false,"options":[]},
+            {"code":"issuer","label":"签发人","type":"member_picker","required":true,"options":[]},
+            {"code":"issue_date","label":"签发日期","type":"date_time","required":false,"options":[]},
+            {"code":"signed_file","label":"签发版文件","type":"attachment","required":false,"options":[]},
+            {"code":"status","label":"签发状态","type":"select","required":true,"options":["待签发","已签发","已撤回"]}
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["按月份统计签发数量"],
+          "alerts": ["签发前检查未全选但状态为已签发的报告"]
+        },
+        {
+          "key": "frm_delivery",
+          "name": "交付签收",
+          "node_type": "flow_form",
+          "purpose": "交付对象、方式、日期、份数、电子版、签收凭证、未交付项与原因；发运与签收是两个事实",
+          "fields": [
+            {"code":"delivery_no","label":"交付编号","type":"serial_number","required":true,"options":[]},
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"delivered_version","label":"交付版本","type":"input_text","required":true,"options":[]},
+            {"code":"recipient","label":"交付对象（客户收件人）","type":"input_text","required":true,"options":[]},
+            {"code":"method","label":"交付方式","type":"select","required":true,"options":["纸件送达","快递","电子版","线上系统"]},
+            {"code":"delivery_date","label":"交付日期","type":"date_time","required":true,"options":[]},
+            {"code":"copies","label":"纸件份数","type":"number","required":false,"options":[]},
+            {"code":"electronic_file","label":"电子版文件","type":"attachment","required":false,"options":[]},
+            {"code":"receipt","label":"签收凭证","type":"attachment","required":false,"options":[]},
+            {"code":"receipt_status","label":"签收状态","type":"select","required":true,"options":["待签收","已签收","拒收","退回"]},
+            {"code":"undelivered_items","label":"未交付项","type":"textarea","required":false,"options":[]},
+            {"code":"reason","label":"未交付原因","type":"textarea","required":false,"options":[]},
+            {"code":"deliverer","label":"交付人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "standard_document",
+          "reports": ["按方式统计交付与签收"],
+          "alerts": ["交付超过 15 天仍未签收的报告","交付版本与签发版本不一致的交付"]
+        },
+        {
+          "key": "frm_report_correction",
+          "name": "报告更正与替代",
+          "node_type": "flow_form",
+          "purpose": "交付后更正：错误来源、影响评估、修订审校、原版与替代版、通知对象与回执、公开更新；不静默替换客户已收到的文件",
+          "fields": [
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"error_source","label":"错误来源","type":"select","required":true,"options":["客户范围变化","客户资料变化","机构技术差错","文字编辑更正"]},
+            {"code":"impact_assessment","label":"影响评估","type":"textarea","required":true,"options":[]},
+            {"code":"correction_reason","label":"更正理由","type":"textarea","required":true,"options":[]},
+            {"code":"superseded_version","label":"被替代版本","type":"input_text","required":true,"options":[]},
+            {"code":"new_version","label":"替代版本","type":"input_text","required":true,"options":[]},
+            {"code":"review_record","label":"新版审校记录","type":"select_data","required":false,"options":[]},
+            {"code":"notify_targets","label":"通知对象","type":"textarea","required":true,"options":[]},
+            {"code":"notify_date","label":"通知日期","type":"date_time","required":false,"options":[]},
+            {"code":"receipts","label":"通知回执","type":"attachment","required":false,"options":[]},
+            {"code":"disclosure_update","label":"需更新公开内容","type":"radio","required":true,"options":["否","是"]},
+            {"code":"owner","label":"经办人","type":"member_picker","required":true,"options":[]},
+            {"code":"main_leader","label":"上报负责人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["按错误来源统计更正"],
+          "alerts": ["需更新公开内容但没有新公开任务的更正","已通知但没有回执的更正"]
+        }
+      ]
+    },
+    {
+      "key": "quality_improvement",
+      "name": "质量改进与投诉",
+      "priority": "recommended",
+      "purpose": "客户投诉、监管抽查、内部检查与管理评审共用问题—原因—措施—验证记录；技术质量投诉关联报告版本；同类项目排查与模板规则更新",
+      "regulation_refs": ["需求说明书 B16","需求说明书 20 机构质量改进","需求说明书 R45","S3 应急〔2023〕99号"],
+      "forms": [
+        {
+          "key": "frm_quality_event",
+          "name": "投诉与质量事件",
+          "node_type": "flow_form",
+          "purpose": "来源、类型、客户与项目、报告版本、事实、影响、受理、调查、根因、纠正与预防、责任人、期限、验证、同类项目排查、模板更新与客户回复",
+          "fields": [
+            {"code":"event_no","label":"事件编号","type":"serial_number","required":true,"options":[]},
+            {"code":"source","label":"来源","type":"select","required":true,"options":["客户投诉","监管抽查","内部检查","管理评审","外部监督检查"]},
+            {"code":"event_type","label":"类型","type":"select","required":true,"options":["商业","交付","技术质量"]},
+            {"code":"customer","label":"客户","type":"select_data","required":false,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":false,"options":[]},
+            {"code":"report_version","label":"报告版本","type":"input_text","required":false,"options":[]},
+            {"code":"facts","label":"事实","type":"textarea","required":true,"options":[]},
+            {"code":"impact","label":"影响","type":"textarea","required":false,"options":[]},
+            {"code":"accepted_by","label":"受理人","type":"member_picker","required":true,"options":[]},
+            {"code":"investigation","label":"调查","type":"textarea","required":false,"options":[]},
+            {"code":"root_cause","label":"原因分析","type":"select","required":false,"options":["客户范围变化","客户资料变化","机构技术差错","文字编辑","流程执行偏差","其他"]},
+            {"code":"correction","label":"纠正措施","type":"textarea","required":false,"options":[]},
+            {"code":"prevention","label":"预防措施","type":"textarea","required":false,"options":[]},
+            {"code":"responsible","label":"责任成员","type":"member_picker","required":false,"options":[]},
+            {"code":"deadline","label":"期限","type":"date_time","required":false,"options":[]},
+            {"code":"verification","label":"验证结论","type":"textarea","required":false,"options":[]},
+            {"code":"similar_projects_check","label":"同类项目排查","type":"textarea","required":false,"options":[]},
+            {"code":"template_update","label":"模板或规则更新","type":"textarea","required":false,"options":[]},
+            {"code":"customer_reply","label":"客户回复","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["受理","调查中","整改中","待验证","已关闭"]}
+          ],
+          "approval_hint": "dept_then_main",
+          "print_hint": "standard_document",
+          "reports": ["按来源与类型统计质量事件","返工原因分类统计"],
+          "alerts": ["超过期限仍未验证的质量事件","技术质量事件没有关联报告版本"]
+        }
+      ]
+    },
+    {
+      "key": "archives",
+      "name": "档案管理",
+      "priority": "core",
+      "purpose": "从项目开始积累六组档案，不在结案时拼材料；归档验收检查版本、关联、签署与原始证据而不是附件数量；纸电一致，保存期限按依据记录；借阅不删除电子版本",
+      "regulation_refs": ["需求说明书 B17","需求说明书 17 过程控制与项目档案","需求说明书 R39 R40 R44","S1 管理办法 留存备查"],
+      "forms": [
+        {
+          "key": "frm_archive_item",
+          "name": "归档清单与案卷",
+          "node_type": "form",
+          "purpose": "档案组、资料项、版本、必需性、文件、缺失处置说明、纸质位置、份数、保存依据与期限",
+          "fields": [
+            {"code":"archive_no","label":"档案编号","type":"serial_number","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"archive_group","label":"档案组","type":"select","required":true,"options":["商务与受理","人员与计划","客户与技术输入","现场与分析","问题与报告","交付与后续"]},
+            {"code":"item_name","label":"档案项","type":"input_text","required":true,"options":[]},
+            {"code":"version","label":"版本","type":"input_text","required":true,"options":[]},
+            {"code":"necessity","label":"必需性","type":"select","required":true,"options":["必需","条件必需","辅助"]},
+            {"code":"file","label":"电子文件","type":"attachment","required":false,"options":[]},
+            {"code":"missing_disposition","label":"缺失处置说明","type":"textarea","required":false,"options":[]},
+            {"code":"paper_location","label":"纸质位置","type":"input_text","required":false,"options":[]},
+            {"code":"copies","label":"纸质份数","type":"number","required":false,"options":[]},
+            {"code":"retention_basis","label":"保存依据","type":"textarea","required":true,"options":[]},
+            {"code":"retention_until","label":"保存至","type":"date_time","required":false,"options":[]},
+            {"code":"archivist","label":"归档人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待归档","已归档","缺失待补","已批准缺失","已销毁"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "inspection_checklist",
+          "reports": ["按档案组统计归档完成率"],
+          "alerts": ["必需档案项缺失且没有处置说明","保存至日期为空的已归档项"]
+        },
+        {
+          "key": "frm_archive_acceptance",
+          "name": "归档移交验收",
+          "node_type": "flow_form",
+          "purpose": "逐项核对档案项版本、签署与原始记录；签发版与归档版一致才可验收；关键缺项不能只填历史原因",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"items","label":"验收项","type":"subform","required":true,"options":[]},
+            {"code":"consistency_check","label":"签发版与归档版一致","type":"select","required":true,"options":["一致","不一致","待核"]},
+            {"code":"key_gaps","label":"关键缺项","type":"textarea","required":false,"options":[]},
+            {"code":"approved_missing","label":"经批准的缺失处置","type":"textarea","required":false,"options":[]},
+            {"code":"acceptance_result","label":"验收结论","type":"select","required":true,"options":["通过","有条件通过","不通过"]},
+            {"code":"handover_from","label":"移交人","type":"member_picker","required":true,"options":[]},
+            {"code":"acceptor","label":"验收人","type":"member_picker","required":true,"options":[]},
+            {"code":"accepted_at","label":"验收日期","type":"date_time","required":true,"options":[]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "inspection_checklist",
+          "reports": ["归档验收通过率"],
+          "alerts": ["一致性为不一致但验收结论为通过"]
+        },
+        {
+          "key": "frm_archive_loan",
+          "name": "借阅与返还",
+          "node_type": "flow_form",
+          "purpose": "档案借出登记、用途、预计与实际返还、状态；借出不删除电子版本",
+          "fields": [
+            {"code":"archive","label":"档案","type":"select_data","required":true,"options":[]},
+            {"code":"borrower","label":"借阅人","type":"member_picker","required":true,"options":[]},
+            {"code":"purpose","label":"借阅用途","type":"textarea","required":true,"options":[]},
+            {"code":"loan_date","label":"借出日期","type":"date_time","required":true,"options":[]},
+            {"code":"due_date","label":"预计返还日期","type":"date_time","required":true,"options":[]},
+            {"code":"return_date","label":"实际返还日期","type":"date_time","required":false,"options":[]},
+            {"code":"condition","label":"返还状态说明","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["借出中","已返还","逾期"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "simple_record",
+          "reports": ["借阅与逾期统计"],
+          "alerts": ["超过预计返还日期仍未返还的档案"]
+        }
+      ]
+    },
+    {
+      "key": "disclosure",
+      "name": "告知与信息公开",
+      "priority": "recommended",
+      "purpose": "报告公开与现场告知是不同事项：公开任务记录适用依据、项目属性、完成时点、期限、拟公开内容、保密审查、公开副本、发布位置与凭证；上传附件不等于已报送",
+      "regulation_refs": ["需求说明书 B18","需求说明书 18 告知公开","S1 管理办法 信息公开","S3 应急〔2023〕99号 季度公开","需求说明书 R38"],
+      "forms": [
+        {
+          "key": "frm_disclosure_task",
+          "name": "公开任务",
+          "node_type": "flow_form",
+          "purpose": "法定安全评价报告的公开任务：依据、属性、完成时点、期限、脱敏复核、公开版副本、发布位置时间与凭证；更新或撤回另记",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"report","label":"报告","type":"select_data","required":true,"options":[]},
+            {"code":"legal_basis","label":"适用依据","type":"input_text","required":true,"options":[]},
+            {"code":"project_attribute","label":"项目属性","type":"select","required":true,"options":["法定安全评价报告","非法定咨询成果","待判断"]},
+            {"code":"completed_at","label":"报告完成时点","type":"date_time","required":true,"options":[]},
+            {"code":"deadline","label":"公开期限","type":"date_time","required":true,"options":[]},
+            {"code":"planned_content","label":"拟公开内容","type":"textarea","required":true,"options":[]},
+            {"code":"confidentiality_review","label":"保密与脱敏审查","type":"select","required":true,"options":["未审","已审通过","需脱敏处理","依法不公开"]},
+            {"code":"public_copy","label":"公开版副本","type":"attachment","required":false,"options":[]},
+            {"code":"publish_location","label":"发布位置","type":"input_text","required":false,"options":[]},
+            {"code":"published_at","label":"实际公开时间","type":"date_time","required":false,"options":[]},
+            {"code":"evidence","label":"公开凭证","type":"attachment","required":false,"options":[]},
+            {"code":"update_or_withdraw","label":"更新或撤回记录","type":"textarea","required":false,"options":[]},
+            {"code":"owner","label":"经办人","type":"member_picker","required":true,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待公开","已公开","已更新","已撤回","不适用"]}
+          ],
+          "approval_hint": "owner_then_leader",
+          "print_hint": "standard_document",
+          "reports": ["按季度统计公开任务完成情况"],
+          "alerts": ["公开期限临近 7 天内仍未公开的任务","状态为已公开但没有公开凭证的任务"]
+        }
+      ]
+    },
+    {
+      "key": "customer_service",
+      "name": "客户服务与续约",
+      "priority": "recommended",
+      "purpose": "交付后回访、问题答复、服务任务与满意反馈定位到项目与报告版本；续约机会只按合同、许可或客户计划等有依据的日期建立，不默认每年重做评价",
+      "regulation_refs": ["需求说明书 B19","需求说明书 5 客户服务衔接","需求说明书 18 客户服务与续约"],
+      "forms": [
+        {
+          "key": "frm_customer_visit",
+          "name": "客户回访与服务",
+          "node_type": "form",
+          "purpose": "回访时间、回访人、客户联系人、报告使用情况、未决问题、服务任务、满意反馈与后续行动",
+          "fields": [
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"project","label":"项目","type":"select_data","required":false,"options":[]},
+            {"code":"visit_date","label":"回访时间","type":"date_time","required":true,"options":[]},
+            {"code":"visitor","label":"回访人","type":"member_picker","required":true,"options":[]},
+            {"code":"contact","label":"客户联系人","type":"input_text","required":true,"options":[]},
+            {"code":"report_usage","label":"报告使用情况","type":"textarea","required":false,"options":[]},
+            {"code":"open_issues","label":"未决问题","type":"textarea","required":false,"options":[]},
+            {"code":"service_tasks","label":"服务任务","type":"textarea","required":false,"options":[]},
+            {"code":"satisfaction","label":"满意度","type":"select","required":false,"options":["满意","基本满意","不满意"]},
+            {"code":"feedback","label":"客户反馈","type":"textarea","required":false,"options":[]},
+            {"code":"follow_up","label":"后续行动","type":"textarea","required":false,"options":[]},
+            {"code":"next_date","label":"下次回访日期","type":"date_time","required":false,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按客户统计回访与满意度"],
+          "alerts": ["交付后 30 天未回访的项目"]
+        },
+        {
+          "key": "frm_renewal_lead",
+          "name": "续约与变化线索",
+          "node_type": "form",
+          "purpose": "合同到期、许可事项到期、工艺装置变化、新增项目或客户计划形成的服务机会；来源与核实日期必填，转为商机后关联",
+          "fields": [
+            {"code":"customer","label":"客户","type":"select_data","required":true,"options":[]},
+            {"code":"site","label":"厂区","type":"select_data","required":false,"options":[]},
+            {"code":"lead_type","label":"线索类型","type":"select","required":true,"options":["合同到期","许可事项到期","工艺或装置变化","新增建设项目","客户年度计划","监管要求变化"]},
+            {"code":"basis","label":"到期或变化依据","type":"textarea","required":true,"options":[]},
+            {"code":"source","label":"来源","type":"input_text","required":true,"options":[]},
+            {"code":"verify_date","label":"核实日期","type":"date_time","required":true,"options":[]},
+            {"code":"service_opportunity","label":"服务机会","type":"textarea","required":true,"options":[]},
+            {"code":"owner","label":"跟进人","type":"member_picker","required":true,"options":[]},
+            {"code":"next_step","label":"下一步","type":"input_text","required":false,"options":[]},
+            {"code":"next_date","label":"下次跟进日期","type":"date_time","required":false,"options":[]},
+            {"code":"converted_to","label":"转为商机","type":"select_data","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["新线索","跟进中","已转商机","已关闭"]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按类型统计续约线索转化"],
+          "alerts": ["没有依据但状态为跟进中的线索"]
+        }
+      ]
+    },
+    {
+      "key": "project_cost",
+      "name": "项目成本与经营分析",
+      "priority": "optional",
+      "purpose": "项目预算、工时、费用与收款账龄：预算、已发生、已支付、已承诺未发生四个数分开；经营差额不称会计净利润；收费与技术结论分别控制",
+      "regulation_refs": ["需求说明书 B20","需求说明书 20 项目成本与经营贡献示例","需求说明书 18 经营指标口径"],
+      "forms": [
+        {
+          "key": "frm_project_budget",
+          "name": "项目预算",
+          "node_type": "form",
+          "purpose": "合同分配额与直接成本预算：人日、差旅、外部技术服务、印制与其他",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"allocated_amount","label":"合同分配额","type":"number","required":true,"options":[]},
+            {"code":"budget_direct_cost","label":"预算直接成本","type":"number","required":true,"options":[]},
+            {"code":"budget_labor_days","label":"预算人日","type":"number","required":false,"options":[]},
+            {"code":"budget_travel","label":"预算差旅","type":"number","required":false,"options":[]},
+            {"code":"budget_external","label":"预算外部技术服务","type":"number","required":false,"options":[]},
+            {"code":"budget_print","label":"预算印制","type":"number","required":false,"options":[]},
+            {"code":"approved_by","label":"预算确认人","type":"member_picker","required":true,"options":[]},
+            {"code":"note","label":"口径说明","type":"textarea","required":false,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按项目比较预算、已发生、已支付与已承诺"],
+          "alerts": ["已发生成本超过预算的项目"]
+        },
+        {
+          "key": "frm_timesheet",
+          "name": "工时记录",
+          "node_type": "flow_form",
+          "purpose": "项目、任务、成员、日期、工时、工作类型与说明",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"task","label":"任务或节点","type":"select","required":true,"options":["受理与任务安排","收资与资料审查","现场工作","分析与报告初稿","内部审校","外部评审与修订","签发与交付","公开归档与结案"]},
+            {"code":"member","label":"成员","type":"member_picker","required":true,"options":[]},
+            {"code":"work_date","label":"工作日期","type":"date_time","required":true,"options":[]},
+            {"code":"hours","label":"工时（小时）","type":"number","required":true,"options":[]},
+            {"code":"work_type","label":"工作类型","type":"select","required":true,"options":["现场","分析计算","报告编制","审校","商务","差旅","返工"]},
+            {"code":"description","label":"工作说明","type":"textarea","required":false,"options":[]},
+            {"code":"status","label":"状态","type":"select","required":true,"options":["待确认","已确认","已驳回"]}
+          ],
+          "approval_hint": "single_approver",
+          "print_hint": "simple_record",
+          "reports": ["按项目与成员统计工时","按工作类型统计返工工时"],
+          "alerts": ["单日工时超过 12 小时的记录"]
+        },
+        {
+          "key": "frm_expense",
+          "name": "费用与成本",
+          "node_type": "flow_form",
+          "purpose": "差旅、外部专家、检测技术服务、印制、返工等费用：金额、发生日期、支付状态、凭据与分摊依据；同一费用不在合同与项目两次计入",
+          "fields": [
+            {"code":"project","label":"项目","type":"select_data","required":true,"options":[]},
+            {"code":"expense_type","label":"费用类别","type":"select","required":true,"options":["差旅","外部专家支持","检测技术服务","印制","返工","共同成本分摊","其他"]},
+            {"code":"amount","label":"金额","type":"number","required":true,"options":[]},
+            {"code":"incurred_date","label":"发生日期","type":"date_time","required":true,"options":[]},
+            {"code":"paid_status","label":"支付状态","type":"select","required":true,"options":["已承诺未发生","已发生未支付","已支付"]},
+            {"code":"voucher","label":"凭据","type":"attachment","required":false,"options":[]},
+            {"code":"allocation_basis","label":"分摊依据","type":"textarea","required":false,"options":[]},
+            {"code":"applicant","label":"申请人","type":"member_picker","required":true,"options":[]},
+            {"code":"confirm_status","label":"确认状态","type":"select","required":true,"options":["待确认","已确认","已驳回"]}
+          ],
+          "approval_hint": "amount_threshold",
+          "print_hint": "standard_document",
+          "reports": ["按类别统计项目费用","预算与实际差异"],
+          "alerts": ["已承诺未发生超过 90 天仍未更新的费用"]
+        }
+      ]
+    },
+    {
+      "key": "legacy_migration",
+      "name": "历史迁移核验",
+      "priority": "optional",
+      "purpose": "存量客户、合同、在办项目、待收款与已签发未归档报告按实际阶段接续；真实形成日期与导入日期分开，不伪造旧节点完成记录",
+      "regulation_refs": ["需求说明书 Q34","需求说明书 F40","需求说明书 R43"],
+      "forms": [
+        {
+          "key": "frm_migration_check",
+          "name": "历史迁移核验",
+          "node_type": "form",
+          "purpose": "原来源、对象映射、历史版本、真实形成与导入日期、缺失冲突、核验结果与使用限制",
+          "fields": [
+            {"code":"batch_no","label":"迁移批次","type":"input_text","required":true,"options":[]},
+            {"code":"source_system","label":"原来源系统或台账","type":"input_text","required":true,"options":[]},
+            {"code":"object_type","label":"对象类型","type":"select","required":true,"options":["客户","联系人","合同","项目","报告","应收","档案"]},
+            {"code":"source_ref","label":"原编号","type":"input_text","required":true,"options":[]},
+            {"code":"mapped_to","label":"映射到的新记录","type":"input_text","required":false,"options":[]},
+            {"code":"history_versions","label":"历史版本说明","type":"textarea","required":false,"options":[]},
+            {"code":"formed_date","label":"真实形成日期","type":"date_time","required":true,"options":[]},
+            {"code":"imported_at","label":"导入日期","type":"date_time","required":true,"options":[]},
+            {"code":"gaps_conflicts","label":"缺失与冲突","type":"textarea","required":false,"options":[]},
+            {"code":"verify_result","label":"核验结果","type":"select","required":true,"options":["通过","有限制通过","不通过","待核验"]},
+            {"code":"use_limits","label":"使用限制","type":"textarea","required":false,"options":[]},
+            {"code":"verifier","label":"核验人","type":"member_picker","required":true,"options":[]}
+          ],
+          "approval_hint": null,
+          "print_hint": "simple_record",
+          "reports": ["按对象类型统计迁移核验结果"],
+          "alerts": ["核验不通过但已被业务引用的迁移记录"]
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "key": "service_subject",
+      "title": "贵机构主要做什么业务？",
+      "type": "single",
+      "options": ["安全评价机构（第三方技术服务）","企业内部的安全管理部门","综合咨询机构（含安评）","检测检验机构"],
+      "recommended": "安全评价机构（第三方技术服务）",
+      "why": "这一题决定系统是「机构的经营与项目交付」还是「企业自己的安全生产台账」，两者的对象完全不同。本专家默认按安全评价机构设计；企业内部安全管理应切换到安全生产管理专家",
+      "affects": ["crm_customer","intake_project"]
+    },
+    {
+      "key": "service_types",
+      "title": "主要承接哪些评价类型？",
+      "type": "multiple",
+      "options": ["安全预评价","安全验收评价","安全现状评价","专项咨询（HAZOP、风险专题等）","年度安全顾问"],
+      "recommended": ["安全预评价","安全验收评价","安全现状评价"],
+      "why": "评价类型决定资料清单、项目阶段、报告结构和签发条件。三类法定评价是绝大多数机构的主业，先按它们生成覆盖面最全；专项咨询和年度顾问按任务走，不强套法定安评节点",
+      "affects": ["intake_project","document_collection","report_authoring"]
+    },
+    {
+      "key": "industries",
+      "title": "客户主要集中在哪些行业？",
+      "type": "multiple",
+      "options": ["危险化学品生产储存使用","非煤矿山与尾矿库","金属冶炼","工贸（机械、轻工、纺织等）","仓储物流","其他"],
+      "recommended": ["危险化学品生产储存使用","工贸（机械、轻工、纺织等）"],
+      "why": "行业决定资料包、评价单元模板和资质范围核对。危化与工贸是最常见组合；矿山、冶炼有各自的专项图纸与专业配备要求，答了才加载，不把危化工艺清单强套所有客户",
+      "affects": ["chemicals_sds","drawings","hazard_analysis"]
+    },
+    {
+      "key": "materials_scope",
+      "title": "项目是否经常涉及危险化学品，需要管 SDS？",
+      "type": "single",
+      "options": ["经常涉及，需要管物料清单与 SDS","偶尔涉及，按项目判断","基本不涉及"],
+      "recommended": "经常涉及，需要管物料清单与 SDS",
+      "why": "SDS 匹配、参数冲突和数量口径是危化类项目最容易出错的地方，单独建模才能把「纯物质 SDS 替代混合物」「年耗量当最大存在量」这类问题拦住。不涉及危化的机构不需要这一块",
+      "affects": ["chemicals_sds"]
+    },
+    {
+      "key": "crm_start",
+      "title": "CRM 要从哪一步开始管？",
+      "type": "single",
+      "options": ["从线索和商机开始","从已有客户和合同开始","只管项目，不管商务"],
+      "recommended": "从线索和商机开始",
+      "why": "从线索开始才能看到商机转化和丢单原因；只管合同的机构往往是因为商务在老板一个人手里。先按完整链路生成，不需要的阶段在目录确认时删掉即可",
+      "affects": ["crm_pipeline","contract_billing"]
+    },
+    {
+      "key": "pricing_mode",
+      "title": "通常怎样报价和成交？",
+      "type": "multiple",
+      "options": ["直接委托、固定价","按范围核价后报价","招投标","年度框架服务","政府采购"],
+      "recommended": ["直接委托、固定价","按范围核价后报价"],
+      "why": "招投标要管响应文件、人员承诺和保证金；年度框架要管服务单与额度核销。两者都答了才展开，大多数机构以直接委托为主",
+      "affects": ["bidding_framework","crm_pipeline"]
+    },
+    {
+      "key": "customer_structure",
+      "title": "客户通常是怎样的结构？",
+      "type": "single",
+      "options": ["单一法人单厂区为主","同一客户有多个厂区","集团签约、分厂执行","以上都有"],
+      "recommended": "同一客户有多个厂区",
+      "why": "客户、法人、厂区、装置不一定一一对应。厂区作为独立对象一开始就要留出来，否则后补要改所有项目和报告的关联；集团签约还要分清签约、付款与受评主体",
+      "affects": ["crm_customer","contract_billing"]
+    },
+    {
+      "key": "contract_split",
+      "title": "合同和项目怎样对应？",
+      "type": "single",
+      "options": ["一合同一项目","一合同多项目","多份合同共同支持一个项目","以上都有"],
+      "recommended": "一合同多项目",
+      "why": "合同金额要按范围行分摊到项目，只计一次。一合同多项目是集团客户和多厂区客户的常态；多合同支持一个项目要记录各自范围与付款责任，不自动合并评价范围",
+      "affects": ["contract_billing","intake_project"]
+    },
+    {
+      "key": "payment_terms",
+      "title": "收款一般怎样约定？",
+      "type": "multiple",
+      "options": ["预付款","阶段款","交付款","尾款或质保款"],
+      "recommended": ["预付款","交付款","尾款或质保款"],
+      "why": "付款节点形成收款计划与应收，收款按明细核销。尾款未收不能阻止技术归档，也不能让客户用尾款换结论——这两件事都要靠收款与技术分开记录来保证",
+      "affects": ["contract_billing"]
+    },
+    {
+      "key": "first_goal",
+      "title": "一期最想先解决什么？",
+      "type": "multiple",
+      "options": ["收款跟踪","项目进度","报告质量","资料完整","档案合规"],
+      "recommended": ["项目进度","报告质量"],
+      "why": "一期目标决定先演示哪条业务链。进度和报告质量是机构最直接的痛点，也最容易在两周内见效；收款与档案依赖前面的数据齐备",
+      "affects": ["project_plan","report_authoring"]
+    },
+    {
+      "key": "drawing_status",
+      "title": "客户的图纸通常处于什么状态？",
+      "type": "multiple",
+      "options": ["有设计版图纸","有竣工版图纸","有现状核实版","多数差异未知"],
+      "recommended": ["有设计版图纸","有竣工版图纸"],
+      "why": "设计图、竣工图与现状核实图分开标识才能做图实核对；预评价只有设计图是正常的，不能把竣工图设为一律必需件",
+      "affects": ["drawings"]
+    },
+    {
+      "key": "report_collab",
+      "title": "报告正文需要怎样协作？",
+      "type": "single",
+      "options": ["只管报告文件上传与版本","分章节任务加合稿","结构化正文在线编制"],
+      "recommended": "分章节任务加合稿",
+      "why": "区分「报告文件版本管理」和「完整文档编辑」。分章节任务配合 Word/PDF 版本管理是机构最常见的做法；结构化在线编制需要平台另有能力支撑",
+      "affects": ["report_authoring"]
+    },
+    {
+      "key": "rectification_depth",
+      "title": "整改跟踪要做到什么程度？",
+      "type": "single",
+      "options": ["只提对策建议","记录客户回执","书面资料复核","现场复勘复核"],
+      "recommended": "书面资料复核",
+      "why": "承诺、提交照片、资料复核与现场复核是四个层次，分别记录才不会把「客户说改了」当成「已复核关闭」。书面复核是大多数合同约定的默认档，现场复勘按合同次数走",
+      "affects": ["findings_rectification","site_survey"]
+    },
+    {
+      "key": "external_review",
+      "title": "报告是否要经过外部评审？",
+      "type": "multiple",
+      "options": ["客户评审","专家评审会议","监管反馈","均无"],
+      "recommended": ["专家评审会议"],
+      "why": "外部评审意见要逐项销项并定位到报告版本；客户满意不等于技术认可。答了才生成评审记录与意见处置",
+      "affects": ["issuance_delivery","report_authoring"]
+    },
+    {
+      "key": "external_inputs",
+      "title": "是否引用外部成果或外部专家？",
+      "type": "multiple",
+      "options": ["检测检验报告","外部专家支持","既往评价或其他专业成果","不引用"],
+      "recommended": ["检测检验报告"],
+      "why": "外部成果只在可用范围内作为输入，由机构审核适用性；外部专家支持要有回避声明和委托边界，不得变相转包。引用越多，来源与限制越要记清",
+      "affects": ["qualification","site_survey"]
+    },
+    {
+      "key": "disclosure",
+      "title": "报告公开与现场告知怎么执行？",
+      "type": "single",
+      "options": ["法定报告需公开报送，现场需告知","只做现场技术服务告知","均不适用"],
+      "recommended": "法定报告需公开报送，现场需告知",
+      "why": "现行管理办法对现场技术服务告知与报告公开有不同要求。公开任务要有依据、期限、脱敏审查与凭证，系统提醒不等于已公开；按适用属性配置，不把所有咨询成果一律公开",
+      "affects": ["disclosure","site_survey"]
+    },
+    {
+      "key": "archive_requirements",
+      "title": "档案有哪些要求？",
+      "type": "multiple",
+      "options": ["电子档案","纸质案卷与存放位置","借阅与返还","保存期限与销毁"],
+      "recommended": ["电子档案","纸质案卷与存放位置","借阅与返还"],
+      "why": "纸电一致、签发版与归档版一致是归档验收的核心。保存期限按依据记录而不是统一虚构年限；借阅不删除电子版本",
+      "affects": ["archives"]
+    },
+    {
+      "key": "cost_tracking",
+      "title": "项目成本与工时要管到多细？",
+      "type": "single",
+      "options": ["不管成本","只记项目工时","工时加费用","预算、已发生、已支付、已承诺四个数都要"],
+      "recommended": "工时加费用",
+      "why": "工时与费用是算项目经营贡献的最小数据。预算与承诺未发生费用能更准确，但对填报要求高，建议先从工时加费用起步；本系统不替代财务核算",
+      "affects": ["project_cost"]
+    },
+    {
+      "key": "after_service",
+      "title": "报告交付后还做哪些客户服务？",
+      "type": "multiple",
+      "options": ["客户回访","投诉处理","整改复核委托","续约与年度顾问"],
+      "recommended": ["客户回访","续约与年度顾问"],
+      "why": "回访和续约线索是经营的下一轮起点；续约机会只按合同、许可或客户计划等有依据的日期建立，不默认每年重做评价",
+      "affects": ["customer_service","quality_improvement"]
+    },
+    {
+      "key": "legacy_migration",
+      "title": "有没有存量项目要迁进来？",
+      "type": "single",
+      "options": ["有在办项目与待收款要迁","只迁历史客户与合同","全新开始"],
+      "recommended": "只迁历史客户与合同",
+      "why": "历史客户与合同是 CRM 的起点，迁移成本低且容易对平；在办项目要按实际阶段接续，不能伪造旧节点完成记录。答了「有在办」才生成迁移核验表",
+      "affects": ["legacy_migration"]
+    },
+    {
+      "key": "existing_systems",
+      "title": "哪些既有系统要保留并衔接？",
+      "type": "multiple",
+      "options": ["财务软件","OA 审批","电子签章","档案系统","都没有"],
+      "recommended": ["财务软件"],
+      "why": "客户、合同、收款与文件每类都要有唯一权威来源。财务软件通常保留，本系统只做应收与到账核销台账并提供对账口径，不另做完整财务",
+      "affects": ["contract_billing","archives"]
+    },
+    {
+      "key": "confidentiality",
+      "title": "客户资料是否有保密要求？",
+      "type": "single",
+      "options": ["有配方、工艺等涉密资料","一般商业秘密","无特殊要求"],
+      "recommended": "一般商业秘密",
+      "why": "保密级别决定公开版制作、脱敏复核和交付范围。多数客户资料属一般商业秘密；涉密工艺与配方要在资料登记时标记，公开时不能整包发布",
+      "affects": ["disclosure","document_collection"]
+    }
+  ],
+  "completeness_rules": [
+    {"kind":"module_required","module":"crm_customer"},
+    {"kind":"module_required","module":"crm_pipeline"},
+    {"kind":"module_required","module":"contract_billing"},
+    {"kind":"module_required","module":"intake_project"},
+    {"kind":"module_required","module":"project_plan"},
+    {"kind":"module_required","module":"qualification"},
+    {"kind":"module_required","module":"document_collection"},
+    {"kind":"module_required","module":"site_survey"},
+    {"kind":"module_required","module":"basis_methods"},
+    {"kind":"module_required","module":"hazard_analysis"},
+    {"kind":"module_required","module":"findings_rectification"},
+    {"kind":"module_required","module":"report_authoring"},
+    {"kind":"module_required","module":"issuance_delivery"},
+    {"kind":"module_required","module":"archives"},
+    {"kind":"field_required","form":"frm_customer","code":"credit_code"},
+    {"kind":"field_required","form":"frm_customer_site","code":"site_address"},
+    {"kind":"field_required","form":"frm_customer_contact","code":"roles"},
+    {"kind":"field_required","form":"frm_contract","code":"signing_party"},
+    {"kind":"field_required","form":"frm_contract","code":"assessed_party"},
+    {"kind":"field_required","form":"frm_contract","code":"paying_party"},
+    {"kind":"field_required","form":"frm_contract","code":"scope_lines"},
+    {"kind":"field_required","form":"frm_opportunity","code":"capability_check"},
+    {"kind":"field_required","form":"frm_quotation","code":"assumptions"},
+    {"kind":"field_required","form":"frm_receivable_plan","code":"due_date"},
+    {"kind":"field_required","form":"frm_receivable_plan","code":"ar_status"},
+    {"kind":"field_required","form":"frm_receipt","code":"allocations"},
+    {"kind":"field_required","form":"frm_receipt","code":"unallocated_amount"},
+    {"kind":"field_required","form":"frm_invoice","code":"red_flag"},
+    {"kind":"field_required","form":"frm_intake_review","code":"exclusions"},
+    {"kind":"field_required","form":"frm_intake_review","code":"qualification_match"},
+    {"kind":"field_required","form":"frm_intake_review","code":"conflict_check"},
+    {"kind":"field_required","form":"frm_intake_review","code":"conclusion"},
+    {"kind":"field_required","form":"frm_project","code":"legal_leader"},
+    {"kind":"field_required","form":"frm_project","code":"baseline_date"},
+    {"kind":"field_required","form":"frm_project","code":"department"},
+    {"kind":"field_required","form":"frm_project_plan","code":"completion_evidence"},
+    {"kind":"field_required","form":"frm_project_suspension","code":"resume_conditions"},
+    {"kind":"field_required","form":"frm_org_qualification","code":"valid_until"},
+    {"kind":"field_required","form":"frm_staff_qualification","code":"employment_type"},
+    {"kind":"field_required","form":"frm_staff_qualification","code":"assessor_level"},
+    {"kind":"field_required","form":"frm_project_fit","code":"check_point"},
+    {"kind":"field_required","form":"frm_external_expert","code":"conflict_declaration"},
+    {"kind":"field_required","form":"frm_document_request","code":"necessity"},
+    {"kind":"field_required","form":"frm_document_request","code":"not_applicable_reason"},
+    {"kind":"field_required","form":"frm_document_register","code":"version"},
+    {"kind":"field_required","form":"frm_document_register","code":"adopted"},
+    {"kind":"field_required","form":"frm_document_review","code":"review_status"},
+    {"kind":"field_required","form":"frm_document_review","code":"correction_status"},
+    {"kind":"field_required","form":"frm_site_notice","code":"receipt_status"},
+    {"kind":"field_required","form":"frm_site_survey","code":"attendees"},
+    {"kind":"field_required","form":"frm_site_survey","code":"uncovered_areas"},
+    {"kind":"field_required","form":"frm_evidence","code":"original"},
+    {"kind":"field_required","form":"frm_evidence","code":"captured_at"},
+    {"kind":"field_required","form":"frm_measurement_ref","code":"issuer_capability"},
+    {"kind":"field_required","form":"frm_basis_applicability","code":"status"},
+    {"kind":"field_required","form":"frm_basis_applicability","code":"verify_date"},
+    {"kind":"field_required","form":"frm_method_selection","code":"limitations"},
+    {"kind":"field_required","form":"frm_assessment_unit","code":"exclusion_basis"},
+    {"kind":"field_required","form":"frm_calculation","code":"assumptions"},
+    {"kind":"field_required","form":"frm_calculation","code":"review_result"},
+    {"kind":"field_required","form":"frm_fact_judgement","code":"counter_evidence"},
+    {"kind":"field_required","form":"frm_change_impact","code":"correction_basis"},
+    {"kind":"field_required","form":"frm_finding","code":"target_state"},
+    {"kind":"field_required","form":"frm_finding","code":"verification_method"},
+    {"kind":"field_required","form":"frm_finding","code":"status"},
+    {"kind":"field_required","form":"frm_rectification_feedback","code":"review_conclusion"},
+    {"kind":"field_required","form":"frm_rectification_feedback","code":"customer_contact"},
+    {"kind":"field_required","form":"frm_report","code":"version_label"},
+    {"kind":"field_required","form":"frm_report","code":"document_snapshot"},
+    {"kind":"field_required","form":"frm_review_comment","code":"reviewed_version"},
+    {"kind":"field_required","form":"frm_review_comment","code":"modification_evidence"},
+    {"kind":"field_required","form":"frm_review_comment","code":"status"},
+    {"kind":"field_required","form":"frm_issuance","code":"precheck"},
+    {"kind":"field_required","form":"frm_delivery","code":"receipt_status"},
+    {"kind":"field_required","form":"frm_report_correction","code":"superseded_version"},
+    {"kind":"field_required","form":"frm_report_correction","code":"notify_targets"},
+    {"kind":"field_required","form":"frm_archive_item","code":"retention_basis"},
+    {"kind":"field_required","form":"frm_archive_item","code":"missing_disposition"},
+    {"kind":"field_required","form":"frm_archive_acceptance","code":"consistency_check"}
+  ],
+  "glossary": [
+    {"term":"安全评价机构","explain":"依法取得资质、为企业提供安全预评价、验收评价、现状评价等技术服务的第三方机构。本专家管的是机构自己的经营与项目交付，不是受评企业的日常安全生产台账"},
+    {"term":"预评价 / 验收评价 / 现状评价","explain":"分别对应拟建、建成待验收、在产三个阶段。资料基线、报告结构和签发条件都不同；预评价要的是设计资料，不能要求尚未产生的竣工图"},
+    {"term":"签约主体 / 受评主体 / 付款主体","explain":"集团签约、分厂受评、总部付款是常态。三者在合同上分别记录，项目锁定实际受评主体与厂区，不默认相同"},
+    {"term":"合同范围行","explain":"合同里一条可交付的服务：厂区、装置或项目、阶段、成果、份数介质、整改复核次数。项目绑定范围行，金额按范围行分摊，只计一次"},
+    {"term":"收费五类事实","explain":"收款计划、应收确认、开票、实际到账、核销与退款。计划不是应收，开票不是到账，到账要按明细分配到合同与项目"},
+    {"term":"承接审查","explain":"受理前核对拟承接服务、机构资质范围、所需专业、现场可达性、资料可获得性与利益关联，输出接受、有条件接受待补充、不接受三种结论"},
+    {"term":"法定项目组组长","explain":"按现行管理办法须同时满足：本机构专职、相关专业中级及以上注册安全工程师、相关高级职称或二级以上安全评价师、本行业工作四年以上。经营负责人不自动等于组长"},
+    {"term":"专职技术人员","explain":"与本机构有劳动合同关系并由本机构缴纳社会保险的技术人员。兼职与外部专家分别标识，外部专家不替代项目组法定配置"},
+    {"term":"现场技术服务告知","explain":"开展现场技术服务前七个工作日内书面告知项目实施地资质认可机关。要记录真实提交凭证与回执，系统提醒不等于已告知"},
+    {"term":"资料三类状态","explain":"提供状态（待提供/部分/已提供/不适用）、审查状态（未审/待核实/可采用/限范围采用/不匹配/被替代）、补正状态（待反馈/已反馈/待复核/已解决）。收到不等于可采用"},
+    {"term":"本次采用","explain":"某份资料、SDS 或图纸的某个版本被确定为本项目的引用依据。同一对象只能有一个本次采用版本，新版本到达后由人工确认切换"},
+    {"term":"SDS / MSDS","explain":"化学品安全技术说明书，内容与编写参考 GB/T 16483 与 GB/T 17519。SDS 描述产品性质，不证明库存；纯物质 SDS 不能替代混合物；不设统一失效年限"},
+    {"term":"数量口径","explain":"年耗量、库存量、罐容、设计量与评价采用量是不同的数。重大危险源等判断只能用评价采用量，并记录换算依据"},
+    {"term":"图实差异","explain":"图纸与现场不一致的事实：关联位号、图中位置、现场证据、原因与受影响的记录、计算、章节。只改报告文字不算解决"},
+    {"term":"非比例图","explain":"PFD、P&ID 通常是示意表达，无比例不算缺件，但不能按图面距离量实距。间距判断要有可核实的尺寸或测量证据"},
+    {"term":"评价单元","explain":"按设施、活动、物料与工况划分的分析边界。每个单元有责任专业、方法与证据；共用设施建立接口，排除范围写出依据"},
+    {"term":"整改四层","explain":"客户承诺、提交证据、机构资料复核、机构现场复核。分别记录，不能用一个「已完成」合并；机构人员负责技术复核，客户联系人负责反馈"},
+    {"term":"意见关闭","explain":"审校意见有修改定位、修改证据和复核人结论才算关闭。仅回复「已修改」显示为已回复待复核；不采纳、撤回与合并要有说明，不删除记录"},
+    {"term":"报告版本类型","explain":"初稿、送审稿、修订稿、签发版、交付版、公开版。签发版固定保留，后续变更形成新版本并通知；归档版必须与签发版一致"},
+    {"term":"四种结案","explain":"技术结案、交付完成、归档验收、合同履约与回款完成分别记录。项目可以已交付待回款，或收费结清仍待归档；尾款未收不阻止归档"},
+    {"term":"商务独立","explain":"付款、客户满意与商务压力不得改变技术事实、审核意见和评价结论。报价与合同不承诺保证取证、包通过"}
+  ],
+  "print_templates": [],
+  "data_flows": [
+    {
+      "code": "receivable_overdue_alert",
+      "name": "应收逾期预警",
+      "kind": "alert",
+      "priority": 10,
+      "schedule": "daily_1",
+      "description": "列出已到期但未核销完的应收，按逾期天数分级，盯到催收责任人头上。收款与开票分别统计，欠款不影响技术结案。",
+      "source": {
+        "form_key": "frm_receivable_plan",
+        "form_name": "收款计划与应收",
+        "slots": {
+          "contract": {"code":"contract","label":"合同","aliases":["合同编号"],"type":"string"},
+          "milestone": {"code":"milestone","label":"付款节点","aliases":["节点"],"type":"string"},
+          "due": {"code":"due_date","label":"到期日","aliases":["到期日期"],"type":"date"},
+          "amount": {"code":"due_amount","label":"应收金额","aliases":["金额"],"type":"number"},
+          "settled": {"code":"settled_amount","label":"已核销金额","aliases":["已收金额"],"type":"number"},
+          "owner": {"code":"owner","label":"催收责任人","aliases":["责任人"],"type":"string"},
+          "status": {"code":"ar_status","label":"应收状态","aliases":["状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"contract","as":"合同"},
+            {"slot":"milestone","as":"付款节点"},
+            {"slot":"amount","as":"应收金额","type":"number"},
+            {"slot":"settled","as":"已核销金额","type":"number"},
+            {"slot":"owner","as":"催收责任人"},
+            {"slot":"status","as":"应收状态"}
+          ],
+          "formulas": [
+            {"name":"逾期天数","type":"integer","expression":"DATEDIFF(TODAY(),[{{due}}])"},
+            {"name":"预警级别","type":"string","expression":"IFS(DATEDIFF(TODAY(),[{{due}}])>90,'严重逾期',DATEDIFF(TODAY(),[{{due}}])>30,'逾期',TRUE(),'临期')"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"逾期天数","operator":">","value":"0"},
+            {"column":"应收状态","operator":"!=","value":"已核销"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "应收逾期预警"
+      }
+    },
+    {
+      "code": "opportunity_pipeline_report",
+      "name": "商机阶段统计",
+      "kind": "report",
+      "priority": 20,
+      "schedule": "weekly_mon_1",
+      "description": "按商机阶段与跟进成员统计商机数量与预计金额，看转化漏斗卡在哪一步。未关闭的机会不算输单。",
+      "source": {
+        "form_key": "frm_opportunity",
+        "form_name": "线索与商机",
+        "slots": {
+          "no": {"code":"opp_no","label":"商机编号","aliases":["编号"],"type":"string"},
+          "stage": {"code":"stage","label":"商机阶段","aliases":["阶段"],"type":"string"},
+          "budget": {"code":"budget","label":"预算或预计金额","aliases":["预计金额","预算"],"type":"number"},
+          "owner": {"code":"owner","label":"跟进成员","aliases":["负责人"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"no","as":"商机编号"},
+            {"slot":"stage","as":"商机阶段"},
+            {"slot":"budget","as":"预计金额","type":"number"},
+            {"slot":"owner","as":"跟进成员"}
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {"column":"商机阶段","type":"string"},
+            {"column":"跟进成员","type":"string"}
+          ],
+          "metrics": [
+            {"func":"count","column":"商机编号","type":"string","as":"商机数"},
+            {"func":"sum","column":"预计金额","type":"number","as":"预计金额合计"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "商机阶段统计"
+      }
+    },
+    {
+      "code": "project_milestone_delay_alert",
+      "name": "项目节点逾期预警",
+      "kind": "alert",
+      "priority": 30,
+      "schedule": "daily_1",
+      "description": "列出已过计划结束日仍未完成的项目节点。节点完成要靠完成证据，不靠手工拖进度。",
+      "source": {
+        "form_key": "frm_project_plan",
+        "form_name": "项目计划与节点",
+        "slots": {
+          "project": {"code":"project","label":"项目","aliases":["项目名称"],"type":"string"},
+          "milestone": {"code":"milestone","label":"节点","aliases":["里程碑"],"type":"string"},
+          "planned_end": {"code":"planned_end","label":"原计划结束","aliases":["计划结束"],"type":"date"},
+          "owner": {"code":"owner","label":"节点负责人","aliases":["负责人"],"type":"string"},
+          "status": {"code":"status","label":"节点状态","aliases":["状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"project","as":"项目"},
+            {"slot":"milestone","as":"节点"},
+            {"slot":"owner","as":"节点负责人"},
+            {"slot":"status","as":"节点状态"}
+          ],
+          "formulas": [
+            {"name":"逾期天数","type":"integer","expression":"DATEDIFF(TODAY(),[{{planned_end}}])"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"逾期天数","operator":">","value":"0"},
+            {"column":"节点状态","operator":"!=","value":"已完成"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "项目节点逾期预警"
+      }
+    },
+    {
+      "code": "finding_closure_report",
+      "name": "问题整改闭环统计",
+      "kind": "report",
+      "priority": 40,
+      "schedule": "weekly_mon_1",
+      "description": "按项目统计问题总数、复核通过数与闭环率。只有机构复核通过才算关闭，客户承诺和上传照片不算。",
+      "source": {
+        "form_key": "frm_finding",
+        "form_name": "问题与对策建议",
+        "slots": {
+          "no": {"code":"finding_no","label":"问题编号","aliases":["编号"],"type":"string"},
+          "project": {"code":"project","label":"项目","aliases":["项目名称"],"type":"string"},
+          "status": {"code":"status","label":"状态","aliases":["问题状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"no","as":"问题编号"},
+            {"slot":"project","as":"项目"}
+          ],
+          "formulas": [
+            {"name":"已关闭","type":"integer","expression":"IF([{{status}}]='复核通过',1,0)"},
+            {"name":"待复核","type":"integer","expression":"IF([{{status}}]='待复核',1,0)"}
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {"column":"项目","type":"string"}
+          ],
+          "metrics": [
+            {"func":"count","column":"问题编号","type":"string","as":"问题总数"},
+            {"func":"sum","column":"已关闭","type":"number","as":"已关闭数"},
+            {"func":"sum","column":"待复核","type":"number","as":"待复核数"}
+          ]
+        },
+        {
+          "type": "derive",
+          "name": "指标计算",
+          "formulas": [
+            {"name":"闭环率(%)","type":"number","expression":"ROUND([已关闭数]/[问题总数]*100,1)"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "问题整改闭环统计"
+      }
+    },
+    {
+      "code": "review_comment_closure_report",
+      "name": "审校意见关闭率",
+      "kind": "report",
+      "priority": 50,
+      "schedule": "daily_2",
+      "description": "按报告统计意见总数与已关闭数。12 条意见只有 10 条复核关闭就显示 10/12，回复「已修改」不算关闭。",
+      "source": {
+        "form_key": "frm_review_comment",
+        "form_name": "报告审校意见",
+        "slots": {
+          "no": {"code":"comment_no","label":"意见编号","aliases":["编号"],"type":"string"},
+          "report": {"code":"report","label":"报告","aliases":["报告编号"],"type":"string"},
+          "status": {"code":"status","label":"状态","aliases":["意见状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"no","as":"意见编号"},
+            {"slot":"report","as":"报告"}
+          ],
+          "formulas": [
+            {"name":"已关闭","type":"integer","expression":"IF([{{status}}]='已关闭',1,0)"}
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {"column":"报告","type":"string"}
+          ],
+          "metrics": [
+            {"func":"count","column":"意见编号","type":"string","as":"意见总数"},
+            {"func":"sum","column":"已关闭","type":"number","as":"已关闭数"}
+          ]
+        },
+        {
+          "type": "derive",
+          "name": "指标计算",
+          "formulas": [
+            {"name":"关闭率(%)","type":"number","expression":"ROUND([已关闭数]/[意见总数]*100,1)"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "审校意见关闭率"
+      }
+    },
+    {
+      "code": "qualification_expiry_alert",
+      "name": "资质有效期预警",
+      "kind": "alert",
+      "priority": 60,
+      "schedule": "daily_1",
+      "description": "列出 180 天内到期或已过期的机构资质。预警针对证书有效期与持续条件，不预设全国统一年审。",
+      "source": {
+        "form_key": "frm_org_qualification",
+        "form_name": "机构资质",
+        "slots": {
+          "cert": {"code":"cert_no","label":"证书编号","aliases":["编号"],"type":"string"},
+          "authority": {"code":"issuing_authority","label":"认可机关","aliases":["发证机关"],"type":"string"},
+          "expire": {"code":"valid_until","label":"有效期至","aliases":["到期日"],"type":"date"},
+          "status": {"code":"status","label":"资质状态","aliases":["状态"],"type":"string"},
+          "owner": {"code":"owner","label":"资质管理员","aliases":["负责人"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"cert","as":"证书编号"},
+            {"slot":"authority","as":"认可机关"},
+            {"slot":"status","as":"资质状态"},
+            {"slot":"owner","as":"资质管理员"}
+          ],
+          "formulas": [
+            {"name":"剩余天数","type":"integer","expression":"DATEDIFF([{{expire}}],TODAY())"},
+            {"name":"预警级别","type":"string","expression":"IFS(DATEDIFF([{{expire}}],TODAY())<0,'已过期',DATEDIFF([{{expire}}],TODAY())<=90,'紧急',TRUE(),'关注')"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"剩余天数","operator":"<=","value":"180"},
+            {"column":"资质状态","operator":"!=","value":"注销"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "资质有效期预警"
+      }
+    },
+    {
+      "code": "staff_qualification_expiry_alert",
+      "name": "人员资格到期预警",
+      "kind": "alert",
+      "priority": 65,
+      "schedule": "daily_1",
+      "description": "列出 90 天内资格到期或已到期的技术人员，便于提前安排延续与项目角色调整。",
+      "source": {
+        "form_key": "frm_staff_qualification",
+        "form_name": "人员专业能力",
+        "slots": {
+          "member": {"code":"member","label":"成员","aliases":["人员"],"type":"string"},
+          "discipline": {"code":"discipline","label":"专业","aliases":["专业领域"],"type":"string"},
+          "expire": {"code":"valid_until","label":"最近资格有效期至","aliases":["有效期至"],"type":"date"},
+          "employment": {"code":"employment_type","label":"任职关系","aliases":["专职属性"],"type":"string"},
+          "status": {"code":"status","label":"在岗状态","aliases":["状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"member","as":"成员"},
+            {"slot":"discipline","as":"专业"},
+            {"slot":"employment","as":"任职关系"},
+            {"slot":"status","as":"在岗状态"}
+          ],
+          "formulas": [
+            {"name":"剩余天数","type":"integer","expression":"DATEDIFF([{{expire}}],TODAY())"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"剩余天数","operator":"<=","value":"90"},
+            {"column":"在岗状态","operator":"!=","value":"离职"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "人员资格到期预警"
+      }
+    },
+    {
+      "code": "document_gap_report",
+      "name": "资料缺项统计",
+      "kind": "report",
+      "priority": 70,
+      "schedule": "daily_1",
+      "description": "按项目与资料类别统计尚未提供的必需与条件必需资料，能按类别批量催收，也能定位到具体缺项。",
+      "source": {
+        "form_key": "frm_document_request",
+        "form_name": "资料需求清单",
+        "slots": {
+          "project": {"code":"project","label":"项目","aliases":["项目名称"],"type":"string"},
+          "category": {"code":"category","label":"资料类别","aliases":["类别"],"type":"string"},
+          "item": {"code":"item_name","label":"资料项","aliases":["资料名称"],"type":"string"},
+          "necessity": {"code":"necessity","label":"必需性","aliases":["必要性"],"type":"string"},
+          "status": {"code":"provide_status","label":"提供状态","aliases":["状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"project","as":"项目"},
+            {"slot":"category","as":"资料类别"},
+            {"slot":"item","as":"资料项"},
+            {"slot":"necessity","as":"必需性"},
+            {"slot":"status","as":"提供状态"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"提供状态","operator":"!=","value":"已提供"},
+            {"column":"提供状态","operator":"!=","value":"不适用"},
+            {"column":"必需性","operator":"!=","value":"辅助"}
+          ]
+        },
+        {
+          "type": "aggregate",
+          "name": "分组",
+          "group": [
+            {"column":"项目","type":"string"},
+            {"column":"资料类别","type":"string"}
+          ],
+          "metrics": [
+            {"func":"count","column":"资料项","type":"string","as":"缺项数"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "资料缺项统计"
+      }
+    },
+    {
+      "code": "disclosure_deadline_alert",
+      "name": "公开任务到期预警",
+      "kind": "alert",
+      "priority": 80,
+      "schedule": "daily_1",
+      "description": "列出公开期限 15 天内仍未公开的任务。系统提醒不等于已公开，必须有真实凭证。",
+      "source": {
+        "form_key": "frm_disclosure_task",
+        "form_name": "公开任务",
+        "slots": {
+          "project": {"code":"project","label":"项目","aliases":["项目名称"],"type":"string"},
+          "report": {"code":"report","label":"报告","aliases":["报告编号"],"type":"string"},
+          "deadline": {"code":"deadline","label":"公开期限","aliases":["期限"],"type":"date"},
+          "owner": {"code":"owner","label":"经办人","aliases":["负责人"],"type":"string"},
+          "status": {"code":"status","label":"状态","aliases":["公开状态"],"type":"string"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"project","as":"项目"},
+            {"slot":"report","as":"报告"},
+            {"slot":"owner","as":"经办人"},
+            {"slot":"status","as":"状态"}
+          ],
+          "formulas": [
+            {"name":"剩余天数","type":"integer","expression":"DATEDIFF([{{deadline}}],TODAY())"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"剩余天数","operator":"<=","value":"15"},
+            {"column":"状态","operator":"=","value":"待公开"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "公开任务到期预警"
+      }
+    },
+    {
+      "code": "archive_inconsistency_alert",
+      "name": "归档版本不一致预警",
+      "kind": "alert",
+      "priority": 90,
+      "schedule": "weekly_mon_1",
+      "description": "列出签发版与归档版不一致、或验收不通过的项目。签发 V3 归档 V2 不能验收为完整。",
+      "source": {
+        "form_key": "frm_archive_acceptance",
+        "form_name": "归档移交验收",
+        "slots": {
+          "project": {"code":"project","label":"项目","aliases":["项目名称"],"type":"string"},
+          "consistency": {"code":"consistency_check","label":"签发版与归档版一致","aliases":["一致性"],"type":"string"},
+          "result": {"code":"acceptance_result","label":"验收结论","aliases":["结论"],"type":"string"},
+          "acceptor": {"code":"acceptor","label":"验收人","aliases":["负责人"],"type":"string"},
+          "date": {"code":"accepted_at","label":"验收日期","aliases":["日期"],"type":"date"}
+        }
+      },
+      "steps": [
+        {
+          "type": "clean",
+          "name": "列设置",
+          "keep": [
+            {"slot":"project","as":"项目"},
+            {"slot":"consistency","as":"一致性"},
+            {"slot":"result","as":"验收结论"},
+            {"slot":"acceptor","as":"验收人"}
+          ],
+          "formulas": [
+            {"name":"验收月份","type":"string","expression":"DATE_FORMAT([{{date}}],'%Y-%m')"}
+          ]
+        },
+        {
+          "type": "row_filter",
+          "name": "筛选",
+          "logic": "AND",
+          "conditions": [
+            {"column":"验收结论","operator":"!=","value":"通过"}
+          ]
+        }
+      ],
+      "output": {
+        "name": "输出",
+        "dataset_name": "归档版本不一致预警"
+      }
+    }
+  ]
+}

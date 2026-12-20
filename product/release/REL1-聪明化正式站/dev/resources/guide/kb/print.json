@@ -1,0 +1,1460 @@
+{
+  "module": "print",
+  "module_label": "打印与单据",
+  "entries": [
+    {
+      "id": "print.design-template",
+      "title": "给表单做一个打印模板",
+      "support": "yes",
+      "summary": "在表单的栏目配置里点「打印模板」，像表格一样把字段拖到格子里排版，保存后就能打印。",
+      "can": [
+        "拖入表单字段、子表明细、系统字段",
+        "合并单元格，设置边框、字体、行高列宽",
+        "一张表单可以做多个模板并设默认模板"
+      ],
+      "cannot": [
+        "设计要在电脑上做，手机上不能设计",
+        "聚合页和仪表盘没有打印模板"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "点「我的模板」→「新建模板」，填模板名称",
+        "从左侧「表单字段」把字段拖到格子里，文字直接在格子里输入",
+        "用工具栏设置纸张、边框、对齐、合并单元格",
+        "点「模板预览」检查效果",
+        "点「保存模板」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "怎么设计打印模板",
+        "单据打印格式在哪里改",
+        "送货单怎么打印出来",
+        "打印模板在哪里设置",
+        "想把合同按我们的格式打印",
+        "打印出来的样式能自己调吗",
+        "没有打印模板按钮怎么回事"
+      ],
+      "keywords": [
+        "打印模板",
+        "设计模板",
+        "单据格式",
+        "排版",
+        "送货单",
+        "保存模板",
+        "套餐"
+      ],
+      "related": [
+        "print.preset-templates",
+        "print.paper-size",
+        "print.subform-detail",
+        "print.batch-print"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "栏目配置顶部的「打印模板」按钮"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/preview.vue:353",
+          "note": "入口按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/index.vue:585",
+          "note": "编辑器顶部按钮"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "套餐要求"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-print-template.mp4",
+          "caption": "视频：排打印模板，再批量预览打印（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "print.preset-templates",
+      "title": "套用现成模板，复制和导入模板",
+      "support": "yes",
+      "summary": "点「我的模板」→「选用平台模板」可套用现成版式，也可以导入、导出、复制模板和设置默认模板。",
+      "can": [
+        "选用平台提供的常用版式再修改",
+        "把模板导出，再导入到另一张表单",
+        "复制、重命名、删除模板，设为默认"
+      ],
+      "cannot": [
+        "只能导入从本平台导出的模板文件，不能导入 Word 或 Excel",
+        "导入文件不能超过 5MB",
+        "目前没有让 AI 自动排版、自动生成打印模板的入口",
+        "模板里的字段和当前表单对不上时，要重新拖入字段"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "点「我的模板」",
+        "点「选用平台模板」挑选版式，或点「导入模板」选择文件",
+        "橙色格子表示字段对不上，从左侧拖入正确字段替换，或点「补齐简单字段」",
+        "点「保存模板」，在「我的模板」里把常用的设为默认"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "有没有现成的打印模板",
+        "模板能复制到另一张表单吗",
+        "怎么设置默认打印模板",
+        "一张表单能做几个打印模板",
+        "模板里橙色的格子是什么意思",
+        "打印模板怎么导出",
+        "AI 能帮我做打印模板吗",
+        "打印模板能一键美化吗"
+      ],
+      "keywords": [
+        "平台模板",
+        "现成模板",
+        "导入模板",
+        "导出模板",
+        "默认模板",
+        "复制模板",
+        "橙色",
+        "AI排版"
+      ],
+      "related": [
+        "print.design-template",
+        "print.word-excel-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/template-list-dialog.vue:315",
+          "note": "我的打印模板窗口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/template-list-dialog.vue:266",
+          "note": "导入大小限制"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/index.vue:184",
+          "note": "字段对不上时的提示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/index.vue:327",
+          "note": "AI 排版入口已关闭"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.paper-size",
+      "title": "设置纸张大小、方向和页边距",
+      "support": "yes",
+      "summary": "支持 A4、A3、A5、B5 和自定义宽高，可选纵向横向、设置页边距；标签、小票可用自定义尺寸。",
+      "can": [
+        "选择 A4、A3、A5、B5",
+        "自定义宽×高（毫米），适合标签和小票",
+        "设置纵向、横向和上下左右页边距"
+      ],
+      "cannot": [
+        "不能指定用哪台打印机、哪个纸盒，这些在电脑的打印窗口里选"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "打开工具栏的纸张设置，选择纸张大小；特殊尺寸选「自定义」并填宽和高",
+        "选择「纵向」或「横向」，填写页边距",
+        "点「模板预览」检查，然后「保存模板」",
+        "打印时在浏览器打印窗口里选同样的纸张，缩放选实际大小"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "能打印 A5 的单子吗",
+        "怎么改成横向打印",
+        "标签纸尺寸怎么设置",
+        "小票打印机能用吗",
+        "打印出来边距太大怎么调",
+        "三联单的纸怎么设置"
+      ],
+      "keywords": [
+        "纸张",
+        "A4",
+        "A5",
+        "横向",
+        "页边距",
+        "自定义尺寸",
+        "标签",
+        "小票",
+        "三联单"
+      ],
+      "related": [
+        "print.design-template",
+        "print.preprinted-form",
+        "print.batch-print"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1053",
+          "note": "纸张选项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1092",
+          "note": "方向设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.subform-detail",
+      "title": "打印子表明细并自动分页",
+      "support": "yes",
+      "summary": "把子表的「整表明细」拖进模板，明细有多少行就打多少行；超过一页自动换页，可每页重复表头。",
+      "can": [
+        "整张子表一次拖入，按行自动展开",
+        "换页时每页重复打印表头",
+        "可指定某一行作为每页都出现的标题行"
+      ],
+      "cannot": [
+        "子表区域里不能合并单元格",
+        "子表里不能放二维码"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "在左侧「表单字段」找到子表，把「整表明细」拖到格子里",
+        "调整列宽和表头文字，删掉不需要的列",
+        "选中子表区域，在工具栏点「开启跨页表头」",
+        "点「模板预览」，用明细较多的数据检查分页，然后「保存模板」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "明细行怎么打印",
+        "子表有很多行会自动分页吗",
+        "每页都要有表头怎么设置",
+        "打印明细只出来一行",
+        "怎么把商品清单打到送货单上",
+        "换页后表头没了"
+      ],
+      "keywords": [
+        "子表",
+        "明细",
+        "分页",
+        "跨页表头",
+        "整表明细",
+        "清单",
+        "换页"
+      ],
+      "related": [
+        "print.design-template",
+        "print.header-footer"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:483",
+          "note": "左侧子表拖入"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1386",
+          "note": "跨页表头开关"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1543",
+          "note": "重复标题行"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.header-footer",
+      "title": "页眉页脚、页码、打印日期和水印",
+      "support": "yes",
+      "summary": "工具栏里可设置页眉页脚的左中右内容，支持页码、总页数、打印日期、创建人和表单字段；水印设置里可加文字水印。",
+      "can": [
+        "显示“第几页共几页”",
+        "放打印日期、创建人或单号",
+        "勾选「首页不显示页眉页脚」",
+        "加文字水印并调透明度、旋转角度"
+      ],
+      "cannot": [
+        "不支持图片水印，水印文字也不能自动变成打印人姓名",
+        "左侧系统字段里只有打印日期、当前页码和总页数"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "点工具栏的页眉页脚",
+        "在左、中、右位置插入页码、总页数、打印日期或字段",
+        "需要时勾选「首页不显示页眉页脚」",
+        "要水印：点「水印设置」，打开「启用水印」，填写「水印文字」",
+        "保存后点「模板预览」检查，再点「保存模板」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "怎么加页码",
+        "打印日期能自动显示吗",
+        "页眉放公司名称怎么做",
+        "第几页共几页怎么设置",
+        "能不能显示制单人",
+        "打印能加水印吗",
+        "怎么在单据上加内部资料字样",
+        "浏览器自带的网址和日期怎么去掉"
+      ],
+      "keywords": [
+        "页眉",
+        "页脚",
+        "页码",
+        "总页数",
+        "打印日期",
+        "制单人",
+        "首页",
+        "水印",
+        "透明度"
+      ],
+      "related": [
+        "print.design-template",
+        "print.batch-print"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/header-footer-dialog.vue:327",
+          "note": "页眉页脚窗口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:153",
+          "note": "左侧可见的系统字段范围"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1304",
+          "note": "水印设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.formula-total",
+      "title": "打印时计算合计、金额大写",
+      "support": "partial",
+      "summary": "打印模板里不能写公式，也没有金额大写；先在表单里用字段公式算好，再把这个字段拖进模板。",
+      "can": [
+        "把表单里已经算好的合计、税额等字段打印出来"
+      ],
+      "cannot": [
+        "模板格子里不能输入求和等公式",
+        "没有“每页小计”",
+        "没有人民币大写转换"
+      ],
+      "steps": [
+        "在表单设计器里加数字字段（如「合计」），默认值选「公式编辑」，写好求和公式并发布表单",
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "把这个字段拖到要显示合计的格子",
+        "点「模板预览」核对，然后「保存模板」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "金额大写：在表单里加一个文本字段「金额大写」，由制单人填写后打印"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "打印模板能自动求和吗",
+        "合计怎么打印出来",
+        "人民币大写怎么显示",
+        "打印的时候能写公式吗",
+        "能不能每页小计",
+        "送货单总金额怎么算"
+      ],
+      "keywords": [
+        "公式",
+        "合计",
+        "求和",
+        "金额大写",
+        "小计",
+        "总金额",
+        "人民币"
+      ],
+      "related": [
+        "print.subform-detail",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/types/index.ts:24",
+          "note": "代码里有公式类型，但编辑器没有录入入口"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:529",
+          "note": "工具栏没有公式按钮"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "print.qrcode",
+      "title": "把二维码打到单据或标签上",
+      "support": "yes",
+      "summary": "先在「二维码设置」里建好二维码，再从打印模板左侧拖到格子里；字段码会为每张单据生成各自的码。",
+      "can": [
+        "把单据对应的二维码打在送货单、设备标签上",
+        "把表单入口码打印出来贴在现场",
+        "勾选多条记录一次打印各自的二维码"
+      ],
+      "cannot": [
+        "二维码不能放在子表「整表明细」里",
+        "在模板里预览时看到的是示例码，真正的码要勾选记录后打印才会生成"
+      ],
+      "steps": [
+        "进入「基础设置」→「二维码设置」，为表单新建二维码",
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "在左侧找到二维码，拖到格子里并调整大小",
+        "点「保存模板」",
+        "在数据列表勾选记录，点「批量打印」，打印后用手机扫码测试"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「二维码设置」",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "怎么把二维码打印到单子上",
+        "设备标签带二维码怎么做",
+        "扫码能看到这张单据吗",
+        "批量打印二维码标签",
+        "打印出来的二维码扫不出来",
+        "预览里的二维码是真的吗"
+      ],
+      "keywords": [
+        "二维码",
+        "扫码",
+        "标签",
+        "设备码",
+        "字段码",
+        "入口码",
+        "批量"
+      ],
+      "related": [
+        "print.barcode",
+        "print.paper-size",
+        "print.batch-print"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/service/qr-studio-print.ts:84",
+          "note": "每张单据签发各自的码"
+        },
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/service/use-system-manage-page.ts:1783",
+          "note": "勾选记录后才绑定"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.barcode",
+      "title": "打印条形码",
+      "support": "no",
+      "summary": "打印模板不支持一维条形码（如商品条码、快递单号条码），只支持二维码。",
+      "can": [],
+      "cannot": [
+        "不能把单号或货号转成条形码打印",
+        "没有条形码类型的字段"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「基础设置」→「二维码设置」",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "扫码枪支持二维码时，改用二维码",
+        "已有条码图片时，存到表单的图片字段里，再把图片字段拖进模板打印"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "各套餐都不支持。",
+      "questions": [
+        "能打印条形码吗",
+        "货号怎么变成条码",
+        "一维码支持吗",
+        "商品条码标签怎么打",
+        "扫码枪扫的条码能生成吗"
+      ],
+      "keywords": [
+        "条形码",
+        "条码",
+        "一维码",
+        "扫码枪",
+        "货号",
+        "商品条码"
+      ],
+      "related": [
+        "print.qrcode",
+        "print.image-logo"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:59",
+          "note": "左侧只有二维码，没有条形码"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/service/qr-studio-print.ts:81",
+          "note": "打印只对接二维码"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.image-logo",
+      "title": "打印公司 Logo 和单据里的照片",
+      "support": "yes",
+      "summary": "工具栏「插入图片」可放公司 Logo 等固定图片；表单里上传的照片，把图片字段拖进模板就能打印。",
+      "can": [
+        "插入固定图片，如 Logo、公章扫描图",
+        "打印表单图片字段里的照片",
+        "多张图片可横排、竖排或用缩略图排列"
+      ],
+      "cannot": [
+        "固定图片要小于 8MB，格式为 PNG、JPG、WEBP、GIF",
+        "视频、文档附件不能展开打印"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "选中格子，点工具栏的「插入图片」选择 Logo",
+        "打印现场照片：把图片字段拖到格子里，选中后设置多图排列方式",
+        "拉大行高列宽，点「模板预览」检查，再点「保存模板」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "打印怎么加公司 logo",
+        "上传的照片能打印出来吗",
+        "现场照片一页放几张",
+        "能不能把公章图片放上去",
+        "打印图片太小怎么办",
+        "附件能一起打印吗"
+      ],
+      "keywords": [
+        "logo",
+        "图片",
+        "照片",
+        "插入图片",
+        "公章",
+        "多图",
+        "附件"
+      ],
+      "related": [
+        "print.signature-field",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1606",
+          "note": "插入固定图片"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:396",
+          "note": "大小限制"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/utils/print-value-formatter.ts:169",
+          "note": "图片字段打印"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.signature-field",
+      "title": "打印出来带领导或客户签名",
+      "support": "partial",
+      "summary": "表单里没有手写签名字段，审批时的手写签名也不能放进打印模板；可以把签名拍成照片放到图片字段里打印，或打印后手签。",
+      "can": [
+        "把签名照片上传到表单的「图片」字段，再把这个字段拖进模板打印",
+        "让审批人在审批时上传签名照片，再打印到签字栏",
+        "在模板里留出空白签字栏，打印后手签"
+      ],
+      "cannot": [
+        "表单组件里没有「手写签名」字段",
+        "审批时的手写签名只显示在审批记录里，不能拖进模板",
+        "不是有法律效力认证的电子签章"
+      ],
+      "steps": [
+        "在表单里加一个「图片」字段，如「经理签字」，点「保存」",
+        "有审批的：在流转设计器该审核节点的「字段属性」里，把「经理签字」设为「可编辑」，并启用流程",
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "把「经理签字」拖到签字栏的格子里，点「保存模板」",
+        "签字人把签名拍照，上传到这个字段并保存",
+        "在数据列表勾选记录，点「批量打印」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "「基础设置」→「流转设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "模板里留空白签字栏，打印出来后手签",
+        "只需留痕的：在审批节点开启「手写签名」，到审批记录里查看",
+        "外部客户签字：用「问卷」里的「手写签名」题，签名图可在答卷详情里查看和下载"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "打印出来带领导签名怎么做",
+        "客户签收的签名能打印吗",
+        "审批签的字怎么打到单子上",
+        "打印的单据上要有电子签名",
+        "经理签字栏怎么自动显示"
+      ],
+      "keywords": [
+        "签名",
+        "签字",
+        "手写签名",
+        "领导签名",
+        "客户签收",
+        "签字栏"
+      ],
+      "related": [
+        "print.approval-info-on-print",
+        "approval.signature",
+        "print.image-logo"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/utils/print-value-formatter.ts:166",
+          "note": "签名字段按图片打印"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/field-settings.vue:26",
+          "note": "审批节点可编辑字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/palette/palette-config.ts",
+          "note": "组件库没有签名控件"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.approval-info-on-print",
+      "title": "把审批意见、审批人打进单据",
+      "support": "partial",
+      "summary": "模板里没有审批意见、审批人、审批时间这些字段；要在表单上加字段，让审批人审批时填，再打印这些字段。",
+      "can": [
+        "在表单上加「经理意见」「经理签字」等字段，由审批人填写后打印"
+      ],
+      "cannot": [
+        "不能把审批记录、审批意见、审批时间直接拖进模板",
+        "审批时在弹窗里写的意见不会自动带到单据上"
+      ],
+      "steps": [
+        "在流程表单里加字段，如「经理意见」（多行文本）、「经理签字」（图片，上传签名照片；或用成员字段选人）、「审批日期」（日期），并发布表单",
+        "进入「基础设置」→「流转设置」，在对应审核节点的「字段属性」里把它们设为「可编辑」，保存并启用流程",
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "把这些字段拖到模板的审批栏，点「保存模板」",
+        "审批人处理时先填这些字段，再点「同意」"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "「基础设置」→「流转设置」",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "留存审批记录：在单据详情的审批轨迹页面用浏览器打印或截图"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "审批意见能打印到单子上吗",
+        "打印单据怎么显示谁审批的",
+        "审批人和审批时间怎么打出来",
+        "审批记录能一起打印吗",
+        "付款单要带各级审批意见"
+      ],
+      "keywords": [
+        "审批意见",
+        "审批人",
+        "审批时间",
+        "审批记录",
+        "打印审批",
+        "审批栏"
+      ],
+      "related": [
+        "print.signature-field",
+        "approval.opinion",
+        "approval.field-permission"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:153",
+          "note": "可拖入的系统字段不含审批信息"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/field-settings.vue:26",
+          "note": "绕行办法"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.preprinted-form",
+      "title": "套打：打在印好的表格纸上",
+      "support": "partial",
+      "summary": "可以上传底图对照排版、把字段对到格子上，再用自定义纸张打印；没有专门的套打偏移校准功能。",
+      "can": [
+        "上传单据扫描图作为「对照排版底图」，底图只在编辑时可见，不会打印出来",
+        "用自定义纸张和无边框格子，把字段对准位置"
+      ],
+      "cannot": [
+        "不能按打印机设置偏移量",
+        "不保证针式打印机、多联纸一次就对准，需要反复试打"
+      ],
+      "steps": [
+        "把空白单据扫描或拍正，存成图片（不超过 10MB）",
+        "进入「基础设置」→「CUBE系统设置」，打开系统的栏目配置，选中表单后点「打印模板」（要用电脑）",
+        "在纸张设置里选「自定义」，填实际的宽和高",
+        "点「上传对照排版底图」，把底图大小调到和纸张一致",
+        "把字段拖到对应位置，去掉格子边框",
+        "点「保存模板」，先用白纸试打对齐，再调整页边距"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "能换纸的话，直接在模板里画出表格和标题，用白纸打印最省事"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「打印模板设计」，基础版及以上可用。",
+      "switches": [
+        "f_print_designer"
+      ],
+      "questions": [
+        "能不能套打",
+        "印好的三联单怎么打内容",
+        "快递单发票那种怎么对位置",
+        "打印位置偏了怎么调",
+        "上传底图会不会一起打出来",
+        "针式打印机能用吗"
+      ],
+      "keywords": [
+        "套打",
+        "底图",
+        "预印",
+        "对位",
+        "偏移",
+        "针式打印机",
+        "三联单"
+      ],
+      "related": [
+        "print.paper-size",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:380",
+          "note": "底图不参与打印"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:358",
+          "note": "底图大小"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/sheet-toolbar.vue:1055",
+          "note": "自定义纸张"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "print.batch-print",
+      "title": "打印一张或批量打印多张单据",
+      "support": "yes",
+      "summary": "在数据列表里勾选记录，点「批量打印」，选模板后预览并打印；一次最多 50 条，打一张就只勾一条。",
+      "can": [
+        "勾选一条或多条，按同一个模板打印",
+        "一次最多打印 50 条",
+        "打印前先预览"
+      ],
+      "cannot": [
+        "手机版没有打印功能，要用电脑打印",
+        "不能审批通过后自动打印",
+        "没有打印次数和打印记录的统计"
+      ],
+      "steps": [
+        "进入系统，打开表单的数据列表",
+        "勾选要打印的记录，点「批量打印」",
+        "选择「打印模板」，点预览并打印",
+        "在预览里检查，点「浏览器打印」",
+        "在浏览器打印窗口选打印机和纸张，边距选无，缩放选实际大小"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "打印本身不限套餐；但新建和修改打印模板需要基础版及以上。",
+      "questions": [
+        "怎么打印一张单据",
+        "能不能一次打印很多张",
+        "打印按钮在哪里",
+        "批量打印最多多少条",
+        "审批通过后能自动打印吗",
+        "手机上能打印吗",
+        "能不能看谁打印过几次",
+        "打印出来大小不对"
+      ],
+      "keywords": [
+        "批量打印",
+        "打印单据",
+        "浏览器打印",
+        "预览",
+        "50条",
+        "打印记录",
+        "自动打印",
+        "手机打印"
+      ],
+      "related": [
+        "print.export-pdf",
+        "print.design-template"
+      ],
+      "shot": {
+        "path": "/cube/system-manage",
+        "what": "数据列表工具栏的「批量打印」按钮"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/cube/system-manage/pages/data-manage/table.vue:1060",
+          "note": "列表里的按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/runtime/batch-print-dialog.vue:294",
+          "note": "单次上限"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-print-template.mp4",
+          "caption": "视频：排打印模板，再批量预览打印（测试企业）"
+        },
+        {
+          "name": "s-print-batch.jpg",
+          "caption": "勾选记录后批量打印，点红框预览（测试企业）"
+        },
+        {
+          "name": "s-list.jpg",
+          "caption": "数据列表：导入、导出、批量打印、高级搜索都在上方（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "print.export-pdf",
+      "title": "把单据导出成 PDF",
+      "support": "partial",
+      "summary": "没有直接的“导出 PDF”按钮，在打印窗口把打印机选成「另存为 PDF」即可；多条会合在一个 PDF 里。",
+      "can": [
+        "把一张或多张单据存成 PDF",
+        "版式和打印效果一致"
+      ],
+      "cannot": [
+        "不能每张单据自动存成单独的 PDF 并打包下载",
+        "不能自动用 PDF 发邮件给客户"
+      ],
+      "steps": [
+        "在数据列表勾选记录，点「批量打印」，选择模板并预览",
+        "点「浏览器打印」",
+        "在打印窗口的“目标打印机”里选择「另存为 PDF」",
+        "边距选无，缩放选实际大小，点保存"
+      ],
+      "nav": [],
+      "alternatives": [
+        "要每张一个文件：每次只勾选一条，分别另存"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "打印本身不限套餐；但新建和修改打印模板需要基础版及以上。",
+      "questions": [
+        "单据怎么导出 PDF",
+        "能不能生成 pdf 发给客户",
+        "批量导出 pdf 在哪里",
+        "每张单子存成一个 pdf 文件",
+        "报价单怎么转成 PDF"
+      ],
+      "keywords": [
+        "PDF",
+        "导出PDF",
+        "另存为",
+        "电子版",
+        "发给客户",
+        "下载"
+      ],
+      "related": [
+        "print.batch-print",
+        "print.word-excel-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/print-preview-dialog.vue:161",
+          "note": "预览里提示用浏览器另存为 PDF"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/template-list-dialog.vue:28",
+          "note": "批量导出 PDF 只在开发模式显示"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-print-template.mp4",
+          "caption": "视频：排打印模板，再批量预览打印（测试企业）"
+        },
+        {
+          "name": "s-print-batch.jpg",
+          "caption": "勾选记录后批量打印，点红框预览（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "print.word-excel-template",
+      "title": "用 Word、Excel 模板生成单据",
+      "support": "no",
+      "summary": "不支持上传 Word 或 Excel 模板来填数据，也不能把单据导出成 Word；数据列表可以导出成 Excel 表格。",
+      "can": [],
+      "cannot": [
+        "不能上传 Word、Excel 文件当打印模板",
+        "不能按模板导出成 Word 或带格式的 Excel 单据"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "在「打印模板」里照着原来的格式重做一份，可用「选用平台模板」起步，或上传原单据图片作对照底图",
+        "需要电子版：打印时选「另存为 PDF」",
+        "只要数据：在数据列表点「导出」，导出成 Excel（单次行数按套餐有上限）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "各套餐都不支持 Word、Excel 模板；导出 Excel 数据各套餐都有，单次行数上限不同。",
+      "questions": [
+        "能不能上传 word 模板自动填内容",
+        "合同能导出成 word 吗",
+        "用我们自己的 excel 模板打印",
+        "把单据导出 excel 带格式",
+        "word 模板怎么导入",
+        "数据怎么导出来"
+      ],
+      "keywords": [
+        "Word",
+        "Excel",
+        "模板导入",
+        "合同",
+        "导出",
+        "套模板",
+        "docx"
+      ],
+      "related": [
+        "print.preset-templates",
+        "print.export-pdf",
+        "print.docgen-create"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/template-list-dialog.vue:279",
+          "note": "导入只认本平台的模板文件"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:93",
+          "note": "数据列表可导出 Excel"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.docgen-create",
+      "title": "由一张单据生成另一张单据",
+      "support": "yes",
+      "summary": "在来源表单的「生成规则」里配好字段对应，成员勾选记录点「生成单据」，或审批结束后自动生成。",
+      "can": [
+        "例如销售订单生成发货单、巡检问题生成整改单",
+        "一条记录生成一张，或子表的一行生成一张",
+        "设置生成条件，只有满足的才生成",
+        "在单据里查看上下游的关联单据"
+      ],
+      "cannot": [
+        "只能生成到同一个系统里的表单",
+        "生成的是系统里的数据记录，不是 Word 或 PDF 文件",
+        "普通表单只能手工生成，流程表单才能在审批结束后自动生成",
+        "同一条来源记录按同一条规则只能生成一次，再点会提示已经生成过",
+        "生成条件只有等于、不等于、为空、不为空，不能比大小"
+      ],
+      "steps": [
+        "进入「基础设置」→「CUBE系统设置」，打开来源表单的栏目配置，点「生成规则」",
+        "点「新建规则」，填「规则名称」，选择「生成到」的表单",
+        "选择「生成方式」和「什么时候生成」",
+        "在「字段对应」点「按名称自动对应」，再补齐没对上的字段",
+        "按需添加「生成条件」，选择「生成后」直接提交或存为草稿",
+        "点「保存并启用」",
+        "在数据列表勾选记录，点「生成单据」，预览无误后生成"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「单据生成」，基础版及以上可用，每月生成份数有套餐额度。",
+      "switches": [
+        "f_docgen"
+      ],
+      "questions": [
+        "销售订单怎么一键生成发货单",
+        "单据能不能下推",
+        "报价单转成合同怎么做",
+        "由采购单生成入库单",
+        "不想重复录入同样的数据",
+        "怎么看这张单是从哪张单来的",
+        "生成单据按钮在哪里"
+      ],
+      "keywords": [
+        "生成单据",
+        "生成规则",
+        "下推",
+        "转单",
+        "上查下查",
+        "关联单据",
+        "单据生成"
+      ],
+      "related": [
+        "print.docgen-limits",
+        "approval.after-approval-generate"
+      ],
+      "shot": {
+        "path": "/basic-settings/cube-system",
+        "what": "「生成规则」窗口的规则编辑页"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:912",
+          "note": "规则配置页"
+        },
+        {
+          "path": "overlay/patch-upstream.mjs:872",
+          "note": "数据列表里的入口"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "套餐要求"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Generate/Planner.php:183",
+          "note": "同一来源同一规则只生成一次"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-form-genrule.jpg",
+          "caption": "表单栏目页顶部红框是「生成规则」入口（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "print.docgen-limits",
+      "title": "合并生成、带子表、回写上游单据",
+      "support": "partial",
+      "summary": "目前页面上能配一对一和按子表行拆分；多条合成一张、整张子表带过去、回写上游单据还不能自己配置。",
+      "can": [
+        "一条记录生成一张单据",
+        "子表每一行生成一张单据",
+        "一次勾选最多 50 条记录，一条规则一次最多生成 200 张"
+      ],
+      "cannot": [
+        "不能自己配置多张单据合并成一张",
+        "不能自己配置把整张子表明细带到新单据",
+        "不能自己配置生成后改上游单据的状态或数量",
+        "不能用同一条来源记录反复生成（如每月出账、分批到货），同一规则只生成一次"
+      ],
+      "steps": [
+        "打开来源表单的「生成规则」，点「新建规则」",
+        "需要按明细拆分时，「生成方式」选「子表的一行生成一张」并选择子表",
+        "「一次最多生成」按需要调整",
+        "点「保存并启用」，先用少量记录预览检查"
+      ],
+      "nav": [
+        {
+          "label": "「基础设置」→「CUBE系统设置」",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "带明细：把目标表单设计成一行明细一张单据，用「子表的一行生成一张」",
+        "汇总多张单据：用数据工厂按客户或物料汇总",
+        "规则里已显示有合并或回写设置的，保存时会原样保留，不要删掉重建"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "免费版不含「单据生成」，基础版及以上可用，每月生成份数有套餐额度。",
+      "switches": [
+        "f_docgen"
+      ],
+      "questions": [
+        "几张订单能合并成一张发货单吗",
+        "生成的单据明细是空的",
+        "子表能不能一起带过去",
+        "生成后能改原来订单的状态吗",
+        "一次最多生成多少张",
+        "已发货数量能自动回写吗"
+      ],
+      "keywords": [
+        "合并单据",
+        "并单",
+        "子表带过去",
+        "回写",
+        "明细为空",
+        "数量限制",
+        "拆单"
+      ],
+      "related": [
+        "print.docgen-create",
+        "approval.deduct-stock"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:957",
+          "note": "子表整表带过去不能配置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:960",
+          "note": "回写不能配置"
+        },
+        {
+          "path": "docgen-service/config/docgen.php:32",
+          "note": "一次生成上限"
+        },
+        {
+          "path": "docgen-service/config/docgen.php:34",
+          "note": "一次勾选上限"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Generate/Planner.php:183",
+          "note": "同一来源同一规则只生成一次"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "print.office-online",
+      "title": "在线打开 Word、Excel 再打印",
+      "support": "partial",
+      "summary": "目前只有 AI 报告能「在线编辑」「在线查看」，有编辑权限时可在里面打印和下载；表单附件和单据不能这样打开。",
+      "can": [
+        "在线打开、编辑 AI 报告并打印"
+      ],
+      "cannot": [
+        "表单里上传的附件不能在线编辑或直接打印",
+        "只有查看权限时，不能打印、下载或复制",
+        "在线文档里的改动不会写回表单数据"
+      ],
+      "steps": [
+        "打开「AI 系统设置」，点「报告管理」，找到要打印的报告",
+        "点「在线编辑」；没有编辑权限时显示的是「在线查看」",
+        "在文档工具栏里选择打印；没有打印选项时，说明只有查看权限"
+      ],
+      "nav": [
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "表单附件：下载到电脑后用 Word 或 WPS 打印",
+        "单据：用打印模板打印"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "「在线文档」需要专业版及以上，每月打开次数有套餐额度。",
+      "switches": [
+        "f_weboffice"
+      ],
+      "questions": [
+        "附件能在线打开打印吗",
+        "在线文档怎么打印",
+        "word 附件能直接编辑吗",
+        "为什么在线文档里不能打印下载",
+        "AI 报告怎么打印出来",
+        "excel 附件能在线改吗"
+      ],
+      "keywords": [
+        "在线文档",
+        "在线打开",
+        "附件",
+        "WPS",
+        "报告",
+        "打印权限",
+        "下载"
+      ],
+      "related": [
+        "print.word-excel-template",
+        "print.batch-print"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/ai-system/components/reports-drawer.vue:293",
+          "note": "AI 报告的在线打开"
+        },
+        {
+          "path": "weboffice-service/app/Http/Controllers/WpsCallbackController.php:65",
+          "note": "只读时不给打印和下载"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:87",
+          "note": "套餐要求"
+        }
+      ],
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+gateway	DELETE	/api/v1/oss/files/{id}	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+gateway	GET	/api/v1/oss/files/{id}	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+gateway	GET	/api/v1/oss/files/{id}/raw	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+gateway	POST	/api/v1/oss/files/{id}/restore	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+oss-service	DELETE	/api/v1/oss/files/{id}	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+oss-service	GET	/api/v1/oss/files/{id}	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+oss-service	GET	/api/v1/oss/files/{id}/raw	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+oss-service	POST	/api/v1/oss/files/{id}/restore	R16 有问题（S06-1）；R18 两遍扫描里甲企业员工、只管 A 的管理员、已移出成员读、删、恢复超管上传的文件都是 403 或 404，看起来已修，以复测人结论为准
+datafactory-service	PATCH	/api/v1/flows/title	有问题：RG-2 只管 A 系统的管理员能改、能删 B 系统的数据流
+datafactory-service	DELETE	/api/v1/flows/{flowId}	有问题：RG-2 只管 A 系统的管理员能改、能删 B 系统的数据流
+crontab	ANY	/crontab/web/Api.addcompanymessage	有问题：RG-3 普通员工能管企业的消息提醒任务
+crontab	ANY	/crontab/web/Api.addmessage	有问题：RG-3 平台普通员工能写平台消息任务
+crontab	ANY	/crontab/web/Api.companymessagelist	有问题：RG-3 普通员工能管企业的消息提醒任务
+crontab	ANY	/crontab/web/Api.delcompanymessage	有问题：RG-3 普通员工能管企业的消息提醒任务
+crontab	ANY	/crontab/web/Api.rebuildpackageexpiry	有问题：RG-3 平台普通员工能写平台消息任务
+crontab	ANY	/crontab/web/Api.updatecompanystatus	有问题：RG-3 普通员工能管企业的消息提醒任务
+metadata-service	POST	/api/v1/tenant/self-crud-probe	已知低危（R16 就有）：口令拦截档下直打端口不带口令仍是 200，且能用 X-Company-Id 指定任一企业，在该企业租户库建、删探测表；端口只听 127.0.0.1
+orchestration-service	POST	/api/v1/tenant/self-crud-probe	已知低危（R16 就有）：口令拦截档下直打端口不带口令仍是 200，且能用 X-Company-Id 指定任一企业，在该企业租户库建、删探测表；端口只听 127.0.0.1
+partner-service	GET	/api/v1/partner/coop/directory/partners/{sid}	安全（设计如此）：服务商名录本来就对各企业公开，扫描里读到的「机密标记」是前面写接口改了服务商名称
+partner-service	GET	/api/v1/partner/files/{id}	安全：拦截档里 503 是数据问题，前一遍扫描的删除把 OSS 磁盘上的文件删了（快照只还原数据库，不还原磁盘）
+partner-service	GET	/api/v1/partner/flow/eligibility	小问题：同一企业并发第一次查看时插 pe_refresh_marks 撞主键报 500，再请求就好；不涉及越权
+log-service	POST	/api/v1/internal/log/ingest	安全：拦截档靶场把共享日志口令关了（LOG_SHARED_TOKEN_MODE=off），扫描用的是共享口令，被拒是对的

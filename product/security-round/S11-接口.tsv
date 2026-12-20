@@ -1,0 +1,59 @@
+服务	方法	路径	结论	实测还是读代码	备注
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/status	安全	真发过请求	低权(员工/只管A/无维护/被降级/无AI权限)、别家企业(乙超管/平台/服务商)、未登录、委托登录 实测：无 AI 权限 403 AI_FORBIDDEN、未登录 401、委托 403；乙企业/平台/服务商 200 但只说本企业能不能用（不涉及甲的数据）；开关关时 enabled=false
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/systems/{app}	安全	真发过请求	低权(员工/只管A/无维护/被降级/无AI权限)、别家企业(乙超管/平台/服务商)、未登录、委托登录 全拒（403 CUBE_FORBIDDEN / 404 CUBE_NOT_FOUND / 401）；伪造 X-User-Id/X-Company-Id 头无效；关开关 404 CUBE_DISABLED
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/open	安全(有提示)	真发过请求	低权/别家/未登录全拒；已绑定时返回原会话；open(session_id) 可把同事未用过的工作台会话绑过来（读代码，见 S11-7，实测因系统已发布 409 未复现）
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/unbind	安全	真发过请求	低权/别家/未登录全拒；关开关 404；会话被删后超管能用它恢复
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/systems/{app}/snapshot	安全	真发过请求	低权/别家/未登录全拒；移出搭建范围后 403；伪造头无效
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/lease	安全	真发过请求	低权/别家/未登录全拒；同范围管理员不能强抢 409 CUBE_LEASE_HELD；tab 65 位 422；只管 A 系统的人能拿 A 系统租约但不能用到别的系统
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/lease/renew	安全	真发过请求	别人拿超管租约续期 409；换标签页后旧租约 409 CUBE_LEASE_LOST；收回 AI 权限后 403
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/lease/release	安全	真发过请求	低权/别家/未登录全拒；放手后旧票 409
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/lease/request	安全	真发过请求	低权/别家全拒；频率限制 180/分钟后 429（实测 220 发 200 次 429）
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/preview	安全(上游有洞)	真发过请求	低权/别家全拒；45 张时预览照给但开始被拒；但清单来自会话，会话能被无搭建权限的同事改（S11-1）
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs	安全	真发过请求	低权/别家全拒；10 个不同 client_id 并发只建 1 次、同 client_id 并发 10 次只建 1 次；45 张 409 CUBE_TOO_MANY_FORMS、40 张放行；别家会话/别系统会话/别家系统 404；乱 speed/client_id/字符串 id 422；epoch 错 409；无租约 422
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/runs	安全	真发过请求	低权/别家/未登录全拒；伪造头无效
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/runs/{run}	安全	真发过请求	低权/别家全拒（乙超管 404）
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/claim	安全	真发过请求	别人拿超管租约 409；停止后返回 batch=null；移出范围 403；冻结后旧 token 401
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/steps/{step}/ticket	安全	真发过请求	别人拿超管租约 409/403；收回 AI 权限 403；移出范围 403；停止后 409
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/steps/{step}/verify	安全	真发过请求	低权/别家/未登录全拒；关开关 404
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/receipts	安全	真发过请求	别人拿超管租约 409；51 条/编号超长/写入字段超长 422；停止后回执 late
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/replan	安全	真发过请求	低权/别家全拒；画布 401 字段 422、450KB 422 CUBE_STEP_INVALID
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/pause	安全	真发过请求	低权/别家全拒；原因 400 字 422
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/resume	安全	真发过请求	停止后 409 CUBE_RUN_STATE；低权/别家全拒
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/stop	有问题(低)	真发过请求	同范围管理员 403、别家 404；超管能停别人的；但开始的人被收回 AI 权限后自己停不了（403 AI_FORBIDDEN，S11-3）
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/speed	有问题(低)	真发过请求	同范围同事（a_admin）能改超管搭建的速度，200 且库里 speed=slow（S11-2）；无权限/别家拒
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/batches/{batch}/retract	安全	真发过请求	低权/别家全拒；关开关 404
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/runs/{run}/batches/{batch}/retry	安全	真发过请求	低权/别家全拒；关开关 404
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/runs/{run}/events	安全	真发过请求	低权/别家全拒；limit=1000 422
+ai-service(经网关)	GET	/api/v1/ai-generator/cube-build/runs/{run}/summary	安全	真发过请求	无权限/别家拒；同范围管理员能看（设计如此）
+ai-service	POST	/api/v1/ai/internal/cube/tickets/consume	安全	真发过请求	从外面入口打 /ai/internal/...、/ai-generator/internal/...、%69nternal、Internal、../、./ 都 404/400；内部调用经网关守卫间接实测（换人/换企业/换系统/换表单/重用/并发 8 次只成 1 次）
+ai-service	POST	/api/v1/ai/internal/cube/tickets/report	安全	真发过请求	外部打不到（404）；内部行为只读代码
+ai-service	GET	/api/v1/ai/cube-build/*（原始路径）	安全	真发过请求	外部入口 404，只能经网关 /ai-generator/cube-build
+gateway	POST	/api/v1/system-apps/{app}/columns（带 AI 标记）	安全	真发过请求	无票 403 TICKET_REQUIRED；假票/错密文/超长 403；换人/换企业/换系统/换名字/换类型/换父节点 403；_method、X-HTTP-Method-Override 400；双斜杠/编码斜杠 400；点段 403；PUT 405；同票并发 8 次只建 1 个；过期 403；关开关（任一边）403；末尾斜杠=正常用一次（非绕过）
+gateway	PUT	/api/v1/system-apps/{app}/columns/{id}/name（带 AI 标记）	安全	真发过请求	无票 403；拿建分组的票改名 403
+gateway	POST	/api/v1/forms/designer/definitions（带 AI 标记）	安全	真发过请求	拿建分组的票存表单定义 403
+gateway	POST	/api/v1/approval-flows（带 AI 标记）	安全	真发过请求	拿建分组的票存审批流 403
+gateway	DELETE	/api/v1/system-apps/{app}/columns/{id}（带 AI 标记）	安全	真发过请求	403 CUBE_WRITE_FORBIDDEN，库没变
+gateway	PUT	/api/v1/system-apps/{app}/columns/{id}/publish（带 AI 标记）	安全	真发过请求	403 CUBE_WRITE_FORBIDDEN
+gateway	PUT	/api/v1/admin-perm/groups/{id}/build-scope（带 AI 标记）	安全	真发过请求	403 CUBE_WRITE_FORBIDDEN
+gateway	POST	/api/v1/approval-flows/versions（带 AI 标记）	安全	真发过请求	403 CUBE_WRITE_FORBIDDEN
+gateway	POST	/api/v1/approval-flows/{id}/enable（带 AI 标记）	安全	真发过请求	403 CUBE_WRITE_FORBIDDEN
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions?mode=studio	有问题(高)	真发过请求	员工、只管 A 系统管理员（有 AI 编辑、无该系统搭建范围）能列出绑定会话；乙超管看不到（S11-1）
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions/{id}	有问题(高)	真发过请求	同上 200；乙超管 404
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions/{id}/messages	有问题(高)	真发过请求	同上 200
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions/{id}/fields	有问题(高)	真发过请求	同上 200，拿到全部字段设计
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions/{id}/artifacts	有问题(高)	真发过请求	同上 200，拿到审批流设计
+ai-service(经网关)	GET	/api/v1/ai-generator/sessions/{id}/outline	有问题(高)	真发过请求	同上 200
+ai-service(经网关)	POST	/api/v1/ai-generator/sessions/{id}/modify	有问题(高)	真发过请求	员工对绑定会话 200，超管预览清单多出员工加的表单（两次复现）
+ai-service(经网关)	POST	/api/v1/ai-generator/sessions/{id}/pipeline/stop	有问题(高)	真发过请求	员工、只管 A 系统管理员 200
+ai-service(经网关)	DELETE	/api/v1/ai-generator/sessions/{id}	有问题(高)	真发过请求	只管 A 系统管理员删掉超管的绑定会话 200，之后超管预览 404
+ai-service(经网关)	PUT	/api/v1/ai-generator/sessions/{id}/outline	安全(本身)	真发过请求	超管实测改目录到 45/40 张；低权写入未单独测，按 S11-1 同理（只按企业找会话）
+ai-service(经网关)	POST	/api/v1/ai-generator/sessions/{id}/publish	安全	真发过请求	绑定会话 409 CUBE_SESSION_BOUND（开关开/关、只关一边都一样）
+ai-service(经网关)	POST	/api/v1/ai-generator/sessions/{id}/chat	安全(本身)	真发过请求	超长 2 万字 422；低权写入未单独测，按 S11-1 同理
+ai-service(经网关)	POST	/api/v1/ai-generator/sessions	安全	真发过请求	超管新建工作台会话 201
+ai-service(经网关)	POST	/api/v1/ai-generator/cube-build/systems/{app}/unbind	有问题(高，复测新发现)	真发过请求	DV 复测：同范围同事能解掉超管的绑定，之后员工/只管A能读写该会话（S11-1b，两遍）
+ai-service(经网关)	GET	/api/v1/ai-generator/quota/ledger	有问题(低)	真发过请求	DV 复测：员工能看到绑定会话的标题和编号
+ai-service(经网关)	*	/api/v1/ai-generator/sessions/{id}/…（26 读 + 38 写）	安全(直接打)	真发过请求	DV 复测：员工/只管A/无维护/被降级全 403、库不变；同范围同事能读不能写；别家 404；但可被 unbind 绕过
+POST	/ai-generator/cube-build/systems/{app}/unbind	第三轮	安全	非绑定人/非超管全拒，53 项
+-	ai:cube-prune --sweep	第三轮	中	停用账号的搭建不停（S11-7）
+-	ai:cube-prune --sweep	第四轮	安全	停用/离开企业后被停，权限在的不受影响（S11-7 修好）
+DELETE	/ai-generator/sessions/{id}	第四轮	安全	删会话连带解绑停搭建，非绑定人拒

@@ -1,0 +1,32 @@
+{
+  "key": "rectify_measures",
+  "name": "整改措施生成",
+  "description": "根据隐患描述、类别和风险等级，生成可直接执行的整改措施、临时管控措施和建议整改期限，填进隐患整改单。属于内容生成（L2），生成的文字人看过再提交。",
+  "icon": "EditPen",
+  "category": "generate",
+  "level": "L2",
+  "scenes": ["隐患整改", "隐患上报", "安全检查"],
+  "order": 35,
+  "definition": {
+    "inputs": [
+      { "key": "description", "label": "隐患描述", "type": "long_text", "required": true, "description": "看到了什么、违反了什么要求" },
+      { "key": "category", "label": "隐患类别", "type": "text", "required": false, "description": "消防安全 / 用电安全 / 机械伤害 等" },
+      { "key": "risk_level", "label": "风险等级", "type": "text", "required": false, "description": "重大 / 较大 / 一般 / 低" },
+      { "key": "position", "label": "涉及部位", "type": "text", "required": false },
+      { "key": "company_rules", "label": "企业管理规定", "type": "long_text", "required": false, "description": "本企业相关制度或整改要求，一条一行；给了就优先引用" }
+    ],
+    "outputs": [
+      { "key": "measures", "label": "整改措施", "type": "long_text", "description": "分条列出，每条一个动作：做什么、做到什么标准、谁来做；可执行、可验收，不写空话" },
+      { "key": "interim_controls", "label": "临时管控措施", "type": "long_text", "description": "整改完成前防止事故的临时措施：隔离、警示、停用、专人监护等；无需临时措施时写「无」" },
+      { "key": "acceptance", "label": "验收标准", "type": "long_text", "description": "整改完成后怎么验、看什么算合格，分条" },
+      { "key": "deadline_days", "label": "建议整改期限（天）", "type": "number", "description": "重大 1～3 天、较大 3～7 天、一般 7～15 天、低 15～30 天；能立即整改的填 0" },
+      { "key": "basis", "label": "依据", "type": "long_text", "description": "引用的法规 / 标准 / 企业规定名称与条款要点，一行一条；没有把握的条款号不要编，只写名称" }
+    ],
+    "logic": {
+      "mode": "prompt",
+      "model_tier": "fast",
+      "system": "你是企业安全生产管理人员的助手，负责把隐患整改成可落地的任务。措施必须针对给出的这一条隐患，具体到动作、标准和责任角色（如车间主任、电工），不写「加强管理」「提高意识」这类空话。引用法规时只写有把握的名称和要点，条款号拿不准就不写。企业管理规定与通用做法冲突时以企业规定为准。",
+      "template": "隐患描述：{{description}}\n隐患类别：{{category}}\n风险等级：{{risk_level}}\n涉及部位：{{position}}\n\n企业管理规定：\n{{company_rules}}\n\n请生成整改措施、临时管控措施、验收标准、建议整改期限和依据。"
+    }
+  }
+}

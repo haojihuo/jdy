@@ -1,0 +1,7196 @@
+{
+  "module": "scenario",
+  "module_label": "业务场景",
+  "entries": [
+    {
+      "id": "scenario.jxc",
+      "title": "进销存（采购、销售、库存一套）",
+      "support": "partial",
+      "summary": "能搭：商品、采购、入库、销售、出库、库存汇总和看板都能做；做不到提交单据就实时扣库存，库存数是定时汇总算出来的。",
+      "can": [
+        "商品、仓库、供应商、客户各建一张基础资料表，开单时用「选择数据」选中并自动带出规格、单价",
+        "采购单、销售单用子表单填多行明细，自动算每行金额和合计",
+        "采购、销售单走审批，金额大的多加一级",
+        "入库合计减出库合计得到当前库存，列成库存表放到看板",
+        "送货单、入库单可以做打印模板打印"
+      ],
+      "cannot": [
+        "出库单提交后不会实时扣减库存，也不能拦住超库存出库",
+        "没有先进先出、移动加权等自动算成本的功能，也没有库位和批次的自动分配",
+        "表单里不能扫商品条码录入，打印模板也打不出条形码",
+        "没有财务总账、凭证和开票对接"
+      ],
+      "steps": [
+        "在「基础设置」→「CUBE系统设置」新建「进销存」系统",
+        "建普通表单「商品」（编码、名称、规格、单位、进价、售价、安全库存、期初库存）、「供应商」「客户」",
+        "建「入库单」「出库单」：单号用「流水号」，日期、仓库，明细用子表单（选择商品、商品编码、数量、单价、金额）",
+        "明细里的「选择数据」选商品，把编码、规格、单价填充到本行；金额列写公式「数量×单价」，主表合计用 SUM",
+        "需要审批的采购申请、销售订单用「流程表单」单独建，在「审批流设置」按金额分级",
+        "到「数据工厂设置」建数据流：入库明细、出库明细分别按商品编码分组求和，再和「商品」关联",
+        "加计算字段「当前库存 = 期初 + 入库 - 出库」，发布并设置定时更新",
+        "建仪表盘：库存明细表、本月销售额、商品销量排行榜",
+        "先在「系统管理」把人加进系统，再逐张「发布表单」给仓管、销售、采购授权"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "懒得自己搭：到「应用市场」搜「进销存」看有没有现成的，或用「AI 生成系统」说一句需求先出一版",
+        "要防止超卖：出库前由仓管看库存表核对，或在审批里加一个仓库确认节点",
+        "已经有专业进销存软件的，把它导出的 Excel 导入进来做审批和看板"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_print_designer"
+      ],
+      "questions": [
+        "我想做一套进销存，系统支持吗",
+        "进销存能不能做",
+        "批发门市管货管账怎么搭",
+        "五金店进货卖货库存能一起管吗",
+        "卖出去库存会不会自动减",
+        "有没有现成的进销存模板",
+        "采购销售库存一体化怎么弄",
+        "能代替管家婆吗"
+      ],
+      "keywords": [
+        "进销存",
+        "库存",
+        "进货",
+        "销货",
+        "存货",
+        "出入库",
+        "商品",
+        "批发",
+        "仓管",
+        "管家婆",
+        "扣库存"
+      ],
+      "related": [
+        "scenario.stock-alert",
+        "scenario.purchase",
+        "scenario.sales-order",
+        "integration.inventory-auto",
+        "form.write-back",
+        "form.subform-sum",
+        "form.select-data-fill",
+        "datafactory.subtable",
+        "print.barcode",
+        "integration.plugin-market",
+        "datafactory.create-flow",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "数据工厂节点里没有通知、回写类节点"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:59",
+          "note": "打印模板左侧只有二维码，没有条形码"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-stock.png",
+          "caption": "库存的替代做法：出入库单加定时汇总"
+        }
+      ]
+    },
+    {
+      "id": "scenario.stock-alert",
+      "title": "仓库库存台账与安全库存预警",
+      "support": "partial",
+      "summary": "能做：出入库登记、按物料算当前库存、自动列出低于安全库存的清单；做不到实时扣减，也不会在低库存时自动发消息。",
+      "can": [
+        "入库、出库、调拨、盘点都能登记，按物料或仓库汇总当前库存",
+        "给每种物料设安全库存，自动列出「低于安全库存」的清单",
+        "清单放到仪表盘，仓管每天打开就能看到",
+        "每天定时给仓管发一条「请看缺货清单」的提醒"
+      ],
+      "cannot": [
+        "库存不是实时的，按设定的间隔重新计算",
+        "不会因为某个物料低于安全库存就自动发消息或自动下采购单",
+        "不能在开出库单时拦住超库存",
+        "没有库位图、货架管理和扫码枪专用界面"
+      ],
+      "steps": [
+        "建普通表单「物料」：编码、名称、规格、单位、安全库存、期初库存",
+        "建「入库单」「出库单」：日期、仓库、经办人，明细子表里用「选择数据」选物料，填充编码，再填数量",
+        "到「数据工厂设置」新建数据流，接入「物料」和两张单的明细",
+        "对入库、出库分别按物料编码「分组」求和，再用「关联」对到「物料」上",
+        "在「清洗」里加「当前库存 = 期初 + 入库 - 出库」，再加一列用 IF 判断是否低于安全库存",
+        "输出并「发布」，在「更新规则和日志」里设每小时或每天更新",
+        "再建一条只留缺货物料的数据流，放到仪表盘的「明细表」",
+        "在「消息推送设置」建「自定义时间提醒」，每天早上提醒仓管看缺货清单"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "先不用数据工厂：建一张「库存」表由仓管手工维护数量，看板明细表设过滤条件只显示低库存",
+        "仪表盘里选不到数据流时，可先在数据工厂点输出表名看结果，并联系平台客服处理",
+        "要真正的实时扣减，请用专业仓储软件，本平台做审批和看板"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "仓库库存低了能自动提醒吗",
+        "安全库存预警怎么做",
+        "库存不足能不能报警",
+        "仓库出入库登记怎么搭",
+        "原材料库存怎么管",
+        "备件库低于最低库存提示",
+        "库存台账能自动算吗"
+      ],
+      "keywords": [
+        "安全库存",
+        "库存预警",
+        "缺货",
+        "最低库存",
+        "出入库",
+        "仓库",
+        "台账",
+        "备件",
+        "WMS",
+        "低库存"
+      ],
+      "related": [
+        "datafactory.stock-alert",
+        "datafactory.notify",
+        "datafactory.realtime",
+        "datafactory.subtable",
+        "form.write-back",
+        "message.timed-message",
+        "datafactory.use-in-dashboard",
+        "scenario.stocktake",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "数据工厂节点里没有通知、回写类节点"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-stock.png",
+          "caption": "库存的替代做法：出入库单加定时汇总"
+        }
+      ]
+    },
+    {
+      "id": "scenario.stocktake",
+      "title": "仓库盘点（盘盈盘亏）",
+      "support": "partial",
+      "summary": "能做：盘点单登记实盘数、算出差异、走审批和汇总；做不到扫码枪连续盘点、离线盘点，也不会自动把库存调成实盘数。",
+      "can": [
+        "导入或逐条录入盘点清单，填账面数和实盘数，自动算差异",
+        "盘盈盘亏走审批，记录原因和照片",
+        "按仓库、物料汇总差异金额"
+      ],
+      "cannot": [
+        "盘点通过后不会自动调整库存，要另外登记一笔调整单",
+        "手机上不能扫条码录入物料，没网时也不能填",
+        "账面数不会自动实时带出，需要先从库存结果抄入或导入"
+      ],
+      "steps": [
+        "从数据工厂的库存结果里核对出账面数，整理成 Excel（结果表没有导出按钮，可在盘点前由仓管抄录）",
+        "建普通表单「盘点记录」：盘点批次、仓库、物料编码、名称、账面数、实盘数、差异、原因、照片",
+        "差异字段用公式「实盘数-账面数」",
+        "用列表的「导入」把盘点清单批量导进去，分给各区域的人在电脑上填实盘数",
+        "建流程表单「盘点差异处理」，把有差异的填进去走审批",
+        "审批通过后登记一张入库或出库类型为「盘点调整」的单据，库存汇总就会跟着变",
+        "建仪表盘按仓库、批次统计差异"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "手机现场盘点：让员工在手机上逐条新增盘点记录，不要依赖修改已有记录",
+        "用键盘模式的扫码枪接电脑，光标点在「物料编码」里直接扫",
+        "盘点前先暂停出入库登记，避免账面数变动"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「Excel 导入」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_form_import",
+        "f_data_factory"
+      ],
+      "questions": [
+        "盘点怎么做",
+        "月底盘库能不能用手机",
+        "盘盈盘亏怎么处理",
+        "库存盘点支持扫码枪吗",
+        "超市盘货怎么弄",
+        "盘完自动改库存吗"
+      ],
+      "keywords": [
+        "盘点",
+        "盘库",
+        "盘货",
+        "盘盈",
+        "盘亏",
+        "实盘",
+        "账面",
+        "PDA",
+        "扫码枪"
+      ],
+      "related": [
+        "integration.barcode-pda",
+        "form.scan-code",
+        "message.offline-fill",
+        "form.mobile-fill",
+        "datafactory.output-table",
+        "data.import",
+        "scenario.stock-alert",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/utils/mp/scan.js",
+          "note": "手机扫码只识别本平台的二维码链接，不往字段里填内容"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.purchase",
+      "title": "采购申请到下单、入库",
+      "support": "partial",
+      "summary": "能做：申请审批、通过后自动生成采购订单、到货登记入库、看到货进度；整张明细不能一次带过去，只能按明细一行生成一张。",
+      "can": [
+        "采购申请按金额走不同审批",
+        "申请通过后自动生成采购订单，明细一行生成一张",
+        "一次到齐的订单，勾选后「生成单据」得到入库单（每张订单只能生成一次）",
+        "按订单号汇总已到货数量，看哪些没到齐",
+        "订单可以打印"
+      ],
+      "cannot": [
+        "申请单的整张明细不能自己配置成整体带到订单里",
+        "不能把多张申请自动合并成一张采购订单",
+        "入库后不会自动改采购订单的状态，也不会自动加库存",
+        "没有供应商网上报价、在线下单，也不对接财务付款"
+      ],
+      "steps": [
+        "建「物料」「供应商」两张普通表单",
+        "建流程表单「采购申请」：申请人、部门、用途、明细子表（物料、规格、数量、预估单价、金额）、合计",
+        "在「审批流设置」配置：部门负责人 → 金额大于某个数时加总经理 → 采购员",
+        "建普通表单「采购订单」：申请单号、物料编码、规格、数量、单价、供应商、要求到货日期",
+        "在「采购申请」栏目点「生成规则」，生成到「采购订单」，选「子表的一行生成一张」，时机选「流程通过时」，配好字段对应",
+        "建「入库单」：用「选择数据」选采购订单，填充订单号、物料、数量，实收数手填；分批到货就填多张",
+        "到「数据工厂设置」把订单和入库按订单号关联，算「未到货数量」",
+        "仪表盘放未到货明细、供应商采购额排行"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "要一张订单多行物料：采购员手工新建订单，用明细子表填多行，申请单号用「选择数据」带出",
+        "供应商询价比价见「供应商询价比价」场景",
+        "订单状态由采购员手工改，或看数据工厂算出来的未到货数量"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory",
+        "f_print_designer"
+      ],
+      "questions": [
+        "采购申请审批完能自动生成采购单吗",
+        "买东西要先审批怎么做",
+        "请购到入库全流程能搭吗",
+        "工厂采购流程怎么弄",
+        "采购到货进度怎么跟踪",
+        "申购单怎么做",
+        "采购订单能合并吗"
+      ],
+      "keywords": [
+        "采购",
+        "请购",
+        "申购",
+        "采购订单",
+        "到货",
+        "入库",
+        "供应商",
+        "采购审批",
+        "物料"
+      ],
+      "related": [
+        "approval.after-approval-generate",
+        "print.docgen-limits",
+        "approval.condition-branch",
+        "form.select-data-fill",
+        "form.subform-sum",
+        "scenario.supplier-quote",
+        "print.docgen-create",
+        "datafactory.create-flow",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:957",
+          "note": "生成单据时子表整表带过去还不能在页面上配置"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:960",
+          "note": "回写不能在页面上配置"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.supplier-quote",
+      "title": "供应商管理与询价比价",
+      "support": "partial",
+      "summary": "能做：供应商档案、资质到期提醒、询价记录和比价汇总、定标审批；供应商没有账号，不能自己登录系统报价。",
+      "can": [
+        "供应商档案、资质附件、到期提醒",
+        "把各家报价登记后按物料对比最低价、平均价",
+        "定标结果走审批，留存依据",
+        "用问卷让供应商在外面填报价（免登录）"
+      ],
+      "cannot": [
+        "供应商不能登录自己的门户查看订单、投标",
+        "问卷里的报价不会自动进入比价表，要导出再导入",
+        "没有开标加密、竞价倒计时等招投标功能"
+      ],
+      "steps": [
+        "建普通表单「供应商」：名称、信用代码、联系人、类别、资质附件、资质到期日",
+        "建流程表单「询价单」：物料、规格、数量、截止日期、邀请的供应商",
+        "在「问卷管理」建报价问卷（供应商名、单价、交期、报价单附件），发布后把链接发给供应商",
+        "收齐后「导出 Excel」，整理列名后导入普通表单「报价记录」",
+        "到「数据工厂设置」按询价单号、物料分组，算最低价、平均价、报价家数",
+        "采购员在「定标审批」流程表单里写推荐供应商和理由，领导审批",
+        "对「资质到期日」配「表单日期提醒」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "家数少时，采购员直接把报价录进「报价记录」，不用问卷",
+        "长期合作的供应商可以加为企业成员（占名额），只授权一张报价表，数据范围设成本人"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「Excel 导入」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_form_import",
+        "f_message_push"
+      ],
+      "questions": [
+        "供应商报价比价能做吗",
+        "三家比价怎么弄",
+        "供应商能不能自己登录报价",
+        "供应商资质过期提醒",
+        "招标询价流程怎么搭",
+        "供应商评级管理"
+      ],
+      "keywords": [
+        "供应商",
+        "询价",
+        "比价",
+        "报价",
+        "招标",
+        "定标",
+        "资质",
+        "采购",
+        "供方"
+      ],
+      "related": [
+        "form.public-fill",
+        "tools.survey-share-public",
+        "tools.survey-to-form",
+        "message.date-remind",
+        "data.import",
+        "datafactory.group",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.sales-order",
+      "title": "销售订单到发货、回款",
+      "support": "partial",
+      "summary": "能做：报价、订单审批、发货、回款登记和欠款汇总都能做；不能在线收款，回款不会自动冲抵订单，欠款靠定时汇总。",
+      "can": [
+        "订单用明细子表，自动算金额和合计",
+        "订单审批通过后自动生成发货单（一行明细一张）",
+        "回款单登记每笔到账，按订单算已收、未收",
+        "按业务员看业绩排行、目标完成率"
+      ],
+      "cannot": [
+        "客户不能在系统里付款，银行到账也不会自动同步",
+        "回款登记后，订单上的「已回款」不会自动变",
+        "不能按负责人自动限制每个人在看板上只看自己的业绩",
+        "没有开票对接"
+      ],
+      "steps": [
+        "建「客户」「产品」普通表单",
+        "建流程表单「销售订单」：选择客户、业务员、签单日期、明细子表（选择产品、单价、数量、折扣、金额）、合计，配置审批",
+        "建「发货单」，在销售订单栏目配「生成规则」，选「流程通过时」自动生成",
+        "建普通表单「回款记录」：用「选择数据」选订单，填充订单号和客户，填到账日期、金额、方式、凭证图片",
+        "到「数据工厂设置」把订单合计和回款合计按订单号关联，算「未回款 = 订单金额 - 已回款」",
+        "对订单的「约定回款日」配「表单日期提醒」，提前几天提醒业务员",
+        "仪表盘放应收明细表、月度回款柱状图、业务员排行榜"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "想让业务员只看自己的业绩：用自定义页面按业务员字段过滤（限电脑端，目前要自己写代码）",
+        "审批状态不能直接参与统计，未通过的订单也会算进去；可让通过后自动生成一张「订单台账」，只统计台账"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "销售订单能做到回款吗",
+        "应收账款怎么管",
+        "客户欠款怎么统计",
+        "订单发货收款一条龙怎么搭",
+        "回款提醒能不能自动发",
+        "业务员业绩排名怎么做",
+        "外贸订单跟踪怎么弄"
+      ],
+      "keywords": [
+        "销售订单",
+        "发货",
+        "回款",
+        "应收",
+        "欠款",
+        "业绩",
+        "订单",
+        "收款",
+        "对账",
+        "业务员"
+      ],
+      "related": [
+        "integration.payment",
+        "datafactory.approval-status",
+        "report.ranking-target",
+        "report.my-data-page",
+        "message.date-remind",
+        "print.docgen-limits",
+        "scenario.crm",
+        "scenario.quote",
+        "print.docgen-create",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeFieldTypeMapper.php",
+          "note": "数据工厂取数的字段映射里没有审批状态"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.quote",
+      "title": "报价单与销售合同打印",
+      "support": "partial",
+      "summary": "能做：在线填报价单、自动算合计、折扣审批、按公司版式打印或另存 PDF；不能套 Word 模板，也没有金额大写和在线盖章。",
+      "can": [
+        "报价单明细自动算金额、税额、合计",
+        "折扣低于标准时多走一级审批",
+        "设计带 Logo 的打印版式，明细多行自动分页",
+        "打印窗口里另存为 PDF 发给客户"
+      ],
+      "cannot": [
+        "不能上传 Word 模板自动填充",
+        "没有人民币大写转换，要手工填",
+        "不能自动发邮件给客户，客户也不能在线确认",
+        "审批意见、审批签名不能直接放进打印版式"
+      ],
+      "steps": [
+        "建「客户」「产品」普通表单",
+        "建流程表单「报价单」：单号（流水号）、客户、有效期、明细子表（产品、规格、数量、单价、折扣、金额）、税率、合计",
+        "金额用公式「数量×单价×折扣」，主表 SUM 汇总，再算税额",
+        "审批条件设为主表「最低折扣」小于约定值时加销售总监审批",
+        "在栏目配置点「打印模板」，插入公司 Logo，把字段和「整表明细」拖进去排版，设页眉页脚",
+        "在数据列表勾选报价单，点「批量打印」，打印机选「另存为 PDF」",
+        "客户确认后，勾选报价单点「生成单据」生成销售订单（需先配「生成规则」）"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "金额大写：加一个文本字段由销售手工填写，再放进打印模板",
+        "需要盖章：打印后线下盖章，扫描件传到附件字段留档"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「打印模板设计」、「单据生成」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_print_designer",
+        "f_docgen"
+      ],
+      "questions": [
+        "报价单能自动算总价吗",
+        "能不能打印带公司抬头的报价单",
+        "报价单导出PDF发给客户",
+        "能用我们自己的Word合同模板吗",
+        "折扣审批怎么做",
+        "金额能自动变大写吗",
+        "装修报价单怎么弄"
+      ],
+      "keywords": [
+        "报价单",
+        "合同打印",
+        "PDF",
+        "抬头",
+        "Logo",
+        "折扣审批",
+        "大写",
+        "报价",
+        "模板"
+      ],
+      "related": [
+        "print.word-excel-template",
+        "print.export-pdf",
+        "print.formula-total",
+        "print.subform-detail",
+        "print.image-logo",
+        "approval.condition-branch",
+        "form.subform-sum",
+        "print.design-template",
+        "print.docgen-create"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.crm",
+      "title": "CRM 客户跟进与商机",
+      "support": "partial",
+      "summary": "能做：客户档案、跟进记录、商机阶段、下次跟进提醒、业绩看板；「只看自己的客户」按录入人算，不能一键转移客户。",
+      "can": [
+        "客户、联系人、商机、跟进记录分表登记，手机上也能填跟进",
+        "客户信用代码或名称设唯一，防止重复录入",
+        "在客户页用「查询」字段看到这个客户的全部跟进和订单",
+        "按「下次跟进日期」自动提醒负责人",
+        "按阶段、来源、业务员统计"
+      ],
+      "cannot": [
+        "「本人数据」按录入人判断，不是按「负责人」字段，也不能批量移交客户",
+        "没有拖卡片的销售漏斗看板，也没有漏斗图组件",
+        "不能自动打电话、录音、发短信，不对接企业微信聊天记录",
+        "仪表盘不会按登录人区分数据"
+      ],
+      "steps": [
+        "建普通表单「客户」：名称、行业、来源、等级、负责人（成员）、联系电话、状态、下次跟进日期",
+        "在「数据校验」给客户名称加「字段唯一」，给联系电话加「文本格式」",
+        "建「跟进记录」：「选择数据」选客户并填充客户编号，跟进方式、内容、照片、下次跟进日期",
+        "在「客户」里放「查询」字段，按客户编号列出跟进记录",
+        "建「商机」：客户、预计金额、阶段（下拉）、预计成交日",
+        "「发布表单」：销售设「添加并管理本人数据」，主管设「添加并管理本部门数据」或全部",
+        "在「消息推送设置」用「表单日期提醒」，按跟进记录的「下次跟进日期」提醒其中的负责人",
+        "仪表盘放商机金额按阶段柱状图、跟进次数排行、本月新增客户数"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "想按负责人看客户：用自定义页面，把数据限定成负责人是当前登录人（限电脑端，目前要自己写代码）",
+        "客户交接：导出后由接手人重新导入，录入人就变成接手人",
+        "阶段看板用仪表盘柱状图加明细表代替"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "CRM能不能做",
+        "销售跟进客户怎么记录",
+        "怎么让业务员只看到自己的客户",
+        "客户多久没跟进能提醒吗",
+        "装修公司客户管理怎么搭",
+        "销售离职客户怎么转给别人",
+        "商机漏斗支持吗",
+        "客户撞单怎么防"
+      ],
+      "keywords": [
+        "CRM",
+        "客户管理",
+        "跟进",
+        "商机",
+        "销售漏斗",
+        "撞单",
+        "客户移交",
+        "线索",
+        "业务员",
+        "回访"
+      ],
+      "related": [
+        "data.scope-own",
+        "form.unique-check",
+        "form.query-field",
+        "message.date-remind",
+        "data.board-calendar-gantt",
+        "report.other-charts",
+        "report.my-data-page",
+        "scenario.crm-pool",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.crm-pool",
+      "title": "客户公海与领取、回收",
+      "support": "partial",
+      "summary": "没有现成的公海功能；可以用「公海客户」表加「生成单据」做手动领取，但不能超期自动回收，也不能限制每人领取数量。",
+      "can": [
+        "公海客户单独一张表，销售都能看",
+        "销售勾选客户点「生成单据」，在「我的客户」里生成一条自己名下的记录；同一条公海记录只能生成一次，后来的人会看到已生成过",
+        "统计长期没跟进的客户清单，由主管处理"
+      ],
+      "cannot": [
+        "客户超过多少天没跟进，不会自动掉回公海",
+        "不能限制每人每天领几个",
+        "领取后公海那条的状态不会自动变，要手工改",
+        "能看公海的人也能改、能删公海里的记录，没有只读权限"
+      ],
+      "steps": [
+        "建普通表单「公海客户」：编号、名称、行业、电话、来源、领取状态、领取人，发布给销售「添加并管理全部数据」",
+        "建普通表单「我的客户」，字段相同，再加「原公海编号」，销售设「添加并管理本人数据」",
+        "在「公海客户」栏目点「生成规则」，生成到「我的客户」，条件设「领取状态 等于 未领取」，允许手工生成",
+        "销售勾选客户点「生成单据」，再把公海那条改成「已领取」并填领取人",
+        "到「数据工厂设置」把「我的客户」和跟进记录关联，取最近跟进日期，算出超过约定天数的清单",
+        "主管每周看清单，把要回收的客户在公海新录一条（旧的那条不能再领），并从原负责人处删除"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "人数少时由主管统一分配：主管在客户表里登记，再通知销售自己录入到名下",
+        "公海数量大、要自动回收和抢单，请用专业 CRM"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory"
+      ],
+      "questions": [
+        "公海客户怎么做",
+        "客户多久不跟进自动掉公海",
+        "销售能自己领客户吗",
+        "客户池抢单支持吗",
+        "房产中介公盘私盘能弄吗",
+        "怎么限制每人领取数量"
+      ],
+      "keywords": [
+        "公海",
+        "公盘",
+        "私海",
+        "客户池",
+        "领取",
+        "回收",
+        "抢单",
+        "掉公海",
+        "分配客户"
+      ],
+      "related": [
+        "print.docgen-create",
+        "data.scope-own",
+        "data.view-only",
+        "form.unique-check",
+        "datafactory.create-flow",
+        "scenario.crm"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Generate/Planner.php:180",
+          "note": "同一条来源记录按同一条规则只能生成一次"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "表单发布只开放数据范围，按钮、字段权限没有开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.contract",
+      "title": "合同管理与到期提醒",
+      "support": "partial",
+      "summary": "能做：合同审批、台账、扫描件归档、到期前自动提醒、付款计划；不能在线签有法律效力的电子合同，也不能套 Word 模板出合同。",
+      "can": [
+        "合同起草审批，按金额或合同类型走不同流程",
+        "合同编号查重，扫描件存附件",
+        "到期日、付款日提前若干天提醒负责人",
+        "按到期月份、金额、对方单位统计"
+      ],
+      "cannot": [
+        "没有电子签章，手写签名不具备电子合同的法律效力",
+        "不能按 Word 模板自动生成合同正文，也不能在线改附件里的 Word",
+        "提醒只对启用后新提交或重新保存的单据有效，续签后旧提醒不会自动取消",
+        "附件字段默认单个最大 20MB，要传更大需在表单设计器里调高，且不能超过套餐上限"
+      ],
+      "steps": [
+        "建流程表单「合同审批」：合同编号、名称、对方单位、类型、金额、签订日期、到期日期、负责人（成员）、合同扫描件",
+        "在「数据校验」给合同编号加「字段唯一」，并要求到期日期不早于签订日期",
+        "在「审批流设置」配置：部门负责人 → 法务 → 金额大时加总经理",
+        "建普通表单「付款计划」：选择合同，每一期填日期、金额、是否已付",
+        "到「消息推送设置」新增「表单日期提醒」，选合同的「到期日期」，设「之前」30 天，接收人选「负责人」",
+        "同样给「付款计划」的日期配提醒，保存后记得启用",
+        "仪表盘放本月到期合同明细表（过滤条件设到期日期为本月）、按类型金额统计"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "老合同：先启用提醒，再把合同逐条打开保存一次；流程表单不能导入，老合同可另建一张普通表单「合同台账」导入",
+        "要电子签：在第三方签章平台签完，把 PDF 传到附件字段",
+        "免费版：在列表按到期日期排序，定期人工查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "合同快到期能自动提醒吗",
+        "合同管理怎么搭",
+        "房租合同到期提醒",
+        "合同审批要法务看怎么设",
+        "合同可以在线签吗",
+        "老合同怎么录进去",
+        "采购合同付款计划怎么管",
+        "合同编号重复能不能拦"
+      ],
+      "keywords": [
+        "合同",
+        "到期提醒",
+        "续签",
+        "付款计划",
+        "法务",
+        "合同台账",
+        "归档",
+        "电子签",
+        "合同审批"
+      ],
+      "related": [
+        "message.date-remind",
+        "form.unique-check",
+        "integration.e-signature",
+        "print.word-excel-template",
+        "form.file-limits",
+        "data.import-flow",
+        "scenario.e-sign",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.expense",
+      "title": "费用报销",
+      "support": "partial",
+      "summary": "能做：报销明细、发票照片、金额分级审批、付款登记、费用统计；不能自动验真发票、自动打款，预算超支也拦不住。",
+      "can": [
+        "一张报销单填多行费用，自动合计",
+        "电脑端可用 AI「图片智能提取」从发票照片读出号码、金额等填表，人工核对后写入",
+        "按金额走不同审批，财务节点补填付款日期",
+        "每张发票号设唯一，防止重复报销",
+        "按部门、费用类型、月份统计"
+      ],
+      "cannot": [
+        "发票专用识别模板当前未开通，也不能到税务系统查真伪",
+        "发票放在明细子表里时不能自动查重，要把发票号单独建表",
+        "手机上填表没有发票识别按钮",
+        "不能在线打款，不能自动生成会计凭证",
+        "没有预算控制，超预算不会自动拦"
+      ],
+      "steps": [
+        "建流程表单「费用报销」：报销人、部门、事由、明细子表（费用类型、日期、金额、票据图片）、合计、收款方式",
+        "建普通表单「发票登记」：发票号码、金额、开票日期、图片、对应报销单号，给发票号码加「字段唯一」",
+        "需要自动识别时，在「AI小工具设置」从模板创建「图片智能提取」，挂到发票图片字段上（电脑端可用）",
+        "在「审批流设置」配置：部门负责人 → 金额大于某个数加总经理 → 财务",
+        "财务节点的「字段属性」把「付款日期」「付款状态」设为「可编辑」",
+        "按需做「打印模板」，用于贴票存档",
+        "仪表盘按部门、费用类型、月份统计；只统计已通过的，可用「生成规则」在通过后生成到「费用台账」再统计"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "alternatives": [
+        "预算控制：数据工厂把预算表和费用台账按部门、月份关联，算剩余预算，审批人审批前先看",
+        "发票验真：财务到税务查验平台人工查",
+        "打款：财务在网银付款后回来登记"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「打印模板设计」、「单据生成」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_print_designer",
+        "f_docgen"
+      ],
+      "questions": [
+        "报销流程怎么做",
+        "发票能自动识别吗",
+        "同一张发票报两次能发现吗",
+        "出差报销贴票怎么弄",
+        "报销审批完能直接打款吗",
+        "部门预算超了能拦吗",
+        "手机能不能报销",
+        "报销单能打印吗"
+      ],
+      "keywords": [
+        "报销",
+        "费用",
+        "发票",
+        "贴票",
+        "预算",
+        "付款",
+        "财务",
+        "查重",
+        "打款",
+        "差旅费"
+      ],
+      "related": [
+        "ai.invoice-autofill",
+        "form.unique-check",
+        "form.subform-sum",
+        "approval.handle-node",
+        "approval.condition-branch",
+        "datafactory.approval-status",
+        "integration.gl-accounting",
+        "integration.payment",
+        "print.design-template",
+        "print.docgen-create"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/app/Tools/Templates/image_extract.json:3",
+          "note": "「图片智能提取」看图模板"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/Cube/CubeFieldTypeMapper.php",
+          "note": "数据工厂取数的字段映射里没有审批状态"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.leave",
+      "title": "请假、加班、出差、外出申请",
+      "support": "partial",
+      "summary": "能做：在线申请、按天数分级审批、自动算天数、汇总到个人和部门；剩余年假不会自动扣减，也不会和考勤打卡自动对账。",
+      "can": [
+        "请假、加班、出差各一张流程表单，手机上就能申请和审批",
+        "自动算天数或工作日，按天数走不同审批",
+        "审批通过后自动生成到请假台账，按人按月统计",
+        "年假剩余天数可以用汇总算出来给人事看"
+      ],
+      "cannot": [
+        "申请时不会自动显示并扣减剩余年假，也不能自动拦超额请假",
+        "工作日只自动排除周末，法定节假日要手工列",
+        "没有考勤打卡，不能自动核对是否缺勤",
+        "审批不会自动催，委托别人代审也不支持"
+      ],
+      "steps": [
+        "建流程表单「请假申请」：申请人（默认当前账号）、部门、假别、开始日期、结束日期、天数、事由、附件",
+        "天数用公式：按自然日用 TIMED(结束日期-开始日期)+1，按工作日用 NETWORKDAYS",
+        "在「数据校验」要求结束日期不早于开始日期；病假设「条件必填」附件",
+        "在「审批流设置」配置：部门负责人，天数大于 3 天再加上级负责人，抄送人事",
+        "建普通表单「请假台账」，给请假申请配「生成规则」，「流程通过时」自动生成",
+        "建普通表单「年假额度」：员工、年度、总天数",
+        "到「数据工厂设置」按员工关联额度和台账，算「剩余 = 总天数 - 已休」",
+        "加班、出差按同样办法各建一张"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "申请时想看额度：在请假单里放「查询」字段，列出该员工的年假额度和已休台账",
+        "审批人请假时，用「转交」或临时改流程换审批人"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory"
+      ],
+      "questions": [
+        "请假审批怎么做",
+        "年假能自动扣吗",
+        "加班申请怎么弄",
+        "出差申请要几级审批怎么设",
+        "请假天数能自动算吗",
+        "调休怎么管",
+        "剩余年假怎么看",
+        "护士请假换班怎么搞"
+      ],
+      "keywords": [
+        "请假",
+        "年假",
+        "加班",
+        "调休",
+        "出差",
+        "外出",
+        "假期额度",
+        "审批",
+        "天数"
+      ],
+      "related": [
+        "form.date-diff",
+        "form.date-fields",
+        "approval.dept-leader",
+        "approval.condition-branch",
+        "approval.after-approval-generate",
+        "approval.delegate",
+        "form.query-field",
+        "scenario.attendance",
+        "print.docgen-create",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts:44",
+          "note": "时间差函数 TIMED 的口径"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:261",
+          "note": "审批节点高级设置里没有时限选项"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-flow-designer.mp4",
+          "caption": "视频：配审批人、条件分支、会签或签并启用（测试企业）"
+        },
+        {
+          "name": "s-todo-approve.jpg",
+          "caption": "待办详情，红框处点「同意」（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "scenario.attendance",
+      "title": "考勤打卡",
+      "support": "no",
+      "summary": "没有内置考勤：不能定位打卡、外勤签到、按班次判断迟到早退，也不接考勤机。只能用表单做简单的签到登记。",
+      "can": [
+        "用表单登记签到时间和照片，按人按月汇总次数",
+        "导入考勤机导出的 Excel，再做统计看板"
+      ],
+      "cannot": [
+        "不能获取手机位置，不能设打卡范围",
+        "签到时间可以改，防不住代打卡",
+        "不能按班次自动算迟到、早退、旷工",
+        "不能连接考勤机、门禁和人脸设备"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "简单签到：建「签到」表单（签到人默认当前账号、签到时间默认当前时间、现场照片），给表单生成「表单编辑」入口码贴在门口，员工扫码登录后提交",
+        "同一天只签一次：加姓名文本和日期字段，用「字段唯一」组合查重",
+        "已有考勤机：每月把记录导出成 Excel，用列表的「导入」导进来，和请假台账在数据工厂里关联统计",
+        "要正规考勤，请用专业考勤软件，本平台负责请假、加班审批和汇总"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "考勤打卡能做吗",
+        "员工上下班打卡怎么弄",
+        "能不能定位打卡",
+        "工地工人签到怎么搞",
+        "迟到早退能自动算吗",
+        "能接考勤机吗",
+        "外勤签到支持吗"
+      ],
+      "keywords": [
+        "考勤",
+        "打卡",
+        "签到",
+        "迟到",
+        "早退",
+        "定位",
+        "考勤机",
+        "外勤",
+        "人脸",
+        "电子围栏"
+      ],
+      "related": [
+        "integration.attendance",
+        "form.location-map",
+        "message.qr-fill",
+        "form.unique-check",
+        "data.import",
+        "scenario.leave",
+        "scenario.shift"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "「表单编辑」入口码只打开新建页，不带设备或点位数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.shift",
+      "title": "排班与换班",
+      "support": "no",
+      "summary": "没有排班功能：没有班次规则、自动轮班、排班日历。可以用表单记录每人每天的班次，用流程表单办换班审批。",
+      "can": [
+        "把排好的班用 Excel 导入，每人每天一条",
+        "换班、顶班走审批",
+        "按人、按班次统计天数"
+      ],
+      "cannot": [
+        "不能自动按规则轮班、查冲突",
+        "没有日历或横道图形式的排班表",
+        "换班通过后不会自动改班表，要人工修改",
+        "班表不能和打卡自动比对"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "建普通表单「班表」：姓名、日期、班次（早 / 中 / 晚 / 休）、岗位，用 Excel 排好后导入（基础版及以上）",
+        "给姓名加日期设「字段唯一」，避免同一天排两次",
+        "建流程表单「换班申请」：申请人、对方、原班次、换后班次，审批通过后由排班员改「班表」",
+        "用仪表盘「明细表」配筛选组件，按日期、岗位查看当天班次",
+        "班次复杂的医院、工厂，建议用专业排班软件，把结果导入进来共享"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能排班",
+        "护士排班怎么弄",
+        "门店早晚班怎么安排",
+        "保安轮班能自动排吗",
+        "换班要审批怎么做",
+        "有没有排班日历",
+        "工厂三班倒能管吗"
+      ],
+      "keywords": [
+        "排班",
+        "换班",
+        "轮班",
+        "班次",
+        "三班倒",
+        "值班",
+        "顶班",
+        "班表",
+        "日历"
+      ],
+      "related": [
+        "integration.calendar-schedule",
+        "integration.attendance",
+        "data.board-calendar-gantt",
+        "form.unique-check",
+        "data.import",
+        "report.detail-table",
+        "scenario.leave"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.recruit",
+      "title": "招聘管理（简历、面试、录用）",
+      "support": "partial",
+      "summary": "能做：用人需求审批、候选人台账、面试评价、录用审批；不能从招聘网站自动收简历，也不能给候选人自动发短信、邮件。",
+      "can": [
+        "用人需求走审批",
+        "候选人信息、简历附件、所处阶段统一登记",
+        "面试官各自填评分和意见",
+        "用问卷做应聘登记表，应聘者扫码免登录填写并上传简历",
+        "统计各岗位、各渠道人数"
+      ],
+      "cannot": [
+        "不能对接招聘网站自动导入简历",
+        "不能自动发面试邀请短信或邮件",
+        "问卷收到的应聘资料不会自动变成候选人记录",
+        "没有拖动卡片换阶段的看板"
+      ],
+      "steps": [
+        "建流程表单「用人需求」：部门、岗位、人数、到岗日期、要求，配置审批",
+        "建普通表单「候选人」：姓名、电话、应聘岗位、渠道、简历附件、阶段（初筛 / 初试 / 复试 / 录用 / 淘汰）、面试时间、面试官（成员）",
+        "建普通表单「面试评价」：用「选择数据」选候选人，填各项评分、结论、意见",
+        "在「问卷管理」建「应聘登记表」，加「文件上传」题收简历，发布后把二维码放到招聘海报上",
+        "定期把答卷「导出 Excel」，整理后导入「候选人」，简历附件在答卷明细里逐份下载",
+        "在「消息推送设置」用「表单日期提醒」，按「面试时间」提前提醒面试官",
+        "建流程表单「录用审批」：候选人、岗位、入职日期、试用期",
+        "仪表盘统计各岗位阶段人数、渠道来源占比"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "人数少时不用问卷，由人事直接录入候选人",
+        "阶段进展用仪表盘柱状图加明细表看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「Excel 导入」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_form_import",
+        "f_message_push"
+      ],
+      "questions": [
+        "招聘流程能管吗",
+        "简历怎么收集",
+        "应聘的人能扫码填表吗",
+        "面试安排能提醒面试官吗",
+        "能不能对接招聘网站",
+        "录用审批怎么做",
+        "工厂招工登记怎么搞"
+      ],
+      "keywords": [
+        "招聘",
+        "简历",
+        "面试",
+        "候选人",
+        "录用",
+        "应聘",
+        "招工",
+        "人事",
+        "HR"
+      ],
+      "related": [
+        "tools.survey-share-public",
+        "tools.survey-to-form",
+        "tools.survey-question-types",
+        "message.date-remind",
+        "data.import",
+        "scenario.onboarding",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "问卷题型，含文件上传和手写签名"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.onboarding",
+      "title": "员工入职、转正、离职",
+      "support": "partial",
+      "summary": "能做：入离职审批、员工档案、资料收集、合同和试用期到期提醒、交接清单；不会自动开通或停用平台账号，要管理员手工操作。",
+      "can": [
+        "入职、转正、调岗、离职各走一条审批",
+        "入职通过后自动生成领电脑、办工牌等任务单",
+        "员工档案存证件和合同附件，到期提醒",
+        "离职交接清单逐项确认"
+      ],
+      "cannot": [
+        "审批通过后不会自动新增或冻结平台成员账号",
+        "离职人员手里的审批待办，管理员不能一键转给别人",
+        "身份证自动识别暂不开放",
+        "工资、身份证等敏感字段不能对部分人单独隐藏"
+      ],
+      "steps": [
+        "建普通表单「员工档案」：姓名、工号、部门、岗位、入职日期、试用期到期日、合同到期日、证件附件",
+        "建流程表单「入职申请」，审批人依次是部门负责人、人事",
+        "给「入职申请」配两条「生成规则」：通过后分别生成「领用任务」「账号开通任务」",
+        "建流程表单「转正申请」「离职申请」，离职申请加交接明细子表（事项、交接人、是否完成）",
+        "离职流程里依次放部门、资产、财务、人事节点，各自的确认字段设为「可编辑」",
+        "在「消息推送设置」对试用期到期日、合同到期日配提前提醒",
+        "「员工档案」只发布给人事，普通员工不加权限",
+        "人事在「内部组织」手工新增成员，离职后改成「冻结」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "离职前请本人把待办「转交」或处理完，再冻结账号",
+        "敏感信息单独建一张表，只授权给人事"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_message_push"
+      ],
+      "questions": [
+        "员工入职流程怎么做",
+        "新人入职要办哪些手续能列清单吗",
+        "离职交接怎么管",
+        "试用期快到了能提醒吗",
+        "劳动合同到期提醒",
+        "离职后账号会自动停吗",
+        "员工花名册能建吗"
+      ],
+      "keywords": [
+        "入职",
+        "离职",
+        "转正",
+        "调岗",
+        "花名册",
+        "员工档案",
+        "交接",
+        "试用期",
+        "劳动合同",
+        "人事"
+      ],
+      "related": [
+        "approval.after-approval-generate",
+        "account.resign-handover",
+        "account.freeze-delete-member",
+        "account.add-member",
+        "message.date-remind",
+        "form.field-permission",
+        "ai.id-card-recognize",
+        "print.docgen-create",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "表单发布只开放数据范围，按钮、字段权限没有开放"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.training",
+      "title": "培训计划、签到与在线考试",
+      "support": "partial",
+      "summary": "能做：培训计划审批、签到登记、在线考试自动判分、成绩和合格率统计；没有视频课程、学习时长记录，考试不能防作弊。",
+      "can": [
+        "培训计划、课件附件、参训名单登记",
+        "问卷「考试模式」自动判分，可限时、设及格分",
+        "要求登录后作答，每人一次，答卷带姓名",
+        "成绩导出 Excel"
+      ],
+      "cannot": [
+        "没有在线课程和学习进度记录，不能强制看完视频",
+        "不能防切屏、不能拍照监考，简答题要人工判分",
+        "考试成绩不会自动写进员工培训档案",
+        "不能自动生成证书"
+      ],
+      "steps": [
+        "建流程表单「培训计划」：主题、讲师、时间、地点、参训部门、课件附件，配置审批",
+        "建普通表单「培训签到」：培训主题（选择数据）、签到人默认当前账号、时间默认当前时间",
+        "在「二维码设置」给「培训签到」生成「表单编辑」入口码，现场张贴，扫码登录后提交",
+        "在「问卷管理」新建问卷，打开「考试模式」，设及格分、限时和每题标准答案",
+        "「谁可以填写」选「需登录平台账号」，去重方式选「按账号」，发布后分享链接",
+        "考完在「答卷明细」点「导出 Excel」",
+        "建普通表单「培训档案」，把成绩整理后导入",
+        "仪表盘统计各部门参训人次、合格率"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        }
+      ],
+      "alternatives": [
+        "课件视频可放附件（字段默认单个 20MB，可在设计器里调高到套餐上限）；富文本里的视频单个不超过 20MB；更大的视频放在外部平台，表单里贴链接",
+        "外部学员考试：问卷选「公开匿名填写」，加一道姓名必填题"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_form_import"
+      ],
+      "questions": [
+        "培训考试能做吗",
+        "安全教育考试能自动打分吗",
+        "工人三级教育怎么管",
+        "新员工培训签到怎么弄",
+        "驾校考试题库能用吗",
+        "在线课程学习支持吗",
+        "考试能防作弊吗",
+        "成绩能导出吗"
+      ],
+      "keywords": [
+        "培训",
+        "考试",
+        "签到",
+        "安全教育",
+        "题库",
+        "判分",
+        "合格率",
+        "三级教育",
+        "课件",
+        "学习"
+      ],
+      "related": [
+        "tools.survey-exam",
+        "tools.survey-login-only",
+        "tools.survey-limits",
+        "tools.survey-export",
+        "tools.survey-to-form",
+        "message.qr-fill",
+        "form.file-limits",
+        "data.import"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/ExamScorer.php",
+          "note": "考试自动判分规则"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "「表单编辑」入口码只打开新建页，不带设备或点位数据"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.performance",
+      "title": "绩效考核、KPI 评分",
+      "support": "partial",
+      "summary": "能做：指标登记、自评和主管评分、加权总分、按部门排名；不能按权重自动发起全员考核，评分对谁可见也不能按字段控制。",
+      "can": [
+        "员工自评、主管评分各填一张表",
+        "用公式按权重算总分和等级",
+        "目标值和实际值对比算完成率",
+        "按部门、岗位排名"
+      ],
+      "cannot": [
+        "不能一键给全员发起考核表，要员工自己填或 Excel 导入",
+        "打完分再修改时，总分公式在电脑端不会自动重算",
+        "没有强制分布、360 度匿名互评",
+        "员工不能只看到总分而看不到评语"
+      ],
+      "steps": [
+        "建普通表单「考核指标」：岗位、指标、权重、评分标准",
+        "建流程表单「月度自评」：考核月份、员工、指标明细子表（指标、权重、目标、完成情况、自评分、得分=权重×自评分），主表 SUM 得自评总分",
+        "审批流第一节点选「部门负责人」，确认或退回",
+        "建普通表单「主管评分」：用「选择数据」选员工，填各项分数，总分用公式在新增时算好",
+        "等级用 IFS 按总分给出 A / B / C / D",
+        "在「消息推送设置」建每月定时通知，提醒大家按时填写",
+        "仪表盘放部门平均分柱状图、员工排行榜，只发布给人事和管理层"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "匿名互评：用「问卷管理」的评分题、量表题，选公开匿名填写",
+        "目标和实际在两张表时，用「数据工厂」按员工和月份关联算完成率（基础版及以上）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "绩效考核怎么做",
+        "KPI打分能自动算总分吗",
+        "销售提成考核能搭吗",
+        "360评估支持吗",
+        "老师考评怎么弄",
+        "每月自动发起考核行不行",
+        "绩效结果能排名吗"
+      ],
+      "keywords": [
+        "绩效",
+        "KPI",
+        "考核",
+        "评分",
+        "打分",
+        "自评",
+        "权重",
+        "等级",
+        "排名",
+        "360"
+      ],
+      "related": [
+        "form.formula-functions",
+        "form.formula-edit-recalc",
+        "form.subform-sum",
+        "report.ranking-target",
+        "datafactory.multi-join",
+        "message.timed-message",
+        "form.field-permission",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/form-runtime.vue:229",
+          "note": "编辑旧记录时主表公式不重算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "表单发布只开放数据范围，按钮、字段权限没有开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.payroll",
+      "title": "工资条发放与员工确认",
+      "support": "partial",
+      "summary": "能做：把算好的工资表导入，逐人生成工资条流程单，员工在「我的待办」里只看到自己的并确认；不能自动算薪、算个税。",
+      "can": [
+        "Excel 工资表按月导入",
+        "每人生成一张工资条，发到本人待办，手机上也能看和确认",
+        "统计谁还没确认",
+        "计件、加班等基础数据可以汇总出来给财务算工资"
+      ],
+      "cannot": [
+        "不能自动计算个税、社保，不对接银行代发",
+        "一次最多勾选 50 人生成，人多要分批",
+        "员工不会自动收到通知，要另配提醒",
+        "能用数据工厂的人、看仪表盘的人可能看到接入的工资数据"
+      ],
+      "steps": [
+        "建普通表单「工资表」：月份、员工（成员单选）、基本工资、加班费、扣款、实发金额；只发布给财务",
+        "财务把算好的 Excel 按模板整理，成员列写姓名或工号，用「导入」导入",
+        "建流程表单「工资条确认」，字段和「工资表」相同，只把查看权限给财务",
+        "在「审批流设置」放一个审核节点，来源选「成员字段」员工，「审批人为空时」选「流程暂停」",
+        "在「工资表」栏目点「生成规则」，生成到「工资条确认」，配好字段对应，选生成后直接提交",
+        "每月勾选工资记录点「生成单据」，一次最多 50 条",
+        "员工在首页「我的待办」打开工资条，核对后点「同意」，有疑问在意见里写明并点「拒绝」",
+        "在「消息推送设置」给「工资条确认」配「新数据提交时提醒」，接收人选「员工」字段，正文不要写金额",
+        "先用两个普通账号试一次，确认互相看不到"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "财务在列表按「流程状态」查看谁还没确认",
+        "不想走流程的，继续由财务线下发工资条，系统里只存台账",
+        "不要用仪表盘展示个人工资，仪表盘不按登录人区分数据"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「Excel 导入」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_form_import",
+        "f_message_push"
+      ],
+      "questions": [
+        "工资条能不能发给员工自己看",
+        "工资表导进来每人只看自己的",
+        "能自动算工资吗",
+        "个税能算吗",
+        "计件工资怎么统计",
+        "手机能看工资条吗",
+        "工资条让员工确认签字"
+      ],
+      "keywords": [
+        "工资",
+        "工资条",
+        "薪资",
+        "算薪",
+        "个税",
+        "社保",
+        "计件",
+        "实发",
+        "财务"
+      ],
+      "related": [
+        "print.docgen-create",
+        "approval.approver-source",
+        "approval.empty-approver",
+        "approval.approval-center",
+        "data.import",
+        "message.submit-remind",
+        "report.dashboard-permission",
+        "datafactory.permission",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Generate/Planner.php:180",
+          "note": "同一条来源记录按同一条规则只能生成一次"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:18",
+          "note": "审批人来源四种：指定成员、成员字段、发起人本人、部门负责人"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.asset",
+      "title": "固定资产管理（领用、归还、盘点）",
+      "support": "partial",
+      "summary": "能做：一物一码、领用归还审批、维修记录、折旧估算、到期提醒；领用后资产状态和使用人不会自动更新，要人工改。",
+      "can": [
+        "资产档案带照片、价格、存放地、使用人",
+        "每件资产生成一张二维码，扫码看档案",
+        "领用、归还、调拨、报废走审批",
+        "数据工厂按购入日期和年限估算折旧",
+        "保修到期提醒"
+      ],
+      "cannot": [
+        "审批通过后，不会自动把档案里的使用人、状态改掉",
+        "扫码只能看档案，不能扫一下就完成领用或盘点",
+        "看二维码也要登录，且有查看权限",
+        "折旧只是估算，不生成财务凭证"
+      ],
+      "steps": [
+        "建普通表单「资产档案」：资产编号、名称、类别、购入日期、原值、使用年限、存放地、使用人（成员）、状态、保修到期日、照片；编号加「字段唯一」",
+        "老资产用 Excel「导入」",
+        "在「二维码设置」建「查看数据」入口码，勾选资产，批量「打印」后贴到实物上",
+        "建流程表单「资产领用」「资产归还」「资产报废」：用「选择数据」选资产并填充编号，配置审批",
+        "领用审批最后一个节点交给资产管理员，由他同意后去改「资产档案」的使用人和状态",
+        "到「数据工厂设置」用 DAYS、TODAY 算已用月数，再算累计折旧和净值",
+        "在「消息推送设置」对保修到期日配提醒",
+        "仪表盘按部门、类别统计数量和原值"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "要防止领用非闲置资产：在领用单「数据校验」加「关联记录前置」，要求资产状态等于「闲置」",
+        "盘点：建「资产盘点」表单，扫码核对实物后手工选资产登记"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push",
+        "f_form_import"
+      ],
+      "questions": [
+        "固定资产怎么管",
+        "公司电脑领用归还怎么登记",
+        "资产贴二维码扫码盘点行吗",
+        "折旧能自动算吗",
+        "办公设备报废流程",
+        "学校教具资产怎么管",
+        "资产领用后状态会自动变吗"
+      ],
+      "keywords": [
+        "固定资产",
+        "领用",
+        "归还",
+        "报废",
+        "折旧",
+        "盘点",
+        "二维码",
+        "资产标签",
+        "调拨",
+        "设备台账"
+      ],
+      "related": [
+        "message.qr-asset",
+        "form.write-back",
+        "form.unique-check",
+        "form.linked-record-check",
+        "datafactory.clean-formula",
+        "message.date-remind",
+        "scenario.stocktake",
+        "datafactory.create-flow",
+        "message.push-task",
+        "data.import"
+      ],
+      "sources": [
+        {
+          "path": "upstream/qrstudio/frontend/index.html:96",
+          "note": "「单条数据」入口码：选数据后生成独立二维码"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:19",
+          "note": "「关联记录前置」规则"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.office-supplies",
+      "title": "办公用品、劳保用品领用",
+      "support": "partial",
+      "summary": "能做：在线申领、审批、发放登记、按部门统计用量和费用；审批通过不会自动扣库存，也不能限制每人每月领多少。",
+      "can": [
+        "员工手机上申领，部门负责人审批",
+        "管理员在审批节点补填实发数量",
+        "按部门、人员、物品统计用量",
+        "通过后自动生成出库记录，汇总出剩余数量"
+      ],
+      "cannot": [
+        "不能实时扣减库存，也不能拦住超库存申领",
+        "不能自动限制每人每月领用数量",
+        "没有商城式的图片选购页面"
+      ],
+      "steps": [
+        "建普通表单「用品目录」：编号、名称、规格、单位、单价、期初数量",
+        "建流程表单「用品申领」：申请人、部门、明细子表（选择用品、数量、实发数量、单价、金额）",
+        "审批流：部门负责人 → 用品管理员；第二个节点把「实发数量」设为「可编辑」",
+        "建普通表单「出库记录」，在申领栏目配「生成规则」，「子表的一行生成一张」，「流程通过时」生成",
+        "建普通表单「入库记录」，补货时登记",
+        "到「数据工厂设置」按用品汇总入库、出库，算剩余数量",
+        "仪表盘放剩余数量明细表、部门领用金额排行"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "控制限额：在申领单放「查询」字段，列出该人的历史领用，由审批人把关",
+        "免费版：不做自动汇总，由管理员手工更新目录里的剩余数量"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory"
+      ],
+      "questions": [
+        "办公用品领用怎么做",
+        "劳保手套领用登记",
+        "文具申领流程",
+        "能限制每人领几个吗",
+        "领完库存会自动少吗",
+        "部门耗材费用怎么统计"
+      ],
+      "keywords": [
+        "办公用品",
+        "劳保",
+        "领用",
+        "申领",
+        "耗材",
+        "文具",
+        "出库",
+        "部门费用"
+      ],
+      "related": [
+        "approval.deduct-stock",
+        "approval.handle-node",
+        "form.query-field",
+        "print.docgen-create",
+        "datafactory.subtable",
+        "scenario.stock-alert",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.repair",
+      "title": "设备报修、维修派单与保养",
+      "support": "partial",
+      "summary": "能做：扫码报修、派单、维修记录、保养提醒、故障统计；扫码不会自动带出是哪台设备，也不能按周期自动生成保养工单。",
+      "can": [
+        "员工扫码打开报修单，拍照说明故障",
+        "主管派单给维修人，维修人在手机上填处理结果",
+        "设备档案一台一码，扫码看参数",
+        "按设备、故障类型统计次数和维修时长",
+        "定时提醒保养"
+      ],
+      "cannot": [
+        "报修入口码对应整张表，设备要员工自己选",
+        "到了保养日期只会提醒，不会自动生成保养单",
+        "轮到谁处理不会自动发消息，也没有超时自动催办",
+        "不能采集设备运行数据"
+      ],
+      "steps": [
+        "建普通表单「设备档案」：设备编号、名称、型号、位置、责任人（成员）、下次保养日期、照片",
+        "建流程表单「设备报修」：「选择数据」选设备并填充编号、位置，故障描述、照片、紧急程度、维修人（成员）、处理结果、完成时间",
+        "审批流：第一个节点设备主管，把「维修人」设为「可编辑」；第二个节点来源选「成员字段」维修人，把「处理结果」「完成时间」设为「可编辑」；第三个节点「发起人本人」验收",
+        "在「二维码设置」给「设备报修」建「表单编辑」入口码，打印贴到车间",
+        "在「消息推送设置」对报修单配「新数据提交时提醒」，通知设备主管",
+        "对「设备档案」的「下次保养日期」配「表单日期提醒」，提醒责任人",
+        "建普通表单「保养记录」，做完保养后登记，并到设备档案改下次保养日期",
+        "仪表盘放故障次数排行、故障类型占比、本月保养次数"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "维修人、处理结果这类后面才填的字段不要设必填；第二个节点的「审批人为空时」改成「流程暂停」，避免漏派后自动跳过",
+        "想看某台设备：每台贴一张「查看数据」码，扫码看档案和编号，再到报修单里选",
+        "没有账号的外部人员报修：用问卷，管理员再转录",
+        "铭牌信息可用电脑端的 AI「设备铭牌」识别录入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "设备坏了怎么扫码报修",
+        "维修派单怎么做",
+        "设备保养到期提醒",
+        "车间机器维修记录怎么管",
+        "物业报事报修能搭吗",
+        "酒店客房维修怎么弄",
+        "保养计划能自动生成工单吗",
+        "维修人能收到通知吗"
+      ],
+      "keywords": [
+        "报修",
+        "维修",
+        "派单",
+        "保养",
+        "设备",
+        "点检",
+        "故障",
+        "工单",
+        "铭牌",
+        "维保"
+      ],
+      "related": [
+        "message.qr-fill",
+        "message.qr-asset",
+        "approval.handle-node",
+        "message.submit-remind",
+        "message.date-remind",
+        "approval.notify",
+        "approval.timeout",
+        "scenario.inspection",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "「表单编辑」入口码只打开新建页，不带设备或点位数据"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:96",
+          "note": "「单条数据」入口码：选数据后生成独立二维码"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:261",
+          "note": "审批节点高级设置里没有时限选项"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-qr-report.png",
+          "caption": "扫码报修的搭建顺序"
+        }
+      ]
+    },
+    {
+      "id": "scenario.inspection",
+      "title": "扫码巡检、点检与整改",
+      "support": "partial",
+      "summary": "能做：扫码打开巡检表、逐项打勾拍照、不合格自动生成整改单、漏检统计；不能定位证明人在现场，也不能离线填。",
+      "can": [
+        "每个巡检表一张码，员工扫码登录后填写",
+        "检查项用子表或单选，异常拍照",
+        "不合格自动生成整改单，派给责任人",
+        "统计点位检查次数、不合格率，列出没检的点位"
+      ],
+      "cannot": [
+        "扫码不会自动带出点位，要自己选，也不能证明人真的到了现场",
+        "没有巡检路线和按班次自动派任务",
+        "没网不能填，照片没有水印",
+        "只有流程表单才能在结束时自动生成整改单"
+      ],
+      "steps": [
+        "建普通表单「点位」：编号、名称、区域、负责人（成员）、应检频次",
+        "建流程表单「巡检记录」：「选择数据」选点位并填充编号、区域、负责人，检查项明细、照片、检查结论（合格 / 不合格）",
+        "审批流放一个确认节点，例如班组长",
+        "建流程表单「整改单」：问题描述、责任人、整改期限、整改前后照片、复查结论",
+        "在「巡检记录」栏目配「生成规则」，生成到「整改单」，条件设「检查结论 等于 不合格」，时机选「流程通过时」",
+        "在「二维码设置」给「巡检记录」建「表单编辑」入口码，贴到现场",
+        "在「消息推送设置」建每天定时提醒，提醒巡检员巡查",
+        "到「数据工厂设置」把「点位」和当天的巡检记录按编号左关联，筛出没检的点位",
+        "仪表盘放不合格数量、漏检清单、区域排行"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "想证明到场：要求拍现场照片，照片用手机水印相机拍好再上传",
+        "点位少时可给每个点位各建一张表单和入口码，扫码就是对应点位",
+        "没网的地方先拍照，回到有网处再填"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "扫码巡检怎么做",
+        "消防栓检查扫码登记",
+        "机房点检能弄吗",
+        "物业保安巡更怎么搞",
+        "巡检漏检了能发现吗",
+        "能不能证明人到现场了",
+        "不合格自动派整改单行吗",
+        "没信号的地方能填吗"
+      ],
+      "keywords": [
+        "巡检",
+        "点检",
+        "巡更",
+        "巡查",
+        "整改",
+        "漏检",
+        "扫码",
+        "消防",
+        "机房",
+        "二维码"
+      ],
+      "related": [
+        "message.qr-fill",
+        "form.location-map",
+        "form.photo-camera",
+        "message.offline-fill",
+        "approval.after-approval-generate",
+        "datafactory.join",
+        "scenario.hazard",
+        "scenario.store-visit",
+        "print.docgen-create",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "「表单编辑」入口码只打开新建页，不带设备或点位数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "d-qr-report.png",
+          "caption": "扫码报修的搭建顺序"
+        }
+      ]
+    },
+    {
+      "id": "scenario.hazard",
+      "title": "安全隐患随手拍与整改闭环",
+      "support": "partial",
+      "summary": "能做：拍照上报、定级、限期整改、复查验收、统计分析，AI 可辅助识别隐患；逾期不会自动催，AI 识别只在电脑端填表可用。",
+      "can": [
+        "手机拍照上报隐患，选区域和类型",
+        "审批流走定级、整改、复查，整改人现场补照片",
+        "按等级走不同审批",
+        "用 AI 一句话生成一套隐患排查系统",
+        "统计隐患数量、整改完成率、逾期清单"
+      ],
+      "cannot": [
+        "逾期未整改不会自动升级或催办，只能定时群发提醒",
+        "手机填表时没有 AI 识别按钮",
+        "不能自动对接政府监管平台",
+        "AI 判断的等级和依据需要人工确认"
+      ],
+      "steps": [
+        "在首页输入「安全隐患排查整改系统，要有上报、定级、整改、复查和统计」，点「AI 生成系统」",
+        "回答确认问题，检查目录后点「确认生成」，再点「发布到系统」",
+        "不用 AI 时自建流程表单「隐患上报」：区域、类型、描述、照片、等级、整改责任人（成员）、整改期限、整改后照片、复查结论",
+        "审批流：安全员定级（等级、责任人、期限可编辑）→「成员字段」责任人整改 → 安全员复查，没改好就「退回」",
+        "等级为重大时，用条件分支加一级负责人审批",
+        "在「消息推送设置」用「表单日期提醒」，按「整改期限」提前提醒整改责任人",
+        "到「数据工厂设置」算逾期清单：整改期限早于今天且复查结论为空",
+        "仪表盘放隐患趋势、类型占比、逾期清单"
+      ],
+      "nav": [
+        {
+          "label": "首页",
+          "path": "/home"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "电脑端录入时，给图片字段挂「隐患识别」小工具，先看结果再写入",
+        "没有账号的外包人员上报：用问卷收集，安全员转录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "安全隐患上报整改怎么做",
+        "随手拍隐患能搭吗",
+        "工厂安全检查整改闭环",
+        "隐患逾期能自动催吗",
+        "AI能识别安全隐患吗",
+        "双重预防怎么弄",
+        "工地安全检查怎么管"
+      ],
+      "keywords": [
+        "隐患",
+        "随手拍",
+        "整改",
+        "复查",
+        "安全生产",
+        "双重预防",
+        "风险",
+        "逾期",
+        "闭环"
+      ],
+      "related": [
+        "ai.one-sentence-system",
+        "ai.tool-templates",
+        "ai.mobile-ai",
+        "approval.rollback",
+        "approval.handle-node",
+        "message.date-remind",
+        "form.overdue-days",
+        "scenario.inspection",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/resources/experts/safety_production.json",
+          "note": "内置安全生产专家覆盖隐患排查、检查考核等模块"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:261",
+          "note": "审批节点高级设置里没有时限选项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/HideAiManagedSystemApps.php:17",
+          "note": "AI 生成的系统不能手工搭建，只能回 AI 工作台改"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.work-order",
+      "title": "生产工单与报工",
+      "support": "partial",
+      "summary": "能做：工单下达、扫码打开报工单、完成数量和良品率汇总、计件统计；没有排产、物料自动展开和设备采集，进度按定时更新。",
+      "can": [
+        "生产工单登记计划数量、交期、工序",
+        "工人手机填报工：工单、工序、数量、不良数",
+        "按工单汇总完成率，按工人汇总计件数量",
+        "工单打印带二维码"
+      ],
+      "cannot": [
+        "不能自动排产、算产能，也不能按 BOM 自动算缺料",
+        "扫工单上的码只能看工单内容，不能直接带出工单号去报工",
+        "报工后工单状态不会自动变，领料不会自动扣库存",
+        "不能从设备自动采集产量"
+      ],
+      "steps": [
+        "建普通表单「产品」「工序」（工序名、计件单价、标准工时）",
+        "建流程表单「生产工单」：工单号、产品、计划数量、开工日、交期、车间、工序明细子表，配置审批",
+        "建普通表单「报工单」：「选择数据」选工单并填充工单号、产品，工序、操作工（默认当前账号）、合格数、不良数、不良原因、日期",
+        "计件工资用公式「合格数 × 计件单价」，单价由选择工序时填充",
+        "在「二维码设置」给「报工单」建「表单编辑」入口码，贴到机台",
+        "到「数据工厂设置」按工单号和工序汇总合格数，和工单关联，算「完成率 = 完成数 / 计划数」",
+        "对工单「交期」配「表单日期提醒」给车间主任",
+        "仪表盘放工单完成率进度图、不良原因占比、工人产量排行，可投到车间大屏"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "用 AI 生成：首页输入生产管理需求，内置 ERP 专家会带出工单、报工、质检等模块",
+        "缺料计算：用数据工厂把工单数量和 BOM 用量关联，算出需求总量，再和库存对比",
+        "复杂排产请用专业生产管理软件"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push",
+        "f_print_designer"
+      ],
+      "questions": [
+        "生产报工怎么做",
+        "工单进度怎么看",
+        "工人计件工资能统计吗",
+        "车间扫码报工支持吗",
+        "能自动排产吗",
+        "MES能做吗",
+        "服装厂裁剪缝制工序怎么管",
+        "良品率怎么统计"
+      ],
+      "keywords": [
+        "生产",
+        "工单",
+        "报工",
+        "计件",
+        "工序",
+        "MES",
+        "排产",
+        "良品率",
+        "车间",
+        "机台",
+        "产量"
+      ],
+      "related": [
+        "message.qr-fill",
+        "print.qrcode",
+        "form.select-data-fill",
+        "form.subform-sum",
+        "datafactory.join",
+        "report.ranking-target",
+        "report.fullscreen",
+        "ai.one-sentence-system",
+        "scenario.quality",
+        "datafactory.create-flow",
+        "message.push-task",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "ai-service/resources/experts/erp.json",
+          "note": "内置 ERP 专家覆盖采购、销售、库存、生产、质量等模块"
+        },
+        {
+          "path": "upstream/qrstudio/backend/src/main/java/com/qrstudio/scan/service/UniappEntryUrl.java:82",
+          "note": "「表单编辑」入口码只打开新建页，不带设备或点位数据"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.mrp-bom",
+      "title": "BOM 物料清单与缺料计算",
+      "support": "partial",
+      "summary": "能做：登记 BOM、按生产数量算用料、和库存对比列缺料清单；只适合一两层 BOM，不能自动展开多级，也不会自动下采购单。",
+      "can": [
+        "每个成品登记用哪些物料、每件用量、损耗率",
+        "按工单数量算物料需求总量",
+        "和库存汇总对比，列出缺料数量"
+      ],
+      "cannot": [
+        "多层半成品不能自动逐级展开",
+        "不考虑在途、提前期和替代料，不能自动排计划",
+        "缺料后不会自动生成采购申请",
+        "结果按设定间隔更新，不是实时的"
+      ],
+      "steps": [
+        "建普通表单「BOM」：成品编码、物料编码、物料名称、单件用量、损耗率，一种物料一行，可用 Excel 导入",
+        "建流程表单「生产工单」：工单号、成品编码、计划数量",
+        "准备好入库、出库单据，参照「仓库库存台账」场景算出当前库存",
+        "到「数据工厂设置」建数据流，把工单和「BOM」按成品编码关联",
+        "加计算字段「需求量 = 计划数量 × 单件用量 ×（1 + 损耗率）」，再按物料编码分组求和",
+        "再和库存关联，算「缺料数量 = 需求量 - 当前库存」，用 IF 把不缺的显示为 0",
+        "输出发布，在仪表盘放缺料明细表",
+        "采购员照清单填「采购申请」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "半成品多一层时，为半成品再单独建一条数据流，分两步算",
+        "多级 BOM 和计划排程请用专业 ERP，结果导入进来看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_form_import"
+      ],
+      "questions": [
+        "BOM能做吗",
+        "按订单自动算要买多少料",
+        "缺料怎么算",
+        "能跑MRP吗",
+        "电子厂物料清单怎么管",
+        "家具厂拆单算料行不行",
+        "多级BOM支持吗"
+      ],
+      "keywords": [
+        "BOM",
+        "物料清单",
+        "缺料",
+        "MRP",
+        "用料",
+        "损耗",
+        "拆单",
+        "齐套",
+        "配方"
+      ],
+      "related": [
+        "datafactory.join",
+        "datafactory.clean-formula",
+        "datafactory.group",
+        "datafactory.write-back",
+        "datafactory.realtime",
+        "data.import",
+        "scenario.stock-alert",
+        "scenario.purchase",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "数据工厂节点里没有通知、回写类节点"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.quality",
+      "title": "质量检验与不合格处理",
+      "support": "partial",
+      "summary": "能做：来料、过程、成品检验登记，合格率统计，不合格自动生成处理单；不能按标准逐项自动判定明细，也不接检测仪器。",
+      "can": [
+        "检验单逐项填实测值，附照片和报告",
+        "不合格自动生成不合格品处理单，走评审",
+        "按供应商、产品、不良原因统计合格率",
+        "检验报告按模板打印，明细自动分页"
+      ],
+      "cannot": [
+        "子表里的实测值不能用校验规则限制范围",
+        "检验标准更新后，旧检验单不会跟着变",
+        "不能自动读取检测设备数据",
+        "没有 SPC 控制图组件"
+      ],
+      "steps": [
+        "建普通表单「检验标准」：产品编码、检验项目、标准下限、标准上限",
+        "建流程表单「检验单」：类型（来料 / 过程 / 成品）、产品、批次、供应商、送检数、抽检数、不良数、明细子表（项目、下限、上限、实测值、单项结果）、检验结论",
+        "单项结果用公式 IF(AND(实测值>=下限,实测值<=上限),\"合格\",\"不合格\")",
+        "合格率用公式「(抽检数-不良数)/抽检数」，数字字段设为百分比",
+        "审批流放质检主管确认",
+        "建流程表单「不合格处理」：处理方式（返工 / 让步 / 报废 / 退货）、责任部门、纠正措施",
+        "在「检验单」配「生成规则」，条件「检验结论 等于 不合格」，「流程通过时」生成到「不合格处理」",
+        "仪表盘放月度合格率折线图、不良原因占比、供应商不良排行"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "控制图可以用自定义页面画（限电脑端，目前要自己写代码）",
+        "仪器数据导出成 Excel 后，导入普通表单再统计"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_print_designer"
+      ],
+      "questions": [
+        "质检流程能做吗",
+        "来料检验怎么登记",
+        "不合格品处理流程",
+        "产品合格率怎么统计",
+        "食品厂出厂检验怎么弄",
+        "检测设备数据能自动进来吗",
+        "SPC控制图支持吗"
+      ],
+      "keywords": [
+        "质检",
+        "检验",
+        "IQC",
+        "合格率",
+        "不合格",
+        "不良",
+        "返工",
+        "来料",
+        "SPC",
+        "抽检"
+      ],
+      "related": [
+        "form.range-check",
+        "form.subform",
+        "form.formula-functions",
+        "approval.after-approval-generate",
+        "report.other-charts",
+        "integration.iot",
+        "print.subform-detail",
+        "scenario.trace",
+        "print.docgen-create",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.trace",
+      "title": "批次追溯与扫码查真伪",
+      "support": "partial",
+      "summary": "内部能按批次号查到原料、生产、检验、发货记录；消费者扫码查真伪、看溯源信息做不到，因为扫码查看必须登录本企业账号。",
+      "can": [
+        "各环节单据都填批次号，按批次号汇总成追溯表",
+        "内部员工扫单据上的二维码看该单据内容",
+        "查到某批次发给了哪些客户，便于召回"
+      ],
+      "cannot": [
+        "外部消费者扫码不能看数据，没有免登录的溯源页",
+        "不能给每件商品生成防伪码并统计被扫次数来验真伪",
+        "不能打印一维条码"
+      ],
+      "steps": [
+        "给原料入库、生产工单、检验单、发货单都加「批次号」字段，填写规则统一",
+        "发货单用「选择数据」选成品批次，填充批次号",
+        "到「数据工厂设置」用「多表联查」按批次号对齐各环节数据",
+        "仪表盘放明细表，再加「筛选」组件按批次号查询",
+        "需要贴码时，在「二维码设置」建「字段码」，打印模板里放上二维码",
+        "内部人员扫码核对该单据内容"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "给消费者看的固定介绍（产地、检测报告），可做一张「跳转」入口码，指向企业自己的网页；所有商品用同一个码",
+        "要一物一码防伪，请用专业防伪溯源服务"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_print_designer"
+      ],
+      "questions": [
+        "产品溯源能做吗",
+        "扫码查真伪支持吗",
+        "食品追溯怎么搭",
+        "农产品溯源二维码",
+        "这批货发给谁了能查到吗",
+        "批次管理怎么弄",
+        "消费者扫码能看到检测报告吗"
+      ],
+      "keywords": [
+        "溯源",
+        "追溯",
+        "防伪",
+        "批次",
+        "真伪",
+        "召回",
+        "一物一码",
+        "农产品",
+        "食品"
+      ],
+      "related": [
+        "message.qr-field-print",
+        "message.qr-link",
+        "data.public-link",
+        "report.share-link",
+        "datafactory.multi-join",
+        "print.barcode",
+        "scenario.external-query",
+        "datafactory.create-flow",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:96",
+          "note": "「单条数据」入口码：选数据后生成独立二维码"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-print/editor/components/field-sidebar.vue:59",
+          "note": "打印模板左侧只有二维码，没有条形码"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.project",
+      "title": "工程项目进度与产值",
+      "support": "partial",
+      "summary": "能做：项目台账、任务和节点登记、完成百分比、延期清单、产值回款汇总；没有甘特图，进度要人工填报。",
+      "can": [
+        "项目、合同、任务、节点分表登记",
+        "每周填进度百分比和照片",
+        "按项目看进度图、延期任务、产值和回款",
+        "节点到期提醒负责人"
+      ],
+      "cannot": [
+        "没有甘特图、任务依赖和关键路径",
+        "进度不会自动推算，前一任务延期不会顺延后面任务",
+        "不能导入 Project 文件",
+        "已保存的逾期天数不会每天自动增加"
+      ],
+      "steps": [
+        "建普通表单「项目」：编号、名称、甲方、合同金额、开工日、计划完工日、项目经理（成员）",
+        "建普通表单「任务计划」：选择项目并填充编号，任务名、负责人（成员）、计划开始、计划完成、权重，可用 Excel 导入",
+        "建普通表单「进度填报」：选择任务并填充任务编号，填报日期、累计完成百分比、照片、存在问题",
+        "建流程表单「产值申报」和普通表单「回款记录」",
+        "到「数据工厂设置」取每个任务的最大完成百分比，和计划关联，算逾期天数（用 TODAY）和是否延期",
+        "对任务「计划完成」日期配「表单日期提醒」，提前提醒负责人",
+        "仪表盘放项目进度图、延期任务明细表、产值与回款对比柱状图"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "想要横道图：可用自定义页面做，只能看不能拖（限电脑端，目前要自己写代码）",
+        "沿用 Project 画甘特图，把图片或 PDF 放到项目附件里"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push",
+        "f_form_import"
+      ],
+      "questions": [
+        "工程项目进度怎么管",
+        "能不能做甘特图",
+        "装修工程节点提醒",
+        "项目延期能自动发现吗",
+        "施工产值怎么统计",
+        "能导入Project吗",
+        "监理公司项目管理怎么搭"
+      ],
+      "keywords": [
+        "项目",
+        "工程",
+        "进度",
+        "甘特图",
+        "横道图",
+        "节点",
+        "产值",
+        "延期",
+        "里程碑",
+        "施工"
+      ],
+      "related": [
+        "integration.gantt",
+        "report.gantt-calendar",
+        "report.ranking-target",
+        "form.overdue-days",
+        "message.date-remind",
+        "datafactory.group",
+        "report.custom-page",
+        "scenario.construction-log",
+        "datafactory.create-flow",
+        "message.push-task",
+        "data.import"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面只读、不能联网，可按当前访问人过滤"
+        },
+        {
+          "path": "page-service/app/Page/Admin/AssistAccess.php:21",
+          "note": "页面助手按平台名单开放"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.construction-log",
+      "title": "施工日志、监理日志",
+      "support": "partial",
+      "summary": "能做：手机填日志、拍照、审核、按项目日期查询、打印归档；照片不会自动带时间地点水印，天气要手工填，手机上不能存草稿。",
+      "can": [
+        "每天一篇：天气、人员、机械、施工内容、问题、照片",
+        "同一项目同一天只能填一篇",
+        "项目经理审核，审核后不能再改",
+        "按模板打印装订"
+      ],
+      "cannot": [
+        "不能自动获取天气和定位",
+        "照片没有自动水印",
+        "谁没填不会自动单独催，只能统一定时提醒",
+        "手机上没有草稿，中途退出内容会丢"
+      ],
+      "steps": [
+        "建普通表单「项目」：编号、名称、负责人",
+        "建流程表单「施工日志」：「选择数据」选项目并填充项目编号，日期、天气（下拉）、气温、人员机械明细子表、施工内容、质量安全情况、照片、问题",
+        "在「数据校验」加「字段唯一」：项目编号 + 日期",
+        "审批流：「成员字段」项目经理审核，启用「退回」",
+        "在「消息推送设置」建每天傍晚的定时提醒，发给各项目填报人",
+        "做「打印模板」，把照片字段设成缩略图排列",
+        "仪表盘放各项目本月日志篇数，缺的一眼能看出来"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "照片要水印：用手机水印相机拍好再上传",
+        "内容多时在电脑端填写，可以「保存草稿」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」、「打印模板设计」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push",
+        "f_print_designer"
+      ],
+      "questions": [
+        "施工日志能用手机填吗",
+        "监理日志怎么搭",
+        "工地每天写日志能打印吗",
+        "照片能带时间地点水印吗",
+        "日志漏写能提醒吗",
+        "一个项目一天只能填一次怎么设"
+      ],
+      "keywords": [
+        "施工日志",
+        "监理日志",
+        "工地",
+        "日志",
+        "天气",
+        "照片",
+        "水印",
+        "打印",
+        "归档"
+      ],
+      "related": [
+        "form.unique-check",
+        "form.photo-camera",
+        "form.mobile-fill",
+        "message.timed-message",
+        "print.image-logo",
+        "approval.edit-after-approve",
+        "scenario.project",
+        "message.push-task",
+        "print.design-template"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.complaint",
+      "title": "客诉、售后工单处理",
+      "support": "partial",
+      "summary": "能做：登记客诉、派工、处理、回访、满意度统计；客户没有账号不能直接提单和查进度，也没有超时自动升级。",
+      "can": [
+        "客服登记投诉，派给责任人处理",
+        "处理人补填原因、措施、照片，客服回访关单",
+        "按问题类型、产品、责任部门统计",
+        "客户通过问卷扫码提交诉求、评价满意度"
+      ],
+      "cannot": [
+        "问卷里的诉求不会自动变成工单，要客服转录或导入",
+        "客户不能自己查处理进度，也不能自动给客户发短信",
+        "没有时限设置，超时不会自动升级",
+        "不接电话系统和来电弹屏"
+      ],
+      "steps": [
+        "建流程表单「售后工单」：单号（流水号）、客户、电话、产品、问题类型、描述、照片、紧急程度、处理人（成员）、原因、处理措施、完成时间、回访结果",
+        "审批流：客服主管派工（「处理人」可编辑）→「成员字段」处理人处理 →「发起人本人」回访关单",
+        "紧急程度为「紧急」时，用条件分支加经理节点",
+        "在「消息推送设置」配「新数据提交时提醒」，通知客服主管，条件可设为「紧急」",
+        "在「问卷管理」建「售后报修」问卷，公开匿名填写，把二维码印在说明书上",
+        "客服每天看答卷，把新诉求录入「售后工单」",
+        "另建满意度问卷，处理完发给客户",
+        "仪表盘放工单量趋势、问题类型占比、处理人完成数"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "处理人节点的「审批人为空时」改成「流程暂停」，避免忘了派工就自动跳过",
+        "算处理时长：用 TIMEH(完成时间-受理时间) 的字段，受理时间默认当前时间；完成时间在审批中填的，用「数据工厂」算更稳",
+        "诉求多时，把问卷答卷「导出 Excel」后批量导入一张普通表单「诉求登记」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "售后工单系统怎么做",
+        "客户投诉处理流程",
+        "客户能自己扫码报修吗",
+        "客诉超时能自动升级吗",
+        "家电维修派单怎么管",
+        "客户能查处理进度吗",
+        "满意度回访怎么弄"
+      ],
+      "keywords": [
+        "售后",
+        "客诉",
+        "投诉",
+        "工单",
+        "派工",
+        "回访",
+        "满意度",
+        "报修",
+        "客服",
+        "SLA"
+      ],
+      "related": [
+        "message.external-fill",
+        "tools.survey-to-form",
+        "approval.handle-node",
+        "approval.timeout",
+        "message.submit-remind",
+        "message.sms-notice",
+        "form.date-diff",
+        "scenario.repair",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/settings-panel.vue:261",
+          "note": "审批节点高级设置里没有时限选项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.store-visit",
+      "title": "门店巡店检查与评分",
+      "support": "partial",
+      "summary": "能做：巡店打分、拍照、不合格整改、门店排名；不能定位证明到店，没有门店地图和巡店路线规划。",
+      "can": [
+        "检查项目打分，自动算总分和等级",
+        "问题拍照，自动生成整改单给店长",
+        "按门店、区域、督导统计得分和排名",
+        "看板投屏、手机可看"
+      ],
+      "cannot": [
+        "不能定位签到，不能验证督导是否到店",
+        "没有门店地图和路线规划",
+        "照片可以从相册选，没有水印",
+        "不能自动派巡店任务"
+      ],
+      "steps": [
+        "建普通表单「门店」：编号、店名、区域、店长（成员）、地址",
+        "建流程表单「巡店记录」：选择门店并填充编号、区域、店长，巡店日期、各检查项得分（数字，如陈列 0-20 分）、现场照片、总分、结论（合格 / 不合格）",
+        "总分用公式把各项得分相加，用「数值 / 日期范围」规则限制每项的最高分",
+        "审批流放「成员字段」店长确认",
+        "建流程表单「门店整改」：问题、责任人、期限、整改后照片、复查结论",
+        "在「巡店记录」配「生成规则」，条件「结论 等于 不合格」，「流程通过时」生成整改单",
+        "建普通表单「巡店计划」：督导、门店、计划日期，用「表单日期提醒」提醒督导",
+        "仪表盘放门店平均分排行榜、区域对比、整改未完成清单，手机端也能查看"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "到店证明：要求拍门头照，用水印相机带时间地点",
+        "检查项很多：用子表填项目和得分，再 SUM 汇总"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_message_push"
+      ],
+      "questions": [
+        "连锁店巡店怎么弄",
+        "督导巡店打分表能搭吗",
+        "餐饮门店检查怎么做",
+        "药店检查评分排名",
+        "能不能定位证明到店了",
+        "巡店不合格怎么让店长整改",
+        "加盟店检查能管吗"
+      ],
+      "keywords": [
+        "巡店",
+        "督导",
+        "门店",
+        "连锁",
+        "评分",
+        "整改",
+        "加盟店",
+        "排名",
+        "陈列",
+        "卫生"
+      ],
+      "related": [
+        "form.formula-basic",
+        "form.range-check",
+        "form.location-map",
+        "report.ranking-target",
+        "report.mobile",
+        "approval.after-approval-generate",
+        "message.date-remind",
+        "report.map",
+        "scenario.inspection",
+        "print.docgen-create",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "mobile-h5/pages/single/dashboard/DashboardPageDisplay.vue:308",
+          "note": "手机端仪表盘"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.store-daily",
+      "title": "门店日报、营业额汇总",
+      "support": "partial",
+      "summary": "能做：各店每天填营业额，总部看排名、同比环比、目标达成；不能自动从收银系统取数，漏报的店不会被自动单独催。",
+      "can": [
+        "店长手机填当日营业额、客流、各支付方式金额",
+        "同一门店同一天只能报一次",
+        "按区域、门店、月份看趋势、同比、环比",
+        "对比月目标算达成率"
+      ],
+      "cannot": [
+        "不能对接收银机、外卖平台自动取数",
+        "不能只提醒没填的店",
+        "看板不会按登录人区分，店长开了权限就能看到所有店"
+      ],
+      "steps": [
+        "建普通表单「门店」：编号、店名、区域、店长",
+        "建普通表单「营业日报」：「选择数据」选门店并填充编号、区域，日期、现金、扫码、外卖、营业额合计（公式相加）、客流、备注",
+        "在「数据校验」加「字段唯一」：门店编号 + 日期",
+        "「发布表单」：店长设「添加并管理本人数据」，总部设「添加并管理全部数据」",
+        "建普通表单「月度目标」：门店编号、月份、目标额",
+        "到「数据工厂设置」按门店和月份汇总日报，和目标关联算达成率",
+        "在「消息推送设置」建每天晚上的定时提醒",
+        "仪表盘放营业额趋势、门店排行榜、达成率进度图，给总部看，手机也能看"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "漏报检查：数据工厂把「门店」和当天日报左关联，筛出没报的店",
+        "店长只看自己店：给他本人数据权限看列表，或用自定义页面按当前登录人过滤（限电脑端，目前要自己写代码）",
+        "收银系统导出的 Excel 可以批量导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "每天各门店营业额怎么汇总",
+        "门店日报表怎么做",
+        "能对接收银系统吗",
+        "老板手机看各店业绩",
+        "奶茶店日结怎么报",
+        "哪家店没交日报能看出来吗",
+        "加油站日报怎么弄"
+      ],
+      "keywords": [
+        "门店日报",
+        "营业额",
+        "日结",
+        "流水",
+        "收银",
+        "连锁",
+        "达成率",
+        "同比",
+        "排名"
+      ],
+      "related": [
+        "form.unique-check",
+        "data.publish-form",
+        "report.yoy-mom",
+        "report.ranking-target",
+        "report.mobile",
+        "report.dashboard-permission",
+        "message.timed-message",
+        "datafactory.external-api",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.meeting-room",
+      "title": "会议室预定",
+      "support": "partial",
+      "summary": "能做：登记预定、同一会议室同一时段不能重复、看当天占用；没有日历视图，时段要按固定场次选，不能判断任意时间重叠。",
+      "can": [
+        "预定时选会议室、日期、固定时段",
+        "同一会议室、同一天、同一时段只能订一次，重复会被拦住",
+        "当天预定清单放到看板或门口屏幕"
+      ],
+      "cannot": [
+        "没有日历、时间轴形式的占用图",
+        "不能按「9:20 到 10:40」这类任意起止时间自动判断冲突",
+        "不能自动给参会人发日程，也不对接视频会议和门禁"
+      ],
+      "steps": [
+        "建普通表单「会议室预定」：会议室（下拉）、日期（年-月-日）、时段（下拉，如 9-10 点、10-11 点）、主题、预定人（默认当前账号）、参会人（成员多选）",
+        "在「数据校验」新增「字段唯一」，字段选会议室、日期、时段，提示文案写「该时段已被预定」",
+        "占多个时段就提交多条",
+        "在表单里放「查询」字段，按会议室和日期列出已有预定，方便先看再订",
+        "「发布表单」：全员设「添加并管理本人数据」，行政设「添加并管理全部数据」",
+        "取消预定就删除自己的那条，时段随即空出来",
+        "在「消息推送设置」配「新数据提交时提醒」，接收人选「参会人」",
+        "仪表盘放「明细表」，过滤条件设为今天，按会议室排列"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "要审批的大会议室：单独用流程表单，由行政核对占用后同意；被拒绝或撤回的单据可能仍占着时段，需要超级管理员删除",
+        "没有日历时，用明细表加「筛选」组件按日期查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "会议室预定能做吗",
+        "会议室冲突能自动提示吗",
+        "怎么看今天哪个会议室空着",
+        "预约教室琴房能用吗",
+        "有日历视图吗",
+        "场地预约怎么搭"
+      ],
+      "keywords": [
+        "会议室",
+        "预定",
+        "预约",
+        "占用",
+        "冲突",
+        "场地",
+        "时段",
+        "日历",
+        "琴房",
+        "教室"
+      ],
+      "related": [
+        "form.unique-check",
+        "form.query-field",
+        "integration.calendar-schedule",
+        "data.board-calendar-gantt",
+        "message.submit-remind",
+        "report.filter",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.vehicle",
+      "title": "公车、车辆管理与派车",
+      "support": "partial",
+      "summary": "能做：用车申请、派车、出车里程登记、年检保险到期提醒、油费统计；没有车辆定位轨迹，车辆占用要人工核对。",
+      "can": [
+        "用车申请审批，车管员在审批中填车牌和司机",
+        "出车、回车里程登记，自动算行驶公里数",
+        "年检、保险、保养到期提醒",
+        "按车统计油费、维修费、公里数"
+      ],
+      "cannot": [
+        "没有车辆定位、轨迹和地图",
+        "不能自动判断车辆在申请时间内是否被占用",
+        "不对接加油卡、高速通行费数据",
+        "用车结束后车辆状态不会自动变回空闲"
+      ],
+      "steps": [
+        "建普通表单「车辆档案」：车牌、车型、座位数、状态、年检到期日、保险到期日、负责人（成员），车牌加「字段唯一」",
+        "建流程表单「用车申请」：申请人、事由、目的地、出发时间、返回时间、人数、车辆、司机",
+        "审批流：部门负责人 → 车管员，车管员节点把「车辆」「司机」设为「可编辑」",
+        "在申请单放「查询」字段，按日期列出已派的车，供车管员核对",
+        "建普通表单「行车记录」：车牌、日期、出车里程、回车里程，公里数用公式相减",
+        "建普通表单「车辆费用」：车牌、类型（油费 / 过路费 / 维修）、金额、票据照片",
+        "在「消息推送设置」对年检、保险到期日分别配「表单日期提醒」",
+        "仪表盘放每车费用排行、本月用车次数"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "要看轨迹：用专业车辆定位平台，把里程报表导出后导入",
+        "车辆多时，把档案整理成 Excel 批量导入（基础版及以上）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "公司用车申请怎么做",
+        "派车单能搭吗",
+        "车辆年检保险到期提醒",
+        "能看车辆轨迹吗",
+        "油费怎么统计",
+        "货车司机出车登记",
+        "车被占用能提示吗"
+      ],
+      "keywords": [
+        "车辆",
+        "用车",
+        "派车",
+        "公车",
+        "司机",
+        "年检",
+        "保险",
+        "油费",
+        "里程",
+        "轨迹"
+      ],
+      "related": [
+        "approval.handle-node",
+        "message.date-remind",
+        "form.query-field",
+        "form.unique-check",
+        "integration.map-location",
+        "data.import",
+        "scenario.map-track",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.visitor",
+      "title": "访客登记与来访预约",
+      "support": "partial",
+      "summary": "访客扫码填写可以用问卷做到免登录；但答卷不会自动通知被访人、不走审批，也不联动门禁。员工代访客预约可以走审批。",
+      "can": [
+        "门口贴二维码，访客手机免登录填写来访信息",
+        "员工代访客提交预约，领导审批",
+        "统计每天来访人数"
+      ],
+      "cannot": [
+        "访客填完，被访人不会自动收到通知",
+        "不能联动门禁、闸机，不能发通行码",
+        "问卷答卷不会自动进入来访审批",
+        "不能核验身份证真伪"
+      ],
+      "steps": [
+        "在「问卷管理」新建「访客登记」：姓名、单位、电话（限定手机号格式）、被访人、事由、车牌、人数",
+        "「谁可以填写」选「公开匿名填写」，点「发布」",
+        "点「分享」下载二维码，打印后贴到前台和门卫",
+        "前台在手机或电脑的「统计」页看新答卷，打电话通知被访人",
+        "需要提前预约的，建流程表单「来访预约」，由员工填写来访人信息和时间",
+        "审批流设部门负责人，抄送前台或门卫",
+        "对「来访预约」配「新数据提交时提醒」，通知前台",
+        "月底「导出 Excel」统计"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "访客要长期进出的，在表单里登记并由门卫查询列表核对",
+        "要扫码开闸，请用专业访客系统"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "访客扫码登记用问卷，各套餐都有，份数和答卷数按套餐不同；提交后自动提醒用到「消息推送」，需要基础版及以上。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "访客登记能扫码填吗",
+        "来访预约怎么做",
+        "工厂门卫来客登记",
+        "访客来了能自动通知我吗",
+        "学校家长进校登记",
+        "能和门禁联动吗"
+      ],
+      "keywords": [
+        "访客",
+        "来访",
+        "登记",
+        "预约",
+        "门卫",
+        "前台",
+        "门禁",
+        "闸机",
+        "来客"
+      ],
+      "related": [
+        "message.external-fill",
+        "tools.survey-share-public",
+        "tools.survey-to-form",
+        "form.public-fill",
+        "approval.cc",
+        "message.submit-remind",
+        "scenario.survey",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.survey",
+      "title": "问卷调查、满意度收集",
+      "support": "yes",
+      "summary": "可以。用「问卷管理」做问卷，发布后发链接或二维码，不用登录就能填，自动出统计图，答卷能导出 Excel。",
+      "can": [
+        "21 种题型，含评分、量表、矩阵、NPS、文件上传、手写签名",
+        "公开匿名填写，或要求企业成员登录填写",
+        "设开始截止时间、最多份数、每人一次",
+        "自动统计图表，答卷导出 Excel",
+        "常用问卷存成企业模板"
+      ],
+      "cannot": [
+        "按设备、IP 限一次，换手机或网络仍可能重复填",
+        "答卷不会自动进入业务表单和审批",
+        "不支持交叉分析，公开链接不能换成自己的域名"
+      ],
+      "steps": [
+        "左侧菜单进入「问卷管理」→「我的问卷」，点「新建问卷」",
+        "选「从模板创建」里的满意度模板，或选「空白问卷」",
+        "从左侧拖入题目，在右侧改标题、选项、是否必答",
+        "按需给题目设「显示条件」或「跳题」",
+        "在问卷设置里选「谁可以填写」、截止时间和去重方式",
+        "点「发布」，再点「分享」复制链接或「下载二维码」",
+        "收集后在「统计」看图表，在「答卷明细」点「导出 Excel」"
+      ],
+      "nav": [
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "要和业务数据一起分析：答卷导出后整理列名，再导入普通表单（基础版及以上）",
+        "严格一人一份：选「需登录平台账号」加「按账号」去重"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "问卷功能各套餐都有，可建份数和每月答卷数按套餐不同，以「费用中心」为准。",
+      "questions": [
+        "做个满意度调查行不行",
+        "问卷能发给客户填吗",
+        "员工调查匿名怎么弄",
+        "能代替问卷星吗",
+        "问卷结果能出图吗",
+        "医院患者满意度怎么做",
+        "家长意见征集"
+      ],
+      "keywords": [
+        "问卷",
+        "调查",
+        "满意度",
+        "匿名",
+        "问卷星",
+        "NPS",
+        "调研",
+        "意见",
+        "投票",
+        "收集"
+      ],
+      "related": [
+        "tools.survey-create-publish",
+        "tools.survey-question-types",
+        "tools.survey-share-public",
+        "tools.survey-stats",
+        "tools.survey-export",
+        "tools.survey-limits",
+        "tools.survey-quota"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "问卷题型，含文件上传和手写签名"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "scenario.event-signup",
+      "title": "活动报名与签到",
+      "support": "partial",
+      "summary": "能做：扫码报名、限人数、到时截止、名单导出、统计；不能收报名费，报名成功不会发短信，也没有凭码签到核销。",
+      "can": [
+        "报名页免登录，微信里打开就能填",
+        "限总份数，满了自动停止，到点自动截止",
+        "名单导出 Excel"
+      ],
+      "cannot": [
+        "不能在线收报名费",
+        "不能给报名人自动发短信或邮件确认",
+        "没有每人一码的签到核销",
+        "不能按场次分别限人数（一份问卷只有一个总份数）"
+      ],
+      "steps": [
+        "在「问卷管理」点「新建问卷」→「从模板创建」，选报名类模板",
+        "加姓名、电话、单位、参加场次、备注等题，电话限定手机号格式",
+        "设「截止时间」「最多收集份数」，去重方式选「按设备」",
+        "写好自定义结束语，例如集合时间和地点",
+        "「发布」后点「分享」，把二维码放到海报、公众号文章",
+        "报名结束在「答卷明细」点「导出 Excel」得到名单",
+        "现场签到另做一份「签到」问卷，填姓名和电话，活动后和名单比对"
+      ],
+      "nav": [
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "多场次分别限人数：每场建一份问卷，各自设最多份数",
+        "收费活动：线下或用自己的收款码收款，让报名人上传付款截图（「文件上传」题）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "活动报名怎么弄",
+        "讲座报名能限人数吗",
+        "报名费能在线收吗",
+        "培训班招生报名表",
+        "报名成功能发短信吗",
+        "现场扫码签到核销行吗",
+        "运动会报名统计"
+      ],
+      "keywords": [
+        "报名",
+        "活动",
+        "签到",
+        "核销",
+        "限人数",
+        "截止",
+        "名单",
+        "招生",
+        "讲座",
+        "报名费"
+      ],
+      "related": [
+        "tools.survey-limits",
+        "tools.survey-templates",
+        "tools.survey-share-public",
+        "tools.survey-export",
+        "integration.payment",
+        "message.sms-notice",
+        "scenario.survey"
+      ],
+      "sources": [
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "问卷题型，含文件上传和手写签名"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "v-survey.mp4",
+          "caption": "视频：问卷从新建、发布到看统计导出（测试企业）"
+        },
+        {
+          "name": "s-survey-template.jpg",
+          "caption": "新建问卷时可从模板挑选（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "scenario.school",
+      "title": "学校、培训班教务（学员、课时、成绩）",
+      "support": "partial",
+      "summary": "能做：学员档案、缴费登记、上课签到扣课时的汇总、成绩录入统计；没有排课课表，家长没有账号看不到，也不能在线收学费。",
+      "can": [
+        "学员、班级、课程、教师档案",
+        "老师手机登记上课签到",
+        "按学员汇总已买课时、已上课时、剩余课时",
+        "成绩录入、平均分、排名",
+        "课时快用完的学员列成清单"
+      ],
+      "cannot": [
+        "没有排课、课表和教室冲突检查",
+        "剩余课时不是实时扣减，按设定间隔汇总",
+        "家长、学生没有账号看不到成绩和课时",
+        "不能在线收学费"
+      ],
+      "steps": [
+        "建普通表单「学员」：学号、姓名、班级、家长电话、报名日期、负责老师（成员）",
+        "建普通表单「缴费登记」：选择学员并填充学号，课程、购买课时、金额、收款方式、凭证照片",
+        "建普通表单「上课记录」：日期、班级、老师，明细子表（选择学员、学号、本次课时、到课情况）",
+        "建普通表单「成绩」：学号、姓名、科目、考试名称、分数，用 Excel 导入",
+        "到「数据工厂设置」按学号汇总购买课时和已上课时，算剩余课时",
+        "再筛出剩余课时低于约定值的学员",
+        "仪表盘放续费清单、各班到课率、科目平均分",
+        "建「调课、请假」流程表单走审批",
+        "「发布表单」：老师设「添加并管理本人数据」，教务设全部"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "给家长看：由老师导出或打印后线下发，不要把家长加成成员，除非能接受占用成员名额",
+        "课表用 Excel 排好，导入一张「课程安排」表，用明细表按日期筛选查看"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_form_import"
+      ],
+      "questions": [
+        "培训机构课时怎么管",
+        "学生剩多少节课能自动算吗",
+        "能排课吗",
+        "学校教务系统能搭吗",
+        "家长能查成绩吗",
+        "舞蹈班学员管理",
+        "学费能在线交吗",
+        "学生成绩统计排名"
+      ],
+      "keywords": [
+        "教务",
+        "学员",
+        "课时",
+        "排课",
+        "课表",
+        "成绩",
+        "培训班",
+        "学校",
+        "家长",
+        "学费",
+        "续费"
+      ],
+      "related": [
+        "datafactory.subtable",
+        "integration.calendar-schedule",
+        "integration.payment",
+        "data.public-link",
+        "data.import",
+        "datafactory.group",
+        "scenario.training",
+        "scenario.event-signup",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.property",
+      "title": "物业收费、报事报修",
+      "support": "partial",
+      "summary": "能做：房屋业主档案、按户批量导入账单、收款登记、欠费清单、报修工单；业主不能在线缴费，催缴短信也发不了。",
+      "can": [
+        "房屋、业主、车位档案",
+        "用 Excel 按户批量导入本期账单",
+        "抄表用量自动相减算金额",
+        "收款登记后汇总欠费清单",
+        "业主用问卷扫码报修、提建议"
+      ],
+      "cannot": [
+        "业主不能在线付款，付款后账单状态不会自动变",
+        "不能自动给业主发短信或微信催缴",
+        "阶梯水电价可以写公式，但没有现成的计费引擎",
+        "不能到日子自动出账，每月要人工导入一次；「生成单据」对同一户只能生成一次，不适合做每月账单"
+      ],
+      "steps": [
+        "建普通表单「房屋档案」：房号、面积、业主、电话、月物业费（公式：面积 × 单价），房号加「字段唯一」，老数据导入",
+        "建普通表单「收费账单」：房号、业主、费用类型、所属月份、应收金额、状态",
+        "在「数据校验」给收费账单加「字段唯一」：房号 + 费用类型 + 所属月份，防止重复出账",
+        "每月把「房屋档案」导出，在 Excel 里补上月份和金额，再「导入」到「收费账单」",
+        "建普通表单「抄表」：房号、上次读数、本次读数，用量用公式相减，再乘单价",
+        "建普通表单「收款登记」：选择账单并填充房号、账单号，实收金额、日期、方式",
+        "到「数据工厂设置」按账单关联收款，算欠费金额和欠费月数",
+        "仪表盘放收缴率、欠费清单、楼栋对比",
+        "报修参照「设备报修」场景，业主端用「问卷管理」收集"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "户数少时，直接在「收费账单」里逐户新增，用「选择数据」选房屋带出金额",
+        "催缴：按欠费清单打印催缴单，或由管家电话、微信联系",
+        "收款用物业自己的收款码，回来登记"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_form_import"
+      ],
+      "questions": [
+        "物业费怎么收",
+        "业主能在线交物业费吗",
+        "水电抄表怎么弄",
+        "欠费业主能自动催吗",
+        "小区报修怎么搭",
+        "一键生成每户账单行吗",
+        "写字楼租户收费管理"
+      ],
+      "keywords": [
+        "物业",
+        "物业费",
+        "业主",
+        "抄表",
+        "水电",
+        "欠费",
+        "催缴",
+        "收缴率",
+        "小区",
+        "账单"
+      ],
+      "related": [
+        "data.import-update",
+        "data.export",
+        "integration.payment",
+        "message.sms-notice",
+        "form.formula-basic",
+        "data.import",
+        "message.external-fill",
+        "scenario.repair",
+        "scenario.lease",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Generate/Planner.php:180",
+          "note": "同一条来源记录按同一条规则只能生成一次"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.lease",
+      "title": "房屋、设备租赁管理",
+      "support": "partial",
+      "summary": "能做：房源、合同、租金计划、到期和收租提醒、欠租统计；不能自动出账、在线收租，也没有房态图。",
+      "can": [
+        "房源或设备档案、租客档案",
+        "租赁合同审批，一份合同登记多期租金",
+        "收租日、合同到期日提前提醒管理员",
+        "欠租、空置情况统计"
+      ],
+      "cannot": [
+        "不能自动按合同拆出每期租金，要手工或导入填写",
+        "租客不能在线付租，也收不到自动提醒",
+        "没有房态格子图",
+        "合同到期后房源状态不会自动变为空置"
+      ],
+      "steps": [
+        "建普通表单「房源」：编号、位置、面积、状态（空置 / 已租 / 维修）、照片",
+        "建流程表单「租赁合同」：选择房源、租客、起租日、到期日、月租、押金、合同附件、负责人（成员）",
+        "在「数据校验」加「关联记录前置」，要求所选房源状态等于「空置」",
+        "建普通表单「租金计划」：合同号、房源编号、期次、应收日期、应收金额、负责人，用 Excel 批量导入",
+        "建普通表单「收租登记」：选择租金计划并填充合同号、期次，实收金额、日期",
+        "在「消息推送设置」对「应收日期」「到期日」分别配「表单日期提醒」给负责人",
+        "合同生效后，管理员把房源状态改为「已租」",
+        "到「数据工厂设置」关联租金计划和收租登记，算欠租金额",
+        "仪表盘放出租率、本月应收、欠租明细"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "房态图：用自定义页面做卡片墙，只能看不能点改（限电脑端，目前要自己写代码）",
+        "设备租赁把「房源」换成「设备」即可，归还用流程表单"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」、「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push",
+        "f_form_import"
+      ],
+      "questions": [
+        "房屋出租管理怎么弄",
+        "公寓收租到期提醒",
+        "租金能自动生成每个月账单吗",
+        "挖机租赁怎么管",
+        "商铺合同到期提醒",
+        "有没有房态图",
+        "长租公寓系统能搭吗"
+      ],
+      "keywords": [
+        "租赁",
+        "出租",
+        "收租",
+        "租金",
+        "房源",
+        "房态",
+        "空置",
+        "押金",
+        "公寓",
+        "商铺"
+      ],
+      "related": [
+        "message.date-remind",
+        "form.linked-record-check",
+        "form.write-back",
+        "data.import",
+        "integration.payment",
+        "report.custom-page",
+        "scenario.contract",
+        "scenario.property",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:19",
+          "note": "「关联记录前置」规则"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面只读、不能联网，可按当前访问人过滤"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.membership",
+      "title": "会员档案、积分与储值登记",
+      "support": "partial",
+      "summary": "能登记会员、消费、积分、储值并汇总余额；余额不是实时的，会员自己查不到，也不能刷卡扣款，不适合当收银系统用。",
+      "can": [
+        "会员档案，手机号查重",
+        "消费自动按金额算本次积分",
+        "按会员汇总总积分、已用积分、储值余额",
+        "生日提醒店员",
+        "沉睡会员清单"
+      ],
+      "cannot": [
+        "余额按设定间隔更新，前台结账时可能不是最新",
+        "不能拦住余额不足的扣款",
+        "会员没有自己的查询页，也收不到短信",
+        "没有优惠券、支付和小票收银"
+      ],
+      "steps": [
+        "建普通表单「会员」：会员号、姓名、电话、等级、生日、负责店员，电话加「字段唯一」和「文本格式」",
+        "建普通表单「消费记录」：选择会员并填充会员号，日期、金额、本次积分（公式：INT(金额/10)）",
+        "建普通表单「积分兑换」「储值充值」「储值消费」，都带会员号",
+        "在「会员」里放「查询」字段，按会员号列出充值和消费明细",
+        "到「数据工厂设置」按会员号分别汇总，算积分余额和储值余额，每小时更新",
+        "再算最近一次消费日期，筛出超过 90 天没来的会员",
+        "仪表盘放会员增长、充值金额、沉睡会员清单"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "结账核对余额：店员打开会员记录，看「查询」里的明细手工核对",
+        "门店收银量大，请用专业会员收银系统，导出数据到这里做分析"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory"
+      ],
+      "questions": [
+        "会员积分能做吗",
+        "理发店会员卡充值怎么管",
+        "储值余额能自动扣吗",
+        "会员能自己查积分吗",
+        "美容院会员管理",
+        "会员生日能发短信吗",
+        "多久没来的客户能筛出来吗"
+      ],
+      "keywords": [
+        "会员",
+        "积分",
+        "储值",
+        "充值",
+        "会员卡",
+        "沉睡",
+        "生日",
+        "美容院",
+        "理发店",
+        "健身房"
+      ],
+      "related": [
+        "form.unique-check",
+        "form.query-field",
+        "form.write-back",
+        "datafactory.group",
+        "datafactory.realtime",
+        "message.sms-notice",
+        "integration.payment",
+        "scenario.mall",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.mall",
+      "title": "外卖点单、小程序商城、在线收款",
+      "support": "no",
+      "summary": "做不到。平台不是商城或收银系统，没有购物车下单、微信支付宝收款、配送功能，外部顾客也不能登录下单。",
+      "can": [
+        "内部员工代客下单、登记收款、看销售汇总",
+        "用问卷收集简单的团购、订餐意向，不能付款"
+      ],
+      "cannot": [
+        "没有面向顾客的商品页、购物车和下单页面",
+        "表单和问卷都不能收款",
+        "不能打印外卖小票、对接配送和外卖平台",
+        "官网也没有商城和会员登录"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "内部订餐、食堂报餐：建「订餐」表单，员工选日期、餐次、份数，加「字段唯一」防重复，仪表盘汇总份数",
+        "接龙团购：用「问卷管理」收姓名、电话、商品数量，再用自己的收款码收款",
+        "商城用专业电商工具，把订单导出成 Excel，导入到这里做发货、对账和统计",
+        "公司内部销售开单，参照「销售订单」场景"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能做外卖点餐吗",
+        "小程序商城支持吗",
+        "顾客能自己下单付款吗",
+        "能接微信支付收钱吗",
+        "社区团购接龙怎么弄",
+        "食堂订餐能做吗",
+        "餐馆扫码点菜行不行"
+      ],
+      "keywords": [
+        "商城",
+        "外卖",
+        "点餐",
+        "下单",
+        "微信支付",
+        "支付宝",
+        "收款",
+        "小程序",
+        "电商",
+        "团购",
+        "订餐"
+      ],
+      "related": [
+        "integration.payment",
+        "website.free-layout-no",
+        "form.public-fill",
+        "tools.survey-share-public",
+        "form.unique-check",
+        "integration.miniprogram",
+        "scenario.sales-order"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:14",
+          "note": "官网菜单默认隐藏"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.e-sign",
+      "title": "电子签章、在线签合同",
+      "support": "partial",
+      "summary": "内部可以手写签名留痕，问卷里也能让外部人员手写签名；没有对接电子签章机构，不能当作有法律效力的电子合同。",
+      "can": [
+        "审批人在手机或电脑上手写签名，显示在审批记录里",
+        "外部人员在问卷「手写签名」题上签字",
+        "已签合同的扫描件、PDF 存到附件归档"
+      ],
+      "cannot": [
+        "没有 CA 证书、时间戳和验真，不能盖电子公章",
+        "不能发起双方在线签署流程",
+        "审批里的签名不能放进打印出来的单据",
+        "普通表单没有手写签名字段"
+      ],
+      "steps": [
+        "建流程表单「合同审批」，上传合同附件",
+        "在「审批流设置」选中需要签名的审核节点，在「按钮属性」打开「手写签名」，按需设为必填",
+        "审批人同意时手写签名，签名留在单据历史记录里",
+        "外部确认：在「问卷管理」建「确认单」，把确认内容写在段落说明里，加「手写签名」题，发布后发链接",
+        "需要法律效力的，在第三方电子签平台完成签署",
+        "把签好的 PDF 上传回合同记录归档"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "线下盖章后扫描上传",
+        "送货签收：司机让客户在纸质单上签字，拍照上传到「图片」字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "合同能在线盖章吗",
+        "电子签名有法律效力吗",
+        "客户能在手机上签字吗",
+        "能接e签宝法大大吗",
+        "电子公章支持吗",
+        "签收单让客户手写签名行吗"
+      ],
+      "keywords": [
+        "电子签章",
+        "电子签名",
+        "公章",
+        "盖章",
+        "手写签名",
+        "CA",
+        "e签宝",
+        "法大大",
+        "契约锁",
+        "签署"
+      ],
+      "related": [
+        "integration.e-signature",
+        "approval.signature",
+        "form.signature",
+        "tools.survey-question-types",
+        "print.approval-info-on-print",
+        "form.file-limits",
+        "scenario.contract"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "survey-service/app/Survey/QuestionType.php",
+          "note": "问卷题型，含文件上传和手写签名"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.seal",
+      "title": "用印、证照借用申请",
+      "support": "partial",
+      "summary": "能做：用印申请、审批、盖章登记、证照借还和逾期清单；不接智能印章机，归还后不会自动销账。",
+      "can": [
+        "用印申请附待盖文件，按文件类型走不同审批",
+        "印章管理员在最后节点登记实际盖章份数",
+        "证照借用登记归还日期，到期前提醒",
+        "按印章、部门统计用印次数"
+      ],
+      "cannot": [
+        "不能控制智能印章硬件",
+        "不能核对盖章文件和申请附件是否一致",
+        "归还后借用单不会自动关闭，要人工登记",
+        "逾期天数保存后不会每天自动变"
+      ],
+      "steps": [
+        "建普通表单「印章证照」：名称、类型、保管人（成员）、存放地、到期日",
+        "建流程表单「用印申请」：选择印章、文件名称、文件类型、份数、待盖文件附件、实际份数、盖章时间、盖章后照片",
+        "审批流：部门负责人 →（合同类加法务分支）→「成员字段」保管人，把实际份数、盖章时间、照片设为「可编辑」",
+        "建流程表单「证照借用」：证照、用途、借出日期、预计归还日期、借用人（成员）",
+        "建普通表单「证照归还」：选择借用单，填实际归还日期",
+        "在「消息推送设置」按「预计归还日期」提醒借用人",
+        "到「数据工厂设置」把借用和归还关联，筛出逾期未还的清单"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "免费版没有数据工厂时，由保管人在列表按预计归还日期排序逐条核对",
+        "印章证照本身到期，也可配「表单日期提醒」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "用章申请怎么做",
+        "公章外借登记",
+        "盖章要审批怎么设置",
+        "营业执照借用归还怎么管",
+        "能接智能印章吗",
+        "借出去没还能提醒吗"
+      ],
+      "keywords": [
+        "用印",
+        "盖章",
+        "公章",
+        "印章",
+        "证照",
+        "借用",
+        "归还",
+        "用章",
+        "营业执照"
+      ],
+      "related": [
+        "approval.handle-node",
+        "approval.condition-branch",
+        "message.date-remind",
+        "form.overdue-days",
+        "datafactory.join",
+        "scenario.e-sign",
+        "scenario.certificate",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:18",
+          "note": "审批人来源四种：指定成员、成员字段、发起人本人、部门负责人"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.certificate",
+      "title": "资质、证照、人员证书到期管理",
+      "support": "partial",
+      "summary": "能做：证书台账、扫描件、到期前自动提醒、即将到期清单；启用提醒前的老数据要重新保存一次才会提醒，不能联网查真伪。",
+      "can": [
+        "企业资质、人员证书、车辆设备证件统一登记",
+        "到期前若干天提醒责任人，可重复提醒",
+        "电脑端上传特种作业证书照片，可用 AI 识别填表，核对后写入",
+        "按到期月份统计"
+      ],
+      "cannot": [
+        "老数据和 Excel 导入的数据，启用提醒后要逐条重新保存才会挂上提醒",
+        "换证后旧提醒不会自动取消",
+        "不能联网核验证书真假",
+        "营业执照、驾驶证、行驶证的专用识别当前未开通，身份证识别暂不开放"
+      ],
+      "steps": [
+        "建普通表单「证书台账」：证书类型、编号、持有人、发证日期、到期日期（精确到日）、责任人（成员）、扫描件、状态",
+        "证书编号加「字段唯一」",
+        "到「消息推送设置」新增「表单日期提醒」，选「到期日期」，设「之前」60 天，接收人选「责任人」，保存后启用",
+        "再建一条「之前」15 天的提醒",
+        "录入或逐条重新保存证书",
+        "特种作业证书可给扫描件字段挂识别小工具（电脑端），核对后写入",
+        "到「数据工厂设置」用 DAYS 和 TODAY 算剩余天数，筛出 90 天内到期的",
+        "仪表盘放即将到期清单，每天看一次"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        },
+        {
+          "label": "AI小工具设置",
+          "path": "/ai-tools"
+        }
+      ],
+      "alternatives": [
+        "老数据多：不逐条保存，直接靠仪表盘的「即将到期清单」加每天定时提醒责任人查看",
+        "换证时新增一条新证书，把旧的状态改成「已作废」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "证书到期怎么提醒",
+        "特种作业证快过期了能通知吗",
+        "公司资质年审提醒",
+        "健康证到期管理",
+        "建筑资质证书怎么管",
+        "证书能查真伪吗",
+        "导入的老证书为什么没提醒"
+      ],
+      "keywords": [
+        "证书",
+        "资质",
+        "到期",
+        "年审",
+        "特种作业",
+        "健康证",
+        "营业执照",
+        "换证",
+        "有效期",
+        "证照"
+      ],
+      "related": [
+        "message.date-remind",
+        "ai.id-card-recognize",
+        "form.unique-check",
+        "datafactory.clean-formula",
+        "form.ocr",
+        "message.timed-message",
+        "scenario.contract",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/add-dialog.vue:497",
+          "note": "日期提醒只对启用后新建或再保存的单据生效"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.document",
+      "title": "制度文件、资料归档查询",
+      "support": "partial",
+      "summary": "能做：文件登记、分类、版本号、发布审批、附件下载和预览图片；不能在线编辑附件，搜不到附件里的文字，也没有文件夹式网盘。",
+      "can": [
+        "文件按分类、编号、版本、生效日期登记",
+        "发布前走审批",
+        "按名称、编号、分类搜索",
+        "修改记录能看到谁改过登记信息"
+      ],
+      "cannot": [
+        "不能在线打开编辑 Word、Excel 附件",
+        "不能全文搜索附件内容",
+        "普通表单不能只让人看不让改：看得到全部数据的人也能改、能删",
+        "附件字段默认单个最大 20MB，可调高到套餐上限；不能批量打包下载",
+        "没有阅读时长和已阅统计"
+      ],
+      "steps": [
+        "建流程表单「文件发布」：文件编号、名称、分类、版本、生效日期、编制人、附件，配置审核、批准节点",
+        "编号加版本设「字段唯一」",
+        "审批流启用后，编制人提交，批准后的单据不能再改，正好作为正式版本",
+        "全员需要查看的，给员工设「添加并管理全部数据」；已提交的流程单据，普通员工不能改也不能删",
+        "新文件发布后，在「消息推送设置」群发通知，打开「要求确认已读」",
+        "仪表盘统计各分类文件数量"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "制度正文可以用「富文本」字段直接贴进表单，员工点开就能看，不用下载",
+        "审批中的文件员工也能看到，可约定以列表里的「流程状态」为准",
+        "多人协作编辑文档，继续用原来的在线文档工具，把链接登记到表单里"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "公司制度文件怎么管",
+        "能当网盘用吗",
+        "图纸资料归档怎么做",
+        "附件能在线编辑吗",
+        "文件版本怎么控制",
+        "员工看了制度能确认吗",
+        "档案室借阅登记"
+      ],
+      "keywords": [
+        "文件",
+        "制度",
+        "归档",
+        "档案",
+        "网盘",
+        "版本",
+        "图纸",
+        "知识库",
+        "阅读确认",
+        "体系文件"
+      ],
+      "related": [
+        "data.attachments",
+        "tools.weboffice-own-file",
+        "data.view-only",
+        "approval.edit-after-approve",
+        "message.push-task",
+        "form.file-limits"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/internal.vue:16-26",
+          "note": "表单发布只开放数据范围，按钮、字段权限没有开放"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.work-report",
+      "title": "工作日报、周报",
+      "support": "partial",
+      "summary": "能做：手机填日报周报、领导看本部门、定时提醒、统计提交数；不能自动只催没交的人，也没有点评和@同事。",
+      "can": [
+        "日报按「今日完成、明日计划、问题」填写",
+        "一人一天只能交一次",
+        "主管看本部门的日报",
+        "定时提醒大家填写",
+        "统计每人本月提交次数"
+      ],
+      "cannot": [
+        "只能统一提醒，不能只提醒没交的人",
+        "日报下面不能评论、点赞、@ 人",
+        "主管看「本部门」不包含下级部门",
+        "不能自动汇总生成部门周报发到微信群"
+      ],
+      "steps": [
+        "建普通表单「工作日报」：姓名（单行文本）、填报人（成员，默认当前账号）、部门、日期（默认当前时间）、今日完成、明日计划、问题与求助",
+        "在「数据校验」加「字段唯一」：姓名 + 日期",
+        "「发布表单」：员工设「添加并管理本人数据」，主管设「添加并管理本部门数据」，老板设全部",
+        "在「消息推送设置」建「自定义时间提醒」，每天下班前发给全员",
+        "也可配「新数据提交时提醒」，通知部门主管",
+        "仪表盘放每人提交次数柱状图和本周问题明细表",
+        "需要领导批阅的，改用流程表单，审批人选「部门负责人」，批阅写在审批意见里"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "查谁没交：导入一份员工名单，在「数据工厂」和当天日报左关联，筛出没交的人",
+        "AI 生成的系统，可以用「AI 问数」的「生成报告」出周报"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」、「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory",
+        "f_message_push"
+      ],
+      "questions": [
+        "日报周报怎么做",
+        "没交日报的人能自动提醒吗",
+        "领导能点评日报吗",
+        "销售日报手机上填",
+        "一天只能交一次怎么设",
+        "能自动汇总成周报吗"
+      ],
+      "keywords": [
+        "日报",
+        "周报",
+        "月报",
+        "工作汇报",
+        "点评",
+        "提交率",
+        "工作计划",
+        "催交"
+      ],
+      "related": [
+        "form.unique-check",
+        "data.scope-dept",
+        "message.timed-message",
+        "data.comments",
+        "message.submit-remind",
+        "ai.insight-report",
+        "datafactory.join",
+        "datafactory.create-flow",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.task",
+      "title": "任务分派与跟踪",
+      "support": "partial",
+      "summary": "能做：派任务、提醒截止日期、反馈进展、统计完成率；没有看板拖拽、日历和甘特图，负责人不能按字段自动看到派给自己的任务。",
+      "can": [
+        "派任务时选负责人、截止日期、优先级",
+        "任务走流程时，负责人在「我的待办」直接处理",
+        "截止日期前提醒",
+        "按部门、负责人统计完成数和逾期数"
+      ],
+      "cannot": [
+        "没有拖动卡片的任务看板",
+        "普通表单里，负责人默认看不到别人录给他的任务",
+        "没有子任务依赖，也不能在任务下评论",
+        "逾期不会自动升级给领导"
+      ],
+      "steps": [
+        "建流程表单「任务单」：任务名称、负责人（成员）、协助人、截止日期、优先级、要求、完成情况、完成日期、附件",
+        "审批流第一个节点来源选「成员字段」负责人，把「完成情况」「完成日期」「附件」设为「可编辑」",
+        "第二个节点选「发起人本人」，验收，不合格就「退回」",
+        "「发布表单」给派任务的人",
+        "在「消息推送设置」配「新数据提交时提醒」，接收人选「负责人」",
+        "再配「表单日期提醒」，按「截止日期」提前一天提醒负责人",
+        "负责人在首页「我的待办」里打开任务，填完情况点「同意」",
+        "仪表盘按负责人统计任务数、完成数（看完成日期是否为空）"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "想要看板样式：用自定义页面按状态分列展示，只能看不能拖（限电脑端，目前要自己写代码）",
+        "长期任务的中途进展，另建「进展记录」表，用「选择数据」关联任务"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "任务派发怎么做",
+        "派给员工的活怎么跟踪",
+        "能做看板拖拽吗",
+        "任务快到期能提醒吗",
+        "督办事项怎么管",
+        "会议决议跟进怎么弄",
+        "负责人怎么看到派给他的任务"
+      ],
+      "keywords": [
+        "任务",
+        "督办",
+        "派发",
+        "跟踪",
+        "待办",
+        "截止",
+        "看板",
+        "看板拖拽",
+        "进展",
+        "协作"
+      ],
+      "related": [
+        "approval.handle-node",
+        "approval.approver-source",
+        "data.scope-own",
+        "data.board-calendar-gantt",
+        "message.date-remind",
+        "data.comments",
+        "scenario.project",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/approval-flow-designer/components/source-config.vue:18",
+          "note": "审批人来源四种：指定成员、成员字段、发起人本人、部门负责人"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.delivery",
+      "title": "送货单、物流签收",
+      "support": "partial",
+      "summary": "能做：送货单打印、司机手机拍照回单、签收登记、未回单清单；没有路线轨迹，客户不能在系统里签收，也不对接快递单号查询。",
+      "can": [
+        "由订单生成送货单，打印时带二维码",
+        "司机登录手机，登记签收时间和回单照片",
+        "统计准时率和未回单清单"
+      ],
+      "cannot": [
+        "没有车辆轨迹、路线规划和电子围栏",
+        "客户不能扫码在送货单上签字",
+        "不能按快递单号查物流",
+        "送货单签收后状态不会自动变"
+      ],
+      "steps": [
+        "建普通表单「销售发货单」：单号、客户、地址、联系人、司机（成员）、计划送达日期、明细子表",
+        "在栏目配置点「打印模板」，排好送货单版式",
+        "在「二维码设置」建「字段码」，拖到打印模板里，内部人员扫码可看该单",
+        "勾选发货单「批量打印」，随货带出",
+        "建普通表单「回单登记」：「选择数据」选发货单并填充单号、客户，签收时间、签收人、回单照片、异常说明",
+        "「回单登记」发布给司机，设「添加并管理本人数据」",
+        "到「数据工厂设置」把发货单和回单按单号左关联，筛出没回单的，并算是否准时",
+        "仪表盘放未回单清单、司机送货量、准时率"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "二维码设置",
+          "path": "/basic-settings/qr-code"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "客户签字：在纸质单上签，司机拍照上传；或给客户发带「手写签名」题的问卷",
+        "轨迹用专业车辆定位平台"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「打印模板设计」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_print_designer",
+        "f_data_factory"
+      ],
+      "questions": [
+        "送货单怎么打印",
+        "司机送到了怎么回单",
+        "客户签收能在手机上签吗",
+        "能看送货轨迹吗",
+        "快递单号能自动查吗",
+        "物流公司运单怎么管",
+        "没签收的单子怎么查"
+      ],
+      "keywords": [
+        "送货单",
+        "签收",
+        "回单",
+        "物流",
+        "运单",
+        "司机",
+        "配送",
+        "轨迹",
+        "发货"
+      ],
+      "related": [
+        "print.design-template",
+        "message.qr-field-print",
+        "form.photo-camera",
+        "datafactory.join",
+        "integration.map-location",
+        "scenario.sales-order",
+        "scenario.vehicle",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:90",
+          "note": "打印模板设计的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.finance-ledger",
+      "title": "收支流水、应收应付台账",
+      "support": "partial",
+      "summary": "能做：记收支流水、应收应付、账龄和部门费用统计；不是财务软件，没有凭证、总账、报税和银行流水自动对接。",
+      "can": [
+        "收入、支出逐笔登记，附凭证照片",
+        "付款走审批",
+        "按科目、部门、项目、月份统计",
+        "算客户账龄、供应商应付余额"
+      ],
+      "cannot": [
+        "没有会计科目体系、凭证、结账和三大报表",
+        "不能对接网银、税务开票和财务软件",
+        "账户余额不是实时的",
+        "余额按定时汇总得到，不能拦住超额付款"
+      ],
+      "steps": [
+        "建普通表单「账户」：账户名称、期初余额",
+        "建流程表单「付款申请」：收款单位、事由、金额、付款账户、附件，审批按金额分级，财务节点填付款日期",
+        "建普通表单「收支流水」：日期、账户、类别、收入金额、支出金额、部门、项目、凭证照片",
+        "给「付款申请」配「生成规则」，「流程通过时」生成一条流水，把申请金额对应到「支出金额」",
+        "收款由出纳直接登记到「收支流水」",
+        "到「数据工厂设置」按账户分别汇总收入、支出，算「余额 = 期初 + 收入 - 支出」",
+        "应收应付：按客户、供应商把应收和已收关联，用 DAYS 和 TODAY 算账龄",
+        "仪表盘放月度收支对比、费用类别占比、账龄明细",
+        "月末结账后，用「记录锁定」按日期锁住上月流水"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "会计核算继续用原来的财务软件，把流水「导出」成 Excel 交给会计",
+        "小店只记流水的，免费版用「收支流水」加仪表盘就够用"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「单据生成」、「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_docgen",
+        "f_data_factory"
+      ],
+      "questions": [
+        "能记账吗",
+        "公司流水账怎么做",
+        "应收应付账龄能算吗",
+        "能代替金蝶用友记账吗",
+        "付款申请审批怎么弄",
+        "个体户收支统计",
+        "能生成会计凭证吗",
+        "银行流水能自动同步吗"
+      ],
+      "keywords": [
+        "记账",
+        "流水",
+        "收支",
+        "应收",
+        "应付",
+        "账龄",
+        "出纳",
+        "付款",
+        "凭证",
+        "余额",
+        "财务"
+      ],
+      "related": [
+        "integration.gl-accounting",
+        "integration.erp-kingdee-yonyou",
+        "approval.after-approval-generate",
+        "form.lock-record",
+        "datafactory.clean-formula",
+        "data.export",
+        "scenario.expense",
+        "scenario.sales-order",
+        "print.docgen-create",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/docgen/rules-dialog.vue:182",
+          "note": "单据生成：手工，或流程通过 / 被拒绝时自动"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:20",
+          "note": "「记录锁定」规则"
+        },
+        {
+          "path": "docgen-service/app/Docgen/Rules/RuleConfig.php:19",
+          "note": "回写只支持固定值、取值、时间、个数，没有加减运算"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:86",
+          "note": "单据生成的套餐范围"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.erp-connect",
+      "title": "和 ERP、金蝶、用友、收银系统对接",
+      "support": "no",
+      "summary": "目前做不到自动对接：没有开放接口和现成连接器，也不能正式读取外部数据库；只能靠 Excel 导出、导入来交换数据。",
+      "can": [
+        "用 Excel 或 CSV 把对方系统的数据导入表单或数据工厂做统计",
+        "把本平台的数据导出成 Excel，再导入对方系统"
+      ],
+      "cannot": [
+        "没有金蝶、用友、SAP 的连接器，不能自动生成凭证",
+        "没有对外开放接口，也不能在数据变化时通知别的系统",
+        "数据工厂连接外部 MySQL 目前只取到前 20 行样例，不能当正式数据源",
+        "不能定时自动导入或导出文件"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "对方系统导出 Excel，在普通表单里点「导入」，选编号做「查重字段」，遇到重复选「更新已有记录」（基础版及以上，一次最多 5000 行）",
+        "只做统计不改数据的，在数据工厂的输入节点选「从文件」导入，文件更新后要重新导入",
+        "本平台审批完的单据，在列表按条件筛选后「导出」，再导入 ERP",
+        "一定要自动同步的，先联系平台客服评估定制，不要按现有功能规划"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能和金蝶对接吗",
+        "用友U8的数据能同步过来吗",
+        "能连我们自己的数据库吗",
+        "有没有API接口",
+        "收银系统数据能自动进来吗",
+        "SAP能打通吗",
+        "审批完能自动推到ERP吗"
+      ],
+      "keywords": [
+        "ERP",
+        "金蝶",
+        "用友",
+        "SAP",
+        "对接",
+        "接口",
+        "API",
+        "同步",
+        "数据库",
+        "集成",
+        "收银"
+      ],
+      "related": [
+        "integration.erp-kingdee-yonyou",
+        "integration.open-api",
+        "integration.webhook-outbound",
+        "datafactory.external-mysql",
+        "datafactory.external-api",
+        "datafactory.import-file",
+        "data.import-update",
+        "data.export"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/DataFactory/DatabaseDatasetService.php:204",
+          "note": "连接外部数据库建数据集时只读 20 行样例"
+        },
+        {
+          "path": "upstream/newcube/services/datafactory-service/app/Services/Flow/DataSourcePreviewReader.php:118",
+          "note": "运行时读保存的样例，不再读外部库"
+        },
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "表单导入导出的行数限制"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.im-connect",
+      "title": "对接钉钉、企业微信、飞书",
+      "support": "no",
+      "summary": "目前都没有对接：不能用它们登录、不能推消息、不能同步通讯录和审批。微信方面可以绑定企业自己的微信服务号收通知。",
+      "can": [
+        "在微信里直接打开手机版网页填报、审批",
+        "绑定企业自己的已认证微信服务号后，通知可以发到微信"
+      ],
+      "cannot": [
+        "不能在钉钉、企业微信、飞书里收待办、点审批",
+        "不能同步它们的组织架构和人员",
+        "不能用它们的账号免登录",
+        "不能发消息到群，也没有群机器人"
+      ],
+      "nav": [
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "把手机版网址发到群里或放进工作台的外部链接，员工点开后用手机号登录",
+        "人员用表格批量导入：「内部组织」→「导入」，一次最多 300 人",
+        "企业有已认证的微信服务号时，在「微信服务」配置，员工绑定后用「消息推送」勾选「服务号」收通知（基础版及以上）",
+        "每天定时推送一条「请处理待办」提醒"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接企业微信吗",
+        "钉钉能打通吗",
+        "审批能推到钉钉吗",
+        "飞书登录支持吗",
+        "能把通知发到企业微信群吗",
+        "通讯录能自动同步吗",
+        "微信里能收到审批提醒吗"
+      ],
+      "keywords": [
+        "钉钉",
+        "企业微信",
+        "企微",
+        "飞书",
+        "微信",
+        "通讯录",
+        "免登",
+        "群机器人",
+        "打通",
+        "对接"
+      ],
+      "related": [
+        "integration.dingtalk",
+        "integration.wecom",
+        "integration.feishu",
+        "approval.dingtalk-wecom",
+        "message.wechat-notice",
+        "integration.wechat-oa",
+        "account.import-members",
+        "message.mobile-h5",
+        "account.sso-dingtalk-wecom"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/users-service/app/Domain/Auth/CompanyWechatConfig.php",
+          "note": "第三方账号体系只有微信公众号配置"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.bi-screen",
+      "title": "BI 大屏、老板驾驶舱",
+      "support": "partial",
+      "summary": "能做：指标卡、趋势、排行、进度等图表拼成大屏，1 分钟自动刷新，投到电视；没有地图、仪表指针和自动轮播，也不能免登录展示。",
+      "can": [
+        "11 种组件自由摆放，有「深色科技」等大屏主题",
+        "同比、环比、目标完成率、排行榜、滚动明细",
+        "多张表合并后一起展示",
+        "一键全屏，1、5、10 分钟自动刷新；手机也能看"
+      ],
+      "cannot": [
+        "没有地图、漏斗、雷达、双轴图、透视表",
+        "点图表不能看明细、不能下钻",
+        "不会按数值自动变红或报警",
+        "没有多屏轮播和免登录地址，不能导出图片、PDF",
+        "同一个看板所有人看到的数据一样"
+      ],
+      "steps": [
+        "先把要展示的指标列出来，确认每个指标来自哪张表单",
+        "只用一张表的指标，图表数据源直接选「表单」",
+        "要跨表或跨系统的，在「数据工厂设置」建数据流汇总，「发布」并设置更新时间",
+        "在栏目树「新建仪表盘」，点「编辑」，从「组件库」拖入指标卡、折线图、柱状图、排行榜、明细表",
+        "日期维度选「年-月」，指标高级计算里选同比或环比",
+        "加「筛选」组件，关联到多个图表",
+        "「画布样式」选「深色科技」，自动刷新选 1 分钟",
+        "点「保存」，返回后点「发布表单」设置能看的成员",
+        "连电视的电脑登录后打开「CUBE」，点仪表盘名称右侧的全屏图标，并关掉电脑休眠"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "漏斗、雷达等特殊图表：用自定义页面画（限电脑端，目前要自己写代码）",
+        "地区分布用柱状图或排行榜按省市展示",
+        "建一个只能看仪表盘的专用账号给大屏用",
+        "AI 生成的系统会自带看板，但不能进设计器手工改"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory"
+      ],
+      "questions": [
+        "大屏能做吗",
+        "老板驾驶舱怎么搭",
+        "数据看板投到电视上",
+        "车间看板多久刷新一次",
+        "能做中国地图分布吗",
+        "点图表能看明细吗",
+        "多个大屏能轮播吗",
+        "销售BI报表怎么做"
+      ],
+      "keywords": [
+        "BI",
+        "大屏",
+        "驾驶舱",
+        "看板",
+        "仪表盘",
+        "投屏",
+        "电视",
+        "报表",
+        "可视化",
+        "下钻",
+        "轮播"
+      ],
+      "related": [
+        "report.create-dashboard",
+        "report.widgets",
+        "report.fullscreen",
+        "report.auto-refresh",
+        "report.drill-down",
+        "report.alert-color",
+        "report.map",
+        "report.dashboard-permission",
+        "report.cross-form",
+        "datafactory.use-in-dashboard",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面只读、不能联网，可按当前访问人过滤"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-dashboard.jpg",
+          "caption": "看板效果（演示企业数据）"
+        }
+      ]
+    },
+    {
+      "id": "scenario.map-track",
+      "title": "地图、外勤定位与轨迹",
+      "support": "no",
+      "summary": "做不到。表单没有定位字段，看板没有地图，也没有轨迹和电子围栏，外勤人员在哪里系统不知道。",
+      "can": [
+        "手工填地点或选固定点位",
+        "现场拍照上传作为佐证",
+        "按省市、区域用柱状图、排行榜统计"
+      ],
+      "cannot": [
+        "不能自动获取手机位置",
+        "不能在地图上标门店、设备、客户",
+        "不能看人员、车辆轨迹，不能做围栏打卡",
+        "自定义页面也加载不了在线地图"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "外勤拜访：建「拜访记录」表单，选客户、填地址、拍门头照，照片先用水印相机带上时间地点",
+        "固定点位：把点位做成一张表单，填报时用「选择数据」选，再按区域统计",
+        "区域分布：在仪表盘用柱状图或排行榜按省、市显示",
+        "要看轨迹用专业定位平台，定期导出里程数据导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能看业务员跑了哪些地方吗",
+        "外勤定位支持吗",
+        "门店能显示在地图上吗",
+        "车辆轨迹能看吗",
+        "电子围栏能做吗",
+        "能自动获取地址吗",
+        "GPS定位打卡行不行"
+      ],
+      "keywords": [
+        "地图",
+        "定位",
+        "轨迹",
+        "GPS",
+        "外勤",
+        "围栏",
+        "经纬度",
+        "打卡",
+        "拜访",
+        "点位"
+      ],
+      "related": [
+        "form.location-map",
+        "report.map",
+        "integration.map-location",
+        "integration.attendance",
+        "form.photo-camera",
+        "form.select-data",
+        "scenario.attendance",
+        "scenario.vehicle"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/dashboard-page/constants/widget-registry.ts",
+          "note": "仪表盘 11 种组件，没有地图、甘特图、日历"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面只读、不能联网，可按当前访问人过滤"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.iot",
+      "title": "设备数据采集、传感器、能耗监测",
+      "support": "no",
+      "summary": "做不到。平台不能接入传感器、电表、PLC 等设备的实时数据，也没有超限自动报警。",
+      "can": [
+        "人工抄表、点检，记录读数和照片",
+        "把设备平台导出的 Excel 导入后做统计和看板"
+      ],
+      "cannot": [
+        "没有设备接入、协议配置和设备管理",
+        "没有对外接口，设备平台也不能把数据推进来",
+        "不能按温度、压力超限自动报警",
+        "看板最快 1 分钟刷新，不能做秒级监控"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "人工抄表：建「抄表记录」表单，选设备、填读数、拍表盘，用「数值 / 日期范围」规则拦住明显填错的数",
+        "超限登记：读数异常时由填报人在单选里选「异常」，配「新数据提交时提醒」并设条件，通知负责人（基础版及以上）",
+        "设备平台有导出功能的，定期把 Excel 导入表单或数据工厂，看板显示用量趋势",
+        "实时监控和报警继续用设备自带的平台"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能接传感器数据吗",
+        "电表水表能自动采集吗",
+        "冷库温度超标能报警吗",
+        "PLC数据能进系统吗",
+        "设备联网监控支持吗",
+        "能耗数据怎么统计",
+        "物联网平台能对接吗"
+      ],
+      "keywords": [
+        "IoT",
+        "物联网",
+        "传感器",
+        "采集",
+        "PLC",
+        "能耗",
+        "抄表",
+        "温度",
+        "报警",
+        "设备联网"
+      ],
+      "related": [
+        "integration.iot",
+        "integration.open-api",
+        "form.range-check",
+        "message.submit-remind",
+        "data.import",
+        "report.auto-refresh",
+        "scenario.inspection"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/data-factory/components/designer/shell/DesignerPalette.vue",
+          "note": "数据工厂节点里没有通知、回写类节点"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.multilang",
+      "title": "英文界面、外籍员工使用",
+      "support": "no",
+      "summary": "做不到多语言切换。平台界面只有简体中文，官网也只有一套文案；表单字段名称可以自己写成中英对照。",
+      "can": [
+        "表单名称、字段名称、选项、提示文案可以写成「中文 / English」",
+        "录入内容可以是任意语言"
+      ],
+      "cannot": [
+        "界面菜单、按钮不能切换成英文或其他语言",
+        "同一张表单不能按人显示不同语言",
+        "审批、消息里的系统文字不翻译",
+        "官网没有中英文切换"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        }
+      ],
+      "alternatives": [
+        "把字段名写成中英对照，如「姓名 / Name」，选项同样处理",
+        "给外籍员工做一张英文字段的表单，他们只需要看懂「提交」按钮位置",
+        "用浏览器自带的网页翻译查看，翻译效果以浏览器为准",
+        "对外收集英文信息，用「问卷管理」单独做一份英文题目的问卷"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "有英文版吗",
+        "外国员工能用吗",
+        "界面能切换英文吗",
+        "表单能中英文双语吗",
+        "海外分公司能用吗",
+        "支持越南语吗",
+        "外贸客户看英文行吗"
+      ],
+      "keywords": [
+        "多语言",
+        "英文",
+        "双语",
+        "外语",
+        "国际化",
+        "English",
+        "翻译",
+        "海外",
+        "外籍"
+      ],
+      "related": [
+        "integration.i18n",
+        "website.multilang-no",
+        "form.designer-overview",
+        "tools.survey-create-publish",
+        "scenario.multi-currency"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/constants/i18n.ts",
+          "note": "英文界面已关闭，只保留中文"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.multi-currency",
+      "title": "外币金额、多币种换算",
+      "support": "partial",
+      "summary": "能做：单据上选币种、填汇率，自动换算成人民币并汇总；不能自动获取汇率，金额也没有货币单位显示。",
+      "can": [
+        "每张单据选币种、填汇率，公式算出本位币金额",
+        "建一张汇率表按月维护，填单时选出来带到单据",
+        "看板按本位币汇总，按币种分组"
+      ],
+      "cannot": [
+        "不能自动抓取当天汇率",
+        "数字字段不能设「美元」「元」这类单位",
+        "汇率改了，以前的单据不会重算",
+        "没有汇兑损益核算"
+      ],
+      "steps": [
+        "建普通表单「汇率表」：币种、月份、对人民币汇率，由财务每月维护",
+        "在订单、报销等单据里加「选择数据」字段，来源选「汇率表」，用「数据过滤」筛本月",
+        "把币种、汇率填充到单据字段",
+        "原币金额用数字字段，本位币金额用公式「ROUND(原币金额×汇率,2)」",
+        "字段名里写清单位，例如「本位币金额（元）」",
+        "仪表盘统一用本位币金额求和，再按币种做占比",
+        "调整汇率只影响之后的新单据，老单据保持当时的汇率"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "只有两三种币种时，直接用下拉选币种、手填汇率",
+        "要重算历史数据，用「数据工厂」按币种和月份关联汇率表计算"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "外币报销怎么算",
+        "美元订单能换算人民币吗",
+        "汇率能自动更新吗",
+        "外贸多币种怎么管",
+        "数字能显示美元符号吗",
+        "港币人民币一起统计行吗"
+      ],
+      "keywords": [
+        "多币种",
+        "外币",
+        "汇率",
+        "美元",
+        "换算",
+        "本位币",
+        "外贸",
+        "港币",
+        "汇兑"
+      ],
+      "related": [
+        "form.number-field",
+        "form.select-data-fill",
+        "form.formula-basic",
+        "form.formula-edit-recalc",
+        "datafactory.join",
+        "scenario.sales-order",
+        "scenario.expense"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/form-designer/types/schema.ts:143",
+          "note": "表单控件共 22 种，没有定位、签名、扫码、支付、条码类控件"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts:44",
+          "note": "时间差函数 TIMED 的口径"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/modules/runtime/form-runtime.vue:229",
+          "note": "编辑旧记录时主表公式不重算"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.group-company",
+      "title": "集团多公司、多分支机构",
+      "support": "partial",
+      "summary": "建议把各分公司当作一个企业下的部门来管，能统一汇总；分成多个企业账号时数据完全隔离，不能跨企业合并统计。",
+      "can": [
+        "一个企业里建多级部门，代表分公司、门店、项目部",
+        "同一套表单按「本部门」「全部」控制能看的范围",
+        "跨系统汇总在数据工厂里做",
+        "一个手机号可以加入多家企业，分别登录"
+      ],
+      "cannot": [
+        "不同企业账号之间的数据不能互通、不能汇总",
+        "「本部门数据」不包含下级部门，兼职部门也不算",
+        "不能把一个企业的系统整套复制给另一个企业",
+        "仪表盘不会按分公司自动区分",
+        "没有集团合并报表和内部往来抵消"
+      ],
+      "steps": [
+        "确定用一个企业：在「内部组织」建「集团 → 分公司 → 部门」的层级，设部门负责人",
+        "每张业务表单加「所属公司」部门单选，默认当前部门",
+        "「发布表单」：员工设「添加并管理本人数据」，分公司主管按需设本部门，集团管理员设「添加并管理全部数据」",
+        "审批选「部门负责人」，多级时放多个节点，依次取第 1、2、3 级",
+        "要让总部看各公司对比，在仪表盘用「所属公司」做维度，加「筛选」组件",
+        "各公司看自己的看板：每家公司单独建一个仪表盘，加固定过滤条件，只发布给该公司的人",
+        "各公司业务差异大时，拆成多个系统，用「数据工厂」跨系统合并统计"
+      ],
+      "nav": [
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "数据工厂设置",
+          "path": "/basic-settings/data-factory"
+        }
+      ],
+      "alternatives": [
+        "必须分成多个企业的：各自导出 Excel，由集团企业导入后汇总",
+        "分公司负责人要看下级部门数据：把他加到「添加并管理全部数据」，或把数据按公司分开建表"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「数据工厂」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_data_factory"
+      ],
+      "questions": [
+        "集团下面几个分公司怎么用",
+        "子公司数据能汇总到总部吗",
+        "多个公司能用一套系统吗",
+        "分公司之间数据能隔离吗",
+        "换公司登录怎么切换",
+        "总部能看各分公司报表吗",
+        "系统能复制给子公司吗"
+      ],
+      "keywords": [
+        "集团",
+        "多公司",
+        "分公司",
+        "子公司",
+        "总部",
+        "分支",
+        "组织架构",
+        "汇总",
+        "隔离",
+        "切换企业"
+      ],
+      "related": [
+        "account.multi-company",
+        "account.departments",
+        "data.scope-dept",
+        "data.copy-system",
+        "datafactory.cross-system",
+        "report.dashboard-permission",
+        "approval.dept-leader",
+        "integration.data-isolation",
+        "account.seat-quota",
+        "datafactory.create-flow"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Forms/FormPublishService.php",
+          "note": "数据范围按录入人和部门，不按负责人字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:85",
+          "note": "数据工厂的套餐范围"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "scenario.ai-build",
+      "title": "说一句话让 AI 搭一套系统",
+      "support": "yes",
+      "summary": "可以。写清谁用、管什么、哪些要审批，AI 会先问几个问题，确认目录后生成表单、审批、打印、报表和看板，发布就能用。",
+      "can": [
+        "一次生成表单、审批流、打印模板、报表和仪表盘",
+        "生成前确认需求和目录，发布前在对话里修改",
+        "可上传现有表格、制度、纸质单据照片做参考",
+        "发布时可生成演示数据，之后一键清除",
+        "发布后能用「AI 问数」直接提问查数据"
+      ],
+      "cannot": [
+        "生成后只能在 AI 工作台里改，不能进表单设计器手工拖字段",
+        "不能改你以前手工搭的系统",
+        "不会写代码、不对接外部系统，也不会自动发短信、微信提醒",
+        "上传的 Excel 只参考结构，数据要发布后再导入"
+      ],
+      "steps": [
+        "在首页输入框写需求，例如「设备管理，含台账、点检、报修、保养，报修要主管审批，要打印工单」",
+        "有现成表格或制度，一起上传给 AI 参考",
+        "点「AI 生成系统」，在左侧回答确认问题，或点「全部采用推荐，直接开始搭建」",
+        "目录出来后检查表单是否齐全，用对话增删，再点「确认生成」",
+        "逐张看表单字段和审批节点，不对就直接说要怎么改",
+        "点「发布到系统」，需要时勾选「同时生成演示数据」",
+        "在「组织权限」→「系统管理」把使用的人加进来，再给表单授权",
+        "试用一周，把问题在工作台里说给 AI 改，改完点「同步到系统」",
+        "有老数据的，在普通表单里「导入」（基础版及以上）"
+      ],
+      "nav": [
+        {
+          "label": "首页",
+          "path": "/home"
+        },
+        {
+          "label": "AI 系统设置",
+          "path": "/ai-system"
+        }
+      ],
+      "alternatives": [
+        "想自己完全掌控结构、要配「生成规则」的，用「CUBE系统设置」手工搭建",
+        "AI 点数不够时，先手工建核心的几张表单",
+        "应用市场有现成的同类系统，也可以直接安装"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "各套餐都能用，按量消耗算力点；免费版点数较少，可能不够生成一套完整系统，以「费用中心」为准。",
+      "questions": [
+        "说一句话能生成系统吗",
+        "不会搭系统让AI帮我做",
+        "把我们的Excel给AI能生成系统吗",
+        "AI做的系统能自己改吗",
+        "生成一套酒店管理系统",
+        "AI搭的系统能导入老数据吗",
+        "生成错了能重来吗"
+      ],
+      "keywords": [
+        "AI生成",
+        "一句话",
+        "自动搭建",
+        "智能搭建",
+        "需求",
+        "零代码",
+        "生成系统",
+        "工作台"
+      ],
+      "related": [
+        "ai.one-sentence-system",
+        "ai.write-requirement",
+        "ai.outline-confirm",
+        "ai.ai-system-manual-edit",
+        "ai.modify-existing-system",
+        "ai.chat-modify",
+        "ai.sync-changes",
+        "ai.demo-data",
+        "ai.excel-to-data",
+        "ai.acl-roles",
+        "ai.insight-ask"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/HideAiManagedSystemApps.php:17",
+          "note": "AI 生成的系统不能手工搭建，只能回 AI 工作台改"
+        },
+        {
+          "path": "ai-service/resources/experts/erp.json",
+          "note": "内置 ERP 专家覆盖采购、销售、库存、生产、质量等模块"
+        },
+        {
+          "path": "ai-service/resources/experts/safety_production.json",
+          "note": "内置安全生产专家覆盖隐患排查、检查考核等模块"
+        },
+        {
+          "path": "ai-service/app/Insight/InsightService.php:462",
+          "note": "AI 问数只支持 AI 托管的系统"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.external-query",
+      "title": "给客户、供应商看的外部查询页",
+      "support": "no",
+      "summary": "做不到免登录查询。表单、仪表盘、自定义页面都没有公开链接，扫码看数据也要登录本企业账号。",
+      "can": [
+        "把对方加为企业成员后，登录查看授权给他的内容",
+        "导出 Excel 或打印 PDF 发给对方"
+      ],
+      "cannot": [
+        "客户不能输入单号、手机号自己查进度、查成绩、查订单",
+        "仪表盘和自定义页面不能生成公开链接，也不能嵌到自己的网站",
+        "问卷只能收集，不能让填写人查询数据"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "长期合作的客户、供应商：用手机号加为成员（占名额），用自定义页面按「当前登录人」过滤，只显示他自己的数据（限电脑端，目前要自己写代码）",
+        "一次性查询：内部人员筛选后「导出」或打印成 PDF 发给对方",
+        "公示类信息（中标、名单）放到企业自己的网站或公众号文章",
+        "加外部人员前先检查权限，只授权一个系统、一个页面，不要给表单的全部数据权限"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "客户能自己查订单进度吗",
+        "做个页面让家长查成绩",
+        "能不能免登录查询",
+        "快递一样输单号查状态",
+        "供应商能看自己的对账单吗",
+        "看板能发链接给客户看吗",
+        "扫码查询不用登录行吗"
+      ],
+      "keywords": [
+        "外部查询",
+        "公开链接",
+        "免登录",
+        "查询页",
+        "查进度",
+        "客户查看",
+        "分享",
+        "对账",
+        "公示"
+      ],
+      "related": [
+        "data.public-link",
+        "report.share-link",
+        "report.my-data-page",
+        "report.custom-page-publish",
+        "account.add-member",
+        "print.export-pdf",
+        "data.export",
+        "scenario.trace"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/basic-settings/cube-system/column-config/publish-form/index.vue:96",
+          "note": "表单和看板的公开链接没有开放"
+        },
+        {
+          "path": "page-service/docs/sdk.md",
+          "note": "自定义页面只读、不能联网，可按当前访问人过滤"
+        },
+        {
+          "path": "upstream/qrstudio/frontend/index.html:96",
+          "note": "「单条数据」入口码：选数据后生成独立二维码"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.website-leads",
+      "title": "网站、公众号、落地页收客户线索",
+      "support": "partial",
+      "summary": "可以用问卷收：公开链接和二维码放到网站、公众号、海报，客户免登录填写；答卷要导出再导入线索表。平台的「官网」功能当前未开放。",
+      "can": [
+        "问卷链接可放到自己网站的按钮、公众号菜单、宣传单二维码上",
+        "客户免登录填写，自动统计每天新增",
+        "线索导入表单后，分派业务员跟进并统计"
+      ],
+      "cannot": [
+        "平台的「官网」及官网留言表单目前没有对企业开放",
+        "问卷线索不会自动进客户表，也不会自动通知销售",
+        "自己网站上的表单不能直接提交到平台",
+        "不能自动给客户发短信、邮件"
+      ],
+      "steps": [
+        "在「问卷管理」新建「预约咨询」问卷：姓名、电话（限定手机号格式）、公司、需求",
+        "「谁可以填写」选「公开匿名填写」，写好结束语，点「发布」",
+        "点「分享」复制链接、下载二维码，放到自己网站的按钮、公众号文章、海报",
+        "不同渠道各复制一份问卷，标题写明渠道，方便比较效果",
+        "建普通表单「客户线索」：姓名、电话、公司、需求、来源渠道、跟进人（成员）、跟进状态，电话加「字段唯一」",
+        "客服每天在「答卷明细」看新线索，量多时「导出 Excel」整理后「导入」到「客户线索」",
+        "建「跟进记录」，用「选择数据」选线索，参照「CRM 客户跟进」场景",
+        "仪表盘放各渠道线索数、跟进状态占比"
+      ],
+      "nav": [
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        }
+      ],
+      "alternatives": [
+        "线索少时，客服直接在「答卷明细」看到后电话跟进，手工录入「客户线索」",
+        "想实时通知：由客服把线索手工新增到「客户线索」，并配「新数据提交时提醒」发给跟进人（基础版及以上）",
+        "想用官网功能的，联系平台客服了解是否开放"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。问卷各套餐都有，份数和每月答卷数按套餐不同。",
+      "switches": [
+        "f_form_import"
+      ],
+      "questions": [
+        "官网留言能进系统吗",
+        "网站表单收客户线索怎么做",
+        "广告落地页留资能接吗",
+        "我们自己的网站能提交到表单吗",
+        "官网菜单在哪",
+        "预约试听怎么收集",
+        "线索来了能通知销售吗",
+        "公众号留资怎么弄"
+      ],
+      "keywords": [
+        "官网",
+        "线索",
+        "留资",
+        "留言",
+        "落地页",
+        "获客",
+        "咨询",
+        "网站",
+        "公众号",
+        "渠道"
+      ],
+      "related": [
+        "website.menu-entry",
+        "website.lead-form",
+        "tools.survey-create-publish",
+        "tools.survey-share-public",
+        "tools.survey-to-form",
+        "data.import",
+        "message.submit-remind",
+        "form.unique-check",
+        "scenario.crm"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_enterprise_menu.php:14",
+          "note": "官网菜单默认隐藏"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.excel-migrate",
+      "title": "把 Excel 台账搬上来多人一起用",
+      "support": "partial",
+      "summary": "能做：按表头建表单，导入老数据，多人在线录入、分权限查看、自动统计；做不到像 Excel 那样随意改格子、写跨表公式。",
+      "can": [
+        "普通表单一次导入最多 5000 行，重复的可以跳过或更新",
+        "多人同时录入，按人、部门控制能看的数据",
+        "列表筛选后导出 Excel",
+        "仪表盘自动出图"
+      ],
+      "cannot": [
+        "没有 VLOOKUP 这类跨表公式，跨表统计要用数据工厂",
+        "不能批量修改选中的多行，要用导入更新",
+        "子表明细、图片、附件不能导入，审批类表单不能导入",
+        "导出时明细子表不展开，公式和格式也不保留"
+      ],
+      "steps": [
+        "整理 Excel：第一行是表头，一行一条，去掉合并单元格和小计行",
+        "新建系统和普通表单，按表头建字段；固定选项的列用下拉框，人员列用成员字段",
+        "给编号类字段在「数据校验」加「字段唯一」",
+        "在「CUBE」打开表单，点「导入」，先下载模板，用 10 行试导",
+        "核对没问题再导全部，错误行「下载错误报告」改完再导",
+        "一对多的明细单独建一张表，用编号关联，不要放进子表",
+        "「发布表单」给不同人授权",
+        "原来的透视表、汇总，用仪表盘或「数据工厂」重做",
+        "以后批量改数据：导出 → 修改 → 再导入，选「更新已有记录」"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "系统管理",
+          "path": "/org-permission/system-manage"
+        },
+        {
+          "label": "首页",
+          "path": "/home"
+        }
+      ],
+      "alternatives": [
+        "让 AI 照着 Excel 先设计表单：在首页上传文件，点「AI 生成系统」，发布后再导入数据",
+        "计算复杂的模型继续留在 Excel，只把结果导入"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「Excel 导入」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_form_import"
+      ],
+      "questions": [
+        "Excel表格能导进来用吗",
+        "多人改一个表格老是乱怎么办",
+        "能代替共享表格吗",
+        "VLOOKUP能用吗",
+        "老台账几万行怎么搬",
+        "导进来以后还能导出吗",
+        "表格太多想做成系统"
+      ],
+      "keywords": [
+        "Excel",
+        "表格",
+        "台账",
+        "导入",
+        "迁移",
+        "共享表格",
+        "VLOOKUP",
+        "多人协作",
+        "导出",
+        "在线表格"
+      ],
+      "related": [
+        "data.import",
+        "data.import-update",
+        "data.import-subform",
+        "data.import-flow",
+        "data.batch-edit",
+        "form.formula-cross-form",
+        "data.export",
+        "data.export-subform",
+        "ai.excel-to-data"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/services/forms-service/config/jdy2_forms_io.php",
+          "note": "表单导入导出的行数限制"
+        },
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "upstream/vueweb/src/views/form-designer/utils/default-value-formula-catalog.ts:44",
+          "note": "时间差函数 TIMED 的口径"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:92",
+          "note": "表单导入的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.appointment",
+      "title": "客户预约（诊所、美容、维修上门）",
+      "support": "partial",
+      "summary": "客户可以用问卷免登录提交预约意向；但问卷不能判断时段是否已满，也不会自动通知，需要员工确认后登记到预约表。",
+      "can": [
+        "客户扫码提交姓名、电话、项目、期望时间",
+        "员工在预约表登记，同一人员同一时段不能重复约",
+        "当天预约清单按技师、医生查看",
+        "提前提醒负责的员工"
+      ],
+      "cannot": [
+        "客户看不到哪些时段空着，也不能自己改约",
+        "不能给客户自动发短信提醒",
+        "没有日历排期视图",
+        "不能收定金"
+      ],
+      "steps": [
+        "在「问卷管理」建「预约登记」问卷：姓名、电话、项目、期望日期、期望时段、备注，公开匿名填写",
+        "发布后把二维码贴在门店、放到公众号",
+        "建普通表单「预约单」：客户姓名、电话、项目、服务人员姓名（下拉）、负责人（成员）、预约日期时间、日期、时段（下拉）、状态",
+        "在「数据校验」加「字段唯一」：服务人员姓名 + 日期 + 时段",
+        "前台定时看问卷「答卷明细」，电话确认后录入「预约单」",
+        "在「消息推送设置」用「表单日期提醒」，按「预约日期时间」提前 2 小时提醒负责人",
+        "仪表盘放今日预约明细表，加服务人员筛选，再统计各项目预约量"
+      ],
+      "nav": [
+        {
+          "label": "CUBE系统设置",
+          "path": "/basic-settings/cube-system"
+        },
+        {
+          "label": "我的问卷",
+          "path": "/survey/list"
+        },
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        }
+      ],
+      "alternatives": [
+        "老客户直接电话预约，由前台录入，不用问卷",
+        "到店情况用「状态」记录，统计爽约率"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "客户预约能做吗",
+        "美容院预约技师怎么搭",
+        "诊所挂号预约支持吗",
+        "能让客户自己选空闲时段吗",
+        "上门维修预约怎么管",
+        "预约了能提醒客户吗",
+        "同一个医生时间撞了能拦吗"
+      ],
+      "keywords": [
+        "预约",
+        "挂号",
+        "技师",
+        "时段",
+        "爽约",
+        "到店",
+        "上门",
+        "诊所",
+        "美容",
+        "改约"
+      ],
+      "related": [
+        "form.unique-check",
+        "tools.survey-share-public",
+        "tools.survey-to-form",
+        "message.date-remind",
+        "message.sms-notice",
+        "integration.calendar-schedule",
+        "scenario.meeting-room",
+        "scenario.membership",
+        "message.push-task"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/form-designer/jdy2-rules/rule-text.ts:58",
+          "note": "「字段唯一」可选的字段类型，不含成员、部门、选择数据"
+        },
+        {
+          "path": "survey-service/app/Http/Controllers/FillController.php:152",
+          "note": "问卷可匿名或要求登录；提交只写入问卷自己的答卷"
+        },
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "scenario.notice",
+      "title": "通知公告发布与已读确认",
+      "support": "partial",
+      "summary": "能做：给全员、部门或指定人发通知，要求确认已读并查看确认情况；不能发到首页公告栏、短信、邮件和工作群。",
+      "can": [
+        "通知发到消息中心，可带封面图和跳转地址",
+        "打开「要求确认已读」，在详情里看谁确认了",
+        "可定时发、循环发",
+        "企业有微信服务号时，同时发到微信"
+      ],
+      "cannot": [
+        "首页公告栏只显示平台公告，企业不能发",
+        "手机没有锁屏弹窗",
+        "不能发短信、邮件、钉钉群、企业微信群",
+        "不能只对没确认的人自动再催一次",
+        "消息里不能回复讨论"
+      ],
+      "steps": [
+        "需要先审批的通知，建流程表单「通知发文」：标题、正文、附件、发布范围、拟稿人，领导审批",
+        "审批通过后，到「消息推送设置」点「新增发布通知」",
+        "提醒类型选「自定义时间提醒」，填标题（最长 50 字）和正文，设首次发送时间",
+        "接收范围选全员、部门或指定人员",
+        "打开「要求确认已读」，级别选重要或紧急",
+        "推送渠道选「站内信」，配好服务号的再勾「服务号」",
+        "保存后在列表里「启用」，不启用不会发",
+        "第二天打开「详情」看确认情况，对没确认的人单独再建一条"
+      ],
+      "nav": [
+        {
+          "label": "消息推送设置",
+          "path": "/basic-settings/message-push"
+        },
+        {
+          "label": "审批流设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [
+        "免费版不能新建推送：把通知发到工作群，附上平台里文件的位置",
+        "长期制度放进「文件发布」场景里的表单，方便查询"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "步骤里用到的「消息推送」需要基础版及以上；免费版可先做录入、审批和单表看板。用量额度以「费用中心」为准。",
+      "switches": [
+        "f_message_push"
+      ],
+      "questions": [
+        "公司通知怎么发给所有人",
+        "能看到谁没读通知吗",
+        "放假通知发全员",
+        "公告能放首页吗",
+        "学校给老师发通知",
+        "通知能发短信吗",
+        "党支部通知签收怎么做"
+      ],
+      "keywords": [
+        "通知",
+        "公告",
+        "已读",
+        "确认",
+        "签收",
+        "全员",
+        "群发",
+        "发文",
+        "公文",
+        "消息"
+      ],
+      "related": [
+        "message.push-task",
+        "message.receive-scope",
+        "message.home-notice",
+        "message.timed-message",
+        "message.wechat-notice",
+        "message.mobile-remind",
+        "message.email-notice",
+        "scenario.document"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/message-service/push-setting/push-message/push-message-form-types.ts:13",
+          "note": "推送只有三种触发：自定义时间、表单日期、新数据提交"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:89",
+          "note": "消息推送的套餐范围"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

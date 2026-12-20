@@ -1,0 +1,18 @@
+{
+  "_说明": "复制成 config.json 改好再用。base 是网关外部入口；fake_weixin 是假微信的 http 基址（不含 /weixin）。",
+  "base": "http://127.0.0.1:26174",
+  "fake_weixin": "http://127.0.0.1:26410",
+  "redirect_uri": "http://127.0.0.1:26174/cb",
+  "app_ids": {
+    "oa": "wxoa_a",
+    "open": "wxopenrange"
+  },
+  "company_a": 102,
+  "company_b": 103,
+  "victim_user_id": 2,
+  "people": {
+    "admin": { "username": "19900010202", "password": "改成管理员的口令", "company_id": 102 }
+  },
+  "_people_备注": "admin 是企业 A 的普通管理员。也可以直接给 { \"token\": \"粘贴 run/co/.../tokens.json 里的那一条\" }，就不用口令。",
+  "_app_ids_备注": "oa = 企业 A 公众号配置时用的 appid（要和 fake-weixin 认的一致，第一次换码时假微信记住它的密钥）；open = 开放平台 appid，正式/靶场的 WECHAT_OPEN_APP_ID。"
+}

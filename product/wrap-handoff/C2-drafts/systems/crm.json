@@ -1,0 +1,341 @@
+{
+ "system": "客户管理",
+ "roles": [
+  {
+   "key": "role:sales_manager",
+   "name": "销售经理"
+  }
+ ],
+ "columns": [
+  {
+   "key": "customer",
+   "type": "form",
+   "name": "客户档案",
+   "fields": [
+    {
+     "code": "cust_no",
+     "type": "serial_number",
+     "label": "客户编号"
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "level",
+     "type": "select",
+     "label": "客户等级",
+     "required": true,
+     "options": [
+      "A 重点",
+      "B 普通",
+      "C 一般"
+     ],
+     "default": "B 普通"
+    },
+    {
+     "code": "source_from",
+     "type": "select",
+     "label": "客户来源",
+     "required": true,
+     "options": [
+      "转介绍",
+      "网络",
+      "展会",
+      "电话",
+      "其他"
+     ]
+    },
+    {
+     "code": "industry",
+     "type": "input_text",
+     "label": "所属行业",
+     "maxLength": 100
+    },
+    {
+     "code": "contact",
+     "type": "input_text",
+     "label": "联系人",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "contact_way",
+     "type": "input_text",
+     "label": "联系方式",
+     "maxLength": 100
+    },
+    {
+     "code": "owner",
+     "type": "member_picker",
+     "label": "负责人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "followup",
+   "type": "form",
+   "name": "跟进记录",
+   "fields": [
+    {
+     "code": "customer",
+     "type": "select_data",
+     "label": "客户",
+     "required": true,
+     "source": "customer",
+     "display": [
+      "cust_no",
+      "cust_name",
+      "level"
+     ],
+     "map": {
+      "cust_name": "cust_name"
+     }
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "maxLength": 100
+    },
+    {
+     "code": "way",
+     "type": "radio",
+     "label": "跟进方式",
+     "required": true,
+     "options": [
+      "电话",
+      "拜访",
+      "微信",
+      "会议"
+     ]
+    },
+    {
+     "code": "follow_date",
+     "type": "date_time",
+     "label": "跟进日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "content",
+     "type": "textarea",
+     "label": "跟进内容",
+     "required": true
+    },
+    {
+     "code": "next_date",
+     "type": "date_time",
+     "label": "下次跟进日期",
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "follower",
+     "type": "member_picker",
+     "label": "跟进人",
+     "required": true,
+     "default": "@me"
+    }
+   ]
+  },
+  {
+   "key": "opportunity",
+   "type": "flow_form",
+   "name": "商机",
+   "fields": [
+    {
+     "code": "op_no",
+     "type": "serial_number",
+     "label": "商机编号"
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "商机名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "customer",
+     "type": "select_data",
+     "label": "客户",
+     "required": true,
+     "source": "customer",
+     "display": [
+      "cust_no",
+      "cust_name",
+      "level"
+     ],
+     "map": {
+      "cust_name": "cust_name"
+     }
+    },
+    {
+     "code": "cust_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "maxLength": 100
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "预计金额",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "stage",
+     "type": "select",
+     "label": "阶段",
+     "required": true,
+     "options": [
+      "初步接触",
+      "方案报价",
+      "谈判",
+      "赢单",
+      "输单"
+     ],
+     "default": "初步接触"
+    },
+    {
+     "code": "close_date",
+     "type": "date_time",
+     "label": "预计成交日期",
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "owner",
+     "type": "member_picker",
+     "label": "负责人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "需求说明"
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "销售经理确认",
+     "mode": "role",
+     "role": "role:sales_manager"
+    }
+   ],
+   "print": {
+    "name": "商机报备单",
+    "fields": [
+     "op_no",
+     "title",
+     "cust_name",
+     "amount",
+     "stage",
+     "close_date",
+     "remark"
+    ],
+    "sign": [
+     "报备人",
+     "销售经理"
+    ]
+   }
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "销售看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "客户总数",
+     "source": "customer",
+     "field": "cust_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "跟进次数",
+     "source": "followup",
+     "field": "way",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "商机数量",
+     "source": "opportunity",
+     "field": "op_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "商机预计金额",
+     "source": "opportunity",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "商机金额按阶段",
+     "source": "opportunity",
+     "by": "stage",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "客户等级分布",
+     "source": "customer",
+     "by": "level",
+     "field": "cust_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "跟进方式分布",
+     "source": "followup",
+     "by": "way",
+     "field": "way",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "客户来源分布",
+     "source": "customer",
+     "by": "source_from",
+     "field": "cust_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "商机明细",
+     "source": "opportunity",
+     "fields": [
+      "op_no",
+      "title",
+      "cust_name",
+      "amount",
+      "stage",
+      "close_date"
+     ]
+    }
+   ]
+  }
+ ]
+}

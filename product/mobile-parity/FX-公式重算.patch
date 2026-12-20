@@ -1,0 +1,944 @@
+diff -ruN a/mobile-h5/README.md b/mobile-h5/README.md
+--- a/mobile-h5/README.md	2026-12-16 04:42:16
++++ b/mobile-h5/README.md	2026-12-16 04:33:28
+@@ -223,7 +223,7 @@
+ |-------------|------|
+ | `schema/` | 字段树构建、子表、definition 解析 |
+ | `defaults/` | custom 默认值、**数据联动**（defaultLinkage） |
+-| `formula/` | **两套公式**：`formulaText`（`{label}`，只读）与 `defaultFormulaText`（`[label]`，可提交） |
++| `formula/` | **两套公式**：`formulaText`（`{label}`，只读）与 `defaultFormulaText`（`[label]`，可提交）；`edit-formulas.js` 管编辑已有数据时重算哪些 |
+ | `select-data/` | 选择数据字段：筛选、回填、展示 |
+ | `runtime-model.js` | model 初始化、校验、提交 payload |
+ | `field-visibility.js` | 显隐、relationConfig、formula 只读规则 |
+diff -ruN a/mobile-h5/cli/gen-pc-engine.mjs b/mobile-h5/cli/gen-pc-engine.mjs
+--- a/mobile-h5/cli/gen-pc-engine.mjs	2026-12-16 02:39:54
++++ b/mobile-h5/cli/gen-pc-engine.mjs	2026-12-16 04:12:53
+@@ -25,9 +25,12 @@
+ 
+ const ENTRIES = {
+ 	'pc-form-engine.js': `
+-export { applyDefaultFormulasToRuntimeModel, applyDefaultFormulasToSubformRows } from '@/views/form-designer/utils/default-value-formula-runtime';
+-export { applyStaticDefaultToRecord, hasConfiguredFieldDefault, readDefaultMode } from '@/views/form-designer/utils/default-value-utils';
++export { applyDefaultFormulasToRuntimeModel, applyDefaultFormulasToSubformRows, resolveDefaultFormulaValue } from '@/views/form-designer/utils/default-value-formula-runtime';
++export { applyStaticDefaultToRecord, hasConfiguredFieldDefault, readDefaultFormulaText, readDefaultMode } from '@/views/form-designer/utils/default-value-utils';
++export { formulaSyntaxError } from '@/views/form-designer/utils/formula-syntax';
+ export { computeFormulaUpdatesForFlatModel } from '@/features/formula-editor/runtime/apply-formulas-model';
++export { orderFieldDependencies } from '@/features/formula-editor/runtime/formula-dependencies';
++export { scanFormulaReferences } from '@/features/formula-editor/utils/formula-atoms';
+ `,
+ 	'pc-select-data-query.js': `
+ export { buildSelectDataServerQuery, collectSelectDataFilterFormFieldValues } from '@/views/form-designer/utils/select-data-runtime-utils';
+diff -ruN a/mobile-h5/doc/component-alignment-spec.md b/mobile-h5/doc/component-alignment-spec.md
+--- a/mobile-h5/doc/component-alignment-spec.md	2026-12-16 04:42:16
++++ b/mobile-h5/doc/component-alignment-spec.md	2026-12-16 04:33:28
+@@ -173,6 +173,10 @@
+ | 根级随提交保存（新增、编辑） | ✅ |
+ | 子表内列仍提交 | ✅ |
+ 
++## 编辑已有数据时的公式（编辑、草稿续填、退回重交、审批）
++
++见 `formula/edit-formulas.js`：打开不改不动；改了某个值，用到它的公式（同行、合计、主表）才重算；改回原样回到库里的值。**电脑端目前不同**：已存的行和默认值公式编辑时一律不重算。
++
+ ## create 提交 payload 规则（对齐 PC instance.ts）
+ 
+ | 情况 | 是否进 root_values |
+diff -ruN a/mobile-h5/pages/approval/detail.vue b/mobile-h5/pages/approval/detail.vue
+--- a/mobile-h5/pages/approval/detail.vue	2026-12-16 03:31:45
++++ b/mobile-h5/pages/approval/detail.vue	2026-12-16 04:16:54
+@@ -1157,11 +1157,12 @@
+ const formEditable = computed(() => canSaveForm.value)
+ 
+ // 审批中改数据，公式跟着重算；空值保持空，不补默认值
+-const { initRuntimeDefaults, pauseRuntimeDefaults } = useRuntimeDefaults({
++const { rememberLoadedRecord, initRuntimeDefaults, pauseRuntimeDefaults } = useRuntimeDefaults({
+ 	runtimeFields,
+ 	formData,
+ 	mode: computed(() => (formEditable.value ? 'edit' : 'view')),
+-	editable: formEditable
++	editable: formEditable,
++	payloadMode: computed(() => (canEditByInitiator.value ? 'edit' : 'approval'))
+ })
+ 
+ /** 审批人只交节点授权的字段；发起人改退回 / 撤回的单子按普通编辑交，算好的公式一起存 */
+@@ -1436,6 +1437,7 @@
+ 			applyRecordToModel(fields, snapshotValues, formData)
+ 		}
+ 
++		rememberLoadedRecord()
+ 		pruneHiddenRelationValues(fields, formData, recordMode, runtimeFlatFields.value)
+ 		captureFormBaseline()
+ 		await initRuntimeDefaults()
+diff -ruN a/mobile-h5/pages/runtime/form/index.vue b/mobile-h5/pages/runtime/form/index.vue
+--- a/mobile-h5/pages/runtime/form/index.vue	2026-12-16 03:39:54
++++ b/mobile-h5/pages/runtime/form/index.vue	2026-12-16 04:16:54
+@@ -165,7 +165,7 @@
+ const showFooter = computed(() => showSubmit.value || showDraft.value)
+ const canRetryLoad = computed(() => isFieldCode.value && isFieldCodeRetryableError(lastLoadError.value))
+ 
+-const { initRuntimeDefaults } = useRuntimeDefaults({
++const { rememberLoadedRecord, initRuntimeDefaults } = useRuntimeDefaults({
+ 	runtimeFields,
+ 	formData,
+ 	mode: computed(() => routeParams.mode),
+@@ -388,6 +388,7 @@
+ 		openedDraft = recordPayload?.status === 'draft'
+ 		const recordValues = parseRecordPayload(recordPayload)
+ 		applyRecordToModel(runtimeFields.value, recordValues, formData, { fillEmptySubform: routeParams.mode === 'edit' })
++		rememberLoadedRecord()
+ 		pruneHiddenRelationValues(runtimeFields.value, formData, routeParams.mode, runtimeFlatFields.value)
+ 		if (routeParams.mode === 'edit' && canEdit.value) {
+ 			try {
+diff -ruN a/mobile-h5/pages/runtime/form/use-runtime-defaults.js b/mobile-h5/pages/runtime/form/use-runtime-defaults.js
+--- a/mobile-h5/pages/runtime/form/use-runtime-defaults.js	2026-12-16 03:44:48
++++ b/mobile-h5/pages/runtime/form/use-runtime-defaults.js	2026-12-16 04:16:54
+@@ -1,7 +1,8 @@
+ /**
+  * FormRuntime 默认值调度（对齐 PC form-runtime.vue）
+  * 新增 init：custom → defaultFormulaText → linkage；编辑 init：已有数据一律保留原值（空值也是），只给本次新增的子表行算默认值
+- * watch：formulaText 立即；defaultFormula + linkage 200ms debounce
++ * 新增 watch：formulaText 立即；defaultFormula + linkage 200ms debounce
++ * 编辑 watch：公式立即，只重算用到了改动值的那些（见 edit-formulas.js）；linkage 200ms debounce
+  */
+ 
+ import { watch, onUnmounted, ref } from 'vue'
+@@ -16,17 +17,21 @@
+ 	applyDefaultFormulasToRuntimeTree,
+ 	computeFormulaUpdates
+ } from '@/utils/form-runtime/formula/runtime-formulas.js'
++import { createEditFormulas } from '@/utils/form-runtime/formula/edit-formulas.js'
+ 
+ export function useRuntimeDefaults(options) {
+ 	const {
+ 		runtimeFields,
+ 		formData,
+ 		mode,
+-		editable
++		editable,
++		/** 编辑时怎么提交：edit 本人编辑 / approval 审批人按授权修改 */
++		payloadMode
+ 	} = options
+ 
+ 	let linkageRefreshTimer = null
+ 	let lastLinkageSignatures = new Map()
++	let editFormulas = null
+ 	// 一开始就是「初始化中」：数据还没放进表单时不取联动值，否则晚到的结果会盖掉已存的值
+ 	const linkageDefaultsInitializing = ref(true)
+ 
+@@ -39,34 +44,30 @@
+ 		return currentMode() !== 'view' && canEdit !== false
+ 	}
+ 
+-	/**
+-	 * 旧数据里公式字段存的值可能和现在算出来的不一样（导入的、后来改过公式的）。
+-	 * 记下刚打开时「存的值」和「算出来的值」：只要算出来的还是那个数，说明没人改过相关内容，保留存的值
+-	 */
+-	let savedFormulaValues = new Map()
+-
+-	function rememberSavedFormulaValues(fields) {
+-		savedFormulaValues = new Map(
+-			Object.entries(computeFormulaUpdates(fields, formData, { mode: 'edit' }))
+-				.map(([key, computed]) => [key, { computed, saved: formData[key] }])
+-		)
++	/** 编辑：数据放进表单后、清掉隐藏字段之前调用，记下库里的值 */
++	function rememberLoadedRecord() {
++		editFormulas = null
++		const fields = runtimeFields?.value ?? runtimeFields
++		if (!shouldRunDefaults() || currentMode() !== 'edit' || !fields?.length) return
++		editFormulas = createEditFormulas(fields, formData, {
++			payloadMode: (typeof payloadMode === 'function' ? payloadMode() : payloadMode?.value) || 'edit'
++		})
++		editFormulas.remember()
+ 	}
+ 
+ 	function recalcRuntimeFormulas() {
+ 		if (!shouldRunDefaults()) return
+-		const isEdit = currentMode() === 'edit'
+-		// 编辑时数据还没放进表单，先不算
+-		if (isEdit && linkageDefaultsInitializing.value) return
+ 		const fields = runtimeFields?.value ?? runtimeFields
+ 		if (!fields?.length) return
+-		const updates = computeFormulaUpdates(fields, formData, { mode: currentMode() })
+-		if (isEdit) {
+-			savedFormulaValues.forEach(({ computed, saved }, key) => {
+-				const next = key in updates ? updates[key] : formData[key]
+-				if (Object.is(next, computed)) updates[key] = saved
+-			})
++		if (currentMode() !== 'edit') {
++			Object.assign(formData, computeFormulaUpdates(fields, formData))
++			return
+ 		}
+-		Object.assign(formData, updates)
++		// 编辑时数据还没放进表单，先不算
++		if (linkageDefaultsInitializing.value) return
++		// 新增的行和用到它的合计要一起算完，不然马上点提交会存进旧合计
++		applyDefaultFormulasToNewSubformRows(fields, formData, { recalculate: true })
++		editFormulas?.run()
+ 	}
+ 
+ 	async function applyRuntimeFormulaAndLinkageDefaults() {
+@@ -75,9 +76,8 @@
+ 		const fields = runtimeFields?.value ?? runtimeFields
+ 		if (!fields?.length) return
+ 
+-		if (currentMode() === 'edit') {
+-			applyDefaultFormulasToNewSubformRows(fields, formData, { recalculate: true })
+-		} else {
++		// 编辑时的公式在 recalcRuntimeFormulas 里已经算过
++		if (currentMode() !== 'edit') {
+ 			applyDefaultFormulasToRuntimeTree(fields, formData, { recalculate: true })
+ 		}
+ 
+@@ -116,8 +116,9 @@
+ 		linkageDefaultsInitializing.value = true
+ 		try {
+ 			if (currentMode() === 'edit') {
+-				rememberSavedFormulaValues(fields)
++				if (!editFormulas) rememberLoadedRecord()
+ 				applyDefaultFormulasToNewSubformRows(fields, formData)
++				editFormulas?.start()
+ 				lastLinkageSignatures = buildRuntimeLinkageDependencySignatures(fields, formData)
+ 				return
+ 			}
+@@ -151,6 +152,7 @@
+ 	})
+ 
+ 	return {
++		rememberLoadedRecord,
+ 		initRuntimeDefaults,
+ 		pauseRuntimeDefaults,
+ 		recalcRuntimeFormulas
+diff -ruN a/mobile-h5/utils/approval/detail-form.js b/mobile-h5/utils/approval/detail-form.js
+--- a/mobile-h5/utils/approval/detail-form.js	2026-12-16 02:48:25
++++ b/mobile-h5/utils/approval/detail-form.js	2026-12-16 04:16:54
+@@ -112,8 +112,9 @@
+ }
+ 
+ /**
+- * 公式引用了对本人隐藏的字段时算不出正确结果，重算会把存好的值改错：
+- * 去掉公式并压成只读，只显示库里的值，也不提交。
++ * 公式引用了对本人隐藏的字段时算不出正确结果，重算会把存好的值改错，一律不重算：
++ * 实时公式去掉公式并压成只读，只显示库里的值，也不提交；
++ * 默认值公式和子表列只打 formulaFrozen 标记，能不能手填仍按原来的授权。
+  */
+ function freezeFormulasUsingHidden(fields, hiddenLabels) {
+ 	if (!hiddenLabels.length) return fields
+@@ -125,8 +126,15 @@
+ 				tabsPaneFieldsByTabId: Object.fromEntries(panes.map(([tabId, pane]) => [tabId, freezeFormulasUsingHidden(pane, hiddenLabels)]))
+ 			}
+ 		}
+-		const formula = String(field.specialSettings?.formulaText ?? '')
+-		if (!formula || !hiddenLabels.some((label) => formula.includes(label))) return field
++		const usesHidden = (text) => {
++			const formula = String(text ?? '')
++			return formula !== '' && hiddenLabels.some((label) => formula.includes(label))
++		}
++		const markFrozen = (item) => (usesHidden(item.specialSettings?.formulaText) || usesHidden(item.specialSettings?.defaultFormulaText)
++			? { ...item, formulaFrozen: true }
++			: item)
++		if (field.type === 'subform') return { ...field, subformColumnFields: (field.subformColumnFields || []).map(markFrozen) }
++		if (!usesHidden(field.specialSettings?.formulaText)) return markFrozen(field)
+ 		return { ...field, readonly: true, specialSettings: { ...field.specialSettings, formulaText: '' } }
+ 	})
+ }
+diff -ruN a/mobile-h5/utils/form-runtime/edit-formulas.test.mjs b/mobile-h5/utils/form-runtime/edit-formulas.test.mjs
+--- a/mobile-h5/utils/form-runtime/edit-formulas.test.mjs	1970-01-01 07:00:00
++++ b/mobile-h5/utils/form-runtime/edit-formulas.test.mjs	2026-12-16 04:19:03
+@@ -0,0 +1,263 @@
++// 编辑已有数据时的公式重算：打开不改不动，改了谁才重算用到它的公式。走页面用的同一个 useRuntimeDefaults。
++// 跑法同 form-data.test.mjs：先用 esbuild 打包，再 node --test。
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { nextTick, reactive, ref } from 'vue'
++import * as form from '../../pages/runtime/form/runtime-form.js'
++import { useRuntimeDefaults } from '../../pages/runtime/form/use-runtime-defaults.js'
++import { applyApprovalFieldPermissions } from '../approval/detail-form.js'
++
++const field = (id, label, type, extra = {}) => ({ id, code: `c_${id}`, label, type, visible: true, specialSettings: {}, ...extra })
++const build = (schema) => form.buildRuntimeFieldTree(schema.map((item, i) => ({ order: i + 1, ...item })))
++const live = (text) => ({ specialSettings: { precision: 2, formulaMode: 'auto', formulaText: text } })
++const byDesigner = (text) => ({ specialSettings: { precision: 2, defaultMode: 'formula', defaultFormulaText: text, formulaText: '' } })
++const STYLES = { 旧式: live, 设计器: byDesigner }
++const sub = { parentId: 's' }
++
++/** 明细（件数 × 单价 × 折扣 = 小计，含税 = 小计 × 1.13）→ 合计 → 总额（加运费）→ 半价 */
++const order = (fx) => [
++	field('m', '备注', 'input_text'),
++	field('s', '明细', 'subform', { specialSettings: { defaultRows: 1 } }),
++	field('q', '件数', 'number', sub),
++	field('p', '单价', 'number', sub),
++	field('d', '折扣', 'number', { ...sub, specialSettings: { numberFormat: 'percent' } }),
++	field('a', '小计', 'number', { ...sub, ...fx('ROUND([件数]*[单价]*[折扣],2)') }),
++	field('b', '含税', 'number', { ...sub, ...fx('ROUND([小计]*1.13,2)') }),
++	field('sum', '合计', 'number', fx('SUM([小计])')),
++	field('f', '运费', 'number'),
++	field('all', '总额', 'number', fx('[合计]+[运费]')),
++	field('h', '半价', 'number', fx('ROUND([总额]/2,2)'))
++]
++const ROW = { c_q: 2, c_p: 10, c_d: 1, c_a: 20, c_b: 22.6 }
++const RECORD = { c_m: '', c_sum: 20, c_f: 5, c_all: 25, c_h: 12.5, s: [ROW] }
++
++const quietly = (fn) => {
++	const warn = console.warn
++	console.warn = () => {}
++	try { return fn() } finally { console.warn = warn }
++}
++const settle = async (ms = 0) => {
++	await nextTick()
++	await nextTick()
++	if (ms) await new Promise((done) => setTimeout(done, ms))
++	await nextTick()
++}
++
++/** 和填写页、审批页一样的打开顺序；permission 有值时按审批人打开 */
++async function open(schema, record, { mode = 'edit', permission, payloadMode = permission ? 'approval' : 'edit' } = {}) {
++	let tree = build(schema)
++	if (permission) tree = applyApprovalFieldPermissions(tree, permission)
++	const data = reactive({})
++	form.resetFormModel(tree, data, undefined, mode)
++	const defaults = quietly(() => useRuntimeDefaults({ runtimeFields: ref(tree), formData: data, mode: ref(mode), editable: ref(true), payloadMode: ref(payloadMode) }))
++	if (mode === 'edit') form.applyRecordToModel(tree, structuredClone(record), data, { fillEmptySubform: true })
++	defaults.rememberLoadedRecord?.()
++	form.pruneHiddenRelationValues(tree, data, mode)
++	await defaults.initRuntimeDefaults()
++	await settle()
++	const subform = tree.find((item) => item.type === 'subform')
++	const submitMode = permission ? payloadMode : mode
++	return {
++		tree,
++		data,
++		addRow(values) {
++			data.s = [...data.s, form.createNewSubformRow(subform)]
++			Object.assign(data.s[data.s.length - 1], values)
++		},
++		removeRow(index) { data.s = data.s.filter((_, i) => i !== index) },
++		totals: () => [data.sum, data.all, data.h],
++		payload: () => form.buildSubmitPayload(tree, data, undefined, { mode: submitMode })
++	}
++}
++
++for (const [name, fx] of Object.entries(STYLES)) {
++	test(`${name}公式：编辑改件数，小计、合计、总额、半价跟着变，提交的也是新值`, async () => {
++		const page = await open(order(fx), RECORD)
++		page.data.s[0].q = 5
++		await settle()
++		assert.deepEqual([page.data.s[0].a, page.data.s[0].b, ...page.totals()], [50, 56.5, 50, 55, 27.5])
++		const { root_values, subform_values } = page.payload()
++		assert.deepEqual([root_values.c_sum, root_values.c_all, root_values.c_h], [50, 55, 27.5])
++		assert.deepEqual(subform_values.s, [{ c_q: 5, c_p: 10, c_d: 1, c_a: 50, c_b: 56.5 }])
++	})
++	test(`${name}公式：老数据和公式对不上，打开不动，改无关字段也不动`, async () => {
++		const old = { ...RECORD, c_sum: 999, c_all: 888, c_h: null, s: [{ ...ROW, c_a: 77, c_b: '' }] }
++		const page = await open(order(fx), old)
++		await settle(260)
++		const before = page.payload()
++		assert.deepEqual([before.root_values.c_sum, before.root_values.c_all], [999, 888])
++		assert.equal(page.data.h, '')
++		page.data.m = '只改备注'
++		await settle(260)
++		assert.deepEqual([page.data.s[0].a, page.data.s[0].b, ...page.totals()], [77, '', 999, 888, ''])
++	})
++	test(`${name}公式：只重算用到改动值的那些，别的行和上游旧值不动`, async () => {
++		const old = { ...RECORD, c_sum: 999, c_all: 888, s: [{ ...ROW, c_a: 77 }, { ...ROW }] }
++		const page = await open(order(fx), old)
++		page.data.f = 6
++		await settle()
++		assert.deepEqual([page.data.s[0].a, ...page.totals()], [77, 999, 1005, 502.5])
++		page.data.s[1].q = 3
++		await settle()
++		assert.deepEqual([page.data.s[0].a, page.data.s[1].a, ...page.totals()], [77, 30, 107, 113, 56.5])
++	})
++	test(`${name}公式：改了又改回原样，公式回到库里的值`, async () => {
++		const page = await open(order(fx), { ...RECORD, c_sum: 999, c_all: 888, s: [{ ...ROW, c_a: 77 }] })
++		page.data.s[0].q = '5'
++		await settle()
++		assert.equal(page.data.s[0].a, 50)
++		page.data.s[0].q = '2.0'
++		await settle()
++		assert.deepEqual([page.data.s[0].a, ...page.totals()], [77, 999, 888, 12.5])
++	})
++	test(`${name}公式：加行、删行后合计重算；加一行空行不影响合计`, async () => {
++		const page = await open(order(fx), { ...RECORD, c_sum: 50, c_all: 55, c_h: 27.5, s: [ROW, { ...ROW, c_q: 3, c_a: 30 }] })
++		page.addRow({})
++		await settle()
++		assert.deepEqual(page.totals(), [50, 55, 27.5])
++		Object.assign(page.data.s[2], { q: 1, p: 7, d: 1 })
++		await settle()
++		assert.deepEqual([page.data.s[2].a, page.data.s[2].b, ...page.totals()], [7, 7.91, 57, 62, 31])
++		page.removeRow(1)
++		await settle()
++		assert.deepEqual([page.data.s[0].a, page.data.s[1].a, ...page.totals()], [20, 7, 27, 32, 16])
++	})
++	test(`${name}公式：百分比和逢五进位与新建时算的一样`, async () => {
++		const values = { q: 3, p: 9.99, d: 0.335 }
++		const edit = await open(order(fx), RECORD)
++		Object.assign(edit.data.s[0], values)
++		await settle()
++		const create = await open(order(fx), null, { mode: 'create' })
++		Object.assign(create.data.s[0], values)
++		create.data.f = 5
++		await settle(700)
++		assert.equal(edit.data.s[0].a, 10.04)
++		assert.deepEqual([edit.data.s[0].b, ...edit.totals()], [create.data.s[0].b, ...create.totals()])
++	})
++	test(`${name}公式：空草稿接着填，公式照常算`, async () => {
++		const page = await open(order(fx), { s: [{ c_q: null, c_p: null, c_d: null, c_a: null, c_b: null }] })
++		Object.assign(page.data.s[0], { q: 4, p: 10, d: 1 })
++		page.data.f = 1
++		await settle()
++		assert.deepEqual([page.data.s[0].a, page.data.s[0].b, ...page.totals()], [40, 45.2, 40, 41, 20.5])
++	})
++	test(`${name}公式：审批人只授权件数，算给他看，但公式主表值不提交`, async () => {
++		const page = await open(order(fx), RECORD, { permission: { editableIds: new Set(['q']) } })
++		page.data.s[0].q = 5
++		await settle()
++		assert.deepEqual([page.data.s[0].a, ...page.totals()], [50, 50, 55, 27.5])
++		assert.deepEqual(page.payload().root_values, {})
++	})
++	test(`${name}公式：审批人授权了公式，改件数后一起提交`, async () => {
++		const page = await open(order(fx), RECORD, { permission: { editableIds: new Set(['q', 'a', 'b', 'sum', 'all', 'h']) } })
++		page.data.s[0].q = 5
++		await settle()
++		const { root_values, subform_values } = page.payload()
++		assert.deepEqual(root_values, { c_sum: 50, c_all: 55, c_h: 27.5 })
++		assert.equal(subform_values.s[0].c_a, 50)
++	})
++	test(`${name}公式：用到对本人隐藏的字段就不重算`, async () => {
++		const page = await open(order(fx), { ...RECORD, s: [{ c_q: 2, c_d: 1, c_a: 20, c_b: 22.6 }] }, { permission: { hiddenIds: new Set(['p']), editableIds: new Set(['q', 'a', 'sum', 'all', 'h']) } })
++		page.data.s[0].q = 5
++		await settle(260)
++		assert.deepEqual([page.data.s[0].a, ...page.totals()], [20, 20, 25, 12.5])
++	})
++	test(`${name}公式：退回后发起人改，公式一起提交`, async () => {
++		const page = await open(order(fx), RECORD, { permission: { editAll: true }, payloadMode: 'edit' })
++		page.data.s[0].p = 11
++		await settle()
++		const { root_values } = page.payload()
++		assert.deepEqual([root_values.c_sum, root_values.c_all], [22, 27])
++	})
++}
++
++test('编辑：运费空着，打开不会把总额清空', async () => {
++	const page = await open(order(live), { ...RECORD, c_f: null, c_all: 20, c_h: 10 })
++	await settle(260)
++	assert.deepEqual(page.totals(), [20, 20, 10])
++})
++
++test('编辑：设计器设为只读的默认值公式存不进去，不重算，也不影响用到它的字段', async () => {
++	const schema = order(byDesigner).map((item) => (item.id === 'sum' ? { ...item, readonly: true } : item))
++	const page = await open(schema, RECORD)
++	page.data.s[0].q = 5
++	await settle()
++	assert.deepEqual([page.data.s[0].a, ...page.totals()], [50, 20, 25, 12.5])
++	assert.equal('c_sum' in page.payload().root_values, false)
++})
++
++test('编辑：设计器设为不可见的字段参与计算，用库里的值', async () => {
++	const schema = [
++		field('x', '售价', 'number'),
++		field('y', '成本', 'number', { visible: false }),
++		field('z', '手续费', 'number', { visible: false, ...byDesigner('[售价]*0.1') }),
++		field('r', '利润', 'number', byDesigner('[售价]-[成本]-[手续费]'))
++	]
++	const page = await open(schema, { c_x: 100, c_y: 60, c_z: 10, c_r: 30 })
++	assert.equal(page.data.r, 30)
++	page.data.x = 200
++	await settle(260)
++	assert.equal(page.data.r, 120)
++	assert.deepEqual(page.payload().root_values, { c_x: 200, c_r: 120 })
++})
++
++test('编辑：公式字段隐藏后再显示，值还在；隐藏期间改的也算进去', async () => {
++	const radio = { specialSettings: { options: ['是', '否'].map((value) => ({ label: value, value })) } }
++	const schema = [
++		field('k', '开票', 'radio', radio),
++		field('x', '金额', 'number'),
++		field('t', '税额', 'number', { ...byDesigner('[金额]*0.1'), relationConfig: { enabled: true, sourceFieldId: 'k', value: '是' } })
++	]
++	const page = await open(schema, { c_k: '是', c_x: 100, c_t: 7 })
++	const switchTo = async (value) => {
++		page.data.k = value
++		form.pruneHiddenRelationValues(page.tree, page.data, 'edit')
++		await settle(260)
++	}
++	await switchTo('否')
++	assert.equal('t' in page.data, false)
++	await switchTo('是')
++	assert.equal(page.data.t, 7)
++	await switchTo('否')
++	page.data.x = 300
++	await settle()
++	assert.equal('t' in page.data, false)
++	await switchTo('是')
++	assert.equal(page.data.t, 30)
++})
++
++test('编辑：本人手改了默认值公式的结果，别处改动不覆盖；改了它用到的值才重算', async () => {
++	const schema = [field('x', '甲', 'number'), field('m', '备注', 'input_text'), field('r', '结果', 'number', byDesigner('[甲]*2'))]
++	const page = await open(schema, { c_x: 1, c_r: 2 })
++	page.data.r = 9
++	await settle()
++	page.data.m = '说明'
++	await settle()
++	assert.equal(page.data.r, 9)
++	page.data.x = 5
++	await settle()
++	assert.equal(page.data.r, 10)
++})
++
++test('编辑：循环引用的公式不算，不会卡住', async () => {
++	const schema = [field('x', '甲', 'number'), field('a', '乙', 'number', byDesigner('[丙]+[甲]')), field('b', '丙', 'number', byDesigner('[乙]+1'))]
++	const page = await open(schema, { c_x: 1, c_a: 3, c_b: 4 })
++	page.data.x = 5
++	await settle(260)
++	assert.deepEqual([page.data.a, page.data.b], [3, 4])
++})
++
++test('编辑：子表行用到主表字段，主表改了每一行都重算；标签页里的合计也跟着变', async () => {
++	const schema = [
++		field('rate', '税率', 'number'),
++		field('s', '明细', 'subform'),
++		field('x', '金额', 'number', sub),
++		field('t', '税额', 'number', { ...sub, ...byDesigner('ROUND([金额]*[税率],2)') }),
++		field('tabs', '汇总', 'tabs', { specialSettings: { tabs: [{ id: 'one', label: '一' }] } }),
++		field('sum', '税额合计', 'number', { parentId: 'tabs', tabId: 'one', ...byDesigner('SUM([明细-税额])') })
++	]
++	const page = await open(schema, { c_rate: 0.1, c_sum: 30, s: [{ c_x: 100, c_t: 10 }, { c_x: 200, c_t: 20 }] })
++	page.data.rate = 0.2
++	await settle()
++	assert.deepEqual([page.data.s[0].t, page.data.s[1].t, page.data.sum], [20, 40, 60])
++})
+diff -ruN a/mobile-h5/utils/form-runtime/form-data.test.mjs b/mobile-h5/utils/form-runtime/form-data.test.mjs
+--- a/mobile-h5/utils/form-runtime/form-data.test.mjs	2026-12-16 02:54:04
++++ b/mobile-h5/utils/form-runtime/form-data.test.mjs	2026-12-16 04:32:27
+@@ -184,7 +184,7 @@
+ test('审批中改数量，合计跟着算；授权了合计才提交', () => {
+ 	const only = approve(totalSchema, { c_a: 1, c_b: 5, c_t: 5 }, { editableIds: new Set(['a']) })
+ 	only.data.a = 3
+-	const updates = formulas.computeFormulaUpdates(only.tree, only.data, { mode: 'edit' })
++	const updates = formulas.computeFormulaUpdates(only.tree, only.data)
+ 	assert.deepEqual(updates, { t: 15 })
+ 	Object.assign(only.data, updates)
+ 	assert.deepEqual(only.payload().root_values, { c_a: 3 })
+@@ -194,7 +194,7 @@
+ test('公式引用了对本人隐藏的字段：不重算、不提交，保留库里的值', () => {
+ 	for (const permission of [{ editableIds: new Set(['a', 't']) }, { editAll: true }]) {
+ 		const { tree, data } = approve(totalSchema, { c_a: 3, c_t: 15 }, { hiddenIds: new Set(['b']), ...permission })
+-		assert.deepEqual(formulas.computeFormulaUpdates(tree, data, { mode: 'edit' }), {})
++		assert.deepEqual(formulas.computeFormulaUpdates(tree, data), {})
+ 		assert.equal(data.t, 15)
+ 		assert.deepEqual(form.buildSubmitPayload(tree, data, undefined, { mode: 'edit' }).root_values, { c_a: 3 })
+ 	}
+diff -ruN a/mobile-h5/utils/form-runtime/formula/edit-formulas.js b/mobile-h5/utils/form-runtime/formula/edit-formulas.js
+--- a/mobile-h5/utils/form-runtime/formula/edit-formulas.js	1970-01-01 07:00:00
++++ b/mobile-h5/utils/form-runtime/formula/edit-formulas.js	2026-12-16 04:13:17
+@@ -0,0 +1,357 @@
++/**
++ * 编辑已有数据（含草稿续填、退回重交、审批中修改）时的公式重算。
++ *
++ * 打开单据不改任何东西时，公式字段保持库里的值：旧值可能和现在的公式对不上（导入的、后来改过公式的），不能悄悄改掉。
++ * 本人改了某个值，直接或间接用到它的公式才重算；改回原样，公式也回到库里的值。
++ * 计算用电脑端同一份公式程序；本次新增的子表行由 applyDefaultFormulasToNewSubformRows 计算。
++ */
++import { toRaw } from 'vue'
++import {
++	applyDefaultFormulasToSubformRows,
++	computeFormulaUpdatesForFlatModel,
++	formulaSyntaxError,
++	orderFieldDependencies,
++	readDefaultFormulaText,
++	readDefaultMode,
++	resolveDefaultFormulaValue,
++	scanFormulaReferences
++} from '../generated/pc-form-engine.js'
++import { getPreviewRelationRuleVisible, isFieldVisible, shouldSkipRootPayloadField } from '../field-visibility.js'
++import { runtimeTreeToSchemaFields } from '../schema/runtime-field-schema-adapter.js'
++import { flattenRuntimeFields } from '../schema/runtime-field-tree.js'
++import { isNewSubformRow } from '../schema/subform-row-identity.js'
++
++const MAX_PASSES = 8
++const hasOwn = (target, key) => Object.prototype.hasOwnProperty.call(target, key)
++const labelOf = (field) => String(field.label || field.title || '').trim()
++const rowsOf = (model, subformId) => (Array.isArray(model[subformId]) ? model[subformId] : [])
++
++function isEmptyValue(value) {
++	if (value === undefined || value === null) return true
++	if (Array.isArray(value)) return value.length === 0
++	return typeof value === 'string' && value.trim() === ''
++}
++
++/** 比较用：5、'5'、'5.00' 算同一个数，各种空值算同一个空；超过 15 位的数按原文比 */
++function comparable(field, value) {
++	if (isEmptyValue(value)) return ''
++	if (field.type === 'number') {
++		const text = String(value).trim()
++		const num = Number(text)
++		if (text.length <= 15 && Number.isFinite(num)) return String(num)
++		return text
++	}
++	return typeof value === 'object' ? JSON.stringify(value) : String(value)
++}
++
++/** 主表字段（含标签页里的）和子表各自展开，ancestors 为外层标签页 */
++function collectFields(tree) {
++	const roots = []
++	const subforms = []
++	const walk = (nodes, ancestors) => {
++		for (const field of nodes || []) {
++			if (field.type === 'tabs') {
++				for (const pane of Object.values(field.tabsPaneFieldsByTabId || {})) walk(pane, [...ancestors, field])
++			} else if (field.type === 'subform') {
++				subforms.push({ field, ancestors, columns: field.subformColumnFields || [] })
++			} else if (field.type !== 'divider' && field.type !== 'query') {
++				roots.push({ field, ancestors })
++			}
++		}
++	}
++	walk(tree, [])
++	return { roots, subforms }
++}
++
++/** kind：default 为默认值公式（设计器「公式编辑」），live 为只存了 formulaText、又配了别的默认值的旧配置 */
++function readFormula(field, inSubform) {
++	const settings = field.specialSettings
++	if (readDefaultMode(settings) === 'formula') return { kind: 'default', text: readDefaultFormulaText(settings) }
++	const text = String(settings?.formulaText ?? '').trim()
++	return text && !inSubform ? { kind: 'live', text } : null
++}
++
++function columnRefNames(subform, column) {
++	const label = labelOf(column)
++	const prefix = labelOf(subform)
++	return label ? [column.id, label, `${prefix}-${label}`, `${prefix}.${label}`] : [column.id]
++}
++
++/** 公式里一个引用指向谁，优先级和公式程序一致：同一行的列 → 主表字段 → 子表整列 */
++function resolveReference(ref, target, { roots, subforms }) {
++	if (target.subform) {
++		const columns = target.subform.columns.filter((column) =>
++			column.id !== target.field.id && columnRefNames(target.subform.field, column).includes(ref))
++		if (columns.length) return { row: columns }
++	}
++	const matched = roots.filter(({ field }) => field.id !== target.field.id && (field.id === ref || labelOf(field) === ref))
++	if (matched.length) return { root: matched.map(({ field }) => field) }
++	if (target.subform) return {}
++	for (const subform of subforms) {
++		const column = subform.columns.find((item) => columnRefNames(subform.field, item).includes(ref))
++		if (column) return { column, subform }
++	}
++	return {}
++}
++
++function readDependencies(text, target, fields) {
++	const deps = { root: new Map(), row: new Map(), columns: new Map() }
++	for (const { label } of scanFormulaReferences(text)) {
++		const found = resolveReference(label, target, fields)
++		for (const field of found.root || []) deps.root.set(field.id, field)
++		for (const column of found.row || []) deps.row.set(column.id, column)
++		if (found.column) {
++			const subformId = found.subform.field.id
++			if (!deps.columns.has(subformId)) deps.columns.set(subformId, new Map())
++			deps.columns.get(subformId).set(found.column.id, found.column)
++		}
++	}
++	return deps
++}
++
++/** 只留一个字段的公式，其余字段当普通值：算这一个时用别的字段现在的值，不顺带改别人 */
++function schemaWithSingleFormula(schema, targetId) {
++	return schema.map((field) => ({
++		...field,
++		specialSettings: field.id === targetId ? field.specialSettings : {},
++		children: schemaWithSingleFormula(field.children, targetId)
++	}))
++}
++
++/** 公式要按依赖先后算；循环引用的不算（和电脑端一样暂停） */
++function buildFormulaPlan(tree, payloadMode) {
++	const fields = collectFields(tree)
++	const schema = runtimeTreeToSchemaFields(tree)
++	const targets = [
++		...fields.subforms.flatMap((subform) => subform.columns.map((field) => ({ field, subform, ancestors: subform.ancestors }))),
++		...fields.roots.map(({ field, ancestors }) => ({ field, subform: null, ancestors }))
++	]
++	const byId = new Map()
++	const graph = new Map()
++	for (const target of targets) {
++		const formula = readFormula(target.field, Boolean(target.subform))
++		if (!formula) continue
++		const deps = readDependencies(formula.text, target, fields)
++		graph.set(target.field.id, [...deps.root.keys(), ...deps.row.keys(), ...[...deps.columns.values()].flatMap((columns) => [...columns.keys()])])
++		byId.set(target.field.id, { ...target, ...formula, deps })
++	}
++	const { ordered } = orderFieldDependencies(graph)
++	const formulas = ordered.flatMap((id) => {
++		const formula = byId.get(id)
++		if (!formula) return []
++		const { field, subform, ancestors } = formula
++		const shown = [field, ...ancestors, ...(subform ? [subform.field] : [])].every(isFieldVisible)
++		// formulaFrozen：公式用到了对本人隐藏的字段，算不准
++		if (field.formulaFrozen || !graph.get(id).length) return []
++		if (formula.kind === 'default' && formulaSyntaxError(formula.text)) return []
++		if (subform && ![subform.field, ...ancestors].every(isFieldVisible)) return []
++		// 设计器设为只读的默认值公式，编辑时服务端不收新值：算了也存不进去，保持库里的值
++		if (!subform && shown && payloadMode === 'edit'
++			&& shouldSkipRootPayloadField(field, { mode: 'edit', containerReadonly: ancestors.some((item) => item.readonly === true) })) return []
++		return [{ ...formula, schema: schemaWithSingleFormula(schema, id) }]
++	})
++	return { ...fields, schema, formulas, lookup: flattenRuntimeFields(tree) }
++}
++
++/**
++ * 用法：数据放进表单后先 remember()，清掉隐藏字段后 start()，之后每次有改动就 run()。
++ * payloadMode：edit 本人编辑 / approval 审批人按授权修改（没授权的公式照样算给他看，提交时不带上）。
++ */
++export function createEditFormulas(tree, formData, { payloadMode = 'edit' } = {}) {
++	const plan = buildFormulaPlan(tree, payloadMode)
++	const loaded = {}
++	const loadedCells = new WeakMap()
++	const rootStates = new Map()
++	const rowStates = new WeakMap()
++
++	const raw = () => toRaw(formData)
++	const ruleVisible = (field, row) => getPreviewRelationRuleVisible(field, plan.lookup, raw(), row)
++
++	function isHidden({ field, subform, ancestors }, row) {
++		// 设计器设为不可见的子表列仍随整行保存，照常写
++		return (!subform && !isFieldVisible(field))
++			|| ancestors.some((item) => !isFieldVisible(item) || !ruleVisible(item, null))
++			|| Boolean(subform && !ruleVisible(subform.field, null))
++			|| !ruleVisible(field, row)
++	}
++
++	/** 隐藏的公式值已从表单里清掉，但别的公式还要用到它，从 state 里取 */
++	function rowWithHiddenValues(subform, row) {
++		const states = rowStates.get(toRaw(row))
++		if (!states) return toRaw(row)
++		const extra = {}
++		for (const formula of plan.formulas) {
++			if (formula.subform !== subform) continue
++			const state = states.get(formula.field.id)
++			if (state && !hasOwn(toRaw(row), formula.field.id)) extra[formula.field.id] = state.value
++		}
++		return Object.keys(extra).length ? { ...toRaw(row), ...extra } : toRaw(row)
++	}
++
++	/** 计算用的数据：表单现在的值，加上不在表单里的值（设计器设为不可见的字段、隐藏的公式） */
++	function currentModel() {
++		const model = { ...raw() }
++		const addMissing = ({ field, ancestors }) => {
++			const invisible = [field, ...ancestors].some((item) => !isFieldVisible(item))
++			if (invisible && !hasOwn(model, field.id) && hasOwn(loaded, field.id)) model[field.id] = loaded[field.id]
++		}
++		plan.roots.forEach(addMissing)
++		plan.subforms.forEach(addMissing)
++		rootStates.forEach((state, id) => {
++			if (!hasOwn(raw(), id)) model[id] = state.value
++		})
++		for (const subform of plan.subforms) {
++			const id = subform.field.id
++			if (Array.isArray(model[id])) model[id] = toRaw(model[id]).map((row) => rowWithHiddenValues(subform, row || {}))
++		}
++		return model
++	}
++
++	/** 依赖字段现在的值。子表里全空的行不算，加一行空行不影响合计 */
++	function signature({ deps }, model, row) {
++		const parts = []
++		deps.root.forEach((field) => parts.push(comparable(field, model[field.id])))
++		deps.row.forEach((field) => parts.push(comparable(field, row[field.id])))
++		deps.columns.forEach((columns, subformId) => {
++			const rows = rowsOf(model, subformId)
++				.map((item) => [...columns.values()].map((column) => comparable(column, item?.[column.id])))
++			parts.push(rows.filter((cells) => cells.some((cell) => cell !== '')))
++		})
++		return JSON.stringify(parts)
++	}
++
++	function computeRoot({ field, kind, text, schema }, model) {
++		if (kind === 'live') {
++			const updates = computeFormulaUpdatesForFlatModel(model, plan.roots.map(({ field: item }) => ({
++				key: item.id,
++				label: labelOf(item),
++				type: item.type,
++				specialSettings: item.id === field.id ? { formulaText: text } : undefined
++			})))
++			return hasOwn(updates, field.id) ? updates[field.id] : model[field.id]
++		}
++		const value = resolveDefaultFormulaValue({
++			formulaText: text,
++			targetFieldType: field.type,
++			model,
++			dialogFields: [],
++			schemaFields: schema,
++			excludeFieldId: field.id
++		})
++		return value === undefined ? model[field.id] : value
++	}
++
++	function computeRows({ field, subform, schema }, model, rows) {
++		const copies = rows.map((row) => ({ ...row }))
++		applyDefaultFormulasToSubformRows(schema, { ...model, [subform.field.id]: copies }, { recalculate: true })
++		return copies.map((row) => row[field.id])
++	}
++
++	/** record：公式所在的那份数据（主表或某一行）。返回这次要算出新值的单元格，不用算的返回 null */
++	function checkCell(formula, state, record, hidden, sig) {
++		const missing = !hidden && !hasOwn(toRaw(record), formula.field.id)
++		if (sig === state.sig && !missing) {
++			if (!hidden) state.value = toRaw(record)[formula.field.id]
++			return null
++		}
++		state.sig = sig
++		const backToSaved = sig === state.savedSig && (!missing || !isEmptyValue(state.saved))
++		return { state, record, hidden, backToSaved }
++	}
++
++	function writeCell({ field }, { state, record, hidden }, value) {
++		const changed = comparable(field, state.value) !== comparable(field, value)
++		state.value = value
++		if (hidden) return changed
++		const current = toRaw(record)
++		if (hasOwn(current, field.id) && comparable(field, current[field.id]) === comparable(field, value)) return changed
++		record[field.id] = value
++		return true
++	}
++
++	const savedRows = (model, subform) => rowsOf(model, subform.field.id)
++		.map((row, index) => ({ row, record: rowsOf(formData, subform.field.id)[index] }))
++		.filter(({ record }) => record && !isNewSubformRow(record))
++
++	function startRow(formula, row, record, model) {
++		const key = toRaw(record)
++		if (!rowStates.has(key)) rowStates.set(key, new Map())
++		const id = formula.field.id
++		const saved = hasOwn(key, id) ? key[id] : loadedCells.get(key)?.[id]
++		const sig = signature(formula, model, row)
++		rowStates.get(key).set(id, { saved, value: saved, savedSig: sig, sig })
++	}
++
++	function runFormula(formula, model) {
++		const { subform } = formula
++		if (!subform) {
++			const cell = checkCell(formula, rootStates.get(formula.field.id), formData, isHidden(formula, null), signature(formula, model, null))
++			if (!cell) return false
++			return writeCell(formula, cell, cell.backToSaved ? cell.state.saved : computeRoot(formula, model))
++		}
++		const cells = []
++		for (const { row, record } of savedRows(model, subform)) {
++			const states = rowStates.get(toRaw(record))
++			if (!states?.has(formula.field.id)) {
++				startRow(formula, row, record, model)
++				continue
++			}
++			const cell = checkCell(formula, states.get(formula.field.id), record, isHidden(formula, toRaw(record)), signature(formula, model, row))
++			if (cell) cells.push({ ...cell, row })
++		}
++		const recompute = cells.filter((cell) => !cell.backToSaved)
++		const values = recompute.length ? computeRows(formula, model, recompute.map((cell) => cell.row)) : []
++		let changed = false
++		for (const cell of cells) {
++			const value = cell.backToSaved ? cell.state.saved : values[recompute.indexOf(cell)]
++			if (writeCell(formula, cell, value)) changed = true
++		}
++		return changed
++	}
++
++	return {
++		/** 清掉隐藏字段之前调用，记下库里的值 */
++		remember() {
++			Object.assign(loaded, raw())
++			for (const subform of plan.subforms) {
++				for (const row of rowsOf(raw(), subform.field.id)) {
++					if (row && typeof row === 'object') loadedCells.set(toRaw(row), { ...toRaw(row) })
++				}
++			}
++		},
++		/** 以现在的数据为准：之后依赖和这时不一样的公式才重算 */
++		start() {
++			for (const formula of plan.formulas) {
++				if (formula.subform) continue
++				const id = formula.field.id
++				const saved = hasOwn(raw(), id) ? raw()[id] : loaded[id]
++				rootStates.set(id, { saved, value: saved, savedSig: '', sig: '' })
++			}
++			for (const formula of plan.formulas) {
++				const model = currentModel()
++				if (formula.subform) {
++					for (const { row, record } of savedRows(model, formula.subform)) startRow(formula, row, record, model)
++					continue
++				}
++				const state = rootStates.get(formula.field.id)
++				state.sig = signature(formula, model, null)
++				state.savedSig = state.sig
++				// 隐藏着又没有存值的公式先算好，别的公式会用到；不写进表单
++				if (isHidden(formula, null) && isEmptyValue(state.value)) state.value = computeRoot(formula, model)
++			}
++		},
++		/** 有改动后调用，返回有没有写入新值 */
++		run() {
++			let written = false
++			for (let pass = 0; pass < MAX_PASSES; pass += 1) {
++				let changed = false
++				for (const formula of plan.formulas) {
++					if (runFormula(formula, currentModel())) changed = true
++				}
++				if (!changed) break
++				written = true
++			}
++			return written
++		}
++	}
++}
+diff -ruN a/mobile-h5/utils/form-runtime/formula/runtime-formulas.js b/mobile-h5/utils/form-runtime/formula/runtime-formulas.js
+--- a/mobile-h5/utils/form-runtime/formula/runtime-formulas.js	2026-12-16 02:43:13
++++ b/mobile-h5/utils/form-runtime/formula/runtime-formulas.js	2026-12-16 04:16:54
+@@ -2,29 +2,21 @@
+ import {
+ 	applyDefaultFormulasToRuntimeModel,
+ 	applyDefaultFormulasToSubformRows,
+-	computeFormulaUpdatesForFlatModel,
+-	readDefaultMode
++	computeFormulaUpdatesForFlatModel
+ } from '../generated/pc-form-engine.js'
+ import { runtimeTreeToSchemaFields } from '../schema/runtime-field-schema-adapter.js'
+ import { isNewSubformRow } from '../schema/subform-row-identity.js'
+ import { walkRootAndTabsFields } from '../schema/runtime-field-walk.js'
+ 
+-/** 编辑时，旧配置里「默认值公式」按默认值处理，不随依赖字段重算（对齐 PC） */
+-function keepsSavedDefault(field) {
+-	const settings = field.specialSettings
+-	const hasDefaultFormula = settings?.defaultMode === 'formula' || String(settings?.defaultFormulaText ?? '').trim() !== ''
+-	return hasDefaultFormula && readDefaultMode(settings) === 'formula'
+-}
+-
+-/** 实时公式（formulaText）该更新的值，只含有变化的字段 */
+-export function computeFormulaUpdates(tree, model, { mode = 'create' } = {}) {
++/** 新增时实时公式（formulaText）该更新的值，只含有变化的字段；编辑走 edit-formulas.js */
++export function computeFormulaUpdates(tree, model) {
+ 	const fields = []
+ 	walkRootAndTabsFields(tree, (field) => {
+ 		fields.push({
+ 			key: field.id,
+ 			label: String(field.label || field.title || '').trim(),
+ 			type: field.type,
+-			specialSettings: mode === 'edit' && keepsSavedDefault(field) ? undefined : field.specialSettings
++			specialSettings: field.specialSettings
+ 		})
+ 	})
+ 	if (!fields.some((field) => String(field.specialSettings?.formulaText ?? '').trim())) return {}
+diff -ruN a/mobile-h5/utils/form-runtime/generated/pc-form-engine.js b/mobile-h5/utils/form-runtime/generated/pc-form-engine.js
+--- a/mobile-h5/utils/form-runtime/generated/pc-form-engine.js	2026-12-16 02:40:04
++++ b/mobile-h5/utils/form-runtime/generated/pc-form-engine.js	2026-12-16 04:16:54
+@@ -3568,6 +3568,11 @@
+   applyDefaultFormulasToSubformRows,
+   applyStaticDefaultToRecord,
+   computeFormulaUpdatesForFlatModel,
++  formulaSyntaxError,
+   hasConfiguredFieldDefault,
+-  readDefaultMode
++  orderFieldDependencies,
++  readDefaultFormulaText,
++  readDefaultMode,
++  resolveDefaultFormulaValue,
++  scanFormulaReferences
+ };

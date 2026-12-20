@@ -1,0 +1,391 @@
+服务	方法	路径	状态	回的什么
+users-service	GET	/api/v1/auth/memberships	401	{"message":"Unauthenticated."}
+forms-service	GET	/api/v1/forms/rules/source-fields	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u9009\u62e9\u672c\u8868\u5355\u7684\u9009\u62e9\u6570\u636e\u5b57\u6bb5"}
+gateway	GET	/api/v1/forms/rules/source-fields	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u9009\u62e9\u672c\u8868\u5355\u7684\u9009\u62e9\u6570\u636e\u5b57\u6bb5"}
+gateway	GET	/api/v1/approval-runtime/instances/by-forms	422	{"message":"form instance ids\u5fc5\u987b\u662f\u5b57\u7b26\u4e32","errors":{"form_instance_ids":["form instance ids\u5fc5\u987b\u662f\u5b57\u7b26\u4e32"]}}
+workflow-service	GET	/api/v1/approval-runtime/instances/by-forms	422	{"message":"form instance ids\u5fc5\u987b\u662f\u5b57\u7b26\u4e32","errors":{"form_instance_ids":["form instance ids\u5fc5\u987b\u662f\u5b57\u7b26\u4e32"]}}
+site-service	GET	/api/v1/website-admin/library/preview	404	{"code":"SECTION_NOT_FOUND","message":"没有这个区块","data":null}
+site-service	GET	/site-api/v1/fallback	404	<!DOCTYPE html> <html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>页面不存在</title> <style>body{margin:0;font-family:-apple-system,"PingFang SC","Microso
+partner-service	GET	/api/v1/partner/coop/staff/nc-leads	403	{"code":"STAFF_FORBIDDEN","message":"你不在平台客服名单里","data":null}
+partner-service	GET	/api/v1/partner/score/targets/resolve	404	{"code":"PARTNER_NOT_FOUND","message":"没有找到这条合作 \/ 委托","data":null}
+zhenyin	GET	/zhenyin/files/*	403	{"error":{"code":"invalid_signature","message":"链接无效或已过期"}}
+company-service	GET	/api/v1/internal/jdy2/delegate/accessible-systems	404	{"code":"DELEGATE_CONTEXT_INVALID","message":"\u59d4\u6258\u8eab\u4efd\u65e0\u6548\u6216\u5df2\u7ed3\u675f","data":null}
+company-service	GET	/api/v1/internal/jdy2/delegate/visible-tree	404	{"code":"DELEGATE_CONTEXT_INVALID","message":"\u59d4\u6258\u8eab\u4efd\u65e0\u6548\u6216\u5df2\u7ed3\u675f","data":null}
+forms-service	GET	/api/v1/internal/jdy2/forms/approval-payload	404	{"message":"instance not found"}
+ops-service	GET	/api/v1/internal/ops/staff/check	422	{"code":"VALIDATION_FAILED","message":"user_id 与有效的 perm 必填","data":null}
+partner-service	GET	/ready/mail	424	{"ready":false}
+qrstudio	GET	/qr/internal/market/ping	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	GET	/qr/internal/market/qr-configs/export	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+site-service	GET	/api/v1/site-delegate/internal/resolve	404	{"code":"SITE_DELEGATE_NOT_FOUND","message":"代建项目不存在","data":null}
+gateway	GET	/api/v1/oss/files/{id}/raw	404	{     "message": "The route api/v1/oss/files/%E6%9C%BA%E5%AF%86%E6%A0%87%E8%AE%B0-a/raw could not be found." }
+nginx	GET	/storage/{key}	301	<html> <head><title>301 Moved Permanently</title></head> <body> <center><h1>301 Moved Permanently</h1></center> <hr><center>nginx</center> </body> </html> 
+oss-service	GET	/api/v1/oss/files/{id}/raw	404	{"message":"File not found"}
+page-service	GET	/storage/{path}	404	{"code":"HTTP_404","message":"\u8d44\u6e90\u4e0d\u5b58\u5728"}
+weboffice-service	GET	/api/v1/weboffice/documents/{file_id}/download	404	{"message":"\u7248\u672c\u4e0d\u5b58\u5728"}
+weboffice-service	GET	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+datafactory-service	GET	/api/v1/flows/{flowId}/scheduled-run	401	{"ok":false,"message":"Unauthorized"}
+gateway	GET	/api/v1/data-factory/flows/{flowId}/scheduled-run	401	{"ok":false,"message":"Unauthorized"}
+page-service	GET	/api/v1/pages/templates/{tid}	404	{"code":"PAGE_TEMPLATE_NOT_FOUND","message":"\u8fd9\u4e2a\u6a21\u677f\u4e0d\u5728\u4e86\uff08\u53ef\u80fd\u5df2\u7ecf\u4e0b\u67b6\uff09"}
+page-service	GET	/api/v1/pages/{id}/assistant/thread	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+site-service	GET	/api/v1/site-delegate/projects/{grantNo}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	GET	/api/v1/website-admin/sites/{site}/assist/config	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+site-service	GET	/api/v1/website/ai/drafts/{id}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	GET	/api/v1/website/delegate/grants/{grantNo}/logs	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	GET	/site-api/v1/s/{key}/items	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+survey-service	GET	/api/v1/survey/files/{file_id}	404	{"code":"HTTP_404","message":"\u6587\u4ef6\u5df2\u4e22\u5931"}
+ai-service	GET	/api/v1/ai/platform-content/guide/images/{name}	404	{"code":"GUIDE_NOT_FOUND","message":"\u56fe\u7247\u4e0d\u5b58\u5728"}
+market-service	GET	/api/v1/market/admin/reviews/{id}/site-item	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	GET	/api/v1/market/partner/builds/{buildId}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/partner/site-items/products/{id}/packages	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/site-items/{code}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/site-items/{code}/preview	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/tasks/{taskId}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+market-service	GET	/api/v1/market/tasks/{taskId}/export	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+market-service	GET	/api/v1/market/topics/{code}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	GET	/api/v1/partner/flow/by-membership/{id}	404	{"code":"NOT_FOUND","message":"申请不存在","data":null}
+partner-service	GET	/api/v1/partner/score/me/complaints/{no}	404	{"code":"PARTNER_NOT_FOUND","message":"投诉单不存在","data":null}
+partner-service	GET	/api/v1/partner-public/referral/r/{code}	302	
+partner-service	GET	/api/v1/partner/admin/sandbox/residuals/{id}	404	{"code":"PARTNER_NOT_FOUND","message":"残留条目不存在","data":null}
+partner-service	GET	/api/v1/partner/admin/sandbox/tasks/{taskId}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+partner-service	GET	/api/v1/partner/sandbox/tasks/{taskId}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+zhenyin	GET	/zhenyin/api/editor/:tpl	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	GET	/zhenyin/api/editor/:tpl/assets	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	GET	/zhenyin/api/editor/:tpl/versions	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	GET	/zhenyin/lib/:file	404	{"error":{"code":"not_found","message":"内置音频不存在"}}
+zhenyin	GET	/zhenyin/{静态页面}	404	{"error":{"code":"not_found","message":"接口不存在"}}
+gateway	GET	/api/v1/platform/logs/exports/{id}	404	{"code":"HTTP_404","message":"资源不存在","data":null}
+gateway	GET	/api/v1/platform/logs/exports/{id}/download	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	GET	/api/v1/tenant/logs/exports/{id}	404	{     "message": "The route api/v1/tenant/logs/exports/1 could not be found." }
+gateway	GET	/api/v1/tenant/logs/exports/{id}/download	404	{     "message": "The route api/v1/tenant/logs/exports/1/download could not be found." }
+log-service	GET	/api/v1/log/admin/sys/tail/{key}	404	{"code":"HTTP_404","message":"资源不存在","data":null}
+nginx	GET	/MP_verify_{x}.txt	404	Not Found
+billing-service	GET	/ready/{what}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/market/exports/{taskId}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}	404	{"code":"NOT_FOUND","message":"安装实例不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}/data-volume	404	{"code":"NOT_FOUND","message":"安装实例不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/market/packages/{sha}/inventory	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/market/tasks/{id}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/tasks/{id}	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+market-service	GET	/api/v1/internal/market/site-packages/{versionId}	404	{"code":"NOT_FOUND","message":"平台内置主题没有素材包","data":null}
+site-service	GET	/api/v1/internal/site/kit/versions/{id}/package	404	{"code":"KIT_NOT_FOUND","message":"版本不存在","data":null}
+nginx	GET	/pg/b/{hash}/{page.js|page.css}	404	<html> <head><title>404 Not Found</title></head> <body> <center><h1>404 Not Found</h1></center> <hr><center>nginx</center> </body> </html> 
+nginx	GET	/pg/rt/{ver}/{shell.html|frame.html|runtime.js|runtime.css|shell.js}	404	<html> <head><title>404 Not Found</title></head> <body> <center><h1>404 Not Found</h1></center> <hr><center>nginx</center> </body> </html> 
+page-service	GET	/api/v1/pages/{id}/assistant/shots/{sid}	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+site-service	GET	/site-preview/{token}/{path?}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+ai-service	GET	/api/v1/ai/sessions/{session}/artifacts/data-flow/{index}	404	{"code":"DATA_FLOW_NOT_FOUND","message":"\u6570\u636e\u6d41\u4e0d\u5b58\u5728"}
+ai-service	GET	/api/v1/ai/sessions/{session}/artifacts/print/{index}	404	{"code":"TEMPLATE_NOT_FOUND","message":"\u6253\u5370\u6a21\u677f\u4e0d\u5b58\u5728"}
+ai-service	GET	/api/v1/ai/sessions/{session}/attachments/{attachment}/text	404	{"code":"NOT_FOUND","message":"\u4f1a\u8bdd\u6216\u9644\u4ef6\u4e0d\u5b58\u5728\u3002"}
+market-service	GET	/api/v1/market/admin/reviews/{id}/site-shots/{n}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	GET	/api/v1/market/partner/site-items/versions/{vid}/shots/{n}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/public/site-items/{code}/shots/{n}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	GET	/api/v1/market/site-items/{code}/shots/{n}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+partner-service	GET	/api/v1/partner-public/promo/files/{kind}/{id}	403	{"code":"LINK_INVALID","message":"下载链接无效或已过期，请回到页面重新下载","data":null}
+zhenyin	GET	/zhenyin/api/editor/:tpl/renders/:id	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+company-service	GET	/api/v1/internal/customer-stats/{cid}/columns/{colId}	404	{"code":"NOT_FOUND","message":"定义不存在","data":null}
+installer-service	GET	/api/v1/internal/installer/tasks/{id}/artifacts/{name}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+custops-service	GET	/api/v1/platform/customer-center/customers/{id}/definitions/{service}/{kind}/{defId}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	POST	/api/v1/auth/change-password	422	{"code":"AUTH_PASSWORD_SMS_REQUIRED","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"current_password":["\u5f53\u524d\u8d26\u53f7\u9700\u901a\u8fc7\u77ed\u4fe1\u9a8c\u8bc1\u7801\u4fee\u6539\u5bc6\u7801"]}}
+users-service	POST	/api/v1/auth/change-password	422	{"code":"AUTH_PASSWORD_SMS_REQUIRED","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"current_password":["\u5f53\u524d\u8d26\u53f7\u9700\u901a\u8fc7\u77ed\u4fe1\u9a8c\u8bc1\u7801\u4fee\u6539\u5bc6\u7801"]}}
+datafactory-service	POST	/api/v1/flows/save	422	{"message":"\u8282\u70b9\u7c7b\u578b\u4e0d\u53d7\u652f\u6301\uff1a1","errors":{"nodes.0.type":["\u8282\u70b9\u7c7b\u578b\u4e0d\u53d7\u652f\u6301\uff1a1"]}}
+page-service	POST	/api/v1/pages/admin/templates	404	{"code":"PAGE_NOT_FOUND","message":"\u5e73\u53f0\u4f01\u4e1a\u91cc\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+ai-service	POST	/api/v1/ai/speech/recognize	403	{"code":"TOOL_CONSENT_REQUIRED","message":"\u4f01\u4e1a\u8fd8\u6ca1\u6709\u6388\u6743\u4f7f\u7528\u5916\u90e8 AI\uff0c\u8bf7\u8054\u7cfb\u4f01\u4e1a\u8d85\u7ea7\u7ba1\u7406\u5458\u5728\u300cAI \u5c0f\u5de5\u5177 \u2192 \u5916\u90e8 AI \u6388\u6743\u300d\u4e2d\
+ai-service	POST	/api/v1/ai/tools/draft	403	{"code":"TOOL_CONSENT_REQUIRED","message":"\u4f01\u4e1a\u8fd8\u6ca1\u6709\u6388\u6743\u4f7f\u7528\u5916\u90e8 AI\uff0c\u8bf7\u8054\u7cfb\u4f01\u4e1a\u8d85\u7ea7\u7ba1\u7406\u5458\u5728\u300cAI \u5c0f\u5de5\u5177 \u2192 \u5916\u90e8 AI \u6388\u6743\u300d\u4e2d\
+billing-service	POST	/api/v1/billing/orders	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：quote_id","data":{"errors":{"quote_id":["The quote id field must be a string."]}}}
+market-service	POST	/api/v1/market/admin/listing/plagiarism	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"product_id":["自营商品不进伙伴评分"]}}}
+market-service	POST	/api/v1/market/admin/price-rules	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"code":["规则 code 只能用大写字母、数字、横线、下划线"]}}}
+market-service	POST	/api/v1/market/admin/promo/campaigns	422	{"code":"VALIDATION_FAILED","message":"满减至少要有一档","data":{"errors":{"rules":["满减至少要有一档"]}}}
+market-service	POST	/api/v1/market/admin/supervision/price-violations	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"product_id":["自营商品不进伙伴评分"]}}}
+market-service	POST	/api/v1/market/cart/checkout	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"items":["选中的商品现在都买不了：进销存（已拥有有效授权，可直接去安装）"]}}}
+market-service	POST	/api/v1/market/orders	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"submit_token":["确认单已失效，请重新确认"]}}}
+market-service	POST	/api/v1/market/partner/bundles	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：items","data":{"errors":{"items":["The items field must have at least 2 items."]}}}
+market-service	POST	/api/v1/market/partner/joint-bundles	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	POST	/api/v1/market/partner/marketplace/switch-requests	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	POST	/api/v1/market/partner/promotions	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	POST	/api/v1/market/partner/site-items/check	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"file":["请上传 zip 素材包（不超过 5MB）"]}}}
+partner-service	POST	/api/v1/partner/admin/flow/tasks/batch-actions	404	{"code":"NOT_FOUND","message":"节点不存在","data":null}
+partner-service	POST	/api/v1/partner/coop/email/verify	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"token":["验证链接无效或已使用"]}}}
+partner-service	POST	/api/v1/partner/coop/partner/outreaches	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"company_ref":["企业标识无效"]}}}
+partner-service	POST	/api/v1/partner/coop/partner/profile/verify-email	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"contact_email":["请先填写并保存合作联系邮箱"]}}}
+partner-service	POST	/api/v1/partner/coop/preferences/verify-email	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"contact_email":["请先填写并保存合作联系邮箱"]}}}
+partner-service	POST	/api/v1/partner/score/me/appeals	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"target_type":["不支持的申诉对象"]}}}
+partner-service	POST	/api/v1/partner/score/reviews	403	{"code":"NOT_ELIGIBLE","message":"没有待评价的服务记录（评价在委托验收通过、合作结束或长期合作满 180 天后开放）","data":null}
+partner-service	POST	/api/v1/partner/team	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"user_id":["不是本企业的在职成员"]}}}
+gateway	POST	/api/v1/auth/delegate/exchange	422	{"code":"VALIDATION_FAILED","message":"\u8fdb\u5165\u7801\u65e0\u6548","data":{"errors":{"code":["\u8fdb\u5165\u7801\u65e0\u6548"]}}}
+partner-service	POST	/api/v1/partner-public/promo/zhenyin/webhook	401	{"code":"BAD_SIGNATURE","message":"回调签名不对","data":{"reason":"malformed"}}
+partner-service	POST	/api/v1/partner/admin/sandbox/residuals/request	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"ids":["所选条目必须都属于委托 #1"]}}}
+users-service	POST	/api/v1/auth/delegate/exchange	422	{"code":"VALIDATION_FAILED","message":"\u8fdb\u5165\u7801\u65e0\u6548","data":{"errors":{"code":["\u8fdb\u5165\u7801\u65e0\u6548"]}}}
+zhenyin	POST	/zhenyin/v1/renders/batch	401	{"error":{"code":"unauthorized","message":"缺少或错误的 API Key（Authorization: Bearer zy_...）"}}
+custops-service	POST	/api/v1/platform/support-view/exchange	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+ops-service	POST	/api/v1/ops/2fa/disable	422	{"code":"VALIDATION_FAILED","message":"请输入 6 位验证码","data":null}
+ops-service	POST	/api/v1/ops/2fa/enable	422	{"code":"VALIDATION_FAILED","message":"请输入 6 位验证码","data":null}
+ops-service	POST	/api/v1/ops/2fa/verify	422	{"code":"VALIDATION_FAILED","message":"请输入 6 位验证码","data":null}
+company-service	PUT	/api/v1/weixin/domain-verify	422	{"message":"\u6821\u9a8c\u6587\u4ef6\u540d\u683c\u5f0f\u4e0d\u6b63\u786e\uff0c\u5e94\u5f62\u5982 MP_verify_xxx.txt","errors":{"filename":["\u6821\u9a8c\u6587\u4ef6\u540d\u683c\u5f0f\u4e0d\u6b63\u786e\uff0c\u5e94\u5f62\u5982 MP_verify_xxx.txt"]}}
+company-service	POST	/api/v1/weixin/menus/publish	422	{"message":"\u4e00\u7ea7\u83dc\u5355\u300cx\u300d\u65e0\u5b50\u83dc\u5355\u65f6\u5fc5\u987b\u8bbe\u4e3a\u94fe\u63a5\u6216\u70b9\u51fb\u4e8b\u4ef6","errors":{"items.0.type":["\u4e00\u7ea7\u83dc\u5355\u300cx\u300d\u65e0\u5b50\u83dc\u5355\u65f6\u5fc5\u987b\u8bbe\
+company-service	POST	/api/v1/weixin/pushes	422	{"message":"\u8bf7\u9009\u62e9\u63a8\u9001\u6a21\u5f0f","errors":{"push_mode":["\u8bf7\u9009\u62e9\u63a8\u9001\u6a21\u5f0f"]}}
+gateway	POST	/api/v1/auth/wechat/authorize-url	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+gateway	POST	/api/v1/auth/wechat/login	422	{"code":"WECHAT_TICKET_INVALID","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"wechat_login_ticket":["\u5fae\u4fe1\u767b\u5f55\u51ed\u8bc1\u65e0\u6548\u6216\u5df2\u8fc7\u671f\uff0c\u8bf7\u91cd\u65b0\u626b\u7801\u3002"]}}
+gateway	POST	/api/v1/auth/wechat/member-bind-confirm	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"bind_ticket":["\u4ee3\u7ed1\u7968\u636e\u65e0\u6548\u6216\u5df2\u8fc7\u671f\uff0c\u8bf7\u5237\u65b0\u4e8c\u7ef4\u7801\u540e\u91cd\u8bd5\u3002"]}}
+gateway	POST	/api/v1/auth/wechat/member-bind-ticket	403	{"message":"\u76ee\u6807\u6210\u5458\u4e0d\u5c5e\u4e8e\u5f53\u524d\u4f01\u4e1a\uff0c\u65e0\u6cd5\u4ee3\u7ed1\u3002"}
+gateway	POST	/api/v1/auth/wechat/oa-bindlogin	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+gateway	POST	/api/v1/auth/wechat/oa-login	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+gateway	POST	/api/v1/auth/wechat/unbind	422	{"code":"WECHAT_NOT_BOUND_CURRENT","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"wechat":["\u5f53\u524d\u8d26\u53f7\u672a\u7ed1\u5b9a\u5fae\u4fe1\u3002"]}}
+gateway	POST	/api/v1/mp/notify	403	{"code":"FORBIDDEN","message":"\u5185\u90e8\u63a5\u53e3\u3002"}
+users-service	POST	/api/v1/auth/wechat/authorize-url	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+users-service	POST	/api/v1/auth/wechat/login	422	{"code":"WECHAT_TICKET_INVALID","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"wechat_login_ticket":["\u5fae\u4fe1\u767b\u5f55\u51ed\u8bc1\u65e0\u6548\u6216\u5df2\u8fc7\u671f\uff0c\u8bf7\u91cd\u65b0\u626b\u7801\u3002"]}}
+users-service	POST	/api/v1/auth/wechat/member-bind-confirm	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"bind_ticket":["\u4ee3\u7ed1\u7968\u636e\u65e0\u6548\u6216\u5df2\u8fc7\u671f\uff0c\u8bf7\u5237\u65b0\u4e8c\u7ef4\u7801\u540e\u91cd\u8bd5\u3002"]}}
+users-service	POST	/api/v1/auth/wechat/member-bind-ticket	403	{"message":"\u76ee\u6807\u6210\u5458\u4e0d\u5c5e\u4e8e\u5f53\u524d\u4f01\u4e1a\uff0c\u65e0\u6cd5\u4ee3\u7ed1\u3002"}
+users-service	POST	/api/v1/auth/wechat/oa-bindlogin	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+users-service	POST	/api/v1/auth/wechat/oa-login	403	{"code":"WECHAT_OA_LOGIN_DISABLED","message":"\u8fd9\u5bb6\u4f01\u4e1a\u6ca1\u6709\u6253\u5f00\u5fae\u4fe1\u81ea\u52a8\u767b\u5f55\u3002","action":"\u8bf7\u7528\u624b\u673a\u53f7\u548c\u5bc6\u7801\u767b\u5f55\u3002"}
+users-service	POST	/api/v1/auth/wechat/unbind	422	{"code":"WECHAT_NOT_BOUND_CURRENT","message":"\u8bf7\u6c42\u53c2\u6570\u6709\u8bef","errors":{"wechat":["\u5f53\u524d\u8d26\u53f7\u672a\u7ed1\u5b9a\u5fae\u4fe1\u3002"]}}
+ai-service	POST	/api/v1/ai/internal/usage	422	{"message":"\u9009\u4e2d\u7684\u573a\u666f\u65e0\u6548","errors":{"scene":["\u9009\u4e2d\u7684\u573a\u666f\u65e0\u6548"]}}
+ai-service	POST	/api/v1/internal/tools/import	422	{"code":"VALIDATION_FAILED","message":"\u5de5\u5177\u5b9a\u4e49\u4e0d\u5408\u6cd5\uff1a\u81f3\u5c11\u8981\u6709\u4e00\u4e2a\u5165\u53c2","data":{"errors":{"definition":["\u81f3\u5c11\u8981\u6709\u4e00\u4e2a\u5165\u53c2","\u81f3\u5c11\u8981\u6709\u4e00\u4e2a\u5
+billing-service	POST	/api/v1/internal/billing/launch/verify	404	{"code":"NOT_FOUND","message":"没有这一项","data":null}
+billing-service	POST	/api/v1/internal/billing/settlement-items/compensation-recover	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：line_no","data":{"errors":{"line_no":["The line no field is required when order no is present."]}}}
+billing-service	POST	/api/v1/internal/billing/settlement-items/hold	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/settlement-items/release	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/settlement-items/reverse	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：basis_cents、ratio_bp","data":{"errors":{"basis_cents":["The basis cents field is required when ratio bp is not present."],"ratio_bp":["The ratio bp field is required when basis cents is not present."]}}}
+bridge-service	POST	/admin/members/map	422	{"ok":false,"code":"VALIDATION_FAILED","message":"The yh staff id field must be a string.","errors":{"yh_staff_id":["The yh staff id field must be a string."]}}
+bridge-service	POST	/bridge/v1/tenants/bind	400	{"code":"VALIDATION","message":"tenant\uff08\u673a\u6784\u7f16\u53f7\uff09\u7f3a\u5931\u6216\u8d85\u957f"}
+bridge-service	POST	/bridge/v1/tenants/match	400	{"code":"VALIDATION","message":"tenant\uff08\u673a\u6784\u7f16\u53f7\uff09\u7f3a\u5931\u6216\u8d85\u957f"}
+bridge-service	POST	/bridge/v1/tenants/provision	400	{"code":"VALIDATION","message":"tenant\uff08\u673a\u6784\u7f16\u53f7\uff09\u7f3a\u5931\u6216\u8d85\u957f"}
+bridge-service	POST	/bridge/v1/tenants/search	400	{"code":"VALIDATION","message":"tenant\uff08\u673a\u6784\u7f16\u53f7\uff09\u7f3a\u5931\u6216\u8d85\u957f"}
+crontab	ANY	/crontab/web/Api.acceptfieldeditor	403	{"ok":false,"error":"permission_denied","detail":"\u8be5\u64cd\u4f5c\u53ea\u7ed9\u5e73\u53f0\u670d\u52a1\u8c03\u7528"}
+crontab	ANY	/crontab/web/Api.addcompanymessage	400	{"ok":false,"error":"cid_required"}
+crontab	ANY	/crontab/web/Api.addcompanymessagechangerecord	400	{"ok":false,"error":"cid_required"}
+crontab	ANY	/crontab/web/Api.addfactorymessage	403	{"ok":false,"error":"permission_denied","detail":"\u8be5\u64cd\u4f5c\u53ea\u7ed9\u5e73\u53f0\u670d\u52a1\u8c03\u7528"}
+crontab	ANY	/crontab/web/Api.delcompanymessage	400	{"ok":false,"error":"cid_required"}
+crontab	ANY	/crontab/web/Api.updatecompanymessagesendstatus	400	{"ok":false,"error":"cid_required"}
+crontab	ANY	/crontab/web/Api.updatecompanystatus	400	{"ok":false,"error":"cid_required"}
+crontab	POST	/crontab/web/jdy2_partner_notify.php	404	{"ok":false,"error":"not_found"}
+custops-service	POST	/api/v1/internal/support/exit	404	{"code":"SUPPORT_SESSION_NOT_FOUND","message":"没有这个代查看会话","data":null}
+docgen-service	POST	/api/v1/internal/market/docgen/rules/create	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：rule","data":{"errors":{"rule":["rule 必须是对象"]}}}
+docgen-service	POST	/api/v1/internal/market/docgen/rules/import	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：rules.0.key","data":{"errors":{"rules.0.key":["key 必填，不超过 128 个字符"]},"missing_bindings":[]}}
+docgen-service	POST	/api/v1/internal/market/docgen/rules/set-enabled	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：id、enabled","data":{"errors":{"id":["id 必填"],"enabled":["必须是 true \/ false"]}}}
+forms-service	POST	/api/v1/internal/jdy2/instances/restore	403	{"code":"INTERNAL_TOKEN_REQUIRED","message":"partner internal token required","data":null}
+forms-service	POST	/api/v1/internal/jdy2/instances/revert	403	{"code":"INTERNAL_TOKEN_REQUIRED","message":"partner internal token required","data":null}
+forms-service	POST	/api/v1/internal/jdy2/instances/soft-delete	403	{"code":"INTERNAL_TOKEN_REQUIRED","message":"partner internal token required","data":null}
+forms-service	POST	/api/v1/internal/market/instances/bulk-patch	422	{"code":"VALIDATION_FAILED","message":"validation failed","data":{"errors":{"patches.0.id":["patches.0.id格式无效"]}}}
+forms-service	POST	/api/v1/internal/market/instances/demo-purge	422	{"code":"VALIDATION_FAILED","message":"validation failed","data":{"errors":{"tag":["tag格式无效"]}}}
+forms-service	POST	/api/v1/internal/market/instances/demo-seed	422	{"code":"VALIDATION_FAILED","message":"validation failed","data":{"errors":{"tag":["tag格式无效"]}}}
+gateway	POST	/api/v1/external-auth/context	403	{"code":"EXTERNAL_APP_NOT_REGISTERED","message":"\u5916\u90e8\u7cfb\u7edf\u672a\u6ce8\u518c\u6216\u8ba4\u8bc1\u914d\u7f6e\u4e0d\u5b8c\u6574"}
+installer-service	POST	/api/v1/internal/installer/market/precheck	422	{"code":"VALIDATION_FAILED","message":"缺少 company_id \/ package_sha256","data":{"errors":{"company_id":["必填"],"package_sha256":["必填"]}}}
+installer-service	POST	/api/v1/internal/installer/precheck	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"base_package.path":["The base package.path field is required."],"base_package.hash":["The base package.hash field is required."],"submission_package.path":["The submission package.path field is 
+installer-service	POST	/api/v1/internal/installer/tasks	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"kind":["The selected kind is invalid."]}}}
+market-service	POST	/api/v1/internal/market/billing-callback	404	{"code":"ORDER_NOT_FOUND","message":"订单不存在","data":null}
+market-service	GET|POST	/api/v1/internal/market/install-token/verify	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"token":["必填"]}}}
+market-service	POST	/api/v1/internal/market/installer-events	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"type":["事件缺少 type 或 event_uid"]}}}
+market-service	POST	/api/v1/internal/market/partner-events	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"type":["事件缺少 type 或 event_uid"]}}}
+market-service	POST	/api/v1/internal/market/site-items/submit	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：version、sha256","data":{"errors":{"version":["The version field format is invalid."],"sha256":["The sha256 field format is invalid."]}}}
+page-service	POST	/api/v1/page-internal/spec-runs	403	{"code":"PAGE_FORBIDDEN","message":"\u53ea\u63a5\u53d7\u5e73\u53f0 AI \u670d\u52a1\u7684\u5185\u90e8\u8c03\u7528"}
+partner-service	POST	/api/v1/internal/partner/acquire	404	{"code":"PARTNER_NOT_FOUND","message":"当前企业不是合作伙伴，或身份不存在","data":null}
+partner-service	POST	/api/v1/internal/partner/check	404	{"code":"PARTNER_NOT_FOUND","message":"当前企业不是合作伙伴，或身份不存在","data":null}
+partner-service	POST	/api/v1/internal/partner/data-changes	404	{"code":"NOT_FOUND","message":"委托单不存在","data":null}
+partner-service	POST	/api/v1/internal/partner/data-changes/rollback-tickets/redeem	403	{"code":"PARTNER_FORBIDDEN","message":"内部口令不对","data":null}
+partner-service	POST	/api/v1/internal/partner/eligibility/check	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"subject_id":["subject_id 与 action 必填"]}}}
+partner-service	POST	/api/v1/internal/partner/flows/start	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对","data":{"errors":{"purpose":["用途不对"]}}}
+partner-service	POST	/api/v1/internal/partner/holds	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：flag","data":{"errors":{"flag":["The selected flag is invalid."]}}}
+partner-service	POST	/api/v1/internal/partner/market/works	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"source_delegation_id":["只有「新建系统」类委托的成果能另存为作品；修改客户已有系统的成果不能上架"]}}}
+partner-service	POST	/api/v1/internal/partner/release	404	{"code":"PARTNER_NOT_FOUND","message":"当前企业不是合作伙伴，或身份不存在","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/delete	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/disable	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/enable	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/import	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/raw-create	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/resume	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+qrstudio	POST	/qr/internal/market/qr-configs/suspend	403	{"code":"FORBIDDEN","message":"市场内部口令无效","data":null}
+site-service	POST	/api/v1/internal/site/kit/preview	422	{"code":"SITE_INVALID","message":"配置有误：要给 package（zip 的 base64）或 files（文件表）","data":{"errors":[{"path":"package","code":"required","message":"要给 package（zip 的 base64）或 files（文件表）"}]}}
+site-service	POST	/api/v1/internal/site/kit/validate	422	{"code":"SITE_INVALID","message":"配置有误：要给 package（zip 的 base64）或 files（文件表）","data":{"errors":[{"path":"package","code":"required","message":"要给 package（zip 的 base64）或 files（文件表）"}]}}
+users-service	POST	/api/v1/internal/jdy2/delegate/issue-token	422	{"code":"VALIDATION_FAILED","message":"\u53c2\u6570\u9519\u8bef","data":{"errors":{"code_hash":["code hash\u683c\u5f0f\u65e0\u6548"]}}}
+company-service	POST	/api/v1/company-cert/applications/{id}/approve	422	{"message":"\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001","errors":{"status":["\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001"]}}
+company-service	POST	/api/v1/company-cert/applications/{id}/reject	422	{"message":"\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001","errors":{"status":["\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001"]}}
+gateway	POST	/api/v1/company-cert/applications/{id}/approve	422	{"message":"\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001","errors":{"status":["\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001"]}}
+gateway	POST	/api/v1/company-cert/applications/{id}/reject	422	{"message":"\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001","errors":{"status":["\u8be5\u7533\u8bf7\u4e0d\u5728\u5f85\u5ba1\u6838\u72b6\u6001"]}}
+users-service	PATCH	/api/v1/users/{id}/mobile	422	{"code":"USER_MOBILE_CHANGE_FORBIDDEN","message":"\u8be5\u6210\u5458\u5df2\u542f\u7528\u81ea\u5df1\u7684\u5e73\u53f0\u8d26\u53f7\uff0c\u624b\u673a\u53f7\u53ea\u80fd\u7531\u672c\u4eba\u4fee\u6539\u3002","errors":{"mobile":["\u8be5\u6210\u5458\u5df2\u542f\u7528\
+company-service	POST	/api/v1/system-apps/{systemAppId}/columns	422	{"message":"\u9009\u4e2d\u7684node type\u65e0\u6548","errors":{"node_type":["\u9009\u4e2d\u7684node type\u65e0\u6548"]}}
+forms-service	PATCH	/api/v1/forms/rules/{id}	422	{"code":"VALIDATION_FAILED","message":"system_id\u3001column_id \u5fc5\u586b"}
+gateway	PATCH	/api/v1/forms/rules/{id}	422	{"code":"VALIDATION_FAILED","message":"system_id\u3001column_id \u5fc5\u586b"}
+gateway	POST	/api/v1/oss/uploads/{uploadId}/complete	404	{     "message": "The route api/v1/oss/uploads/1/complete could not be found." }
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/complete	404	{     "message": "The route api/v1/oss/uploads/1/complete could not be found." }
+weboffice-service	POST	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+weboffice-service	PUT	/files/{file_id}/content	403	{"message":"link expired or invalid"}
+datafactory-service	POST	/api/v1/flows/{flowId}/publish	422	{"ok":false,"message":"\u53d1\u5e03\u6821\u9a8c\u672a\u901a\u8fc7","errors":{"publish":["\u81f3\u5c11\u9700\u8981 1 \u4e2a\u8f93\u5165\u8282\u70b9","\u5fc5\u987b\u4e14\u53ea\u80fd\u6709 1 \u4e2a\u8f93\u51fa\u8282\u70b9","\u8282\u70b9\u300c\u673a\u5bc6\u6807\u8
+gateway	ANY	/api/v1/survey-public/{path?}	404	{"code":"HTTP_404","message":"The route api\/v1\/survey-public could not be found."}
+page-service	POST	/api/v1/pages/{id}/assistant/answers	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6c42\u53c2\u6570\u4e0d\u5b8c\u6574\u6216\u683c\u5f0f\u4e0d\u5bf9\uff1aquestion_id","errors":{"question_id":["The question id field must be a string."]}}
+page-service	POST	/api/v1/pages/{id}/assistant/messages	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+page-service	POST	/api/v1/pages/{id}/assistant/plan	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6c42\u53c2\u6570\u4e0d\u5b8c\u6574\u6216\u683c\u5f0f\u4e0d\u5bf9\uff1aplan_id","errors":{"plan_id":["The plan id field must be a string."]}}
+page-service	POST	/api/v1/pages/{id}/assistant/reset	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+page-service	POST	/api/v1/pages/{id}/assistant/stop	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+page-service	POST	/api/v1/pages/{id}/from-template	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+page-service	POST	/api/v1/pages/{id}/publish	404	{"code":"PAGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762"}
+page-service	POST	/api/v1/pages/{id}/versions	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6c42\u53c2\u6570\u4e0d\u5b8c\u6574\u6216\u683c\u5f0f\u4e0d\u5bf9\uff1amanifest","errors":{"manifest":["\u6570\u636e\u6e05\u5355\u8981\u662f\u4e00\u4e2a\u5bf9\u8c61"]}}
+site-service	PUT	/api/v1/site-delegate/projects/{grantNo}/assignees	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/api/v1/site-delegate/projects/{grantNo}/leave	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	PUT	/api/v1/website/content/forms/{kind}	422	{"code":"SITE_INVALID","message":"请选择表单","data":{"errors":[{"path":"column_id","code":"required","message":"请选择表单"}]}}
+site-service	PATCH	/api/v1/website/delegate/grants/{grantNo}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/api/v1/website/delegate/grants/{grantNo}/renew	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/api/v1/website/delegate/grants/{grantNo}/revoke	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/api/v1/website/delegate/publish-requests/{requestNo}/approve	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/api/v1/website/delegate/publish-requests/{requestNo}/reject	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	PUT	/api/v1/website/kit/packages/{id}/files	422	{"code":"SITE_INVALID","message":"请求参数不完整或格式不对：files","data":{"errors":[{"path":"files","code":"invalid","message":"The files field is required."}]}}
+site-service	POST	/api/v1/website/kit/packages/{id}/images	422	{"code":"SITE_INVALID","message":"请求参数不完整或格式不对：name","data":{"errors":[{"path":"name","code":"invalid","message":"The name field format is invalid."}]}}
+site-service	POST	/api/v1/website/pages/{key}/sections	403	{"code":"SITE_MARKET_LICENSE_REQUIRED","message":"\u8fd9\u4e2a\u533a\u5757\u9700\u8981\u5148\u5728\u5e02\u573a\u8d2d\u4e70\u6216\u9886\u53d6\uff0c\u6388\u6743\u6709\u6548\u540e\u624d\u80fd\u6dfb\u52a0","data":{"kind":"section","key":"\u9776\u573a\u6d4b\u8bd5\u
+site-service	POST	/site-api/v1/s/{key}/leads	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+site-service	POST	/site-api/v1/s/{key}/visit	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+survey-service	PATCH	/api/v1/survey/admin/templates/{id}	404	{"code":"HTTP_404","message":"The route api\/v1\/survey\/admin\/templates\/6b2255b5fae0d3a0fa04c5e0 could not be found."}
+survey-service	POST	/api/v1/survey/admin/templates/{id}/publish	404	{"code":"HTTP_404","message":"The route api\/v1\/survey\/admin\/templates\/6b2255b5fae0d3a0fa04c5e0\/publish could not be found."}
+survey-service	POST	/api/v1/survey/admin/templates/{id}/unpublish	404	{"code":"HTTP_404","message":"The route api\/v1\/survey\/admin\/templates\/6b2255b5fae0d3a0fa04c5e0\/unpublish could not be found."}
+ai-service	POST	/api/v1/ai/experts/{expert}/knowledge	422	{"message":"raw text\u81f3\u5c11\u4e3a 20 \u4e2a\u5b57\u7b26","errors":{"raw_text":["raw text\u81f3\u5c11\u4e3a 20 \u4e2a\u5b57\u7b26"]}}
+ai-service	PUT	/api/v1/ai/models/{purpose}/pin	404	{     "message": "The route api/v1/ai/models/1/pin could not be found." }
+ai-service	POST	/api/v1/ai/models/{purpose}/probe	404	{     "message": "The route api/v1/ai/models/1/probe could not be found." }
+ai-service	POST	/api/v1/ai/platform-content/prompts/changes/{change}/withdraw	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+ai-service	PUT	/api/v1/ai/platform-rules/{rule}	404	{"code":"NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u6761\u89c4\u5219\u3002"}
+ai-service	PUT	/api/v1/ai/rules/{rule}/switch	404	{"code":"NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u6761\u89c4\u5219\u3002"}
+ai-service	POST	/api/v1/ai/tools/{tool}/refine	404	{"code":"TOOL_NOT_FOUND","message":"\u5de5\u5177\u4e0d\u5b58\u5728","retryable":false}
+ai-service	POST	/api/v1/ai/tools/{tool}/status	422	{"message":"\u9009\u4e2d\u7684status\u65e0\u6548","errors":{"status":["\u9009\u4e2d\u7684status\u65e0\u6548"]}}
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/reject	404	{"code":"CHANGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u5f20\u5ba1\u6838\u5355"}
+ai-service	POST	/api/v1/ai/platform-content/guide/config/changes/{change}/withdraw	404	{"code":"CHANGE_NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u5f20\u5ba1\u6838\u5355"}
+billing-service	POST	/api/v1/billing/admin/credits/{id}/approve	404	{"code":"NOT_FOUND","message":"入账单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/credits/{id}/reject	404	{"code":"NOT_FOUND","message":"入账单不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/deduct-deposit	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/receivable	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/to-penalty	404	{"code":"NOT_FOUND","message":"欠款不存在","data":null}
+billing-service	POST	/api/v1/billing/orders/{no}/transfer	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/pay/notify/{channel}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	POST	/api/v1/pay/notify/{channel}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/feedback/reviews/{id}/reply	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/joint-bundles/{no}/terminate	404	{"code":"NOT_FOUND","message":"联合协议不存在","data":null}
+market-service	POST	/api/v1/market/admin/listing/products/{id}/build	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"version":["版本号格式为 x.y.z"]}}}
+market-service	POST	/api/v1/market/admin/listing/site-items/products/{id}/package	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：version","data":{"errors":{"version":["The version field must be a string."]}}}
+market-service	PUT	/api/v1/market/admin/products/{id}/bundle-items	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：items","data":{"errors":{"items":["The items field must have at least 2 items."]}}}
+market-service	POST	/api/v1/market/admin/products/{id}/skus	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：pricing_mode","data":{"errors":{"pricing_mode":["The selected pricing mode is invalid."]}}}
+market-service	POST	/api/v1/market/admin/quotes/{no}/quote	404	{"code":"NOT_FOUND","message":"需求单不存在","data":null}
+market-service	POST	/api/v1/market/installations/{iid}/confirm	404	{"code":"NOT_FOUND","message":"安装实例不存在","data":null}
+market-service	POST	/api/v1/market/licenses/{id}/auto-renew	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：agree","data":{"errors":{"agree":["The agree field must be true or false."]}}}
+market-service	POST	/api/v1/market/licenses/{id}/install	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"license_id":["组合子项请从组合整体安装"]}}}
+market-service	POST	/api/v1/market/partner/apply/{no}/withdraw	404	{"code":"NOT_FOUND","message":"申请不存在","data":null}
+market-service	PUT	/api/v1/market/partner/distribution/settings/{productId}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	POST	/api/v1/market/partner/products/{id}/build	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"version":["版本号格式为 x.y.z"]}}}
+market-service	PUT	/api/v1/market/partner/products/{id}/bundle-items	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：items","data":{"errors":{"items":["The items field must have at least 2 items."]}}}
+market-service	POST	/api/v1/market/partner/products/{id}/publish	404	{"code":"PARTNER_NOT_FOUND","message":"当前企业不是合作伙伴","data":null}
+market-service	POST	/api/v1/market/partner/products/{id}/submit	404	{"code":"PARTNER_NOT_FOUND","message":"当前企业不是合作伙伴","data":null}
+market-service	POST	/api/v1/market/partner/promotions/{no}/refresh	404	{"code":"NOT_FOUND","message":"推广活动不存在","data":null}
+market-service	POST	/api/v1/market/partner/quotes/{no}/quote	404	{"code":"NOT_FOUND","message":"需求单不存在","data":null}
+market-service	POST	/api/v1/market/partner/reviews/{id}/report	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：reason","data":{"errors":{"reason":["The selected reason is invalid."]}}}
+market-service	POST	/api/v1/market/partner/site-items/products/{id}/package	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：version","data":{"errors":{"version":["The version field must be a string."]}}}
+market-service	POST	/api/v1/market/partner/works/{id}/consent-requests	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"package_hash":["先打包，再对这个包发起同意（包哈希要和作品当前的包一致）"]}}}
+market-service	POST	/api/v1/market/products/{code}/trial	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"sku_id":["这个商品不提供试用"]}}}
+partner-service	PUT	/api/v1/partner/admin/coop/dicts/{id}	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"kind":["类型、编码、名称必填"]}}}
+partner-service	POST	/api/v1/partner/admin/coop/holds/{id}/lift	404	{"code":"NOT_FOUND","message":"记录不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/nc-leads/{id}/assign	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"user_id":["不在客服名单里"]}}}
+partner-service	POST	/api/v1/partner/admin/coop/reports/{id}/resolve	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"result_code":["处理结果不对"]}}}
+partner-service	POST	/api/v1/partner/admin/flow/instances/{no}/intervene	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：op","data":{"errors":{"op":["The selected op is invalid."]}}}
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/approve	404	{"code":"NOT_FOUND","message":"复核单不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/flow/interventions/{id}/reject	404	{"code":"NOT_FOUND","message":"复核单不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/assign-plan	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"to_plan_code":["同一角色类型下没有这个套餐：rangecode1"]}}}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/flags	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：flag","data":{"errors":{"flag":["The selected flag is invalid."]}}}
+partner-service	POST	/api/v1/partner/admin/memberships/{id}/restore	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：expires_at","data":{"errors":{"expires_at":["The expires at field must be a valid date."]}}}
+partner-service	POST	/api/v1/partner/admin/score/partners/{sid}/tags	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"tag_code":["只能授予人工标签"]}}}
+partner-service	PUT	/api/v1/partner/admin/score/tag-defs/{code}	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"rule":["至少一个条件"]}}}
+partner-service	POST	/api/v1/partner/admin/tier-partners/{subjectId}/assign	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"tier_code":["没有这个合作等级：123456"]}}}
+partner-service	POST	/api/v1/partner/coop/partner/nc-leads/{id}/followups	422	{"code":"VALIDATION_FAILED","message":"请求参数不符合要求","data":{"errors":{"content":["请选择方式并填写跟进内容"]}}}
+partner-service	POST	/api/v1/partner/coop/staff/nc-leads/{id}/convert	403	{"code":"STAFF_FORBIDDEN","message":"你不在平台客服名单里","data":null}
+partner-service	POST	/api/v1/partner/coop/staff/nc-leads/{id}/followups	403	{"code":"STAFF_FORBIDDEN","message":"你不在平台客服名单里","data":null}
+partner-service	POST	/api/v1/partner/flow/exam-attempts/{id}/submit	404	{"code":"NOT_FOUND","message":"作答不存在","data":null}
+partner-service	POST	/api/v1/partner/memberships/{id}/cancel-change	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/memberships/{id}/downgrade	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"to_plan_code":["只能降到同一角色下更低的档位"]}}}
+partner-service	POST	/api/v1/partner/memberships/{id}/upgrade	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"to_plan_code":["只能升到同一角色下更高、且已发布的档位"]}}}
+partner-service	POST	/api/v1/partner/score/me/complaints/{no}/defense	404	{"code":"PARTNER_NOT_FOUND","message":"投诉单不存在","data":null}
+partner-service	POST	/api/v1/partner/wallets/{code}/topup	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"code":["不支持的钱包类型"]}}}
+partner-service	POST	/api/v1/partner/admin/delegations/design-locks/{lockId}/force-unlock	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"reason":["请填写原因"]}}}
+partner-service	POST	/api/v1/partner/admin/promo/templates/{id}/cover	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"cover":["请上传封面图片"]}}}
+partner-service	PUT	/api/v1/partner/delegations/workbench/{id}/staff	422	{"code":"VALIDATION_FAILED","message":"请求参数不对","data":{"errors":{"staff.0":["成员或委托内角色不对"]}}}
+partner-service	POST	/api/v1/partner/promo/templates/{id}/generate	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+zhenyin	POST	/zhenyin/api/editor/:tpl/assets	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	PUT	/zhenyin/api/editor/:tpl/draft	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	POST	/zhenyin/api/editor/:tpl/preview	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	POST	/zhenyin/api/editor/:tpl/publish	401	{"error":{"code":"editor_unauthorized","message":"编辑会话无效，请重新打开编辑链接"}}
+zhenyin	POST	/zhenyin/v1/renders/:id/cancel	401	{"error":{"code":"unauthorized","message":"缺少或错误的 API Key（Authorization: Bearer zy_...）"}}
+zhenyin	POST	/zhenyin/v1/templates/:id/duplicate	401	{"error":{"code":"unauthorized","message":"缺少或错误的 API Key（Authorization: Bearer zy_...）"}}
+zhenyin	POST	/zhenyin/v1/templates/:id/editor-sessions	401	{"error":{"code":"unauthorized","message":"缺少或错误的 API Key（Authorization: Bearer zy_...）"}}
+billing-service	PUT	/api/v1/launch/{item}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+custops-service	POST	/api/v1/platform/customer-center/score-rules/changes/{id}/withdraw	403	{"code":"NOT_REQUESTER","message":"只有提交人可以撤回","data":null}
+gateway	PUT	/api/v1/ops/launch/{item}	404	{     "message": "The route api/v1/ops/launch/1 could not be found." }
+gateway	ANY	/api/v1/platform/customer-center/support/{path?}	422	{"code":"VALIDATION_FAILED","message":"\u8bf7\u6307\u5b9a\u4f01\u4e1a","data":null}
+gateway	POST	/api/v1/platform/customers/{companyId}/change-plan	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+gateway	POST	/api/v1/platform/customers/{companyId}/extend-period	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+gateway	PUT	/api/v1/platform/customers/{companyId}/restore	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+gateway	PUT	/api/v1/platform/customers/{companyId}/suspend	403	{"code":"PLATFORM_ONLY","message":"\u8be5\u529f\u80fd\u4ec5\u5e73\u53f0\u7ba1\u7406\u5458\u53ef\u7528"}
+partner-service	PUT	/api/v1/launch/{item}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+company-service	POST	/api/v1/weixin/articles/{id}/broadcast	422	{"message":"cURL error 56: CONNECT tunnel failed, response 502 (see https:\/\/curl.haxx.se\/libcurl\/c\/libcurl-errors.html) for https:\/\/range.invalid\/a.png","errors":{"wechat":["cURL error 56: CONNECT tunnel failed, response 502 (see https:\/\/curl.haxx.se
+billing-service	POST	/api/v1/internal/billing/orders/{no}/close	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/orders/{no}/refund	404	{"code":"NOT_FOUND","message":"订单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/cancel	404	{"code":"NOT_FOUND","message":"违约账单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/execute	404	{"code":"NOT_FOUND","message":"违约账单不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/typed-wallets/{op}	405	{"code":"HTTP_405","message":"The POST method is not supported for route api\/v1\/internal\/billing\/typed-wallets\/1. Supported methods: GET, HEAD.","data":null}
+installer-service	POST	/api/v1/internal/installer/market/tasks/{id}/retry	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+installer-service	POST	/api/v1/internal/installer/tasks/{id}/cancel	404	{"code":"NOT_FOUND","message":"任务不存在","data":null}
+partner-service	PUT	/api/v1/internal/partner/data-changes/{id}	404	{"code":"NOT_FOUND","message":"账本记录不存在","data":null}
+partner-service	POST	/api/v1/internal/partner/market/listing-quota/{op}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/internal/partner/market/works/{id}/consent-requests	422	{"code":"VALIDATION_FAILED","message":"请求参数不完整或格式不对：package_hash","data":{"errors":{"package_hash":["The package hash field must be 64 characters."]}}}
+partner-service	POST	/api/v1/internal/partner/obligations/{id}/resolve	404	{"code":"PARTNER_NOT_FOUND","message":"义务不存在","data":null}
+print-service	POST	/api/v1/internal/jdy2/print-templates/{id}/restore	403	{"code":"INSTALLER_UNDO_TOKEN_REQUIRED","message":"installer undo token required","data":null}
+gateway	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	{     "message": "The route api/v1/oss/uploads/1/parts/1 could not be found." }
+oss-service	POST	/api/v1/oss/uploads/{uploadId}/parts/{n}	404	{     "message": "The route api/v1/oss/uploads/1/parts/1 could not be found." }
+gateway	ANY	/api/v1/website-delegate/{grant}/{path?}	404	{"code":"SITE_DELEGATE_NOT_FOUND","message":"\u4ee3\u5efa\u9879\u76ee\u4e0d\u5b58\u5728","data":null}
+site-service	POST	/api/v1/site-delegate/projects/{grantNo}/publish-requests/{requestNo}/cancel	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+ai-service	PUT	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found." }
+ai-service	POST	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}/publish	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1/publish could not be found." }
+market-service	POST	/api/v1/market/admin/after-sales/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/installer/residuals/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/products/{id}/versions/{vid}/status	404	{"code":"NOT_FOUND","message":"版本不存在","data":null}
+market-service	POST	/api/v1/market/admin/promo/campaigns/{id}/{to}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/quotes/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/admin/services/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/after-sales/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST|PUT	/api/v1/market/installations/{iid}/{op}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/partner/after-sales/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/partner/joint-bundles/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	PUT	/api/v1/market/partner/products/{id}/skus/{skuId}	404	{"code":"PRODUCT_NOT_FOUND","message":"商品不存在或已下架","data":null}
+market-service	POST	/api/v1/market/partner/quotes/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/partner/service-orders/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/purchase-requests/{id}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/quotes/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+market-service	POST	/api/v1/market/services/{no}/{act}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/cooperations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/coop/profile-reviews/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/complaints/{no}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/penalty-bills/{no}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/relations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/reviews/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/admin/score/suggestions/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/coop/cooperations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/coop/outreaches/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/coop/partner/cooperations/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/score/complaints/{no}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST	/api/v1/partner/delegations/customer/{id}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+billing-service	POST	/api/v1/launch/{item}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+gateway	POST	/api/v1/ops/launch/{item}/{action}	404	{     "message": "The route api/v1/ops/launch/1/1 could not be found." }
+gateway	ANY	/api/v1/ops/{section}/{path?}	404	{     "message": "The route api/v1/ops/1 could not be found." }
+partner-service	POST	/api/v1/launch/{item}/{action}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+billing-service	POST	/api/v1/internal/billing/customer-ops/{cid}/{op}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+company-service	POST	/api/v1/internal/customer-ops/companies/{cid}/{op}	404	{     "message": "The route api/v1/internal/customer-ops/companies/1/1 could not be found." }
+partner-service	POST	/api/v1/partner/delegations/customer/{id}/submissions/{sid}/{verdict}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+partner-service	POST|DELETE	/api/v1/launch/reviewer	403	{"code":"SUPER_ADMIN_REQUIRED","message":"只有平台的超级管理员可以修改","data":null}
+company-service	DELETE	/api/v1/internal/jdy2/delegate-members	422	{"code":"VALIDATION_FAILED","message":"\u53c2\u6570\u9519\u8bef","data":{"errors":{"company_id":["\u4f01\u4e1a\u4e0d\u80fd\u4e3a\u7a7a"],"delegation_id":["delegation id\u4e0d\u80fd\u4e3a\u7a7a"]}}}
+forms-service	DELETE	/api/v1/forms/rules/{id}	422	{"code":"VALIDATION_FAILED","message":"system_id\u3001column_id \u5fc5\u586b"}
+gateway	DELETE	/api/v1/forms/rules/{id}	422	{"code":"VALIDATION_FAILED","message":"system_id\u3001column_id \u5fc5\u586b"}
+gateway	DELETE	/api/v1/oss/uploads/{uploadId}	404	{     "message": "The route api/v1/oss/uploads/1 could not be found." }
+oss-service	DELETE	/api/v1/oss/uploads/{uploadId}	404	{     "message": "The route api/v1/oss/uploads/1 could not be found." }
+datafactory-service	DELETE	/api/v1/connections/{connectionId}	422	{"message":"app id\u4e0d\u80fd\u4e3a\u7a7a","errors":{"app_id":["app id\u4e0d\u80fd\u4e3a\u7a7a"]}}
+datafactory-service	DELETE	/api/v1/file-import/sources/{sourceCode}	422	{"message":"app id\u4e0d\u80fd\u4e3a\u7a7a","errors":{"app_id":["app id\u4e0d\u80fd\u4e3a\u7a7a"]}}
+datafactory-service	DELETE	/api/v1/flows/{flowId}	422	{"message":"app id\u4e0d\u80fd\u4e3a\u7a7a","errors":{"app_id":["app id\u4e0d\u80fd\u4e3a\u7a7a"]}}
+site-service	DELETE	/api/v1/website/market/editor-sections/{key}	404	{"code":"NOT_FOUND","message":"资源不存在","data":null}
+ai-service	DELETE	/api/v1/ai/platform-rules/{rule}	404	{"code":"NOT_FOUND","message":"\u6ca1\u6709\u8fd9\u6761\u89c4\u5219\u3002"}
+partner-service	DELETE	/api/v1/partner/coop/partner/blocks/{id}	404	{"code":"NOT_FOUND","message":"记录不存在","data":null}
+partner-service	DELETE	/api/v1/partner/team/{userId}	404	{"code":"PARTNER_NOT_FOUND","message":"团队成员不存在","data":null}
+billing-service	DELETE	/api/v1/internal/billing/sandbox-companies/{id}	404	{"code":"NOT_FOUND","message":"沙箱企业没有登记","data":null}
+company-service	DELETE	/api/v1/internal/jdy2/sandbox-companies/{id}	404	{"code":"NOT_A_SANDBOX","message":"这家企业不是沙箱，拒绝销毁","data":null}
+forms-service	DELETE	/api/v1/internal/jdy2/form-definitions/{id}	403	{"code":"INSTALLER_UNDO_TOKEN_REQUIRED","message":"installer undo token required","data":null}
+partner-service	DELETE	/api/v1/internal/partner/market/fulfil/trial-sandboxes/{no}	404	{"code":"NOT_FOUND","message":"演示环境不存在","data":null}
+ai-service	DELETE	/api/v1/ai/platform-content/prompts/{slot}/versions/{version}	404	{     "message": "The route api/v1/ai/platform-content/prompts/1/versions/1 could not be found." }
+company-service	DELETE	/api/v1/internal/jdy2/form-publish/{systemAppId}/{columnId}	403	{"code":"INSTALLER_UNDO_TOKEN_REQUIRED","message":"installer undo token required","data":null}

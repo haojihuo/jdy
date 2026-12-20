@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业官网 · 原型</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329;background:#eef0f3;font-size:14px}
+button{font:inherit;cursor:pointer}
+/* 原型切换栏 */
+.proto-bar{position:sticky;top:0;z-index:50;background:#14161a;color:#fff;display:flex;align-items:center;gap:6px;padding:8px 16px;flex-wrap:wrap}
+.proto-bar b{margin-right:12px;font-size:13px;opacity:.8}
+.proto-bar button{background:#2a2e35;color:#cfd3da;border:0;border-radius:6px;padding:6px 12px;font-size:13px}
+.proto-bar button.on{background:#3370ff;color:#fff}
+.screen{display:none;padding:20px}
+.screen.on{display:block}
+.note{max-width:1280px;margin:0 auto 14px;background:#fffbe6;border:1px solid #ffe58f;border-radius:8px;padding:10px 14px;color:#614700;font-size:13px;line-height:1.7}
+/* 后台通用壳 */
+.admin{max-width:1280px;margin:0 auto;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);display:flex;min-height:760px;overflow:hidden}
+.admin-side{width:188px;background:#f7f8fa;border-right:1px solid #e5e6eb;padding:14px 0;flex-shrink:0}
+.admin-side .logo{font-weight:600;padding:0 18px 14px;color:#3370ff}
+.admin-side a{display:block;padding:9px 18px;color:#4e5969;text-decoration:none;font-size:13px}
+.admin-side a.on{background:#e8f0ff;color:#3370ff;border-right:3px solid #3370ff}
+.admin-side .grp{padding:12px 18px 4px;font-size:12px;color:#86909c}
+.admin-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.admin-head{height:52px;border-bottom:1px solid #e5e6eb;display:flex;align-items:center;padding:0 20px;gap:12px}
+.admin-head h2{font-size:16px;font-weight:600}
+.admin-head .sp{flex:1}
+.btn{border:1px solid #c9cdd4;background:#fff;border-radius:6px;padding:6px 14px;font-size:13px;color:#1f2329}
+.btn.pri{background:#3370ff;border-color:#3370ff;color:#fff}
+.btn.ai{background:linear-gradient(90deg,#7b5cff,#3370ff);border:0;color:#fff}
+.btn.danger{color:#f53f3f;border-color:#f53f3f}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#f2f3f5;color:#4e5969}
+.tag.g{background:#e8ffea;color:#00a870}.tag.b{background:#e8f0ff;color:#3370ff}.tag.o{background:#fff3e8;color:#d25f00}.tag.r{background:#ffece8;color:#f53f3f}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:#4e5969;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;border:1px solid #c9cdd4;border-radius:6px;padding:7px 10px;font:inherit}
+.field textarea{min-height:64px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid #c9cdd4;border-radius:16px;padding:4px 14px;font-size:13px;background:#fff}
+.chip.on{border-color:#3370ff;color:#3370ff;background:#e8f0ff}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid #e5e6eb;padding:10px 12px;text-align:left}
+table.t th{background:#f7f8fa;color:#4e5969;font-weight:500}
+.card{border:1px solid #e5e6eb;border-radius:8px;padding:16px}
+.muted{color:#86909c;font-size:12px}
+
+/* ======= 官网渲染（主题用 CSS 变量） ======= */
+.site{--p:#1F5FBF;--pd:#123d7d;--a:#F29B30;--bg:#fff;--bg2:#f4f7fb;--tx:#1f2329;--tx2:#5b6472;--r:4px;--hf:"PingFang SC","Microsoft YaHei",serif;background:var(--bg);color:var(--tx);font-size:14px}
+.site.t-tech{--p:#00b4d8;--pd:#0b1d33;--a:#36e2a0;--bg:#0f1b2d;--bg2:#13243b;--tx:#e8eef7;--tx2:#9fb0c6;--r:10px;--hf:-apple-system,"PingFang SC",sans-serif}
+.site.t-clean{--p:#222;--pd:#111;--a:#c8102e;--bg:#fff;--bg2:#f6f6f4;--tx:#222;--tx2:#6b6b6b;--r:0;--hf:"Songti SC","STSong",serif}
+.site .wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.s-sec{position:relative}
+.s-sec.sel{outline:2px solid #3370ff;outline-offset:-2px}
+.s-sec.sel::after{content:attr(data-name);position:absolute;top:0;left:0;background:#3370ff;color:#fff;font-size:12px;padding:2px 8px;z-index:3}
+.s-nav{background:var(--bg);border-bottom:1px solid rgba(127,127,127,.15)}
+.s-nav .wrap{display:flex;align-items:center;height:72px;gap:28px}
+.s-logo{display:flex;align-items:center;gap:10px;font-family:var(--hf);font-weight:700;font-size:18px;color:var(--tx)}
+.s-logo i{width:38px;height:38px;border-radius:var(--r);background:var(--p);display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:16px}
+.s-menu{display:flex;gap:26px;margin-left:auto}
+.s-menu span{color:var(--tx);font-size:15px;position:relative;padding:4px 0}
+.s-menu span.on{color:var(--p);border-bottom:2px solid var(--p)}
+.s-tel{color:var(--p);font-weight:600}
+.s-hero{height:460px;background:linear-gradient(120deg,var(--pd),var(--p));color:#fff;display:flex;align-items:center;overflow:hidden}
+.s-hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 22px)}
+.s-hero .wrap{position:relative;width:100%}
+.s-hero h1{font-family:var(--hf);font-size:44px;letter-spacing:2px;margin-bottom:14px}
+.s-hero p{font-size:17px;opacity:.88;max-width:560px;line-height:1.8}
+.s-hero .cta{margin-top:28px;display:inline-block;background:var(--a);color:#fff;padding:12px 30px;border-radius:var(--r);font-size:15px}
+.s-dots{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.s-dots b{width:26px;height:3px;background:rgba(255,255,255,.45)}.s-dots b:first-child{background:#fff}
+.s-pad{padding:64px 0}
+.s-alt{background:var(--bg2)}
+.s-title{text-align:center;margin-bottom:38px}
+.s-title h3{font-family:var(--hf);font-size:30px;color:var(--tx)}
+.s-title small{display:block;color:var(--tx2);letter-spacing:3px;font-size:12px;margin-top:6px;text-transform:uppercase}
+.s-title p{color:var(--tx2);margin-top:10px}
+.s-stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+.s-stats b{display:block;font-size:38px;color:var(--p);font-family:var(--hf)}
+.s-stats span{color:var(--tx2)}
+.s-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.s-svc{background:var(--bg);border:1px solid rgba(127,127,127,.15);border-radius:var(--r);padding:30px 22px;text-align:center}
+.s-svc .ic{width:58px;height:58px;margin:0 auto 16px;border-radius:50%;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);display:flex;align-items:center;justify-content:center;font-size:24px}
+.s-svc h4{font-size:18px;margin-bottom:10px;color:var(--tx)}
+.s-svc p{color:var(--tx2);line-height:1.7;font-size:13px}
+.s-svc a{display:inline-block;margin-top:14px;color:var(--p);font-size:13px}
+.s-about .wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.s-img{border-radius:var(--r);background:linear-gradient(135deg,color-mix(in srgb,var(--p) 35%,#ccc),color-mix(in srgb,var(--a) 30%,#eee));display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.9);font-size:13px}
+.s-about h3{font-family:var(--hf);font-size:28px;margin-bottom:16px}
+.s-about p{color:var(--tx2);line-height:1.9;margin-bottom:12px}
+.s-cases{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.s-case{background:var(--bg);border-radius:var(--r);overflow:hidden;border:1px solid rgba(127,127,127,.15)}
+.s-case .s-img{height:150px;border-radius:0}
+.s-case div{padding:14px 16px}
+.s-case h5{font-size:15px;color:var(--tx)}
+.s-case span{color:var(--tx2);font-size:12px}
+.s-logos{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.s-logos div{height:64px;border:1px solid rgba(127,127,127,.18);border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:var(--tx2);font-size:13px;background:var(--bg)}
+.s-news{display:grid;grid-template-columns:1.2fr 1fr;gap:28px}
+.s-news .big .s-img{height:220px}
+.s-news .big h5{font-size:17px;margin:14px 0 8px}
+.s-news ul{list-style:none}
+.s-news li{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed rgba(127,127,127,.3)}
+.s-news li em{font-style:normal;color:var(--p);font-weight:700;width:56px;text-align:center;font-size:13px;line-height:1.3}
+.s-news li em b{display:block;font-size:22px}
+.s-news li p{color:var(--tx2);font-size:13px;margin-top:4px}
+.s-disc table{width:100%;border-collapse:collapse;background:var(--bg)}
+.s-disc th{background:var(--p);color:#fff;font-weight:500;padding:11px;text-align:left;font-size:13px}
+.s-disc td{padding:11px;border-bottom:1px solid rgba(127,127,127,.18);font-size:13px;color:var(--tx)}
+.s-more{text-align:center;margin-top:22px}.s-more span{border:1px solid var(--p);color:var(--p);padding:8px 26px;border-radius:var(--r);font-size:13px}
+.s-form .wrap{display:grid;grid-template-columns:1fr 1.2fr;gap:40px}
+.s-form .info h3{font-family:var(--hf);font-size:26px;margin-bottom:12px}
+.s-form .info p{color:var(--tx2);line-height:2}
+.s-form .fm{background:var(--bg);border-radius:var(--r);padding:24px;border:1px solid rgba(127,127,127,.15);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.s-form .fm input,.s-form .fm textarea{border:1px solid rgba(127,127,127,.35);background:transparent;color:var(--tx);border-radius:var(--r);padding:10px;font:inherit}
+.s-form .fm textarea{grid-column:1/3;min-height:80px}
+.s-form .fm button{grid-column:1/3;background:var(--p);color:#fff;border:0;border-radius:var(--r);padding:11px}
+.s-cta{background:linear-gradient(90deg,var(--p),var(--pd));color:#fff;text-align:center;padding:52px 0}
+.s-cta h3{font-family:var(--hf);font-size:26px;margin-bottom:16px}
+.s-cta span{background:var(--a);padding:10px 28px;border-radius:var(--r)}
+.s-foot{background:#1b1f27;color:#a3abb8;padding:44px 0 20px;font-size:13px}
+.site.t-clean .s-foot{background:#222}
+.s-foot .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:30px;margin-bottom:28px}
+.s-foot h6{color:#fff;font-size:14px;margin-bottom:12px}
+.s-foot p{line-height:2}
+.s-foot .qr{width:84px;height:84px;background:repeating-conic-gradient(#fff 0 25%,#bbb 0 50%) 0 0/12px 12px;border-radius:4px}
+.s-foot .copy{border-top:1px solid #333a46;padding-top:16px;text-align:center;line-height:1.9}
+
+/* 手机 */
+.phone{width:390px;height:780px;border:12px solid #111;border-radius:44px;overflow:hidden;background:#111;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.phone .scr{width:100%;height:100%;overflow-y:auto;background:#fff;border-radius:30px}
+.site.m .wrap{padding:0 16px}
+.site.m .s-nav .wrap{height:56px}
+.site.m .s-menu,.site.m .s-tel{display:none}
+.site.m .s-burger{display:block;margin-left:auto;font-size:22px;color:var(--tx)}
+.s-burger{display:none}
+.site.m .s-hero{height:300px}.site.m .s-hero h1{font-size:26px}.site.m .s-hero p{font-size:14px}
+.site.m .s-pad{padding:36px 0}
+.site.m .s-title h3{font-size:22px}
+.site.m .s-stats .wrap,.site.m .s-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+.site.m .s-stats b{font-size:26px}
+.site.m .s-svc{padding:18px 10px}
+.site.m .s-about .wrap,.site.m .s-news,.site.m .s-form .wrap{grid-template-columns:1fr;gap:20px}
+.site.m .s-cases{grid-template-columns:1fr 1fr;gap:10px}
+.site.m .s-case .s-img{height:90px}
+.site.m .s-logos{grid-template-columns:repeat(3,1fr)}
+.site.m .s-disc td:nth-child(3),.site.m .s-disc th:nth-child(3),.site.m .s-disc td:nth-child(5),.site.m .s-disc th:nth-child(5){display:none}
+.site.m .s-foot .cols{grid-template-columns:1fr}
+.site.m .s-form .fm{grid-template-columns:1fr}.site.m .s-form .fm textarea,.site.m .s-form .fm button{grid-column:1}
+
+/* 编辑器 */
+.ed{display:flex;flex:1;min-height:0}
+.ed-left{width:250px;border-right:1px solid #e5e6eb;display:flex;flex-direction:column}
+.ed-pages{padding:12px;border-bottom:1px solid #e5e6eb}
+.ed-pages div{padding:6px 10px;border-radius:6px;font-size:13px;color:#4e5969}
+.ed-pages div.on{background:#e8f0ff;color:#3370ff}
+.ed-pages div.sub{padding-left:24px}
+.ed-secs{padding:12px;flex:1;overflow-y:auto}
+.ed-secs h6{font-size:12px;color:#86909c;margin-bottom:8px;font-weight:500;display:flex}
+.ed-secs h6 span{margin-left:auto;color:#3370ff;cursor:pointer}
+.sec-item{display:flex;align-items:center;gap:6px;border:1px solid #e5e6eb;border-radius:6px;padding:7px 8px;margin-bottom:6px;background:#fff;font-size:13px}
+.sec-item.on{border-color:#3370ff;background:#f2f6ff}
+.sec-item.off{opacity:.45}
+.sec-item .h{color:#c9cdd4;cursor:grab}
+.sec-item .n{flex:1;cursor:pointer}
+.sec-item button{border:0;background:none;color:#86909c;font-size:12px;padding:0 2px}
+.ed-mid{flex:1;background:#eceef2;display:flex;flex-direction:column;min-width:0}
+.ed-tool{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #e5e6eb;background:#fff}
+.seg{display:inline-flex;border:1px solid #c9cdd4;border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 12px;font-size:12px}
+.seg button.on{background:#3370ff;color:#fff}
+.ed-canvas{flex:1;overflow:auto;padding:18px}
+.ed-frame{background:#fff;margin:0 auto;box-shadow:0 2px 14px rgba(0,0,0,.12);transform-origin:top center}
+.ed-right{width:300px;border-left:1px solid #e5e6eb;padding:16px;overflow-y:auto}
+.ed-right h4{font-size:15px;margin-bottom:4px}
+.var{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0 16px}
+.var div{border:1px solid #c9cdd4;border-radius:6px;height:46px;font-size:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;color:#4e5969;background:linear-gradient(#e5e6eb 0 0) 8px 8px/40% 6px no-repeat,linear-gradient(#e5e6eb 0 0) 8px 18px/70% 4px no-repeat,#fff}
+.var div.on{border-color:#3370ff;color:#3370ff;box-shadow:0 0 0 2px #e8f0ff}
+.item-row{display:flex;gap:6px;align-items:center;border:1px solid #e5e6eb;border-radius:6px;padding:6px;margin-bottom:6px;font-size:13px}
+.item-row i{width:26px;height:26px;border-radius:4px;background:#e8f0ff;color:#3370ff;font-style:normal;display:flex;align-items:center;justify-content:center}
+.aibox{background:#f5f2ff;border:1px solid #d9cfff;border-radius:8px;padding:10px;font-size:12px;color:#5b3fd6;margin-top:6px}
+
+/* 起稿 */
+.wiz{display:grid;grid-template-columns:420px 1fr;gap:0;flex:1}
+.wiz-l{padding:22px;border-right:1px solid #e5e6eb}
+.wiz-r{padding:22px;background:#f7f8fa}
+.steps{display:flex;gap:6px;margin-bottom:20px}
+.steps div{flex:1;height:4px;border-radius:2px;background:#e5e6eb}
+.steps div.on{background:#3370ff}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plan{background:#fff;border:2px solid transparent;border-radius:10px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.plan.on{border-color:#3370ff}
+.plan .mini{height:330px;overflow:hidden;position:relative}
+.plan .mini .site{width:1240px;transform:scale(.235);transform-origin:top left}
+.plan .pi{padding:12px 14px}
+.plan .pi h5{font-size:14px;margin-bottom:4px}
+.gen-log{background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;line-height:2;color:#4e5969}
+.gen-log b{color:#00a870}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi .card b{display:block;font-size:24px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div class="proto-bar">
+  <b>企业官网原型（示例企业：海川安全卫生评价，虚构）</b>
+  <button data-s="wizard" class="on">① AI 起稿</button>
+  <button data-s="editor">② 页面编辑</button>
+  <button data-s="desktop">③ 官网效果·电脑</button>
+  <button data-s="mobile">④ 官网效果·手机</button>
+  <button data-s="publish">⑤ 域名与发布</button>
+  <button data-s="platform">⑥ 平台后台·站点管理</button>
+</div>
+
+<!-- ① AI 起稿 -->
+<section class="screen on" id="wizard">
+  <div class="note">客户第一次开通官网时进入。左边填公司信息，AI 生成 3 套方案（同样的内容，不同主题和区块组合），客户挑一套进入编辑。AI 只输出「用哪些区块、什么顺序、什么参数和文案」，不写代码。</div>
+  <div class="admin">
+    <div class="admin-side">
+      <div class="logo">津点云 · 企业端</div>
+      <div class="grp">官网</div>
+      <a class="on">AI 起稿</a><a>概览</a><a>页面编辑</a><a>风格</a><a>内容</a><a>站点设置</a><a>域名与发布</a>
+    </div>
+    <div class="admin-main">
+      <div class="admin-head"><h2>创建官网</h2><span class="tag b">每个企业 1 个官网</span><span class="sp"></span><span class="muted">本次起稿约消耗 30 AI 点</span></div>
+      <div class="wiz">
+        <div class="wiz-l">
+          <div class="steps"><div class="on"></div><div class="on"></div><div></div></div>
+          <div class="field"><label>公司名称</label><input value="海川安全卫生评价有限公司"></div>
+          <div class="field"><label>行业</label><select><option>安全评价 / 职业卫生技术服务</option></select></div>
+          <div class="field"><label>主营业务（几句话就行）</label><textarea>职业病危害因素检测与评价、安全评价、节能评估、环境影响评价；服务化工、医药、制造业客户 3000 余家。</textarea></div>
+          <div class="field"><label>所在城市 / 联系电话</label><input value="天津 · 022-0000 0000"></div>
+          <div class="field"><label>风格偏好</label>
+            <div class="chips"><span class="chip on">稳重专业</span><span class="chip">科技感</span><span class="chip">简约大气</span><span class="chip">亲和</span></div></div>
+          <div class="field"><label>需要哪些栏目（AI 已按行业预选）</label>
+            <div class="chips"><span class="chip on">业务范围</span><span class="chip on">经典案例</span><span class="chip on">项目公示</span><span class="chip on">资讯中心</span><span class="chip on">关于我们</span><span class="chip on">资质实力</span><span class="chip">招聘</span><span class="chip">法规下载</span></div></div>
+          <div class="field"><label>参考网站（可选，只参考栏目结构，不复制文字图片）</label><input placeholder="https://"></div>
+          <div class="field"><label>Logo 与现场照片（可选）</label><input value="logo.png、实验室1.jpg、现场检测.jpg（3 个文件）"></div>
+          <button class="btn ai" style="width:100%;padding:10px">✦ 重新生成 3 套方案</button>
+        </div>
+        <div class="wiz-r">
+          <div class="gen-log"><b>✓</b> 已生成导航：首页 / 业务范围（4 个子栏目）/ 经典案例 / 项目公示 / 资讯中心 / 关于我们 / 联系我们<br><b>✓</b> 已生成首页 9 个区块、文案 1,860 字、SEO 标题与描述<br><b>✓</b> 已为你建好 4 张内容表单：新闻、案例、项目公示、资质证书（各放了 2 条示例，可删）</div>
+          <div class="plans">
+            <div class="plan on" data-plan="t-steady"><div class="mini"><div class="site" data-render="home"></div></div><div class="pi"><h5>方案 A · 稳重蓝 <span class="tag g">推荐</span></h5><span class="muted">轮播大图 + 服务四宫格 + 项目公示上首页</span></div></div>
+            <div class="plan" data-plan="t-tech"><div class="mini"><div class="site t-tech" data-render="home"></div></div><div class="pi"><h5>方案 B · 科技深色</h5><span class="muted">数据亮点突出，适合强调检测能力</span></div></div>
+            <div class="plan" data-plan="t-clean"><div class="mini"><div class="site t-clean" data-render="home"></div></div><div class="pi"><h5>方案 C · 简约白</h5><span class="muted">留白多，衬线标题，偏品牌感</span></div></div>
+          </div>
+          <div style="text-align:right;margin-top:18px"><button class="btn">都不满意，换一批</button> <button class="btn pri" onclick="go('editor')">用方案 A 开始编辑 →</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 页面编辑 -->
+<section class="screen" id="editor">
+  <div class="note">左边是页面和区块（可点选、上下移动、隐藏，试试看），中间实时预览，右边改当前区块的参数。客户只能在区块范围内调整，调不坏页面。「AI 改写」只改文案。</div>
+  <div class="admin" style="min-height:820px">
+    <div class="admin-side">
+      <div class="logo">津点云 · 企业端</div>
+      <div class="grp">官网</div>
+      <a>概览</a><a class="on">页面编辑</a><a>风格</a><a>内容</a><a>站点设置</a><a>域名与发布</a>
+    </div>
+    <div class="admin-main">
+      <div class="admin-head"><h2>页面编辑 · 首页</h2><span class="tag o">有未发布的修改</span><span class="sp"></span><button class="btn">撤销</button><button class="btn">预览新窗口</button><button class="btn pri" onclick="go('publish')">发布</button></div>
+      <div class="ed">
+        <div class="ed-left">
+          <div class="ed-pages">
+            <div class="on">🏠 首页</div><div>业务范围</div><div class="sub">职业卫生</div><div class="sub">安全评价</div><div>经典案例 <span class="muted">列表页</span></div><div>项目公示 <span class="muted">列表页</span></div><div>资讯中心 <span class="muted">列表页</span></div><div>关于我们</div><div>联系我们</div>
+          </div>
+          <div class="ed-secs"><h6>首页区块 <span>+ 添加区块</span></h6><div id="secList"></div></div>
+        </div>
+        <div class="ed-mid">
+          <div class="ed-tool"><div class="seg" id="devSeg"><button class="on" data-d="pc">电脑</button><button data-d="m">手机</button></div><span class="sp" style="flex:1"></span>
+            <span class="muted">主题</span><div class="seg" id="themeSeg"><button class="on" data-t="">稳重蓝</button><button data-t="t-tech">科技深色</button><button data-t="t-clean">简约白</button></div></div>
+          <div class="ed-canvas"><div class="ed-frame" id="frame"><div class="site" id="edSite"></div></div></div>
+        </div>
+        <div class="ed-right" id="props"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 电脑 -->
+<section class="screen" id="desktop">
+  <div class="note">发布后访客看到的效果，由「主题 + 区块 + 内容」渲染成静态网页。切换主题看同一份内容在三套主题下的样子：
+    <span class="seg" id="themeSeg2" style="vertical-align:middle;margin-left:8px"><button class="on" data-t="">稳重蓝</button><button data-t="t-tech">科技深色</button><button data-t="t-clean">简约白</button></span></div>
+  <div style="max-width:1280px;margin:0 auto;box-shadow:0 2px 16px rgba(0,0,0,.12)"><div class="site" id="pcSite"></div></div>
+</section>
+
+<!-- ④ 手机 -->
+<section class="screen" id="mobile">
+  <div class="note">同一份配置自动适配手机：导航折叠成菜单，宫格变两列，表格隐藏次要列。客户不用单独做手机版。</div>
+  <div style="display:flex;gap:40px;justify-content:center">
+    <div class="phone"><div class="scr"><div class="site m" id="mSite1"></div></div></div>
+    <div class="phone"><div class="scr"><div class="site m t-tech" id="mSite2"></div></div></div>
+  </div>
+</section>
+
+<!-- ⑤ 域名与发布 -->
+<section class="screen" id="publish">
+  <div class="note">发布 = 生成一版静态网页并切换上线；每次发布留一个版本，可一键回滚。自有域名要先在我们机房完成接入备案。</div>
+  <div class="admin">
+    <div class="admin-side">
+      <div class="logo">津点云 · 企业端</div>
+      <div class="grp">官网</div>
+      <a>概览</a><a>页面编辑</a><a>风格</a><a>内容</a><a>站点设置</a><a class="on">域名与发布</a>
+    </div>
+    <div class="admin-main">
+      <div class="admin-head"><h2>域名与发布</h2><span class="sp"></span><button class="btn pri">发布当前修改</button></div>
+      <div style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <div class="card"><h4 style="margin-bottom:12px">访问地址</h4>
+          <table class="t">
+            <tr><th>域名</th><th>类型</th><th>HTTPS</th><th>状态</th></tr>
+            <tr><td>haichuan.site.example.cn</td><td>平台二级域名</td><td><span class="tag g">有效</span></td><td><span class="tag g">已上线</span></td></tr>
+            <tr><td>www.haichuan-demo.cn</td><td>自有域名</td><td><span class="tag g">自动续期 · 剩 81 天</span></td><td><span class="tag g">已上线</span></td></tr>
+            <tr><td>haichuan-demo.cn</td><td>自有域名</td><td><span class="tag o">签发中</span></td><td><span class="tag o">等待 DNS 生效</span></td></tr>
+          </table>
+          <div style="margin-top:14px" class="muted">绑定步骤：① 在域名服务商添加 CNAME → <code>sites.example.cn</code> 与 TXT 验证记录 ② 平台自动验证并申请证书 ③ 证书过期前 30 天自动续期，失败会通知你。<br>⚠ 域名需已在我们的接入商完成接入备案，否则无法访问。</div>
+          <button class="btn" style="margin-top:12px">+ 绑定自有域名</button>
+        </div>
+        <div class="card"><h4 style="margin-bottom:12px">发布前检查</h4>
+          <table class="t">
+            <tr><td>ICP 备案号已填写</td><td><span class="tag g">通过</span></td></tr>
+            <tr><td>敏感词与外链检查</td><td><span class="tag g">通过</span></td></tr>
+            <tr><td>图片都已替换为自有图片</td><td><span class="tag o">还有 3 张平台示例图</span></td></tr>
+            <tr><td>留言表单已关联到「官网线索」表单</td><td><span class="tag g">通过</span></td></tr>
+            <tr><td>SEO 标题与描述</td><td><span class="tag g">已由 AI 生成</span></td></tr>
+          </table>
+        </div>
+        <div class="card" style="grid-column:1/3"><h4 style="margin-bottom:12px">发布记录</h4>
+          <table class="t">
+            <tr><th>版本</th><th>时间</th><th>操作人</th><th>说明</th><th>状态</th><th></th></tr>
+            <tr><td>v7</td><td>2026-12-09 16:20</td><td>张经理</td><td>首页新增项目公示区块</td><td><span class="tag g">线上</span></td><td></td></tr>
+            <tr><td>v6</td><td>2026-12-08 10:02</td><td>张经理</td><td>更换首屏大图</td><td><span class="tag">历史</span></td><td><a href="#">预览</a> · <a href="#">回滚到此版</a></td></tr>
+            <tr><td>v5</td><td>2026-12-05 09:41</td><td>系统</td><td>新闻表单新增 1 条，自动更新资讯页</td><td><span class="tag">历史</span></td><td><a href="#">预览</a> · <a href="#">回滚到此版</a></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 平台后台 -->
+<section class="screen" id="platform">
+  <div class="note">平台运营看到的所有企业官网：可代客调整（需客户授权）、挂专属区块、违规一键下线。区块库和主题库也在这里维护，服务商做的主题审核后上架。</div>
+  <div class="admin">
+    <div class="admin-side">
+      <div class="logo">津点云 · 平台后台</div>
+      <div class="grp">企业官网</div>
+      <a class="on">站点管理</a><a>主题库</a><a>区块库</a><a>专属区块审核</a><a>内容安全</a><a>行业起稿模板</a><a>行业图库</a>
+    </div>
+    <div class="admin-main">
+      <div class="admin-head"><h2>站点管理</h2><span class="sp"></span><input placeholder="搜索企业 / 域名" style="border:1px solid #c9cdd4;border-radius:6px;padding:6px 10px;width:220px"></div>
+      <div style="padding:20px">
+        <div class="kpi">
+          <div class="card"><span class="muted">已开通官网</span><b>128</b></div>
+          <div class="card"><span class="muted">已上线</span><b>97</b></div>
+          <div class="card"><span class="muted">待审核（内容安全）</span><b style="color:#d25f00">4</b></div>
+          <div class="card"><span class="muted">证书 30 天内到期</span><b style="color:#f53f3f">2</b></div>
+        </div>
+        <table class="t">
+          <tr><th>企业</th><th>域名</th><th>主题</th><th>专属区块</th><th>最近发布</th><th>状态</th><th>操作</th></tr>
+          <tr><td>海川安全卫生评价</td><td>www.haichuan-demo.cn</td><td>稳重蓝</td><td>—</td><td>今天 16:20</td><td><span class="tag g">上线</span></td><td><a href="#">查看</a> · <a href="#">代客调整</a> · <a href="#">挂专属区块</a> · <a href="#" style="color:#f53f3f">下线</a></td></tr>
+          <tr><td>示例制造有限公司</td><td>shili.site.example.cn</td><td>科技深色</td><td><span class="tag b">3D 产品展示</span></td><td>昨天</td><td><span class="tag g">上线</span></td><td><a href="#">查看</a> · <a href="#">代客调整</a> · <a href="#" style="color:#f53f3f">下线</a></td></tr>
+          <tr><td>某贸易公司</td><td>maoyi.site.example.cn</td><td>简约白</td><td>—</td><td>12-06</td><td><span class="tag o">待审核：外链 2 处</span></td><td><a href="#">审核</a></td></tr>
+          <tr><td>某检测中心</td><td>—</td><td>稳重蓝</td><td>—</td><td>未发布</td><td><span class="tag">编辑中</span></td><td><a href="#">查看</a></td></tr>
+          <tr><td>某科技公司</td><td>www.kj-demo.com</td><td>科技深色</td><td>—</td><td>11-20</td><td><span class="tag r">已下线（欠费）</span></td><td><a href="#">恢复</a></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===== 站点配置：这就是 AI 起稿输出、客户编辑的那份数据 ===== */
+const SECTIONS=[
+ {id:'nav',type:'导航栏',variant:'通栏',on:true},
+ {id:'hero',type:'首屏大图',variant:'轮播',on:true,props:{title:'专业评价 守护每一个岗位的安全',sub:'职业卫生检测评价、安全评价、节能评估、环境影响评价一站式技术服务，全程项目跟踪，一对一解决方案。',btn:'了解我们的业务'}},
+ {id:'stats',type:'数据亮点',variant:'横排数字',on:true},
+ {id:'svc',type:'服务宫格',variant:'图标四列',on:true,props:{title:'我们的服务',items:[['☢','职业卫生','职业病危害因素检测、现状评价、控制效果评价'],['⛑','安全评价','安全预评价、验收评价、现状评价与专项咨询'],['⚡','节能评估','固定资产投资项目节能评估与能源审计'],['🌿','环境影响','环境影响评价、排污许可与竣工环保验收']]}},
+ {id:'about',type:'图文介绍',variant:'左图右文',on:true},
+ {id:'cases',type:'案例墙',variant:'网格卡片',on:true},
+ {id:'disc',type:'项目公示',variant:'表格',on:true},
+ {id:'news',type:'新闻列表',variant:'左大右小',on:true},
+ {id:'logos',type:'合作伙伴',variant:'logo 墙',on:true},
+ {id:'form',type:'留言表单',variant:'左信息右表单',on:true},
+ {id:'cta',type:'号召横幅',variant:'通栏背景',on:false},
+ {id:'foot',type:'页脚',variant:'多列',on:true},
+];
+const R={
+ nav:()=>`<div class="s-nav"><div class="wrap"><div class="s-logo"><i>海</i>海川安全卫生评价</div><div class="s-menu"><span class="on">首页</span><span>业务范围</span><span>经典案例</span><span>项目公示</span><span>资讯中心</span><span>关于我们</span><span>联系我们</span></div><div class="s-tel">☎ 022-0000 0000</div><div class="s-burger">☰</div></div></div>`,
+ hero:s=>`<div class="s-hero"><div class="wrap"><h1>${s.props.title}</h1><p>${s.props.sub}</p><span class="cta">${s.props.btn} →</span></div><div class="s-dots"><b></b><b></b><b></b></div></div>`,
+ stats:()=>`<div class="s-stats s-pad" style="padding:40px 0"><div class="wrap">${[['3000+','服务客户'],['15','年行业经验'],['86','专业技术人员'],['甲级','资质等级']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div></div>`,
+ svc:s=>`<div class="s-pad s-alt"><div class="wrap"><div class="s-title"><h3>${s.props.title}</h3><small>What we do</small><p>一对一的专业解决方案，全程项目跟踪</p></div><div class="s-grid">${s.props.items.map(i=>`<div class="s-svc"><div class="ic">${i[0]}</div><h4>${i[1]}</h4><p>${i[2]}</p><a>查看详情 →</a></div>`).join('')}</div></div></div>`,
+ about:()=>`<div class="s-pad s-about"><div class="wrap"><div class="s-img" style="height:320px">公司照片（客户上传）</div><div><h3>关于海川</h3><p>海川安全卫生评价有限公司成立于 2011 年，是具备职业卫生技术服务与安全评价资质的第三方技术服务机构，拥有独立检测实验室。</p><p>我们坚持「科学、公正、严谨、高效」，为化工、医药、制造、能源等行业客户提供合规与风险管理的全周期服务。</p><span class="s-more" style="text-align:left;display:block;margin-top:18px"><span>了解更多</span></span></div></div></div>`,
+ cases:()=>`<div class="s-pad s-alt"><div class="wrap"><div class="s-title"><h3>经典案例</h3><small>Cases</small><p>数据来自「案例」表单 · 最新 6 条</p></div><div class="s-cases">${['某化工集团 年度职业病危害因素检测','某制药企业 控制效果评价','某航油公司 安全现状评价','某生物科技 预评价与验收','某汽车零部件 节能评估','某港口企业 环境影响评价'].map(t=>`<div class="s-case"><div class="s-img">项目现场图</div><div><h5>${t}</h5><span>2026 · 已完成</span></div></div>`).join('')}</div></div></div>`,
+ disc:()=>`<div class="s-pad s-disc"><div class="wrap"><div class="s-title"><h3>项目公示</h3><small>Project disclosure</small><p>按规定公开技术服务信息 · 数据自动来自业务系统</p></div><table><tr><th>项目名称</th><th>委托单位</th><th>服务类别</th><th>完成时间</th><th>报告编号</th></tr>${[['年度职业病危害因素定期检测','某化工股份有限公司','职业卫生检测','2026-12-02','HC-JC-2026-318'],['职业病危害现状评价','某药业股份有限公司','现状评价','2026-11-27','HC-PJ-2026-102'],['安全验收评价','某物流有限公司','安全评价','2026-11-20','HC-AQ-2026-077'],['控制效果评价','某新材料有限公司','控制效果评价','2026-11-14','HC-KZ-2026-041']].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table><div class="s-more"><span>查看全部公示 →</span></div></div></div>`,
+ news:()=>`<div class="s-pad s-alt"><div class="wrap"><div class="s-title"><h3>资讯中心</h3><small>News</small></div><div class="s-news"><div class="big"><div class="s-img">新闻配图</div><h5>公司顺利通过职业卫生技术服务机构资质复审</h5><p style="color:var(--tx2);line-height:1.8;font-size:13px">近日，经专家组现场评审，我公司顺利通过资质复审……</p></div><ul>${[['09','12','新版《工作场所有害因素职业接触限值》解读','重点变化与企业应对'],['28','11','冬季化工企业安全生产检查要点','防冻、防中毒、防火'],['15','11','公司开展实验室能力比对活动','全部项目结果满意']].map(n=>`<li><em><b>${n[0]}</b>2026-${n[1]}</em><div><h5>${n[2]}</h5><p>${n[3]}</p></div></li>`).join('')}</ul></div></div></div>`,
+ logos:()=>`<div class="s-pad"><div class="wrap"><div class="s-title"><h3>服务企业</h3><small>Partners</small><p>累计为 3000 余家企业提供技术服务</p></div><div class="s-logos">${Array.from({length:12},(_,i)=>`<div>客户 LOGO ${i+1}</div>`).join('')}</div></div></div>`,
+ form:()=>`<div class="s-pad s-alt s-form"><div class="wrap"><div class="info"><h3>预约咨询</h3><p>📍 天津市滨海新区示例路 1 号<br>☎ 022-0000 0000<br>✉ service@haichuan-demo.cn<br>工作日 8:30–17:30，提交后 1 个工作日内回电</p><p class="muted" style="margin-top:8px">提交的留言会进入企业的「官网线索」表单</p></div><div class="fm"><input placeholder="姓名"><input placeholder="电话"><input placeholder="公司名称"><input placeholder="需要的服务"><textarea placeholder="简单描述您的需求"></textarea><button>提交预约</button></div></div></div>`,
+ cta:()=>`<div class="s-cta"><h3>需要一份合规体检？</h3><span>立即预约免费咨询</span></div>`,
+ foot:()=>`<div class="s-foot"><div class="wrap"><div class="cols"><div><h6>海川安全卫生评价有限公司</h6><p>地址：天津市滨海新区示例路 1 号<br>电话：022-0000 0000<br>邮箱：service@haichuan-demo.cn</p></div><div><h6>业务范围</h6><p>职业卫生<br>安全评价<br>节能评估<br>环境影响</p></div><div><h6>快速链接</h6><p>项目公示<br>资讯中心<br>关于我们<br>招聘信息</p></div><div><h6>微信公众号</h6><div class="qr"></div></div></div><div class="copy">Copyright © 2026 海川安全卫生评价有限公司 版权所有 ｜ 津ICP备00000000号-1 ｜ 技术支持：津点云</div></div></div>`,
+};
+function renderSite(el,opt={}){
+  el.innerHTML=SECTIONS.filter(s=>s.on).map(s=>`<div class="s-sec ${opt.sel===s.id?'sel':''}" data-id="${s.id}" data-name="${s.type} · ${s.variant}">${R[s.id](s)}</div>`).join('');
+  if(opt.onPick) el.querySelectorAll('.s-sec').forEach(d=>d.onclick=()=>opt.onPick(d.dataset.id));
+}
+/* 切换画面 */
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('.proto-bar button').forEach(b=>b.classList.toggle('on',b.dataset.s===id));window.scrollTo(0,0);refresh();}
+document.querySelectorAll('.proto-bar button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+document.querySelectorAll('.plan').forEach(p=>p.onclick=()=>{document.querySelectorAll('.plan').forEach(x=>x.classList.toggle('on',x===p))});
+
+/* 编辑器 */
+let sel='svc',dev='pc',theme='';
+function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cb(b)})}
+seg('devSeg',b=>{dev=b.dataset.d;refresh()});
+seg('themeSeg',b=>{theme=b.dataset.t;refresh()});
+seg('themeSeg2',b=>{document.getElementById('pcSite').className='site '+b.dataset.t});
+function move(id,d){const i=SECTIONS.findIndex(s=>s.id===id),j=i+d;if(j<1||j>=SECTIONS.length-1)return;[SECTIONS[i],SECTIONS[j]]=[SECTIONS[j],SECTIONS[i]];refresh()}
+function toggle(id){const s=SECTIONS.find(s=>s.id===id);s.on=!s.on;refresh()}
+function pick(id){sel=id;refresh()}
+function propsPanel(){
+  const s=SECTIONS.find(x=>x.id===sel);
+  const vars={'服务宫格':['图标四列','左图右文','卡片悬浮'],'首屏大图':['轮播','单图+标语','视频背景'],'新闻列表':['左大右小','图文列表','卡片']}[s.type]||[s.variant,'变体 2','变体 3'];
+  let body='';
+  if(s.id==='svc') body=`<div class="field"><label>区块标题</label><input value="${s.props.title}" oninput="SECTIONS.find(x=>x.id==='svc').props.title=this.value;refreshPreview()"></div><div class="field"><label>每行几个</label><select><option>4</option><option>3</option><option>2</option></select></div><label class="muted">服务项（拖动排序，最多 8 项）</label><div style="margin-top:6px">${s.props.items.map(i=>`<div class="item-row"><i>${i[0]}</i><span style="flex:1">${i[1]}</span><span class="muted">编辑</span></div>`).join('')}</div><button class="btn" style="width:100%;margin-top:4px">+ 添加服务项</button>`;
+  else if(s.id==='hero') body=`<div class="field"><label>主标题</label><input value="${s.props.title}" oninput="SECTIONS.find(x=>x.id==='hero').props.title=this.value;refreshPreview()"></div><div class="field"><label>副标题</label><textarea oninput="SECTIONS.find(x=>x.id==='hero').props.sub=this.value;refreshPreview()">${s.props.sub}</textarea></div><div class="field"><label>按钮文字 / 跳转</label><input value="${s.props.btn} → 业务范围"></div><div class="field"><label>幻灯片</label><div class="item-row"><i>1</i><span style="flex:1">实验室.jpg</span></div><div class="item-row"><i>2</i><span style="flex:1">现场检测.jpg</span></div><div class="item-row"><i>3</i><span style="flex:1">平台示例图 <span class="tag o">建议替换</span></span></div></div><div class="field"><label>高度</label><input type="range" min="300" max="700" value="460"></div>`;
+  else if(['cases','disc','news'].includes(s.id)) body=`<div class="field"><label>数据来源（低代码表单）</label><select><option>${{cases:'案例',disc:'项目公示',news:'新闻'}[s.id]}</option></select></div><div class="field"><label>筛选</label><input value="「是否公开」= 是"></div><div class="field"><label>排序 / 显示条数</label><input value="按完成时间倒序 · ${s.id==='disc'?4:6} 条"></div><button class="btn" style="width:100%">去表单里管理内容 ↗</button><div class="aibox">内容在表单里增删改后，官网会在几分钟内自动更新对应页面，不用重新发布。</div>`;
+  else body=`<div class="field"><label>标题</label><input value="${s.type}"></div><div class="muted">（原型里只做了 首屏大图 / 服务宫格 / 案例 / 公示 / 新闻 的参数面板）</div>`;
+  document.getElementById('props').innerHTML=`<h4>${s.type}</h4><span class="muted">区块 · ${s.on?'显示中':'已隐藏'}</span><div style="margin-top:14px" class="muted">样式变体</div><div class="var">${vars.map(v=>`<div class="${v===s.variant?'on':''}">${v}</div>`).join('')}</div>${body}<div style="margin-top:16px;border-top:1px solid #e5e6eb;padding-top:14px"><button class="btn ai" style="width:100%">✦ AI 改写这个区块的文案</button><div class="aibox">AI 只改文字，不改区块结构。可选：更专业 / 更简洁 / 突出资质 / 突出案例</div></div>`;
+}
+function refreshPreview(){
+  const el=document.getElementById('edSite');el.className='site '+theme+(dev==='m'?' m':'');
+  const fr=document.getElementById('frame');fr.style.width=dev==='m'?'390px':'1180px';
+  renderSite(el,{sel,onPick:pick});
+  const cv=document.querySelector('.ed-canvas');if(dev==='pc'&&cv.clientWidth>0){fr.style.zoom=Math.min(1,(cv.clientWidth-36)/1180)}else{fr.style.zoom=1}
+}
+function refresh(){
+  document.getElementById('secList').innerHTML=SECTIONS.map((s,i)=>`<div class="sec-item ${s.id===sel?'on':''} ${s.on?'':'off'}"><span class="h">⋮⋮</span><span class="n" onclick="pick('${s.id}')">${s.type}<br><span class="muted">${s.variant}</span></span>${i>0&&i<SECTIONS.length-1?`<button onclick="move('${s.id}',-1)" title="上移">▲</button><button onclick="move('${s.id}',1)" title="下移">▼</button><button onclick="toggle('${s.id}')" title="显示/隐藏">${s.on?'👁':'⊘'}</button>`:'<span class="muted">固定</span>'}</div>`).join('');
+  propsPanel();refreshPreview();
+  renderSite(document.getElementById('pcSite'));
+  renderSite(document.getElementById('mSite1'));renderSite(document.getElementById('mSite2'));
+  document.querySelectorAll('[data-render]').forEach(el=>renderSite(el));
+}
+window.addEventListener('resize',refreshPreview);
+refresh();
+</script>
+</body>
+</html>

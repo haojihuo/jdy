@@ -1,0 +1,1865 @@
+{
+  "module": "market",
+  "module_label": "应用市场（买家侧）",
+  "entries": [
+    {
+      "id": "market.not-visible",
+      "title": "看不到「应用市场」菜单怎么办",
+      "support": "partial",
+      "summary": "应用市场已对企业开放，左侧菜单应该有「应用市场」。看不到时先刷新或重新登录；采购清单、询价、服务工单这几个子菜单目前未开放，看不到是正常的。",
+      "can": [
+        "左侧菜单「应用市场」下有市场首页、分类与搜索、我的应用、市场订单、售后、采购申请、收藏与关注"
+      ],
+      "cannot": [
+        "采购清单、询价与报价、服务工单目前未开放，菜单不显示，需由平台开启",
+        "企业管理员没有自助开关市场功能的入口"
+      ],
+      "steps": [
+        "刷新页面，或退出后重新登录",
+        "看左侧菜单是否有「应用市场」",
+        "仍没有的话，联系平台客服核实本企业的菜单"
+      ],
+      "alternatives": [
+        "暂时打不开市场时，可用「AI 生成」直接搭建系统"
+      ],
+      "nav": [
+        {
+          "label": "打开市场首页",
+          "path": "/app-market/home"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "市场入口不受套餐限制，但安装应用会占用系统数、成员等套餐额度。",
+      "switches": [
+        "MARKET_ENABLED",
+        "MARKET_CART_ENABLED",
+        "MARKET_QUOTE_ENABLED",
+        "MARKET_SERVICE_PRODUCTS_ENABLED"
+      ],
+      "questions": [
+        "为什么没有应用市场菜单",
+        "应用市场在哪里",
+        "怎么开通应用市场",
+        "市场入口找不到",
+        "有应用商店吗",
+        "别人有应用市场我为什么没有"
+      ],
+      "keywords": [
+        "应用市场",
+        "应用商店",
+        "菜单",
+        "入口",
+        "没有菜单",
+        "开通",
+        "市场开关"
+      ],
+      "related": [
+        "market.browse-search"
+      ],
+      "sources": [
+        {
+          "path": "market-service/config/market.php:33",
+          "note": "市场总开关与各子功能开关，默认全关，关闭时写接口回 FEATURE_DISABLED"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-routes.ts:35",
+          "note": "所有市场页面都要求服务端下发菜单才能进入"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-features.ts:1",
+          "note": "购物车 / 询价 / 服务工单按菜单是否下发来判断开关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "market.browse-search",
+      "title": "在应用市场怎么找应用、按字段名搜索",
+      "support": "yes",
+      "summary": "在「应用市场」首页或「分类与搜索」输入关键词即可，支持按应用、模板甚至字段名搜（如「隐患等级」）；可按分类、类型、行业、价格、是否免费筛选，并最多 4 个商品对比。",
+      "can": [
+        "搜索框提示：搜应用、模板、字段名",
+        "筛选：分类、类型、行业、价格区间、「只看免费」、「我能直接装」",
+        "勾「我能直接装」会按本企业的系统数、功能开关等预检后过滤",
+        "每个商品可勾选加入对比，最多 4 个，点「开始对比」并排看",
+        "商品详情有系统结构（表单、字段、审批节点、打印模板、看板数）、评价、版本记录",
+        "首页有专题和推荐"
+      ],
+      "steps": [
+        "左侧菜单点「应用市场」→「分类与搜索」",
+        "输入关键词，按需用分类、类型、价格等筛选",
+        "点商品卡片进入详情，看「系统结构」「评价」",
+        "需要对比时勾选多个商品，点「开始对比」"
+      ],
+      "nav": [
+        {
+          "label": "打开市场首页",
+          "path": "/app-market/home"
+        },
+        {
+          "label": "打开分类与搜索",
+          "path": "/app-market/search"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么搜应用",
+        "能按字段名搜吗",
+        "怎么筛选免费的应用",
+        "能对比几个应用吗",
+        "怎么知道这个应用我能不能装",
+        "市场里有哪些类型的商品",
+        "怎么找行业模板"
+      ],
+      "keywords": [
+        "应用市场",
+        "搜索",
+        "分类",
+        "筛选",
+        "对比",
+        "模板",
+        "字段名搜索",
+        "只看免费",
+        "我能直接装",
+        "专题"
+      ],
+      "related": [
+        "market.search-not-found",
+        "market.favorites"
+      ],
+      "shot": {
+        "path": "/app-market/search",
+        "what": "搜索框、筛选条和「我能直接装」勾选"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/search/index.vue:1",
+          "note": "搜索框占位、筛选项、对比最多 4 个"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/index.vue:474",
+          "note": "详情页标签：介绍、结构、评价、问答、版本等"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.search-not-found",
+      "title": "市场里搜不到想要的应用怎么办",
+      "support": "partial",
+      "summary": "搜不到时，可以让 AI 生成，或订阅「上架了通知我」，也可以去合作伙伴名录找人定制。「发起询价」目前未开放。",
+      "can": [
+        "「让 AI 生成」：跳到 AI 生成页，按你搜的词描述需求，几分钟生成系统",
+        "「找服务商定制」：进「服务商名录」自己挑",
+        "「上架了通知我」：订阅关键词，有相关应用上架会发站内信"
+      ],
+      "cannot": [
+        "「发起询价」目前未开放，按钮不显示，需由平台开启"
+      ],
+      "steps": [
+        "在「分类与搜索」搜不到时，看页面下方给出的选项",
+        "点「去 AI 生成」或「用 AI 生成「关键词」」，或点「服务商名录」",
+        "想等上架，输入关键词点「通知我」"
+      ],
+      "alternatives": [
+        "也可以在「收藏与关注」的「到货通知」标签里管理已订阅的关键词"
+      ],
+      "nav": [
+        {
+          "label": "打开分类与搜索",
+          "path": "/app-market/search"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_QUOTE_ENABLED"
+      ],
+      "questions": [
+        "没有我要的应用怎么办",
+        "搜不到想要的系统",
+        "能让别人帮我做一个吗",
+        "有新应用上架能通知我吗",
+        "能定制开发吗",
+        "市场没有进销存吗"
+      ],
+      "keywords": [
+        "搜不到",
+        "定制",
+        "上架通知",
+        "到货通知",
+        "找服务商",
+        "AI 生成",
+        "询价"
+      ],
+      "related": [
+        "market.quote",
+        "market.favorites"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/modules/zero-paths.vue:1",
+          "note": "三条路：让 AI 生成 / 找服务商定制 / 上架了通知我；询价按开关显示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.favorites",
+      "title": "收藏商品、关注服务商和到货通知",
+      "support": "yes",
+      "summary": "详情页点「收藏」，收藏的商品降价或出新版本会发站内信；也能关注服务商、订阅关键词，在「收藏与关注」统一管理。",
+      "can": [
+        "三个标签：「收藏的商品」「关注的服务商」「到货通知」",
+        "到货通知输入关键词（如「设备点检」）点「订阅」，有新应用上架通知你",
+        "已下架的收藏商品会标「商品已下架」",
+        "可随时「取消收藏」「取消关注」「取消订阅」"
+      ],
+      "steps": [
+        "在商品详情页点「收藏」",
+        "左侧菜单点「应用市场」→「收藏与关注」查看和管理"
+      ],
+      "nav": [
+        {
+          "label": "打开收藏与关注",
+          "path": "/app-market/favorites"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么收藏应用",
+        "收藏的东西在哪",
+        "降价了能通知我吗",
+        "怎么关注服务商",
+        "怎么取消收藏",
+        "有新版本能提醒吗"
+      ],
+      "keywords": [
+        "收藏",
+        "关注",
+        "到货通知",
+        "订阅关键词",
+        "取消收藏",
+        "降价提醒",
+        "站内信"
+      ],
+      "related": [
+        "market.search-not-found"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/favorites/index.vue:1",
+          "note": "三个标签与说明文案"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/index.vue:440",
+          "note": "详情页「收藏」按钮"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.cart",
+      "title": "采购清单（购物车）怎么用",
+      "support": "no",
+      "summary": "当前未开放：采购清单（购物车）还没有启用，没有对应菜单和按钮。现在请在商品详情页逐个下单。",
+      "can": [
+        "平台开启后：清单是企业共享的，同事都能加，价格以确认订单为准",
+        "平台开启后：最多 20 项",
+        "平台开启后：勾选多项一起下单，已下架的商品会标「已下架」",
+        "平台开启后：非财务勾选后点「申请采购」，一并提交"
+      ],
+      "cannot": [
+        "目前不能把多个商品放进清单一起结算，需由平台开启",
+        "免费商品不显示「加入采购清单」，直接领取即可",
+        "平台未开启采购清单时没有这个菜单和按钮"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "在商品详情页点「加入采购清单」",
+        "左侧菜单点「应用市场」→「采购清单」",
+        "勾选要买的商品，财务点「去下单」，非财务点「申请采购」"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_CART_ENABLED"
+      ],
+      "questions": [
+        "市场有购物车吗",
+        "怎么一次买多个应用",
+        "采购清单在哪",
+        "同事加的商品我能看到吗",
+        "清单最多放多少",
+        "怎么批量下单"
+      ],
+      "keywords": [
+        "购物车",
+        "采购清单",
+        "批量下单",
+        "加入清单",
+        "共享清单",
+        "去下单"
+      ],
+      "related": [
+        "market.purchase-request",
+        "market.buy-paid"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/cart/index.vue:1",
+          "note": "共享清单说明、勾选下单 / 申请采购"
+        },
+        {
+          "path": "market-service/config/market.php:107",
+          "note": "清单最多 20 行"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/index.vue:455",
+          "note": "「加入采购清单」仅付费商品且开关开启时显示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "财务权限的人在商品详情点「立即购买」逐个下单",
+        "没有财务权限的人在商品详情点「申请采购」，由财务代下单"
+      ]
+    },
+    {
+      "id": "market.buy-paid",
+      "title": "付费应用怎么下单购买",
+      "support": "yes",
+      "summary": "详情页选规格点「立即购买」，进「确认订单」页核对金额、预检能否安装，勾选同意协议后「提交订单并付款」。下单和付款需要财务权限。",
+      "can": [
+        "确认订单页可选「付款后接着安装」：下单成功后点「去安装」，选好负责人再装；也可先买后在「我的应用」安装",
+        "预检会提示装到你企业是否有问题（系统数、功能开关、依赖），没通过的项可以先买、装之前处理",
+        "组合商品中已拥有的子项会按分摊价抵扣，不重复收钱",
+        "订单从「市场订单」查看，状态有待支付、履约中、已交付等"
+      ],
+      "cannot": [
+        "没有财务权限的人只能「申请采购」，由财务代下单",
+        "售后规则要提前知道：未安装可退，已安装按质量问题处理",
+        "优惠券、购物车合并下单、订阅自动续费目前未开放",
+        "余额不足要先充值，对公收款账户目前要向平台客服索取"
+      ],
+      "steps": [
+        "在商品详情页选择规格，点「立即购买」",
+        "在「确认订单」页核对金额，按需勾选「付款后接着安装」、填发票",
+        "勾选「我已阅读并同意《应用市场购买与授权协议》」",
+        "点「提交订单并付款」，在收银台选付款方式并支付"
+      ],
+      "alternatives": [
+        "没有财务权限，点「申请采购」让超级管理员或财务代下单"
+      ],
+      "nav": [
+        {
+          "label": "打开市场首页",
+          "path": "/app-market/home"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "能不能装还取决于套餐的系统数、成员数等额度和功能开关；不够会提示升级。",
+      "questions": [
+        "怎么买应用",
+        "付费应用怎么下单",
+        "下单后马上能用吗",
+        "买了没装怎么办",
+        "能先买后装吗",
+        "买应用需要管理员吗",
+        "订单在哪看"
+      ],
+      "keywords": [
+        "购买",
+        "下单",
+        "立即购买",
+        "确认订单",
+        "付款",
+        "预检",
+        "买断",
+        "订阅",
+        "提交订单并付款"
+      ],
+      "related": [
+        "market.pay-methods",
+        "market.install-where",
+        "market.purchase-request",
+        "market.orders"
+      ],
+      "shot": {
+        "path": "/app-market/home",
+        "what": "商品详情页右侧「立即购买」「加入采购清单」按钮区"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/index.vue:440",
+          "note": "立即购买 / 免费安装 / 申请采购 / 加入采购清单等按钮逻辑"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/checkout/index.vue:255",
+          "note": "付款后接着安装、预检、优惠券、协议勾选"
+        },
+        {
+          "path": "market-service/app/Modules/Trade/Http/Controllers/OrderController.php:155",
+          "note": "非财务时回 need_purchase_request"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.free-install",
+      "title": "免费应用怎么领取和安装",
+      "support": "yes",
+      "summary": "免费应用详情页点「免费安装」，在确认订单页点「确认领取」，不用付款也不要财务权限，然后进安装向导选装到哪。",
+      "can": [
+        "任何有权限的成员都能领取免费应用（不用走采购申请）",
+        "领取后在「我的应用」→「已购授权」里能看到，随时可安装",
+        "免费应用的授权类型显示「免费」",
+        "「安全隐患随手拍」这类免费系统，免费版也能安装；超出套餐额度的个别部件会装不上并给出提示"
+      ],
+      "cannot": [
+        "免费 / 赠品没有退款",
+        "官网主题、区块这类免费素材要在「官网」里使用，目前官网还没有对企业开放"
+      ],
+      "steps": [
+        "打开商品详情，点「免费安装」",
+        "在确认订单页点「确认领取」",
+        "进入安装向导，选择装到哪，点「开始安装」"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "装的时候仍受套餐系统数等额度限制。",
+      "questions": [
+        "免费应用怎么装",
+        "不要钱的模板怎么领",
+        "免费的需要审批吗",
+        "领取后在哪看",
+        "免费应用能退吗"
+      ],
+      "keywords": [
+        "免费应用",
+        "免费安装",
+        "确认领取",
+        "领取",
+        "免费模板",
+        "0 元"
+      ],
+      "related": [
+        "market.install-where",
+        "market.my-apps"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/index.vue:446",
+          "note": "免费商品显示「免费安装」，无财务权限者同样可点"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/checkout/index.vue:346",
+          "note": "0 元订单按钮为「确认领取」"
+        },
+        {
+          "path": "market-service/app/Modules/AfterSale/Services/AfterSales.php:25",
+          "note": "免费 / 赠品不退"
+        },
+        {
+          "path": "product/e2e/E07-应用市场与分销.md",
+          "note": "免费领取和安装实测"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "s-market-install.jpg",
+          "caption": "安装向导，点红框按默认直接装（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "market.pay-methods",
+      "title": "买市场应用能用哪些方式付款",
+      "support": "partial",
+      "summary": "市场订单用费用中心的收银台：钱包余额支付，或「改用对公转账」；支付宝、微信暂未开通。订单 30 分钟内不付自动关闭，选对公转账则保留 7 天。",
+      "can": [
+        "余额支付：现金加赠送金，支付即开通",
+        "对公转账：订单详情点「改用对公转账」，向平台客服索取收款账户后转账、上传回单，平台审核通过后自动付款",
+        "转账核对期间订单状态显示「转账审核中」"
+      ],
+      "cannot": [
+        "微信支付、支付宝没有开通",
+        "没有财务权限的人不能付款",
+        "平台的对公收款账户目前没有在页面上公布，要向平台客服索取"
+      ],
+      "steps": [
+        "提交订单后在收银台选「余额支付」，点「确认支付」",
+        "余额不足时到「费用中心」→「钱包」充值，或在「市场订单」打开订单点「改用对公转账」",
+        "拿到收款账户转账后上传回单，等待平台审核"
+      ],
+      "alternatives": [
+        "余额不足时先在「费用中心」→「钱包」充值，再回订单付款"
+      ],
+      "nav": [
+        {
+          "label": "打开市场订单",
+          "path": "/app-market/orders"
+        },
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_MARKETPLACE_ENABLED",
+        "BILLING_MARKETPLACE_ENABLED",
+        "BILLING_BANK_ACCOUNT_NO"
+      ],
+      "questions": [
+        "买应用怎么付款",
+        "能用支付宝买应用吗",
+        "能对公转账吗",
+        "订单超时了怎么办",
+        "付款后多久开通",
+        "余额不够怎么付"
+      ],
+      "keywords": [
+        "付款",
+        "余额支付",
+        "对公转账",
+        "转账审核",
+        "订单超时",
+        "收银台",
+        "支付方式"
+      ],
+      "related": [
+        "billing.pay-methods",
+        "billing.bank-transfer-flow",
+        "market.orders"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/plan-center/modules/orders-tab.vue:240",
+          "note": "市场订单「改用对公转账」及「含第三方直销商品暂不支持余额支付」提示"
+        },
+        {
+          "path": "market-service/config/market.php:96",
+          "note": "支付超时 30 分钟，转账保留 7 天"
+        },
+        {
+          "path": "billing-service/app/Billing/Payments/OnlineSkeletonChannel.php:30",
+          "note": "在线渠道未开通"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.install-where",
+      "title": "应用装到哪里，安装向导怎么走",
+      "support": "yes",
+      "summary": "在「我的应用」点「安装」进安装向导：先选装到哪（新建系统或装进已有系统，模板可挂到已有表单），再绑定人员与角色、部门，确认后开始安装，可「全部默认，直接装」。",
+      "can": [
+        "系统类应用可选「新建一个系统」（默认用商品名，可改名）或「装进已有系统」并选放在哪个栏目",
+        "模板类（审批流、打印、数据工厂）选「挂到已有系统的某张表单」，字段对不上可手动对应或勾「对不上的字段自动补建」",
+        "AI 小工具可选「装进「AI 小工具」」，组合按各项默认位置安装",
+        "向导共五步：装到哪、人员与角色、绑定部门、确认安装、安装进度",
+        "未绑定的部门不影响安装，装好后按待办补",
+        "装好后点「打开并确认交付」，打开一次就算确认交付，售后期从此起算"
+      ],
+      "cannot": [
+        "一份授权同时只能装 1 个实例，要换装请先卸载",
+        "新建系统会占用套餐的系统数额度，已满需先升级或买系统包"
+      ],
+      "steps": [
+        "左侧菜单点「应用市场」→「我的应用」，在「已购授权」点「安装」",
+        "「装到哪」选新建或已有系统，必要时对应字段",
+        "「人员与角色」「绑定部门」按需选，或直接点「全部默认，直接装」",
+        "在「确认安装」核对，点「开始安装」",
+        "安装完成后点「打开并确认交付」，处理页面上的待办"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "要有该系统的设计权限才能装进已有系统；新建系统受套餐系统数限制。",
+      "questions": [
+        "买了应用装到哪里",
+        "能装进已有系统吗",
+        "怎么新建系统安装",
+        "安装向导怎么走",
+        "字段对不上怎么办",
+        "能装几个",
+        "安装后怎么打开",
+        "部门和角色怎么绑定"
+      ],
+      "keywords": [
+        "安装",
+        "安装向导",
+        "装到哪",
+        "新建系统",
+        "已有系统",
+        "字段映射",
+        "角色绑定",
+        "部门绑定",
+        "确认交付"
+      ],
+      "related": [
+        "market.after-install-edit",
+        "market.install-failed",
+        "market.multi-install"
+      ],
+      "shot": {
+        "path": "/app-market/my-apps",
+        "what": "「已购授权」列表里的「安装」按钮"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/install/index.vue:1",
+          "note": "五步向导、字段映射、「全部默认，直接装」、打开并确认交付"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/modules/target-picker.vue:36",
+          "note": "装到哪的四种形态及选项文案"
+        },
+        {
+          "path": "market-service/app/Modules/License/Services/Installations.php:48",
+          "note": "一份授权同时只能 1 个实例"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-market-install.jpg",
+          "caption": "安装向导，点红框按默认直接装（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "market.after-install-edit",
+      "title": "装了市场的应用能自己改吗",
+      "support": "yes",
+      "summary": "能。装好的应用是归你所有的「副本」，表单、审批、打印、看板、栏目都可以自己改。由服务商维护的「托管」应用目前未开放。",
+      "can": [
+        "表单、打印模板、审批流、看板、栏目都可自行修改",
+        "装进已有系统时也是按「复制」方式安装，可以随便改",
+        "详情页规格说明为「装好后归你所有，可以自由修改」"
+      ],
+      "cannot": [
+        "改过的应用，目前不能保留修改直接升级，只能另装一份新版本",
+        "「托管」类应用目前未开放，需由平台开启"
+      ],
+      "steps": [
+        "进入「我的应用」→「已装实例」，点「打开」进入系统",
+        "到「基础设置」里打开对应的表单、审批流或打印模板修改",
+        "改完按正常流程保存、发布"
+      ],
+      "alternatives": [
+        "自己不会改时，可在「生态合作 → 合作伙伴名录」找合作伙伴协助"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_LICENSE_ENFORCE",
+        "MARKET_SUBSCRIPTION_ENABLED"
+      ],
+      "questions": [
+        "装了市场的应用能自己改吗",
+        "买的应用能改字段吗",
+        "托管和副本有什么区别",
+        "为什么我改不了这个系统",
+        "能不能修改应用的表单",
+        "副本模式是什么",
+        "订阅的应用能自定义吗"
+      ],
+      "keywords": [
+        "副本",
+        "托管",
+        "可修改",
+        "改结构",
+        "自定义",
+        "买断",
+        "订阅",
+        "只读结构",
+        "转副本"
+      ],
+      "related": [
+        "market.upgrade-rollback",
+        "market.uninstall",
+        "market.subscription-expiry"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:56",
+          "note": "副本 / 托管说明文案"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/EnforceMarketLicense.php:25",
+          "note": "设计类操作 COPY 可、MANAGED 回 MARKET_MANAGED_LOCKED；闸门默认关闭，开启后才拦"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/modules/target-picker.vue:77",
+          "note": "装进已有系统按「复制」方式安装"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/modules/uninstall-dialog.vue:9",
+          "note": "保留系统和数据时托管安装转成自己的副本"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.install-failed",
+      "title": "安装失败了怎么办，能退款吗",
+      "support": "yes",
+      "summary": "安装失败会自动清理装了一半的内容并自动重试，可调整后重试；如是应用本身问题，服务方 48 小时内修复，仍不行可申请「安装失败退款」，平台审核后退回。",
+      "can": [
+        "失败后可点「调整后重试」换目标位置、改映射再装",
+        "系统会自动重试，已装一半的内容被自动撤回",
+        "订单里显示「安装失败」，可点「看进度」查看",
+        "48 小时内服务方没修复，会自动发起退款，需平台审核一次"
+      ],
+      "cannot": [
+        "退款不是即时的，状态显示「待平台审核」"
+      ],
+      "steps": [
+        "安装结果页点「调整后重试」",
+        "仍失败，点「去订单申请售后」，类型选「安装失败」，写问题说明提交",
+        "在「售后」页跟进处理状态"
+      ],
+      "nav": [
+        {
+          "label": "打开市场订单",
+          "path": "/app-market/orders"
+        },
+        {
+          "label": "打开售后",
+          "path": "/app-market/after-sales"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "安装失败怎么办",
+        "装一半失败了数据会乱吗",
+        "安装失败能退钱吗",
+        "为什么一直安装中",
+        "怎么重新安装"
+      ],
+      "keywords": [
+        "安装失败",
+        "重试",
+        "安装进度",
+        "自动退款",
+        "回滚",
+        "撤回",
+        "售后"
+      ],
+      "related": [
+        "market.after-sales",
+        "market.install-where"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/install/index.vue:120",
+          "note": "失败提示：自动清理、调整后重试、安装失败退款需平台审核"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:92",
+          "note": "INSTALL_FAILED 状态说明：48 小时修复，未恢复自动退款"
+        },
+        {
+          "path": "market-service/config/market.php:101",
+          "note": "安装重试间隔与失败退款 48 小时"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.upgrade-rollback",
+      "title": "已装应用怎么升级，能回滚吗",
+      "support": "partial",
+      "summary": "有新版本时，目前只能「装成新副本」，也就是另装一份新系统，原系统不动。保留自己修改的原地升级目前未开放，需由平台开启。",
+      "can": [
+        "在「已装实例」的「管理」里「检查更新 / 升级」，查看新版本说明",
+        "勾「装成新副本」另装一份新版本，现有系统和数据不受影响",
+        "安装失败会自动清理还原"
+      ],
+      "cannot": [
+        "「保留我的修改」的合并升级目前未开放，直接升级会提示功能暂未开放",
+        "新副本不会自动带上旧系统里的数据",
+        "买断应用的更新服务到期后，升级到新版本需要先「续更新服务」"
+      ],
+      "steps": [
+        "进入「我的应用」→「已装实例」",
+        "在要升级的行点「管理」→「检查更新 / 升级」",
+        "看「新版本说明」，选「装成新副本」",
+        "新系统装好后试用，没问题再决定是否停用旧系统"
+      ],
+      "alternatives": [
+        "只需要新版里的个别改动时，对照说明在现有系统里自己改",
+        "旧数据要搬到新副本：从旧表单「导出数据」，再到新表单「导入数据」（导入基础版及以上）"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_UPGRADE_MERGE_ENABLED"
+      ],
+      "questions": [
+        "已装的应用怎么升级",
+        "升级会覆盖我改的内容吗",
+        "升级出问题能退回吗",
+        "更新服务到期了怎么办",
+        "新版本怎么知道",
+        "能不能装成新的副本试试"
+      ],
+      "keywords": [
+        "升级",
+        "回滚",
+        "更新",
+        "合并",
+        "升级预览",
+        "更新服务",
+        "新版本",
+        "冲突",
+        "新副本"
+      ],
+      "related": [
+        "market.after-install-edit",
+        "market.my-apps"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/upgrade/index.vue:1",
+          "note": "升级预览、保留我的 / 用新版本、装成新副本、回滚到升级前、更新服务到期提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/modules/license-drawer.vue:1",
+          "note": "更新服务：买断含免费更新期，到期需续更新服务"
+        },
+        {
+          "path": "market-service/config/market.php:33",
+          "note": "升级合并受 upgrade_merge 功能开关控制"
+        },
+        {
+          "path": "market-service/app/Modules/License/Services/Installations.php",
+          "note": "副本原地升级受合并升级开关控制"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "market.uninstall",
+      "title": "怎么卸载市场应用，数据会怎样",
+      "support": "yes",
+      "summary": "在「我的应用」→「已装实例」点「管理」→「卸载」，三种方式：保留系统和数据（推荐）、导出数据后删除、立即删除；卸载不退款，授权保留可重装。",
+      "can": [
+        "「保留系统和数据」：只解除市场管理，系统和数据留给你，之后不再随市场升级",
+        "「导出数据后删除」：每张表单一个 CSV 加一份配置快照（不含附件文件），导出文件保留 30 天",
+        "「立即删除」：系统和数据一起删，不能恢复，需输入应用名确认",
+        "授权保留，之后可重新安装（但数据不会回来）"
+      ],
+      "cannot": [
+        "卸载不会退款；没安装过的授权才能走「未使用退款」",
+        "导出不含附件文件"
+      ],
+      "steps": [
+        "进入「我的应用」→「已装实例」",
+        "在要卸载的行点「管理」→「卸载」",
+        "选择卸载方式，选「立即删除」时输入应用名",
+        "点「确认卸载」"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么卸载应用",
+        "卸载后数据还在吗",
+        "卸载能退款吗",
+        "删除应用能恢复吗",
+        "卸载前怎么备份数据",
+        "卸载后能重新装吗"
+      ],
+      "keywords": [
+        "卸载",
+        "删除应用",
+        "导出数据",
+        "保留数据",
+        "不可恢复",
+        "重装",
+        "备份"
+      ],
+      "related": [
+        "market.after-sales",
+        "market.my-apps"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/modules/uninstall-dialog.vue:9",
+          "note": "三种卸载方式与导出文件保留 30 天"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/modules/uninstall-dialog.vue:80",
+          "note": "卸载不会退款；授权保留可重装"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.my-apps",
+      "title": "已购和已装的应用在哪里管理",
+      "support": "yes",
+      "summary": "「应用市场」→「我的应用」有三个标签：已购授权、已装实例、订阅。在这里安装、打开、修复、卸载、绑定角色部门和申请售后。订阅类应用目前未开放。",
+      "can": [
+        "「已购授权」看类型、状态，可点「安装」「详情」",
+        "「已装实例」可「打开」，或「管理」里选检查更新 / 升级、修复、角色与部门绑定、卸载",
+        "授权详情里可以「申请售后」"
+      ],
+      "steps": [
+        "左侧菜单点「应用市场」→「我的应用」",
+        "按标签切换，点行末按钮操作"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "买的应用在哪看",
+        "已装应用怎么管理",
+        "怎么给同事分配席位",
+        "怎么修复应用",
+        "角色和部门怎么重新绑定",
+        "怎么知道应用什么时候到期"
+      ],
+      "keywords": [
+        "我的应用",
+        "已购授权",
+        "已装实例",
+        "席位",
+        "续费",
+        "修复",
+        "角色绑定",
+        "授权详情"
+      ],
+      "related": [
+        "market.subscription-expiry",
+        "market.upgrade-rollback",
+        "market.uninstall"
+      ],
+      "shot": {
+        "path": "/app-market/my-apps",
+        "what": "「已购授权」「已装实例」「订阅」三个标签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/index.vue:224",
+          "note": "三个标签与操作按钮、受限提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/my-apps/modules/license-drawer.vue:1",
+          "note": "授权详情：席位分配、续费、更新服务、组合子授权"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "cannot": [
+        "订阅、续费、席位分配相关操作目前用不到，订阅类商品还没有开放"
+      ],
+      "switches": [
+        "MARKET_SUBSCRIPTION_ENABLED"
+      ]
+    },
+    {
+      "id": "market.subscription-expiry",
+      "title": "订阅、试用的应用到期后会怎样",
+      "support": "no",
+      "summary": "当前未开放：应用市场的订阅、免费试用和自动续费都还没有启用，现在能买到的是买断或免费应用，没有到期问题。",
+      "can": [
+        "平台开启后：宽限期：照常使用，提示尽快续费",
+        "平台开启后：只读：只能查看和导出，不能新增、修改、发起审批，在办审批可办完",
+        "平台开启后：已停用：栏目对成员隐藏，管理员仍可导出数据，续费即恢复",
+        "平台开启后：到期前会提醒（约 30、7、1 天），可在授权详情「去续费」",
+        "平台开启后：订阅商品若停售，到期前 30 天起会自动转成企业自己的永久副本，数据保留"
+      ],
+      "cannot": [
+        "目前不能按月或按年订阅应用，也不能申请试用，需由平台开启",
+        "目前没有自动续费",
+        "未开启授权闸门时，到期状态只是显示，不实际拦截操作",
+        "停用超过数据保留期后，数据按规则清理，需提前导出"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进入「我的应用」→「订阅」或「已购授权」，点「续费」打开授权详情",
+        "在「续费」选规格和期数，点「去续费」",
+        "要加席位或升档，选规格点「算差价」"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "订阅商品的价格和规格以商品详情为准。",
+      "switches": [
+        "MARKET_SUBSCRIPTION_ENABLED",
+        "MARKET_LICENSE_ENFORCE",
+        "MARKET_AUTO_RENEW_ENABLED"
+      ],
+      "questions": [
+        "订阅到期了怎么办",
+        "应用到期数据还在吗",
+        "应用试用几天",
+        "到期后能导出数据吗",
+        "只读是什么意思",
+        "订阅能自动续费吗",
+        "试用结束后怎么转正",
+        "应用能自动续费吗",
+        "能先免费试用再买吗"
+      ],
+      "keywords": [
+        "订阅",
+        "到期",
+        "宽限期",
+        "只读",
+        "停用",
+        "试用",
+        "续费",
+        "自动续费",
+        "数据保留",
+        "转正"
+      ],
+      "related": [
+        "market.my-apps",
+        "market.after-install-edit"
+      ],
+      "sources": [
+        {
+          "path": "market-service/config/market.php:111",
+          "note": "宽限 7 天、只读 30 天、数据保留 180 天、试用冻结 15 天、到期前 30 天转永久副本"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:68",
+          "note": "各授权状态的界面说明原文"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/EnforceMarketLicense.php:33",
+          "note": "闸门三档 off / shadow / on，默认 off 不拦"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "现在选买断或免费应用，装好后归企业所有，长期可用",
+        "想先看效果，在商品详情看「系统结构」和评价，或先装免费应用体验"
+      ]
+    },
+    {
+      "id": "market.purchase-request",
+      "title": "员工想买应用，老板怎么批",
+      "support": "yes",
+      "summary": "没有财务权限的员工在商品详情点「申请采购」，写用途提交；超级管理员或财务管理员在「采购申请」→「待我处理」点「去下单」代为购买，或「驳回」；7 天没处理自动失效。",
+      "can": [
+        "申请人可在「我发起的」查看进度，待处理时可「撤销」",
+        "审批人（超级管理员、财务管理员）会收到待办，状态依次为待处理、已同意、已下单",
+        "财务权限的人也可在详情页点「替同事申请」代发",
+        "用途选填，写清楚便于财务判断"
+      ],
+      "cannot": [
+        "申请本身不扣钱，下单付款由财务完成",
+        "超过 7 天未处理自动失效，需重新申请"
+      ],
+      "steps": [
+        "员工在商品详情点「申请采购」，写用途，点「提交申请」",
+        "财务进入「应用市场」→「采购申请」→「待我处理」",
+        "点「去下单」进确认订单页付款，或点「驳回」",
+        "申请人在「我发起的」查看结果"
+      ],
+      "alternatives": [
+        "紧急时直接联系超级管理员或财务代买"
+      ],
+      "nav": [
+        {
+          "label": "打开采购申请",
+          "path": "/app-market/purchase-requests"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "财务权限在「费用中心」→「设置」里的「财务管理员」指定。",
+      "questions": [
+        "员工想买应用老板怎么批",
+        "我没有付款权限怎么买",
+        "采购申请在哪",
+        "申请多久会失效",
+        "谁能审批采购申请",
+        "怎么撤销申请",
+        "能帮同事申请吗"
+      ],
+      "keywords": [
+        "采购申请",
+        "审批",
+        "申请采购",
+        "代下单",
+        "财务",
+        "驳回",
+        "撤销",
+        "替同事申请"
+      ],
+      "related": [
+        "billing.finance-permission",
+        "market.buy-paid",
+        "market.cart"
+      ],
+      "shot": {
+        "path": "/app-market/purchase-requests",
+        "what": "「待我处理」和「我发起的」两个标签"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/market/market-purchase-request-dialog.vue:1",
+          "note": "申请采购对话框：用途选填，7 天未处理自动失效"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/purchase-requests/index.vue:105",
+          "note": "待我处理 / 我发起的，去下单、驳回、撤销"
+        },
+        {
+          "path": "market-service/config/market.php:106",
+          "note": "采购申请有效 7 天"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.quote",
+      "title": "找服务商定制要怎么询价和报价",
+      "support": "no",
+      "summary": "当前未开放：「询价与报价」还没有启用，没有对应菜单。要找人定制，请到「生态合作 → 合作伙伴名录」直接发起合作。",
+      "can": [
+        "平台开启后：填写标题、需求说明、预算（选填）、期望完成日期",
+        "平台开启后：需求会发给相关领域的认证服务商，可收到多份报价",
+        "平台开启后：报价有有效期，可在详情抽屉「接受并下单」，也可「关闭询价」",
+        "平台开启后：状态：等待报价、已报价、已接受、已关闭、已过期"
+      ],
+      "cannot": [
+        "目前不能在应用市场里发询价、收报价、按报价下单，需由平台开启",
+        "平台未开启询价时，入口和按钮不显示",
+        "下单付款仍需财务权限"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "左侧菜单点「应用市场」→「询价与报价」",
+        "点「发起询价」，填标题、需求说明等，点「发出询价」",
+        "报价到达后点行打开详情，点「接受并下单」"
+      ],
+      "alternatives": [
+        "在「生态合作 → 合作伙伴名录」点「发起合作」，或「公开发布需求」让多家来联系，报价写在需求沟通里",
+        "需求不复杂的，先用「AI 生成」自己搭一版"
+      ],
+      "nav": [
+        {
+          "label": "打开合作伙伴名录",
+          "path": "/service-provider/directory"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_QUOTE_ENABLED"
+      ],
+      "questions": [
+        "怎么找人定制系统",
+        "怎么发起询价",
+        "报价怎么看",
+        "我的企业名会被看到吗",
+        "询价能关闭吗",
+        "接受报价后怎么付款"
+      ],
+      "keywords": [
+        "询价",
+        "报价",
+        "定制",
+        "找服务商",
+        "接受并下单",
+        "需求说明",
+        "预算"
+      ],
+      "related": [
+        "market.service-products",
+        "market.search-not-found"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/quotes/index.vue:1",
+          "note": "发起询价表单、报价列表、接受并下单、企业名保密提示"
+        },
+        {
+          "path": "market-service/config/market.php:33",
+          "note": "询价由 quote 功能开关控制，默认关"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.service-products",
+      "title": "买实施、培训等服务怎么跟进和验收",
+      "support": "no",
+      "summary": "当前未开放：应用市场还不能购买实施、培训、定制这类服务，「服务工单」菜单也没有启用。请到合作伙伴名录找人线下合作。",
+      "can": [
+        "平台开启后：工单显示状态、进度（已验收阶段 / 总阶段）、里程碑计划日期和交付物",
+        "平台开启后：里程碑提交后可「验收通过」或「不通过」，到期未处理会自动验收",
+        "平台开启后：一次交付的服务，完成后在工单里验收",
+        "平台开启后：服务商需要进入企业操作时，到「服务商」→「委托」确认委托"
+      ],
+      "cannot": [
+        "目前不能在市场里买服务、按里程碑验收，需由平台开启",
+        "服务商品未开通时只显示「待开通」，由服务商联系排期"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "购买服务类商品并付款",
+        "左侧菜单点「应用市场」→「服务工单」",
+        "点工单打开详情，按里程碑「验收通过」或「不通过」",
+        "需要服务商进企业操作时，进「服务商」→「委托」确认"
+      ],
+      "nav": [
+        {
+          "label": "打开合作伙伴名录",
+          "path": "/service-provider/directory"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_SERVICE_PRODUCTS_ENABLED",
+        "MARKET_SERVICE_STANDALONE_ENABLED"
+      ],
+      "questions": [
+        "买了服务怎么跟进",
+        "里程碑怎么验收",
+        "验收不通过怎么办",
+        "服务商怎么进我们企业",
+        "服务什么时候结算",
+        "实施服务在哪看进度"
+      ],
+      "keywords": [
+        "服务工单",
+        "实施",
+        "培训",
+        "里程碑",
+        "验收",
+        "委托",
+        "服务类商品",
+        "待开通"
+      ],
+      "related": [
+        "market.quote",
+        "market.after-sales"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/services/index.vue:1",
+          "note": "服务工单页面、里程碑验收、委托确认提示"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:171",
+          "note": "服务商品未开通统一显示「待开通」"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "在「生态合作 → 合作伙伴名录」发起合作，服务内容、验收和付款按双方线下合同执行",
+        "合作过程中有纠纷，可在合作详情「发起争议」"
+      ]
+    },
+    {
+      "id": "market.after-sales",
+      "title": "买的应用能退款吗，售后怎么申请",
+      "support": "partial",
+      "summary": "未安装 7 天内可全额退；安装失败、交付后 15 天内的质量问题按规则处理。在订单点「申请售后」，退款需平台审核一次。",
+      "can": [
+        "「未安装退款」：已付款未安装，支付后 7 天内可全额退",
+        "「安装失败」：服务方先处理，处理不了退款",
+        "「质量问题」：与描述严重不符、无法使用，交付后 15 天内，服务方 48 小时内先修复",
+        "「组合部分退」：只能退未安装的子项，并失去组合优惠",
+        "服务方拒绝后 7 天内可「申请平台介入」"
+      ],
+      "cannot": [
+        "买断副本装好后，没有质量问题不能无理由退款",
+        "免费应用和套餐赠送的应用不退",
+        "退款金额由系统按规则算，不能自己填",
+        "托管应用无理由退、订阅退订目前用不到，这两类商品还没有开放"
+      ],
+      "steps": [
+        "进入「应用市场」→「市场订单」，打开订单详情点「申请售后」，或在「售后」页点「从订单发起」",
+        "选类型、涉及的商品，写问题说明并上传凭证，点「提交」",
+        "在「售后」页跟进；服务方回复后可「已修好」「还没修好」，被拒可「申请平台介入」"
+      ],
+      "alternatives": [
+        "已安装的副本想不用了，可以卸载，但不退款"
+      ],
+      "nav": [
+        {
+          "label": "打开售后",
+          "path": "/app-market/after-sales"
+        },
+        {
+          "label": "打开市场订单",
+          "path": "/app-market/orders"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "买的应用能退款吗",
+        "怎么申请售后",
+        "装了还能退吗",
+        "退款多久到账",
+        "服务商不处理怎么办",
+        "质量问题怎么申诉",
+        "能退一部分吗"
+      ],
+      "keywords": [
+        "售后",
+        "退款",
+        "无理由退",
+        "质量问题",
+        "平台介入",
+        "未安装退款",
+        "退订",
+        "申诉"
+      ],
+      "related": [
+        "market.install-failed",
+        "market.uninstall",
+        "market.no-refund-installed"
+      ],
+      "shot": {
+        "path": "/app-market/after-sales",
+        "what": "「申请售后」对话框的类型和问题说明"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:92",
+          "note": "各类售后的适用条件原文"
+        },
+        {
+          "path": "market-service/app/Modules/AfterSale/Services/AfterSales.php:12",
+          "note": "状态流转与自动判定；副本已安装无质量问题不退，免费 / 赠品不退"
+        },
+        {
+          "path": "market-service/config/market.php:94",
+          "note": "7 天、15 天、48 小时等时限"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.no-refund-installed",
+      "title": "装好的买断应用能无理由退款吗",
+      "support": "no",
+      "summary": "不能。买断的副本应用一旦安装，除质量问题外不支持无理由退款，下单页也会提示；只有未安装 7 天内可全额退。",
+      "cannot": [
+        "已安装的买断（副本）应用不支持无理由退款",
+        "卸载不会退款",
+        "免费应用、套餐赠送的应用不退",
+        "「试装演示」「免费试用」目前未开放，需由平台开启"
+      ],
+      "alternatives": [
+        "确有质量问题，在「售后」选「质量问题」申请，交付后 15 天内、服务方 48 小时内先修复",
+        "拿不准时先买不装：未安装 7 天内可全额退，期间在商品详情核对「系统结构」和评价"
+      ],
+      "nav": [
+        {
+          "label": "打开售后",
+          "path": "/app-market/after-sales"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "装了应用不想用了能退吗",
+        "买错了怎么办",
+        "试用不满意能退款吗",
+        "已经安装还能退吗",
+        "不想要了可以无理由退吗"
+      ],
+      "keywords": [
+        "无理由退款",
+        "已安装",
+        "不能退",
+        "买断",
+        "副本",
+        "卸载不退"
+      ],
+      "related": [
+        "market.after-sales",
+        "market.uninstall"
+      ],
+      "sources": [
+        {
+          "path": "market-service/app/Modules/AfterSale/Services/AfterSales.php:25",
+          "note": "K4：副本模式已安装、无质量问题不退"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/checkout/index.vue:349",
+          "note": "下单协议文案：未安装可退、已安装按质量问题处理"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:56",
+          "note": "副本说明：安装后不支持无理由退款"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.multi-install",
+      "title": "买一份应用能装给多个系统或多个企业吗",
+      "support": "no",
+      "summary": "不能。一份授权同时只能装 1 个实例，想换装要先卸载；授权属于购买的企业，不能转给别的企业。要多份需要再买。",
+      "cannot": [
+        "一份授权不能同时装到多个系统",
+        "授权不能转让给其他企业使用",
+        "组合包拆开的各个子项各自一份授权，也各装 1 个实例"
+      ],
+      "alternatives": [
+        "要在另一个系统再装一份，请再购买一份授权",
+        "同一系统内换位置，先卸载再重装；同一系统给更多成员用，在「系统管理」里授权即可"
+      ],
+      "nav": [
+        {
+          "label": "打开我的应用",
+          "path": "/app-market/my-apps"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "买一份能装几个系统",
+        "能装给子公司用吗",
+        "授权能转给别的企业吗",
+        "换个系统重新装行不行",
+        "要多份是不是得再买"
+      ],
+      "keywords": [
+        "多个实例",
+        "一份授权",
+        "转让",
+        "多系统",
+        "子公司",
+        "再买一份",
+        "实例上限"
+      ],
+      "related": [
+        "market.install-where",
+        "market.uninstall"
+      ],
+      "sources": [
+        {
+          "path": "market-service/app/Modules/License/Services/Installations.php:48",
+          "note": "一份授权同时只能 1 个在用实例，换装需先卸载"
+        },
+        {
+          "path": "market-service/config/market.php:118",
+          "note": "默认最大实例数为 1"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "market.reviews",
+      "title": "怎么给应用写评价、提问题",
+      "support": "partial",
+      "summary": "购买并用满 7 天后可在详情页「写评价」，至少 10 个字，审核通过后展示，不能删除但可追评一次。「问答」提问目前未开放。",
+      "can": [
+        "评价满 3 条才显示总分",
+        "详情页可按「最新」「最有用」排序，给他人评价点「有用」",
+        "服务商可回复评价"
+      ],
+      "cannot": [
+        "商品「问答」目前未开放，详情页没有这个标签，需由平台开启",
+        "未购买或没用满 7 天不能评价，试用不算",
+        "评价提交后不能删除或修改，只能追评一次",
+        "每个大版本每家企业只能评价一次"
+      ],
+      "steps": [
+        "购买并安装应用，使用满 7 天后进入商品详情",
+        "在「评价」标签点「写评价」，打分并写体验，点「提交」",
+        "需要补充时点自己评价下的「追评」"
+      ],
+      "nav": [
+        {
+          "label": "打开市场首页",
+          "path": "/app-market/home"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_QA_ENABLED"
+      ],
+      "questions": [
+        "怎么评价应用",
+        "为什么不能写评价",
+        "评价能删吗",
+        "能追评吗",
+        "怎么向服务商提问",
+        "评价会显示我们企业名吗"
+      ],
+      "keywords": [
+        "评价",
+        "评分",
+        "追评",
+        "问答",
+        "提问",
+        "用满 7 天",
+        "有用",
+        "企业名脱敏"
+      ],
+      "related": [
+        "market.browse-search"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/modules/reviews-panel.vue:1",
+          "note": "写评价、追评、至少 10 字、审核后展示、评价不能删除"
+        },
+        {
+          "path": "market-service/app/Modules/Discovery/Services/Reviews.php:34",
+          "note": "资格：已购、用满 7 天，同大版本一次，服务类要验收"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/detail/modules/qa-panel.vue:1",
+          "note": "问答：问题至少 5 字"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high",
+      "alternatives": [
+        "买之前有疑问，联系平台客服，或看商品详情里的「系统结构」和已有评价"
+      ]
+    },
+    {
+      "id": "market.coupon",
+      "title": "市场优惠券怎么领、怎么用",
+      "support": "no",
+      "summary": "当前未开放：应用市场的优惠券和限时抢购还没有启用，按商品页显示的价格购买即可。",
+      "can": [
+        "平台开启后：确认订单页勾选可用的券，实际减免以订单为准",
+        "平台开启后：我的优惠券可按状态筛选，显示面额和到期日",
+        "平台开启后：限时价、活动价在商品价格旁标「限时价」"
+      ],
+      "cannot": [
+        "目前没有领券入口，也没有「我的优惠券」标签和限时价，需由平台开启",
+        "平台未开启优惠券时，没有「我的优惠券」标签",
+        "每张订单最多叠加 2 张券"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "在市场首页领取优惠券",
+        "下单时在「确认订单」的「优惠券」选择",
+        "在「市场订单」→「我的优惠券」查看剩余和到期"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "switches": [
+        "MARKET_COUPON_ENABLED",
+        "MARKET_FLASH_SALE_ENABLED"
+      ],
+      "questions": [
+        "有优惠券吗",
+        "券在哪里领",
+        "一次能用几张券",
+        "券过期了怎么办",
+        "怎么看我的券",
+        "有折扣活动吗"
+      ],
+      "keywords": [
+        "优惠券",
+        "领券",
+        "抵扣",
+        "限时价",
+        "折扣",
+        "活动价",
+        "我的优惠券"
+      ],
+      "related": [
+        "market.buy-paid",
+        "market.orders"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/checkout/index.vue:293",
+          "note": "优惠券最多选 2 张"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/orders/index.vue:1",
+          "note": "「我的优惠券」标签仅开关开启或已有券时显示"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "alternatives": [
+        "按商品详情页显示的价格购买；组合商品里已拥有的子项会自动抵扣",
+        "想了解有没有优惠安排，联系平台客服"
+      ]
+    },
+    {
+      "id": "market.orders",
+      "title": "市场订单、付款和安装进度在哪看",
+      "support": "yes",
+      "summary": "「应用市场」→「市场订单」按状态筛选订单，点订单看商品、金额、安装进度、已退款额；待支付可「去付款」「取消订单」，装失败可去申请售后。订单金额只有财务能看。",
+      "can": [
+        "订单状态：待支付、转账审核中、已支付、履约中、部分交付、已交付、已完成、已关闭、已全额退款",
+        "每个商品行显示待安装、安装中、安装失败、已开通等，可「去安装」「看进度」「查看授权」",
+        "待支付订单有付款截止时间，超时自动关闭",
+        "费用中心的「订单与账单」选「应用市场」类别也能看到对应的账单"
+      ],
+      "cannot": [
+        "没有财务权限的人看不到金额，也不能付款"
+      ],
+      "steps": [
+        "左侧菜单点「应用市场」→「市场订单」",
+        "按状态筛选，点订单打开详情抽屉",
+        "待支付点「去付款」；已付款未安装点「去安装」；有问题点「申请售后」"
+      ],
+      "nav": [
+        {
+          "label": "打开市场订单",
+          "path": "/app-market/orders"
+        },
+        {
+          "label": "打开费用中心",
+          "path": "/plan-center"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "买应用的订单在哪看",
+        "付款后怎么装",
+        "订单为什么关闭了",
+        "怎么取消订单",
+        "安装进度在哪看",
+        "订单金额为什么看不到"
+      ],
+      "keywords": [
+        "市场订单",
+        "订单状态",
+        "去付款",
+        "取消订单",
+        "安装进度",
+        "已关闭",
+        "转账审核中"
+      ],
+      "related": [
+        "market.pay-methods",
+        "market.after-sales",
+        "billing.order-list"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/app-market/orders/modules/order-drawer.vue:1",
+          "note": "订单详情：去付款 / 取消订单 / 去安装 / 申请售后 / 看进度"
+        },
+        {
+          "path": "overlay/vueweb/src/components/market/market-dict.ts:79",
+          "note": "订单与订单行状态文案"
+        },
+        {
+          "path": "overlay/vueweb/src/views/app-market/orders/index.vue:1",
+          "note": "订单金额只有财务能看到"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

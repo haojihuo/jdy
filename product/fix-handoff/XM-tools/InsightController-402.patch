@@ -1,0 +1,17 @@
+diff --git a/ai-service/app/Http/Controllers/InsightController.php b/ai-service/app/Http/Controllers/InsightController.php
+index 61212e8..a0e5d17 100644
+--- a/ai-service/app/Http/Controllers/InsightController.php
++++ b/ai-service/app/Http/Controllers/InsightController.php
+@@ -149,6 +163,12 @@ public function chat(Request $request, int $session): JsonResponse
+             return response()->json(['message' => $e->getMessage()], 422);
+         }
+ 
++        // 因为点数不够停下：回 402 + 中文提示（RT4-2 复测：以前一律 502，看不出是额度问题）
++        $stop = $this->insight->takeQuotaStop();
++        if ($stop !== null) {
++            return response()->json(['message' => $stop['message']] + $stop['error']->toResponse() + ['turn' => $this->insight->presentTurn($turn)], $stop['error']->status);
++        }
++
+         return response()->json(['data' => $this->insight->presentTurn($turn)], $turn->status === 'failed' ? 502 : 200);
+     }
+ 

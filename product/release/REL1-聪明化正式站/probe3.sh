@@ -1,0 +1,5 @@
+echo "### fpmuser"; grep -hE '^\s*user\s*=' /etc/php/8.3/fpm/pool.d/*.conf | sort -u; stat -c '%U:%G %a %n' /opt/jdy2/ai-service/.env /opt/jdy2/ai-service/storage /opt/jdy2/docgen-service/.env /opt/jdy2/vueweb/dist 2>/dev/null
+echo "### opcache"; php-fpm8.3 -i 2>/dev/null | grep -E 'opcache.validate_timestamps|opcache.enable ' | head -3; grep -rhE 'validate_timestamps' /etc/php/8.3/fpm/ 2>/dev/null | head -3
+echo "### docgen env keys"; grep -oE '^[A-Z0-9_]+=' /opt/jdy2/docgen-service/.env | tr -d = | grep -iE 'TOKEN|GATEWAY|DRAFT|FORMS|COMPANY' | tr '\n' ' '; echo
+echo "### srcmirror"; ls -d /opt/jdy2/src/ai-service /opt/jdy2/src/docgen-service 2>/dev/null; stat -c '%y %n' /opt/jdy2/src/ai-service/app/Domain/Generation/Chat/ChatService.php /opt/jdy2/ai-service/app/Domain/Generation/Chat/ChatService.php 2>/dev/null; md5sum /opt/jdy2/src/ai-service/app/Domain/Generation/Chat/ChatService.php /opt/jdy2/ai-service/app/Domain/Generation/Chat/ChatService.php | awk '{print $1}'
+echo "### disk"; df -h /opt /root | tail -2

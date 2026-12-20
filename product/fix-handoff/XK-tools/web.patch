@@ -1,0 +1,89 @@
+diff -ruN a/overlay/vueweb/src/service/api/website.ts b/overlay/vueweb/src/service/api/website.ts
+--- a/overlay/vueweb/src/service/api/website.ts
++++ b/overlay/vueweb/src/service/api/website.ts
+@@ -294,6 +294,8 @@
+   /** 兜底：直接给 HTML（mock / 旧口径），iframe srcdoc */
+   html?: string;
+   expires_at?: string | null;
++  /** 新选的数据来源里，看预览的人没有权限的部分（没有显示出来的原因） */
++  notices?: { page: string; section: string; message: string }[];
+ }
+ 
+ export interface PublishProblem {
+@@ -645,7 +647,11 @@
+     return { html: body };
+   }
+   const v = unwrapWebsite<Dict>(body) || {};
+-  return { url: str(v.url) || undefined, html: str(v.html) || undefined, expires_at: str(v.expires_at) || null };
++  const notices = (Array.isArray(v.notices) ? v.notices : [])
++    .filter(isDict)
++    .map((n) => ({ page: str(n.page), section: str(n.section), message: str(n.message) }))
++    .filter((n) => n.message);
++  return { url: str(v.url) || undefined, html: str(v.html) || undefined, expires_at: str(v.expires_at) || null, notices };
+ }
+ 
+ function normalizeAsset(raw: unknown): AssetDto | null {
+diff -ruN a/overlay/vueweb/src/views/website/editor/index.vue b/overlay/vueweb/src/views/website/editor/index.vue
+--- a/overlay/vueweb/src/views/website/editor/index.vue
++++ b/overlay/vueweb/src/views/website/editor/index.vue
+@@ -3,6 +3,7 @@
+ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+ import { VueDraggable } from 'vue-draggable-plus';
+ import {
++  ElAlert,
+   ElButton,
+   ElDialog,
+   ElDropdown,
+@@ -376,6 +377,14 @@
+ const preview = ref<PreviewResult | null>(null);
+ const previewLoading = ref(false);
+ const previewError = ref('');
++/** 这一页里没显示出来的数据和原因（同一句话只说一次） */
++const previewNotices = computed(() => {
++  const mine = (preview.value?.notices || []).filter((n) => n.page === pageKey.value);
++  return [...new Set(mine.map((n) => {
++    const s = sections.value.find((x) => x.id === n.section);
++    return `${s ? `${defTitle(s.type)}：` : ''}${n.message}`;
++  }))];
++});
+ let previewTimer: ReturnType<typeof setTimeout> | null = null;
+ let previewSeq = 0;
+ 
+@@ -754,6 +763,7 @@
+           <ElButton size="small" text type="primary" @click="router.push({ name: WEBSITE_ROUTES.style as never })">换风格</ElButton>
+           <ElButton size="small" @click="schedulePreview(0)">刷新预览</ElButton>
+         </div>
++        <ElAlert v-for="n in previewNotices" :key="n" class="ed-notice" type="warning" :title="n" :closable="false" show-icon />
+         <PreviewFrame :result="preview" :device="device" :loading="previewLoading" :error="previewError" />
+       </main>
+ 
+@@ -1001,6 +1011,11 @@
+   margin-top: 16px;
+   padding-top: 14px;
+   border-top: 1px solid var(--el-border-color-lighter);
++}
++.ed-notice {
++  margin: 8px 12px 0;
++  width: auto;
++  flex-shrink: 0;
+ }
+ .ed-muted {
+   font-size: 12px;
+diff -ruN a/overlay/vueweb/src/views/website/publish/index.vue b/overlay/vueweb/src/views/website/publish/index.vue
+--- a/overlay/vueweb/src/views/website/publish/index.vue
++++ b/overlay/vueweb/src/views/website/publish/index.vue
+@@ -549,6 +549,14 @@
+   font-size: 13px;
+ }
+ .pb-check__t {
++  /* 服务端的检查项（数据来源、隐藏字段、草稿等）整句放在标题里，可能很长：允许换行，不再撑出卡片被截断（XK） */
++  flex: 0 1 auto;
++  min-width: 0;
++  overflow-wrap: anywhere;
++  line-height: 1.5;
++}
++.pb-check > .el-tag,
++.pb-check > .el-button {
+   flex-shrink: 0;
+ }
+ .pb-check__m {

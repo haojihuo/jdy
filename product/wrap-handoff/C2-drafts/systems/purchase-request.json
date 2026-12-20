@@ -1,0 +1,338 @@
+{
+ "system": "采购申请",
+ "roles": [
+  {
+   "key": "role:buyer",
+   "name": "采购员"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "request",
+   "type": "flow_form",
+   "name": "采购申请",
+   "fields": [
+    {
+     "code": "req_no",
+     "type": "serial_number",
+     "label": "申请编号"
+    },
+    {
+     "code": "applicant",
+     "type": "member_picker",
+     "label": "申请人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "dept_name",
+     "type": "input_text",
+     "label": "申请部门",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "采购类别",
+     "required": true,
+     "options": [
+      "办公用品",
+      "生产物料",
+      "设备",
+      "服务",
+      "其他"
+     ]
+    },
+    {
+     "code": "need_date",
+     "type": "date_time",
+     "label": "需要日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "items",
+     "type": "subform",
+     "label": "采购明细",
+     "required": true,
+     "children": [
+      {
+       "code": "item",
+       "type": "input_text",
+       "label": "物品名称",
+       "required": true,
+       "maxLength": 100
+      },
+      {
+       "code": "spec",
+       "type": "input_text",
+       "label": "规格型号",
+       "maxLength": 100
+      },
+      {
+       "code": "unit",
+       "type": "select",
+       "label": "单位",
+       "required": true,
+       "options": [
+        "个",
+        "件",
+        "箱",
+        "套",
+        "台",
+        "千克",
+        "米"
+       ]
+      },
+      {
+       "code": "qty",
+       "type": "number",
+       "label": "数量",
+       "required": true,
+       "precision": 2
+      },
+      {
+       "code": "price",
+       "type": "number",
+       "label": "预估单价",
+       "required": true,
+       "semantic": "money",
+       "precision": 2
+      },
+      {
+       "code": "line_amount",
+       "type": "number",
+       "label": "小计",
+       "semantic": "money",
+       "precision": 2,
+       "formula": "[qty]*[price]"
+      }
+     ]
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "预算金额",
+     "semantic": "money",
+     "precision": 2,
+     "formula": "SUM([line_amount])"
+    },
+    {
+     "code": "reason",
+     "type": "textarea",
+     "label": "采购理由",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "采购员确认",
+     "mode": "role",
+     "role": "role:buyer"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "采购申请单",
+    "fields": [
+     "req_no",
+     "applicant",
+     "dept_name",
+     "category",
+     "need_date",
+     "budget",
+     "reason"
+    ],
+    "sign": [
+     "申请人",
+     "采购员",
+     "财务"
+    ],
+    "subform": "items"
+   }
+  },
+  {
+   "key": "quote",
+   "type": "form",
+   "name": "比价记录",
+   "publish": "roles",
+   "roles": [
+    "role:buyer"
+   ],
+   "fields": [
+    {
+     "code": "qt_no",
+     "type": "serial_number",
+     "label": "比价编号"
+    },
+    {
+     "code": "request",
+     "type": "select_data",
+     "label": "采购申请",
+     "required": true,
+     "source": "request",
+     "display": [
+      "req_no",
+      "dept_name",
+      "budget",
+      "category"
+     ],
+     "map": {
+      "category": "category"
+     }
+    },
+    {
+     "code": "category",
+     "type": "select",
+     "label": "采购类别",
+     "options": [
+      "办公用品",
+      "生产物料",
+      "设备",
+      "服务",
+      "其他"
+     ]
+    },
+    {
+     "code": "item",
+     "type": "input_text",
+     "label": "比价物品",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "vendor",
+     "type": "input_text",
+     "label": "供应商",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "price",
+     "type": "number",
+     "label": "报价",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "lead_days",
+     "type": "number",
+     "label": "交货天数"
+    },
+    {
+     "code": "quote_date",
+     "type": "date_time",
+     "label": "报价日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "chosen",
+     "type": "radio",
+     "label": "是否选用",
+     "required": true,
+     "options": [
+      "选用",
+      "未选用"
+     ],
+     "default": "未选用"
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "报价单"
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "采购看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "申请单数",
+     "source": "request",
+     "field": "req_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "申请预算合计",
+     "source": "request",
+     "field": "budget",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "报价条数",
+     "source": "quote",
+     "field": "qt_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "预算按部门",
+     "source": "request",
+     "by": "dept_name",
+     "field": "budget",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "预算按类别",
+     "source": "request",
+     "by": "category",
+     "field": "budget",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "报价选用情况",
+     "source": "quote",
+     "by": "chosen",
+     "field": "qt_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "采购申请明细",
+     "source": "request",
+     "fields": [
+      "req_no",
+      "applicant",
+      "dept_name",
+      "category",
+      "budget",
+      "need_date"
+     ]
+    }
+   ]
+  }
+ ]
+}

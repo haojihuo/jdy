@@ -1,0 +1,497 @@
+服务	方法	路径	结论	实测还是读代码	备注
+ai-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+ai-service	GET	/api/v1/ai/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/api/v1/ai/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/api/v1/ai/internal/customer-stats/{cid}/tools/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/api/v1/ai/internal/managed-system-ids	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/api/v1/ai/internal/usage	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	POST	/api/v1/ai/internal/usage	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	POST	/api/v1/internal/tools/import	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	POST	/api/v1/internal/tools/{tool}/delete	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/api/v1/internal/tools/{tool}/export	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	POST	/api/v1/internal/tools/{tool}/resume	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	POST	/api/v1/internal/tools/{tool}/suspend	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ai-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+ai-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+billing-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+billing-service	POST	/api/v1/internal/billing/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/check-batch	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/commission/subjects/{subjectId}/distribution	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/commission/subjects/{subjectId}/items	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/commission/subjects/{subjectId}/overview	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/commission/subjects/{subjectId}/statements	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/commission/subjects/{subjectId}/statements/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/commit	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/companies/{id}/receivables	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/companies/{id}/summary	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/concurrency/acquire	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/concurrency/release	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/coupons	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	DELETE	/api/v1/internal/billing/coupons/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/customer-ops/catalog	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/customer-ops/{cid}/state	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/customer-ops/{cid}/{op}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/entitlements/{companyId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/gifts	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/gifts/{key}/revoke	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	DELETE	/api/v1/internal/billing/grants	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/grants	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	PUT	/api/v1/internal/billing/grants	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/launch/verify	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/market/finance-check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/market/orders	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/market/orders/{no}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/market/orders/{no}/auto-pay	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/market/orders/{no}/close	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/market/orders/{no}/invoice-request	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/market/orders/{no}/refunds	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/market/orders/{no}/refunds	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/orders	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/orders-by-key	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/orders/{no}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/orders/{no}/close	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/orders/{no}/pay	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/orders/{no}/refund	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/partners/{subjectId}/receivable-summary	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/penalties	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/cancel	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/execute	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/penalties/{no}/reverse	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/release	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/reserve	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	PUT	/api/v1/internal/billing/sandbox-companies	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	DELETE	/api/v1/internal/billing/sandbox-companies/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/settlement-items	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/settlement-items/compensation-recover	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/settlement-items/hold	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/settlement-items/release	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/settlement-items/reverse	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/stock-report	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/api/v1/internal/billing/typed-wallets/{companyId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	PUT	/api/v1/internal/billing/typed-wallets/{companyId}/{code}/requirement	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	POST	/api/v1/internal/billing/typed-wallets/{op}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+billing-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+billing-service	GET	/ready/{what}	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+billing-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+bridge-service	GET	/	安全	真发请求	存活/证书探测，无敏感数据
+bridge-service	GET	/admin/diff	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	GET	/admin/events	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	GET	/admin/health	安全	真发请求	存活/证书探测，无敏感数据
+bridge-service	POST	/admin/members/map	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	GET	/admin/members/pending	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	POST	/admin/members/pin	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	GET	/admin/tenant-plans	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	GET	/admin/tenants	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	POST	/admin/tenants	安全	真发请求	实测：internal 守卫，无口令→403
+bridge-service	POST	/bridge/v1/events	安全	真发请求	实测：peer.hmac fail-closed，无签名→503/401(PeerHmac 系统码+时戳窗+nonce+hash_equals)
+bridge-service	GET	/bridge/v1/ping	安全	真发请求	存活/证书探测，无敏感数据
+bridge-service	POST	/bridge/v1/tenants/bind	安全	真发请求	实测：peer.hmac fail-closed，无签名→503/401(PeerHmac 系统码+时戳窗+nonce+hash_equals)
+bridge-service	POST	/bridge/v1/tenants/match	安全	真发请求	实测：peer.hmac fail-closed，无签名→503/401(PeerHmac 系统码+时戳窗+nonce+hash_equals)
+bridge-service	POST	/bridge/v1/tenants/provision	安全	真发请求	实测：peer.hmac fail-closed，无签名→503/401(PeerHmac 系统码+时戳窗+nonce+hash_equals)
+bridge-service	POST	/bridge/v1/tenants/search	安全	真发请求	实测：peer.hmac fail-closed，无签名→503/401(PeerHmac 系统码+时戳窗+nonce+hash_equals)
+bridge-service	GET	/health	安全	真发请求	存活/证书探测，无敏感数据
+bridge-service	GET	/internal/tenant-plan	安全	真发请求	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+bridge-service	GET	/sso/landing	安全	真发请求	实测：公开 SSO 入口，无有效签名断言→400；HMAC 出入站一致
+bridge-service	POST	/sso/landing	安全	真发请求	实测：公开 SSO 入口，无有效签名断言→400；HMAC 出入站一致
+bridge-service	GET|POST	/sso/outbound	安全	真发请求	实测：公开 SSO 入口，无有效签名断言→400；HMAC 出入站一致
+bridge-service	POST	/sso/redeem	安全	真发请求	实测：公开 SSO 入口，无有效签名断言→400；HMAC 出入站一致
+bridge-service	GET	/up	安全	真发请求	存活/证书探测，无敏感数据
+company-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+company-service	POST	/api/v1/companies/tenant-crud-probe-fixed	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+company-service	GET	/api/v1/internal/admin-perm/effective	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/bridge/companies	不适用	读代码	身份桥口令在控制器内验(X-Internal-Token)；身份桥本轮停用
+company-service	DELETE	/api/v1/internal/companies/{id}	安全	真发请求	实测(DB-diff)：purge 控制器内 internalTokenMatches，无/错令牌→401(enforce关)/403(开)，正确→200+删除。fail-closed
+company-service	GET	/api/v1/internal/companies/{id}/summary	安全	真发请求	实测(DB-diff)：purge 控制器内 internalTokenMatches，无/错令牌→401(enforce关)/403(开)，正确→200+删除。fail-closed
+company-service	GET	/api/v1/internal/company-menu-enable	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	POST	/api/v1/internal/customer-ops/companies/{cid}/{op}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/customer-stats	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/customer-stats/companies	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/customer-stats/{cid}/columns/{colId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/docgen/column-locks	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	PUT	/api/v1/internal/docgen/column-locks	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	DELETE	/api/v1/internal/jdy2/delegate-members	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	PUT	/api/v1/internal/jdy2/delegate-members	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/jdy2/delegate/accessible-systems	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/jdy2/delegate/visible-tree	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	DELETE	/api/v1/internal/jdy2/form-publish/{systemAppId}/{columnId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	POST	/api/v1/internal/jdy2/sandbox-companies	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	DELETE	/api/v1/internal/jdy2/sandbox-companies/{id}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	POST	/api/v1/internal/jdy2/system-apps/{id}/claim-build-scope	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/member-menu-grants/effective	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/org/avatar	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	PATCH	/api/v1/internal/org/avatar	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/plan-center/usage	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/plan-quota-limits	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	POST	/api/v1/internal/weixin-bind/gate	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/weixin-credentials	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	POST	/api/v1/internal/weixin-member-bind/bind	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/internal/weixin-member-bind/find-by-openid	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/api/v1/org/internal/platform-users/{userId}/profile	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+company-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+company-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+crontab	GET	/crontab/	安全	读代码	静态资源，nginx /crontab/ 直达
+crontab	GET	/crontab/static/{file}	安全	读代码	静态资源，nginx /crontab/ 直达
+crontab	ANY	/crontab/web/Api.acceptfieldeditor	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.addcompanymessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.addcompanymessagechangerecord	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.addfactorymessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.addmessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.addmessagechangerecord	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.companymessagechangerecordlist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.companymessagedetail	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.companymessagelist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.companymessagesendrecorddetail	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.companymessagesendrecordlist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.crontaboperaterecordlist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.delcompanymessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.delmessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.getcrontablist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagechangerecordlist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagedeliverybatches	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagedetail	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagelist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagesendrecorddetail	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.messagesendrecordlist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.mymessagebadge	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.mymessagelist	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.mymessagemarkconfirm	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.mymessagemarkread	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.pushmessage	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.rebuildpackageexpiry	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.recipientpreview	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.updatecompanymessagesendstatus	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.updatecompanystatus	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.updatemessagesendstatus	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.updatestatus	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Api.uploadfile	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	ANY	/crontab/web/Protocolapi.invoke	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolapi.ping	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolapi.schemas	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolstorage.protocolcfgdelete	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolstorage.protocolcfgget	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolstorage.protocolcfglist	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolstorage.protocolcfgsave	安全	读代码	nginx 层已拦截，公网不可达
+crontab	ANY	/crontab/web/Protocolstorage.protocoltypes	安全	读代码	nginx 层已拦截，公网不可达
+crontab	POST	/crontab/web/jdy2_market.php	安全	读代码	nginx 层已拦截，公网不可达
+crontab	POST	/crontab/web/jdy2_partner_notify.php	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+crontab	GET	/crontab/{addcrontabrecord|runfactory|sendcompanymessage|sendmessage}.php	安全	读代码	H2O：jdy2_guard_check 兜底(登录+企业一致)，经 nginx 直达不过网关
+custops-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+custops-service	POST	/api/v1/internal/support/exit	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+custops-service	POST	/api/v1/internal/support/introspect	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+custops-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+custops-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+datafactory-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+datafactory-service	GET	/api/v1/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/customer-stats/{cid}/flows/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/data-factory/dashboard-query/aggregate	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/data-factory/dashboard-query/field-distinct	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/data-factory/dashboard-query/flows	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/data-factory/dashboard-query/flows/{flowId}/fields	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/data-factory/dashboard-query/rows	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/market/datafactory/apps/{appId}/objects	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/market/datafactory/data-sources/delete	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/market/datafactory/flows/delete	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/market/datafactory/flows/resume	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/internal/market/datafactory/flows/suspend	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/market/datafactory/flows/{flowId}/output	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	GET	/api/v1/internal/market/datafactory/objects	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+datafactory-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+datafactory-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+datafactory-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+docgen-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+docgen-service	GET	/api/v1/internal/docgen/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	GET	/api/v1/internal/docgen/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	GET	/api/v1/internal/market/docgen/resolve	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	GET	/api/v1/internal/market/docgen/rules	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/create	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/delete	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/enable	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/import	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/resume	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/set-enabled	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	POST	/api/v1/internal/market/docgen/rules/suspend	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	GET	/api/v1/internal/market/docgen/rules/{id}/system	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+docgen-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+docgen-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+forms-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+forms-service	GET	/api/v1/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	GET	/api/v1/internal/customer-stats/{cid}/forms/{colId}/schema	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/docgen/instances	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	PATCH	/api/v1/internal/docgen/instances/fields	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	PATCH	/api/v1/internal/docgen/instances/rows	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/forms/dashboard-query/aggregate	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/forms/dashboard-query/field-distinct	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/forms/dashboard-query/table	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	DELETE	/api/v1/internal/jdy2/form-definitions/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	GET	/api/v1/internal/jdy2/forms/approval-payload	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	GET	/api/v1/internal/jdy2/forms/definition-scope	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/jdy2/instances/restore	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/jdy2/instances/revert	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/jdy2/instances/soft-delete	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/market/instances/bulk-patch	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/market/instances/bulk-patch/{migrationId}/revert	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/market/instances/demo-purge	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/market/instances/demo-seed	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/internal/market/instances/query	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+forms-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+forms-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+forms-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+gateway	GET	/	安全	真发请求	存活/证书探测，无敏感数据
+gateway	POST	/api/v1/demo/orders	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	GET	/api/v1/demo/orders/{id}	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	POST	/api/v1/external-auth/context	安全	真发请求	公开上下文交换，身份由下游校验
+gateway	ANY	/api/v1/hardsys/{path?}	不适用	真发请求	hardsys，本轮按统一要求不碰
+gateway	POST	/api/v1/internal/jdy2/auth-cache/revoke	安全	真发请求	实测：无/错/空/他令牌→404，正确→200；口令未配置→404 不降级(fail-closed)
+gateway	POST	/api/v1/internal/jdy2/delegation/notify	安全	单元测试	单元测试 Jdy2DelegationGuardTest 通过；X-Internal-Service-Token 直验
+gateway	POST	/api/v1/internal/market/cache-bust	安全	真发请求	Jdy2PlatformRouteGuard::checkInternalCaller；trusted_proxies=127.0.0.1/::1
+gateway	GET	/api/v1/internal/market/platform-info	安全	真发请求	Jdy2PlatformRouteGuard::checkInternalCaller；trusted_proxies=127.0.0.1/::1
+gateway	GET	/api/v1/internal/platform-menu-templates	安全	真发请求	Jdy2PlatformRouteGuard::checkInternalCaller；trusted_proxies=127.0.0.1/::1
+gateway	GET	/api/v1/metadata/entities	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	POST	/api/v1/metadata/entities	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	POST	/api/v1/orchestrate/demo-order	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	GET	/api/v1/orders	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	POST	/api/v1/orders	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	DELETE	/api/v1/orders/{id}	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	GET	/api/v1/orders/{id}	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	PUT	/api/v1/orders/{id}	安全	读代码	实测：外部打下游内部口(user-companies/permission-level、internal/companies)→404 不可达；方法覆盖/双斜杠不生效；/users→401/404。守卫链每请求生效
+gateway	GET	/api/v1/platform/health	安全	真发请求	存活/证书探测，无敏感数据
+gateway	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+installer-service	GET	/api/v1/internal/installer/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/builds/{id}/report	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/exports/{taskId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/installations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/installations/{id}/data-volume	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/managed-systems	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/packages/{sha}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/market/precheck	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/residuals	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/market/residuals/{id}/dismiss	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/market/residuals/{id}/retry	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/tasks	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/market/tasks	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/market/tasks/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/market/tasks/{id}/retry	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/precheck	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/sandbox-grants/{companyId}/revoke	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/tasks	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/tasks	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/tasks/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/api/v1/internal/installer/tasks/{id}/artifacts/{name}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	POST	/api/v1/internal/installer/tasks/{id}/cancel	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+installer-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+log-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+log-service	POST	/api/v1/internal/log/ingest	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+log-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+log-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+market-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+market-service	POST	/api/v1/internal/market/billing-callback	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	POST	/api/v1/internal/market/edition-gifts	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/edition-gifts/deductions	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	POST	/api/v1/internal/market/edition-gifts/revoke	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET|POST	/api/v1/internal/market/install-token/verify	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	POST	/api/v1/internal/market/installer-events	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/menu-context	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	POST	/api/v1/internal/market/partner-events	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/partner-products/count	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/runtime-snapshot	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/site-build/work-orders	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/site-items	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/site-items/kit-status	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	POST	/api/v1/internal/market/site-items/submit	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/site-licenses	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/site-packages/{versionId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/api/v1/internal/market/tool-license	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+market-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+market-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+metadata-service	GET	/	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	GET	/api/v1/metadata/entities	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	POST	/api/v1/metadata/entities	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	POST	/api/v1/tenant/self-crud-probe	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	GET	/health	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	GET	/storage/{path}	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+metadata-service	GET	/up	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+mqtt	WS	/crontab-mqtt	安全	读代码	MQTT/WS，鉴权在 broker
+mqtt	WS	/mqtt	安全	读代码	MQTT/WS，鉴权在 broker
+nginx	GET	/.well-known/acme-challenge/{file}	安全	读代码	存活/证书探测，无敏感数据
+nginx	GET	/hs/{slug}/_hs/{enter|logout}	不适用	读代码	hardsys，本轮按统一要求不碰
+nginx	GET	/hs/{slug}/{path}	不适用	读代码	hardsys，本轮按统一要求不碰
+nginx	GET	/{fpm-status|fpm-ping}	安全	读代码	存活/证书探测，无敏感数据
+nginx	GET	/{path}	安全	读代码	静态/证书：dotfile 拒、非 index.php 的 .php→404、storage 仅位图/PDF、合同目录403
+ops-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+ops-service	POST	/api/v1/internal/ops/2fa/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ops-service	GET	/api/v1/internal/ops/staff/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ops-service	GET	/api/v1/internal/ops/staff/map	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ops-service	GET	/api/v1/internal/ops/staff/resolve	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+ops-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+ops-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+orchestration-service	GET	/	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+orchestration-service	POST	/api/v1/orchestrate/demo-order	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+orchestration-service	POST	/api/v1/tenant/self-crud-probe	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+orchestration-service	GET	/health	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+orchestration-service	GET	/storage/{path}	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+orchestration-service	GET	/up	不适用	读代码	上游样例服务未部署(无端口)，legacy 默认 deny→404
+oss-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+oss-service	GET	/api/v1/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+oss-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+oss-service	GET	/api/v1/internal/jdy2/oss/files/{id}/owner	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+oss-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+oss-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+oss-service	GET	/healthz	安全	读代码	存活/证书探测，无敏感数据
+page-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+page-service	GET	/api/v1/internal/page/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+page-service	GET	/api/v1/internal/page/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+page-service	GET	/api/v1/internal/page/customer-stats/{cid}/pages/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+page-service	GET	/api/v1/page-internal/spec-capability	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+page-service	POST	/api/v1/page-internal/spec-runs	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+page-service	GET	/api/v1/page-internal/spec-runs/{id}	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+page-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+page-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+partner-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+partner-service	POST	/api/v1/internal/partner/acquire	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/activity	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/audit/ingest	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/billing-callback	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/commission/attribution	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/coop/cooperations/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/coop/end	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/coop/exit-requested	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/coop/file-access	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/coop/freeze	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/coop/listing/recompute	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/coop/obligations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/coop/unfreeze	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/customer-ops/companies/{cid}/delegations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/customer-ops/delegations/{id}/terminate	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/data-changes	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/data-changes/rollback-tickets/redeem	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	PUT	/api/v1/internal/partner/data-changes/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/delegate-context	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/delegation-sessions	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/design-locks	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/distribution/subject	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/eligibility/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/entitlements/{companyId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/events	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/flows/eligibility	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/flows/instances/{no}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/flows/start	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/holds	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/category-whitelist	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	PUT	/api/v1/internal/partner/market/category-whitelist	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/fulfil/cooperations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/fulfil/delegation-drafts	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/fulfil/trial-sandboxes	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	DELETE	/api/v1/internal/partner/market/fulfil/trial-sandboxes/{no}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/listing-quota/{op}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/pricing-context	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/seller-context	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/works	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/works	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/works/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/works/{id}/consent-requests	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/market/works/{id}/consents	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	PUT	/api/v1/internal/partner/market/works/{id}/package	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/market/works/{id}/verify	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/menu-context	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/obligations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/obligations/{id}/resolve	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/referral/attach-user	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/referral/bind	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/referral/ticket-check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/relations	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/relations/check	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/release	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/renewal-discount	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/score-facts	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	POST	/api/v1/internal/partner/score/signals	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/scores	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/tiers/at	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/api/v1/internal/partner/tiers/subjects/{subjectId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+partner-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+partner-service	GET	/ready/mail	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+partner-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+print-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+print-service	GET	/api/v1/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+print-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+print-service	GET	/api/v1/internal/customer-stats/{cid}/templates/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+print-service	POST	/api/v1/internal/jdy2/print-templates/{id}/restore	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+print-service	GET	/api/v1/ping	安全	读代码	存活/证书探测，无敏感数据
+print-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+print-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+qrstudio	GET	/qr/actuator/{health|info}	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	GET	/qr/internal/market/ping	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/delete	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/disable	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/enable	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	GET	/qr/internal/market/qr-configs/export	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/import	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/raw-create	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/resume	安全	读代码	nginx 层已拦截，公网不可达
+qrstudio	POST	/qr/internal/market/qr-configs/suspend	安全	读代码	nginx 层已拦截，公网不可达
+rules-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+rules-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+rules-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+rules-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+site-service	GET	/api/v1/internal/site/kit/installed	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	POST	/api/v1/internal/site/kit/preview	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	POST	/api/v1/internal/site/kit/validate	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	GET	/api/v1/internal/site/kit/versions/{id}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	GET	/api/v1/internal/site/kit/versions/{id}/package	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	POST	/api/v1/internal/site/kit/versions/{id}/status	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	GET	/api/v1/site-delegate/internal/resolve	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+site-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+site-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+survey-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+survey-service	GET	/api/v1/internal/survey/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+survey-service	GET	/api/v1/internal/survey/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+survey-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+survey-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+users-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+users-service	POST	/api/v1/internal/bridge/issue-token	不适用	读代码	身份桥口令在控制器内验(X-Internal-Token)；身份桥本轮停用
+users-service	POST	/api/v1/internal/bridge/provision-enterprise	不适用	读代码	身份桥口令在控制器内验(X-Internal-Token)；身份桥本轮停用
+users-service	DELETE	/api/v1/internal/company-sessions/{companyId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	GET	/api/v1/internal/customer-stats	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/internal/jdy2/account-flags	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	PUT	/api/v1/internal/jdy2/delegate/grants	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	DELETE	/api/v1/internal/jdy2/delegate/grants/{delegationId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/internal/jdy2/delegate/issue-token	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/internal/jdy2/me-cache/forget	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/internal/jdy2/membership-removed	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/internal/jdy2/notify-sms	安全	单元测试	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	DELETE	/api/v1/internal/jdy2/sandbox-companies/{companyId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	PUT	/api/v1/internal/jdy2/sandbox-companies/{companyId}	安全	读代码	全局 Jdy2InternalServiceToken(prepend)+仅127.0.0.1；enforce 关时缺/错口令仅告警放行(见报告 M1，users 侧 permission-level 实测可写)，建议开 enforce
+users-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+users-service	GET	/api/v1/test/default-user	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+users-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+users-service	GET	/sanctum/csrf-cookie	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+users-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+weboffice-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+weboffice-service	GET	/api/v1/internal/weboffice/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+weboffice-service	GET	/api/v1/internal/weboffice/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+weboffice-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+weboffice-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+workflow-service	GET	/	安全	读代码	存活/证书探测，无敏感数据
+workflow-service	GET	/api/v1/internal/customer-stats	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	GET	/api/v1/internal/customer-stats/{cid}/flows/{colId}	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	GET	/api/v1/internal/customer-stats/{cid}/inventory	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	GET	/api/v1/internal/docgen/finished-instances	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	PATCH	/api/v1/internal/docgen/instance-snapshots/fields	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	GET	/api/v1/internal/jdy2/approval/participation	安全	读代码	仅127.0.0.1，网关不转发/internal；该服务无入站内部口令中间件(M2)，开关关时靠回环隔离，建议补校验
+workflow-service	POST	/api/v1/tenant/self-crud-probe	安全	读代码	仅127.0.0.1，公网须经网关(重建身份头)；就'服务间可达性/身份头'判定：外部不可直达、不可伪造身份头
+workflow-service	GET	/health	安全	读代码	存活/证书探测，无敏感数据
+workflow-service	GET	/up	安全	读代码	存活/证书探测，无敏感数据
+zhenyin	GET	/zhenyin/health	安全	读代码	存活/证书探测，无敏感数据
+zhenyin	GET	/zhenyin/healthz	安全	读代码	存活/证书探测，无敏感数据

@@ -1,0 +1,3002 @@
+{
+  "module": "account",
+  "module_label": "账号、组织与安全",
+  "entries": [
+    {
+      "id": "account.register",
+      "title": "注册新账号",
+      "support": "yes",
+      "summary": "登录页可以自己注册：手机号加短信验证码即可，目前已开放。员工一般不用自己注册，由管理员加为成员就会自动开户。",
+      "can": [
+        "用手机号加短信验证码注册",
+        "通过合作伙伴的推广链接或邀请码注册，也能正常注册",
+        "注册后自己创建企业，或等别的企业把你加进去"
+      ],
+      "cannot": [
+        "不支持邮箱注册、只用用户名注册",
+        "注册只建个人账号，不会自动生成企业"
+      ],
+      "steps": [
+        "打开登录页，点「没有账号？点击注册」",
+        "填写用户名、手机号、验证码、密码、再次输入密码",
+        "点开「用户协议」读完后点「已阅读」",
+        "点「立即注册」",
+        "回到登录页登录，没有企业时点「创建企业」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "员工不用自己注册：管理员在「内部组织」里「新增成员」填手机号，系统会自动开户"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐；自助注册由平台开启，目前已开放。",
+      "switches": [
+        "JDY2_REGISTER_MODE",
+        "JDY2_SMS_BAO_USER",
+        "JDY2_SMS_BAO_PASSWORD",
+        "JDY2_SMS_SIGNATURE"
+      ],
+      "questions": [
+        "怎么注册账号",
+        "为什么注册不了，提示即将开放",
+        "注册要不要短信验证码",
+        "能不能用邮箱注册",
+        "新员工要不要自己先注册",
+        "注册完怎么没有公司"
+      ],
+      "keywords": [
+        "注册",
+        "开户",
+        "自助注册",
+        "手机号",
+        "验证码",
+        "用户协议",
+        "邀请链接",
+        "新用户"
+      ],
+      "related": [
+        "account.create-company",
+        "account.add-member"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/Jdy2PublicAuthFlowGuard.php:19",
+          "note": "按注册模式放行"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_guard.php:88",
+          "note": "默认不开放"
+        },
+        {
+          "path": "overlay/vueweb/src/views/login/modules/jdy2-referral-banner.vue:7",
+          "note": "两种提示文案"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.login-password",
+      "title": "手机号加密码登录",
+      "support": "yes",
+      "summary": "在登录页「账号登录」输入手机号和密码，再选择要进入的公司即可。账号只认手机号，不认用户名和邮箱。",
+      "can": [
+        "电脑和手机可以同时在线",
+        "同一账号连续输错约 10 次会临时锁定，十几分钟后自动解除",
+        "勾选「记住手机号」下次自动带出",
+        "一个账号属于多家公司时，登录时选择进入哪一家"
+      ],
+      "cannot": [
+        "不支持用户名、工号、邮箱登录",
+        "锁定后没有「立即解锁」按钮，只能等待或重置密码"
+      ],
+      "steps": [
+        "打开登录页，选「账号登录」",
+        "输入手机号和密码，点登录",
+        "在「选择登录公司」里选公司",
+        "点「选择并登录」"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么登录系统",
+        "登录账号是什么，用户名还是手机号",
+        "能用邮箱登录吗",
+        "登录后为什么要选公司",
+        "手机和电脑能同时登录吗",
+        "怎么记住账号不用每次输入",
+        "密码输错几次会锁，多久解开",
+        "提示稍后再试怎么办"
+      ],
+      "keywords": [
+        "登录",
+        "账号登录",
+        "手机号",
+        "密码",
+        "选择登录公司",
+        "记住手机号",
+        "同时在线",
+        "锁定",
+        "输错密码"
+      ],
+      "related": [
+        "account.forgot-password",
+        "account.login-sms",
+        "account.login-wechat",
+        "account.multi-company"
+      ],
+      "shot": {
+        "path": "/login",
+        "what": "登录页「账号登录」与「选择登录公司」"
+      },
+      "sources": [
+        {
+          "path": "overlay/newcube/services/users-service/app/Http/Middleware/Jdy2IdentityGuard.php:31",
+          "note": "账号按手机号识别"
+        },
+        {
+          "path": "overlay/patches.d/99m-f2-account.mjs:9",
+          "note": "登录页与选公司环节"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/config/jdy2.php:43",
+          "note": "连续失败锁定"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/config/jdy2.php:44",
+          "note": "锁定时长"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.login-sms",
+      "title": "短信验证码登录",
+      "support": "partial",
+      "summary": "电脑端登录页已开放「短信登录」，用手机验证码就能进；手机端目前只有密码登录，没有短信登录。",
+      "can": [
+        "电脑端登录页选「短信登录」，凭验证码登录",
+        "验证码 6 位，5 分钟内有效，60 秒后可重发"
+      ],
+      "cannot": [
+        "手机端目前没有短信登录",
+        "没有注册过的手机号不会因短信登录自动开户",
+        "同一手机号 24 小时内可发的验证码条数有上限"
+      ],
+      "steps": [
+        "用电脑打开登录页，选「短信登录」",
+        "输入手机号，获取并填写验证码",
+        "选择要进入的公司后登录"
+      ],
+      "nav": [],
+      "alternatives": [
+        "手机端用手机号加密码登录",
+        "先绑定微信，再在电脑端用「扫码登录」（平台开通时）"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。",
+      "switches": [
+        "JDY2_SMS_LOGIN",
+        "SMS_LOGIN",
+        "JDY2_SMS_BAO_USER",
+        "JDY2_SMS_BAO_PASSWORD",
+        "JDY2_SMS_SIGNATURE"
+      ],
+      "questions": [
+        "能不能用短信验证码登录",
+        "为什么没有短信登录",
+        "收不到验证码怎么办",
+        "不记得密码能用验证码进吗",
+        "手机端能短信登录吗",
+        "验证码多久失效"
+      ],
+      "keywords": [
+        "短信登录",
+        "验证码登录",
+        "免密",
+        "收不到短信",
+        "短信通道",
+        "动态码"
+      ],
+      "related": [
+        "account.login-password",
+        "account.login-wechat"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/services/users-service/config/jdy2_sms_auth.php:9",
+          "note": "短信登录 / 找回密码的开关，默认关"
+        },
+        {
+          "path": "overlay/patches.d/27-sms-auth.mjs:9",
+          "note": "登录页页签由开关控制"
+        },
+        {
+          "path": "mobile-h5/static/config/app-config.js:21",
+          "note": "手机端单独开关，默认关"
+        },
+        {
+          "path": "mobile-h5/static/config/app-config.js",
+          "note": "手机端短信登录、忘记密码均未打开"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "account.login-wechat",
+      "title": "微信扫码登录",
+      "support": "partial",
+      "summary": "支持电脑端微信扫码登录：先在个人中心绑定微信，之后在登录页选「扫码登录」。前提是平台已开通，扫码区打不开就是没开通。",
+      "can": [
+        "本人在个人中心绑定微信",
+        "管理员可以给从未登录过的代开账号发起绑定，由成员自己扫码确认"
+      ],
+      "cannot": [
+        "没绑定过的微信不能直接登录",
+        "平台没开通时扫码登录不可用",
+        "不支持企业微信、钉钉扫码登录"
+      ],
+      "steps": [
+        "先用密码登录，点右上角头像进「个人中心」",
+        "在「微信登录绑定」点「绑定微信」，用手机微信扫码确认",
+        "下次在登录页选「扫码登录」扫码",
+        "选择要进入的公司"
+      ],
+      "nav": [
+        {
+          "label": "打开个人中心",
+          "path": "/user-center/personal-center"
+        }
+      ],
+      "alternatives": [
+        "没开通时用手机号加密码登录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐，需要平台开通。",
+      "switches": [
+        "JDY2_WECHAT_OPEN_APP_ID",
+        "JDY2_WECHAT_OPEN_APP_SECRET"
+      ],
+      "questions": [
+        "能不能用微信登录",
+        "扫码登录怎么设置",
+        "扫码提示没绑定怎么办",
+        "微信怎么和账号绑定",
+        "微信换了怎么重新绑",
+        "企业微信能扫码登录吗"
+      ],
+      "keywords": [
+        "微信登录",
+        "扫码登录",
+        "绑定微信",
+        "解绑",
+        "开放平台",
+        "免密"
+      ],
+      "related": [
+        "account.sso-dingtalk-wecom",
+        "account.login-sms"
+      ],
+      "shot": {
+        "path": "/user-center/personal-center",
+        "what": "「微信登录绑定」卡片"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue",
+          "note": "个人中心「微信登录绑定」"
+        },
+        {
+          "path": "product/e2e/F5-上线配置清单.md:29",
+          "note": "需平台配置开放平台"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/components/MemberWechatBindDialog.vue:150",
+          "note": "管理员代成员发起绑定"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "account.forgot-password",
+      "title": "忘记密码，自己找回",
+      "support": "partial",
+      "summary": "电脑端登录页点「忘记密码？」，用手机验证码就能重设；手机端没有这个入口，手机号已停用的请企业管理员重置。",
+      "can": [
+        "电脑端凭手机验证码自己重设",
+        "收不到验证码时，由企业管理员生成临时密码"
+      ],
+      "cannot": [
+        "不支持邮箱、密保问题找回",
+        "企业创建人的密码别人不能重置",
+        "账号还加入了其他企业时，管理员不能代为重置",
+        "手机端没有「忘记密码」入口，要用电脑打开登录页操作"
+      ],
+      "steps": [
+        "用电脑打开登录页，点「忘记密码？」",
+        "填手机号和验证码，设置新密码",
+        "用新密码登录",
+        "收不到验证码：联系企业管理员，请他在「内部组织」成员行点「重置密码」，用临时密码登录后再改"
+      ],
+      "nav": [],
+      "alternatives": [
+        "已绑定微信的，先用「扫码登录」进入",
+        "创建人或多企业账号忘了密码、手机号又收不到验证码，联系平台客服核实身份处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_SMS_RESET_PASSWORD",
+        "SMS_RESET_PASSWORD",
+        "JDY2_SMS_BAO_USER",
+        "JDY2_SMS_BAO_PASSWORD",
+        "JDY2_SMS_SIGNATURE"
+      ],
+      "questions": [
+        "忘记密码怎么办",
+        "密码忘了怎么找回",
+        "点忘记密码提示暂未开放",
+        "管理员自己忘了密码怎么办",
+        "手机号换了收不到验证码怎么重置",
+        "能用邮箱找回密码吗"
+      ],
+      "keywords": [
+        "忘记密码",
+        "找回密码",
+        "重置密码",
+        "验证码",
+        "密码丢了",
+        "登不上"
+      ],
+      "related": [
+        "account.admin-reset-password",
+        "account.change-password",
+        "account.login-wechat"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/services/users-service/config/jdy2_sms_auth.php:9",
+          "note": "短信登录 / 找回密码的开关，默认关"
+        },
+        {
+          "path": "overlay/patches.d/27-sms-auth.mjs:101",
+          "note": "未开通时的提示"
+        },
+        {
+          "path": "overlay/vueweb/src/views/org-permission/internal-org/components/jdy2-reset-password-dialog.vue:97",
+          "note": "管理员重置入口"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.admin-reset-password",
+      "title": "管理员给员工重置密码",
+      "support": "yes",
+      "summary": "管理员可在「内部组织」给员工生成一次性临时密码，员工用它登录后必须马上改成自己的密码。",
+      "can": [
+        "临时密码自动生成，没有统一的固定初始密码",
+        "重置后该员工已有登录会下线",
+        "首次用临时密码登录会强制改密"
+      ],
+      "cannot": [
+        "临时密码只显示一次，关掉就看不到了",
+        "不能重置自己、企业创建人、以及级别不低于自己的人",
+        "员工账号还加入了其他企业时不能代为重置",
+        "任何人都看不到员工的现有密码"
+      ],
+      "steps": [
+        "进入「组织权限 → 内部组织」，找到这名成员",
+        "在成员行点「重置密码」",
+        "点「生成临时密码」，复制后告诉本人",
+        "点「我已告知，关闭」",
+        "员工用临时密码登录，按提示设置新密码"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工忘记密码我怎么帮他改",
+        "怎么给员工重置密码",
+        "初始密码是多少",
+        "为什么有的人不能重置密码",
+        "重置后员工原来的登录会掉线吗",
+        "管理员能看到员工密码吗"
+      ],
+      "keywords": [
+        "重置密码",
+        "临时密码",
+        "初始密码",
+        "生成临时密码",
+        "员工登不上",
+        "强制改密"
+      ],
+      "related": [
+        "account.forgot-password",
+        "account.change-password"
+      ],
+      "shot": {
+        "path": "/org-permission/internal-org",
+        "what": "「重置密码」弹窗（临时密码打码）"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/org-permission/internal-org/components/jdy2-reset-password-dialog.vue:97",
+          "note": "弹窗与按钮"
+        },
+        {
+          "path": "overlay/newcube/services/company-service/app/Http/Controllers/Jdy2MemberPasswordController.php:27",
+          "note": "可重置范围"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/app/Http/Controllers/Jdy2MemberPasswordController.php:20",
+          "note": "加入其他企业的不可重置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.change-password",
+      "title": "修改自己的登录密码",
+      "support": "yes",
+      "summary": "登录后点右上角头像选「修改密码」，凭手机验证码改密；首次登录或被重置后被要求改密时，不需要短信。",
+      "can": [
+        "密码 6 到 18 位，必须同时有字母和数字",
+        "首次登录或被重置后，用当前密码直接改成新密码",
+        "手机端「我的 → 账号与设置」里也有修改密码"
+      ],
+      "cannot": [
+        "平时改密要收手机验证码，手机号停用收不到就改不了",
+        "太简单的常见密码会被拒绝"
+      ],
+      "steps": [
+        "点右上角头像，选「修改密码」",
+        "获取并填写验证码",
+        "填新密码和确认密码",
+        "点「确认修改」，用新密码重新登录"
+      ],
+      "nav": [
+        {
+          "label": "打开修改密码",
+          "path": "/user-center/change-password"
+        }
+      ],
+      "alternatives": [
+        "收不到验证码时，请管理员在「内部组织」重置密码，用临时密码登录后自己设新密码"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_SMS_BAO_USER",
+        "JDY2_SMS_BAO_PASSWORD",
+        "JDY2_SMS_SIGNATURE"
+      ],
+      "questions": [
+        "怎么改密码",
+        "在哪里修改登录密码",
+        "改密码为什么要验证码",
+        "密码有什么要求",
+        "第一次登录让我改密码怎么办",
+        "手机上能改密码吗"
+      ],
+      "keywords": [
+        "修改密码",
+        "改密",
+        "密码规则",
+        "强制改密",
+        "新密码",
+        "验证码"
+      ],
+      "related": [
+        "account.admin-reset-password",
+        "account.forgot-password"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/change-password/index.vue",
+          "note": "手机号 + 验证码 + 新密码"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/app/Support/Jdy2/PasswordPolicy.php:8",
+          "note": "密码规则"
+        },
+        {
+          "path": "overlay/patches.d/27-sms-auth.mjs:2",
+          "note": "短信依赖"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.change-mobile",
+      "title": "更换登录手机号",
+      "support": "no",
+      "summary": "目前界面上不能更换登录手机号：成员启用账号后，管理员不能代改，个人中心也没有改手机号的入口。",
+      "can": [],
+      "cannot": [
+        "本人不能在个人中心改手机号",
+        "管理员不能改已经登录过的成员的手机号"
+      ],
+      "steps": [
+        "旧号还记得密码：继续用旧手机号加密码登录，不影响使用",
+        "必须换号：由管理员用新手机号「新增成员」，配好部门和权限",
+        "确认新账号能用后，把旧账号「冻结」"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "从未登录过的成员，管理员可以在编辑里直接改手机号，或删掉重新添加",
+        "换新账号后，历史单据仍记在旧账号名下，待办要先用旧账号处理完",
+        "确需保留原账号时，联系平台客服核实"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "手机号换了怎么办",
+        "怎么换绑手机",
+        "员工换手机号了管理员能改吗",
+        "原来的手机号停用了怎么登录",
+        "登录账号能不能改成新号码",
+        "个人中心怎么没有修改手机号"
+      ],
+      "keywords": [
+        "换手机号",
+        "换绑",
+        "更换号码",
+        "登录账号",
+        "手机号停用",
+        "改手机"
+      ],
+      "related": [
+        "account.add-member",
+        "account.resign-handover"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/org-permission/internal-org/jdy2-member-guard.ts:32",
+          "note": "管理员不能代改的提示"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/app/Http/Middleware/Jdy2IdentityGuard.php:31",
+          "note": "后端同样拦截"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue:74",
+          "note": "个人中心只展示手机号"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.cancel-account",
+      "title": "注销账号或注销企业",
+      "support": "no",
+      "summary": "界面上没有自助注销账号、注销或解散企业的功能；不用的员工账号可以冻结或删除，整家企业停用请联系平台客服。",
+      "can": [],
+      "cannot": [
+        "个人不能自助注销账号",
+        "员工不能自己退出企业",
+        "企业创建人不能在界面上解散或删除企业"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "员工退出：由管理员在「内部组织」冻结或删除该成员",
+        "企业停用：先把需要的数据导出，再联系平台客服处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么注销账号",
+        "不想用了怎么把公司删掉",
+        "企业能解散吗",
+        "注销后数据会删除吗",
+        "员工能自己退出公司吗",
+        "怎么删除我的账号"
+      ],
+      "keywords": [
+        "注销",
+        "注销账号",
+        "解散企业",
+        "删除公司",
+        "退出企业",
+        "销户"
+      ],
+      "related": [
+        "account.freeze-delete-member"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue",
+          "note": "个人中心没有注销入口"
+        },
+        {
+          "path": "upstream/vueweb/src/layouts/modules/global-header/components/user-avatar.vue",
+          "note": "头像菜单没有注销项"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.multi-company",
+      "title": "一个手机号加入多家公司",
+      "support": "partial",
+      "summary": "可以。同一手机号能加入多家公司，各公司数据和权限互相独立；电脑端要换公司，需退出后重新登录再选。",
+      "can": [
+        "同一手机号加入多家公司，共用一个登录密码",
+        "每家公司单独授权，数据互不相通",
+        "手机端「我的 → 切换企业」可以切换，需要重新验证身份"
+      ],
+      "cannot": [
+        "电脑端登录后没有「切换企业」按钮",
+        "不能跨公司汇总查看数据"
+      ],
+      "steps": [
+        "电脑端：点右上角头像，选「退出登录」",
+        "重新登录，在「选择登录公司」里选另一家",
+        "点「选择并登录」",
+        "手机端：进「我的」，点「切换企业」，按提示验证"
+      ],
+      "nav": [],
+      "alternatives": [
+        "要同时看两家公司，可以用两个不同的浏览器分别登录"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "一个手机号能进两家公司吗",
+        "怎么切换企业",
+        "我在两家公司都有账号怎么切换",
+        "电脑上切换公司的按钮在哪",
+        "两家公司的数据会混在一起吗",
+        "兼职的人能同时加入几家企业吗"
+      ],
+      "keywords": [
+        "多企业",
+        "切换企业",
+        "切换公司",
+        "两家公司",
+        "选择登录公司",
+        "兼职",
+        "集团"
+      ],
+      "related": [
+        "account.create-company",
+        "account.login-password"
+      ],
+      "sources": [
+        {
+          "path": "product/e2e/E01-账号与组织.md:54",
+          "note": "电脑端无切换入口（实测）"
+        },
+        {
+          "path": "mobile-h5/pages/mine/index.vue:128",
+          "note": "手机端有切换企业"
+        },
+        {
+          "path": "overlay/newcube/services/users-service/app/Http/Middleware/Jdy2IdentityGuard.php:28",
+          "note": "登录按企业进入"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.create-company",
+      "title": "创建企业",
+      "support": "yes",
+      "summary": "登录时在「选择登录公司」旁点「创建企业」，填企业名称就能建好，创建人自动成为超级管理员。",
+      "can": [
+        "不用先上传营业执照，认证可以以后再做",
+        "一个账号可以创建或加入多家企业"
+      ],
+      "cannot": [
+        "不能使用已被认证占用的企业名称",
+        "企业名称最长 128 个字"
+      ],
+      "steps": [
+        "用手机号和密码登录",
+        "在「选择登录公司」处点「创建企业」",
+        "输入企业名称",
+        "点「创建并登录」"
+      ],
+      "nav": [],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么创建公司",
+        "注册完没有企业怎么办",
+        "能不能再建一个企业",
+        "创建企业要营业执照吗",
+        "企业名称提示已存在怎么办",
+        "谁是超级管理员"
+      ],
+      "keywords": [
+        "创建企业",
+        "新建公司",
+        "开通企业",
+        "超级管理员",
+        "创建并登录",
+        "企业名称"
+      ],
+      "related": [
+        "account.enterprise-cert",
+        "account.multi-company",
+        "account.add-member"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/services/users-service/app/Http/Middleware/Jdy2IdentityGuard.php:24",
+          "note": "企业名称限制"
+        },
+        {
+          "path": "overlay/patches.d/99m-f2-account.mjs:9",
+          "note": "创建企业流程"
+        },
+        {
+          "path": "mobile-h5/pages.json:127",
+          "note": "手机端也有创建企业页"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.join-company",
+      "title": "加入别人的企业",
+      "support": "partial",
+      "summary": "不能自己搜索申请加入，由对方企业的管理员用你的手机号把你添加为成员，你重新登录就能看到这家公司。",
+      "can": [
+        "管理员逐个添加，或用表格批量导入",
+        "添加后立即生效，不需要对方确认"
+      ],
+      "cannot": [
+        "没有企业邀请码、邀请链接、扫码加入",
+        "员工不能自己申请加入再由管理员审核"
+      ],
+      "steps": [
+        "把手机号告诉对方企业管理员",
+        "管理员在「内部组织」点「新增成员」或「导入」",
+        "你退出后重新登录，在「选择登录公司」里选这家公司"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "人多时先用在线表格收集姓名和手机号，再整理成模板一次「导入」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么加入公司",
+        "能不能发个链接让员工自己加入",
+        "有没有企业邀请码",
+        "员工扫码加入企业可以吗",
+        "被加进公司要不要我同意",
+        "登录后看不到公司怎么办"
+      ],
+      "keywords": [
+        "加入企业",
+        "邀请码",
+        "邀请链接",
+        "申请加入",
+        "扫码加入",
+        "邀请成员"
+      ],
+      "related": [
+        "account.add-member",
+        "account.import-members"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/memberContent.vue:262",
+          "note": "只有新增、导入两种加人方式"
+        },
+        {
+          "path": "mobile-h5/pages.json:112",
+          "note": "手机端邀请页是服务商推广注册页，不是加入企业"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.enterprise-cert",
+      "title": "企业认证",
+      "support": "no",
+      "summary": "当前走不通：认证要靠营业执照自动识别，正式站还没有配置识别服务，「一键代入」会失败，也没有人工审核可以代替。不认证不影响使用系统。",
+      "can": [
+        "平台开通识别后：上传 JPG、PNG 执照（不超过 2.5MB），识别成功提交后立即生效"
+      ],
+      "cannot": [
+        "正式站目前没有开通执照识别，所以提交不了认证",
+        "识别出的执照字段不能手改，只能重新上传再识别",
+        "只有企业超级管理员能识别和提交，管理员和员工只能查看",
+        "执照识别由平台开通，没开通或识别失败时「一键代入」走不通，也没有人工审核可以代替"
+      ],
+      "steps": [
+        "点右上角头像，选「企业认证」",
+        "上传营业执照图片",
+        "点「一键代入」，核对识别结果",
+        "补充法人手机号、所属行业等信息",
+        "点「提交」，页面显示企业已认证即完成"
+      ],
+      "nav": [
+        {
+          "label": "打开企业认证",
+          "path": "/user-center/enterprise-cert"
+        }
+      ],
+      "alternatives": [
+        "先不认证，系统可以正常使用",
+        "需要认证时联系平台客服，由平台开通执照识别后再提交"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "plan_note": "不限套餐。步骤是识别服务开通后的做法。",
+      "switches": [
+        "TENCENT_OCR_SECRET_ID",
+        "TENCENT_OCR_SECRET_KEY"
+      ],
+      "questions": [
+        "企业认证怎么做",
+        "认证需要什么材料",
+        "认证要多久",
+        "营业执照识别不出来怎么办",
+        "不认证能用吗",
+        "认证被驳回了怎么重新提交",
+        "公司改名了怎么更新"
+      ],
+      "keywords": [
+        "企业认证",
+        "营业执照",
+        "一键代入",
+        "审核",
+        "驳回",
+        "实名",
+        "更新企业信息",
+        "变更"
+      ],
+      "related": [
+        "account.company-name",
+        "account.create-company"
+      ],
+      "shot": {
+        "path": "/user-center/enterprise-cert",
+        "what": "上传执照与「一键代入」区域"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/enterprise-cert/index.vue:53",
+          "note": "执照图片大小限制"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/enterprise-cert/index.vue:301",
+          "note": "变更入口"
+        },
+        {
+          "path": "product/e2e/F5-上线配置清单.md:22",
+          "note": "识别依赖外部配置"
+        },
+        {
+          "path": "upstream/vueweb/src/utils/company-cert-detail.ts",
+          "note": "人工审核已暂停"
+        },
+        {
+          "path": "upstream/newcube/backend/config/tencent_ocr.php",
+          "note": "执照识别的配置项"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站执照识别密钥未配置（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "account.company-name",
+      "title": "修改企业名称",
+      "support": "no",
+      "summary": "当前企业自己改不了：企业名称只能跟着企业认证同步，而认证需要的执照识别正式站还没开通，也没有单独改名的设置项。",
+      "can": [
+        "平台开通执照识别后：通过认证或「更新企业信息」，企业名称自动同步"
+      ],
+      "cannot": [
+        "正式站目前没有开通执照识别，认证和更新企业信息都提交不了",
+        "没有「直接改企业名称」的按钮",
+        "在「内部组织」里改最上级组织的名字，只改组织名，不改企业名",
+        "只有企业超级管理员能提交认证和更新"
+      ],
+      "steps": [
+        "点右上角头像，选「企业认证」",
+        "未认证：上传执照完成认证",
+        "已认证：点「更新企业信息」，换新执照并「一键代入」",
+        "填写更新说明后提交，提交成功即更新"
+      ],
+      "nav": [
+        {
+          "label": "打开企业认证",
+          "path": "/user-center/enterprise-cert"
+        }
+      ],
+      "alternatives": [
+        "必须改名时联系平台客服处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "公司名字写错了怎么改",
+        "企业改名在哪里",
+        "改组织架构最上面的名字公司名会变吗",
+        "顶部显示的公司名称怎么改",
+        "没认证能改企业名称吗"
+      ],
+      "keywords": [
+        "企业名称",
+        "改名",
+        "公司名称",
+        "更新企业信息",
+        "抬头",
+        "更名"
+      ],
+      "related": [
+        "account.enterprise-cert",
+        "account.brand-logo"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/user-center/enterprise-cert/index.vue:301",
+          "note": "改名走认证变更"
+        },
+        {
+          "path": "study/04-用户企业权限套餐服务.md:17",
+          "note": "认证通过同步企业名"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站执照识别密钥未配置（2026-12-12 核对）"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "account.brand-logo",
+      "title": "换成自己公司的 logo 和主题色",
+      "support": "no",
+      "summary": "目前不能把系统左上角的 logo、登录页、主题色换成自己公司的，所有企业使用统一外观。",
+      "can": [],
+      "cannot": [
+        "没有企业 logo 上传、登录页图片、系统名称设置",
+        "正式环境不显示主题颜色设置"
+      ],
+      "steps": [],
+      "nav": [],
+      "alternatives": [
+        "打印单据时，在打印模板里放自己公司的 logo 图片和抬头",
+        "对外收集信息用「问卷管理」，问卷标题和说明里写自己公司的名称"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能换成我们公司的logo",
+        "登录页能放公司图片吗",
+        "系统名称能改吗",
+        "主题颜色可以换吗",
+        "能做贴牌吗",
+        "能不能用我们自己的域名登录"
+      ],
+      "keywords": [
+        "logo",
+        "主题色",
+        "换肤",
+        "品牌",
+        "贴牌",
+        "OEM",
+        "登录页背景",
+        "系统名称",
+        "外观"
+      ],
+      "related": [
+        "account.company-name"
+      ],
+      "sources": [
+        {
+          "path": "overlay/patches.d/80-ui.mjs:20",
+          "note": "主题设置按钮不对正式用户显示"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/enterprise-cert/index.vue",
+          "note": "企业信息里没有 logo 上传项"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.add-member",
+      "title": "添加员工",
+      "support": "yes",
+      "summary": "在「内部组织」选部门，点「新增成员」，填姓名和手机号即可。没注册过的手机号会自动开户，不需要对方同意。",
+      "can": [
+        "字段有姓名、工号、手机号、邮箱、部门、部门负责人、角色权限配置、账号状态",
+        "已有平台账号的人直接加入，沿用自己的密码"
+      ],
+      "cannot": [
+        "界面上一个人只能选一个部门",
+        "超过套餐人数额度时不能再添加，冻结的成员不占名额",
+        "只有超级管理员能添加管理员，普通管理员只能加员工"
+      ],
+      "steps": [
+        "进入「组织权限 → 内部组织」，选中部门",
+        "点「新增成员」",
+        "填写姓名、手机号、部门，选角色和账号状态",
+        "点「确定」",
+        "新开户的，在成员行点「重置密码」生成临时密码给本人",
+        "到「系统管理」把要用的系统授权给他"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "各套餐人数上限不同，不够时可在「费用中心」升级套餐或购买成员包。",
+      "questions": [
+        "怎么添加员工",
+        "怎么邀请同事进来用",
+        "新员工怎么开账号",
+        "提示成员名额不足怎么办",
+        "加人以后怎么登录",
+        "一个人能在两个部门吗",
+        "工号能填吗"
+      ],
+      "keywords": [
+        "添加成员",
+        "新增成员",
+        "加人",
+        "开账号",
+        "邀请同事",
+        "员工账号",
+        "名额",
+        "内部组织"
+      ],
+      "related": [
+        "account.import-members",
+        "account.seat-quota",
+        "account.system-access",
+        "account.admin-reset-password"
+      ],
+      "shot": {
+        "path": "/org-permission/internal-org",
+        "what": "「新增成员」弹窗"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/memberContent.vue:262",
+          "note": "按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:116",
+          "note": "成员表单字段"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberService.php:191",
+          "note": "按手机号建成员"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:42",
+          "note": "各套餐人数额度"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-add-member.jpg",
+          "caption": "添加员工窗口，填好后点红框保存（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.import-members",
+      "title": "用表格批量导入员工",
+      "support": "yes",
+      "summary": "在「内部组织」点「导入」，下载模板填好后上传，支持 xlsx 和 csv，一次最多 300 人，失败的行会逐行说明原因。",
+      "can": [
+        "列包括姓名、手机号、工号、邮箱、部门、是否部门负责人、角色权限",
+        "部门可以写成「上级部门/下级部门」",
+        "点「导出」可导出成员名单，最多 5000 行"
+      ],
+      "cannot": [
+        "一次最多 300 条，超过要分批",
+        "普通管理员只能导入员工，不能导入管理员",
+        "不能超出套餐人数额度"
+      ],
+      "steps": [
+        "进入「组织权限 → 内部组织」，点「导入」",
+        "点「下载导入模板」",
+        "按模板填写并保存",
+        "上传文件开始导入",
+        "查看结果，按提示改好失败的行再导入一次"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能批量导入员工吗",
+        "几百个员工怎么一次加进来",
+        "导入员工的模板在哪",
+        "员工花名册能导入吗",
+        "导入失败怎么看原因",
+        "能把员工名单导出来吗"
+      ],
+      "keywords": [
+        "批量导入",
+        "导入员工",
+        "花名册",
+        "Excel",
+        "模板",
+        "通讯录",
+        "导出成员",
+        "批量开户"
+      ],
+      "related": [
+        "account.add-member",
+        "account.departments",
+        "account.seat-quota"
+      ],
+      "shot": {
+        "path": "/org-permission/internal-org",
+        "what": "「导入」弹窗与结果"
+      },
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberImportExportService.php:13",
+          "note": "单次导入上限"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberImportExportService.php:15",
+          "note": "导出上限"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/memberContent.vue:94",
+          "note": "导入按钮"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-import.jpg",
+          "caption": "导入成员，先点红框下载模板（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.seat-quota",
+      "title": "员工人数上限与名额不足",
+      "support": "yes",
+      "summary": "每个套餐有员工、管理员、超级管理员的人数上限，冻结的成员不占名额；不够可升级套餐或购买成员包。",
+      "can": [
+        "「员工」角色上限：免费版 10、基础版 30、专业版 100、旗舰版 500",
+        "管理员上限：免费版 1、基础版 3、专业版 10、旗舰版 50",
+        "超级管理员上限：免费版 1、基础版 1、专业版 2、旗舰版 5"
+      ],
+      "cannot": [
+        "超出后不能新增、导入或解冻成员，已有成员不受影响"
+      ],
+      "steps": [
+        "点右上角头像进「费用中心」查看套餐和用量",
+        "不用的成员在「内部组织」编辑为「冻结」，释放名额",
+        "仍不够时在「费用中心」升级套餐或购买成员包"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "人数以「费用中心」显示为准；买成员包会在套餐基础上增加。",
+      "questions": [
+        "最多能加多少员工",
+        "免费版能用几个人",
+        "提示名额不足怎么办",
+        "离职员工占名额吗",
+        "管理员能设几个",
+        "怎么增加人数"
+      ],
+      "keywords": [
+        "人数",
+        "名额",
+        "席位",
+        "账号数",
+        "上限",
+        "扩容",
+        "成员包",
+        "用户数"
+      ],
+      "related": [
+        "account.add-member",
+        "account.freeze-delete-member"
+      ],
+      "sources": [
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:42",
+          "note": "各套餐人数额度"
+        },
+        {
+          "path": "overlay/newcube/services/company-service/app/Jdy2Billing/SeatQuota.php",
+          "note": "冻结不占名额"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-bill-packs.jpg",
+          "caption": "「资源包」页可购买成员包（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.departments",
+      "title": "搭建部门和组织架构",
+      "support": "partial",
+      "summary": "可建多级部门、改名、删除空部门；但部门不能拖拽排序，也不能整体挪到别的上级下面。",
+      "can": [
+        "多级部门，子公司、车间、班组都可以当部门建",
+        "组织名称最长 50 字，同一级不能重名",
+        "导入成员时部门列可以写「上级部门/下级部门」"
+      ],
+      "cannot": [
+        "不能拖拽排序，不能把部门移到另一个上级",
+        "还有下级部门或成员的部门不能删除"
+      ],
+      "steps": [
+        "进入「组织权限 → 内部组织」",
+        "选中上级组织，点「新增子组织」，填名称",
+        "改名点「编辑组织」",
+        "删除前先移走成员和下级，再点「删除组织」"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "要换上级：在新位置重建部门，把成员逐个编辑到新部门，再删掉空的旧部门"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么建部门",
+        "组织架构怎么设置",
+        "部门能不能调整顺序",
+        "部门建错上级怎么移动",
+        "删除部门提示不能删",
+        "部门能批量导入吗",
+        "集团下面能分子公司吗"
+      ],
+      "keywords": [
+        "部门",
+        "组织架构",
+        "新增子组织",
+        "编辑组织",
+        "删除组织",
+        "子公司",
+        "层级",
+        "架构调整"
+      ],
+      "related": [
+        "account.dept-leader",
+        "account.import-members"
+      ],
+      "shot": {
+        "path": "/org-permission/internal-org",
+        "what": "左侧组织树及更多菜单"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/orgTree.vue:150",
+          "note": "组织树按钮"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgDeptService.php:495",
+          "note": "有下级或成员不可删"
+        },
+        {
+          "path": "product/e2e/E01-账号与组织.md:64",
+          "note": "界面没有移动部门"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-dept.jpg",
+          "caption": "新建部门窗口，填好后点红框保存（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.dept-leader",
+      "title": "设置部门负责人、员工调岗",
+      "support": "yes",
+      "summary": "编辑成员时可设「部门负责人」、改所属部门。一个部门可有多个负责人，流转能按负责人自动找人。",
+      "can": [
+        "一个部门可设多位负责人",
+        "流程里选「部门负责人」审批的，换负责人后新发起的单子自动找新负责人",
+        "编辑成员改部门就是调岗，经过可在成员行「转岗记录」查看，历史单据保留"
+      ],
+      "cannot": [
+        "没有给每个人单独指定「直属上级」的字段",
+        "已经发出去的待办不会自动换人",
+        "不能批量调部门；调岗后系统权限不会自动跟着变，要另外核对"
+      ],
+      "steps": [
+        "进入「组织权限 → 内部组织」，找到成员点「编辑」",
+        "把「部门负责人」选为「是」，点「确定」",
+        "旧负责人改为「否」",
+        "在「流转设置」里把审批人设为部门负责人"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "打开流转设置",
+          "path": "/basic-settings/approval-flow"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "部门经理怎么设置",
+        "部门负责人有什么用",
+        "审批怎么自动找部门主管",
+        "一个部门能有两个负责人吗",
+        "换了主管要改流程吗",
+        "直属上级在哪设置",
+        "员工换部门怎么操作",
+        "转岗记录在哪看"
+      ],
+      "keywords": [
+        "部门负责人",
+        "部门经理",
+        "主管",
+        "上级",
+        "领导",
+        "负责人审批",
+        "直属上级",
+        "调岗",
+        "转岗",
+        "转岗记录",
+        "换部门"
+      ],
+      "related": [
+        "account.departments",
+        "account.resign-handover"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:119",
+          "note": "成员表单字段"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/memberContent.vue:438",
+          "note": "成员行操作"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:730",
+          "note": "审批按负责人找人"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-edit-member.jpg",
+          "caption": "红框处改部门负责人、角色和账号状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.freeze-delete-member",
+      "title": "停用或删除员工账号",
+      "support": "yes",
+      "summary": "编辑成员把账号状态改成「冻结」，会立即下线且不能再进本企业；确定不再用了再点「删除」。历史单据都会保留。",
+      "can": [
+        "冻结随时可以改回「正常」",
+        "冻结或删除后，他提交过的单据和附件仍在",
+        "不影响他在其他企业的登录"
+      ],
+      "cannot": [
+        "企业创建人不能删除",
+        "删除没有回收站，要恢复只能用手机号重新添加并重新授权"
+      ],
+      "steps": [
+        "先确认他的待办已经处理或转交",
+        "进入「组织权限 → 内部组织」，找到成员点「编辑」",
+        "账号状态选「冻结」，点「确定」",
+        "观察一段时间后，确认不用再点「删除」"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工离职账号怎么停",
+        "冻结和删除有什么区别",
+        "删除员工后他的数据还在吗",
+        "误删了员工能恢复吗",
+        "冻结后能马上踢下线吗",
+        "冻结了还占名额吗"
+      ],
+      "keywords": [
+        "冻结",
+        "停用",
+        "删除成员",
+        "禁用账号",
+        "踢下线",
+        "解冻",
+        "离职账号"
+      ],
+      "related": [
+        "account.resign-handover",
+        "account.seat-quota"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:684",
+          "note": "账号状态"
+        },
+        {
+          "path": "overlay/newcube/services/company-service/app/Jdy2Billing/SeatQuota.php",
+          "note": "冻结不占名额"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberService.php:891",
+          "note": "创建人不可删除"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-edit-member.jpg",
+          "caption": "红框处改部门负责人、角色和账号状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.resign-handover",
+      "title": "员工离职，单据和待办怎么交接",
+      "support": "partial",
+      "summary": "历史单据会保留；但没有一键离职交接，他手上的审批待办管理员不能直接代转，最好离职前让本人先转交或处理完。",
+      "can": [
+        "他提交过的单据、附件、审批记录都保留",
+        "本人可以在待办里把单子「转交」给同事（流程节点允许转交时）",
+        "设了「审批人为空时」处理方式的流程，新单会按设置自动跳过、转给指定的人或暂停"
+      ],
+      "cannot": [
+        "没有一键把单据、待办、权限转给接手人的功能",
+        "管理员不能替别人转交已经在他手上的待办",
+        "不能批量修改历史单据的提交人"
+      ],
+      "steps": [
+        "离职前让本人打开待办，逐条处理或点「转交」",
+        "把部门负责人换成接手人",
+        "在「流转设置」里把指定他审批的节点换人并重新发布",
+        "到「系统管理」给接手人授权",
+        "最后把离职人员「冻结」，确认没有遗漏再删除"
+      ],
+      "nav": [
+        {
+          "label": "打开我的待办",
+          "path": "/approval-app/todo"
+        },
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "打开流转设置",
+          "path": "/basic-settings/approval-flow"
+        },
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [
+        "人已经走了、待办还卡着：请发起人「撤回」单据，流程换人后重新提交",
+        "冻结前发现还有待办：先改回「正常」，请本人登录处理完再冻结",
+        "常用表单里加一个「当前负责人」成员字段，交接时直接改这个字段"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工离职了他的单子和待办怎么办",
+        "离职交接怎么做",
+        "审批卡在离职的人那里怎么办",
+        "能把他的数据转给新人吗",
+        "人走了流程走不下去",
+        "管理员能帮他转交审批吗"
+      ],
+      "keywords": [
+        "离职",
+        "离职交接",
+        "工作交接",
+        "转交",
+        "待办",
+        "审批卡住",
+        "移交",
+        "接手"
+      ],
+      "related": [
+        "account.freeze-delete-member",
+        "account.dept-leader",
+        "account.admin-reset-password"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalRuntimeEngine.php:269",
+          "note": "任务只认处理人本人"
+        },
+        {
+          "path": "upstream/newcube/services/workflow-service/app/Domain/Workflow/Runtime/ApprovalEmptyApproverPolicy.php:19",
+          "note": "找不到审批人时的处理方式"
+        },
+        {
+          "path": "upstream/vueweb/src/views/approval-app/todo-detail/index.vue:218",
+          "note": "待办里转交"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-edit-member.jpg",
+          "caption": "红框处改部门负责人、角色和账号状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.roles",
+      "title": "超级管理员、管理员、员工的区别",
+      "support": "yes",
+      "summary": "企业里有三种角色：超级管理员管全部；管理员只能用被授权的后台功能；员工只用被授权的系统填报、查看和审批。",
+      "can": [
+        "超级管理员在成员编辑里调整别人的角色",
+        "管理员再通过管理组细分能用哪些后台功能"
+      ],
+      "cannot": [
+        "管理员刚设好时没有后台菜单，要超级管理员再授权",
+        "不能修改自己的角色，创建人不能被降级",
+        "普通管理员不能任命管理员"
+      ],
+      "steps": [
+        "超级管理员进入「组织权限 → 内部组织」",
+        "编辑成员，在「角色权限配置」选「管理员」，点「确定」",
+        "进入「管理员权限配置」，把他加进一个分组并勾选权限",
+        "点「保存」，请他重新登录"
+      ],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        },
+        {
+          "label": "打开管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "plan_note": "管理员、超级管理员人数受套餐限制。",
+      "questions": [
+        "管理员和超级管理员有什么区别",
+        "怎么把同事设成管理员",
+        "员工能看到什么",
+        "为什么管理员看不到基础设置",
+        "超级管理员能有几个",
+        "谁能改别人的角色"
+      ],
+      "keywords": [
+        "角色",
+        "超级管理员",
+        "管理员",
+        "员工",
+        "权限级别",
+        "设置管理员",
+        "超管"
+      ],
+      "related": [
+        "account.admin-groups",
+        "account.custom-roles",
+        "account.transfer-owner",
+        "account.seat-quota"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:120",
+          "note": "角色权限配置"
+        },
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberService.php:91",
+          "note": "只有超管能调整角色"
+        },
+        {
+          "path": "billing-service/database/seeders/CatalogSeeder.php:42",
+          "note": "各套餐人数额度"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-org-edit-member.jpg",
+          "caption": "红框处改部门负责人、角色和账号状态（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.transfer-owner",
+      "title": "转让企业创建人",
+      "support": "no",
+      "summary": "目前不能把「企业创建人」转让给别人，也不能把创建人降级或删除；可以再设一位超级管理员来接手管理。",
+      "can": [],
+      "cannot": [
+        "没有转让创建人的按钮",
+        "创建人不能被降级，也不能被删除"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "在「内部组织」把接手人设为「超级管理员」，日常管理权限就够用（人数受套餐限制）",
+        "免费版、基础版只能有一位超级管理员，需要先升级套餐",
+        "创建人确实要更换，联系平台客服核实处理"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "老板换人了怎么转让企业",
+        "创建人离职了怎么办",
+        "超级管理员能移交吗",
+        "怎么把公司过户给别人",
+        "创建人能降成普通员工吗"
+      ],
+      "keywords": [
+        "转让",
+        "创建人",
+        "移交",
+        "超管移交",
+        "过户",
+        "企业主",
+        "所有者"
+      ],
+      "related": [
+        "account.roles"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/company-service/app/Domain/Org/OrgMemberService.php:892",
+          "note": "创建人受保护"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:120",
+          "note": "只有角色调整，没有转让"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.custom-roles",
+      "title": "自定义角色（财务、仓管、销售等）",
+      "support": "partial",
+      "summary": "不能新建「财务」「仓管」这样的角色，角色固定三种；可用管理员分组、系统授权和表单数据权限组合出类似效果。",
+      "can": [
+        "给管理员建多个分组，如「人事管理组」「表单维护组」，分别勾选权限",
+        "按系统分配能进入的人员",
+        "发布表单时给人员选择：仅添加数据、管理本人数据、管理本部门数据、管理全部数据"
+      ],
+      "cannot": [
+        "超级管理员、管理员、员工之外不能新增角色",
+        "没有「岗位」字段，不能按岗位自动授权"
+      ],
+      "steps": [
+        "后台权限：到「管理员权限配置」点「+ 新建分组」，加人并勾选权限",
+        "业务权限：到「系统管理」选系统，点「添加权限成员」",
+        "数据范围：发布表单时，把人员加到对应的数据权限里"
+      ],
+      "nav": [
+        {
+          "label": "打开管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        },
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [
+        "把同一岗位的人放进同一个部门，选人时按部门勾选更快；新人入职后要记得补授权"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能自定义角色",
+        "怎么建一个财务角色",
+        "不同岗位看到不同内容怎么做",
+        "能按岗位批量授权吗",
+        "有没有权限模板"
+      ],
+      "keywords": [
+        "自定义角色",
+        "岗位",
+        "权限组",
+        "角色管理",
+        "RBAC",
+        "财务",
+        "仓管",
+        "按岗授权"
+      ],
+      "related": [
+        "account.roles",
+        "account.admin-groups",
+        "account.system-access"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/dialog.vue:120",
+          "note": "角色是固定三项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/admin-permission/GroupTree.vue:40",
+          "note": "管理员分组可自建"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/system-manage/index.vue:218",
+          "note": "系统按人授权"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-admin-group.jpg",
+          "caption": "管理组的权限设置，改完点红框保存（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.admin-groups",
+      "title": "给管理员分配后台菜单权限",
+      "support": "yes",
+      "summary": "超级管理员在「管理员权限配置」建分组、加管理员、勾选能用的后台功能，保存后对方重新登录生效。",
+      "can": [
+        "「云平台系统」里可分配内部组织、系统配置、我的应用、企业认证、微信服务等",
+        "「基础设置」里可分配表单设计器、数据工厂、消息推送、流转、二维码设置",
+        "表单设计器可以只开放指定的系统和栏目"
+      ],
+      "cannot": [
+        "只能选角色已经是「管理员」的人，员工不能加进来",
+        "普通管理员不能打开这个页面"
+      ],
+      "steps": [
+        "先在「内部组织」把对方角色设为「管理员」",
+        "进入「组织权限 → 管理员权限配置」",
+        "选「云平台系统」或「基础设置」，点「+ 新建分组」",
+        "点「添加权限成员」选人",
+        "勾选权限项，点「保存」",
+        "请对方重新登录查看"
+      ],
+      "nav": [
+        {
+          "label": "打开管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        },
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么给管理员分配权限",
+        "管理员登录后看不到菜单怎么办",
+        "能只让他管二维码不管别的吗",
+        "能限制管理员只维护某几个系统吗",
+        "管理组怎么建",
+        "怎么收回管理员权限"
+      ],
+      "keywords": [
+        "管理员权限",
+        "管理组",
+        "分组",
+        "菜单权限",
+        "授权",
+        "权限配置",
+        "看不到菜单",
+        "分权"
+      ],
+      "related": [
+        "account.roles",
+        "account.member-menu",
+        "account.system-access"
+      ],
+      "shot": {
+        "path": "/org-permission/admin-permission",
+        "what": "左侧分组列表与右侧权限勾选"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/admin-permission/GroupTree.vue:40",
+          "note": "新建分组按钮"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/admin-permission/PermissionContent.vue:81",
+          "note": "云平台权限项"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/admin-permission/PermissionContent.vue:237",
+          "note": "基础设置权限项"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-admin-group.jpg",
+          "caption": "管理组的权限设置，改完点红框保存（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.system-access",
+      "title": "控制员工能看到哪些系统",
+      "support": "yes",
+      "summary": "在「组织权限 → 系统管理」选中系统，添加权限成员并保存；没有被授权的人在菜单里看不到这个系统。",
+      "can": [
+        "逐个系统设置可以访问的人",
+        "随时移除已授权人员"
+      ],
+      "cannot": [
+        "授权是给到具体的人，部门里新来的人不会自动获得，需要补加",
+        "这里只管能不能看到系统，能看谁的数据要在表单发布设置里配"
+      ],
+      "steps": [
+        "进入「组织权限 → 系统管理」",
+        "在左侧选中系统",
+        "点「添加权限成员」选择人员",
+        "点「保存」",
+        "请对方刷新或重新登录"
+      ],
+      "nav": [
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "员工登录后看不到系统怎么办",
+        "怎么让某个部门才能用这个系统",
+        "新建的系统别人看不到",
+        "怎么取消某个人的使用权限",
+        "菜单权限在哪里设置",
+        "能按部门授权吗"
+      ],
+      "keywords": [
+        "系统授权",
+        "菜单权限",
+        "看不到系统",
+        "添加权限成员",
+        "可见范围",
+        "系统管理",
+        "授权人员"
+      ],
+      "related": [
+        "account.admin-groups",
+        "account.member-menu",
+        "account.custom-roles"
+      ],
+      "shot": {
+        "path": "/org-permission/system-manage",
+        "what": "已授权人员与「添加权限成员」"
+      },
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/system-manage/index.vue:395",
+          "note": "页面说明"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/system-manage/index.vue:218",
+          "note": "按钮"
+        }
+      ],
+      "confidence": "high",
+      "images": [
+        {
+          "name": "s-perm-system.jpg",
+          "caption": "系统的权限成员页，点红框添加人员（测试企业）"
+        },
+        {
+          "name": "d-permission.png",
+          "caption": "排查看不到数据的顺序"
+        }
+      ]
+    },
+    {
+      "id": "account.member-menu",
+      "title": "给普通员工单独开放后台菜单",
+      "support": "no",
+      "summary": "目前不能给「员工」角色单独开组织、基础设置等后台菜单，员工只看到首页和被授权的系统。",
+      "can": [],
+      "cannot": [
+        "没有可用的员工菜单授权页面",
+        "员工不能进入表单设计、流转设置等后台功能"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开管理员权限配置",
+          "path": "/org-permission/admin-permission"
+        },
+        {
+          "label": "打开系统管理",
+          "path": "/org-permission/system-manage"
+        }
+      ],
+      "alternatives": [
+        "把这名员工的角色改为「管理员」，再放进只含所需权限的管理员分组（占管理员名额）",
+        "只是要用业务系统的，在「系统管理」里授权即可"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能让普通员工看到基础设置",
+        "员工菜单能自定义吗",
+        "怎么给员工开后台权限",
+        "员工菜单授权在哪里",
+        "想让员工自己建表单可以吗"
+      ],
+      "keywords": [
+        "员工菜单",
+        "员工菜单授权",
+        "后台菜单",
+        "菜单自定义",
+        "员工权限",
+        "开放菜单"
+      ],
+      "related": [
+        "account.admin-groups",
+        "account.system-access"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/backend/database/seeders/PlatformMenuTemplateSeeder.php:235",
+          "note": "该菜单未启用"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/routes.ts:37",
+          "note": "菜单中隐藏"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.home-by-role",
+      "title": "不同角色看到的首页不一样",
+      "support": "partial",
+      "summary": "首页按角色自动显示：超级管理员看得最全，员工只有待办、我的系统等；但不能自己拖拽调整首页布局。",
+      "can": [
+        "超级管理员：审批、我的系统、套餐与用量、AI 问数、合作伙伴、推荐应用等",
+        "管理员：没有套餐与用量、合作伙伴",
+        "员工：问候条、审批、被授权的系统，有可问的数据时显示 AI 问数"
+      ],
+      "cannot": [
+        "不能增减、拖拽首页卡片",
+        "不能给某个部门单独设首页"
+      ],
+      "steps": [
+        "用自己的账号登录，点左侧「首页」",
+        "点审批卡片处理待办",
+        "在「我的系统」里点系统进入"
+      ],
+      "nav": [
+        {
+          "label": "打开首页",
+          "path": "/home"
+        }
+      ],
+      "alternatives": [
+        "在系统里建仪表盘或聚合页，当作部门的工作台使用"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "为什么我的首页和别人不一样",
+        "首页能自定义吗",
+        "员工首页能看到什么",
+        "首页能放我们自己的图表吗",
+        "首页的套餐信息员工能看到吗",
+        "怎么隐藏首页的推荐应用"
+      ],
+      "keywords": [
+        "首页",
+        "工作台",
+        "门户",
+        "自定义首页",
+        "首页布局",
+        "角色首页",
+        "看板"
+      ],
+      "related": [
+        "account.system-access",
+        "account.roles"
+      ],
+      "shot": {
+        "path": "/home",
+        "what": "超级管理员与员工首页对比"
+      },
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/home/index.vue:37",
+          "note": "按角色的模块清单"
+        },
+        {
+          "path": "overlay/vueweb/src/views/home/index.vue:39",
+          "note": "员工首页内容"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.personal-center",
+      "title": "修改头像和姓名",
+      "support": "yes",
+      "summary": "点右上角头像进「个人中心」，可以换头像、修改姓名、绑定微信。姓名只在当前企业生效。",
+      "can": [
+        "头像支持 JPG、PNG",
+        "姓名 1 到 32 个字，只改当前企业里的显示名",
+        "手机端「我的 → 账号与设置」也能换头像"
+      ],
+      "cannot": [
+        "手机号在这里只能看，不能改",
+        "部门、角色、工号由管理员维护"
+      ],
+      "steps": [
+        "点右上角头像，选「个人中心」",
+        "点头像上传新图片",
+        "点「修改姓名」，输入后保存"
+      ],
+      "nav": [
+        {
+          "label": "打开个人中心",
+          "path": "/user-center/personal-center"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "怎么换头像",
+        "名字写错了怎么改",
+        "个人信息在哪里改",
+        "改了名字别的公司也会变吗",
+        "手机上能改头像吗",
+        "员工能自己改名字吗"
+      ],
+      "keywords": [
+        "个人中心",
+        "头像",
+        "改名",
+        "修改姓名",
+        "个人信息",
+        "资料",
+        "绑定微信"
+      ],
+      "related": [
+        "account.change-mobile",
+        "account.login-wechat"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/user-center/personal-center/components/profile/jdy2-edit-name.vue:7",
+          "note": "修改姓名及长度"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue",
+          "note": "个人中心页面"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.two-factor",
+      "title": "企业账号开启双重验证",
+      "support": "no",
+      "summary": "企业用户目前没有双重验证（登录时再输一次动态码），也没有强制全员开启的开关。",
+      "can": [],
+      "cannot": [
+        "没有动态码、短信二次确认等双重验证设置",
+        "没有按网络地址或设备限制登录的设置"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开登录日志",
+          "path": "/org-security/login-log"
+        },
+        {
+          "label": "打开我的登录记录",
+          "path": "/user-center/my-login"
+        }
+      ],
+      "alternatives": [
+        "管理员在「审计与日志 → 登录日志」定期查看登录情况",
+        "每个人可在「我的登录记录」核对是不是本人登录",
+        "密码要求字母加数字，离职人员及时「冻结」"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "questions": [
+        "支持双重验证吗",
+        "能不能登录时再加一道验证码",
+        "有没有二次验证",
+        "能限制只能公司网络登录吗",
+        "异地登录会提醒吗",
+        "安全等级能提高吗"
+      ],
+      "keywords": [
+        "双重验证",
+        "二次验证",
+        "2FA",
+        "动态码",
+        "两步验证",
+        "登录安全",
+        "IP限制"
+      ],
+      "related": [
+        "account.login-log",
+        "account.my-login-log"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/index.vue:16",
+          "note": "只有平台员工页面有"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/personal-center/index.vue",
+          "note": "个人中心没有双重验证设置"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.login-log",
+      "title": "查看全员登录日志",
+      "support": "partial",
+      "summary": "管理员在「审计与日志 → 登录日志」查看谁在什么时候登录过；免费版看最近 7 天，付费套餐看 90 天并可导出。",
+      "can": [
+        "按时间、人员筛选登录记录",
+        "基础版及以上可看 90 天并导出"
+      ],
+      "cannot": [
+        "免费版只能看最近 7 天，不能导出",
+        "超过保留天数的记录查不到",
+        "普通员工看不到全员日志"
+      ],
+      "steps": [
+        "进入「审计与日志 → 登录日志」",
+        "选择时间范围和筛选条件，点查询",
+        "需要留存时点「导出」，文件请在 24 小时内下载"
+      ],
+      "nav": [
+        {
+          "label": "打开登录日志",
+          "path": "/org-security/login-log"
+        }
+      ],
+      "alternatives": [
+        "免费版需要长期留存的，升级套餐后定期导出"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "plan_note": "免费版 7 天；基础版、专业版、旗舰版 90 天且可导出，单次导出有行数上限。",
+      "switches": [
+        "LOG_CENTER_UI_ENABLED",
+        "LOG_CENTER_TENANT_ENABLED"
+      ],
+      "questions": [
+        "怎么看员工有没有登录",
+        "登录日志在哪里",
+        "能看多久以前的登录记录",
+        "登录日志能导出吗",
+        "怎么查某个人最近登录过没有",
+        "安全菜单怎么不见了"
+      ],
+      "keywords": [
+        "登录日志",
+        "登录记录",
+        "审计",
+        "安全",
+        "谁登录过",
+        "导出日志",
+        "审计与日志"
+      ],
+      "related": [
+        "account.operation-log",
+        "account.my-login-log",
+        "account.two-factor"
+      ],
+      "shot": {
+        "path": "/org-security/login-log",
+        "what": "筛选区与列表"
+      },
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php:25",
+          "note": "免费版可看天数"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php:25",
+          "note": "付费版可看天数"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectLogCenterMenu.php:19",
+          "note": "菜单可见角色"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.operation-log",
+      "title": "查看谁做过什么操作",
+      "support": "partial",
+      "summary": "基础版及以上可在「审计与日志 → 操作日志」查看谁在后台做了什么操作；它不显示表单里具体填了什么内容。",
+      "can": [
+        "查看最近 90 天的操作人、时间、操作类型、结果",
+        "支持筛选和导出"
+      ],
+      "cannot": [
+        "免费版不开放",
+        "日志里不显示单据的具体内容",
+        "不能从日志直接恢复数据"
+      ],
+      "steps": [
+        "进入「审计与日志 → 操作日志」",
+        "选时间、操作人等条件查询",
+        "点开一条查看详情，需要时「导出」"
+      ],
+      "nav": [
+        {
+          "label": "打开操作日志",
+          "path": "/org-security/operation-log"
+        }
+      ],
+      "alternatives": [
+        "要看某张单据改前改后的值，使用表单的修改留痕功能"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "plan_note": "基础版及以上开放。",
+      "switches": [
+        "LOG_CENTER_UI_ENABLED",
+        "LOG_CENTER_TENANT_ENABLED"
+      ],
+      "questions": [
+        "怎么查是谁删的数据",
+        "操作日志在哪",
+        "能看到谁改了配置吗",
+        "能看到数据改之前是什么吗",
+        "免费版有没有操作日志",
+        "操作记录能导出吗"
+      ],
+      "keywords": [
+        "操作日志",
+        "审计",
+        "谁删的",
+        "谁改的",
+        "操作记录",
+        "追溯",
+        "留痕"
+      ],
+      "related": [
+        "account.login-log",
+        "account.platform-ops-log"
+      ],
+      "shot": {
+        "path": "/org-security/operation-log",
+        "what": "列表与详情"
+      },
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php:25",
+          "note": "付费版保留 90 天"
+        },
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectLogCenterMenu.php:19",
+          "note": "菜单可见角色"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.my-login-log",
+      "title": "查看自己的登录记录",
+      "support": "yes",
+      "summary": "点右上角头像选「我的登录记录」，每个人都能看自己账号最近的登录、登出、改密记录。",
+      "can": [
+        "只显示自己的记录，不需要管理员权限",
+        "免费版看最近 7 天，付费套餐看 90 天"
+      ],
+      "cannot": [
+        "不能导出，也不能在这里把其他设备踢下线"
+      ],
+      "steps": [
+        "点右上角头像，选「我的登录记录」",
+        "核对登录时间和方式",
+        "发现不是本人的，马上修改密码或请管理员重置"
+      ],
+      "nav": [
+        {
+          "label": "打开我的登录记录",
+          "path": "/user-center/my-login"
+        },
+        {
+          "label": "打开修改密码",
+          "path": "/user-center/change-password"
+        }
+      ],
+      "alternatives": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "LOG_CENTER_UI_ENABLED"
+      ],
+      "questions": [
+        "怎么看我的账号有没有被别人登录",
+        "我的登录记录在哪",
+        "员工能看自己的登录日志吗",
+        "怀疑账号被盗怎么办",
+        "退出和改密也有记录吗"
+      ],
+      "keywords": [
+        "我的登录记录",
+        "账号被盗",
+        "异常登录",
+        "登录设备",
+        "自查"
+      ],
+      "related": [
+        "account.login-log",
+        "account.change-password"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/user-center/my-login/index.vue",
+          "note": "我的登录记录页面"
+        },
+        {
+          "path": "overlay/patches.d/89-log-center-fe.mjs:10",
+          "note": "头像菜单入口"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.platform-ops-log",
+      "title": "平台人员对我们企业做过什么",
+      "support": "partial",
+      "summary": "超级管理员可在「审计与日志 → 平台操作记录」查看平台工作人员对本企业做过的操作，基础版及以上开放。",
+      "can": [
+        "查看平台人员操作的时间和内容"
+      ],
+      "cannot": [
+        "管理员和员工看不到",
+        "免费版不开放",
+        "不能在这里撤销操作"
+      ],
+      "steps": [
+        "超级管理员进入「审计与日志」",
+        "点「平台操作记录」，选择时间查询"
+      ],
+      "nav": [
+        {
+          "label": "打开平台操作记录",
+          "path": "/org-security/platform-ops"
+        }
+      ],
+      "alternatives": [
+        "免费版有疑问时，联系平台客服查询"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [
+        "basic",
+        "pro",
+        "flagship"
+      ],
+      "switches": [
+        "LOG_CENTER_UI_ENABLED",
+        "LOG_CENTER_TENANT_ENABLED"
+      ],
+      "questions": [
+        "平台的人会看我们的数据吗",
+        "怎么知道平台改过我们什么",
+        "平台操作记录在哪",
+        "你们后台动过我们企业吗",
+        "数据安全怎么保证可查"
+      ],
+      "keywords": [
+        "平台操作记录",
+        "平台人员",
+        "数据安全",
+        "审计",
+        "后台操作",
+        "透明",
+        "委托操作"
+      ],
+      "related": [
+        "account.support-grant",
+        "account.operation-log"
+      ],
+      "sources": [
+        {
+          "path": "overlay/newcube/backend/app/Http/Middleware/InjectLogCenterMenu.php:19",
+          "note": "仅超级管理员可见"
+        },
+        {
+          "path": "overlay/newcube/backend/config/jdy2_log_center.php:25",
+          "note": "付费版保留天数"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.support-grant",
+      "title": "授权平台客服临时查看排查问题",
+      "support": "no",
+      "summary": "当前未开放：平台还没有启用「平台协助授权」，企业端看不到这个菜单，客服也不能进入你的企业查看。",
+      "can": [
+        "平台开启后：授权时长 15 分钟到 4 小时",
+        "平台开启后：客服只能看，不能修改、导出或下载附件原件",
+        "平台开启后：平台内部还要另一位员工复核后才能查看",
+        "平台开启后：可随时「撤销授权」，并查看访问记录"
+      ],
+      "cannot": [
+        "目前没有「平台协助授权」菜单，需要平台统一开启",
+        "平台没打开这项功能时看不到菜单",
+        "只有超级管理员能授权"
+      ],
+      "steps": [
+        "当前未开放，下面是平台开启后的操作",
+        "进入「审计与日志 → 平台协助授权」",
+        "点「授权平台协助」，选择时长，可填工单号和说明",
+        "把情况告诉客服",
+        "处理完点「撤销授权」"
+      ],
+      "nav": [],
+      "alternatives": [
+        "把问题截图、操作步骤和发生时间发给平台客服",
+        "需要对方亲眼看时，临时加一个测试成员并只授权相关系统，用完冻结"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_CUSTOMER_SUPPORT_VIEW_ENABLED"
+      ],
+      "questions": [
+        "怎么让客服进来看看问题",
+        "能授权平台帮我排查吗",
+        "授权后客服能改我的数据吗",
+        "授权多久失效",
+        "怎么撤销授权",
+        "没看到平台协助授权菜单"
+      ],
+      "keywords": [
+        "平台协助授权",
+        "代查看",
+        "客服协助",
+        "远程协助",
+        "授权",
+        "撤销授权",
+        "排查"
+      ],
+      "related": [
+        "account.platform-ops-log"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/components/support-view/support-routes.ts:7",
+          "note": "菜单名"
+        },
+        {
+          "path": "overlay/patches.d/93-support-view-fe.mjs",
+          "note": "代查看前端接入"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.sso-dingtalk-wecom",
+      "title": "和企业微信、钉钉、飞书打通",
+      "support": "no",
+      "summary": "目前不能和企业微信、钉钉、飞书打通：不能同步通讯录，不能用它们的账号免登录，也不支持企业自有的单点登录。",
+      "can": [],
+      "cannot": [
+        "不能自动同步部门和人员，也不会随对方离职自动停用",
+        "不能用企业微信、钉钉、飞书扫码或免登录进入",
+        "不支持域账号等企业统一身份登录"
+      ],
+      "steps": [],
+      "nav": [
+        {
+          "label": "打开内部组织",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "alternatives": [
+        "从企业微信或钉钉后台导出通讯录，整理成模板后在「内部组织」用「导入」批量加人",
+        "把手机端网址作为普通链接放进它们的工作台，打开后用手机号登录",
+        "个人微信可以绑定后扫码登录",
+        "电脑端登录页可用「短信登录」，员工不用记密码"
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "能不能和企业微信打通",
+        "钉钉组织架构能同步过来吗",
+        "支持单点登录吗",
+        "能放到钉钉工作台里用吗",
+        "飞书账号能直接登录吗",
+        "能对接公司的域账号吗"
+      ],
+      "keywords": [
+        "企业微信",
+        "钉钉",
+        "飞书",
+        "单点登录",
+        "SSO",
+        "LDAP",
+        "域账号",
+        "组织同步",
+        "通讯录同步",
+        "免登"
+      ],
+      "related": [
+        "account.import-members",
+        "account.login-wechat"
+      ],
+      "sources": [
+        {
+          "path": "upstream/newcube/services/users-service/routes/api.php:23",
+          "note": "第三方登录只有微信，没有企业微信、钉钉、飞书或单点登录"
+        },
+        {
+          "path": "upstream/vueweb/src/views/org-permission/internal-org/memberContent.vue:94",
+          "note": "成员只能新增或导入"
+        },
+        {
+          "path": "upstream/vueweb/src/views/user-center/wechat-service/index.vue:134",
+          "note": "只有微信公众号配置"
+        }
+      ],
+      "confidence": "medium"
+    },
+    {
+      "id": "account.platform-staff",
+      "title": "平台员工账号、角色与二次验证",
+      "support": "partial",
+      "summary": "平台管理后台的「员工与角色」管理平台员工、权限点、数据范围、到期日和二次验证，和企业成员是两套。",
+      "can": [
+        "「员工」页签维护员工、角色、到期日和数据范围",
+        "「角色」页签维护权限点并检查职责分离",
+        "「我的二次验证」页签由员工本人绑定"
+      ],
+      "cannot": [
+        "权限点目前是观察状态：越权只记录、不拦截，平台企业的管理员实际都能打开各后台页面"
+      ],
+      "steps": [
+        "进入「平台管理 → 员工与角色」",
+        "在「角色」页签建好角色、勾选权限点",
+        "在「员工」页签添加员工并选角色",
+        "请员工到「我的二次验证」完成绑定"
+      ],
+      "nav": [
+        {
+          "label": "打开员工与角色",
+          "path": "/platform-manage/sys-staff"
+        }
+      ],
+      "alternatives": [
+        "在正式拦截前，用内部制度约束，并定期到「日志与审计 → 操作审计」核对",
+        "真正不该进后台的人，不要设成平台企业的管理员"
+      ],
+      "audience": "platform",
+      "roles": [
+        "platform_admin"
+      ],
+      "plans": [],
+      "switches": [
+        "JDY2_OPS_RBAC_ENFORCE",
+        "JDY2_OPS_STEPUP_ENFORCE"
+      ],
+      "questions": [
+        "平台客服的账号怎么开",
+        "怎么给运营人员分权限",
+        "平台员工二次验证在哪设置",
+        "平台员工离职怎么停用",
+        "权限改动要复核吗"
+      ],
+      "keywords": [
+        "平台员工",
+        "员工与角色",
+        "权限点",
+        "二次验证",
+        "2FA",
+        "复核",
+        "职责分离"
+      ],
+      "related": [
+        "account.two-factor"
+      ],
+      "sources": [
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/index.vue:16",
+          "note": "三个页签"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/components/role-panel.vue:249",
+          "note": "角色编辑"
+        },
+        {
+          "path": "overlay/vueweb/src/views/platform-manage/sys-staff/components/staff-panel.vue:319",
+          "note": "员工编辑"
+        },
+        {
+          "path": "product/guide/handoff/正式站开关快照.md",
+          "note": "正式站当前开关值"
+        }
+      ],
+      "confidence": "medium",
+      "images": [
+        {
+          "name": "v-staff-role.mp4",
+          "caption": "视频：新建角色，另一位员工复核通过（测试企业）"
+        },
+        {
+          "name": "s-plat-staff.jpg",
+          "caption": "员工列表，可授角色、重置二次验证、停用（测试企业）"
+        }
+      ]
+    },
+    {
+      "id": "account.mobile-sms-login",
+      "title": "手机端用短信登录、找回密码",
+      "support": "no",
+      "summary": "当前未开放：手机端登录页只有手机号加密码登录，没有短信登录，也没有「忘记密码」。电脑端这两项都可以用。",
+      "can": [],
+      "cannot": [
+        "手机端不能用短信验证码登录，需由平台开启",
+        "手机端登录页没有找回密码入口"
+      ],
+      "steps": [],
+      "alternatives": [
+        "用电脑打开登录页，点「忘记密码？」重设密码，再回手机端用新密码登录",
+        "请企业管理员在「内部组织」给你「重置密码」，用临时密码登录后自己改"
+      ],
+      "nav": [],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin",
+        "member"
+      ],
+      "plans": [],
+      "switches": [
+        "SMS_LOGIN",
+        "SMS_RESET_PASSWORD"
+      ],
+      "questions": [
+        "手机上怎么没有短信登录",
+        "手机端能用验证码登录吗",
+        "手机上忘记密码怎么办",
+        "手机端找不到忘记密码",
+        "手机网页登录不了怎么办"
+      ],
+      "keywords": [
+        "手机端登录",
+        "短信登录",
+        "验证码登录",
+        "忘记密码",
+        "手机网页",
+        "找回密码"
+      ],
+      "related": [
+        "account.login-sms",
+        "account.forgot-password",
+        "message.mobile-h5"
+      ],
+      "sources": [
+        {
+          "path": "mobile-h5/static/config/app-config.js",
+          "note": "手机端短信登录与找回密码均为关闭"
+        }
+      ],
+      "confidence": "high"
+    },
+    {
+      "id": "account.external-org",
+      "title": "外部组织（客户、供应商、经销商）",
+      "support": "no",
+      "summary": "「外部组织」功能还没有开放，页面上是「敬请期待」，目前不能把客户、供应商、经销商作为外部组织加进来。",
+      "can": [],
+      "cannot": [
+        "不能建外部组织，也不能给外部单位单独的入口",
+        "外部人员没有账号就看不到表单和仪表盘的数据"
+      ],
+      "steps": [],
+      "alternatives": [
+        "把外部人员加为企业成员，只授权需要的系统，表单权限设成「管理本人数据」（会占成员名额）",
+        "只是收集信息：用问卷，对方不用登录就能填"
+      ],
+      "nav": [
+        {
+          "label": "打开组织权限",
+          "path": "/org-permission/internal-org"
+        }
+      ],
+      "audience": "tenant",
+      "roles": [
+        "super_admin",
+        "admin"
+      ],
+      "plans": [],
+      "questions": [
+        "外部组织能用吗",
+        "怎么让经销商登录看自己的订单",
+        "供应商能加进系统吗",
+        "客户能开账号看数据吗"
+      ],
+      "keywords": [
+        "外部组织",
+        "经销商",
+        "供应商",
+        "客户账号",
+        "外部联系人"
+      ],
+      "related": [
+        "data.scope-own",
+        "scenario.external-query"
+      ],
+      "sources": [
+        {
+          "path": "upstream/vueweb/src/views/org-permission/external-org/index.vue:8",
+          "note": "敬请期待占位页"
+        }
+      ],
+      "confidence": "high"
+    }
+  ]
+}

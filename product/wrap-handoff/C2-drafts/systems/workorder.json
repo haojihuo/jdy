@@ -1,0 +1,336 @@
+{
+ "system": "售后工单",
+ "roles": [
+  {
+   "key": "role:dispatcher",
+   "name": "派单员"
+  },
+  {
+   "key": "role:engineer",
+   "name": "服务工程师"
+  }
+ ],
+ "columns": [
+  {
+   "key": "client",
+   "type": "form",
+   "name": "客户档案",
+   "fields": [
+    {
+     "code": "client_no",
+     "type": "serial_number",
+     "label": "客户编号"
+    },
+    {
+     "code": "client_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "contact",
+     "type": "input_text",
+     "label": "联系人",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "phone_hint",
+     "type": "input_text",
+     "label": "联系方式",
+     "maxLength": 100
+    },
+    {
+     "code": "address",
+     "type": "input_text",
+     "label": "服务地址",
+     "maxLength": 100
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "ticket",
+   "type": "flow_form",
+   "name": "服务工单",
+   "publish": "roles",
+   "roles": [
+    "role:dispatcher",
+    "role:engineer"
+   ],
+   "fields": [
+    {
+     "code": "tk_no",
+     "type": "serial_number",
+     "label": "工单编号"
+    },
+    {
+     "code": "client",
+     "type": "select_data",
+     "label": "客户",
+     "required": true,
+     "source": "client",
+     "display": [
+      "client_no",
+      "client_name",
+      "contact",
+      "address"
+     ],
+     "map": {
+      "client_name": "client_name",
+      "address": "address"
+     }
+    },
+    {
+     "code": "client_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "maxLength": 100
+    },
+    {
+     "code": "address",
+     "type": "input_text",
+     "label": "服务地址",
+     "maxLength": 100
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "问题概述",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "detail",
+     "type": "textarea",
+     "label": "问题描述",
+     "required": true
+    },
+    {
+     "code": "kind",
+     "type": "select",
+     "label": "服务类型",
+     "required": true,
+     "options": [
+      "安装",
+      "维修",
+      "保养",
+      "咨询",
+      "投诉"
+     ]
+    },
+    {
+     "code": "priority",
+     "type": "select",
+     "label": "优先级",
+     "required": true,
+     "options": [
+      "低",
+      "中",
+      "高"
+     ],
+     "default": "中"
+    },
+    {
+     "code": "expect",
+     "type": "date_time",
+     "label": "期望上门时间",
+     "format": "YYYY-MM-DD HH:mm"
+    },
+    {
+     "code": "fee",
+     "type": "number",
+     "label": "服务费",
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "photo",
+     "type": "image_upload",
+     "label": "现场照片"
+    }
+   ],
+   "approval": [
+    {
+     "name": "派单",
+     "mode": "role",
+     "role": "role:dispatcher"
+    },
+    {
+     "name": "工程师处理",
+     "mode": "role",
+     "role": "role:engineer"
+    }
+   ],
+   "print": {
+    "name": "服务确认单",
+    "fields": [
+     "tk_no",
+     "client_name",
+     "address",
+     "kind",
+     "priority",
+     "fee",
+     "title",
+     "detail"
+    ],
+    "sign": [
+     "工程师",
+     "客户签字"
+    ]
+   }
+  },
+  {
+   "key": "visit",
+   "type": "form",
+   "name": "回访记录",
+   "publish": "roles",
+   "roles": [
+    "role:dispatcher",
+    "role:engineer"
+   ],
+   "fields": [
+    {
+     "code": "ticket",
+     "type": "select_data",
+     "label": "工单",
+     "required": true,
+     "source": "ticket",
+     "display": [
+      "tk_no",
+      "title",
+      "client_name"
+     ],
+     "map": {
+      "title": "ticket_title",
+      "client_name": "client_name"
+     }
+    },
+    {
+     "code": "ticket_title",
+     "type": "input_text",
+     "label": "问题概述",
+     "maxLength": 100
+    },
+    {
+     "code": "client_name",
+     "type": "input_text",
+     "label": "客户名称",
+     "maxLength": 100
+    },
+    {
+     "code": "visit_date",
+     "type": "date_time",
+     "label": "回访日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "solved",
+     "type": "radio",
+     "label": "问题是否解决",
+     "required": true,
+     "options": [
+      "已解决",
+      "未解决"
+     ]
+    },
+    {
+     "code": "score",
+     "type": "radio",
+     "label": "满意度",
+     "required": true,
+     "options": [
+      "满意",
+      "一般",
+      "不满意"
+     ]
+    },
+    {
+     "code": "advice",
+     "type": "textarea",
+     "label": "客户意见"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "工单看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "工单总数",
+     "source": "ticket",
+     "field": "tk_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "服务费合计",
+     "source": "ticket",
+     "field": "fee",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "回访次数",
+     "source": "visit",
+     "field": "score",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "工单按服务类型",
+     "source": "ticket",
+     "by": "kind",
+     "field": "tk_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "工单按优先级",
+     "source": "ticket",
+     "by": "priority",
+     "field": "tk_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "满意度分布",
+     "source": "visit",
+     "by": "score",
+     "field": "score",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "工单按客户",
+     "source": "ticket",
+     "by": "client_name",
+     "field": "tk_no",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "工单明细",
+     "source": "ticket",
+     "fields": [
+      "tk_no",
+      "client_name",
+      "title",
+      "kind",
+      "priority",
+      "fee"
+     ]
+    }
+   ]
+  }
+ ]
+}

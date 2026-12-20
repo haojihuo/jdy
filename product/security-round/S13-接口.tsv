@@ -1,0 +1,128 @@
+服务	方法	路径	结论	实测还是读代码	备注
+billing-service	GET	/api/v1/billing/admin/commission/debts	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/commission/distribution	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/commission/items	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/commission/rules	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/commission/rules	安全	实测	鉴权、参数校验正确
+billing-service	GET	/api/v1/billing/admin/commission/rules/changes	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/commission/rules/changes/{id}/approve	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/commission/rules/changes/{id}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/commission/rules/versions/{version}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/commission/sources	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/commission/sources/{id}/retry	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/commission/statements	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/commission/statements/generate	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/commission/statements/{id}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/commission/statements/{id}/approve	有问题	实测	S13-2：同一员工的两个账号可一人走完双审（approveOp/review/commission approve 只比 user_id，未用 SameStaff）
+billing-service	POST	/api/v1/billing/admin/commission/statements/{id}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/commission/summary	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/companies	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/companies/{id}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/companies/{id}/flags	安全	实测	鉴权、参数校验正确
+billing-service	POST	/api/v1/billing/admin/companies/{id}/grant	有问题	实测	赠送数量 9.2e18 入库成功致额度溢出（仅平台发起，低危）；企业不存在也放行
+billing-service	GET	/api/v1/billing/admin/companies/{id}/ledger	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/companies/{id}/orders	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/companies/{id}/subscription	有问题	实测	指派旗舰版+百年到期 500（日期溢出，低危）；指派本身按设计单人
+billing-service	GET	/api/v1/billing/admin/credits	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/credits	有问题	实测	金额 9.2e18 过校验，审批时 500（整数溢出，仅平台发起，低危）
+billing-service	POST	/api/v1/billing/admin/credits/{id}/approve	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/credits/{id}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/editions	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/editions	安全	实测	鉴权、参数校验正确
+billing-service	GET	/api/v1/billing/admin/market-refunds	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/market-refunds/{no}/approve	有问题	实测	S13-2：同一员工的两个账号可一人走完双审（approveOp/review/commission approve 只比 user_id，未用 SameStaff）
+billing-service	POST	/api/v1/billing/admin/market-refunds/{no}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/meters	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/meters	安全	实测	鉴权、参数校验正确
+billing-service	GET	/api/v1/billing/admin/packs	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/packs	安全	实测	鉴权、参数校验正确
+billing-service	GET	/api/v1/billing/admin/reconcile	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/refunds	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/refunds	有问题	实测	S13-4 退款上限跨口径叠加可超实付；S13-5 按订单退款扣客户余额却不收回套餐/额度、冲伙伴佣金
+billing-service	POST	/api/v1/billing/admin/refunds/{id}/approve	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/refunds/{id}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/reports/cost	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/reports/revenue	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/reports/usage	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/settlements	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/settlements/adjustments	有问题	实测	S13-2：发起后由同一员工另一账号审 settlements/ops/*/approve 即生效
+billing-service	GET	/api/v1/billing/admin/settlements/debts	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/deduct-deposit	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/receivable	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/debts/{id}/to-penalty	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/generate	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/settlements/items	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/settlements/items/{id}/resolve-dispute	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/settlements/ops	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/settlements/ops/{opNo}/approve	有问题	实测	S13-2：同一员工的两个账号可一人走完双审（approveOp/review/commission approve 只比 user_id，未用 SameStaff）
+billing-service	POST	/api/v1/billing/admin/settlements/ops/{opNo}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/settlements/partners/{subjectId}/summary	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/settlements/reconcile	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/admin/settlements/{id}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/settlements/{id}/close	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/{id}/pay-request	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/{id}/receivable-received	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/{id}/review	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/settlements/{id}/verify-invoice	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/skus	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/admin/skus	安全	实测	鉴权、参数校验正确
+billing-service	GET	/api/v1/billing/admin/transfers	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/transfers/{no}/approve	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/transfers/{no}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/wallet-adjustments	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments	有问题	实测	同上：超大金额整数溢出 500；调减到负余额被正确拦
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/approve	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/admin/wallet-adjustments/{id}/reject	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/admin/wallet-types	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/admin/wallet-types	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	PUT	/api/v1/billing/admin/wallet-types	安全	实测	鉴权、参数校验正确
+billing-service	PUT	/api/v1/billing/admin/wallet-types/{code}	安全	实测	鉴权、参数校验正确
+billing-service	POST	/api/v1/billing/alerts/{id}/read	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/catalog	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/coupons	安全	读代码	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/orders	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/orders	有问题	实测	承接 S13-3/S13-6 报价下单；价格、企业归属、并发幂等均正确
+billing-service	GET	/api/v1/billing/orders/{no}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/orders/{no}/cancel	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/orders/{no}/pay	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/orders/{no}/transfer	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/overview	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/partner/debts	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/partner/settlement-items	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/partner/settlement-summary	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/partner/statements	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/partner/statements/{id}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/partner/statements/{id}/confirm	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/partner/statements/{id}/dispute	安全	读代码	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/partner/statements/{id}/invoice	有问题	实测	发票 url 同上任意串，前端 <a href> 渲染，低危；金额校验正确
+billing-service	POST	/api/v1/billing/partner/statements/{id}/offset	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	POST	/api/v1/billing/quote	有问题	实测	S13-3 月付快到期升级旗舰按天补差却整月给额度；S13-6 宽限期可 NEW 白用 7 天
+billing-service	GET	/api/v1/billing/recharges	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/recharges	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/recharges/{no}	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/billing/recharges/{no}/receipt	有问题	实测	回单 url 存任意串（javascript:/http://169.254..）未服务端校验，前端 jdy2IsSafeUrl 白名单兜底，低危
+billing-service	GET	/api/v1/billing/settings	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	PUT	/api/v1/billing/settings	安全	实测	鉴权、参数校验正确
+billing-service	POST	/api/v1/billing/trial	安全	实测	鉴权、参数校验、并发与幂等正确
+billing-service	GET	/api/v1/billing/typed-wallets	安全	读代码	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/typed-wallets/{code}/transactions	安全	读代码	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/usage	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/wallet	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	GET	/api/v1/billing/wallet/transactions	安全	实测	鉴权正确：平台接口仅平台管理员/对应权限点，企业接口仅本企业财务；越权与跨企业均 403/404
+billing-service	POST	/api/v1/pay/notify/{channel}	安全	实测	伪造/无签/错签/重放/换单号/换商户/金额不符/并发/已关单/串渠道全部正确拒绝或幂等；直连无网关口令 403
+gateway	ANY	/api/v1/billing/admin/{path?}	有问题	实测	S13-1：路径含 /./ 可绕过 Jdy2OpsPerm 权限点（normalizePath 只拦 ..）；%编码经真实 nginx 返回 404 不绕
+gateway	ANY	/api/v1/billing/{path?}	安全	实测	企业端转发：身份头全部由网关重拼，浏览器伪造 X-* 无效；admin 变体已兜底
+gateway	POST	/api/v1/pay/notify/{channel}	安全	实测	伪造/无签/错签/重放/换单号/换商户/金额不符/并发/已关单/串渠道全部正确拒绝或幂等；直连无网关口令 403
+gateway	GET	/api/v1/plan-center/overview	安全	实测	未登录 401；员工只读聚合视图，无后台敏感字段
+gateway	GET	/api/v1/plans	安全	实测	非平台企业 GET 已被网关过滤为空；平台写需平台管理员
+gateway	POST	/api/v1/plans	安全	实测	非平台企业 403 PLATFORM_ONLY；%编码绕过经真实 nginx 为 404（见报告「排除的疑点」）
+gateway	DELETE	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+gateway	GET	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+gateway	PUT	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+gateway	POST	/api/v1/rules/evaluate	有问题	实测	rules 数组无上限，2 万条规则致 30s+ 处理/500，疑似可拖垮（有网关限流），低危
+rules-service	GET	/api/v1/plans	安全	实测	非平台企业 GET 已被网关过滤为空；平台写需平台管理员
+rules-service	POST	/api/v1/plans	安全	实测	非平台企业 403 PLATFORM_ONLY；%编码绕过经真实 nginx 为 404（见报告「排除的疑点」）
+rules-service	DELETE	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+rules-service	GET	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+rules-service	PUT	/api/v1/plans/{id}	安全	实测	非平台企业 403；编码路径经真实 nginx 不绕
+rules-service	POST	/api/v1/rules/evaluate	有问题	实测	rules 数组无上限，2 万条规则致 30s+ 处理/500，疑似可拖垮（有网关限流），低危

@@ -1,0 +1,57 @@
+PASS  1440 a_admin 进不来
+PASS  1440 a_admin_a 进不来
+PASS  1440 a_admin_nomaint 进不来
+PASS  1440 a_emp 进不来
+PASS  1440 b_super 进不来
+PASS  1440 b_admin 进不来
+PASS  1440 a_revoked 进不来
+没跑  a_disabled：这个身份本身登录不上（停用或口令过期），不算
+PASS  1440 plat_super 进不来
+没跑  delegate_in_a：这个身份本身登录不上（停用或口令过期），不算
+PASS  1440 不登录进不来
+PASS  1440 外面碰不到内部的许可核销接口
+PASS  1440 超管拿到执行权
+PASS  1440 开始搭
+   第一批 structure [ 'tree.addGroup' ]
+PASS  1440 AI 写请求没有许可：拦
+PASS  1440 AI 用假许可：拦
+PASS  1440 a_emp 领不到别人这一步的许可
+PASS  1440 b_super 领不到别人这一步的许可
+PASS  1440 a_admin_a 领不到别人这一步的许可
+PASS  1440 领到许可
+PASS  1440 换个人用：拦
+PASS  1440 换企业用：拦
+PASS  1440 换系统用：拦
+PASS  1440 换名字用：拦
+PASS  1440 换类型用：拦
+PASS  1440 拿去存表单：拦
+PASS  1440 正确用一次：成功
+PASS  1440 同一张再用：拦
+PASS  1440 只建了一个分组
+PASS  1440 AI 不能发布表单
+PASS  1440 AI 不能排栏目顺序
+     注： 排栏目顺序 404 
+PASS  1440 AI 不能改系统
+PASS  1440 AI 不能删栏目
+PASS  1440 AI 不能删系统
+PASS  1440 AI 不能启用审批
+PASS  1440 AI 不能新建审批版本
+PASS  1440 AI 不能删审批版本
+PASS  1440 AI 不能填数据
+PASS  1440 AI 不能用 POST 冒充删除
+     注： 用 POST 冒充删除 400 METHOD_OVERRIDE_NOT_ALLOWED
+PASS  1440 AI 不能大小写绕
+     注： 大小写绕 404 
+PASS  1440 AI 不能多斜线绕
+     注： 多斜线绕 404 
+PASS  1440 上面这些都没生效
+PASS  1440 别的页面不能悄悄抢走
+PASS  1440 明说接手才行
+PASS  1440 被接手后旧页面领不到许可
+PASS  1440 停止后领不到活
+PASS  1440 人自己建照常
+PASS  1440 没权限的人冒充不带标记也建不了
+{ pass: 46, fail: 0 }
+PASS  1440 105 看不到 AI 搭建入口
+PASS  1440 104 看不到 AI 搭建入口
+{ pass: 48, fail: 0 }

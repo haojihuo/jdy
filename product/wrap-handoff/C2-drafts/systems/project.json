@@ -1,0 +1,348 @@
+{
+ "system": "项目管理",
+ "roles": [
+  {
+   "key": "role:pm",
+   "name": "项目经理"
+  }
+ ],
+ "columns": [
+  {
+   "key": "project",
+   "type": "flow_form",
+   "name": "立项申请",
+   "fields": [
+    {
+     "code": "proj_no",
+     "type": "serial_number",
+     "label": "项目编号"
+    },
+    {
+     "code": "proj_name",
+     "type": "input_text",
+     "label": "项目名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "proj_type",
+     "type": "select",
+     "label": "项目类型",
+     "required": true,
+     "options": [
+      "客户项目",
+      "内部项目",
+      "研发项目"
+     ]
+    },
+    {
+     "code": "manager",
+     "type": "member_picker",
+     "label": "项目经理",
+     "required": true
+    },
+    {
+     "code": "budget",
+     "type": "number",
+     "label": "项目预算",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "start",
+     "type": "date_time",
+     "label": "开始日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "end",
+     "type": "date_time",
+     "label": "计划完成日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "goal",
+     "type": "textarea",
+     "label": "项目目标",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "附件"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    }
+   ],
+   "print": {
+    "name": "立项审批单",
+    "fields": [
+     "proj_no",
+     "proj_name",
+     "proj_type",
+     "manager",
+     "budget",
+     "start",
+     "end",
+     "goal"
+    ],
+    "sign": [
+     "申请人",
+     "部门负责人"
+    ]
+   }
+  },
+  {
+   "key": "task",
+   "type": "form",
+   "name": "任务",
+   "publish": "roles",
+   "roles": [
+    "role:pm"
+   ],
+   "fields": [
+    {
+     "code": "task_no",
+     "type": "serial_number",
+     "label": "任务编号"
+    },
+    {
+     "code": "project",
+     "type": "select_data",
+     "label": "所属项目",
+     "required": true,
+     "source": "project",
+     "display": [
+      "proj_no",
+      "proj_name",
+      "manager"
+     ],
+     "map": {
+      "proj_name": "proj_name"
+     }
+    },
+    {
+     "code": "proj_name",
+     "type": "input_text",
+     "label": "项目名称",
+     "maxLength": 100
+    },
+    {
+     "code": "task_name",
+     "type": "input_text",
+     "label": "任务名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "owner",
+     "type": "member_picker",
+     "label": "负责人",
+     "required": true
+    },
+    {
+     "code": "priority",
+     "type": "select",
+     "label": "优先级",
+     "required": true,
+     "options": [
+      "高",
+      "中",
+      "低"
+     ],
+     "default": "中"
+    },
+    {
+     "code": "task_status",
+     "type": "select",
+     "label": "状态",
+     "required": true,
+     "options": [
+      "未开始",
+      "进行中",
+      "已完成",
+      "已暂停"
+     ],
+     "default": "未开始"
+    },
+    {
+     "code": "due",
+     "type": "date_time",
+     "label": "截止日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "hours",
+     "type": "number",
+     "label": "工时（小时）",
+     "precision": 1
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "任务说明"
+    }
+   ]
+  },
+  {
+   "key": "weekly",
+   "type": "form",
+   "name": "项目周报",
+   "fields": [
+    {
+     "code": "project",
+     "type": "select_data",
+     "label": "项目",
+     "required": true,
+     "source": "project",
+     "display": [
+      "proj_no",
+      "proj_name",
+      "manager"
+     ],
+     "map": {
+      "proj_name": "proj_name"
+     }
+    },
+    {
+     "code": "proj_name",
+     "type": "input_text",
+     "label": "项目名称",
+     "maxLength": 100
+    },
+    {
+     "code": "report_date",
+     "type": "date_time",
+     "label": "汇报日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "progress",
+     "type": "number",
+     "label": "完成进度（%）",
+     "required": true,
+     "description": "填 0 到 100"
+    },
+    {
+     "code": "done",
+     "type": "textarea",
+     "label": "本周完成",
+     "required": true
+    },
+    {
+     "code": "plan",
+     "type": "textarea",
+     "label": "下周计划",
+     "required": true
+    },
+    {
+     "code": "risk_level",
+     "type": "select",
+     "label": "风险程度",
+     "required": true,
+     "options": [
+      "无风险",
+      "一般",
+      "较高"
+     ],
+     "default": "无风险"
+    },
+    {
+     "code": "risk",
+     "type": "textarea",
+     "label": "风险与需要的支持"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "项目看板",
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "项目数量",
+     "source": "project",
+     "field": "proj_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "预算合计",
+     "source": "project",
+     "field": "budget",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "任务数量",
+     "source": "task",
+     "field": "task_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "投入工时",
+     "source": "task",
+     "field": "hours",
+     "agg": "sum"
+    },
+    {
+     "type": "pie",
+     "title": "任务状态分布",
+     "source": "task",
+     "by": "task_status",
+     "field": "task_no",
+     "agg": "count"
+    },
+    {
+     "type": "bar",
+     "title": "各项目工时",
+     "source": "task",
+     "by": "proj_name",
+     "field": "hours",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "各项目任务数",
+     "source": "task",
+     "by": "proj_name",
+     "field": "task_no",
+     "agg": "count"
+    },
+    {
+     "type": "pie",
+     "title": "周报风险程度",
+     "source": "weekly",
+     "by": "risk_level",
+     "field": "progress",
+     "agg": "count"
+    },
+    {
+     "type": "table",
+     "title": "任务清单",
+     "source": "task",
+     "fields": [
+      "task_no",
+      "proj_name",
+      "task_name",
+      "owner",
+      "task_status",
+      "due"
+     ]
+    }
+   ]
+  }
+ ]
+}

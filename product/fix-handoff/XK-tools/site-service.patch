@@ -1,0 +1,1488 @@
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Console/Commands/SiteSourceAudit.php site-service/app/Console/Commands/SiteSourceAudit.php
+--- a/site-service/app/Console/Commands/SiteSourceAudit.php
++++ b/site-service/app/Console/Commands/SiteSourceAudit.php
+@@ -0,0 +1,79 @@
++<?php
++
++namespace App\Console\Commands;
++
++use App\Site\Access\BindingGuard;
++use App\Site\Access\SourceAccess;
++use App\Site\Content\ContentReader;
++use App\Site\Models\Site;
++use App\Site\SiteService;
++use App\Site\Support\SiteException;
++use Illuminate\Console\Command;
++
++/**
++ * 只读（XK）：哪些官网的数据来源受「接表单要有管理权限」影响。只查、不改，不打印表单里的内容。
++ *   读不到   站点负责人没有那张表单的搭建权限：线上停在旧内容，等能搭建的管理员点一次发布
++ *   隐藏字段 线上正公开着表单里设成隐藏的字段（继续显示，等企业自己去掉）
++ *   草稿     线上正显示着没提交的草稿（下次发布后不再显示）
++ *   待发布   草稿里有线上没有的来源，负责人管不了那张表单或用了隐藏字段，发布时会被拦
++ */
++class SiteSourceAudit extends Command
++{
++    protected $signature = 'site:source-audit {--site= : 只看这个站点}';
++
++    protected $description = '只读：列出数据来源受权限规则影响的官网';
++
++    public function handle(SiteService $sites, SourceAccess $access, ContentReader $reader): int
++    {
++        $n = ['站点' => 0, '来源' => 0, '有影响' => 0];
++        $q = Site::query()->when($this->option('site') !== null, fn ($q) => $q->whereKey((int) $this->option('site')));
++        foreach ($q->cursor() as $site) {
++            $n['站点']++;
++            $live = SourceAccess::sources(BindingGuard::live($site));
++            $rows = array_map(static fn (array $s): array => [true, $s], array_values($live));
++            foreach (SourceAccess::sources($sites->config($site)) as $s) {
++                if (! SourceAccess::coveredBy(array_values($live), $s)) {
++                    $rows[] = [false, $s];
++                }
++            }
++            foreach ($rows as [$isLive, $s]) {
++                $n['来源']++;
++                $found = $this->look($site, $isLive, $s, $access, $reader);
++                if ($found !== []) {
++                    $n['有影响']++;
++                    $this->line(sprintf('企业 %d 站点 %d（%s）%s 表单 %d/%d 负责人 %d：%s', $site->company_id, $site->id, $site->isLive() ? '在线' : '未上线',
++                        $isLive ? '线上' : '草稿', $s['system_id'], $s['column_id'], $site->owner_user_id, implode('；', $found)));
++                }
++            }
++        }
++        $this->line(implode('，', array_map(static fn ($k, $v): string => "$k $v", array_keys($n), $n)));
++
++        return self::SUCCESS;
++    }
++
++    /** @return list<string> */
++    private function look(Site $site, bool $isLive, array $s, SourceAccess $access, ContentReader $reader): array
++    {
++        [$cid, $uid, $sys, $col] = [(int) $site->company_id, (int) $site->owner_user_id, (int) $s['system_id'], (int) $s['column_id']];
++        $out = [];
++        try {
++            if ($isLive ? ! $access->canResolve($cid, $uid, $sys, $col) : $access->publishProblem($cid, $uid, $sys, $col) !== null) {
++                $out[] = $isLive ? '读不到（已停在旧内容）' : '待发布：负责人没有管理权限或看不到全部数据';
++            }
++            $hidden = array_unique(array_intersect_key($access->hidden($cid, $uid, $sys, $col), array_flip(array_filter((array) ($s['map'] ?? []), 'is_string'))));
++            if ($hidden !== []) {
++                $out[] = ($isLive ? '隐藏字段正在公开：' : '待发布：用了隐藏字段：').implode('、', $hidden);
++            }
++            if ($isLive && $access->canResolve($cid, $uid, $sys, $col)) {
++                $drafts = $reader->read($site, $s + ['drafts' => true], [], 1, 1)['total'] - $reader->read($site, $s, [], 1, 1)['total'];
++                if ($drafts > 0 && ! BindingGuard::submittedOnly($site)) {
++                    $out[] = "草稿 {$drafts} 条正在显示";
++                }
++            }
++        } catch (SiteException $e) {
++            $out[] = '没查成：'.$e->getMessage();
++        }
++
++        return $out;
++    }
++}
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Http/Controllers/PreviewController.php site-service/app/Http/Controllers/PreviewController.php
+--- a/site-service/app/Http/Controllers/PreviewController.php
++++ b/site-service/app/Http/Controllers/PreviewController.php
+@@ -2,12 +2,16 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Site\Access\BindingGuard;
++use App\Site\Access\SourceAccess;
+ use App\Site\Config\ConfigValidator;
+ use App\Site\Models\Site;
+ use App\Site\Publish\PublishFs;
+ use App\Site\Render\PreviewService;
+ use App\Site\Render\Renderer;
+ use App\Site\SiteService;
++use App\Site\Support\SiteActor;
++use App\Site\Support\SiteException;
+ use Illuminate\Http\JsonResponse;
+ use Illuminate\Http\Request;
+ use Illuminate\Support\Facades\Cache;
+@@ -26,6 +30,7 @@
+         private readonly ConfigValidator $validator,
+         private readonly PreviewService $previews,
+         private readonly Renderer $renderer,
++        private readonly SourceAccess $access,
+     ) {}
+ 
+     public function issue(Request $request): JsonResponse
+@@ -36,6 +41,7 @@
+         $config = is_array($request->input('config'))
+             ? $this->validator->validate((array) $request->input('config'), $this->sites->validateOptions($site, $actor))
+             : $this->sites->config($site);
++        [$config, $notices] = $this->viewerSources($site, $actor, $config);
+         $t = $this->previews->issue($site, $config);
+         $pageKey = (string) $request->input('page', 'home');
+         $path = '';
+@@ -45,7 +51,46 @@
+             }
+         }
+ 
+-        return $this->ok(['url' => PreviewService::pageUrl($t['token'], $path), 'token' => $t['token'], 'expires_at' => $t['expires_at']]);
++        return $this->ok(['url' => PreviewService::pageUrl($t['token'], $path), 'token' => $t['token'], 'expires_at' => $t['expires_at'], 'notices' => $notices]);
++    }
++
++    /**
++     * 草稿和线上都还没有的来源（新选的表单、换的字段、放宽的筛选）：按看预览的人在表单里的权限取（XK）。
++     * 已经在用的照旧。服务商 / 平台代客时没有企业表单的权限，这一块没有数据。
++     *
++     * @return array{0: array<string, mixed>, 1: list<array{page: string, section: string, message: string}>}
++     */
++    private function viewerSources(Site $site, SiteActor $actor, array $config): array
++    {
++        $used = array_merge(array_values(SourceAccess::sources($this->sites->config($site))), array_values(SourceAccess::sources(BindingGuard::live($site))));
++        $notices = [];
++        foreach ((array) $config['pages'] as $i => $p) {
++            foreach ((array) $p['sections'] as $j => $s) {
++                if (! is_array($s['source'] ?? null) || SourceAccess::coveredBy($used, $s['source'])) {
++                    continue;
++                }
++                $uid = $actor->isTenant() ? $actor->userId : 0;
++                $config['pages'][$i]['sections'][$j]['source']['viewer'] = $uid;
++                try {
++                    $a = $this->access->viewer((int) $site->company_id, $uid, (int) $site->owner_user_id, (int) $s['source']['system_id'], (int) $s['source']['column_id']);
++                    $found = SourceAccess::strip($s['source'], $a['fields'])[1];
++                    $hidden = array_values(array_unique(array_intersect_key($a['hidden'], array_flip((array) ($s['source']['map'] ?? [])))));
++                    if ($hidden !== [] && $a['fields'] === null) {
++                        $found[] = '「'.implode('」「', $hidden).'」在表单里设成了隐藏，不能放到官网上公开，保存时会被拒绝';
++                    }
++                    if ($a['headers'] !== []) {
++                        $found[] = '预览里只有你自己看得到的记录。你只能看这张表单的部分数据，不能把它接到官网或放宽筛选（保存时会被拒绝）';
++                    }
++                } catch (SiteException $e) {
++                    $found = [$actor->isTenant() ? $e->getMessage() : '新选的表单数据只有企业自己的管理员能看，这里不显示'];
++                }
++                foreach ($found as $m) {
++                    $notices[] = ['page' => $p['key'], 'section' => $s['id'], 'message' => $m];
++                }
++            }
++        }
++
++        return [$config, $notices];
+     }
+ 
+     /** 企业端直接拿一页 HTML（S3 不想用 iframe 地址时；同样带 sandbox CSP） */
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Http/Controllers/PublicController.php site-service/app/Http/Controllers/PublicController.php
+--- a/site-service/app/Http/Controllers/PublicController.php
++++ b/site-service/app/Http/Controllers/PublicController.php
+@@ -139,6 +139,6 @@
+     {
+         $v = $site->published_version_id !== null ? SiteVersion::query()->find($site->published_version_id) : null;
+ 
+-        return $v !== null ? (array) $v->config : [];
++        return $v !== null ? $v->liveConfig() : [];
+     }
+ }
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Http/Controllers/PublishController.php site-service/app/Http/Controllers/PublishController.php
+--- a/site-service/app/Http/Controllers/PublishController.php
++++ b/site-service/app/Http/Controllers/PublishController.php
+@@ -39,7 +39,7 @@
+     {
+         $ver = SiteVersion::query()->where('site_id', $this->site($request)->id)->where('version', $v)->first() ?? throw new SiteException(404, 'SITE_VERSION_NOT_FOUND', '版本不存在');
+ 
+-        return $this->ok(['version' => $ver->summary(), 'config' => $ver->config]);
++        return $this->ok(['version' => $ver->summary(), 'config' => $ver->siteConfig()]);
+     }
+ 
+     public function rollback(Request $request, int $v): JsonResponse
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Http/Controllers/SourceController.php site-service/app/Http/Controllers/SourceController.php
+--- a/site-service/app/Http/Controllers/SourceController.php
++++ b/site-service/app/Http/Controllers/SourceController.php
+@@ -68,7 +68,13 @@
+         if (isset($source['sort']) && (! is_array($source['sort']) || ! is_string($source['sort']['field'] ?? null) || preg_match(\App\Site\Config\Formats::FIELD_ID, $source['sort']['field']) !== 1)) {
+             unset($source['sort']);
+         }
+-        $r = $reader->read($this->site($request), $source, $slots, 1, 5);
++        unset($source['viewer'], $source['drafts']);
++        $actor = $this->actor($request);
++        if (! $actor->isTenant()) {
++            throw new SiteException(403, 'SITE_SOURCE_FORBIDDEN', '表单数据只有企业自己的管理员能试读');
++        }
++        // 试读的人只看得到自己在这张表单里有权限的记录和字段（XK）
++        $r = $reader->readAs($actor->userId, $this->site($request), $source, $slots, 1, 5);
+ 
+         return $this->ok($r);
+     }
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Access/BindingGuard.php site-service/app/Site/Access/BindingGuard.php
+--- a/site-service/app/Site/Access/BindingGuard.php
++++ b/site-service/app/Site/Access/BindingGuard.php
+@@ -0,0 +1,196 @@
++<?php
++
++namespace App\Site\Access;
++
++use App\Site\Models\Site;
++use App\Site\Models\SiteVersion;
++use App\Site\Support\SiteActor;
++use App\Site\Support\SiteException;
++
++/**
++ * 把表单接到官网之前的核对（XK）。只看新接的、或者比原来公开得更多的来源；原来就在用的一律不动，
++ * 所以改标题、排版、条数，或者已经上线的内容，谁来保存、发布都和以前一样。
++ */
++final class BindingGuard
++{
++    public function __construct(private readonly SourceAccess $access) {}
++
++    /**
++     * 保存时：新接的来源、新换的留言表单，操作的人要管得了那张表单；设成隐藏的字段不能新放上去。
++     *
++     * @return bool 有没有新接的（有才需要重新定站点负责人）
++     */
++    public function onSave(?Site $site, SiteActor $actor, int $companyId, array $before, array $after): bool
++    {
++        $used = array_merge(array_values(SourceAccess::sources($before)), $site !== null ? array_values(SourceAccess::sources(self::live($site))) : []);
++        $errors = [];
++        $new = false;
++        foreach (SourceAccess::sources($after) as $path => $src) {
++            if (SourceAccess::coveredBy($used, $src)) {
++                continue;
++            }
++            $new = true;
++            $error = $actor->isTenant() ? $this->problem($companyId, $actor->userId, $src, $used)
++                : ['source_forbidden', '数据来源（读哪张表单、显示哪些字段、怎么筛选）只能由企业自己的管理员改'];
++            if ($error !== null) {
++                $errors[] = ['path' => $path.'.source', 'code' => $error[0], 'message' => $error[1]];
++            }
++        }
++        $lead = $after['lead_form'] ?? null;
++        $oldLead = $before['lead_form'] ?? null;
++        if (is_array($lead) && (! is_array($oldLead) || self::target($lead) !== self::target($oldLead))) {
++            $new = true;
++            if (! $actor->isTenant()) {
++                $errors[] = ['path' => 'lead_form', 'code' => 'source_forbidden', 'message' => '留言写进哪张表单、哪些字段，只能由企业自己的管理员改'];
++            } elseif (! $this->access->canManage($companyId, $actor->userId, (int) $lead['system_id'], (int) $lead['column_id'])) {
++                $errors[] = ['path' => 'lead_form', 'code' => 'source_forbidden', 'message' => '你没有这张表单的管理权限，不能让官网留言写进去。请让能搭建并发布这张表单的管理员来设置'];
++            }
++        }
++        if ($errors !== []) {
++            throw SiteException::invalid($errors, $errors[0]['message']);
++        }
++
++        return $new;
++    }
++
++    /**
++     * 发布时：线上还没有的来源，站点负责人或发布的人要管得了那张表单。$remind：线上已有的也看一遍，公开着隐藏字段就提醒（不拦）。
++     *
++     * @return list<array{code: string, message: string, path: string, level: string}>
++     */
++    public function onPublish(Site $site, SiteActor $actor, array $config, bool $remind = false): array
++    {
++        $companyId = (int) $site->company_id;
++        $live = array_values(SourceAccess::sources(self::live($site)));
++        $out = [];
++        foreach (SourceAccess::sources($config) as $path => $src) {
++            if (SourceAccess::coveredBy($live, $src)) {
++                $names = $remind ? $this->hiddenNames($companyId, (int) $site->owner_user_id, $src, []) : [];
++                if ($names !== []) {
++                    $out[] = ['code' => 'hidden_public', 'message' => '「'.implode('」「', $names).'」在表单里是隐藏字段，现在已经公开在官网上。不想公开的话，把这个显示项去掉再发布', 'path' => $path.'.source', 'level' => 'warn'];
++                }
++
++                continue;
++            }
++            $who = array_values(array_unique(array_filter([(int) $site->owner_user_id, $actor->isTenant() ? $actor->userId : 0])));
++            $error = $this->problem($companyId, $who[0] ?? 0, $src, $live);
++            if ($error !== null && isset($who[1])) {
++                $error = $this->problem($companyId, $who[1], $src, $live);
++            }
++            if ($error !== null) {
++                $out[] = ['code' => $error[0], 'message' => $error[1], 'path' => $path.'.source', 'level' => 'fail'];
++            }
++        }
++
++        return $out;
++    }
++
++    /**
++     * 站点负责人 = 线上读表单、写留言用的身份，一定要读得到用着的全部表单。
++     * 现在的负责人都读得到就不换；读不到而操作的人读得到，换成操作的人；换了会让原来好好的内容断掉，就不换。
++     *
++     * @return array{owner: int, lost: bool} lost = 有表单两个人各读得到一部分，凑不齐
++     */
++    public function owner(Site $site, SiteActor $actor, array $config): array
++    {
++        $owner = (int) $site->owner_user_id;
++        if (! $actor->isTenant() || $actor->userId <= 0 || $actor->userId === $owner) {
++            return ['owner' => $owner, 'lost' => false];
++        }
++        $missing = false;   // 现在的负责人读不到的里面，操作的人读得到的
++        $needed = false;    // 现在的负责人读得到、操作的人读不到的
++        foreach (self::forms($config) as [$sys, $col]) {
++            $o = $this->access->canResolve((int) $site->company_id, $owner, $sys, $col);
++            $a = $this->access->canResolve((int) $site->company_id, $actor->userId, $sys, $col);
++            $missing = $missing || ($a && ! $o);
++            $needed = $needed || ($o && ! $a);
++        }
++        if ($owner > 0 && ! $missing) {
++            return ['owner' => $owner, 'lost' => false];
++        }
++
++        return $needed ? ['owner' => $owner, 'lost' => true] : ['owner' => $actor->userId, 'lost' => false];
++    }
++
++    /** 线上正在用的配置；没上线是空的 */
++    public static function live(Site $site): array
++    {
++        $v = $site->published_version_id !== null ? SiteVersion::query()->find($site->published_version_id) : null;
++
++        return $v !== null ? $v->siteConfig() : [];
++    }
++
++    /** 线上这一版是不是只显示已提交的记录（改造前发布的不是） */
++    public static function submittedOnly(Site $site): bool
++    {
++        $v = $site->published_version_id !== null ? SiteVersion::query()->find($site->published_version_id) : null;
++
++        return $v !== null && ! empty($v->config[SiteVersion::SUBMITTED_ONLY]);
++    }
++
++    /**
++     * @param  list<array<string, mixed>>  $used
++     * @return array{0: string, 1: string}|null
++     */
++    private function problem(int $companyId, int $userId, array $src, array $used): ?array
++    {
++        $why = $this->access->publishProblem($companyId, $userId, (int) $src['system_id'], (int) $src['column_id']);
++        if ($why !== null) {
++            return ['source_forbidden', $why];
++        }
++        $names = $this->hiddenNames($companyId, $userId, $src, $used);
++
++        return $names === [] ? null : ['source_hidden', '「'.implode('」「', $names).'」在表单里设成了隐藏，不能放到官网上公开。确实要公开，先到表单里把它改成显示并发布'];
++    }
++
++    /**
++     * 显示项里用到的隐藏字段（$used 里同一张表单已经公开着的不算）
++     *
++     * @param  list<array<string, mixed>>  $used
++     * @return list<string>
++     */
++    private function hiddenNames(int $companyId, int $userId, array $src, array $used): array
++    {
++        $map = array_values(array_filter((array) ($src['map'] ?? []), 'is_string'));
++        foreach ($used as $u) {
++            if (self::form($u) === self::form($src)) {
++                $map = array_diff($map, array_values((array) ($u['map'] ?? [])));
++            }
++        }
++        if ($map === []) {
++            return [];
++        }
++
++        return array_values(array_unique(array_intersect_key($this->access->hidden($companyId, $userId, (int) $src['system_id'], (int) $src['column_id']), array_flip($map))));
++    }
++
++    /** @return list<array{0: int, 1: int}> */
++    private static function forms(array $config): array
++    {
++        $out = [];
++        $all = array_values(SourceAccess::sources($config));
++        if (is_array($config['lead_form'] ?? null)) {
++            $all[] = $config['lead_form'];
++        }
++        foreach ($all as $s) {
++            $out[implode(':', self::form($s))] = self::form($s);
++        }
++
++        return array_values($out);
++    }
++
++    /** @return array{0: int, 1: int} */
++    private static function form(array $s): array
++    {
++        return [(int) ($s['system_id'] ?? 0), (int) ($s['column_id'] ?? 0)];
++    }
++
++    /** 留言写到哪张表单的哪些字段（条数上限、来源文字不算） */
++    private static function target(array $lead): array
++    {
++        $map = (array) ($lead['map'] ?? []);
++        ksort($map);
++
++        return [self::form($lead), $map];
++    }
++}
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Access/SourceAccess.php site-service/app/Site/Access/SourceAccess.php
+--- a/site-service/app/Site/Access/SourceAccess.php
++++ b/site-service/app/Site/Access/SourceAccess.php
+@@ -0,0 +1,240 @@
++<?php
++
++namespace App\Site\Access;
++
++use App\Site\Content\PlatformClient;
++use App\Site\Support\SiteException;
++
++/**
++ * 官网取表单数据时「谁能看、谁能公开」（XK）。
++ *
++ *   试读 / 预览没保存过的来源：只给这个人在表单里看得到的记录和字段，没有表单权限就不给（viewer）；
++ *   把表单接到官网：要能搭建并发布这张表单、并能看它的全部数据（publishProblem），设成隐藏的字段不能新放上去（hidden）；
++ *   已经在用的来源（covers）：谁来改官网都不再问，线上站点继续用站点负责人的身份读，展示不受影响。
++ */
++final class SourceAccess
++{
++    /** 不在表单里、但每条记录都有的 */
++    private const SYSTEM_FIELDS = ['created_at', 'updated_at'];
++
++    public function __construct(private readonly PlatformClient $platform) {}
++
++    /**
++     * 这个人试读这张表单时用的：定义号、带给表单服务的权限头、他看得到的字段（null = 全部）。
++     *
++     * @return array{definition_id: int, headers: array<string, string>, fields: array<string, true>|null, hidden: array<string, string>}
++     */
++    public function viewer(int $companyId, int $userId, int $ownerId, int $systemId, int $columnId): array
++    {
++        $a = $this->platform->formAccess($companyId, $userId, $systemId, $columnId);
++        if (! $a['can_read']) {
++            throw new SiteException(403, 'SITE_SOURCE_FORBIDDEN', '你没有这张表单的数据权限，不能查看它的内容。请让表单的管理员在发布设置里给你开通');
++        }
++        $mine = $this->platform->publishInfo($companyId, $userId, $systemId, $columnId);
++        $def = $mine['definition_id'] ?? $this->platform->publishInfo($companyId, $ownerId, $systemId, $columnId)['definition_id']
++            ?? $this->platform->latestDefinitionId($companyId, $systemId, $columnId);
++        if ($def === null) {
++            throw new SiteException(422, 'SITE_SOURCE_UNPUBLISHED', '这张表单还没有发布，发布后才能取数据');
++        }
++        $schema = $this->schema($companyId, $systemId, $def);
++        $hidden = self::hiddenIn($schema);
++        $fields = null;
++        if (! $mine['design']) {
++            $fields = array_fill_keys(self::SYSTEM_FIELDS, true);
++            foreach ($schema as $f) {
++                foreach (self::keys($f) as $k) {
++                    if (! isset($hidden[$k])) {
++                        $fields[$k] = true;
++                    }
++                }
++            }
++        }
++
++        return ['definition_id' => $def, 'headers' => $a['headers'], 'fields' => $fields, 'hidden' => $hidden];
++    }
++
++    /**
++     * 把来源里这个人看不到的字段去掉：显示项去掉并说明；筛选、排序用到就拒绝（去掉会让结果变多，或者能拿来一个个试）。
++     *
++     * @param  array<string, true>|null  $fields
++     * @return array{0: array<string, mixed>, 1: list<string>}
++     */
++    public static function strip(array $source, ?array $fields): array
++    {
++        if ($fields === null) {
++            return [$source, []];
++        }
++        foreach ((array) ($source['filter'] ?? []) as $f) {
++            if (! isset($fields[(string) ($f['field'] ?? '')])) {
++                throw new SiteException(422, 'SITE_SOURCE_FIELD_HIDDEN', '筛选条件用到了你看不到的字段（在表单里设成了隐藏，或者已经删掉），换一个字段再试');
++            }
++        }
++        if (isset($source['sort']['field']) && ! isset($fields[(string) $source['sort']['field']])) {
++            throw new SiteException(422, 'SITE_SOURCE_FIELD_HIDDEN', '排序用到了你看不到的字段（在表单里设成了隐藏，或者已经删掉），换一个字段再试');
++        }
++        $map = (array) ($source['map'] ?? []);
++        $keep = array_filter($map, static fn ($f): bool => is_string($f) && isset($fields[$f]));
++        $source['map'] = $keep;
++
++        return [$source, count($keep) === count($map) ? [] : ['有 '.(count($map) - count($keep)).' 个显示项对应的字段你看不到（在表单里设成了隐藏，或者已经删掉），没有显示']];
++    }
++
++    /** 这个人能不能把这张表单接到官网：能搭建它所在的系统，并且有表单的维护 / 发布权限 */
++    public function canManage(int $companyId, int $userId, int $systemId, int $columnId): bool
++    {
++        return $userId > 0 && $this->platform->publishInfo($companyId, $userId, $systemId, $columnId)['design'] && $this->platform->canMaintain($companyId, $userId);
++    }
++
++    /**
++     * 能不能把这张表单的数据接到官网（XK）：要能搭建并发布它（canManage），还要能看这张表单的全部数据——
++     * 官网按筛选条件公开整张表单，只能看部分数据的人不能替别人的记录做公开的决定。返回 null 表示可以，否则是原因。
++     */
++    public function publishProblem(int $companyId, int $userId, int $systemId, int $columnId): ?string
++    {
++        if (! $this->canManage($companyId, $userId, $systemId, $columnId)) {
++            return '你没有这张表单的管理权限，不能把它的内容接到官网，也不能改显示哪些字段、放宽筛选。请让能搭建并发布这张表单的管理员来设置';
++        }
++        $a = $this->platform->formAccess($companyId, $userId, $systemId, $columnId);
++        if (! $a['can_read'] || $a['headers'] !== []) {
++            return '你只能看这张表单的部分数据，官网会公开整张表单里符合筛选条件的记录，所以不能由你来接或放宽。请让能看这张表单全部数据、并能搭建发布它的管理员来设置';
++        }
++
++        return null;
++    }
++
++    /** 站点负责人的身份读不读得到这张表单 */
++    public function canResolve(int $companyId, int $userId, int $systemId, int $columnId): bool
++    {
++        return $userId > 0 && $this->platform->publishInfo($companyId, $userId, $systemId, $columnId)['design'];
++    }
++
++    /**
++     * 这张表单里设成隐藏的字段：[标识 => 名称]。表单还没有定义就是空的（也就没有数据）。
++     *
++     * @return array<string, string>
++     */
++    public function hidden(int $companyId, int $userId, int $systemId, int $columnId): array
++    {
++        $def = $this->platform->publishInfo($companyId, $userId, $systemId, $columnId)['definition_id'] ?? $this->platform->latestDefinitionId($companyId, $systemId, $columnId);
++
++        return $def === null ? [] : self::hiddenIn($this->schema($companyId, $systemId, $def));
++    }
++
++    /**
++     * 新的来源有没有超出一个已经在用的：同一张表单，显示的字段不多，筛选一条不少。
++     * 再加的筛选、换的排序只能用已经显示或已经在筛选的字段（不然可以拿没公开的字段一个个试）。条数不算。
++     */
++    public static function covers(array $used, array $new): bool
++    {
++        if ((int) ($used['system_id'] ?? 0) !== (int) ($new['system_id'] ?? 0) || (int) ($used['column_id'] ?? 0) !== (int) ($new['column_id'] ?? 0)) {
++            return false;
++        }
++        $map = array_values(array_filter((array) ($used['map'] ?? []), 'is_string'));
++        if (array_diff(array_values((array) ($new['map'] ?? [])), $map) !== []) {
++            return false;
++        }
++        $key = static fn (array $f): string => (string) json_encode([(string) ($f['field'] ?? ''), (string) ($f['op'] ?? ''), $f['value'] ?? null]);
++        $had = array_map($key, (array) ($used['filter'] ?? []));
++        $open = array_merge($map, array_column((array) ($used['filter'] ?? []), 'field'));
++        $now = [];
++        foreach ((array) ($new['filter'] ?? []) as $f) {
++            $now[] = $key($f);
++            if (! in_array($key($f), $had, true) && ! in_array($f['field'] ?? null, $open, true)) {
++                return false;
++            }
++        }
++        if (array_diff($had, $now) !== []) {
++            return false;
++        }
++        $sort = $new['sort']['field'] ?? null;
++
++        return $sort === null || $sort === ($used['sort']['field'] ?? null) || in_array($sort, $open, true);
++    }
++
++    /** @param  list<array<string, mixed>>  $used */
++    public static function coveredBy(array $used, array $new): bool
++    {
++        foreach ($used as $u) {
++            if (self::covers($u, $new)) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++
++    /**
++     * 一份配置里的全部来源：["pages[0].sections[1]" => source]
++     *
++     * @return array<string, array<string, mixed>>
++     */
++    public static function sources(array $config): array
++    {
++        $out = [];
++        foreach (array_values((array) ($config['pages'] ?? [])) as $i => $p) {
++            foreach (array_values((array) ($p['sections'] ?? [])) as $j => $s) {
++                if (is_array($s['source'] ?? null)) {
++                    $out["pages[$i].sections[$j]"] = $s['source'];
++                }
++            }
++        }
++
++        return $out;
++    }
++
++    /** @return list<array<string, mixed>> */
++    private function schema(int $companyId, int $systemId, int $definitionId): array
++    {
++        return $this->platform->fieldSchema($companyId, $systemId, $definitionId)
++            ?? throw new SiteException(503, 'SITE_SOURCE_UNAVAILABLE', '现在核对不了字段权限，请稍后再试');
++    }
++
++    /** @return list<string> */
++    private static function keys(array $f): array
++    {
++        $out = [];
++        foreach (['code', 'id'] as $k) {
++            $v = $f[$k] ?? null;
++            if ((is_string($v) || is_int($v)) && trim((string) $v) !== '') {
++                $out[] = trim((string) $v);
++            }
++        }
++
++        return $out;
++    }
++
++    /**
++     * 自己隐藏，或者放在隐藏的容器里
++     *
++     * @param  list<array<string, mixed>>  $schema
++     * @return array<string, string>
++     */
++    private static function hiddenIn(array $schema): array
++    {
++        $byId = [];
++        foreach ($schema as $f) {
++            if (isset($f['id']) && is_scalar($f['id'])) {
++                $byId[(string) $f['id']] = $f;
++            }
++        }
++        $out = [];
++        foreach ($schema as $f) {
++            $at = $f;
++            for ($i = 0; $i < 32; $i++) {
++                if (($at['visible'] ?? true) === false) {
++                    foreach (self::keys($f) as $k) {
++                        $out[$k] = mb_substr((string) ($f['label'] ?? $f['title'] ?? $k), 0, 40);
++                    }
++                    break;
++                }
++                $parent = is_scalar($at['parentId'] ?? null) ? (string) $at['parentId'] : '';
++                if ($parent === '' || ! isset($byId[$parent])) {
++                    break;
++                }
++                $at = $byId[$parent];
++            }
++        }
++
++        return $out;
++    }
++}
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Content/ContentReader.php site-service/app/Site/Content/ContentReader.php
+--- a/site-service/app/Site/Content/ContentReader.php
++++ b/site-service/app/Site/Content/ContentReader.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Site\Content;
+ 
++use App\Site\Access\SourceAccess;
+ use App\Site\Config\Formats;
+ use App\Site\Config\HtmlSanitizer;
+ use App\Site\Models\Site;
+@@ -12,10 +13,12 @@
+  * 内容源读取（H8）：区块 source = {system_id, column_id, filter, sort, limit, map} → 统一形状的条目
+  *   ['id' => 记录号, '<槽位>' => 值, …]（槽位按区块 x-slots，值按槽位类型规整；richtext 过白名单，其余纯文本）。
+  * 读的身份：站点所属企业 + 站点 owner_user_id（解析栏目发布的表单定义要有设计权限的人）。
++ * 来源里带 viewer（只有 PreviewController 会加：还没保存过的来源）：按这个人在表单里的权限读，行和字段都是（SourceAccess）。
++ * 只给已提交的记录；来源里带 drafts（SiteVersion::liveConfig 给改造前发布的版本加的）才连草稿一起给，线上展示不变。
+  */
+ class ContentReader
+ {
+-    public function __construct(private readonly PlatformClient $platform) {}
++    public function __construct(private readonly PlatformClient $platform, private readonly SourceAccess $access) {}
+ 
+     /**
+      * @param  array<string, mixed>  $source
+@@ -26,10 +29,40 @@
+     {
+         $sys = (int) ($source['system_id'] ?? 0);
+         $col = (int) ($source['column_id'] ?? 0);
++        if (isset($source['viewer'])) {
++            return $this->readAs((int) $source['viewer'], $site, $source, $slots, $page, $perPage);
++        }
+         $def = $this->platform->publishedDefinitionId((int) $site->company_id, (int) $site->owner_user_id, $sys, $col);
+         if ($def === null) {
+             throw new SiteException(422, 'SITE_SOURCE_UNPUBLISHED', '数据来源的表单还没发布，或站点负责人没有这个系统的设计权限');
+         }
++
++        return $this->fetch($site, $def, $source, $slots, $page, $perPage);
++    }
++
++    /**
++     * 按这个人在表单里的权限读：他看得到的记录、他看得到的字段。没有表单权限抛 403 SITE_SOURCE_FORBIDDEN。
++     *
++     * @param  array<string, mixed>  $source
++     * @param  array<string, array{type: string}>  $slots
++     * @return array{items: list<array<string, mixed>>, total: int, notices: list<string>}
++     */
++    public function readAs(int $userId, Site $site, array $source, array $slots, int $page = 1, ?int $perPage = null): array
++    {
++        $sys = (int) ($source['system_id'] ?? 0);
++        $a = $this->access->viewer((int) $site->company_id, $userId, (int) $site->owner_user_id, $sys, (int) ($source['column_id'] ?? 0));
++        [$source, $notices] = SourceAccess::strip($source, $a['fields']);
++        unset($source['drafts']);
++
++        return $this->fetch($site, $a['definition_id'], $source, $slots, $page, $perPage, $a['headers']) + ['notices' => $notices];
++    }
++
++    /**
++     * @param  array<string, string>  $headers
++     * @return array{items: list<array<string, mixed>>, total: int}
++     */
++    private function fetch(Site $site, int $def, array $source, array $slots, int $page, ?int $perPage, array $headers = []): array
++    {
+         $map = array_filter((array) ($source['map'] ?? []), fn ($f, $slot) => is_string($f) && isset($slots[$slot]), ARRAY_FILTER_USE_BOTH);
+         $perPage = max(1, min(200, $perPage ?? (int) ($source['limit'] ?? 6)));
+         $body = [
+@@ -37,6 +70,9 @@
+             'page' => max(1, min(500, $page)),
+             'per_page' => $perPage,
+         ];
++        if (empty($source['drafts'])) {
++            $body['status'] = 'submitted';
++        }
+         if ($map !== []) {
+             $body['field_ids'] = array_values(array_unique(array_values($map)));
+         }
+@@ -52,7 +88,7 @@
+             $body['sort_field'] = $source['sort']['field'];
+             $body['sort_order'] = $source['sort']['order'] ?? 'desc';
+         }
+-        $res = $this->platform->query((int) $site->company_id, $sys, $body);
++        $res = $this->platform->query((int) $site->company_id, (int) ($source['system_id'] ?? 0), $body, $headers);
+         $items = [];
+         foreach ($res['items'] as $row) {
+             $items[] = $this->normalize($row, $map, $slots);
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Content/ContentRefresher.php site-service/app/Site/Content/ContentRefresher.php
+--- a/site-service/app/Site/Content/ContentRefresher.php
++++ b/site-service/app/Site/Content/ContentRefresher.php
+@@ -56,7 +56,7 @@
+         if ($version === null || $dir === null || $version->status !== 'live') {
+             return ['pages' => 0, 'errors' => 0];
+         }
+-        $config = (array) $version->config;
++        $config = $version->liveConfig();
+         $state = DB::table('site_source_state')->where('site_id', $site->id)->get()->keyBy(fn ($r) => $r->page_key.'|'.$r->section_id);
+         $assetVersion = null;
+         $pages = 0;
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Content/PlatformClient.php site-service/app/Site/Content/PlatformClient.php
+--- a/site-service/app/Site/Content/PlatformClient.php
++++ b/site-service/app/Site/Content/PlatformClient.php
+@@ -3,7 +3,9 @@
+ namespace App\Site\Content;
+ 
+ use App\Site\Support\SiteException;
++use Illuminate\Http\Client\ConnectionException;
+ use Illuminate\Http\Client\PendingRequest;
++use Illuminate\Http\Client\Response;
+ use Illuminate\Support\Facades\Cache;
+ use Illuminate\Support\Facades\Http;
+ use Illuminate\Support\Facades\Log;
+@@ -13,6 +15,7 @@
+  * 调平台 company-service / forms-service，只用现有接口（契约 §2：不改 forms-service）：
+  *   company  GET /api/v1/internal/admin-perm/effective?user_id=       成员等级（super_admin / admin / employee）
+  *            GET /api/v1/system-apps/{sys}/columns/{col}/publish        栏目现在发布的表单定义（要有设计权限的人的身份）
++ *            GET /api/v1/system-apps/{sys}/columns/{col}/publish/effective-access、/api/v1/form-designer/maintain-access   某个人的数据 / 维护权限（XK）
+  *            GET /api/v1/internal/companies/{id}/summary                企业状态（停用 → 官网维护页）
+  *   forms    POST /api/v1/forms/instances/query                         读记录（同 page-service FormsClient 的约定：只带 X-Company-Id / X-System-Id）
+  *            POST /api/v1/forms/instances                               留言写进企业指定的表单
+@@ -49,7 +52,7 @@
+             return null;
+         }
+ 
+-        return Cache::remember("site:def:{$companyId}:{$systemId}:{$columnId}", 60, function () use ($companyId, $userId, $systemId, $columnId): ?int {
++        return Cache::remember("site:def:{$companyId}:{$userId}:{$systemId}:{$columnId}", 60, function () use ($companyId, $userId, $systemId, $columnId): ?int {
+             try {
+                 $resp = $this->company($companyId, $userId)->get($this->companyUrl("/api/v1/system-apps/{$systemId}/columns/{$columnId}/publish"));
+                 if (! $resp->successful()) {
+@@ -79,6 +82,136 @@
+         }) ?: null;
+     }
+ 
++    /**
++     * 以这个人的身份看一张表单的发布信息。design = 他能不能搭建这张表单所在的系统（上游 FormPublishController::show 没有就回 403）。
++     * 问不到抛 503：不能让「查不到」看起来像「没权限」，也不能放行。
++     *
++     * @return array{design: bool, definition_id: ?int}
++     */
++    public function publishInfo(int $companyId, int $userId, int $systemId, int $columnId): array
++    {
++        $none = ['design' => false, 'definition_id' => null];
++        if ($companyId <= 0 || $userId <= 0 || $systemId <= 0 || $columnId <= 0) {
++            return $none;
++        }
++        $resp = $this->ask($companyId, $userId, "/api/v1/system-apps/{$systemId}/columns/{$columnId}/publish");
++        if (in_array($resp->status(), [403, 404, 422], true)) {
++            return $none;
++        }
++        $published = (int) ($resp->json('id') ?? 0) > 0 || (int) ($resp->json('definition_id') ?? 0) > 0;
++
++        return ['design' => true, 'definition_id' => $published ? $this->publishedDefinitionId($companyId, $userId, $systemId, $columnId) : null];
++    }
++
++    /** 这个人有没有「表单设计器维护 / 发布」权限（超级管理员天然有） */
++    public function canMaintain(int $companyId, int $userId): bool
++    {
++        if ($companyId <= 0 || $userId <= 0) {
++            return false;
++        }
++        $resp = $this->ask($companyId, $userId, '/api/v1/form-designer/maintain-access');
++
++        return $resp->successful() && $resp->json('access') === 'edit';
++    }
++
++    /**
++     * 这个人对一张表单的数据权限，和数据列表、看板、自定义页面同一个来源（effective-access）。
++     * headers 是查记录时带给表单服务的；不限的人是空的（按整个栏目给）。
++     *
++     * @return array{can_read: bool, headers: array<string, string>}
++     */
++    public function formAccess(int $companyId, int $userId, int $systemId, int $columnId): array
++    {
++        $none = ['can_read' => false, 'headers' => []];
++        if ($companyId <= 0 || $userId <= 0 || $systemId <= 0 || $columnId <= 0) {
++            return $none;
++        }
++        $resp = $this->ask($companyId, $userId, "/api/v1/system-apps/{$systemId}/columns/{$columnId}/publish/effective-access");
++        if (in_array($resp->status(), [403, 404, 422], true) || ($resp->json('is_super_admin') !== true && $resp->json('can_read') !== true)) {
++            return $none;
++        }
++        if ($resp->json('is_super_admin') === true) {
++            return ['can_read' => true, 'headers' => []];
++        }
++        $scope = is_string($resp->json('data_scope')) ? $resp->json('data_scope') : '';
++        $ids = $resp->json('created_by_user_ids');
++        if ($scope === 'manage_all' && $ids === null) {
++            return ['can_read' => true, 'headers' => []];
++        }
++
++        return ['can_read' => true, 'headers' => [
++            'X-User-Id' => (string) $userId,
++            'X-Form-Access-Enforce' => '1',
++            'X-Form-Data-Scope' => $scope,
++            'X-Form-Created-By-In' => implode(',', array_unique(array_filter(array_map('intval', is_array($ids) ? $ids : []), static fn (int $id): bool => $id > 0))),
++            'X-Form-Can-Create' => '0',
++            'X-Form-Can-Read' => '1',
++            'X-Form-Can-Mutate' => '0',
++            'X-Form-Is-Super-Admin' => '0',
++        ]];
++    }
++
++    /** 栏目最新的表单定义号；没有就是 null */
++    public function latestDefinitionId(int $companyId, int $systemId, int $columnId): ?int
++    {
++        try {
++            $resp = $this->forms($companyId, $systemId)->get($this->formsUrl('/api/v1/forms/designer/definitions'), ['system_id' => $systemId, 'column_id' => $columnId]);
++        } catch (ConnectionException) {
++            throw self::unknown();
++        }
++        $id = $resp->successful() ? (int) ($resp->json('definition.id') ?? $resp->json('id') ?? 0) : 0;
++
++        return $id > 0 ? $id : null;
++    }
++
++    /**
++     * 表单定义的字段清单（平铺、带 parentId）。一个定义号的内容不会变，可以缓存。取不到返回 null。
++     *
++     * @return list<array<string, mixed>>|null
++     */
++    public function fieldSchema(int $companyId, int $systemId, int $definitionId): ?array
++    {
++        $key = "site:schema:{$companyId}:{$systemId}:{$definitionId}";
++        $cached = Cache::get($key);
++        if (is_array($cached)) {
++            return $cached;
++        }
++        try {
++            $resp = $this->forms($companyId, $systemId)->get($this->formsUrl('/api/v1/forms/designer/definitions'), ['definition_id' => $definitionId]);
++        } catch (ConnectionException) {
++            return null;
++        }
++        $fields = $resp->successful() ? $resp->json('schema.fieldSchema') : null;
++        if (! is_array($fields)) {
++            return null;
++        }
++        $fields = array_values(array_filter($fields, 'is_array'));
++        Cache::put($key, $fields, 600);
++
++        return $fields;
++    }
++
++    /** 问 company；连不上、5xx、401 抛 503 */
++    private function ask(int $companyId, int $userId, string $path): Response
++    {
++        try {
++            $resp = $this->company($companyId, $userId)->get($this->companyUrl($path));
++        } catch (ConnectionException) {
++            throw self::unknown();
++        }
++        if (! $resp->successful() && ! in_array($resp->status(), [403, 404, 422], true)) {
++            Log::warning('site.company.access_failed', ['company_id' => $companyId, 'status' => $resp->status()]);
++            throw self::unknown();
++        }
++
++        return $resp;
++    }
++
++    private static function unknown(): SiteException
++    {
++        return new SiteException(503, 'SITE_SOURCE_UNAVAILABLE', '现在核对不了表单权限，请稍后再试');
++    }
++
+     /** 企业状态：active / suspended / …；问不到 null（不据此进维护） */
+     public function companyStatus(int $companyId): ?string
+     {
+@@ -104,12 +237,13 @@
+      * 查记录（FormInstancesController::query 认的键）。
+      *
+      * @param  array<string, mixed>  $body
++     * @param  array<string, string>  $access  按某个人的权限取数时的权限头（formAccess）；空的就是整个栏目的数据
+      * @return array{items: list<array<string, mixed>>, total: int}
+      */
+-    public function query(int $companyId, int $systemId, array $body): array
++    public function query(int $companyId, int $systemId, array $body, array $access = []): array
+     {
+         try {
+-            $resp = $this->forms($companyId, $systemId)->asJson()->post($this->formsUrl('/api/v1/forms/instances/query'), $body);
++            $resp = $this->forms($companyId, $systemId)->withHeaders($access)->asJson()->post($this->formsUrl('/api/v1/forms/instances/query'), $body);
+         } catch (Throwable) {
+             throw new SiteException(503, 'SITE_SOURCE_UNAVAILABLE', '表单数据现在读不到，请稍后再试');
+         }
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Models/SiteVersion.php site-service/app/Site/Models/SiteVersion.php
+--- a/site-service/app/Site/Models/SiteVersion.php
++++ b/site-service/app/Site/Models/SiteVersion.php
+@@ -28,6 +28,33 @@
+         'published_at' => 'datetime',
+     ];
+ 
++    /** 发布时记在快照里：这一版只公开已提交的记录（XK）。改造前发布的版本没有，线上继续连草稿一起显示，下次发布才变 */
++    public const SUBMITTED_ONLY = 'submitted_only';
++
++    /** 线上读内容用的配置 */
++    public function liveConfig(): array
++    {
++        $config = (array) $this->config;
++        if (! empty($config[self::SUBMITTED_ONLY])) {
++            return $this->siteConfig();
++        }
++        foreach ((array) ($config['pages'] ?? []) as $i => $p) {
++            foreach ((array) ($p['sections'] ?? []) as $j => $s) {
++                if (is_array($s['source'] ?? null)) {
++                    $config['pages'][$i]['sections'][$j]['source']['drafts'] = true;
++                }
++            }
++        }
++
++        return $config;
++    }
++
++    /** 站点配置本身（给人看、拿去还原用） */
++    public function siteConfig(): array
++    {
++        return array_diff_key((array) $this->config, [self::SUBMITTED_ONLY => true]);
++    }
++
+     /** 列表里不带整份配置 */
+     public function summary(): array
+     {
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Publish/Publisher.php site-service/app/Site/Publish/Publisher.php
+--- a/site-service/app/Site/Publish/Publisher.php
++++ b/site-service/app/Site/Publish/Publisher.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Site\Publish;
+ 
++use App\Site\Access\BindingGuard;
+ use App\Site\Config\ConfigValidator;
+ use App\Site\Events\SitePublished;
+ use App\Site\Events\SiteStatusChanged;
+@@ -31,6 +32,7 @@
+         private readonly ConfigValidator $validator,
+         private readonly StaticBuilder $builder,
+         private readonly PublishFs $fs,
++        private readonly BindingGuard $bindings,
+     ) {}
+ 
+     /** 发布前检查（不发布）：{ok, problems:[{code, message, path}]} */
+@@ -45,6 +47,7 @@
+         foreach ($this->validator->deadLinks($config) as $e) {
+             $problems[] = ['code' => $e['code'], 'message' => $e['message'].'（访客点击不会跳转，建议改掉）', 'path' => $e['path'], 'level' => 'warn'];
+         }
++        $problems = array_merge($problems, $this->sourceProblems($site, $actor, $config));
+         if ($site->offline) {
+             $problems[] = ['code' => 'offline', 'message' => '站点已被平台下线：'.($site->offline_reason ?? ''), 'path' => '', 'level' => 'fail'];
+         }
+@@ -56,6 +59,16 @@
+         return ['ok' => $ok, 'problems' => $problems];
+     }
+ 
++    /** 数据来源的问题（发布前检查用）；现在核对不了的只提醒，真正发布时再拦 */
++    private function sourceProblems(Site $site, SiteActor $actor, array $config): array
++    {
++        try {
++            return array_merge($this->bindings->onPublish($site, $actor, $config, true), $this->builder->draftNotices($site, $config));
++        } catch (SiteException $e) {
++            return [['code' => 'source_unknown', 'message' => $e->getMessage(), 'path' => '', 'level' => 'warn']];
++        }
++    }
++
+     public function publish(Site $site, SiteActor $actor, string $note = ''): SiteVersion
+     {
+         $lock = Cache::lock('site:publish:'.$site->id, 300);
+@@ -72,6 +85,17 @@
+             }
+             $config = $this->validator->validate($this->sites->config($site), $this->sites->validateOptions($site, $actor, true));
+ 
++            // 读表单的身份失效了（比如被换成了没权限的人），发布的人读得到就换过来
++            $o = $this->bindings->owner($site, $actor, $config);
++            if ($o['owner'] !== (int) $site->owner_user_id) {
++                $site->update(['owner_user_id' => $o['owner']]);
++            }
++            // 线上还没有的数据来源：要有人管得了那张表单，隐藏字段不能放上去（XK）
++            $bad = array_values(array_filter($this->bindings->onPublish($site, $actor, $config), static fn (array $p): bool => $p['level'] === 'fail'));
++            if ($bad !== []) {
++                throw SiteException::invalid($bad, $bad[0]['message']);
++            }
++
+             // 发布前检查（S5 内容安全）
+             $decision = 'allow';
+             $reasons = [];
+@@ -95,7 +119,7 @@
+                 'site_id' => $site->id,
+                 'version' => $versionNo,
+                 'status' => 'building',
+-                'config' => $config,
++                'config' => $config + [SiteVersion::SUBMITTED_ONLY => true],
+                 'note' => mb_substr(trim($note), 0, 200) ?: null,
+                 'actor_type' => $actor->type,
+                 'created_by' => $actor->userId,
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Publish/StaticBuilder.php site-service/app/Site/Publish/StaticBuilder.php
+--- a/site-service/app/Site/Publish/StaticBuilder.php
++++ b/site-service/app/Site/Publish/StaticBuilder.php
+@@ -2,6 +2,8 @@
+ 
+ namespace App\Site\Publish;
+ 
++use App\Site\Access\BindingGuard;
++use App\Site\Access\SourceAccess;
+ use App\Site\Catalog\SectionRegistry;
+ use App\Site\Content\ContentReader;
+ use App\Site\Models\Site;
+@@ -110,6 +112,31 @@
+         $bytes += $b;
+ 
+         return ['files' => $files, 'bytes' => $bytes, 'hashes' => $hashes];
++    }
++
++    /**
++     * 改造前发布的版本会把没提交的草稿一起显示（XK）：告诉发布的人这次发布后少几条。
++     *
++     * @return list<array{code: string, message: string, path: string, level: string}>
++     */
++    public function draftNotices(Site $site, array $config): array
++    {
++        if ($site->published_version_id === null || BindingGuard::submittedOnly($site)) {
++            return [];
++        }
++        $out = [];
++        foreach (SourceAccess::sources($config) as $path => $src) {
++            try {
++                $n = $this->content->read($site, $src + ['drafts' => true], [], 1, 1)['total'] - $this->content->read($site, $src, [], 1, 1)['total'];
++            } catch (SiteException) {
++                continue;
++            }
++            if ($n > 0) {
++                $out[] = ['code' => 'drafts_hidden', 'message' => "有 {$n} 条还没提交的草稿现在显示在官网上，这次发布后不再显示；要留着就先到表单里提交", 'path' => $path.'.source', 'level' => 'warn'];
++            }
++        }
++
++        return $out;
+     }
+ 
+     /** 渲染器抽出来的内联脚本 → _assets/inline-*.js */
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/Render/Renderer.php site-service/app/Site/Render/Renderer.php
+--- a/site-service/app/Site/Render/Renderer.php
++++ b/site-service/app/Site/Render/Renderer.php
+@@ -449,7 +449,7 @@
+             }
+             $limit = (int) ($sec['source']['limit'] ?? count((array) $items));
+             if (isset($sec['source']) && $total > $limit && $limit > 0) {
+-                $more = ['endpoint' => $ctx['vars']['site']['api'].'/items', 'page' => $page['key'], 'section' => $id, 'next' => 2];
++                $more = ['endpoint' => $ctx['vars']['site']['api_base'].'/items', 'page' => $page['key'], 'section' => $id, 'next' => 2];
+             }
+         }
+         $vars = $ctx['vars'] + [
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/app/Site/SiteService.php site-service/app/Site/SiteService.php
+--- a/site-service/app/Site/SiteService.php
++++ b/site-service/app/Site/SiteService.php
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Site;
+ 
++use App\Site\Access\BindingGuard;
+ use App\Site\Catalog\SectionRegistry;
+ use App\Site\Catalog\ThemeRegistry;
+ use App\Site\Config\ConfigValidator;
+@@ -31,6 +32,7 @@
+         private readonly ThemeRegistry $themes,
+         private readonly SectionRegistry $sections,
+         private readonly PublishFs $fs,
++        private readonly BindingGuard $bindings,
+     ) {}
+ 
+     public function forCompany(int $companyId): ?Site
+@@ -113,6 +115,7 @@
+             }
+         }
+         $clean = $this->validator->validate($config, $this->validateOptions(null, $actor));
++        $this->bindings->onSave(null, $actor, $companyId, [], $clean);
+         try {
+             $site = DB::transaction(function () use ($actor, $companyId, $slug, $clean): Site {
+                 $site = new Site([
+@@ -165,9 +168,14 @@
+             $locked->revision = (int) $locked->revision + 1;
+             $locked->updated_by = $actor->userId;
+             $locked->theme_source = $this->themeSource($clean['theme']);
+-            if ($actor->isTenant() && $actor->userId > 0 && (($before['lead_form'] ?? null) != ($clean['lead_form'] ?? null) || $locked->owner_user_id <= 0 || $this->sourcesChanged($before, $clean))) {
+-                // 读表单 / 写留言用的身份 = 最后一次绑定数据源的企业管理员（有这个系统的设计权限）
+-                $locked->owner_user_id = $actor->userId;
++            $bound = $this->bindings->onSave($locked, $actor, (int) $locked->company_id, $before, $clean);
++            if ($actor->isTenant() && $actor->userId > 0 && ($bound || $locked->owner_user_id <= 0)) {
++                // 读表单 / 写留言用的身份：要读得到官网用着的全部表单（XK：以前是谁最后改过来源就换成谁，换成没权限的人官网就不更新了）
++                $o = $this->bindings->owner($locked, $actor, $clean);
++                if ($o['lost']) {
++                    throw new SiteException(422, 'SITE_SOURCE_OWNER', '官网上还用着别的表单，你没有那张表单所在系统的搭建权限，和现在的站点负责人凑不齐。请让能搭建这些系统的管理员（例如超级管理员）来接这张表单');
++                }
++                $locked->owner_user_id = $o['owner'] > 0 ? $o['owner'] : $actor->userId;
+             }
+             if ($actor->isOperator() && $locked->built_by === 'self') {
+                 $locked->built_by = $actor->builtBy();
+@@ -291,25 +299,6 @@
+         $owner = (string) ($this->themes->get($theme)['owner'] ?? 'platform');
+ 
+         return preg_match('/^(platform|partner:\d+)$/', $owner) === 1 ? $owner : 'custom';
+-    }
+-
+-    private function sourcesChanged(array $before, array $after): bool
+-    {
+-        $collect = static function (array $c): array {
+-            $out = [];
+-            foreach ((array) ($c['pages'] ?? []) as $p) {
+-                foreach ((array) ($p['sections'] ?? []) as $s) {
+-                    if (isset($s['source'])) {
+-                        $out[] = [$s['source']['system_id'] ?? 0, $s['source']['column_id'] ?? 0];
+-                    }
+-                }
+-            }
+-            sort($out);
+-
+-            return $out;
+-        };
+-
+-        return $collect($before) !== $collect($after);
+     }
+ 
+     private function autoSlug(int $companyId): string
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/tests/Feature/SiteSecurityTest.php site-service/tests/Feature/SiteSecurityTest.php
+--- a/site-service/tests/Feature/SiteSecurityTest.php
++++ b/site-service/tests/Feature/SiteSecurityTest.php
+@@ -229,6 +229,7 @@
+     {
+         [, $config] = $this->openSite();
+         $c = $this->richConfig($config);
++        $this->saveConfig($c)->assertOk();   // 数据来源只能企业自己接（XK），平台只改样式
+         $c['custom_css'] = '.a{color:red}';
+         $this->saveConfig($c)->assertStatus(422);
+         $site = Site::query()->first();
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/tests/Feature/SiteSourceAccessTest.php site-service/tests/Feature/SiteSourceAccessTest.php
+--- a/site-service/tests/Feature/SiteSourceAccessTest.php
++++ b/site-service/tests/Feature/SiteSourceAccessTest.php
+@@ -0,0 +1,270 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Site\Access\SourceAccess;
++use App\Site\Content\ContentRefresher;
++use App\Site\Models\Site;
++use App\Site\Models\SiteVersion;
++use Illuminate\Http\Client\Request as HttpRequest;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Http;
++use Tests\TestCase;
++
++/** XK：试读 / 预览按本人的表单权限；接表单到官网要管得了那张表单；已经在用的不受影响。 */
++class SiteSourceAccessTest extends TestCase
++{
++    use SiteCoreSupport;
++
++    private const OWNER = 11;      // 超级管理员，站点负责人
++
++    private const OTHER = 12;      // 企业管理员，但没有表单权限
++
++    private function src(array $over = []): array
++    {
++        return array_replace(['system_id' => 5, 'column_id' => 8, 'map' => ['title' => 'f_t', 'body' => 'f_b'], 'limit' => 3], $over);
++    }
++
++    private function open(): array
++    {
++        $this->fakePlatform($this->rows());
++        $this->noManage = [self::OTHER];
++        $this->formAccess = [self::OTHER => ['can_read' => false, 'is_super_admin' => false]];
++        [$site, $config] = $this->openSite();
++
++        return [$site, $this->richConfig($config)];
++    }
++
++    private function with(array $config, array $source): array
++    {
++        $config['pages'][0]['sections'][0]['source'] = $source;
++
++        return $config;
++    }
++
++    private function queries(): array
++    {
++        return Http::recorded(fn (HttpRequest $r) => str_ends_with($r->url(), '/forms/instances/query'))->map(fn ($p) => $p[0])->values()->all();
++    }
++
++    private function preview(array $body, int $user)
++    {
++        return $this->postJson('/api/v1/website/sources/preview', $body, $this->gatewayHeaders(101, $user));
++    }
++
++    public function test_preview_uses_the_readers_own_rows_and_fields(): void
++    {
++        $this->open();
++        $r = $this->preview(['source' => $this->src(), 'type' => 's1_probe'], self::OTHER);
++        $this->assertSame(403, $r->status(), $r->getContent());
++        $this->assertSame('SITE_SOURCE_FORBIDDEN', $r->json('code'));
++        $this->assertStringContainsString('权限', (string) $r->json('message'));
++        $this->assertSame([], $this->queries());
++
++        // 只能看自己的：权限头带给表单服务，隐藏字段去掉并说明
++        $this->hiddenFields = ['f_b'];
++        $this->formAccess[self::OTHER] = ['can_read' => true, 'is_super_admin' => false, 'data_scope' => 'manage_own', 'created_by_user_ids' => [self::OTHER]];
++        $r = $this->preview(['source' => $this->src(), 'type' => 's1_probe', 'slots' => ['x' => 'text']], self::OTHER)->assertOk();
++        $q = $this->queries()[0];
++        $this->assertSame(['1', 'manage_own', '12', '0'], [$q->header('X-Form-Access-Enforce')[0], $q->header('X-Form-Data-Scope')[0], $q->header('X-Form-Created-By-In')[0], $q->header('X-Form-Is-Super-Admin')[0]]);
++        $this->assertSame(['f_t'], $q['field_ids']);
++        $this->assertSame('submitted', $q['status']);
++        $this->assertNull($r->json('data.items.0.body'));
++        $this->assertNotEmpty($r->json('data.notices'));
++
++        foreach ([['filter' => [['field' => 'f_b', 'op' => 'contains', 'value' => 'x']]], ['sort' => ['field' => 'f_b', 'order' => 'asc']], ['filter' => [['field' => 'f_gone', 'op' => 'not_empty']]]] as $x) {
++            $r = $this->preview(['source' => $this->src($x), 'type' => 's1_probe'], self::OTHER);
++            $this->assertSame([422, 'SITE_SOURCE_FIELD_HIDDEN'], [$r->status(), $r->json('code')]);
++        }
++        // 请求里带内部标记没有用
++        $this->formAccess[self::OTHER] = ['can_read' => false];
++        $this->preview(['source' => $this->src(['viewer' => self::OWNER, 'drafts' => true]), 'type' => 's1_probe'], self::OTHER)->assertStatus(403);
++        $this->preview(['source' => $this->src(), 'type' => 's1_probe'], self::OWNER)->assertOk()->assertJsonCount(2, 'data.items');
++    }
++
++    public function test_unknown_permission_is_not_treated_as_allowed_or_denied(): void
++    {
++        $this->fakePlatform($this->rows());
++        $this->openSite();
++        Http::swap(new \Illuminate\Http\Client\Factory);
++        Http::fake(['company.test/api/v1/internal/admin-perm/*' => Http::response(['permission_level' => 'super_admin']), '*' => Http::response(['message' => 'x'], 500)]);
++        $r = $this->preview(['source' => $this->src(), 'type' => 's1_probe'], self::OWNER);
++        $this->assertSame([503, 'SITE_SOURCE_UNAVAILABLE'], [$r->status(), $r->json('code')]);
++    }
++
++    public function test_draft_preview_page_hides_sources_the_reader_cannot_see(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        $h = $this->gatewayHeaders(101, self::OTHER);
++        $show = function (array $c) use ($h): array {
++            $r = $this->postJson('/api/v1/website/preview', ['config' => $c], $h)->assertOk();
++
++            return [$this->get($r->json('data.url'))->getContent(), $r->json('data.notices')];
++        };
++        [$html, $notices] = $show($config);
++        $this->assertStringContainsString('新闻1', $html);
++        $this->assertSame([], $notices);
++        [$html, $notices] = $show($this->with($config, $this->src(['column_id' => 9])));
++        $this->assertStringNotContainsString('新闻1', $html);
++        $this->assertSame(['home', 'p1'], [$notices[0]['page'], $notices[0]['section']]);
++        $this->assertStringContainsString('权限', $notices[0]['message']);
++    }
++
++    public function test_binding_needs_form_management_permission_everywhere(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        $h = $this->gatewayHeaders(101, self::OTHER);
++        $lead = ['system_id' => 5, 'column_id' => 77] + $config['lead_form'];
++        $tries = [
++            '换表单' => fn () => $this->saveConfig($this->with($config, $this->src(['column_id' => 9])), 101, self::OTHER),
++            '换字段' => fn () => $this->saveConfig($this->with($config, $this->src(['map' => ['title' => 'f_s']])), 101, self::OTHER),
++            '加筛选探测' => fn () => $this->saveConfig($this->with($config, $this->src(['filter' => [['field' => 'f_s', 'op' => 'gt', 'value' => 1]]])), 101, self::OTHER),
++            '按没公开的字段排序' => fn () => $this->saveConfig($this->with($config, $this->src(['sort' => ['field' => 'f_s', 'order' => 'asc']])), 101, self::OTHER),
++            '加区块' => fn () => $this->postJson('/api/v1/website/pages/about/sections', ['type' => 's1_probe', 'variant' => 'plain', 'source' => $this->src(['column_id' => 9])], $h),
++            '改区块' => fn () => $this->patchJson('/api/v1/website/pages/home/sections/p1', ['source' => $this->src(['map' => ['title' => 'f_s']])], $h),
++            '留言表单' => fn () => $this->patchJson('/api/v1/website/site/settings', ['lead_form' => $lead], $h),
++        ];
++        foreach ($tries as $name => $try) {
++            $r = $try();
++            $this->assertSame(422, $r->status(), $name.' '.$r->getContent());
++            $this->assertSame('source_forbidden', $r->json('data.errors.0.code'), $name.' '.$r->getContent());
++        }
++        $this->assertSame(self::OWNER, (int) Site::query()->value('owner_user_id'));
++        // 服务商、平台代客：企业接好的表单也不能自己换字段
++        foreach ([\App\Site\Support\SiteActor::partner(500, 101, 7), \App\Site\Support\SiteActor::platform(1, 1)] as $actor) {
++            try {
++                app(\App\Site\SiteService::class)->saveConfig(Site::query()->first(), $actor, $this->with($config, $this->src(['map' => ['title' => 'f_s']])));
++                $this->fail($actor->type.' 换了字段');
++            } catch (\App\Site\Support\SiteException $e) {
++                $this->assertSame(422, $e->status);
++            }
++            app(\App\Site\SiteService::class)->saveConfig(Site::query()->first(), $actor, $config);
++        }
++        // 没放宽的照常能改
++        $ok = $this->with($config, $this->src(['limit' => 2, 'map' => ['title' => 'f_t'], 'filter' => [['field' => 'f_t', 'op' => 'not_empty']], 'sort' => ['field' => 'f_t', 'order' => 'asc']]));
++        $ok['pages'][0]['sections'][0]['props']['title'] = '新标题';
++        $ok['lead_form']['daily_limit'] = 9;
++        $this->saveConfig($ok, 101, self::OTHER)->assertOk();
++    }
++
++    public function test_binding_needs_all_rows_not_just_own_rows(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        $this->noManage = [];   // 能搭建、能维护
++        $this->formAccess[self::OTHER] = ['can_read' => true, 'is_super_admin' => false, 'data_scope' => 'manage_own', 'created_by_user_ids' => [self::OTHER]];
++        \Illuminate\Support\Facades\Cache::flush();
++        $r = $this->saveConfig($this->with($config, $this->src(['column_id' => 9])), 101, self::OTHER)->assertStatus(422);
++        $this->assertSame('source_forbidden', $r->json('data.errors.0.code'));
++        $this->assertStringContainsString('部分数据', $r->json('data.errors.0.message'));
++        $this->saveConfig($this->with($config, $this->src(['limit' => 2])), 101, self::OTHER)->assertOk();   // 已在用的照旧
++        $this->formAccess[self::OTHER] = ['can_read' => true, 'is_super_admin' => false, 'data_scope' => 'manage_all', 'created_by_user_ids' => null];
++        \Illuminate\Support\Facades\Cache::flush();
++        $this->saveConfig($this->with($config, $this->src(['column_id' => 9])), 101, self::OTHER)->assertOk();
++    }
++
++    public function test_opening_a_site_with_a_config_is_checked_too(): void
++    {
++        [, $config] = $this->open();
++        DB::table('site_pages')->delete();
++        DB::table('sites')->delete();
++        $this->postJson('/api/v1/website/site', ['config' => $config], $this->gatewayHeaders(101, self::OTHER))->assertStatus(422)->assertJsonPath('data.errors.0.code', 'source_forbidden');
++        $this->assertSame(0, Site::query()->count());
++        $this->postJson('/api/v1/website/site', ['config' => $config], $this->gatewayHeaders())->assertStatus(201);
++    }
++
++    public function test_hidden_fields_cannot_be_newly_published_but_live_ones_stay(): void
++    {
++        [, $config] = $this->open();
++        $this->hiddenFields = ['f_h'];
++        $this->saveConfig($this->with($config, $this->src(['map' => ['title' => 'f_h']])))->assertStatus(422)->assertJsonPath('data.errors.0.code', 'source_hidden');
++        $this->hiddenFields = [];
++        $this->saveConfig($config)->assertOk();
++        $this->publish()->assertStatus(201);
++
++        // 上线以后才在表单里隐藏的：谁来保存、发布都照常，检查里提醒
++        $this->hiddenFields = ['f_t'];
++        \Illuminate\Support\Facades\Cache::flush();
++        $this->saveConfig($config, 101, self::OTHER)->assertOk();
++        $this->saveConfig($this->with($config, $this->src(['map' => ['title' => 'f_t', 'body' => 'f_s']])))->assertOk();
++        $this->saveConfig($config)->assertOk();
++        $c = $this->getJson('/api/v1/website/publish/check', $this->gatewayHeaders())->assertOk();
++        $this->assertTrue($c->json('data.ok'));
++        $this->assertContains('hidden_public', array_column($c->json('data.problems'), 'code'));
++        $this->publish(101, self::OTHER)->assertStatus(201);
++        $this->assertStringContainsString('新闻1', (string) file_get_contents($this->live((string) Site::query()->value('slug')).'/index.html'));
++    }
++
++    public function test_never_published_source_is_checked_when_publishing(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        // 发布本补丁之前，没权限的人存下、从没上线过的草稿
++        Site::query()->update(['owner_user_id' => self::OTHER]);
++        $this->publish(101, self::OTHER)->assertStatus(422)->assertJsonPath('data.errors.0.code', 'source_forbidden');
++        $this->publish()->assertStatus(201);
++        $this->assertSame(self::OWNER, (int) Site::query()->value('owner_user_id'), '发布的人读得到，负责人自动换过来');
++    }
++
++    public function test_owner_is_kept_when_the_new_editor_cannot_read_what_is_live(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        // 13 能搭建，14 什么都行；负责人 11 一直读得到 → 不换
++        $this->saveConfig($this->with($config, $this->src(['column_id' => 9])), 101, 13)->assertOk();
++        $this->assertSame(self::OWNER, (int) Site::query()->value('owner_user_id'));
++        // 负责人读不到了，操作的人读得到 → 换
++        $this->noManage[] = self::OWNER;
++        \Illuminate\Support\Facades\Cache::flush();
++        $this->saveConfig($config, 101, 13)->assertOk();
++        $this->assertSame(13, (int) Site::query()->value('owner_user_id'));
++    }
++
++    public function test_drafts_stay_on_versions_published_before_and_go_away_after(): void
++    {
++        [, $config] = $this->open();
++        $this->saveConfig($config)->assertOk();
++        $this->publish()->assertStatus(201);
++        $status = fn (): array => array_map(fn (HttpRequest $r) => $r->data()['status'] ?? null, $this->queries());
++        $this->assertSame(['submitted'], array_values(array_unique($status())));
++        $v = SiteVersion::query()->latest('id')->first();
++        $this->assertArrayNotHasKey('submitted_only', $v->siteConfig());
++        $r = $this->getJson('/api/v1/website/versions/'.$v->version, $this->gatewayHeaders())->assertOk();
++        $this->saveConfig($r->json('data.config'))->assertOk();
++
++        $v->update(['config' => $v->siteConfig()]);   // 以前发布的版本
++        $this->noManage[] = self::OWNER;
++        \Illuminate\Support\Facades\Cache::flush();
++        $this->artisan('site:source-audit')->expectsOutputToContain('读不到')->assertExitCode(0);
++        $this->noManage = [];
++        $n = count($this->queries());
++        $this->assertSame(0, app(ContentRefresher::class)->refreshSite(Site::query()->first())['errors']);
++        $this->assertSame([null], array_values(array_unique(array_slice($status(), $n))));
++    }
++
++    public function test_publishing_works_when_there_are_more_rows_than_shown(): void
++    {
++        [$site, $config] = $this->open();
++        $this->fakePlatform($this->rows(5));
++        $this->saveConfig($config)->assertOk();
++        $this->publish()->assertStatus(201);
++        $r = $this->getJson('/site-api/v1/s/'.Site::query()->value('public_key').'/items?page=home&section=p1&n=2')->assertOk();
++        $this->assertSame(5, $r->json('data.total'));
++    }
++
++    public function test_covers(): void
++    {
++        $f = fn (string $field, string $v = '1'): array => ['field' => $field, 'op' => 'eq', 'value' => $v];
++        $used = $this->src(['filter' => [$f('pub')], 'sort' => ['field' => 'd', 'order' => 'desc']]);
++        $yes = [[], ['limit' => 50], ['map' => ['summary' => 'f_t']], ['map' => []], ['sort' => null], ['sort' => ['field' => 'd', 'order' => 'asc']], ['filter' => [$f('pub'), $f('f_t', '2')]]];
++        $no = [['column_id' => 9], ['system_id' => 6], ['map' => ['title' => 'f_h']], ['filter' => []], ['filter' => [$f('pub', '2')]], ['filter' => [$f('pub'), $f('f_h')]], ['sort' => ['field' => 'f_h', 'order' => 'asc']]];
++        foreach ($yes as $x) {
++            $this->assertTrue(SourceAccess::covers($used, array_replace($used, $x)), json_encode($x));
++        }
++        foreach ($no as $x) {
++            $this->assertFalse(SourceAccess::covers($used, array_replace($used, $x)), json_encode($x));
++        }
++    }
++}
+diff -ruN --exclude=vendor --exclude=storage --exclude=node_modules --exclude=.env --exclude=bootstrap a/site-service/tests/TestCase.php site-service/tests/TestCase.php
+--- a/site-service/tests/TestCase.php
++++ b/site-service/tests/TestCase.php
+@@ -72,6 +72,15 @@
+ 
+     protected bool $fpInstalled = false;
+ 
++    /** @var array<int, array<string, mixed>>  某个人的 effective-access */
++    protected array $formAccess = [];
++
++    /** @var list<int>  不能搭建 / 维护表单的人 */
++    protected array $noManage = [];
++
++    /** @var list<string> */
++    protected array $hiddenFields = [];
++
+     /**
+      * 假 company / forms / billing / log。
+      *   - 等级：user_id ≥ 200 当 employee，其余 super_admin
+@@ -98,7 +107,16 @@
+ 
+                 return Http::response(['permission_level' => (int) ($q['user_id'] ?? 0) >= 200 ? 'employee' : 'super_admin']);
+             },
++            // XK：表单的数据权限、维护权限、字段清单。缺省都有权限、没有隐藏字段；测试里改 $this->formAccess / $this->noManage / $this->hiddenFields
++            'company.test/api/v1/system-apps/*/effective-access' => fn (HttpRequest $r) => Http::response(
++                $this->formAccess[(int) ($r->header('X-User-Id')[0] ?? 0)] ?? ['can_read' => true, 'is_super_admin' => true, 'data_scope' => 'manage_all', 'created_by_user_ids' => null]),
++            'company.test/api/v1/form-designer/maintain-access' => fn (HttpRequest $r) => Http::response(['access' => in_array((int) ($r->header('X-User-Id')[0] ?? 0), $this->noManage, true) ? 'none' : 'edit']),
++            'forms.test/api/v1/forms/designer/definitions*' => fn () => Http::response(['definition' => ['id' => 908], 'schema' => ['fieldSchema' => array_map(
++                fn (string $c): array => ['id' => $c, 'code' => $c, 'label' => '字段'.$c, 'visible' => ! in_array($c, $this->hiddenFields, true)], ['f_t', 'f_b', 'f_s', 'f_h'])]]),
+             'company.test/api/v1/system-apps/*' => function (HttpRequest $r) {
++                if (in_array((int) ($r->header('X-User-Id')[0] ?? 0), $this->noManage, true)) {
++                    return Http::response(['message' => '该应用不在表单设计器可用范围内'], 403);
++                }
+                 preg_match('#/columns/(\d+)/publish#', $r->url(), $m);
+ 
+                 return Http::response(['definition_id' => 900 + (int) ($m[1] ?? 0)]);

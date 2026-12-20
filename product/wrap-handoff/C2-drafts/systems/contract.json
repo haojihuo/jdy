@@ -1,0 +1,339 @@
+{
+ "system": "合同管理",
+ "roles": [
+  {
+   "key": "role:legal",
+   "name": "法务"
+  },
+  {
+   "key": "role:finance",
+   "name": "财务"
+  }
+ ],
+ "columns": [
+  {
+   "key": "party",
+   "type": "form",
+   "name": "相对方",
+   "fields": [
+    {
+     "code": "party_no",
+     "type": "serial_number",
+     "label": "编号"
+    },
+    {
+     "code": "party_name",
+     "type": "input_text",
+     "label": "相对方名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "party_type",
+     "type": "select",
+     "label": "类型",
+     "required": true,
+     "options": [
+      "客户",
+      "供应商",
+      "其他"
+     ]
+    },
+    {
+     "code": "contact",
+     "type": "input_text",
+     "label": "联系人",
+     "maxLength": 100
+    },
+    {
+     "code": "contact_way",
+     "type": "input_text",
+     "label": "联系方式",
+     "maxLength": 100
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "contract",
+   "type": "flow_form",
+   "name": "合同审批",
+   "fields": [
+    {
+     "code": "ct_no",
+     "type": "serial_number",
+     "label": "合同编号"
+    },
+    {
+     "code": "title",
+     "type": "input_text",
+     "label": "合同名称",
+     "required": true,
+     "maxLength": 100
+    },
+    {
+     "code": "direction",
+     "type": "radio",
+     "label": "收付方向",
+     "required": true,
+     "options": [
+      "收款",
+      "付款"
+     ]
+    },
+    {
+     "code": "party",
+     "type": "select_data",
+     "label": "相对方",
+     "required": true,
+     "source": "party",
+     "display": [
+      "party_no",
+      "party_name",
+      "party_type"
+     ],
+     "map": {
+      "party_name": "party_name"
+     }
+    },
+    {
+     "code": "party_name",
+     "type": "input_text",
+     "label": "相对方名称",
+     "maxLength": 100
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "合同金额",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "sign_date",
+     "type": "date_time",
+     "label": "拟签订日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "end_date",
+     "type": "date_time",
+     "label": "到期日期",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "code": "owner",
+     "type": "member_picker",
+     "label": "经办人",
+     "required": true,
+     "default": "@me"
+    },
+    {
+     "code": "summary",
+     "type": "textarea",
+     "label": "主要条款",
+     "required": true
+    },
+    {
+     "code": "files",
+     "type": "attachment",
+     "label": "合同文本"
+    }
+   ],
+   "approval": [
+    {
+     "name": "部门负责人审批",
+     "mode": "deptLeader"
+    },
+    {
+     "name": "法务审核",
+     "mode": "role",
+     "role": "role:legal"
+    },
+    {
+     "name": "财务审核",
+     "mode": "role",
+     "role": "role:finance"
+    }
+   ],
+   "print": {
+    "name": "合同审批单",
+    "fields": [
+     "ct_no",
+     "title",
+     "party_name",
+     "direction",
+     "amount",
+     "owner",
+     "sign_date",
+     "end_date",
+     "summary"
+    ],
+    "sign": [
+     "经办人",
+     "法务",
+     "财务"
+    ]
+   }
+  },
+  {
+   "key": "receipt",
+   "type": "form",
+   "name": "收付款记录",
+   "publish": "roles",
+   "roles": [
+    "role:finance"
+   ],
+   "fields": [
+    {
+     "code": "rc_no",
+     "type": "serial_number",
+     "label": "记录编号"
+    },
+    {
+     "code": "contract",
+     "type": "select_data",
+     "label": "合同",
+     "required": true,
+     "source": "contract",
+     "display": [
+      "ct_no",
+      "title",
+      "party_name",
+      "direction"
+     ],
+     "map": {
+      "title": "contract_title",
+      "direction": "direction"
+     }
+    },
+    {
+     "code": "contract_title",
+     "type": "input_text",
+     "label": "合同名称",
+     "maxLength": 100
+    },
+    {
+     "code": "direction",
+     "type": "radio",
+     "label": "收付方向",
+     "required": true,
+     "options": [
+      "收款",
+      "付款"
+     ]
+    },
+    {
+     "code": "amount",
+     "type": "number",
+     "label": "金额",
+     "required": true,
+     "semantic": "money",
+     "precision": 2
+    },
+    {
+     "code": "pay_date",
+     "type": "date_time",
+     "label": "日期",
+     "required": true,
+     "format": "YYYY-MM-DD",
+     "default": "@now"
+    },
+    {
+     "code": "way",
+     "type": "select",
+     "label": "方式",
+     "required": true,
+     "options": [
+      "银行转账",
+      "承兑",
+      "现金",
+      "其他"
+     ]
+    },
+    {
+     "code": "remark",
+     "type": "textarea",
+     "label": "备注"
+    }
+   ]
+  },
+  {
+   "key": "board",
+   "type": "dashboard",
+   "name": "合同看板",
+   "publish": "roles",
+   "roles": [
+    "role:legal",
+    "role:finance"
+   ],
+   "widgets": [
+    {
+     "type": "metric",
+     "title": "合同数量",
+     "source": "contract",
+     "field": "ct_no",
+     "agg": "count"
+    },
+    {
+     "type": "metric",
+     "title": "合同总金额",
+     "source": "contract",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "metric",
+     "title": "已收付金额",
+     "source": "receipt",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "合同金额按收付方向",
+     "source": "contract",
+     "by": "direction",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "已收付金额按方向",
+     "source": "receipt",
+     "by": "direction",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "bar",
+     "title": "合同金额按相对方",
+     "source": "contract",
+     "by": "party_name",
+     "field": "amount",
+     "agg": "sum"
+    },
+    {
+     "type": "table",
+     "title": "合同到期清单",
+     "source": "contract",
+     "fields": [
+      "ct_no",
+      "title",
+      "party_name",
+      "amount",
+      "sign_date",
+      "end_date"
+     ]
+    }
+   ]
+  }
+ ]
+}
