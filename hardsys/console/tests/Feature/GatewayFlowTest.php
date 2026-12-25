@@ -147,6 +147,38 @@ class GatewayFlowTest extends TestCase
         $this->assertSame(['gw.session', 'gw.enter', 'gw.enter', 'gw.block'], HsAudit::query()->orderBy('id')->pluck('action')->all());
     }
 
+    /** 2026-12-24：甲系统的人把地址写成 /hs/甲/.%2e/乙/_proto/，nginx 还原后给出乙系统的原型 */
+    public function test_messy_address_cannot_reach_another_system(): void
+    {
+        $s = $this->deployedSystem();
+        HsSystem::query()->create(['company_id' => 7, 'slug' => 'other-sys', 'name' => '乙', 'status' => 'prototyping', 'visibility' => ['all' => false, 'levels' => [], 'dept_ids' => [40], 'user_ids' => []]]);
+        $enter = $this->get($this->postJson("/api/v1/hardsys/systems/{$s->id}/session", [], $this->ctx(3, '安全员'))->json('enter_url'));
+        $cookie = collect($enter->headers->getCookies())->first(fn ($c) => $c->getName() === 'hs_sess_safety')->getValue();
+        $ask = fn (string $uri, array $h = []) => $this->withUnencryptedCookie('hs_sess_safety', $cookie)->get('/_hs/auth', $h + ['X-Original-URI' => $uri, 'X-Original-Method' => 'GET']);
+
+        foreach (['.%2e', '%2e.', '.%2E', '%2e%2e', '%2E%2e', '..', '%252e%252e', '.%252e', '%25252e.', '..;', '..;x=1', '.%2e;', '..%3b', '.', '%2e', '.%5c..', '..%5c', '..\\'] as $dots) {
+            $ask("/hs/safety/{$dots}/other-sys/_proto/index.html")->assertStatus(403);
+        }
+        foreach (['/hs/safety/x/.%2e/.%2e/other-sys/_proto/', '/hs/safety/_proto/.%2e/.%2e/other-sys/_proto/index.html', '/hs/safety/..%2fother-sys/_proto/', '/hs/safety/.%2e%2fother-sys/_proto/', '/hs/safety/%2e%2e%252fother-sys/',
+            '/hs/safety//other-sys/', '/hs/safety/%2f/x', '/hs/safety/a%5cb', '/hs/safety/a%0ab', '/hs/safety/a%00b', '/hs/safety/a;b', '/hs/safety/.%2e', '/hs/safety/%2eenv', '/hs/safety/%252eenv', '/hs/safety/%76endor/x', '/hs/safety/%2567it/../x'] as $uri) {
+            $ask($uri)->assertStatus(403);
+        }
+        // nginx 说挑中的是别的系统：拒绝；说的一致：放行
+        $ask('/hs/safety/', ['X-HS-Slug' => 'other-sys'])->assertStatus(403);
+        $ask('/hs/safety/', ['X-HS-Slug' => ''])->assertStatus(403);
+        $ask('/hs/safety/', ['X-HS-Slug' => 'safety'])->assertOk();
+        $ask('/hs/other-sys/_proto/')->assertStatus(401);
+
+        // 正常地址不受影响，而且签名用的就是原文
+        foreach (['/hs/safety', '/hs/safety/', '/hs/safety?a=1', '/hs/safety/api/hazards?q=../x;y%2F%2e%2e//', '/hs/safety/assets/index-a.b.c.js', '/hs/safety/files/%E9%9A%90%E6%82%A3%20%E8%A1%A8.pdf', '/hs/safety/files/100%25.pdf', '/hs/safety/files/a%23b%3Fc.pdf', '/hs/safety/api/x/a+b@c:d,e=f', '/hs/safety/_proto/', '/hs/safety/_proto/assets/index-abc.js'] as $uri) {
+            $r = $ask($uri, ['X-HS-Slug' => 'safety'])->assertOk();
+            if (! str_contains($uri, '_proto')) {
+                $h = collect(IdentitySigner::HEADERS)->mapWithKeys(fn ($k) => [$k => (string) $r->headers->get($k)])->all();
+                $this->assertTrue((new IdentitySigner)->verify(self::SECRET, $h, 'GET', $uri, 300), $uri);
+            }
+        }
+    }
+
     public function test_invisible_member_cannot_get_code_and_menu_hides_system(): void
     {
         $s = $this->deployedSystem();

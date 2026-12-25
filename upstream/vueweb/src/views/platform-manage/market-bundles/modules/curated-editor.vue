@@ -28,9 +28,9 @@ import {
 } from '@/service/api/market-admin';
 
 /**
- * 策展组合编辑（契约 §7.4、M2 §3.3）：平台把伙伴在售且同意参与策展（allow_curated）的商品与自营商品组成组合。
+ * 平台组合编辑（契约 §7.4、M2 §3.3）：平台把伙伴在售且同意参与平台组合（allow_curated）的商品与自营商品组成组合。
  * 组合 = product_type BUNDLE + bundle_kind CURATED（MA 商品接口）；子项 2~8 个；组合价走三条硬线（组合价 ≤ Σ 子项现价、
- * 折扣 ≤ bundle_discount_max_pct、≥ 底价；伙伴子项到手 ≥ 其策展底价 curated_floor_cents），由 MA bundle-check 计算。
+ * 折扣 ≤ bundle_discount_max_pct、≥ 底价；伙伴子项到手 ≥ 其组合底价 curated_floor_cents），由 MA bundle-check 计算。
  * 分摊尾差归最后一个子项，佣金按子项各算（服务端）。
  */
 defineOptions({ name: 'MarketCuratedEditor' });
@@ -100,7 +100,7 @@ async function searchCandidates(q = candQ.value) {
   candLoading.value = true;
   try {
     const res = await fetchAdminProducts({ status: 'ON_SALE', q: q || undefined, per_page: 50 });
-    // 只要单品；伙伴商品须伙伴同意参与策展（allow_curated），自营（owner 0）不受限
+    // 只要单品；伙伴商品须伙伴同意参与平台组合（allow_curated），自营（owner 0）不受限
     candidates.value = res.items.filter(
       (p) => p.product_type !== 'BUNDLE' && (Number(p.owner_partner_id ?? 0) === 0 || p.allow_curated),
     );
@@ -226,7 +226,7 @@ searchCandidates('');
         remote
         :remote-method="searchCandidates"
         :loading="candLoading"
-        placeholder="搜索在售商品（伙伴商品须同意参与策展）"
+        placeholder="搜索在售商品（伙伴商品须同意参与平台组合）"
         style="width: 360px"
         @change="(v: number) => addChild(v)"
       >
@@ -254,7 +254,7 @@ searchCandidates('');
           </ElSelect>
         </template>
       </ElTableColumn>
-      <ElTableColumn label="策展底价" width="110">
+      <ElTableColumn label="组合底价" width="110">
         <template #default="{ row }">{{ row.curated_floor_cents ? formatCents(row.curated_floor_cents) : '—' }}</template>
       </ElTableColumn>
       <ElTableColumn label="" width="130">

@@ -8,4 +8,6 @@ return [
     App\Providers\Jdy2FlowKindsServiceProvider::class, // jdy2-r4: flow kinds
     App\Providers\Jdy2FlowNotifyServiceProvider::class, // jdy2-g7: notify
     App\Providers\DocgenWorkflowServiceProvider::class,
+    // 到期与数据释放（契约 67）：计费来问的只读接口；共用包不在就不登记，服务照常启动
+    ...(is_file(dirname(__DIR__, 4).'/packages/jdy-release/load.php') ? [\App\Release\ReleaseHoldsServiceProvider::class] : []),
 ];

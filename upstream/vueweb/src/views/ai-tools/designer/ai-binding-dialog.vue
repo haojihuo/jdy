@@ -22,6 +22,8 @@ import {
   ownerSubformId,
   tableColumnCandidates,
 } from '../shared/binding';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '../shared/no-secret.vue';
 
 /**
  * 「把一个 AI 小工具挂到这个字段上」的向导：选工具 → 入参从哪来 → 出参填到哪 → 触发与确认方式。
@@ -148,7 +150,7 @@ async function load() {
     const { tools: list } = await fetchAiTools();
     tools.value = list.filter((t) => t.status === 'published' && t.definition);
   } catch (error) {
-    ElMessage.error(toolErrorMessage(error, '加载小工具失败'));
+    ElMessage.error(toolErrorMessage(error, `加载${extName.item}失败`));
   } finally {
     loading.value = false;
   }
@@ -185,7 +187,7 @@ watch(
     await load();
     resetFrom(props.binding);
     if (props.binding && !selected.value) {
-      ElMessage.warning('原来绑定的工具已不存在或未发布，请重新选择');
+      ElMessage.warning(`原来绑定的${extName.tool}已不存在或未发布，请重新选择`);
       step.value = 1;
     }
   },
@@ -363,7 +365,7 @@ function setModeOfTarget(fieldId: string, mode: AiBindingWriteMode) {
 
 const problems = computed<string[]>(() => {
   const def = definition.value;
-  if (!def || !selected.value) return ['请先选择工具'];
+  if (!def || !selected.value) return [`请先选择${extName.tool}`];
   const out: string[] = [];
   for (const spec of def.inputs) {
     const cfg = inputs.value[spec.key];
@@ -424,7 +426,7 @@ function save() {
 <template>
   <ElDialog
     :model-value="visible"
-    :title="binding ? '编辑 AI 小工具绑定' : '挂一个 AI 小工具'"
+    :title="binding ? `编辑${extName.one}绑定` : `挂一个${extName.one}`"
     width="760px"
     append-to-body
     destroy-on-close
@@ -434,11 +436,11 @@ function save() {
     <!-- 第 1 步：选工具 -->
     <div v-if="step === 1" class="abd-step">
       <div class="abd-toolbar">
-        <ElInput v-model="keyword" placeholder="搜索工具名称 / 说明" clearable style="width: 280px" />
-        <ElButton text type="primary" @click="$router.push({ name: 'ai-tools' as never })">去小工具中心创建 →</ElButton>
+        <ElInput v-model="keyword" :placeholder="`搜索${extName.tool}名称 / 说明`" clearable style="width: 280px" />
+        <ElButton text type="primary" @click="$router.push({ name: 'ai-tools' as never })">去{{ extName.place }}创建 →</ElButton>
       </div>
       <div v-loading="loading" class="abd-tools">
-        <ElEmpty v-if="!loading && !filteredTools.length" description="还没有已发布的小工具，先到「AI 小工具」里从模板创建一个" />
+        <ElEmpty v-if="!loading && !filteredTools.length" :description="`还没有已发布的${extName.item}，先到「${extName.center}」里从模板创建一个`" />
         <div v-for="t in filteredTools" :key="t.id" class="abd-tool" @click="pick(t)">
           <div class="abd-tool__head">
             <span class="abd-tool__name">{{ t.name }}</span>
@@ -501,11 +503,11 @@ function save() {
 
       <h4 class="abd-h">{{ confirm === 'notify' ? '让 AI 检查哪些字段' : '结果填到哪些字段' }}</h4>
       <ElAlert v-if="outputsOptional" type="info" :closable="false" show-icon class="mb-8px">
-        「只提示不改值」：工具的全部出参只在结果卡里给人看，不写任何字段；下面可以不选。
+        「只提示不改值」：{{ extName.tool }}的全部出参只在结果卡里给人看，不写任何字段；下面可以不选。
       </ElAlert>
       <template v-if="definition.dynamic_outputs">
         <ElAlert type="info" :closable="false" show-icon class="mb-8px">
-          这个工具的出参由你勾选的字段决定：勾哪些，AI 就从资料里提取哪些。选项类字段只会从它的选项里挑。
+          这个{{ extName.tool }}的出参由你勾选的字段决定：勾哪些，AI 就从资料里提取哪些。选项类字段只会从它的选项里挑。
         </ElAlert>
         <div v-for="f in dynamicTargets" :key="f.id" class="abd-target">
           <ElCheckbox :model-value="isDynamicChecked(f.id)" @change="(v: unknown) => toggleDynamic(f.id, Boolean(v))">
@@ -599,7 +601,7 @@ function save() {
       <div class="abd-row">
         <div class="abd-row__label">
           补充要求
-          <div class="abd-row__hint">只对这张表单生效，不改工具本身</div>
+          <div class="abd-row__hint">只对这张表单生效，不改{{ extName.tool }}本身</div>
         </div>
         <div class="abd-row__ctrl">
           <ElInput
@@ -619,7 +621,7 @@ function save() {
         <div class="abd-row__ctrl abd-row__ctrl--wrap">
           <ElSwitch v-model="pinVersion" size="small" />
           <span class="abd-row__hint ml-8px">
-            {{ pinVersion ? `钉死在 v${newerVersion && binding?.toolVersion ? binding.toolVersion : selected.version}，工具升级不影响这里` : '跟随工具最新版本' }}
+            {{ pinVersion ? `钉死在 v${newerVersion && binding?.toolVersion ? binding.toolVersion : selected.version}，${extName.tool}升级不影响这里` : `跟随${extName.tool}最新版本` }}
             <template v-if="hasJudgement">（含判断类出参，建议锁定：升级可能改变定级口径）</template>
           </span>
           <ElAlert
@@ -628,13 +630,15 @@ function save() {
             :closable="false"
             show-icon
             class="mt-6px w-full"
-            :title="`这个工具已发布 v${newerVersion}，这里仍用 v${binding?.toolVersion}。保存时会升到 v${newerVersion}；要继续用旧版请先关掉再打开锁定开关。`"
+            :title="`这个${extName.tool}已发布 v${newerVersion}，这里仍用 v${binding?.toolVersion}。保存时会升到 v${newerVersion}；要继续用旧版请先关掉再打开锁定开关。`"
           />
         </div>
       </div>
 
       <ElAlert v-if="problems.length" type="warning" :closable="false" show-icon class="mt-8px" :title="problems[0]" />
     </div>
+    <!-- 放在滚动区外面，滚到哪都看得见 -->
+    <NoSecret v-if="step === 2" />
 
     <template #footer>
       <ElButton @click="emit('update:visible', false)">取消</ElButton>

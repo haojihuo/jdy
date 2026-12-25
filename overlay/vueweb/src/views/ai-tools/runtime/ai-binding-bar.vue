@@ -14,7 +14,7 @@ import { applyCurrentModelUpdates, isNestedRuntimeContext } from '@/views/form-d
 import type { FormRuntimeMode } from '@/views/form-designer/modules/runtime/types';
 import { useAuthStore } from '@/store/modules/auth';
 import type { AiParamSpec, AiToolDefinition, AiToolResolved, AiToolRunResult } from '@/service/api/ai-tools';
-import { isConsentError, isJudgementParam, resolveToolError, runAiTool, runProgressText, sendAiToolFeedback, toolErrorMessage } from '@/service/api/ai-tools';
+import { isConsentError, isPhotoError, isJudgementParam, resolveToolError, runAiTool, runProgressText, sendAiToolFeedback, toolErrorMessage } from '@/service/api/ai-tools';
 import { handleQuotaError, notifyQuotaChanged } from '@/service/api/ai-quota';
 import {
   type AiBinding,
@@ -39,6 +39,8 @@ import PromptInputsDialog from './prompt-inputs-dialog.vue';
 import ToolPreviewCard, { type PreviewRow } from './tool-preview-card.vue';
 import { useAiPreSubmit } from './use-ai-pre-submit';
 import { resolveToolRef } from './use-resolved-tools';
+import { extName } from '@/utils/ext-name';
+import { checkOf, looksRight } from '../shared/checks';
 
 /**
  * 挂在运行态字段下方的「AI 识别」按钮条（runtime-field.vue 锚点插入）。
@@ -96,24 +98,32 @@ function unavailableReason(b: AiBinding): string | null {
   if (r.available) return null;
   switch (r.reason) {
     case 'not_found':
-      return '工具已被删除';
+      return `${extName.tool}已被删除`;
     case 'not_visible':
-      return '你没有这个工具的使用权限';
+      return `你没有这个${extName.tool}的使用权限`;
     case 'disabled':
-      return '工具已停用';
+      return `${extName.tool}已停用`;
     case 'not_published':
-      return '工具还没发布';
+      return `${extName.tool}还没发布`;
     case 'version_missing':
-      return '工具版本不存在';
+      return `${extName.tool}版本不存在`;
     default:
-      return '工具暂不可用';
+      return `${extName.tool}暂不可用`;
   }
 }
 
 function buttonLabel(b: AiBinding): string {
   if (b.label?.trim()) return b.label.trim();
   const r = states.value[b.id]?.resolved;
-  return r?.tool?.name ? `AI ${shortVerb(r.tool.category)}` : 'AI 识别';
+  // 总开关开着：识别类的按钮统一叫「识别并填写」，判断、生成、检查照旧
+  if (extName.enabled && !['classify', 'generate', 'check'].includes(r?.tool?.category ?? '')) return extName.run;
+  return r?.tool?.name ? `AI ${shortVerb(r.tool.category)}` : extName.run;
+}
+
+/** 点一次大约几点，写在按钮旁边；后台没给就不写 */
+function priceText(b: AiBinding): string {
+  const r = states.value[b.id]?.resolved;
+  return r?.available ? (r.price?.text ?? '') : '';
 }
 
 function shortVerb(category?: string): string {
@@ -138,7 +148,7 @@ type RunTrigger = 'button' | 'auto' | 'on_blur' | 'before_submit';
 const running = ref<string | null>(null);
 /** 工作流方式的工具运行中的进度（「第 2 步 / 共 4 步 · 节点名」）；单步处理的工具一直是空的 */
 const progressText = ref('');
-const preview = ref<{ binding: AiBinding; definition: AiToolDefinition; result: AiToolRunResult; rows: PreviewRow[]; specs: AiParamSpec[] } | null>(null);
+const preview = ref<{ binding: AiBinding; definition: AiToolDefinition; result: AiToolRunResult; rows: PreviewRow[]; specs: AiParamSpec[]; /** 弹卡以前已经直接写进去的 */ written?: string[] } | null>(null);
 const previewVisible = ref(false);
 const applying = ref(false);
 
@@ -204,7 +214,7 @@ interface Prepared {
 async function prepare(b: AiBinding, trigger: RunTrigger): Promise<Prepared | null> {
   const resolved = await ensureResolved(b);
   if (!resolved?.available || !resolved.definition) {
-    warn(trigger, unavailableReason(b) ?? '工具暂不可用');
+    warn(trigger, unavailableReason(b) ?? `${extName.tool}暂不可用`);
     return null;
   }
   const definition = resolved.definition;
@@ -247,8 +257,14 @@ function reportError(error: unknown, trigger: RunTrigger) {
   if (handleQuotaError(error)) return;
   const loud = trigger === 'button' || trigger === 'before_submit';
   if (isConsentError(error)) {
-    if (loud || !consentWarned) ElMessage.warning(`${toolErrorMessage(error)}。请联系企业超级管理员在「AI 小工具」页完成外部 AI 授权。`);
+    if (loud || !consentWarned) ElMessage.warning(`${toolErrorMessage(error)}。请联系企业超级管理员在「${extName.center}」页完成外部 AI 授权。`);
     consentWarned = true;
+    return;
+  }
+  // 照片本身的问题（没字、不是这种证照）：再点一次没有用，要重拍。自动认的也说一声，不然会以为还在认
+  if (extName.enabled && isPhotoError(error)) {
+    const text = toolErrorMessage(error);
+    ElMessage.warning(text.includes('重拍') ? text : `${text}，请重拍`);
     return;
   }
   if (loud) ElMessage.error(toolErrorMessage(error));
@@ -312,9 +328,15 @@ async function present(b: AiBinding, p: Prepared, got: { result: AiToolRunResult
   // 判断类结果以服务端口径为准：must_confirm 时「直接写入」失效，必须过卡
   const mustConfirm = result.must_confirm === true || rows.some((r) => r.judgement);
   if (b.confirm === 'direct' && !mustConfirm) {
-    const keys = rows.filter((r) => r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip && r.confidence >= 0.6).map((r) => r.key);
-    await applyRows({ binding: b, result, rows, specs: p.specs }, { keys, edits: {}, confirmed: false });
-    return true;
+    const keys = rows.filter((r) => r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip && looksRight(r.check, r.confidence)).map((r) => r.key);
+    const doubtful = rows.filter((r) => r.check && !looksRight(r.check, r.confidence) && !r.willSkip).map((r) => r.key);
+    const written = keys.length || !doubtful.length ? await applyRows({ binding: b, result, rows, specs: p.specs }, { keys, edits: {}, confirmed: false }) : [];
+    if (!doubtful.length) return true;
+    // 有疑点的、没认出来的不直接写：没问题的先写，剩下的弹对照卡让人看
+    const rest = buildRows(b, p.specs, result).filter((r) => doubtful.includes(r.key));
+    preview.value = { binding: b, definition: p.definition, result, rows: rest, specs: p.specs, written };
+    previewVisible.value = true;
+    return waitForCard();
   }
   preview.value = { binding: b, definition: p.definition, result, rows, specs: p.specs };
   previewVisible.value = true;
@@ -340,6 +362,7 @@ function buildRows(b: AiBinding, specs: AiParamSpec[], result: AiToolRunResult):
       table: conv.table,
       append: o.mode === 'append' && target.type === 'subform',
       confidence: Number(result.confidence?.[o.paramKey] ?? 0),
+      check: checkOf(result, o.paramKey),
       blocked: conv.blocked,
       willSkip: o.mode === 'fill_empty' && !isEmptyValue(current) && conv.value !== null,
       // 判断类以后端返回为准（工具定义里标的）；旧版本没返回就按类型兜底
@@ -419,17 +442,20 @@ interface ApplySelection {
   edits: Record<string, unknown>;
   /** 是否经过对照卡（服务端判断类拦截用） */
   confirmed: boolean;
+  /** 同一次识别里前面已经写过的，反馈时一起报 */
+  before?: string[];
 }
 
-async function applyRows(bundle: ApplyBundle, selection: ApplySelection) {
+/** 返回写进去的出参 */
+async function applyRows(bundle: ApplyBundle, selection: ApplySelection): Promise<string[]> {
   const { binding: b, result, rows, specs } = bundle;
-  const { keys, edits, confirmed } = selection;
+  const { keys, edits, confirmed, before = [] } = selection;
+  const applied: string[] = [];
   applying.value = true;
   try {
     const rowUpdates: Record<string, unknown> = {};
     const rootUpdates: Record<string, unknown> = {};
     const mine = ownerSubformId(allFields.value, props.field.id);
-    const applied: string[] = [];
     const edited: string[] = [];
     const rejected: string[] = [];
     /** 往明细表里加了几行（提示用） */
@@ -459,7 +485,7 @@ async function applyRows(bundle: ApplyBundle, selection: ApplySelection) {
     }
     if (rejected.length) ElMessage.warning(`${rejected.join('；')}，没有写入`);
     announce(applied.length - added.length, added);
-    void sendAiToolFeedback(result.run_id, { accepted: applied.length > 0, applied_keys: applied, edited_keys: edited, confirmed }).catch((error) => {
+    void sendAiToolFeedback(result.run_id, { accepted: applied.length + before.length > 0, applied_keys: [...before, ...applied], edited_keys: edited, confirmed }).catch((error) => {
       const body = resolveToolError(error);
       if (body?.code === 'TOOL_JUDGEMENT_UNCONFIRMED') ElMessage.warning(body.message);
     });
@@ -469,6 +495,7 @@ async function applyRows(bundle: ApplyBundle, selection: ApplySelection) {
     preview.value = null;
     settleFlow(true);
   }
+  return applied;
 }
 
 /** 这一项是往明细表里写行的话，给一句「加了几行」；不是就没有 */
@@ -486,14 +513,15 @@ function announce(plainCount: number, added: string[]) {
 
 function onApply(keys: string[], edits: Record<string, unknown>) {
   if (!preview.value) return;
-  const { binding, result, rows, specs } = preview.value;
-  void applyRows({ binding, result, rows, specs }, { keys, edits, confirmed: true });
+  const { binding, result, rows, specs, written } = preview.value;
+  void applyRows({ binding, result, rows, specs }, { keys, edits, confirmed: true, before: written });
 }
 
 function onDiscard() {
   const p = preview.value;
   preview.value = null;
-  if (p) void sendAiToolFeedback(p.result.run_id, { accepted: false, confirmed: true }).catch(() => undefined);
+  // 前面已经直接写进去一部分的，算采用了，不改成「没采用」
+  if (p && !p.written?.length) void sendAiToolFeedback(p.result.run_id, { accepted: false, confirmed: true }).catch(() => undefined);
   settleFlow(true);
 }
 
@@ -615,6 +643,7 @@ useAiPreSubmit(`${props.field.id}:${Math.random().toString(36).slice(2, 8)}`, ()
           </ElButton>
         </span>
       </ElTooltip>
+      <span v-if="priceText(b) && running !== b.id" class="ai-binding-bar__status">{{ priceText(b) }}</span>
     </template>
     <span v-if="running" class="ai-binding-bar__status">{{ progressText ? `AI 正在处理：${progressText}` : 'AI 正在处理，请稍候…' }}</span>
 
@@ -623,6 +652,7 @@ useAiPreSubmit(`${props.field.id}:${Math.random().toString(36).slice(2, 8)}`, ()
       :title="preview ? `${buttonLabel(preview.binding)} · 识别结果` : ''"
       :rows="preview?.rows ?? []"
       :result="preview?.result ?? null"
+      :mode="preview?.definition.logic.mode"
       :applying="applying"
       @apply="onApply"
       @discard="onDiscard"

@@ -82,6 +82,7 @@ class DataFactoryRunSchedulesCommand extends Command
                         $scheduleId,
                     );
                 }
+                \App\Release\CompanyFrozen::check($companyId); // jdy2-freeze: schedules —— 下面记一条日志、排到下一次
                 $dataPlane->configureForCompany($companyId);
                 $flow = $flowFinder !== null
                     ? $flowFinder($flowId)
@@ -90,7 +91,7 @@ class DataFactoryRunSchedulesCommand extends Command
                 $runner->runMaterialize($appId, $flowId, 'schedule', 'scheduled', $companyId, null, null);
             } catch (Throwable $e) {
                 $ok = false;
-                $code = $e instanceof RunCompanyContextException ? $e->errorCode : 'RUN_FAILED';
+                $code = $e instanceof RunCompanyContextException ? $e->errorCode : ($e instanceof \App\Release\CompanyFrozen ? 'COMPANY_FROZEN' : 'RUN_FAILED');
                 try {
                     $dataPlane->configureForCompany(null);
                 } catch (Throwable) {

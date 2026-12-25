@@ -5,6 +5,7 @@ import type { FieldSchema } from '@/views/form-designer/types/schema';
 import PropertyRow from '@/views/form-designer/modules/properties/shared/property-row.vue';
 import PropertySwitch from '@/views/form-designer/modules/properties/shared/property-switch.vue';
 import { VOICE_INPUT_KEY, minutesText, voiceInputEnabled } from '../shared/voice';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 设计器属性面板「语音输入」分组（单行文本、多行文本）：一个开关。
@@ -48,7 +49,7 @@ const note = computed<Note | null>(() => {
   const s = status.value;
   if (!enabled.value || !s) return null;
   if (!s.configured) return { tone: 'warn', text: '平台还没有开通语音识别服务，开关可以先开着，开通以后填表时才能用。' };
-  if (!s.consent_ok) return { tone: 'warn', text: '企业还没有授权使用语音识别：请企业管理员在「AI 小工具 → 外部 AI 授权」里开启，否则填表时用不了。' };
+  if (!s.consent_ok) return { tone: 'warn', text: `企业还没有授权使用语音识别：请企业管理员在「${extName.center} → 外部 AI 授权」里开启，否则填表时用不了。` };
   const q = s.quota;
   if (!q) return null;
   if (q.unlimited) return { tone: 'plain', text: '当前套餐的语音转文字不限时长。' };

@@ -3,6 +3,7 @@
 namespace App\Modules\Trade\Services;
 
 use App\Modules\Catalog\Services\Catalog;
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Catalog\Services\ProductStateMachine;
 use App\Modules\Catalog\Support\Types;
 use App\Modules\Core\Contracts\ListPricePricingResolver;
@@ -94,7 +95,7 @@ final class Checkout
         }
         unset($row);
         $totals = ListPricePricingResolver::totals($out);
-        $precheck = $this->precheck($companyId, $out, (array) ($input['target'] ?? []));
+        $precheck = $this->precheck($companyId, $out, (array) ($input['target'] ?? []), empty($input['target']), ! empty($input['license_id']));
         $canSubmit = $precheck['ok'];
         $hash = hash('sha256', json_encode([array_map(fn ($l) => [$l['line_no'], $l['sku_id'], $l['qty'], $l['pay_cents'], $l['owned_deduct_cents'], $l['version_id'] ?? null], $out), $totals, $canSubmit], JSON_UNESCAPED_UNICODE));
 
@@ -145,6 +146,7 @@ final class Checkout
             $this->assertSellable($product, $sku, false);
             $this->deals->assertFree($sku);
             if ($product['product_type'] !== 'BUNDLE') {
+                InstallGate::assertUsable($product['current_version_id'], (string) $product['title']);
                 $owned = $this->licenses->ownedFor($companyId, (int) $product['id']);
                 if ($owned !== null && $owned['type'] !== 'TRIAL') {
                     throw MarketException::alreadyOwned((int) $owned['id']);
@@ -185,6 +187,7 @@ final class Checkout
                 if ($c['version_policy'] === 'PINNED' && $c['pinned_version_id']) {
                     $line['version_id'] = (int) $c['pinned_version_id'];
                 }
+                InstallGate::assertUsable($line['version_id'], (string) $cp['title']);
                 $ownedAll = $ownedAll && $owned !== null;
                 $map[(int) $cp['id']] = $line['line_no'];
                 $groupLines[] = $line;
@@ -352,14 +355,19 @@ final class Checkout
     }
 
     /**
-     * 预检（M3 §4.2）：① market 自查（依赖商品、功能开关声明）② installer 包侧（有目标时）③ billing check-batch（配额合计）。
+     * 预检（M3 §4.2）：① market 自查（依赖商品、功能开关声明）② installer 包侧③ billing check-batch（配额合计）。
      * 预检拿不到结果（installer / billing 不可用）记 warn，不挡下单（安装时还会 fail-closed 再检一遍）。
      *
-     * @return array{ok: bool, items: list<array{key:string, level:string, msg:string, fix_url:?string}>}
+     * ② 里带「用量自检」：每个要装的应用需要多少、还剩多少（installer 的 UsageCheck）；几个应用一起买时合起来再算一遍。
+     * 没给 target：商品详情页照样按默认安装位置查；下单页是「先买下来，以后再装」，$buyOnly = true，放不下只提醒、不挡下单。
+     * $renewal：续费、升档、买更新服务，应用已经装着，不查安装。
+     *
+     * @return array{ok: bool, items: list<array{key:string, level:string, msg:string, fix_url:?string}>, usage: ?array<string, mixed>}
      */
-    public function precheck(int $companyId, array $lines, array $target): array
+    public function precheck(int $companyId, array $lines, array $target, bool $buyOnly = false, bool $renewal = false): array
     {
         $items = [];
+        $usages = [];
         $needs = [];
         $productIds = array_map(fn ($l) => (int) $l['product_id'], $lines);
         foreach ($lines as $l) {
@@ -378,17 +386,26 @@ final class Checkout
             foreach ((array) ($v['manifest']['quota_needs'] ?? []) as $k => $n) {
                 $needs[$k] = ($needs[$k] ?? 0) + (int) $n;
             }
-            if ($target !== [] && $v !== null && ! empty($v['package_sha256'])) {
+            if (! $renewal && $v !== null && ! empty($v['package_sha256'])) {
                 try {
                     $r = $this->installer->precheck(['company_id' => $companyId, 'version_id' => (int) $v['id'], 'package_sha256' => $v['package_sha256'], 'target' => $target]);
                     foreach ((array) ($r['items'] ?? []) as $it) {
-                        $items[] = ['key' => (string) ($it['key'] ?? 'installer'), 'level' => (string) ($it['level'] ?? 'error'), 'msg' => (string) ($it['msg'] ?? ''), 'fix_url' => $it['fix_url'] ?? null];
+                        $items[] = ['key' => (string) ($it['key'] ?? 'installer'), 'level' => (string) ($it['level'] ?? 'error'), 'msg' => (string) ($it['msg'] ?? ''), 'fix_url' => $it['fix_url'] ?? null]
+                            + (isset($it['data']) ? ['data' => $it['data']] : []);
+                    }
+                    if (is_array($r['usage'] ?? null)) {
+                        $usages[] = $r['usage'];
                     }
                 } catch (MarketException $e) {
                     $items[] = ['key' => 'installer', 'level' => 'warn', 'msg' => '暂时无法检查安装目标（'.$e->errorCode.'），安装时会再检查', 'fix_url' => null];
                 }
             }
         }
+        $usage = UsageSum::of($usages);
+        if (count($usages) > 1) {
+            array_push($items, ...UsageSum::extraItems($usages, $usage));
+        }
+        $needs = array_diff_key($needs, array_column($usage['rows'] ?? [], null, 'key')); // 用量自检已经按现数查过的，不再按计费的旧数重复报
         if ($needs !== []) {
             try {
                 $r = $this->billing->checkBatch($companyId, array_map(fn ($k, $n) => ['key' => $k, 'amount' => $n], array_keys($needs), $needs));
@@ -406,7 +423,16 @@ final class Checkout
             }
         }
 
-        return ['ok' => array_filter($items, fn ($i) => $i['level'] === 'error') === [], 'items' => $items];
+        if ($buyOnly) {
+            foreach ($items as &$it) {
+                if ($it['level'] === 'error' && ! str_starts_with($it['key'], 'dependency:')) {
+                    $it['level'] = 'warn';
+                }
+            }
+            unset($it);
+        }
+
+        return ['ok' => array_filter($items, fn ($i) => $i['level'] === 'error') === [], 'items' => $items, 'usage' => $usage];
     }
 
     /** K4：副本商品醒目提示「安装后不支持无理由退款」 */
@@ -417,7 +443,7 @@ final class Checkout
             if (($l['fulfill_type'] ?? '') === 'INSTALL' && empty($l['owned_license_id'])) {
                 $sku = $this->catalog->sku((int) $l['sku_id']);
                 if (($sku['install_mode'] ?? 'COPY') === 'COPY') {
-                    $out[] = ['line_no' => $l['line_no'], 'level' => 'warn', 'code' => 'COPY_NO_REASON_REFUND', 'msg' => '「'.$l['title'].'」为副本模式：安装后不支持无理由退款，只接受质量问题售后'];
+                    $out[] = ['line_no' => $l['line_no'], 'level' => 'warn', 'code' => 'COPY_NO_REASON_REFUND', 'msg' => '「'.$l['title'].'」安装成功后不支持退款，出了故障可以随时报修'];
                 }
             }
         }

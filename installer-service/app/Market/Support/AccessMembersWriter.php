@@ -134,6 +134,36 @@ class AccessMembersWriter extends HttpProductionWriter
         return $this->ensureMembers($app, $column, [['data_scope' => 'manage_all', 'member_scope' => 'custom', 'iam_user_ids' => array_map('intval', $ids), 'sort_order' => 0]]);
     }
 
+    /**
+     * 这个系统的访问成员里哪些人被冻结了：iam_user id => 名字。冻结记在账号库里，只能问企业服务。
+     * 问不到返回 null，由调用方按没查处理（写的时候企业服务自己还会拦）。
+     *
+     * @return array<int, string>|null
+     */
+    public function frozenMembers(int $app): ?array
+    {
+        $token = (string) config('installer.services.internal_service_token', '');
+        try {
+            $r = Http::timeout((int) config('installer.services.timeout', 30))->acceptJson()->withHeaders(array_filter([
+                'X-Company-Id' => (string) $this->company, 'X-User-Id' => (string) $this->user, 'X-Operator-Id' => (string) $this->user,
+                'X-Internal-Service-Token' => $token !== '' ? $token : null, 'X-Service-Name' => 'installer-service',
+            ]))->get(config('installer.services.company').'/api/v1/system-apps/'.$app.'/access-members');
+        } catch (\Throwable) {
+            return null;
+        }
+        if (! $r->successful() || ! is_array($r->json('items'))) {
+            return null;
+        }
+        $out = [];
+        foreach ($r->json('items') as $m) {
+            if (is_array($m) && ($m['member_status'] ?? null) === 'frozen') {
+                $out[(int) ($m['iam_user_id'] ?? 0)] = (string) ($m['display_name'] ?? '');
+            }
+        }
+
+        return $out;
+    }
+
     /** @return list<int> */
     private function accessMembers(int $app): array
     {

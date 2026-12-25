@@ -133,9 +133,9 @@ export const CARD_META: Record<LaunchItemCode, LaunchCardMeta> = {
   },
   EGRESS_IP: {
     title: '公众号服务器 IP',
-    what: '绑定公众号时，要把这些地址加进公众号后台的「IP 白名单」。',
+    what: '绑定公众号时，要把这些地址加进微信开发者平台的「API IP白名单」。',
     without: '白名单里没有它们，公众号的消息和菜单都会失败。',
-    where: '不用你填，由技术人员登记。点「复制」，再粘贴到公众号后台「设置与开发 → 基本配置 → IP 白名单」。',
+    where: '不用你填，由技术人员登记。点「复制」，再到微信开发者平台（developers.weixin.qq.com）「我的业务 → 服务号 → 基础信息」，在「API IP白名单」右边点「编辑」粘贴进去。',
   },
   TEST_COMPANY: {
     title: '演练用测试企业',

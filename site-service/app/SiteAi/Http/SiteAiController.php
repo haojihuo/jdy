@@ -165,21 +165,6 @@ class SiteAiController extends Controller
         return self::ok(DraftStore::present($state));
     }
 
-    /** 最近一次起稿（还在跑 / 已出结果，缓存期内）；没有回 404 */
-    public function latestDraft(Request $request, DraftStore $store): JsonResponse
-    {
-        $who = $this->who($request);
-        if ($who instanceof JsonResponse) {
-            return $who;
-        }
-        $state = $store->latest($who[0]);
-        if ($state === null) {
-            return self::fail(404, 'SITE_AI_DRAFT_NOT_FOUND', '没有进行中或可恢复的起稿');
-        }
-
-        return self::ok(DraftStore::present($state));
-    }
-
     /** 区块 AI 改写 */
     public function rewrite(Request $request, RewriteService $service): JsonResponse
     {

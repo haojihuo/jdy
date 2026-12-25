@@ -217,7 +217,7 @@ class SettlementAdminController extends Controller
 
     public function adjust(Request $request): JsonResponse
     {
-        $in = $request->validate(['partner_subject_id' => 'required|integer|min:1', 'amount_cents' => 'required|integer|between:-10000000000,10000000000', 'reason' => 'required|string|max:255']);
+        $in = $request->validate(['partner_subject_id' => 'required|integer|min:1', 'amount_cents' => 'required|integer', 'reason' => 'required|string|max:255']);
         $op = $this->statements->requestAdjust((int) $in['partner_subject_id'], null, 'ADJUST', (int) $in['amount_cents'], $in['reason'], $this->op($request));
         $this->audit->log($request, 'settlement.adjust_request', 'partner', (string) $in['partner_subject_id'], null, $op);
 

@@ -8,6 +8,7 @@ use App\Market\Support\DefinitionColumns;
 use App\Market\Support\SandboxRegistry;
 use App\Tenant\TenantConnections;
 use App\Support\InstallerException;
+use Jdy2\TenantKit\Portable\DashboardDefaults;
 use Jdy2\TenantKit\Portable\ExportScope;
 use Jdy2\TenantKit\Portable\PortablePackage;
 use Jdy2\TenantKit\Portable\Portabilizer;
@@ -119,18 +120,20 @@ class ReviewSandbox
 
     /**
      * 逐对象比 Canonical 哈希。安装侧有意改动的属性不比：数据流定时（按套餐收紧 / 沙箱不开定时）、消息启用状态（沙箱只装不启用）。
+     * $a 是包、$b 是装好后读回来的：包里看板没写统计范围的，企业服务第一次保存会补上，读回来多出这一项不算差异。
      *
      * @return array{status: string, compared: int, diffs: list<array{key: string, type: ?string, op: string}>}
      */
     public static function compare(PortablePackage $a, PortablePackage $b): array
     {
         $ha = self::normalizedHashes($a);
+        $stored = self::normalizedHashes($a, true);
         $hb = self::normalizedHashes($b);
         $diffs = [];
         foreach ($ha as $k => $h) {
             if (! isset($hb[$k])) {
                 $diffs[] = ['key' => (string) $k, 'type' => $a->get((string) $k)['type'] ?? null, 'op' => 'missing'];
-            } elseif ($hb[$k] !== $h) {
+            } elseif ($hb[$k] !== $h && $hb[$k] !== $stored[$k]) {
                 $diffs[] = ['key' => (string) $k, 'type' => $a->get((string) $k)['type'] ?? null, 'op' => 'changed'];
             }
         }
@@ -143,8 +146,11 @@ class ReviewSandbox
         return ['status' => $diffs === [] ? 'pass' : 'fail', 'compared' => count($ha), 'diffs' => $diffs];
     }
 
-    /** @return array<string, string> */
-    private static function normalizedHashes(PortablePackage $p): array
+    /**
+     * @param  bool  $stored  true = 按「第一次存进企业后的样子」算（看板补上缺省的统计范围）
+     * @return array<string, string>
+     */
+    private static function normalizedHashes(PortablePackage $p, bool $stored = false): array
     {
         $out = [];
         foreach ($p->objects as $k => $o) {
@@ -169,7 +175,7 @@ class ReviewSandbox
                 // 角色 → 成员 → 访问成员这条在客户企业的真实安装里验（MD 端到端）
                 $o['data']['scopes'] = array_values(array_filter($o['data']['scopes'], static fn ($x) => ! is_array($x) || ($x['member_scope'] ?? '') !== 'custom'));
             }
-            $out[(string) $k] = PortablePackage::objectHash($o);
+            $out[(string) $k] = $stored ? DashboardDefaults::storedHash($o) : PortablePackage::objectHash($o);
         }
         ksort($out, SORT_STRING);
 

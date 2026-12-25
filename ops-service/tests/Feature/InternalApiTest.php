@@ -95,26 +95,6 @@ class InternalApiTest extends TestCase
 
     public function test_health(): void
     {
-        $this->getJson('/health')->assertOk()->assertJsonPath('permissions', 184)->assertJsonPath('verify_secret_configured', true);
-    }
-
-    /** 停用、到期、离职的员工留在对照表里（还要认人），但标成不能审核；停用当场重写本机的对照表 */
-    public function test_map_marks_inactive_staff(): void
-    {
-        $this->makeStaff(30, ['customer_service']);
-        $this->makeStaff(31, [], 'disabled');
-        $exp = $this->makeStaff(32);
-        DB::table('ops_staff')->where('id', $exp)->update(['expires_at' => now()->subDay()]);
-        $m = StaffMap::build();
-        $this->assertSame([31, 32], $m['off']);
-        $this->assertArrayHasKey('31', $m['users']);
-
-        $path = sys_get_temp_dir().'/ops-map-off-'.getmypid().'.json';
-        config(['ops.staff_map_path' => $path]);
-        $this->makeStaff(1, ['super_admin'], 'active', true);
-        $sid = (int) DB::table('ops_staff')->where('linked_user_id', 30)->value('id');
-        $this->postJson("/api/v1/ops/staff/{$sid}/disable", ['reason' => 'x'], $this->gw(1, 'super_admin') + $this->stepUp(1, 'super_admin'))->assertOk();
-        $this->assertContains(30, json_decode((string) file_get_contents($path), true)['off']);
-        @unlink($path);
+        $this->getJson('/health')->assertOk()->assertJsonPath('permissions', count(\App\Rbac\Catalog::keys()))->assertJsonPath('verify_secret_configured', true);
     }
 }

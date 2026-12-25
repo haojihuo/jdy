@@ -388,6 +388,29 @@ class Api extends Controller
 	}
 	
 	//即时推送：站内信 MQTT + 微信客服/模板（与到点发送同一套通道）
+	/** jdy2: 应用功能拆开卖——任务所属的功能没买就回 403，返回 false（规则见 configs/jdy2_modlock.php） */
+	private function jdy2ModuleOpen($cid, $id, $pdo = null, $task = null)
+	{
+		require_once dirname(__DIR__, 3) . '/configs/jdy2_modlock.php';
+		try {
+			$pdo = $pdo ?: crontab_pdo($cid);
+			if ($task === null) {
+				$stmt = $pdo->prepare('SELECT id, projectid FROM taskmessage WHERE id = :id');
+				$stmt->execute([':id' => $id]);
+				$task = $stmt->fetch() ?: ['id' => $id];
+			}
+		} catch (\PDOException $e) {
+			$this->jsonFail('pdo_exception', [], 500);
+			return false;
+		}
+		$lock = jdy2_modlock_task($pdo, $cid, $task);
+		if ($lock === null) {
+			return true;
+		}
+		$this->jsonFail($lock['state'] === 'READONLY' ? 'MODULE_READONLY' : 'MODULE_LOCKED', ['message' => jdy2_modlock_say($lock)], 403);
+		return false;
+	}
+
 	public function actPushmessage()
 	{
 		$res = $this->getdata();
@@ -459,6 +482,9 @@ class Api extends Controller
 		}
 
 		$task['id'] = $taskmessage_id;
+		if ($cid > 0 && !$this->jdy2ModuleOpen($cid, intval($taskmessage_id), $pdo, $task)) { // jdy2: module lock (push)
+			return;
+		}
 		$message = isset($res['message']) ? (string)$res['message'] : '';
 		if ($message === '' && !empty($task['content'])) {
 			$message = (string)$task['content'];
@@ -2407,6 +2433,9 @@ class Api extends Controller
 			return;
 		}
 		$status = (!empty($res['status']) && ($res['status'] === '启用' || $res['status'] === '停用')) ? $res['status'] : '停用';
+		if ($status === '启用' && !$this->jdy2ModuleOpen($this->company_id, $id)) { // jdy2: module lock (enable)
+			return;
+		}
 		$arr = [];
 		$arr['status'] = $status;
 		$result = $this->companyinfo->edittable('taskmessage', $arr, ["id = '" . $id . "'"]);

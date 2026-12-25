@@ -47,6 +47,12 @@ class SiteLifecycle
 
     public function setMaintenance(Site $site, bool $on, string $reason, SiteActor $actor): Site
     {
+        if ($on && $reason === 'company_frozen' && $site->maintenance && $site->maintenance_reason !== $reason) { // jdy2-freeze: reason
+            $site->update(['maintenance_reason' => $reason]);
+            SiteAudit::record($actor, 'maintenance_on', $site, ['reason' => $reason], 'success', 2);
+
+            return $site;
+        }
         if ((bool) $site->maintenance === $on) {
             return $site;
         }
@@ -78,6 +84,9 @@ class SiteLifecycle
         $status = $this->platform->companyStatus((int) $site->company_id);
         if ($status !== null && $status !== 'active') {
             return 'company_'.$status;
+        }
+        if (\App\Release\CompanyFrozen::why((int) $site->company_id) !== null) { // jdy2-freeze: maintenance —— 域名由 Keeper 按 company_ 开头自动暂停、自动恢复
+            return 'company_frozen';
         }
         try {
             $snap = $this->billing->entitlements((int) $site->company_id);

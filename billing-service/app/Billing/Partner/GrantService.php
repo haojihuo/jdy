@@ -119,13 +119,9 @@ class GrantService
             if ($value < -1) {
                 throw BillingException::invalid('INVALID_GRANT_VALUE', '加成值不能小于 -1', ['meter' => $m->key]);
             }
-            if ($value > \App\Billing\Support\Limits::MAX_QTY) {
-                throw BillingException::invalid('INVALID_GRANT_VALUE', '加成值过大', ['meter' => $m->key, 'max' => \App\Billing\Support\Limits::MAX_QTY]);
-            }
             $rows[$m->key] = ['mode' => $mode, 'value' => $value];
         }
         $until = $validUntil !== null && $validUntil !== '' ? Carbon::parse($validUntil) : null;
-        \App\Billing\Support\Limits::date($until);
         DB::transaction(function () use ($companyId, $source, $sourceRef, $rows, $until, $operator): void {
             $q = DB::table('entitlement_grants')->where('company_id', $companyId)->where('source', $source)->where('source_ref', $sourceRef);
             (clone $q)->whereNotIn('meter_key', array_keys($rows) ?: ['__none__'])->delete();

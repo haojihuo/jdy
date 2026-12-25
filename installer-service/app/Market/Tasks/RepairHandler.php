@@ -6,6 +6,7 @@ use App\Market\Support\AccessMembersWriter;
 use App\Market\Ports\PortContext;
 use App\Market\Services\Lifecycle;
 use App\Market\Support\DeptPlaceholders;
+use App\Market\Support\UsageCheck;
 use App\Support\InstallerException;
 use App\Tasks\TaskContext;
 use Jdy2\TenantKit\Portable\InstallScope;
@@ -18,8 +19,20 @@ use Jdy2\TenantKit\Portable\PostInstaller;
  *   - go_live=true：把灰度挂起的发布范围放开给全员（PostInstaller::goLive）。
  * 事件：installation.succeeded / installation.partial（data.repaired=true）。
  */
-final class RepairHandler extends MarketHandler
+final class RepairHandler extends MarketHandler implements ChecksUsage
 {
+    /** 只算还没装上、这次要补的（补装只建适配器对象，不建表单和报表） */
+    public function checkUsage(array $payload): void
+    {
+        $inst = $this->installations->forCompany((int) $payload['installation_id'], (int) $payload['company_id']);
+        if ((bool) $inst->sandbox) {
+            return;
+        }
+        $pkg = app(Lifecycle::class)->installedPackage($inst);
+        $usage = app(UsageCheck::class);
+        $usage->guard((int) $inst->company_id, $usage->demand($pkg, 'into_system', $this->installations->keys((int) $inst->id), ['dataflow', 'message', 'docgen', 'qrcode', 'ai_tool', 'demo']), (int) $inst->system_id);
+    }
+
     public function validate(array $payload): array
     {
         $this->requireInt($payload, 'company_id');
@@ -38,6 +51,13 @@ final class RepairHandler extends MarketHandler
         $inst = $this->installations->forCompany((int) $p['installation_id'], $company);
         if (! in_array($inst->status, ['ACTIVE', 'PARTIAL'], true)) {
             throw new InstallerException('STATE_CONFLICT', '实例当前状态不能修复', 409, ['state' => $inst->status, 'allowed' => ['ACTIVE', 'PARTIAL']]);
+        }
+        try {
+            $this->checkUsage($p);
+        } catch (InstallerException $e) {
+            $ctx->log('补装前检查没通过：'.$e->getMessage(), 'error', 'precheck');
+
+            return $this->done($ctx, 'FAILED', ['error' => $e->errorCode, 'message' => $e->getMessage(), 'data' => $e->data, 'outcome' => 'failed', 'installation_id' => (string) $inst->id]);
         }
         $fields = ['license_id' => $inst->license_id !== null ? (int) $inst->license_id : null, 'installation_id' => (string) $inst->id];
         $pc = new PortContext($company, $op, (int) $ctx->task->id, (int) $inst->id, (bool) $inst->sandbox);

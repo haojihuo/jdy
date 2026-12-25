@@ -1,0 +1,59 @@
+/* 平台素材（lib:）与深色字：只有用到的官网才带这一段（AssetBundle），没用到的官网样式一字不变 */
+/* 遮罩在文字区用足（原来的渐变到中间只剩约 75%）；居中排版整块均匀 */
+.s-slide.lib.has-img::after{background:linear-gradient(90deg,rgba(0,0,0,var(--ov)) 0,rgba(0,0,0,var(--ov)) 60%,rgba(0,0,0,calc(var(--ov) * .5)))}
+.s-hero.align-center .s-slide.lib.has-img::after{background:rgba(0,0,0,var(--ov))}
+/* 电脑端横幅上下取景：素材自带的 focus_y（没写就居中）；手机端在下面统一贴底 */
+.s-slide.lib .s-hero-bg{object-position:50% var(--fy,50%)}
+/* 宽屏（1920 以上）：横幅跟着屏宽加高，免得上下裁得太多。只在高度是默认的 520、而且有图的都是平台素材时才加高 */
+@media (min-width:1921px){
+  .s-hero[style*="--hh:520px;"]:has(.s-slide.lib.has-img):not(:has(.s-slide.has-img:not(.lib))){height:clamp(520px,27vw,720px)}
+}
+/* 透明导航下面垫一条图自己的底色，往下淡出：图形再高也不会压住导航文字。--nb 由渲染时按底色和字色算好；垫在遮罩下面，颜色跟着遮罩一起变 */
+@media (min-width:769px){
+  .s-nav.v-transparent+.s-hero .s-slide.lib picture::after,
+  body:has(.s-nav.v-transparent) main>.s-hero:first-child .s-slide.lib picture::after,
+  body:has(.s-nav.v-transparent) main>.sec-wrap:first-child>.s-hero .s-slide.lib picture::after{content:"";position:absolute;left:0;right:0;top:0;height:128px;pointer-events:none;background:linear-gradient(var(--nb) 54px,transparent)}
+}
+/* 电脑端左对齐：标题和副标题只占画面左半边（离中线 24px），不碰右边的图形。居中排版不动 */
+@media (min-width:1024px){
+  .s-hero:not(.align-center) .s-slide.lib.has-img .s-hero-tx{position:relative;width:fit-content;max-width:min(522px,calc(50vw - 48px))}
+  /* 文字后面垫图自己的底色，往右淡出，过中线一点就完全透明；上下也淡出。只有图上文字区对比度不够的才有 --tb，浓度刚好够用 */
+  .s-hero:not(.align-center) .s-slide.lib.has-img .s-hero-tx::before{content:"";position:absolute;z-index:-1;left:-100vw;right:-88px;top:-104px;bottom:-104px;pointer-events:none;background:linear-gradient(270deg,transparent,var(--tb) 80px);-webkit-mask-image:linear-gradient(transparent,#000 96px,#000 calc(100% - 96px),transparent);mask-image:linear-gradient(transparent,#000 96px,#000 calc(100% - 96px),transparent)}
+}
+/* 电脑端居中：文字后面垫一块四边都淡出的底色，同样只有不够清楚的才有 --tb */
+@media (min-width:1024px){
+  .s-hero.align-center .s-slide.lib.has-img .s-hero-tx{position:relative;width:fit-content}
+  .s-hero.align-center .s-slide.lib.has-img .s-hero-tx::before{content:"";position:absolute;z-index:-1;inset:-104px -136px;pointer-events:none;background:var(--tb);-webkit-mask-image:linear-gradient(transparent,#000 96px,#000 calc(100% - 96px),transparent),linear-gradient(90deg,transparent,#000 128px,#000 calc(100% - 128px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(transparent,#000 96px,#000 calc(100% - 96px),transparent),linear-gradient(90deg,transparent,#000 128px,#000 calc(100% - 128px),transparent);mask-composite:intersect}
+}
+/* 浅色图 + 深色字：白色衬底代替黑遮罩 */
+.s-slide.tx-dark{background-color:#eef1f5}
+.s-slide.tx-dark.has-img::after,.s-hero.align-center .s-slide.tx-dark.has-img::after{background:linear-gradient(90deg,rgba(255,255,255,var(--ov)) 0,rgba(255,255,255,var(--ov)) 60%,rgba(255,255,255,calc(var(--ov) * .5)))}
+.s-hero.align-center .s-slide.tx-dark.has-img::after{background:rgba(255,255,255,var(--ov))}
+.s-hero .s-slide.tx-dark h1,.s-hero .s-slide.tx-dark .h1,.s-hero .s-slide.tx-dark .sub{color:#1f2937}
+.s-hero .s-slide.tx-dark .sub{opacity:1}
+/* 当前这张是深色字时，圆点、箭头也用深色 */
+.s-hero:has(.s-slide.tx-dark.on) .s-dots button{background-image:linear-gradient(rgba(31,41,55,.35),rgba(31,41,55,.35))}
+.s-hero:has(.s-slide.tx-dark.on) .s-dots button.on{background-image:linear-gradient(#1f2937,#1f2937)}
+.s-hero:has(.s-slide.tx-dark.on) .s-arrow{color:#1f2937;border-color:rgba(31,41,55,.4);background:rgba(255,255,255,.55)}
+/* 透明导航压在深色字的首屏上：导航文字跟着变深（滚动后的实底导航不受影响） */
+body:has(main>.s-hero:first-child .s-slide.tx-dark.on,main>.sec-wrap:first-child>.s-hero .s-slide.tx-dark.on) .s-nav.v-transparent:not(.solid){--nt:#1f2937;border-bottom-color:rgba(31,41,55,.18)}
+body:has(main>.s-hero:first-child .s-slide.tx-dark.on,main>.sec-wrap:first-child>.s-hero .s-slide.tx-dark.on) .s-nav.v-transparent:not(.solid) .s-tel{color:#1f2937}
+@media (min-width:769px){
+  body:has(main>.s-hero:first-child .s-slide.tx-dark.on,main>.sec-wrap:first-child>.s-hero .s-slide.tx-dark.on) .s-nav.v-transparent:not(.solid) .s-menu>ul>li>a.on,
+  body:has(main>.s-hero:first-child .s-slide.tx-dark.on,main>.sec-wrap:first-child>.s-hero .s-slide.tx-dark.on) .s-nav.v-transparent:not(.solid) .s-menu>ul>li>a:hover{color:#1f2937}
+}
+/* 手机：文字占满整宽，遮罩整块均匀 */
+@media (max-width:768px){
+  .s-slide.lib.has-img::after{background:rgba(0,0,0,var(--ov))}
+  .s-hero .s-slide.tx-dark.has-img::after,.s-hero.align-center .s-slide.tx-dark.has-img::after{background:rgba(255,255,255,var(--ov))}
+  /* 含平台素材图的首屏加高、图片贴底取景：文字在上半部，主体留在下半部。自己上传的图，位置和衬底都不变 */
+  .s-hero:has(.s-slide.lib.has-img){height:480px}
+  .s-slide.lib .s-hero-bg{object-position:50% 100%}
+  .s-slide.lib.has-img{align-items:flex-start;padding-top:28px}
+  .s-nav.v-transparent+.s-hero .s-slide.lib.has-img,
+  body:has(.s-nav.v-transparent) main>.s-hero:first-child .s-slide.lib.has-img,
+  body:has(.s-nav.v-transparent) main>.sec-wrap:first-child>.s-hero .s-slide.lib.has-img{padding-top:76px}
+  /* 文字衬底：从顶上盖到文字块底部再淡出。颜色是图自己的底色（--sb，渲染时算好）；最亮、最暗的像素上对比度也不低于 4.5 */
+  .s-slide.lib.has-img .wrap::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-76px;bottom:-44px;pointer-events:none;background:linear-gradient(var(--sc) 0,var(--sc) calc(100% - 40px),transparent);--sc:var(--sb,rgba(0,0,0,calc(1 - .42 / (1 - var(--ov)))))}
+  .s-slide.lib.tx-dark.has-img .wrap::before{--sc:var(--sb,rgba(238,241,245,.74))}
+}

@@ -74,8 +74,8 @@ final class Jdy2DelegationRoutes
         if (str_starts_with($lower, 'org') && $method !== 'GET') {
             return self::deny(self::ROUTE_FORBIDDEN, '委托身份不能修改组织架构');
         }
-        if ($method === 'DELETE' && preg_match('#^system-apps/\d+$#', $path) === 1) {
-            return self::deny(self::ROUTE_FORBIDDEN, '删除系统不可委托');
+        if (($method === 'DELETE' && preg_match('#^system-apps/\d+$#', $path) === 1) || preg_match('#^system-apps/(\d+)/(close|reopen|destroy|close-impact)$#', $path) === 1) { // jdy2-close: delegate
+            return self::deny(self::ROUTE_FORBIDDEN, '关闭、删除系统不可委托');
         }
         if (preg_match('#^oss/files/\d+/(purge|restore)$#', $path) === 1) {
             return self::deny(self::ROUTE_FORBIDDEN, '该功能不在委托范围内');

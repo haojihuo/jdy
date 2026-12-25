@@ -11,13 +11,6 @@ return [
     'internal_token' => trim((string) env('INTERNAL_SERVICE_TOKEN', '')),
     'internal_token_enforce' => filter_var(env('INTERNAL_TOKEN_ENFORCE', false), FILTER_VALIDATE_BOOL),
 
-    // 附件地址签名（S06-10）：log = 没签名、过期的照样给，只记日志；enforce = 403。写错按 log
-    'link_mode' => strtolower(trim((string) env('OSS_LINK_MODE', 'log'))) === 'enforce' ? 'enforce' : 'log',
-    // 和网关、site-service 用同一个值；不写就用 OSS_RAW_TOKEN 推出来
-    'link_key' => trim((string) env('JDY2_OSS_LINK_KEY', '')),
-    // 本来就给所有人看的素材，不要签名（和网关 JDY2_FILE_PUBLIC_DOMAINS 一致）
-    'public_domains' => array_values(array_filter(array_map('trim', explode(',', (string) env('JDY2_FILE_PUBLIC_DOMAINS', 'system-app,user-avatar,weixin-message-cover,market-product,market-asset'))))),
-
     // 上传扩展名白名单（逗号分隔）；留空用 Jdy2OssUploadPolicy 里的内置清单
     'upload_allowed_extensions' => array_values(array_filter(array_map(
         static fn (string $e): string => strtolower(trim($e, " \t\n\r\0\x0B.")),

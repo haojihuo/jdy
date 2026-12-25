@@ -112,11 +112,22 @@ final class Installations
     {
         $roles = json_decode((string) ($i->bindings_json ?? ''), true);
         $depts = json_decode((string) ($i->dept_bindings_json ?? ''), true);
-        $last = DB::table('ins_snapshots')->where('installation_id', $i->id)->where('purpose', 'pre_upgrade')->orderByDesc('id')->first(['created_at', 'expires_at', 'used_at']);
-        $open = $last !== null && $last->used_at === null && $last->expires_at !== null && now()->lt($last->expires_at);
+        $last = DB::table('ins_snapshots')->where('installation_id', $i->id)->where('purpose', 'pre_upgrade')->orderByDesc('id')->first(['created_at']);
+        $open = $this->undoable((int) $i->id);
 
         return ['bindings' => (is_array($roles) ? $roles : []) + (is_array($depts) ? $depts : []),
             'upgraded_at' => $last?->created_at !== null ? (string) $last->created_at : null,
-            'rollback_until' => $open ? (string) $last->expires_at : null];
+            'rollback_until' => $open !== null ? (string) $open->expires_at : null];
+    }
+
+    /**
+     * 点「撤回升级」会撤哪一次：最近一份没用过、没过期的升级前快照。
+     * 没升成、又什么都没改过的那种不算：撤它等于没撤，客户以为撤了，其实版本没动。
+     */
+    public function undoable(int $id): ?object
+    {
+        return DB::table('ins_snapshots as s')->leftJoin('installer_tasks as t', 't.id', '=', 's.task_id')->where('s.installation_id', $id)->where('s.purpose', 'pre_upgrade')
+            ->whereNull('s.used_at')->where('s.expires_at', '>', now())->orderByDesc('s.id')->get(['s.*', 't.status as task_status'])
+            ->first(static fn ($s): bool => ! (in_array((string) $s->task_status, ['FAILED', 'COMPENSATED', 'COMPENSATE_INCOMPLETE', 'CANCELLED'], true) && (json_decode((string) $s->journal_json, true) ?: []) === []));
     }
 }

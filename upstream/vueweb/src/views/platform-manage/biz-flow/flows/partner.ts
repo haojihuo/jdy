@@ -523,7 +523,7 @@ export const partnerFlows: BizFlow[] = [
     when: '机构问怎么卖自己的应用、为什么看不到上架菜单',
     platformDuties: [
       '先看「功能开关与接入状态」：没开放时机构看不到上架菜单',
-      '开放后，在「上架申请与白名单」审核机构的上架资格',
+      '开放后，在「上架审核 → 上架资格」审核机构的上架资格',
       '在「上架审核」试用应用，再点「审核通过」或「驳回」',
     ],
     lanes: [PTN_OWNER, OPS, SYSTEM],
@@ -546,8 +546,8 @@ export const partnerFlows: BizFlow[] = [
         kind: 'decision',
         title: '给不给上架资格？',
         desc: '在「自助申请」里看机构的情况和想卖的类目，点「通过并加入白名单」或「驳回」，驳回要写原因。',
-        where: '应用市场 → 上架申请与白名单 → 自助申请',
-        path: '/platform-manage/market-applications',
+        where: '应用市场 → 上架审核 → 上架资格 → 自助申请',
+        path: '/platform-manage/market-reviews?tab=access',
         warn: '这个页面也要等功能开放后才看得到。',
         sources: ['partner.market-apply', 'overlay/vueweb/src/views/platform-manage/market-applications/index.vue'],
       },
@@ -645,7 +645,7 @@ export const partnerFlows: BizFlow[] = [
     faqs: [
       { q: '现在没开放，机构想卖应用怎么办？', a: '先告诉机构暂未开放，不要承诺时间。现在市场里卖的是平台自营应用，机构可以先做推广赚佣金。' },
       { q: '上架后想更新怎么办？', a: '重新打包一个新版本，写清更新内容再提交审核。审核期间旧版本照常卖，通过后已买的企业会收到升级提示。' },
-      { q: '上架后发现应用有问题怎么办？', a: '平台在「市场商品」里可以强制下架，要另一位员工复核。已经买了的企业不受影响。' },
+      { q: '上架后发现应用有问题怎么办？', a: '平台会在「商品管理」里申请下架，由另一位员工批准，并把原因告诉你；不同意可以在「商品管理」里申诉。已经买了的企业不受影响。' },
     ],
     related: ['plt-listing-review', 'ptn-settlement', 'ent-market-buy'],
   },

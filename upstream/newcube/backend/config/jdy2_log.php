@@ -92,6 +92,9 @@ return [
         ['POST', 'system-apps', 'system', 'system.create', 'system_app', null, 2],
         ['PUT', 'system-apps/{id}/access-members', 'system', 'system.access.update', 'system_app', 'id', 2],
         ['PUT', 'system-apps/{id}', 'system', 'system.update', 'system_app', 'id', 2],
+        ['POST', 'system-apps/{id}/close', 'system', 'system.close', 'system_app', 'id', 2], // jdy2-close: log
+        ['POST', 'system-apps/{id}/reopen', 'system', 'system.reopen', 'system_app', 'id', 2],
+        ['POST', 'system-apps/{id}/destroy', 'system', 'system.delete', 'system_app', 'id', 3],
         ['DELETE', 'system-apps/{id}', 'system', 'system.delete', 'system_app', 'id', 3],
         ['PUT', 'system-apps/{sid}/columns/{id}/publish', 'column', 'column.publish', 'column', 'id', 2],
         ['POST', 'system-apps/{sid}/columns/{id}/dashboard/definition', 'column', 'dashboard.save', 'column', 'id', 2],

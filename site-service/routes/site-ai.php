@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('v1/website/ai')->middleware((array) config('site_ai.middleware', ['site.tenant']))->group(function (): void {
     Route::get('/options', [SiteAiController::class, 'options']);
-    Route::get('/drafts/latest', [SiteAiController::class, 'latestDraft']);
     Route::get('/drafts/{id}', [SiteAiController::class, 'showDraft'])->where('id', '[A-Za-z0-9]{32}');
     Route::middleware((array) config('site_ai.feature_middleware', ['site.feature']))->group(function (): void {
         Route::post('/drafts', [SiteAiController::class, 'startDraft']);

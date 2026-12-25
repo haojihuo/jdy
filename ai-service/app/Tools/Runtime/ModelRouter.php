@@ -36,7 +36,7 @@ class ModelRouter
             case 'vision':
                 $model = $this->vision->model();
                 if ($model === '') {
-                    throw ToolException::unavailable('当前模型供应商未配置视觉模型（AI_TOOL_VISION_MODEL / ZHIPU_API_KEY），带图片的工具暂不可用');
+                    throw ToolException::unavailable('当前模型供应商未配置视觉模型（AI_TOOL_VISION_MODEL / ZHIPU_API_KEY），带图片的'.\App\Domain\Generation\ExtWords::tool().'暂不可用');
                 }
                 // 视觉模型大多不支持 response_format，靠提示词约束 + 宽松解析；vision=true → ToolRunner 用看图客户端
                 return ['model' => $model, 'tier' => $tier, 'json' => false, 'vision' => true, 'options' => $options + ['model' => $model]];

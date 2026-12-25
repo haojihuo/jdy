@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 import {
   ElButton,
@@ -15,8 +15,10 @@ import {
   ElSwitch,
   ElTooltip,
 } from 'element-plus';
-import type { JsonSchema } from '@/service/api/website';
+import type { JsonSchema, LibraryItemDto } from '@/service/api/website';
 import type { PageTreeNode } from '../website-view';
+import { LIBRARY_ALIGN_KEY, LIBRARY_PICK_KEY } from '../library/library-view';
+import { libraryItemOf } from './asset-cache';
 import ImageInput from './image-input.vue';
 import LinkInput from './link-input.vue';
 import RichtextInput from './richtext-input.vue';
@@ -111,6 +113,24 @@ const choice = computed<string | number | boolean | undefined>({
     value.value = v;
   },
 });
+
+/** 平台素材（product/50）只给大图类参数：logo、二维码这类不出现；首屏以外的横幅固定白字，默认只列配白字的图 */
+const platformImage = computed(() => ['image', 'background_image', 'poster'].includes(keyName.value));
+const onLibraryPick = inject(LIBRARY_PICK_KEY, null);
+const libraryAlign = inject(LIBRARY_ALIGN_KEY, null);
+function needsLeft(ref: unknown, name: string): boolean {
+  const item = libraryAlign && typeof ref === 'string' ? libraryItemOf(ref) : null;
+  return item ? libraryAlign!.needsLeft(item, name) : false;
+}
+const leftTip = computed(() => needsLeft(value.value, keyName.value));
+/** 列表项折叠时看不到里面的提示，在标题旁显示一个小点 */
+function itemNeedsLeft(item: unknown): boolean {
+  return Boolean(item) && typeof item === 'object' && !Array.isArray(item) && needsLeft((item as Record<string, unknown>).image, 'image');
+}
+function pickedLibrary(item: LibraryItemDto, previous: string): void {
+  onLibraryPick?.({ item, previous, owner: bag.value, name: keyName.value });
+  emit('change');
+}
 
 /**
  * object / array 没值时先给一个「游离」的缺省值显示，真改了才挂回 owner（只看不改不会往配置里加键）。
@@ -241,6 +261,7 @@ const tags = computed<string[]>({
           <div class="sf-item__head">
             <span class="sf-item__drag" title="拖动排序">⋮⋮</span>
             <span class="sf-item__name" @click="toggle(item)">{{ itemSummary(item, i) }}</span>
+            <ElTooltip v-if="itemNeedsLeft(item) && !open.has(item)" content="这张图适合文字靠左，点开可以一键改" placement="top"><button type="button" class="sf-item__dot" aria-label="这张图适合文字靠左，点开查看" @click="toggle(item)" /></ElTooltip>
             <ElTooltip content="上移" placement="top"><button type="button" class="sf-icon" @click="moveItem(i, -1)">▲</button></ElTooltip>
             <ElTooltip content="下移" placement="top"><button type="button" class="sf-icon" @click="moveItem(i, 1)">▼</button></ElTooltip>
             <button type="button" class="sf-icon sf-icon--danger" :disabled="listValue.length <= minItems" title="删除" @click="removeItem(i)">✕</button>
@@ -279,7 +300,7 @@ const tags = computed<string[]>({
         :maxlength="s.maxLength"
       />
       <RichtextInput v-else-if="widget === 'richtext'" v-model="str" :placeholder="placeholder" />
-      <ImageInput v-else-if="widget === 'image'" v-model="str" :compact="props.bare" />
+      <ImageInput v-else-if="widget === 'image'" v-model="str" :compact="props.bare" :platform="platformImage" :platform-text="keyName === 'background_image' ? 'light' : ''" :left-tip="leftTip" @library="pickedLibrary" @to-left="libraryAlign?.toLeft()" />
       <ImageInput v-else-if="widget === 'file'" v-model="str" kind="file" :compact="props.bare" />
       <div v-else-if="widget === 'color'" class="flex items-center gap-8px">
         <ElColorPicker v-model="str" :predefine="['#1F5FBF', '#F29B30', '#0F766E', '#111827', '#2563EB', '#DC2626']" />
@@ -402,6 +423,16 @@ const tags = computed<string[]>({
   cursor: grab;
   color: var(--el-text-color-placeholder);
   user-select: none;
+}
+.sf-item__dot {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 4px solid transparent;
+  border-radius: 50%;
+  background: var(--el-color-warning) padding-box;
+  cursor: pointer;
 }
 .sf-item__name {
   flex: 1;

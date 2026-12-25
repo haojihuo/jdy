@@ -169,7 +169,7 @@ onMounted(async () => {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>合作与客户</h2>
+        <h2>我的客户</h2>
         <p>请在答复时限内处理企业的合作申请（周末不计时）；超时会影响评分与名录排序。合作建立前请勿私下交换联系方式。</p>
       </div>
     </header>

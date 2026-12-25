@@ -12,6 +12,7 @@ use App\Site\SiteService;
 use App\Site\Support\SiteActor;
 use App\Site\Support\SiteAudit;
 use App\Site\Support\SiteException;
+use App\SiteDomain\Services\PlatformSite;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -35,17 +36,13 @@ class Publisher
         private readonly BindingGuard $bindings,
     ) {}
 
-    /** 发布前检查（不发布）：{ok, problems:[{code, message, path}]} */
+    /** 发布前检查（不发布）：{ok, problems:[{code, message, path, level}]}；level = warn 的只提醒，不影响能不能发 */
     public function check(Site $site, SiteActor $actor): array
     {
         $config = $this->sites->config($site);
         $problems = [];
         foreach ($this->validator->errors($config, $this->sites->validateOptions($site, $actor, true)) as $e) {
             $problems[] = ['code' => $e['code'], 'message' => $e['message'], 'path' => $e['path'], 'level' => 'fail'];
-        }
-        // 死链只告警不拦发布（公开页上这类链接渲染成 #）
-        foreach ($this->validator->deadLinks($config) as $e) {
-            $problems[] = ['code' => $e['code'], 'message' => $e['message'].'（访客点击不会跳转，建议改掉）', 'path' => $e['path'], 'level' => 'warn'];
         }
         $problems = array_merge($problems, $this->sourceProblems($site, $actor, $config));
         if ($site->offline) {
@@ -54,9 +51,8 @@ class Publisher
         if ($site->review_status === 'pending') {
             $problems[] = ['code' => 'review_pending', 'message' => '上一次发布还在审核中', 'path' => '', 'level' => 'fail'];
         }
-        $ok = array_filter($problems, static fn (array $p): bool => $p['level'] !== 'warn') === [];
 
-        return ['ok' => $ok, 'problems' => $problems];
+        return ['ok' => array_filter($problems, static fn (array $p): bool => $p['level'] !== 'warn') === [], 'problems' => $problems];
     }
 
     /** 数据来源的问题（发布前检查用）；现在核对不了的只提醒，真正发布时再拦 */
@@ -169,6 +165,7 @@ class Publisher
         if (! is_dir($this->fs->versionDir($site->id, $version->version))) {
             throw new SiteException(409, 'SITE_VERSION_GONE', '这个版本的文件已清理，请重新发布');
         }
+        app(PlatformSite::class)->assertVersion($site, $version);
         $this->goLive($site, $version, $actor, 'rollback');
 
         return $version->refresh();
@@ -181,6 +178,7 @@ class Publisher
         if ($version->status !== 'pending_review') {
             throw new SiteException(409, 'SITE_VERSION_STATE', '这个版本不在审核中');
         }
+        app(PlatformSite::class)->assertVersion($site, $version);
         $site->update(['review_status' => 'none', 'review_reason' => null]);
         $this->goLive($site->refresh(), $version, $actor, 'review_approve');
 

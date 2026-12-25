@@ -28,11 +28,6 @@ export const config = {
   fetchAllowHttp: env.FETCH_ALLOW_HTTP === 'true',
   fetchTimeoutMs: num(env.FETCH_TIMEOUT_MS, 120_000),
   maxVideoBytes: num(env.MAX_VIDEO_BYTES, 500 * 1024 * 1024),
-  /**
-   * 编辑器「示例视频」（= 模板底片）上传上限；0 / 不填 = 同 MAX_VIDEO_BYTES。
-   * jdy2 部署时设成 JDY2_PROMO_UPLOAD_MB，和平台「新建模板」直传底片同一口径（F3，V2#1）。
-   */
-  maxSampleBytes: num(env.MAX_SAMPLE_VIDEO_BYTES, 0),
   maxVideoSeconds: num(env.MAX_VIDEO_SECONDS, 600),
   maxImageBytes: num(env.MAX_IMAGE_BYTES, 20 * 1024 * 1024),
   maxImagePixels: num(env.MAX_IMAGE_PIXELS, 4096 * 4096),

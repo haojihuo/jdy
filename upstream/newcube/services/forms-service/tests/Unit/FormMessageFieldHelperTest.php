@@ -165,6 +165,69 @@ class FormMessageFieldHelperTest extends TestCase
         );
     }
 
+    /** jdy2：字段只有日期、没有时分，提醒在当天早上 9 点；公式算的和手工选的一样；带时分的字段不变 */
+    public function test_day_only_fields_remind_at_nine_in_the_morning(): void
+    {
+        $value = fn (string $format, mixed $v): string => $this->helper->dateValue(['datefield' => 'f1'], ['due' => $v], [], [self::dateField($format)]);
+        $fire = fn (string $day, string $mode, string $num, string $unit, string $format = 'YYYY-MM-DD'): string => $this->helper->computeFireDateValue(
+            ['datefield' => 'f1', 'compare' => $mode, 'comparenum' => $num, 'comparerate' => $unit], ['due' => $day], [], [self::dateField($format)]
+        );
+        foreach (['Asia/Shanghai', 'UTC', 'America/New_York'] as $tz) {
+            $old = date_default_timezone_get();
+            date_default_timezone_set($tz);
+            try {
+                foreach (['YYYY-MM-DD', ''] as $day) {
+                    foreach (['2027-01-18', '2027-01-18 08:00:00', '2027-01-18 08:00', ['value' => '2027-01-18']] as $v) {
+                        $this->assertSame('2027-01-18 09:00:00', $value($day, $v), $tz);
+                    }
+                }
+                $this->assertSame('2027-01-18 09:00:00', $value('YYYY-MM-DD', '2027-01-18 09:30:00'), $tz);
+                $this->assertSame('2027-01-18 09:30:00', $value('', '2027-01-18 09:30:00'), $tz);
+                $this->assertSame('2027-01-01 09:00:00', $value('YYYY-MM', '2027-01'), $tz);
+                foreach (['YYYY-MM-DD HH:mm', 'YYYY-MM-DD HH:mm:ss'] as $timed) {
+                    $this->assertSame('2027-01-18 09:30:00', $value($timed, '2027-01-18 09:30'), $tz);
+                    $this->assertSame('2027-01-18 08:00:00', $value($timed, '2027-01-18 08:00:00'), $tz);
+                    $this->assertSame('2027-01-18 00:00:00', $value($timed, '2027-01-18 00:00:00'), $tz);
+                    $this->assertSame('2027-01-18 00:00:00', $value($timed, '2027-01-18'), $tz);
+                }
+                $this->assertSame('', $value('YYYY-MM-DD', ''), $tz);
+                foreach (['', ' 08:00:00'] as $tail) {
+                    // 提前、推后几天的在那天 9 点；跨月、跨年、闰年
+                    $this->assertSame('2027-01-15 09:00:00', $fire('2027-01-18'.$tail, 'before', '3', 'day'), $tz);
+                    $this->assertSame('2027-02-27 09:00:00', $fire('2027-03-02'.$tail, 'before', '3', 'day'), $tz);
+                    $this->assertSame('2028-02-29 09:00:00', $fire('2028-03-02'.$tail, 'before', '2', '天'), $tz);
+                    $this->assertSame('2026-12-31 09:00:00', $fire('2027-01-01'.$tail, 'before', '1', 'day'), $tz);
+                    $this->assertSame('2027-05-01 09:00:00', $fire('2027-04-30'.$tail, 'after', '1', 'day'), $tz);
+                    // 按小时、分钟的照规则来，从 0 点算：随手拍的三条日期提醒都这样落在 9 点
+                    $this->assertSame('2027-01-17 09:00:00', $fire('2027-01-18'.$tail, 'before', '15', 'hour'), $tz);
+                    $this->assertSame('2027-01-18 09:00:00', $fire('2027-01-18'.$tail, 'after', '9', 'hour'), $tz);
+                    $this->assertSame('2027-01-19 09:00:00', $fire('2027-01-18'.$tail, 'after', '33', 'hour'), $tz);
+                    $this->assertSame('2027-01-31 23:30:00', $fire('2027-02-01'.$tail, 'before', '30', 'minute'), $tz);
+                }
+                $this->assertSame('2027-01-18 07:30:00', $fire('2027-01-18 09:30', 'before', '2', 'hour', 'YYYY-MM-DD HH:mm'), $tz);
+                $this->assertSame('2027-01-15 09:30:00', $fire('2027-01-18 09:30', 'before', '3', 'day', 'YYYY-MM-DD HH:mm'), $tz);
+            } finally {
+                date_default_timezone_set($old);
+            }
+        }
+    }
+
+    /** jdy2：老单子的「2027-01-18 08:00:00」存成「2027-01-18」不算改过日期，已经排好的提醒不重排 */
+    public function test_same_day_in_two_spellings_is_not_a_date_change(): void
+    {
+        $changed = fn (string $format, string $a, string $b): bool => $this->helper->dateChanged(['datefield' => 'f1'], ['due' => $a], ['due' => $b], [], [self::dateField($format)]);
+        $this->assertFalse($changed('YYYY-MM-DD', '2027-01-18 08:00:00', '2027-01-18'));
+        $this->assertFalse($changed('', '2027-01-18 08:00:00', '2027-01-18'));
+        $this->assertTrue($changed('YYYY-MM-DD', '2027-01-18 08:00:00', '2027-01-19'));
+        $this->assertTrue($changed('YYYY-MM-DD', '2027-01-18', '2027-01-17'));
+        $this->assertTrue($changed('YYYY-MM-DD HH:mm', '2027-01-18 08:00', '2027-01-18 09:00'));
+    }
+
+    private static function dateField(string $format): array
+    {
+        return ['id' => 'f1', 'code' => 'due', 'label' => '到期日', 'type' => 'date_time', 'specialSettings' => $format === '' ? [] : ['format' => $format]];
+    }
+
     public function test_stringify_date_normalizes_four_widget_formats(): void
     {
         $this->assertSame('2026-09-01 00:00:00', $this->helper->stringifyDate('2026-09'));

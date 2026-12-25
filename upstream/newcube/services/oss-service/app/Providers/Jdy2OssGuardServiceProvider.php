@@ -46,6 +46,10 @@ class Jdy2OssGuardServiceProvider extends ServiceProvider
 
         Route::middleware('api')->prefix('api/v1')->group(function (): void {
             Route::get('/internal/jdy2/oss/files/{id}/owner', [Jdy2OssOwnerController::class, 'show'])->whereNumber('id');
+            Route::post('/internal/jdy2/oss/files/mark-used', [Jdy2OssOwnerController::class, 'markUsed']);
+            Route::get('/internal/jdy2/oss/recycle-bin', [Jdy2OssOwnerController::class, 'recycleBin']);
+            Route::get('/internal/jdy2/oss/trashed-systems', [\App\Http\Controllers\Jdy2TrashedSystemsController::class, 'show']);
+            Route::post('/internal/jdy2/oss/trashed-systems', [\App\Http\Controllers\Jdy2TrashedSystemsController::class, 'store']);
             // 大文件分片上传（见 Jdy2ChunkUploadController）
             Route::post('/oss/uploads', [Jdy2ChunkUploadController::class, 'store']);
             Route::post('/oss/uploads/{uploadId}/parts/{n}', [Jdy2ChunkUploadController::class, 'part'])->where(['uploadId' => '[a-f0-9]{32}', 'n' => '[0-9]{1,5}']);

@@ -254,7 +254,7 @@ SPEC;
         $cc = is_array($op['cc'] ?? null) ? $op['cc'] : [];
         $mode = (string) ($cc['mode'] ?? '');
 
-        if (! in_array($mode, ['memberField', 'deptLeader', 'initiator'], true)) {
+        if (! in_array($mode, ['memberField', 'deptLeader', 'initiator', 'member'], true)) {
             throw PatchRejectedException::of(
                 '抄送人只能是主管、单据上的人员项或发起人。',
                 'cc.mode 取 deptLeader（带 deptLeaderLevel）/ memberField（带 memberFieldCode）/ initiator；要抄送某个固定的人，先 add_field 一个人员项再按它抄送。',

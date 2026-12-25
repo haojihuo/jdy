@@ -207,15 +207,9 @@ class Jdy2PartnerGatewayTest extends TestCase
     public function test_path_traversal_and_internal_variants_rejected(): void
     {
         $this->fakeDownstream();
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/partner/coop/..%2F..%2Finternal')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/partner/coop/..%2F..%2Finternal')->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/partner/coop/..%2F..%2Finternal')->assertStatus(400);
         $this->withHeaders(self::AUTH)->getJson('/api/v1/partner/internal/partner/menu-context')->assertStatus(404);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/partner//Internal/menu-context')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->withHeaders(self::AUTH)->getJson('/api/v1/partner//Internal/menu-context')->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
         $this->assertSame([], $this->forwardCalls());
     }
 
@@ -277,10 +271,7 @@ class Jdy2PartnerGatewayTest extends TestCase
         $this->withHeaders(self::AUTH)->postJson('/api/v1/partner/admin/flow/flows', [])->assertStatus(403)->assertJson(['code' => 'PLATFORM_ONLY']);
         // 大小写 / 重复斜杠变体
         $this->fakeDownstream(12, 5, '企业超级管理员', platform: false);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/partner//Admin/score/rules')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->withHeaders(self::AUTH)->getJson('/api/v1/partner//Admin/score/rules')->assertStatus(403);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
         $this->assertSame([], $this->forwardCalls());
     }
 
@@ -474,6 +465,31 @@ class Jdy2PartnerGatewayTest extends TestCase
         });
         $out = $this->runMenu(self::BASE);
         $this->assertContains('partner-center', array_column($out, 'routeKey'));
+    }
+
+    /** partner 通知「12 号企业变了」：12 号立刻重拉（旧结果也作废），别的企业照用缓存；口令不对当接口不存在 */
+    public function test_menu_changed_notice_clears_only_that_company(): void
+    {
+        $calls = fn (int $cid) => count(array_filter($this->partnerCalls, fn ($r) => str_contains($r->url(), 'menu-context') && str_contains($r->url(), 'company_id='.$cid)));
+        $this->fakeMenuContext(['service_provider' => true, 'partner_center' => ['visible' => false], 'platform' => []]);
+        $this->runMenu(self::BASE, 12);
+        $this->runMenu(self::BASE, 13);
+        $this->assertSame([1, 1], [$calls(12), $calls(13)]);
+
+        $url = '/api/v1/internal/jdy2/partner/menu-changed';
+        $this->postJson($url, ['company_id' => 12])->assertStatus(404);
+        $this->postJson($url, ['company_id' => 12], ['X-Partner-Internal-Token' => 'wrong'])->assertStatus(404);
+        $this->runMenu(self::BASE, 12);
+        $this->assertSame(1, $calls(12), '口令不对不能清缓存');
+        foreach ([[], ['company_id' => 0], ['company_id' => '*'], ['company_id' => [12, 13]]] as $bad) {
+            $this->postJson($url, $bad, ['X-Partner-Internal-Token' => 'pint-token'])->assertStatus(422);
+        }
+
+        $this->postJson($url, ['company_id' => 12], ['X-Partner-Internal-Token' => 'pint-token'])->assertOk();
+        $this->runMenu(self::BASE, 12);
+        $this->runMenu(self::BASE, 13);
+        $this->assertSame([2, 1], [$calls(12), $calls(13)]);
+        $this->assertGreaterThan(PartnerClient::MENU_STALE_TTL, PartnerClient::MENU_VERSION_TTL);
     }
 
     public function test_menu_not_configured_gives_directory_only(): void

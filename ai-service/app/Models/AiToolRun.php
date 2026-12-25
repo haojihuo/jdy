@@ -24,6 +24,18 @@ class AiToolRun extends Model
 
     protected $table = 'ai_tool_runs';
 
+    /** 判失败的地方有好几处（跑的时候、任务超时、查询时发现早就断了），都从这里冲回：没做成的不扣点 */
+    protected static function booted(): void
+    {
+        static::updating(static function (self $run): void {
+            if ($run->isDirty('status') && $run->status === self::STATUS_FAILED && (bool) config('extensions.enabled', false)) {
+                \App\Billing\ChargeScope::refundRef('tool_run', (int) $run->id);
+                $run->points = $run->ledgerPoints();
+                AiToolRunStep::query()->where('run_id', $run->id)->where('points', '>', 0)->update(['points' => 0]);
+            }
+        });
+    }
+
     protected $fillable = [
         'company_id', 'user_id', 'tool_id', 'tool_version', 'kind', 'status', 'context', 'inputs_digest',
         'outputs', 'accepted', 'model', 'points', 'duration_ms', 'error', 'mode', 'steps_total', 'error_code',

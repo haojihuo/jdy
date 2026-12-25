@@ -42,6 +42,7 @@ class SystemAppsEngineController extends Controller
         if (is_string($keyword) && $keyword !== '') {
             $query['keyword'] = $keyword;
         }
+        $query['state'] = in_array($request->query('state'), ['closed', 'all'], true) ? $request->query('state') : 'active'; // jdy2-close: list state
 
         $r = Http::timeout(20)
             ->withHeaders([
@@ -108,7 +109,7 @@ class SystemAppsEngineController extends Controller
                 'X-Company-Id' => (string) $companyId,
                 'X-User-Id' => (string) $userId,
             ])
-            ->get(rtrim((string) config('atomic.company_url'), '/').'/api/v1/system-apps/designable');
+            ->get(rtrim((string) config('atomic.company_url'), '/').'/api/v1/system-apps/designable', in_array($request->query('state'), ['closed', 'all'], true) ? ['state' => $request->query('state')] : []); // jdy2-close: designable state
 
         return response()->json($r->json(), $r->status());
     }
@@ -298,28 +299,7 @@ class SystemAppsEngineController extends Controller
             ], 401);
         }
 
-        $url = rtrim((string) config('atomic.company_url'), '/').'/api/v1/system-apps/'.$id;
-
-        $r = Http::timeout(20)
-            ->withHeaders([
-                'X-Company-Id' => (string) $companyId,
-                'X-User-Id' => (string) $userId,
-            ])
-            ->delete($url);
-
-        $deleted = $r->json();
-        if ($r->successful() && is_array($deleted)) {
-            $formColumnIds = array_map('intval', (array) ($deleted['deleted_form_column_ids'] ?? []));
-            if ($formColumnIds !== []) {
-                $deleted['push_task_stop'] = $this->pushTaskStopper->stop(
-                    $companyId,
-                    $id,
-                    $formColumnIds,
-                    (string) $request->bearerToken()
-                );
-            }
-        }
-
-        return response()->json($deleted, $r->status());
+        // jdy2-close: no direct delete —— 真正的删除在 Jdy2SystemCloseController::destroy
+        return response()->json(['code' => 'SYSTEM_DELETE_NEEDS_CLOSE', 'message' => '请先关闭系统，再到「已关闭」里删除'], 409);
     }
 }

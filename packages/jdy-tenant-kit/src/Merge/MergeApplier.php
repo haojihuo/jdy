@@ -163,6 +163,10 @@ final class MergeApplier
             $app = $this->appIdFor((string) $o['system']);
             $parent = $o['parent'] !== null && str_starts_with((string) $o['parent'], 'col:') ? $this->resolve((string) $o['parent']) : null;
             $id = $this->writer->createColumn($app, (string) $o['data']['node_type'], (string) $o['data']['name'], $parent, $tag.':'.Ids::of($key));
+            // 建栏目的接口遇到同编号会把老栏目还回来。还回来的是动手前就有的、或这次已经用掉的：当场停下，不写内容、不记补偿（记了撤回时会把它删掉）
+            if ($this->base->has('col:'.$id) || in_array($id, array_filter($this->idMap, static fn ($k) => str_starts_with((string) $k, 'col:'), ARRAY_FILTER_USE_KEY), true)) {
+                throw new WriteFailure('columns', (string) $key, '新栏目「'.$o['data']['name'].'」没有建成，系统给回的是已有的栏目，已停下，没有动它');
+            }
             $this->idMap[$key] = $id;
             $this->record(['op' => 'column_created', 'app' => $app, 'col' => $id, 'key' => $key], '新增栏目「'.$o['data']['name'].'」');
         }

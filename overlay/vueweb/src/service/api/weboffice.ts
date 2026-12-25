@@ -35,10 +35,7 @@ export interface WebOfficeDocument {
   office_type: WebOfficeType;
   office_type_name: 'Writer' | 'Spreadsheet' | 'Presentation' | 'Pdf';
   source_type: string;
-  /** 只有自己登记的文档才返回 */
   dedupe_key: string | null;
-  /** 能不能设置分享（创建人、企业超级管理员） */
-  can_share?: boolean;
   /** 页脚已锁定（见 CreateWebOfficeDocumentInput.lockFooter） */
   lock_footer: boolean;
   version: number;
@@ -147,42 +144,6 @@ export async function issueWebOfficeToken(fileId: string, editable = true) {
     url(`/documents/${fileId}/token`),
     { editable },
     { headers: headers({ 'Content-Type': 'application/json' }) },
-  );
-  return res.data.data;
-}
-
-export interface WebOfficeGrant {
-  user_id: number;
-  user_name: string;
-  can_edit: boolean;
-  /** shared 创建人分享；source 这个人手里有同一份源文件，自动只读 */
-  basis: string;
-}
-
-export async function fetchWebOfficeGrants(fileId: string) {
-  const res = await axios.get<{ data: WebOfficeGrant[] }>(url(`/documents/${fileId}/grants`), {
-    headers: headers(),
-  });
-  return res.data.data;
-}
-
-export async function saveWebOfficeGrants(
-  fileId: string,
-  users: { id: number; name: string }[],
-  canEdit: boolean,
-) {
-  const res = await axios.put<{ data: WebOfficeGrant[] }>(
-    url(`/documents/${fileId}/grants`),
-    { user_ids: users.map((u) => u.id), names: users.map((u) => u.name), can_edit: canEdit },
-    { headers: headers({ 'Content-Type': 'application/json' }) },
-  );
-  return res.data.data;
-}
-
-export async function removeWebOfficeGrant(fileId: string, userId: number) {
-  const res = await axios.delete<{ data: WebOfficeGrant[] }>(
-    url(`/documents/${fileId}/grants/${userId}`),
-    { headers: headers() },
   );
   return res.data.data;
 }

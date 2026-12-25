@@ -1,12 +1,16 @@
 <template>
 	<view class="aggregate-page" :style="pageShellStyle">
 		<AggregatePageSkeleton v-if="loading" />
-		<view v-else-if="loadError" class="state-wrap">
-			<text class="state-text">{{ loadError }}</text>
-		</view>
-		<view v-else-if="emptyMessage" class="state-wrap">
-			<text class="state-text">{{ emptyMessage }}</text>
-		</view>
+		<column-state v-else-if="loadError" :system-id="systemAppId" :column-id="columnId" :message="loadError" @retry="reloadPage()">
+			<view class="state-wrap">
+				<text class="state-text">{{ loadError }}</text>
+			</view>
+		</column-state>
+		<column-state v-else-if="emptyMessage" :system-id="systemAppId" :column-id="columnId" kind="unready">
+			<view class="state-wrap">
+				<text class="state-text">{{ emptyMessage }}</text>
+			</view>
+		</column-state>
 		<view v-else-if="detailRow" class="detail-page">
 			<view
 				class="detail-list"
@@ -207,9 +211,11 @@
 							</view>
 						</view>
 					</view>
-					<view v-if="!filteredRows.length" class="list-empty">
-						<text class="list-empty__text">{{ emptyListText }}</text>
-					</view>
+					<column-state v-if="!filteredRows.length" :system-id="nothingAtAll ? systemAppId : ''" :column-id="columnId" kind="stat">
+						<view class="list-empty">
+							<text class="list-empty__text">{{ emptyListText }}</text>
+						</view>
+					</column-state>
 					<view v-else-if="loadingMore" class="list-loading-more">
 						<text class="list-loading-more__text">加载中…</text>
 					</view>
@@ -287,9 +293,11 @@
 									</view>
 								</view>
 							</scroll-view>
-							<view v-if="!filteredRows.length" class="list-empty list-empty--table">
-								<text class="list-empty__text">{{ emptyListText }}</text>
-							</view>
+							<column-state v-if="!filteredRows.length" :system-id="nothingAtAll ? systemAppId : ''" :column-id="columnId" kind="stat">
+								<view class="list-empty list-empty--table">
+									<text class="list-empty__text">{{ emptyListText }}</text>
+								</view>
+							</column-state>
 						</scroll-view>
 						<view v-if="tableLoading" class="table-loading">
 							<view class="table-loading__spinner" />
@@ -482,6 +490,7 @@
 <script setup>
 import { computed, getCurrentInstance, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { onReady } from '@dcloudio/uni-app'
+import ColumnState from '@/components/column-state/column-state.vue'
 import MobileChoiceSheet from '@/components/mobile-choice-sheet/MobileChoiceSheet.vue'
 import AggregatePageSkeleton from './AggregatePageSkeleton.vue'
 import {
@@ -788,6 +797,9 @@ const clientMetaHint = computed(() => {
 	}
 	return hints.join('；')
 })
+
+/** 一条数都没有（不是筛没了）：开了新首页的系统说清数从哪来 */
+const nothingAtAll = computed(() => !rows.value.length && !hasActiveClientFilters.value)
 
 const emptyListText = computed(() => {
 	if (rows.value.length && hasActiveClientFilters.value) {

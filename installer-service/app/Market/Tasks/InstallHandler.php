@@ -3,6 +3,7 @@
 namespace App\Market\Tasks;
 
 use App\Market\Support\UndoScope;
+use App\Market\Support\UsageCheck;
 use App\Market\Ports\PortContext;
 use App\Support\InstallerException;
 use App\Tasks\TaskContext;
@@ -15,8 +16,21 @@ use Jdy2\TenantKit\Portable\PackageInstaller;
  * 安装令牌在建任务时已核（ins_task_ext.token_json）；sandbox 安装不需要令牌，但只能装进登记在册的沙箱企业，且装完对象一律停用外发（kit sandbox 选项）。
  * 事件：installation.created → succeeded / partial / failed / rolled_back / rollback_incomplete，data 带 system_ids、tool_ids、version_id、target_kind、todo。
  */
-final class InstallHandler extends MarketHandler
+final class InstallHandler extends MarketHandler implements ChecksUsage
 {
+    /** 建任务时的快查；真正算数的那次在 InstallService::install()（拿着企业锁） */
+    public function checkUsage(array $payload): void
+    {
+        $pkg = $this->repo->inspect((string) $payload['package_sha256'])['package'];
+        if ($pkg->kind() === 'bundle') {
+            return;
+        }
+        $t = (array) ($payload['target'] ?? []);
+        $tk = $this->installer->targetKind($pkg->kind(), (string) ($t['kind'] ?? ''));
+        $usage = app(UsageCheck::class);
+        $usage->guard((int) $payload['company_id'], $usage->demand($pkg, $tk), in_array($tk, ['into_system', 'onto_form'], true) ? (int) ($t['system_id'] ?? 0) : 0);
+    }
+
     public function validate(array $payload): array
     {
         $this->requireInt($payload, 'company_id');
@@ -36,6 +50,9 @@ final class InstallHandler extends MarketHandler
         $spec = $p + ['operator_id' => (int) ($p['operator_id'] ?? 0), 'require_signed' => ! ($sandbox && ! empty($p['allow_unsigned']))];
         $fields = ['license_id' => $p['license_id'] ?? null];
         try {
+            if (! $sandbox || ! empty($p['trial_no'])) { // 审核、冒烟用的沙箱安装不管召回
+                $this->market->assertNotRecalled([$p['version_id'] ?? null]);
+            }
             $res = $this->step($ctx, 'install', fn () => $this->installer->install($ctx, $spec, $this->ext($ctx)?->installation_id ? (int) $this->ext($ctx)->installation_id : null));
         } catch (InstallerException $e) {
             $ctx->log('安装前检查没通过：'.$e->getMessage(), 'error', 'precheck');

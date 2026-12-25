@@ -37,16 +37,7 @@ abstract class CoreTestCase extends TestCase
     /** true 时 billing 一律 503（模拟故障） */
     protected bool $billingDown = false;
 
-    /** true 时建单照常建成、但应答丢失（503），用来重现「钱能付、本地没单号」 */
-    protected bool $loseCreateReply = false;
-
-    /** true 时按幂等键反查一律 503 */
-    protected bool $lookupDown = false;
-
-    /** true 时假 billing 按真实规则回放幂等键、关单改状态（已付的 409）；默认保持老用例的宽松行为 */
-    protected bool $strictBilling = false;
-
-    /** 测试自定义 billing 应答：fn (string $method, string $path, array $body, int $companyId): ?\Illuminate\Http\Client\Response|PromiseInterface，返回 null 走默认 */
+    /** 测试自定义 billing 应答：fn (string $method, string $path, array $body): ?\Illuminate\Http\Client\Response|PromiseInterface，返回 null 走默认 */
     protected ?\Closure $billingHook = null;
 
     protected function setUp(): void
@@ -68,7 +59,7 @@ abstract class CoreTestCase extends TestCase
                 }
                 $this->billingCalls[] = ['method' => $r->method(), 'path' => strtok($path, '?'), 'body' => $r->data()];
                 $ok = fn (array $data) => Http::response(['code' => 'OK', 'message' => 'ok', 'data' => $data]);
-                if ($this->billingHook !== null && ($custom = ($this->billingHook)($r->method(), (string) strtok($path, '?'), $r->data(), (int) ($r->header('X-Company-Id')[0] ?? 0))) !== null) {
+                if ($this->billingHook !== null && ($custom = ($this->billingHook)($r->method(), (string) strtok($path, '?'), $r->data())) !== null) {
                     return $custom;
                 }
                 if ($r->method() === 'GET' && str_starts_with($path, '/typed-wallets/')) {
@@ -79,33 +70,6 @@ abstract class CoreTestCase extends TestCase
 
                     return $ok(['wallets' => $list]);
                 }
-                if ($r->method() === 'GET' && strtok($path, '?') === '/orders-by-key') {
-                    if ($this->lookupDown) {
-                        return Http::response(['code' => 'ERR', 'message' => 'down'], 503);
-                    }
-                    parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
-                    $o = collect($this->billingOrders)->first(fn ($o) => ($o['idempotency_key'] ?? null) === ($q['idempotency_key'] ?? ''));
-
-                    return $ok(['found' => $o !== null, 'order' => $o]);
-                }
-                if ($this->strictBilling && $r->method() === 'POST' && preg_match('#^/orders/([^/?]+)/close$#', $path, $mm) && isset($this->billingOrders[$mm[1]])) {
-                    if ($this->billingOrders[$mm[1]]['status'] === 'PAID') {
-                        return Http::response(['code' => 'STATE_CONFLICT', 'message' => '只有待支付的订单能关闭', 'data' => ['state' => 'PAID']], 409);
-                    }
-                    $this->billingOrders[$mm[1]]['status'] = 'CLOSED';
-
-                    return $ok($this->billingOrders[$mm[1]]);
-                }
-                if ($this->strictBilling && $r->method() === 'POST' && $path === '/orders') {
-                    $old = collect($this->billingOrders)->first(fn ($o) => ($o['idempotency_key'] ?? null) === $r->data()['idempotency_key']);
-                    if ($old !== null && $this->loseCreateReply) {
-                        return Http::response('', 504);
-                    }
-                    if ($old !== null) {
-                        return $old['amount_cents'] === (int) $r->data()['amount_cents'] ? $ok($old + ['duplicate' => true])
-                            : Http::response(['code' => 'IDEMPOTENCY_CONFLICT', 'message' => '这个幂等键已经建过另一张单', 'data' => ['order_no' => $old['order_no']]], 409);
-                    }
-                }
                 if ($r->method() === 'POST' && ($path === '/orders' || $path === '/penalties')) {
                     $this->orderSeq++;
                     $no = ($path === '/penalties' ? 'PN' : 'BO').str_pad((string) $this->orderSeq, 6, '0', STR_PAD_LEFT);
@@ -113,12 +77,7 @@ abstract class CoreTestCase extends TestCase
                         'order_no' => $no, 'company_id' => (int) ($r->data()['company_id'] ?? $r->header('X-Company-Id')[0] ?? 0),
                         'type' => $path === '/penalties' ? 'PENALTY' : ($r->data()['type'] ?? null), 'amount_cents' => (int) ($r->data()['amount_cents'] ?? 0),
                         'status' => 'PENDING', 'refunded_cents' => 0,
-                        'idempotency_key' => $r->data()['idempotency_key'] ?? null, 'ref_type' => $r->data()['ref_type'] ?? null, 'ref_id' => $r->data()['ref_id'] ?? null,
                     ] + ($path === '/penalties' ? ['penalty' => ['status' => 'FROZEN']] : []);
-
-                    if ($this->loseCreateReply) {
-                        return Http::response('', 504);
-                    }
 
                     return $ok(['order_no' => $no, 'status' => 'PENDING', 'amount_cents' => $r->data()['amount_cents'] ?? 0, 'pay_url' => '/pay']
                         + ($path === '/penalties' ? ['type' => 'PENALTY', 'penalty' => ['status' => 'FROZEN']] : []));

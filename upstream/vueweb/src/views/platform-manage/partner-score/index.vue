@@ -75,6 +75,7 @@ import {
 } from '@/service/api/partner-score';
 import ScorePanel from '../../partner-center/score/components/score-panel.vue';
 import ModelEditor from './components/model-editor.vue';
+import { needsSecondPerson, suggestionOutcome } from '@/components/partner/approve-outcome';
 import TagRuleBuilder from './components/tag-rule-builder.vue';
 
 /**
@@ -301,13 +302,39 @@ async function loadRules() {
     handlePartnerError(e, '加载规则失败');
   }
 }
-async function saveRule(r: PenaltyRule) {
+const WAIT_SECOND = '已提交，等另一位同事批准后生效';
+/** 会让自动处罚更容易触发的改动要第二个人批准；页面不判断，都写原因，由后端决定 */
+async function askReason(title: string): Promise<string | null> {
   try {
-    await savePenaltyRule(r.code, r);
-    ElMessage.success(`已保存「${r.name}」`);
+    const { value } = await ElMessageBox.prompt('请写修改原因。会让自动处罚生效或更容易触发的改动，要另一位同事批准后才生效。', title, {
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+      inputValidator: (v) => {
+        const n = [...String(v ?? '').trim()].length;
+        return n === 0 ? '先写原因' : n > 200 ? '最多 200 个字' : true;
+      },
+    });
+    return String(value).trim();
+  } catch {
+    return null;
+  }
+}
+const savingRule = ref('');
+async function saveRule(r: PenaltyRule) {
+  if (savingRule.value) return;
+  const reason = await askReason(`修改处罚规则「${r.name}」`);
+  if (!reason) return;
+  savingRule.value = r.code;
+  try {
+    if (needsSecondPerson(await savePenaltyRule(r.code, { ...r, reason }))) {
+      ElMessage.warning(WAIT_SECOND);
+      await loadRules(); // 规则还没变，换回现在生效的样子
+    } else ElMessage.success(`已保存「${r.name}」`);
   } catch (e) {
     handlePartnerError(e, '保存失败');
     await loadRules();
+  } finally {
+    savingRule.value = '';
   }
 }
 function triggerText(r: PenaltyRule) {
@@ -409,13 +436,25 @@ async function loadSettings() {
     handlePartnerError(e, '加载设置失败');
   }
 }
+const savingSettings = ref(false);
 async function submitSettings() {
-  if (!settings.value) return;
+  if (!settings.value || savingSettings.value) return;
+  const reason = await askReason('修改评分设置');
+  if (!reason || !settings.value) return;
+  savingSettings.value = true;
   try {
-    settings.value = await saveSettings(settings.value);
-    ElMessage.success('已保存');
+    const r = await saveSettings({ ...settings.value, reason });
+    if (needsSecondPerson(r)) {
+      ElMessage.warning(WAIT_SECOND);
+      await loadSettings();
+    } else {
+      settings.value = r as ScoreSettings;
+      ElMessage.success('已保存');
+    }
   } catch (e) {
     handlePartnerError(e, '保存失败');
+  } finally {
+    savingSettings.value = false;
   }
 }
 const USE_LABELS: Record<keyof ScoreSettings['uses'], string> = {
@@ -445,12 +484,14 @@ async function loadSuggestions() {
 async function onSuggestion(s: Suggestion, action: 'confirm' | 'dismiss') {
   try {
     const { value } = await ElMessageBox.prompt(
-      action === 'confirm' ? `确认后将执行：${s.action}（调用伙伴生命周期）` : '忽略这条建议',
+      action === 'confirm'
+        ? `${s.action}。${s.status === 'CONFIRMED' ? '已有一位同事确认过，你确认后马上执行；第一位确认的人不能自己再确认。' : '清退、冻结类建议要两位同事先后确认才执行。'}`
+        : '忽略这条建议',
       action === 'confirm' ? '确认执行' : '忽略',
       { inputPlaceholder: '备注（选填）' },
     );
-    await handleSuggestion(s.id, action, value ?? '');
-    ElMessage.success('已处理');
+    const o = suggestionOutcome(await handleSuggestion(s.id, action, value ?? ''), action);
+    ElMessage({ type: o.type, message: o.text, duration: o.type === 'success' ? 3000 : 6000 });
     await loadSuggestions();
   } catch (e) {
     if (e === 'cancel' || e === 'close') return;
@@ -666,7 +707,7 @@ onMounted(() => {
               <template #default="{ row }"><ElSwitch v-model="row.enabled" size="small" /></template>
             </ElTableColumn>
             <ElTableColumn label="" width="80">
-              <template #default="{ row }"><ElButton link type="primary" @click="saveRule(row)">保存</ElButton></template>
+              <template #default="{ row }"><ElButton link type="primary" :loading="savingRule === row.code" @click="saveRule(row)">保存</ElButton></template>
             </ElTableColumn>
           </ElTable>
         </ElTabPane>
@@ -749,7 +790,7 @@ onMounted(() => {
             <ElFormItem label="处罚申诉期（自然日）"><ElInputNumber v-model="settings.complaint_sla.appeal_days" :min="1" /></ElFormItem>
             <ElFormItem label="评价有效期（天）"><ElInputNumber v-model="settings.review_window_days" :min="1" :max="365" /></ElFormItem>
             <ElFormItem>
-              <ElButton type="primary" @click="submitSettings">保存设置</ElButton>
+              <ElButton type="primary" :loading="savingSettings" @click="submitSettings">保存设置</ElButton>
             </ElFormItem>
           </ElForm>
         </ElTabPane>
@@ -779,8 +820,9 @@ onMounted(() => {
             </ElTableColumn>
             <ElTableColumn label="操作" width="130" fixed="right">
               <template #default="{ row }">
-                <template v-if="row.status === 'OPEN'">
-                  <ElButton link type="primary" @click="onSuggestion(row, 'confirm')">确认</ElButton>
+                <!-- 清退、冻结：第一个人确认后是 CONFIRMED，另一位同事再确认一次才执行 -->
+                <template v-if="row.status === 'OPEN' || row.status === 'CONFIRMED'">
+                  <ElButton link type="primary" @click="onSuggestion(row, 'confirm')">{{ row.status === 'CONFIRMED' ? '再次确认' : '确认' }}</ElButton>
                   <ElButton link @click="onSuggestion(row, 'dismiss')">忽略</ElButton>
                 </template>
               </template>

@@ -5,7 +5,6 @@ import {
   ElInput,
   ElInputNumber,
   ElMessage,
-  ElMessageBox,
   ElTabPane,
   ElTable,
   ElTableColumn,
@@ -15,13 +14,13 @@ import {
 import { Plus, Refresh } from '@element-plus/icons-vue';
 import { formatDateTime } from '@/components/billing/billing-format';
 import { SellerFeatureOff, featureName, handleSellerError, isFeatureOff } from '@/components/market-seller';
-import { actSearchMiss, fetchRankWeights, fetchSearchTerms, fetchSynonyms, saveRankWeights, saveSynonyms } from '@/service/api/market-admin';
+import { fetchRankWeights, fetchSearchTerms, fetchSynonyms, saveRankWeights, saveSynonyms } from '@/service/api/market-admin';
 
 /**
  * 平台管理 · 应用市场 · 搜索运营（契约 §8 platform-manage_market-search；后端 MB Discovery）。
  *
  * - 搜索词：热门词、点击率；
- * - 无结果词：转同义词（让已有商品被搜到）/ 忽略 / 记为需求（进需求热词，伙伴端「需求热词」可见，引导供给）；
+ * - 无结果词：只看；要让已有商品被搜到，到「同义词」里加一组；
  * - 需求热词：只看；
  * - 同义词：一组词互为同义，整体保存；
  * - 排序权重：按 MB 的权重键（相关度、销量、评分、安装成功率……）改数字，整体保存。改完次日 market:rank 离线打分生效。
@@ -50,23 +49,6 @@ async function loadTerms(kind: TermKind) {
     catchOff(e, '加载搜索词失败');
   } finally {
     loading.value = false;
-  }
-}
-
-async function handleMiss(t: Api.MarketAdmin.SearchTerm, action: 'synonym' | 'ignore' | 'demand') {
-  try {
-    const body: Record<string, any> = { action };
-    if (action === 'synonym') {
-      const { value } = await ElMessageBox.prompt(`把「${t.term}」作为哪个词的同义词？（买家搜它时按这个词出结果）`, '转同义词', {
-        inputValidator: (v) => !!v?.trim() || '请填写目标词',
-      });
-      body.target = value.trim();
-    }
-    await actSearchMiss(t.term, body);
-    ElMessage.success('已处理');
-    loadTerms('misses');
-  } catch (e) {
-    if (e !== 'cancel' && e !== 'close') handleSellerError(e, '操作失败');
   }
 }
 
@@ -156,7 +138,7 @@ onMounted(() => onTab(tab.value));
     <div class="pp-head">
       <div>
         <h2>搜索运营</h2>
-        <p>处理无结果词、维护同义词与排序权重，让买家搜得到、伙伴知道市场缺什么。</p>
+        <p>看买家搜什么、维护同义词与排序权重，让买家搜得到、伙伴知道市场缺什么。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" @click="reload">刷新</ElButton>
@@ -222,13 +204,6 @@ onMounted(() => onTab(tab.value));
         </ElTableColumn>
         <ElTableColumn label="最近搜索" width="150">
           <template #default="{ row }">{{ formatDateTime(row.last_at) }}</template>
-        </ElTableColumn>
-        <ElTableColumn v-if="tab === 'misses'" label="" width="220" fixed="right">
-          <template #default="{ row }">
-            <ElButton link type="primary" @click="handleMiss(row, 'synonym')">转同义词</ElButton>
-            <ElButton link type="success" @click="handleMiss(row, 'demand')">记为需求</ElButton>
-            <ElButton link @click="handleMiss(row, 'ignore')">忽略</ElButton>
-          </template>
         </ElTableColumn>
       </ElTable>
     </div>

@@ -176,6 +176,11 @@ public class MybatisMarketQrStore implements MarketQrStore {
     }
 
     @Override
+    public boolean moduleLocked(long configId) {
+        return new QrModuleLock(operationLogMapper).isLocked(configId);
+    }
+
+    @Override
     public void recordOperation(long configId, String action, String operatorId, String operatorName, String summary) {
         configOperationLogService.record(configId, action, operatorId, operatorName, summary);
     }

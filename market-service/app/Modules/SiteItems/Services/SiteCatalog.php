@@ -2,6 +2,7 @@
 
 namespace App\Modules\SiteItems\Services;
 
+use App\Modules\Catalog\Services\Catalog;
 use App\Modules\SiteItems\Support\SiteTypes;
 use App\Support\Clock;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +40,7 @@ final class SiteCatalog
             ->get(['p.id', 'p.code', 'p.title', 'p.subtitle', 'p.icon', 'p.media', 'p.template_subtype', 'p.owner_partner_id', 'p.sales_count', 'p.current_version_id',
                 's.site_key', 's.section_type', 's.variants', 's.themes', 's.screenshots', 's.builtin', 's.manifest']);
         $ids = $rows->pluck('id')->all();
-        $skus = DB::table('mkt_skus')->whereIn('product_id', $ids ?: [0])->where('status', 'ACTIVE')->whereNull('private_company_id')
-            ->orderBy('list_price_cents')->get(['product_id', 'list_price_cents', 'pricing_mode'])->groupBy('product_id');
+        $prices = Catalog::publicPrices($ids);
         $cats = DB::table('mkt_product_categories as pc')->join('mkt_categories as c', 'c.id', '=', 'pc.category_id')->whereIn('pc.product_id', $ids ?: [0])
             ->where('c.kind', 'FRONT')->orderBy('c.sort')->get(['pc.product_id', 'c.name'])->groupBy('product_id');
         $vers = DB::table('mkt_product_versions')->whereIn('id', $rows->pluck('current_version_id')->filter()->all() ?: [0])->pluck('version', 'id');
@@ -51,13 +51,12 @@ final class SiteCatalog
             foreach (array_keys(Clock::decode($r->screenshots)) as $n) {
                 $shots[] = '/api/v1/market/public/site-items/'.rawurlencode((string) $r->code).'/shots/'.$n;
             }
-            $cheap = ($skus[$r->id] ?? collect())->first();
-            $from = $cheap !== null ? (int) $cheap->list_price_cents : null;
+            $from = $prices[(int) $r->id]['price_cents']; // null = 没有能直接买的规格，不是免费
             $items[] = ['product_id' => (int) $r->id, 'product_code' => $r->code, 'subtype' => $r->template_subtype, 'kind' => SiteTypes::kindOf((string) $r->template_subtype),
                 'item_key' => $r->site_key, 'title' => $r->title, 'summary' => (string) ($r->subtitle ?? ($meta['description'] ?? '')),
                 'cover' => self::cover($r) ?? ($shots[0] ?? null), 'screenshots' => array_slice($shots, 0, 8),
                 'owner' => SiteTypes::owner((int) $r->owner_partner_id), 'owner_name' => (int) $r->owner_partner_id === 0 ? '平台官方' : '',
-                'price_mode' => $from === null || $from === 0 ? 'free' : 'paid', 'price_from_cents' => $from, 'pricing_mode' => $cheap->pricing_mode ?? null,
+                'price_mode' => $from === 0 ? 'free' : 'paid', 'price_from_cents' => $from, 'pricing_mode' => $prices[(int) $r->id]['modes'][0] ?? null,
                 'category' => (string) ($cats[$r->id][0]->name ?? ($meta['category'] ?? '')), 'industry' => (array) ($meta['industry'] ?? []), 'tags' => (array) ($meta['tags'] ?? []),
                 'rating' => null, 'sales' => (int) $r->sales_count, 'version' => (string) ($vers[$r->current_version_id] ?? ''),
                 'themes' => Clock::decode($r->themes), 'section_type' => $r->section_type, 'variants' => Clock::decode($r->variants), 'builtin' => $r->builtin === '1',

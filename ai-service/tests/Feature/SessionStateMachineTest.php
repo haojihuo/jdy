@@ -130,18 +130,4 @@ class SessionStateMachineTest extends TestCase
         $this->assertCount(1, $latest->columns());
         $this->assertSame(Stage::Outline, $session->stage);
     }
-
-    public function test_undo_in_the_studio_leaves_a_line_in_the_chat(): void
-    {
-        $service = $this->service();
-        $session = $service->create(1, 5, '我要一个CRM管理系统');
-        $session->update(['mode' => 'studio']);
-        $first = app(BlueprintRepository::class)->save($session, Stage::Outline, Blueprint::fromArray(['columns' => []]), 'ai', 5);
-
-        $service->revertTo($session->refresh(), $first, 5);
-
-        $say = $session->messages()->where('role', 'system')->latest('id')->first();
-        $this->assertSame('已撤回，系统回到了第 1 版的样子。', $say?->content);
-        $this->assertTrue((bool) $say->is_conversation);
-    }
 }

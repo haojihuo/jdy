@@ -109,7 +109,7 @@ class Jdy2RuntimeDefinitionRead
      * 运行态能不能读这个栏目的定义；能就返回依据（column / approval），不能返回 null。
      * 只缓存「能」的结果 60 秒（批量打印、审批列表会连发请求）；不能的不缓存，授权后立刻生效。
      */
-    private function runtimeAccess(int $companyId, int $userId, int $systemId, int $columnId): ?string
+    public function runtimeAccess(int $companyId, int $userId, int $systemId, int $columnId): ?string
     {
         $key = 'jdy2:rt-def:'.$companyId.':'.$userId.':'.$systemId.':'.$columnId;
         try {

@@ -6,6 +6,7 @@ import type { AiModelTier, AiParamSpec, AiParamType, AiToolsMeta, AiWfLlmConfig,
 import { PARAM_TYPE_META_MAP } from '../param-types';
 import VarSelect from './var-select.vue';
 import { type WfContext, ancestorsOf, endMapping, llmOutputs, nodeTitle, operandFilled, refLabel, uniqueKey, varGroups } from './model';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 大模型节点：选哪些上游变量交给它 → 任务说明 / 规则 → 它要给出哪些输出项。
@@ -249,7 +250,7 @@ const carried = computed(() => {
         </button>
         <ElDropdown v-if="toolOutputsLeft.length" trigger="click" @command="addFromTool">
           <button type="button" class="atx-link">
-            照工具的输出字段添加
+            照{{ extName.tool }}的输出字段添加
             <ElIcon><ArrowDown /></ElIcon>
           </button>
           <template #dropdown>

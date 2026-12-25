@@ -144,7 +144,7 @@ final class CapabilityAnswer
                 .(CapabilityGaps::crossAdjust($text) ? '跨表加减做不到：比如出库后自动扣库存、把数量累加到另一张表，平台没有这种加减；能做的是入库、出库各记流水，用统计报表按物料汇总「入库合计 − 出库合计」看当前库存。' : ''),
             CapabilityGaps::APPROVAL_NOTICE => CapabilityGaps::approvalNoticeText(),
             CapabilityGaps::VOICE => CapabilityGaps::voiceText(),
-            CapabilityGaps::OCR => '拍照识别（证书、铭牌、表格照片等）：能做，用 AI 小工具。先到「基础设置 → AI小工具设置」从模板建好并发布识别小工具（特种作业证书、设备铭牌、图片智能提取、表格照片转明细等），再跟我说「给'.$the.'的照片项挂上证书识别，识别出来填到证书编号、有效期」，我在对话里挂上，同步到系统后生效。电脑端网页表单可用，手机端暂时没有识别按钮；识别结果要人核对；每识别一次扣点数；发票、营业执照、身份证的专用识别模板没开通，可以用「图片智能提取」代替。',
+            CapabilityGaps::OCR => \App\Domain\Generation\ExtFacts::say('拍照识别（证书、铭牌、表格照片等）：能做，用 AI 小工具。先到「基础设置 → AI小工具设置」从模板建好并发布识别小工具（特种作业证书、设备铭牌、图片智能提取、表格照片转明细等），再跟我说「给'.$the.'的照片项挂上证书识别，识别出来填到证书编号、有效期」，我在对话里挂上，同步到系统后生效。电脑端网页表单可用，手机端暂时没有识别按钮；识别结果要人核对；每识别一次扣点数；发票、营业执照、身份证的专用识别模板没开通，可以用「图片智能提取」代替。'),
             CapabilityGaps::MIGRATE => '把老数据搬到另一张单：对话里做不到。挪走一项时老数据不会自动搬过去，留在原来单据的老记录里只能查看，新单据从现在起填。',
             CapabilityGaps::DISPATCH => '自动派单：平台没有按时间、按区域或轮流自动分配的功能。能做的是「谁被选中就派给谁」：单子上放一个选人的处理人（比如维修师傅），审批那一步的处理人设成单子上选的那个人，这个在对话里就能改。',
             default => '',
@@ -174,7 +174,7 @@ final class CapabilityAnswer
             CapabilityGaps::AUTO_CREATE => '要的话告诉我从哪张单生成哪张单、什么时候生成，我现在就配上，可以吗？',
             CapabilityGaps::WRITE_BACK => '要的话告诉我从哪张单生成哪张单、什么时候把原单据的哪一项写成什么，我现在就配上，可以吗？',
             CapabilityGaps::VOICE => '要的话告诉我哪几项开语音输入，我现在就开上，可以吗？',
-            CapabilityGaps::OCR => '识别小工具发布好以后，告诉我挂在哪一项、识别出来填到哪几项，我就挂上，可以吗？',
+            CapabilityGaps::OCR => \App\Domain\Generation\ExtWords::of('识别小工具发布好以后，告诉我挂在哪一项、识别出来填到哪几项，我就挂上，可以吗？'),
             default => '要的话我现在就把处理人改成单子上选的那个人，可以吗？',
         };
     }

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElButton, ElResult, ElTag } from 'element-plus';
+import { ensurePartnerMenu } from '@/components/partner/use-partner-entry';
 import { INSTANCE_STATUS, PURPOSES, formatTime } from '@/service/api/partner-flow';
 
 /**
@@ -28,7 +29,7 @@ const view = computed(() => {
       return {
         icon: 'error' as const,
         title: `${purposeText.value}未通过`,
-        sub: [text || d.end_reason || '', d.reapply_at ? `${formatTime(d.reapply_at)} 之后可以再次申请` : ''].filter(Boolean).join('；'),
+        sub: [d.reject_comment ? `原因：${d.reject_comment}` : text || d.end_reason || '', d.reapply_at ? `${formatTime(d.reapply_at)} 以后可以再申请` : ''].filter(Boolean).join('；'),
       };
     default:
       return { icon: 'info' as const, title: `申请${INSTANCE_STATUS[d.status]?.label ?? d.status}`, sub: d.end_reason || text || '' };
@@ -38,8 +39,10 @@ const view = computed(() => {
 const benefits = computed(() => props.page?.config?.benefits ?? []);
 const nextSteps = computed(() => props.page?.config?.next_steps ?? []);
 
-function go(route?: string | null) {
+async function go(route?: string | null) {
   if (!route) return;
+  // 刚通过时手里的菜单可能还是旧的，先补拉，否则进伙伴中心是 403
+  if (/^\/?partner-center/.test(route) && !(await ensurePartnerMenu())) return;
   if (route.startsWith('/')) router.push(route);
   else if (router.hasRoute(route)) router.push({ name: route as never });
 }

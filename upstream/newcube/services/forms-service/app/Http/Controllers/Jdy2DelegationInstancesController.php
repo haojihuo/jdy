@@ -83,9 +83,15 @@ class Jdy2DelegationInstancesController extends Controller
                 return ['result' => 'skipped', 'reason' => 'NOT_DELETED'];
             }
             $status = (string) ($statuses[$id] ?? 'submitted');
-            $ctx['writer']->updateById($ctx['dbName'], $ctx['instancesColl'], $id, ['status' => $status]);
-            DB::connection($ctx['conn'])->table($ctx['indexTable'])->where('id', (int) $idx->id)
+            $touch = static fn () => DB::connection($ctx['conn'])->table($ctx['indexTable'])->where('id', (int) $idx->id)
                 ->update(['status' => $status, 'updated_at' => now()]);
+            // jdy2-counter: 删的时候全退了，恢复要重新扣；不够就不让恢复
+            $main = (array) $ctx['writer']->findOneById($ctx['dbName'], $ctx['instancesColl'], $id);
+            if ($main === [] || ! \App\Jdy2Counter\CounterWrites::run((int) $d['company_id'], $ctx['conn'], $ctx['dbName'], $ctx['instancesColl'], $id, 0, $main, $status, (array) ($main['root_values'] ?? []),
+                fn (): array => $this->counterLines($ctx, $id), ['status' => $status], ['table' => $ctx['indexTable'], 'id' => (int) $idx->id, 'status' => $status], $touch, null, 'restore')) {
+                $ctx['writer']->updateById($ctx['dbName'], $ctx['instancesColl'], $id, ['status' => $status]);
+                $touch();
+            }
 
             if (! isset($reverts[$id])) {
                 return ['result' => 'ok'];
@@ -311,6 +317,7 @@ class Jdy2DelegationInstancesController extends Controller
                 'dbName' => $this->connections->tenantMysqlDatabaseName($companyId),
                 'indexTable' => $indexTable,
                 'instancesColl' => $this->instancesColl($systemId),
+                'linesColl' => $this->linesColl($systemId),
                 'scope_system_id' => (int) ($def->system_id ?? 0),
                 'scope_column_id' => (int) ($def->column_id ?? 0),
                 'writer' => $this->mongoWriter,
@@ -318,6 +325,18 @@ class Jdy2DelegationInstancesController extends Controller
         };
 
         return \Closure::bind($fn, $this->instances, FormInstanceService::class)($companyId, $systemId, $definitionId);
+    }
+
+    /** jdy2-counter: 全部明细 @param array<string, mixed> $ctx @return array<string, list<array<string, mixed>>> */
+    private function counterLines(array $ctx, string $id): array
+    {
+        $out = [];
+        foreach ($ctx['writer']->findLimitedSorted($ctx['dbName'], $ctx['linesColl'], ['instance_id' => new \MongoDB\BSON\ObjectId($id)], ['subform_field_id' => 1, 'line_no' => 1],
+            max(1, (int) config('forms.instance_list_max_lines', 20000))) as $l) {
+            $out[(string) ($l['subform_field_id'] ?? '')][] = (array) ($l['values'] ?? []);
+        }
+
+        return $out;
     }
 
     /** @param array<string, mixed> $ctx */

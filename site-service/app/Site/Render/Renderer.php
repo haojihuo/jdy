@@ -11,6 +11,7 @@ use App\Site\Content\ContentReader;
 use App\Site\Models\Site;
 use App\Site\Models\SiteAsset;
 use App\Site\Support\SiteException;
+use App\SiteLibrary\LibraryCatalog;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
 use Throwable;
@@ -64,7 +65,13 @@ class Renderer
             throw new SiteException(404, 'SITE_PAGE_NOT_FOUND', '页面不存在');
         }
         $mode = (string) ($opt['mode'] ?? 'publish');
-        $ctx = $this->context($site, $config, $page, $this->depth($page['path']), $mode, $opt);
+        $n = max(1, (int) ($opt['list']['page'] ?? 1));
+        if ($n > 1) {   // 列表第 2 页起：<page.path>/page/<n>/
+            $t = (string) ($page['seo']['title'] ?? '');
+            $page['seo'] = ['title' => ($t !== '' ? $t : $page['title'].' - '.($config['brand']['name'] ?? $config['info']['company'] ?? '')).' - 第'.$n.'页'] + (array) ($page['seo'] ?? []);
+            $opt['canonical_path'] = $page['path'].'/page/'.$n.'/';
+        }
+        $ctx = $this->context($site, $config, $page, $this->depth($page['path']) + ($n > 1 ? 2 : 0), $mode, $opt);
         // 列表页（页面 template = list，FD7 接 S2 的 site-pages::list）：页内第一个可列表的区块作为主体（分类 + 区块变体 + 分页），
         // 其余区块照常排在后面；页内没有可列表的区块时退回 single
         $listSec = ($page['template'] ?? 'single') === 'list' && $page['key'] !== 'home' ? $this->listSection($page) : null;
@@ -106,11 +113,12 @@ class Renderer
         $mode = (string) ($opt['mode'] ?? 'publish');
         $detailPage = $page + ['detail' => true];
         $detailPage['title'] = (string) ($item['title'] ?? $page['title']);
+        $detailPage['seo'] = ['title' => ''] + (array) ($page['seo'] ?? []);   // 栏目自定义的搜索标题只给栏目页用，每篇用自己的标题
         $ctx = $this->context($site, $config, $detailPage, $depth, $mode, $opt);
         $view = resource_path('views/site-pages/detail.blade.php');
         $h = $ctx['vars']['h'];
         if (is_file($view)) {
-            $back = ['title' => '返回'.$page['title'], 'url' => 'page:'.$page['key']];
+            $back = ['title' => (string) $page['title'], 'url' => 'page:'.$page['key']];   // 「返回」两个字由模板加
             $record = [
                 'title' => (string) ($item['title'] ?? $item['name'] ?? ''),
                 'date' => $item['date'] ?? null,
@@ -130,11 +138,29 @@ class Renderer
         }
         unset($h);
 
+        $opt['canonical_path'] = ($page['path'] === '' ? '' : $page['path'].'/').'item/'.($item['id'] ?? '').'/';
+
         return $this->wrap($site, $config, $ctx, $detailPage, $content, $opt + ['seo_description' => mb_substr(strip_tags((string) ($item['summary'] ?? '')), 0, 150)]);
     }
 
     /** site-pages::list 的区块类型 → 列表种类（与 S2 list.blade.php 的映射表一致） */
     private const LIST_KINDS = ['news_list' => 'news', 'case_wall' => 'cases', 'disclosure' => 'disclosure', 'jobs' => 'jobs', 'downloads' => 'downloads', 'certificates' => 'certificates'];
+
+    /**
+     * 列表页里要分页的区块和每页条数（区块自己的显示条数，不超过这种区块最多能显示的）。不是列表页、或没绑数据来源时是 null。
+     *
+     * @return array{id: string, per: int}|null
+     */
+    public function listPaging(array $page): ?array
+    {
+        $sec = ($page['template'] ?? 'single') === 'list' && $page['key'] !== 'home' ? $this->listSection($page) : null;
+        if ($sec === null || ! isset($sec['source'])) {
+            return null;
+        }
+        $cap = (int) ($this->sections->get((string) $sec['type'])['schema']['properties']['limit']['maximum'] ?? 20);
+
+        return ['id' => (string) $sec['id'], 'per' => max(1, min($cap, (int) ($sec['source']['limit'] ?? 6)))];
+    }
 
     /** 列表页的主体区块：页内第一个可见、类型可列表的区块 */
     private function listSection(array $page): ?array
@@ -150,7 +176,7 @@ class Renderer
 
     /**
      * site-pages::list 的 $list：{kind, variant, props, items[], categories[], pagination}。条目与区块自己渲染时取的一样
-     * （绑了表单读表单，没绑用手填 props.items）；静态发布只出第 1 页，更多条目走区块已有的「加载更多」（/site-api/.../items）。
+     * （绑了表单读表单，没绑用手填 props.items）。发布时 StaticBuilder 给 $opt['list'] = {items 本页条目, page, pages}，每页一个网址；预览没有，只出第 1 页。
      *
      * @return array<string, mixed>
      */
@@ -162,7 +188,9 @@ class Renderer
         $id = (string) ($sec['id'] ?? $sec['type']);
         $mode = (string) ($opt['mode'] ?? 'publish');
         $pre = $opt['items'][$id] ?? null;
-        if (is_array($pre)) {
+        if (is_array($opt['list']['items'] ?? null)) {
+            $items = $opt['list']['items'];
+        } elseif (is_array($pre)) {
             $items = $pre['items'];
         } elseif (isset($sec['source']) && is_array($sec['source']) && $mode !== 'gallery') {
             try {
@@ -192,8 +220,17 @@ class Renderer
             'props' => $props,
             'items' => array_values($items),
             'categories' => [],
-            'pagination' => ['current' => 1, 'total' => 1, 'prev' => null, 'next' => null, 'pages' => []],
+            'pagination' => $this->pagination($page, $ctx['vars']['h']->prefix(), (int) ($opt['list']['page'] ?? 1), (int) ($opt['list']['pages'] ?? 1)),
         ];
+    }
+
+    /** 页码：第一页、当前页前后各两页、最后一页 */
+    private function pagination(array $page, string $prefix, int $n, int $total): array
+    {
+        $url = static fn (int $i): ?string => $i < 1 || $i > $total ? null : ($i === 1 ? 'page:'.$page['key'] : $prefix.$page['path'].'/page/'.$i.'/');
+        $nums = $total > 1 ? array_unique([1, ...range(max(1, $n - 2), min($total, $n + 2)), $total]) : [];
+
+        return ['current' => $n, 'total' => $total, 'prev' => $url($n - 1), 'next' => $url($n + 1), 'pages' => array_map(static fn (int $i): array => ['n' => $i, 'url' => $url($i)], array_values($nums))];
     }
 
     /** 面包屑（不含首页）：父级导航项 + 本页 */
@@ -239,6 +276,7 @@ class Renderer
         $theme = $this->themes->get((string) ($config['theme'] ?? '')) ?? $this->themes->get($this->themes->defaultKey());
         $assetVersion = (string) ($opt['asset_version'] ?? '1');
         $assets = $this->assetsOf($site);
+        $library = app(LibraryCatalog::class);
 
         $url = function (mixed $link) use ($prefix, $pages): string {
             $link = is_string($link) ? trim($link) : '';
@@ -260,10 +298,15 @@ class Renderer
 
             return $link;
         };
-        $img = function (mixed $ref, ?int $width = null) use ($prefix, $assets): string {
+        $img = function (mixed $ref, ?int $width = null) use ($prefix, $assets, $library): string {
             $ref = is_string($ref) ? trim($ref) : '';
             if ($ref === '') {
                 return '';
+            }
+            if (str_starts_with($ref, 'lib:')) {
+                $item = $library->byRef($ref);
+
+                return $item === null ? '' : (string) $library->url($item, $width !== null && $width <= 480 ? 'thumb' : 'pc');
             }
             if (str_starts_with($ref, 'asset:')) {
                 $a = $assets[(int) substr($ref, 6)] ?? null;
@@ -336,7 +379,7 @@ class Renderer
         $leadEnabled = isset($config['lead_form']) && (bool) config('site.public_form_enabled', true);
 
         $apiMap = ['lead' => $api.'/leads', 'visit' => $api.'/visit', 'items' => $api.'/items'];
-        $h = new RenderHelper($prefix, $pages, $assets, $apiMap);
+        $h = new RenderHelper($prefix, $pages, $assets, $apiMap, $library);
         $name = (string) ($brand['name'] ?? ($info['company'] ?? ''));
         $logo = (string) ($brand['logo'] ?? '');
 
@@ -375,7 +418,7 @@ class Renderer
                 'lead_enabled' => $leadEnabled,
                 // 站点根（相对当前页）；对外绝对地址见 public_url
                 'base_url' => $prefix,
-                'public_url' => SiteUrls::publicUrl($site->slug),
+                'public_url' => SiteUrls::forSite($site),
             ],
             'theme' => ($theme ?? []) + ['key' => '', 'name' => '', 'tokens' => [], 'dark' => false],
             'page' => [
@@ -460,13 +503,44 @@ class Renderer
             'more' => $more,
         ];
 
-        $html = $this->blade($def['variant_files'][$variant], $vars, $strict);
+        // 官网模板：一条内容都没有的列表区块不出空标题。只留锚点（菜单里指过来的链接不坏）；编辑时给一句提示，免得找不到这一块。旧主题不变
+        if (isset($ctx['theme']['sections'][$sec['type']]) && $this->hasNothingToList($def, $props, $items, $page, $sec)) {
+            $hint = $mode === 'publish' ? '' : '<p style="margin:0;padding:18px;text-align:center;border:1px dashed #9aa3af;color:#4b5563;background:#f9fafb;font-size:14px">「'
+                .htmlspecialchars((string) (($props['title'] ?? '') ?: ($def['schema']['title'] ?? '这一块')), ENT_QUOTES, 'UTF-8').'」还没有内容，发布后不显示；添加内容后会自动出现</p>';
+
+            return '<div id="sec-'.htmlspecialchars($id, ENT_QUOTES, 'UTF-8').'" class="sec-wrap" data-sec="'.htmlspecialchars((string) $sec['type'], ENT_QUOTES, 'UTF-8').'">'.$hint.'</div>';
+        }
+        // 官网模板（契约 74）自带的版式；旧主题没有 sections，还用区块自己的
+        $html = $this->blade($ctx['theme']['sections'][$sec['type']] ?? $def['variant_files'][$variant], $vars, $strict);
         if (($def['slot'] ?? 'main') !== 'main' || ! empty($opt['no_wrap'])) {
             return $html;
         }
 
         // 页内锚点（#<id> / page:x#<id>）落在这层；S2 脚本按「main 的第一个子元素或其直接子元素」找横幅，包一层不影响
         return '<div id="sec-'.htmlspecialchars($id, ENT_QUOTES, 'UTF-8').'" class="sec-wrap" data-sec="'.htmlspecialchars((string) $sec['type'], ENT_QUOTES, 'UTF-8').'">'.$html.'</div>';
+    }
+
+    /** 列表类区块（参数里有 items）一条都没有，客户也没写介绍、没传组织架构图；这一页除了列表没有别的区块时仍照常显示，不出空白页 */
+    private function hasNothingToList(array $def, array $props, ?array $items, array $page, array $sec): bool
+    {
+        if (! isset($def['schema']['properties']['items'])) {
+            return false;
+        }
+        if (array_filter($def['collection'] && $items !== null ? $items : (array) ($props['items'] ?? [])) !== []) {
+            return false;
+        }
+        foreach (['intro', 'body', 'chart_image', 'contact_text'] as $k) {
+            if (trim(strip_tags((string) (is_scalar($props[$k] ?? '') ? ($props[$k] ?? '') : 'x'))) !== '') {
+                return false;
+            }
+        }
+        foreach ((array) ($page['sections'] ?? []) as $o) {
+            if (($o['visible'] ?? true) && ($o['id'] ?? null) !== ($sec['id'] ?? null) && ! isset($this->sections->get((string) ($o['type'] ?? ''))['schema']['properties']['items'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** 骨架：主题 layout.blade.php（S2：$css $header $content $footer $canonical $head_extra；S1 兜底：$head … $foot） */
@@ -494,7 +568,7 @@ class Renderer
         $desc = ($opt['seo_description'] ?? '') !== '' ? $opt['seo_description'] : (($pseo['description'] ?? '') !== '' ? $pseo['description'] : ($seo['description'] ?? ''));
         $kw = ($pseo['keywords'] ?? '') !== '' ? $pseo['keywords'] : ($seo['keywords'] ?? '');
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-        $canonical = $publish ? $vars['site']['public_url'].($page['path'] === '' ? '' : $page['path'].'/') : '';
+        $canonical = $publish ? $vars['site']['public_url'].($opt['canonical_path'] ?? ($page['path'] === '' ? '' : $page['path'].'/')) : '';
         $analytics = (array) ($config['analytics'] ?? []);
         // 发布：样式 / 脚本走 _assets 外链（CSP 不放内联脚本）；预览 / 画廊：样式内联（预览地址下没有 _assets）
         $css = '';
@@ -502,7 +576,7 @@ class Renderer
         if ($publish) {
             $link = '<link rel="stylesheet" href="'.$e(($vars['asset'])('site.css')).'">';
         } else {
-            $key = sha1(json_encode([$config['theme'] ?? '', $config['brand'] ?? [], $config['custom_css'] ?? '', $this->bundle->usedTypes($config)]) ?: '');
+            $key = sha1(json_encode([$config['theme'] ?? '', $config['brand'] ?? [], $config['custom_css'] ?? '', $this->bundle->usedTypes($config), LibraryCatalog::used($config)]) ?: '');
             $css = $this->cssCache[$key] ??= $this->bundle->build($site, $config)['css'];
         }
         $script = '<script src="'.$e(($vars['asset'])('site.js')).'" defer'
@@ -513,7 +587,9 @@ class Renderer
             .'<meta name="site-page" content="'.$e($page['key']).'">'
             .(! $publish ? '<meta name="robots" content="noindex">' : '')
             .($canonical !== '' ? '<meta property="og:url" content="'.$e($canonical).'">' : '');
-        $headExtra = $meta.$link.($publish ? $script : '');
+        // 动效脚本：发布时已并进 site.js；预览没有 site.js，直接内联（内容是平台自己的文件）
+        $motion = ! $publish && ! empty($ctx['theme']['motion']) ? '<script>'.AssetBundle::motion().'</script>' : '';
+        $headExtra = $meta.$link.($publish ? $script : '').$motion;
         $head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             .'<title>'.$e($title).'</title>'
             .($desc !== '' ? '<meta name="description" content="'.$e($desc).'">' : '')

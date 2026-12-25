@@ -73,7 +73,6 @@ trait ReleaseHelpers
         $have = array_map('intval', (array) ($this->ok($this->adm('GET', 'listing/categories/'.$sid), '伙伴已开类目')['category_ids'] ?? []));
         $this->ok($this->http('PUT', self::env('E2E_MARKET_URL').'/api/v1/market/admin/listing/categories/'.$sid, ['category_ids' => array_values(array_unique([...$have, $cat]))],
             $this->gwHeaders(1, 900, 'super_admin', true)), '给伙伴开类目');
-        $this->tinker('market', 'Illuminate\Support\Facades\Cache::flush();'); // market 缓存伙伴上下文 60 秒：前一个用例刚用过这个伙伴时，新开的类目看不到
 
         return [$sid, $cat];
     }

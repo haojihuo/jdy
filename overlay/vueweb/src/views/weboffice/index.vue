@@ -11,7 +11,6 @@ import {
   fetchWebOfficeConfig,
   issueWebOfficeToken,
 } from '@/service/api/weboffice';
-import ShareDialog from './share-dialog.vue';
 
 /**
  * WPS WebOffice 在线文档页（blank 布局，全屏）。
@@ -34,7 +33,6 @@ const doc = ref<WebOfficeDocumentWithToken | null>(null);
 const loading = ref(true);
 const error = ref('');
 const saving = ref(false);
-const sharing = ref(false);
 const mount = ref<HTMLElement | null>(null);
 
 interface WpsInstance {
@@ -188,7 +186,6 @@ onBeforeUnmount(() => {
         <ElButton v-if="doc?.token.can_edit && !error" size="small" :loading="saving" @click="save">
           保存
         </ElButton>
-        <ElButton v-if="doc?.can_share && !error" size="small" @click="sharing = true">分享</ElButton>
         <ElButton v-if="doc" size="small" @click="download">
           <ElIcon class="mr-4px"><Download /></ElIcon>
           下载
@@ -212,7 +209,6 @@ onBeforeUnmount(() => {
       </div>
       <div ref="mount" class="weboffice-page__mount" />
     </div>
-    <ShareDialog v-model="sharing" :file-id="fileId" />
   </div>
 </template>
 

@@ -136,7 +136,7 @@ class CreateEnterpriseTest extends TestCase
             'mixed' => ['ABC科技有限公司', 'ABC科技有限公司'],
             'parentheses' => ['深圳市某某科技（中国）有限公司', '深圳市某某科技（中国）有限公司'],
             'trimmed' => ['  北京科技有限公司  ', '北京科技有限公司'],
-            'max characters' => [str_repeat('企', 255), str_repeat('企', 255)],
+            'max characters' => [str_repeat('企', 128), str_repeat('企', 128)],
         ];
     }
 
@@ -187,7 +187,7 @@ class CreateEnterpriseTest extends TestCase
     public static function rejectedCompanyNames(): array
     {
         $unsafe = '企业名称格式不正确，请输入合法的企业名称';
-        $tooLong = '企业名称长度不能超过 255 个字符';
+        $tooLong = '企业名称最多 128 个字，请改短一点';
 
         return [
             'img onerror' => ['<img src=x onerror=alert(1)>', $unsafe],
@@ -200,7 +200,7 @@ class CreateEnterpriseTest extends TestCase
             'body onload' => ['<body onload=alert(1)>', $unsafe],
             'entity encoded script' => ['&lt;script&gt;alert(1)&lt;/script&gt;', $unsafe],
             'url encoded img' => ['%3Cimg%20src=x%20onerror=alert(1)%3E', $unsafe],
-            'too long' => [str_repeat('企', 256), $tooLong],
+            'too long' => [str_repeat('企', 129), $tooLong],
         ];
     }
 

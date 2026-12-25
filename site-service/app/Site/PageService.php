@@ -15,11 +15,7 @@ use Illuminate\Support\Str;
  */
 class PageService
 {
-    public function __construct(
-        private readonly SiteService $sites,
-        private readonly SectionRegistry $sections,
-        private readonly \App\Site\Config\ConfigValidator $validator,
-    ) {}
+    public function __construct(private readonly SiteService $sites, private readonly SectionRegistry $sections) {}
 
     /** @return array{0: Site, 1: array<string, mixed>} */
     public function addPage(Site $site, SiteActor $actor, array $input, ?int $revision): array
@@ -88,11 +84,6 @@ class PageService
             $nav[] = $n;
         }
         $config['nav'] = $nav;
-        // 还有区块 / 页头页脚链到它：不让删（主动制造死链），先改掉再删。整站保存对死链只告警，这里单独拦。
-        $dead = $this->validator->deadLinks($config, [$key]);
-        if ($dead !== []) {
-            throw SiteException::invalid($dead, '还有内容链接到这个页面，先改掉这些链接再删除：'.$dead[0]['path']);
-        }
 
         return $this->sites->saveConfig($site, $actor, $config, $revision);
     }

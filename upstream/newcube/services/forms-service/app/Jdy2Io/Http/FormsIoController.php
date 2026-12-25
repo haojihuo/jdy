@@ -352,6 +352,11 @@ final class FormsIoController extends Controller
         }
         // 套餐不含导入 → 403 FEATURE_NOT_IN_PLAN（billing §5.1 原样回，前端弹升级框）
         IoBilling::requireImport($ctx->companyId, $ctx->userId);
+        // jdy2-counter: 要扣减的单子不能批量导入；被加减的数不从表格收
+        $rule = \App\Jdy2Counter\CounterGuard::activeRule($ctx->companyId, $ctx->conn, $ctx->systemId, $ctx->columnId);
+        if ($rule !== '') {
+            throw new IoRejected(422, 'FORM_IMPORT_COUNTER', \App\Jdy2Counter\CounterGuard::importMessage($rule));
+        }
 
         return $ctx;
     }

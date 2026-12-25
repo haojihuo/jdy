@@ -152,7 +152,6 @@ class OnboardingFlowTest extends FlowTestCase
 
     public function test_standard_plan_free_flow(): void
     {
-        $this->fillAgreements();
         [$mid, $i] = $this->apply('SW_STD');
         $this->assertSame('SW_STD_JOIN', $i->flow_code);
         $run = $this->currentRun($i->instance_no);

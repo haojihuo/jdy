@@ -42,7 +42,7 @@ class Jdy2DelegationShadowMemberGuard
         if ($companyId <= 0 || in_array($method, ['GET', 'HEAD', 'OPTIONS'], true) || ! $request->is('api/v1/*')) {
             return $next($request);
         }
-        $path = substr($request->path(), strlen('api/v1/'));
+        $path = substr($request->decodedPath(), strlen('api/v1/')); // 和路由匹配用同一个（解码后的）路径，否则编码过的地址能绕过
         if ($method === 'POST') {
             return $path === 'org/members/import' ? self::guardImport($request, $next, $companyId) : $next($request);
         }

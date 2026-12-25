@@ -3,6 +3,8 @@
  * 颜色只用 Element Plus 的变量：蓝 = 主要操作，绿 = 已生成 / 已启用，橙 = 要人留意，红 = 不能生成。
  */
 .dg-dialog {
+  max-width: calc(100vw - 24px);
+
   .el-dialog__body {
     padding-top: 12px;
   }
@@ -145,7 +147,7 @@
     color: var(--el-text-color-secondary);
   }
 
-  /* 跟在链接后面的小计数（「3 条没成」） */
+  /* 跟在链接后面的小计数（「3 条没成功」） */
   &--count {
     height: 20px;
     margin-left: 6px;
@@ -155,7 +157,7 @@
   }
 }
 
-/* 规则列表「运行记录」那一格：自动生成、回写各占一行 */
+/* 规则列表「执行记录」那一格：自动执行、回写、跟随更新各占一行 */
 .dg-runs {
   display: flex;
   align-items: center;
@@ -241,23 +243,6 @@
   }
 }
 
-/* 什么时候生成：两个开关一行一个，自动生成的触发时机缩进在它下面 */
-.dg-when {
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-  align-items: flex-start;
-
-  .el-checkbox {
-    height: 32px;
-    margin-right: 0;
-  }
-
-  &__sub {
-    padding-left: 24px;
-  }
-}
-
 /* 生成条件：一行一个「字段 · 怎么比 · 值」 */
 .dg-conditions {
   display: flex;
@@ -288,7 +273,7 @@
   }
 }
 
-/* ---------- 自动生成记录 ---------- */
+/* ---------- 执行记录 ---------- */
 .dg-triggers {
   min-height: 300px;
 }
@@ -661,10 +646,679 @@
   }
 
   .dg-conditions__row {
-    grid-template-columns: minmax(0, 1fr) 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px;
 
     .dg-conditions__field {
       grid-column: 1 / -1;
     }
+  }
+}
+
+/* ---------- 自动化：四步设置 ---------- */
+.dg-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-bottom: 2px solid var(--el-border-color-lighter);
+    background: none;
+    color: var(--el-text-color-regular);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:disabled {
+      color: var(--el-text-color-placeholder);
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--el-color-primary);
+      outline-offset: 1px;
+    }
+
+    &.is-done,
+    &.is-now {
+      border-bottom-color: var(--el-color-primary);
+    }
+
+    &.is-now {
+      color: var(--el-color-primary);
+      font-weight: 600;
+    }
+  }
+
+  &__no {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--el-fill-color);
+    font-size: 12px;
+    font-weight: 500;
+
+    .is-done > &,
+    .is-now > & {
+      background: var(--el-color-primary);
+      color: var(--el-color-white);
+    }
+  }
+}
+
+.dg-step {
+  &__title {
+    margin: 0 0 12px;
+    color: var(--el-text-color-primary);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  &__hint {
+    margin: -6px 0 12px;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+}
+
+.dg-choices.el-radio-group {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+
+.dg-choice,
+.dg-choice.el-radio.is-bordered {
+  display: flex;
+  width: 100%;
+  height: auto;
+  align-items: flex-start;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  white-space: normal;
+
+  .el-radio__input {
+    margin-top: 3px;
+  }
+
+  .el-radio__label {
+    min-width: 0;
+    flex: 1;
+  }
+
+  &.is-on {
+    border-color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
+  }
+
+  .dg-choice__title,
+  .dg-choice__note {
+    display: block;
+    line-height: 1.6;
+  }
+
+  .dg-choice__title {
+    color: var(--el-text-color-primary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .dg-choice__note {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    font-weight: 400;
+  }
+}
+
+div.dg-choice {
+  flex-direction: column;
+  border: 1px solid var(--el-color-primary);
+}
+
+.dg-also.el-checkbox {
+  height: auto;
+  margin-top: 12px;
+  white-space: normal;
+
+  .el-checkbox__label {
+    line-height: 1.6;
+  }
+}
+
+.dg-empty-line {
+  margin: 0;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+}
+
+.dg-add {
+  margin-top: 12px;
+}
+
+.dg-action {
+  margin-bottom: 14px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 8px 16px;
+
+    .el-checkbox {
+      margin-right: 0;
+    }
+
+    .el-checkbox__label {
+      font-weight: 600;
+    }
+  }
+
+  &__name {
+    color: var(--el-text-color-primary);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  &__note {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  &__body {
+    padding: 14px 16px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+}
+
+/* 字段对应：一行「目标字段 · 填什么」 */
+.dg-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 6px 16px;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--el-border-color-lighter);
+  font-size: 13px;
+
+  &--head {
+    border-top: 0;
+    color: var(--el-text-color-secondary);
+  }
+
+  &.is-missing {
+    background: var(--el-color-warning-light-9);
+  }
+
+  &__rows {
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  &__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__value {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+.dg-map__days,
+.dg-map__picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+
+  .el-input-number {
+    width: 120px;
+  }
+}
+
+.dg-select-empty {
+  max-width: 420px;
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: normal;
+}
+
+.dg-matched {
+  margin: 0 0 8px;
+  color: var(--el-color-success-dark-2);
+  font-size: 13px;
+}
+
+.dg-more.el-collapse {
+  border-bottom: 0;
+}
+
+.dg-notify {
+  display: grid;
+  gap: 16px;
+
+  &__row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  &__label {
+    color: var(--el-text-color-regular);
+    font-size: 14px;
+    line-height: 32px;
+  }
+
+  &__body {
+    min-width: 0;
+  }
+
+  &__checks,
+  &__picks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 20px;
+  }
+
+  &__picks {
+    gap: 6px 8px;
+    margin: 6px 0;
+    font-size: 13px;
+  }
+
+  &__roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+
+  .el-checkbox {
+    margin-right: 0;
+  }
+
+  .el-dropdown {
+    margin-top: 6px;
+  }
+}
+
+.dg-recap {
+  margin: 0 0 12px;
+  padding: 16px 18px;
+  border-left: 3px solid var(--el-color-primary);
+  border-radius: 4px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-text-color-primary);
+  font-size: 15px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.dg-recap-more {
+  margin-bottom: 18px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+}
+
+/* ---------- 试运行 ---------- */
+.dg-trial {
+  min-height: 300px;
+
+  &__pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+  }
+
+  &__label {
+    font-size: 14px;
+  }
+
+  &__select {
+    width: 380px;
+    max-width: 100%;
+  }
+
+  &__result {
+    min-height: 80px;
+  }
+
+  &__card {
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
+  }
+
+  &__title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li + li {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--el-border-color-lighter);
+    }
+  }
+
+  &__item-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-size: 13px;
+  }
+
+  &__values {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 16px;
+    margin: 8px 0 0;
+    font-size: 13px;
+
+    > div {
+      display: flex;
+      min-width: 0;
+      gap: 8px;
+    }
+
+    dt {
+      flex: none;
+      color: var(--el-text-color-secondary);
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__to {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  &__message {
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: var(--el-fill-color-lighter);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+
+    p {
+      margin: 4px 0 0;
+      white-space: pre-wrap;
+    }
+  }
+}
+
+.dg-notify__where {
+  margin: 0;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+}
+
+.dg-trial__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.dg-trial__message + .dg-trial__to {
+  margin-top: 12px;
+}
+
+.dg-runlist__row.is-focus {
+  background: var(--el-color-primary-light-9);
+  box-shadow: inset 3px 0 0 var(--el-color-primary);
+}
+
+.dg-triggers__tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.dg-tag--below {
+  margin-top: 4px;
+}
+
+.dg-cards__tags {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dg-links__failed {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger-dark-2);
+  font-size: 13px;
+  line-height: 1.7;
+  list-style: none;
+}
+
+/* ---------- 执行记录：一行一次；窄屏叠成卡片 ---------- */
+.dg-runlist {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  font-size: 13px;
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) 150px 88px minmax(0, 2fr) 56px;
+    gap: 4px 14px;
+    align-items: start;
+    padding: 10px 14px;
+    border-top: 1px solid var(--el-border-color-lighter);
+    line-height: 1.6;
+
+    &--head {
+      border-top: 0;
+      background: var(--el-fill-color-light);
+      color: var(--el-text-color-regular);
+      font-weight: 500;
+    }
+  }
+
+  &__source .el-button {
+    height: auto;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  &__time {
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+  }
+
+  &__note {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  &__targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+  }
+
+  &__more {
+    padding: 12px;
+    text-align: center;
+  }
+}
+
+/* 规则列表在窄屏上的样子 */
+.dg-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    padding: 12px 14px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+
+    p {
+      margin: 0;
+      color: var(--el-text-color-regular);
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  &__ops {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--el-border-color-lighter);
+  }
+}
+
+@media (max-width: 760px) {
+  .dg-steps {
+    gap: 2px;
+
+    &__item {
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 2px;
+      font-size: 12px;
+    }
+  }
+
+  .dg-dialog .standard-dialog__footer {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .dg-dialog .el-form-item {
+    display: block;
+
+    .el-form-item__label-wrap,
+    .el-form-item__label {
+      width: auto !important;
+      margin-left: 0 !important;
+    }
+
+    .el-form-item__content {
+      margin-left: 0 !important;
+    }
+  }
+
+  .dg-dialog .el-radio-group .el-radio:not(.dg-choice) {
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+  }
+
+  .dg-select-narrow {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  .dg-map,
+  .dg-notify__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .dg-map--head {
+    display: none;
+  }
+
+  .dg-runlist__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    &--head {
+      display: none;
+    }
+  }
+
+  .dg-runlist__note {
+    grid-column: 1 / -1;
+  }
+
+  .dg-runlist .dg-muted {
+    display: none;
+  }
+
+  .dg-runlist__when {
+    grid-column: 1;
+    grid-row: 2;
   }
 }

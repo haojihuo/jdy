@@ -22,6 +22,7 @@ use Throwable;
  *     上游当前套餐和目标不同：POST /api/v1/platform/customers/{id}/change-plan（双写 companies.plan_id）；
  *     相同而到期变了：POST /api/v1/platform/customers/{id}/extend-period。
  *     平台企业（上游拒绝改）、身份桥企业跳过。
+ *     上游明确说企业不存在、是沙箱的，也标跳过，不再每 10 分钟重试；订阅以后有变化会重新置 PENDING 再同步一次。
  */
 class UpstreamSync
 {
@@ -86,6 +87,12 @@ class UpstreamSync
 
                 continue;
             }
+            if ((int) $edition->status !== 1 && $edition->upstream_plan_id === null) {
+                // 已停用、也从没写过上游的版本（如 2026-12-23 下架的 JDY1～JDY8）：不去上游新建
+                $out[$code] = ['status' => 'SKIPPED', 'plan_id' => null, 'message' => '版本已停用，不写回上游'];
+
+                continue;
+            }
             $upCode = $code === 'INTERNAL' ? (string) config('billing.upstream_internal_plan_code', 'UNLIMITED') : $code;
             $planId = $byCode[$upCode] ?? null;
             try {
@@ -124,10 +131,15 @@ class UpstreamSync
     {
         $quotas = $this->catalog->currentQuotas($edition->code);
         $unlimited = (int) config('billing.upstream_unlimited_value');
+        $inUse = [$quotas];
+        foreach (DB::table('subscriptions')->where('edition_code', $edition->code)->where('edition_version', '<>', (int) $edition->version)->distinct()->pluck('edition_version') as $ver) {
+            $inUse[] = $this->catalog->quotas((string) $edition->code, (int) $ver);
+        }
         $q = [];
         foreach (self::QUOTA_MAP as $upKey => $meter) {
-            $v = (int) ($quotas[$meter] ?? 0);
-            $q[] = ['quota_key' => $upKey, 'quota_value' => $v === -1 ? $unlimited : max(0, $v)];
+            // 上游一档只有一份额度，而老企业还在旧额度版本上：取「当前版本 + 还有企业在用的旧版本」里最大的，免得 billing 不可用时老企业被降额
+            $v = max(array_map(static fn (array $x): int => (int) ($x[$meter] ?? 0) === -1 ? $unlimited : max(0, (int) ($x[$meter] ?? 0)), $inUse));
+            $q[] = ['quota_key' => $upKey, 'quota_value' => $v];
         }
         $f = [];
         foreach (self::FEATURE_KEYS as $k) {
@@ -255,10 +267,33 @@ class UpstreamSync
         } catch (Throwable $e) {
             Log::warning('billing.upstream_sync.failed', ['company_id' => $companyId, 'error' => mb_substr($e->getMessage(), 0, 300)]);
 
-            return $mark('FAILED', $e->getMessage());
+            $reason = $this->permanentReason($companyId, $e);
+
+            return $reason !== null ? $mark('SKIPPED', $reason) : $mark('FAILED', $e->getMessage());
         }
 
         return $mark('OK', null, $planId);
+    }
+
+    /** 再试也不会成功的原因；临时错误（超时、5xx、限流）和认不准的一律返回 null，照旧重试 */
+    private function permanentReason(int $companyId, Throwable $e): ?string
+    {
+        if (! $e instanceof UpstreamHttpException) {
+            return null;
+        }
+        if ($e->status === 403 && $e->errorCode === 'SANDBOX_ORG_READONLY') {
+            return '沙箱企业不写回（上游拒绝）';
+        }
+        if (in_array($e->status, [404, 422], true)) {
+            // 报错文字会随语言变，不靠它判断：直接问上游这家企业还在不在
+            try {
+                return $this->client->companyMissing($companyId) ? '企业不存在，不写回' : null;
+            } catch (Throwable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

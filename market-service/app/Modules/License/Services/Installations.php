@@ -3,10 +3,13 @@
 namespace App\Modules\License\Services;
 
 use App\Modules\Catalog\Services\Catalog;
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Core\Services\InstallerClient;
 use App\Modules\Core\Services\Notifier;
 use App\Modules\Core\Services\Outbox;
 use App\Modules\Trade\Services\OrderLines;
+use App\Modules\Refund\Services\FirstInstalls;
+use App\Modules\Refund\Services\RefundPrep;
 use App\Support\Clock;
 use App\Support\MarketException;
 use Illuminate\Support\Facades\DB;
@@ -31,10 +34,12 @@ final class Installations
         private readonly Licenses $licenses,
         private readonly Notifier $notifier,
         private readonly Outbox $outbox,
+        private readonly InstallGate $gate,
     ) {}
 
     public function install(object $l, int $userId, array $body): array
     {
+        RefundPrep::assertNotHolding(DB::table('lic_licenses')->where('id', $l->id)->orWhere('parent_license_id', $l->id)->pluck('id')->all());
         if (! in_array($l->state, Licenses::RUNNABLE, true)) {
             throw MarketException::stateConflict((string) $l->state, Licenses::RUNNABLE, '授权不是生效状态，不能安装（请先续费）');
         }
@@ -48,6 +53,10 @@ final class Installations
             throw MarketException::installInProgress($running);
         }
         $live = DB::table('lic_installations')->where('license_id', $l->id)->whereIn('state', self::LIVE)->count();
+        if ($live > 0) { // jdy2-close: count —— 系统已关闭的先恢复，已删除的不占名额
+            $live = ShutSystems::countLive(DB::table('lic_installations')->where('license_id', $l->id)->whereIn('state', self::LIVE)->get(['system_ids']));
+        }
+        ShutSystems::assertTarget((int) request()->input('target.system_id', 0));
         if ($live >= max(1, (int) $l->max_instances)) {
             throw MarketException::stateConflict('INSTANCE_LIMIT', [], '这份授权已有在用的安装实例（一份授权同时只能装 '.$l->max_instances.' 个），要换装请先卸载');
         }
@@ -61,8 +70,12 @@ final class Installations
         $items = [];
         foreach ($children->isEmpty() ? [$l] : $children->all() as $c) {
             $v = $this->versionFor($c);
+            if ($v === null && ($line = DB::table('mkt_order_lines')->where('license_id', $c->id)->where('fulfill_type', 'INSTALL')->orderByDesc('id')->first()) !== null
+                && ($why = app(\App\Modules\Refund\Services\Unavailable::class)->own($line)) !== null) {
+                throw MarketException::stateConflict('NO_PACKAGE', [], '「'.$line->title.'」'.$why['text'].((int) $line->pay_cents > (int) $line->refunded_cents ? '。没装成功过的，可以在订单里申请全额退款' : ''));
+            }
             if ($v === null || empty($v['package_sha256'])) {
-                throw MarketException::stateConflict('NO_PACKAGE', [], '「'.($this->catalog->product((int) $c->product_id)['title'] ?? '').'」还没有可安装的版本');
+                throw MarketException::stateConflict('NO_PACKAGE', [], '「'.($this->catalog->product((int) $c->product_id)['title'] ?? '').'」'.($this->boughtRecalled($c) ? '的这个版本已召回，暂时没有可安装的版本' : '还没有可安装的版本'));
             }
             $items[] = ['license_id' => (int) $c->id, 'product_id' => (int) $c->product_id, 'product_code' => $this->catalog->product((int) $c->product_id)['code'] ?? null,
                 'version_id' => (int) $v['id'], 'package_sha256' => $v['package_sha256'], 'mode' => $c->mode,
@@ -129,8 +142,10 @@ final class Installations
 
     public function operate(object $inst, object $l, int $userId, string $op, array $body): array
     {
+        RefundPrep::assertNotHolding([(int) $l->id]);
         $map = ['upgrade-preview' => 'upgrade', 'upgrade' => 'upgrade', 'rollback' => 'upgrade_rollback', 'repair' => 'repair', 'uninstall' => 'uninstall', 'bindings' => 'repair'];
         $type = $map[$op] ?? throw MarketException::validation(['op' => ['不支持的操作']]);
+        ShutSystems::assertOperable($inst, $op); // jdy2-close: operate
         if ($op === 'upgrade' || $op === 'upgrade-preview') {
             if (! in_array($l->state, Licenses::RUNNABLE, true)) {
                 throw MarketException::stateConflict((string) $l->state, Licenses::RUNNABLE, '授权不是生效状态，不能升级');
@@ -146,7 +161,14 @@ final class Installations
         if ($running && $op !== 'upgrade-preview') {
             throw MarketException::installInProgress($running);
         }
-        $v = in_array($op, ['upgrade', 'upgrade-preview'], true) ? $this->catalog->currentVersion((int) $l->product_id) : null;
+        $v = in_array($op, ['upgrade', 'upgrade-preview'], true) ? $this->gate->current((int) $l->product_id) : null;
+        if (in_array($op, ['upgrade', 'upgrade-preview'], true) && $v === null && ! empty($body['as_new_copy'])) {
+            throw MarketException::stateConflict('NO_PACKAGE', [], '暂时没有可安装的版本'); // 另装一份也是新装：没有能装的版本就不派任务
+        }
+        if (in_array($op, ['upgrade', 'upgrade-preview'], true) && empty($body['as_new_copy']) && $inst->version_id
+            && ($v === null || (int) $v['version_no'] < (int) ($this->catalog->version((int) $inst->version_id)['version_no'] ?? 0))) {
+            throw new MarketException('NO_NEWER_VERSION', '没有更新的版本', 409); // 新版召回后当前版本退回旧版：不能把「升级」变成装回旧版
+        }
         $idem = 'op:'.$inst->installation_id.':'.$op.':'.substr(hash('sha256', json_encode($body).($v['id'] ?? '')), 0, 12).':'.DB::table('lic_tasks')->where('installation_id', $inst->installation_id)->count();
         $res = $this->installer->createTask([
             'task_type' => $type, 'company_id' => (int) $l->company_id, 'license_id' => (int) $l->id, 'version_id' => $v['id'] ?? null, 'package_sha256' => $v['package_sha256'] ?? null,
@@ -238,6 +260,7 @@ final class Installations
         if ($row->expires_at <= Clock::ts()) {
             throw MarketException::stateConflict('EXPIRED', [], '安装令牌已过期');
         }
+        InstallGate::assertUsable($row->version_id);
         $won = DB::table('lic_install_tokens')->where('id', $row->id)->whereNull('used_at')->update(['used_at' => now()]);
         if ($won !== 1) {
             throw MarketException::duplicate('安装令牌已使用');
@@ -292,6 +315,9 @@ final class Installations
     private function applyResult(object $l, string $installationId, string $status, array $data, ?string $taskId): void
     {
         $now = Clock::ts();
+        if (in_array($status, ['succeeded', 'upgraded'], true)) {
+            FirstInstalls::record((int) $l->id, 'EVENT', $installationId, $taskId);
+        }
         if ($installationId !== '') {
             $state = match ($status) {
                 'created' => 'INSTALLING', 'succeeded', 'upgraded' => 'ACTIVE', 'partial' => 'PARTIAL', 'failed' => 'FAILED',
@@ -403,13 +429,19 @@ final class Installations
     private function versionFor(object $l): ?array
     {
         $line = $l->order_line_id ? DB::table('mkt_order_lines')->where('id', $l->order_line_id)->first() : null;
-        $current = $this->catalog->currentVersion((int) $l->product_id);
-        // 买断过了更新支持期：只能装购买时的版本；否则装当前在售版本
-        if ($line !== null && $line->version_id && $l->update_until !== null && $l->update_until < Clock::ts()) {
-            return $this->catalog->version((int) $line->version_id);
+        $current = $this->gate->current((int) $l->product_id);
+        $bought = $line !== null && $line->version_id ? $this->gate->version((int) $line->version_id) : null;
+        // 买断过了更新支持期：只能装购买时的版本（它被召回了才装当前版本）；否则装当前在售版本
+        if ($bought !== null && $l->update_until !== null && $l->update_until < Clock::ts()) {
+            return $bought;
         }
 
-        return $current ?? ($line !== null && $line->version_id ? $this->catalog->version((int) $line->version_id) : null);
+        return $current ?? $bought;
+    }
+
+    private function boughtRecalled(object $l): bool
+    {
+        return $l->order_line_id && InstallGate::recalled(DB::table('mkt_order_lines')->where('id', $l->order_line_id)->value('version_id'));
     }
 
     private function dependsOn(object $c): array

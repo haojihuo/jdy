@@ -25,6 +25,11 @@ final class ExternalAiGate
 
     private const WHERE = '如需使用，请企业超级管理员在「AI 小工具 → 外部 AI 授权」中开启';
 
+    private static function where(): string
+    {
+        return \App\Domain\Generation\ExtWords::of(self::WHERE);
+    }
+
     public static function required(): bool
     {
         return (bool) config('ai_models.consent.required', true);
@@ -41,13 +46,13 @@ final class ExternalAiGate
             return null;
         }
         if ($c === null || empty($c['allow_external_ai'])) {
-            return '企业已关闭外部 AI，附件不能发给第三方大模型分析。'.self::WHERE.'。';
+            return '企业已关闭外部 AI，附件不能发给第三方大模型分析。'.self::where().'。';
         }
         if ($kind === AiSessionAttachment::KIND_IMAGE && empty($c['allow_images'])) {
-            return '企业未授权「图片外发」，图片附件不能发给第三方大模型识别。'.self::WHERE.'「图片外发」。';
+            return '企业未授权「图片外发」，图片附件不能发给第三方大模型识别。'.self::where().'「图片外发」。';
         }
         if ($kind === AiSessionAttachment::KIND_DOCUMENT && empty($c['allow_files'])) {
-            return '企业未授权「文件外发」，文档附件不能发给第三方大模型分析。'.self::WHERE.'「文件外发」。';
+            return '企业未授权「文件外发」，文档附件不能发给第三方大模型分析。'.self::where().'「文件外发」。';
         }
 
         return null;
@@ -64,7 +69,7 @@ final class ExternalAiGate
             return null;
         }
         if ($c === null || empty($c['allow_external_ai'])) {
-            return '企业已关闭外部 AI，本次不联网搜索、按已有知识生成（'.self::WHERE.'）。';
+            return '企业已关闭外部 AI，本次不联网搜索、按已有知识生成（'.self::where().'）。';
         }
 
         return null;

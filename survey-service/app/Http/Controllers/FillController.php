@@ -10,6 +10,7 @@ use App\Survey\AnswerValidator;
 use App\Survey\CodeGenerator;
 use App\Survey\ExamAttempt;
 use App\Survey\ExamScorer;
+use App\Survey\PrivacyDigest;
 use App\Survey\QuestionType;
 use App\Survey\SurveyPresenter;
 use Illuminate\Http\JsonResponse;
@@ -106,9 +107,11 @@ class FillController extends Controller
             throw new NotFoundHttpException('问卷不存在');
         }
         $survey = Survey::query()->where('code', $code)->first();
-        // 没发布过的草稿和不存在的回一样的话：标题、说明都不露，也不让人猜出有这份问卷（S09 低危）。作者看草稿走管理接口
-        if ($survey === null || $survey->openState()['reason'] === 'draft') {
+        if ($survey === null) {
             throw new NotFoundHttpException('问卷不存在或已删除');
+        }
+        if (\App\Release\CompanyFrozen::why((int) $survey->company_id) !== null) { // jdy2-freeze: fill —— 不对外说原因
+            throw new HttpException(410, '这份问卷暂时打不开，请联系发布问卷的人');
         }
 
         return $survey;
@@ -253,7 +256,7 @@ class FillController extends Controller
         $result = $this->validator->validate($schema, $rawAnswers, $rawOthers, $survey->id, $timedOut);
         $exam = ExamScorer::score($schema, $result['answers']);
 
-        $collectMeta = (bool) ($survey->settings['collect_meta'] ?? true);
+        $collectMeta = $this->collectsMeta($survey);
 
         $response = DB::transaction(function () use ($survey, $result, $exam, $timedOut, $actor, $deviceId, $duration, $startedAt, $collectMeta, $request): SurveyResponse {
             /** @var Survey $locked */
@@ -279,15 +282,16 @@ class FillController extends Controller
                 'search_text' => $this->searchText($locked->published_schema ?? [], $result['answers'], $result['others']),
                 'user_id' => $actor['user_id'] ?? null,
                 'user_name' => $actor['user_name'] ?? null,
-                'device_id' => $deviceId,
-                'ip' => $collectMeta ? $request->ip() : null,
+                'device_id' => $this->storedIdentity($locked, 'device', $deviceId, $actor),
+                'ip' => $this->storedIdentity($locked, 'ip', $request->ip(), $actor),
                 'ua' => $collectMeta ? mb_substr((string) $request->userAgent(), 0, 500) : null,
                 'duration_sec' => $duration,
                 'started_at' => $startedAt,
                 'submitted_at' => now(),
             ]);
             if ($result['file_ids'] !== []) {
-                SurveyFile::query()->where('survey_id', $locked->id)->whereIn('file_id', $result['file_ids'])->update(['response_id' => $r->id]);
+                SurveyFile::query()->where('survey_id', $locked->id)->whereIn('file_id', $result['file_ids'])
+                    ->update(['response_id' => $r->id] + ($collectMeta ? [] : ['ip' => null]));
             }
             $locked->response_count = $locked->response_count + 1;
             $locked->last_response_at = now();
@@ -412,19 +416,41 @@ class FillController extends Controller
                     // 匿名问卷配了按用户限填 → 退化为按设备
                     $d = $this->deviceId($request);
 
-                    return $d === null ? null : $q->where('device_id', $d)->first();
+                    return $d === null ? null : $q->whereIn('device_id', PrivacyDigest::candidates($survey->id, 'device', $d))->first();
                 }
 
                 return $q->where('user_id', $actor['user_id'])->first();
             case 'device':
                 $d = $this->deviceId($request);
 
-                return $d === null ? null : $q->where('device_id', $d)->first();
+                return $d === null ? null : $q->whereIn('device_id', PrivacyDigest::candidates($survey->id, 'device', $d))->first();
             case 'ip':
-                return $q->where('ip', $request->ip())->first();
+                return $q->whereIn('ip', PrivacyDigest::candidates($survey->id, 'ip', (string) $request->ip()))->first();
             default:
                 return null;
         }
+    }
+
+    private function collectsMeta(Survey $survey): bool
+    {
+        return (bool) ($survey->settings['collect_meta'] ?? true);
+    }
+
+    /**
+     * 设备标识 / IP 存什么。关掉「记录 IP / 设备信息」后不存原值；
+     * 只有这份问卷正按它限填一次时，才存一个不可还原的比对码。
+     *
+     * @param  array{user_id: int, user_name: ?string}|null  $actor
+     */
+    private function storedIdentity(Survey $survey, string $kind, ?string $value, ?array $actor): ?string
+    {
+        if ($value === null || $value === '' || $this->collectsMeta($survey)) {
+            return $value;
+        }
+        $limit = (string) ($survey->settings['limit_per'] ?? 'none');
+        $needed = $limit === $kind || ($kind === 'device' && $limit === 'user' && $actor === null);
+
+        return $needed ? PrivacyDigest::make($survey->id, $kind, $value) : null;
     }
 
     /**

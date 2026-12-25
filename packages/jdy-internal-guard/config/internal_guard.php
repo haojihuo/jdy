@@ -15,6 +15,8 @@ return [
     'service' => trim((string) env('INTERNAL_GUARD_SERVICE', '')),
     // 同一个接口、同一种原因，多少秒内只记一条
     'log_interval' => max(1, (int) env('INTERNAL_GUARD_LOG_INTERVAL', 60)),
+    // 整个服务在这段时间里最多记多少条
+    'log_max' => max(1, (int) env('INTERNAL_GUARD_LOG_MAX', 60)),
     // 这两把口令原来的代码是直接读 env 的，没有配置键；这里读进来，开了配置缓存也能用
     'env' => [
         'ai_market' => trim((string) env('AI_MARKET_TOKEN', '')),

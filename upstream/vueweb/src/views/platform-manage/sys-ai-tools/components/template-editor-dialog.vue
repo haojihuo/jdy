@@ -12,6 +12,8 @@ import {
 } from '@/service/api/ai-content';
 import { TEMPLATE_ACTION_LABELS, parseDefinition, splitList } from '../../sys-ai-quota/components/quota-model';
 import { askL2Reason } from './l2-confirm';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '@/views/ai-tools/shared/no-secret.vue';
 
 /** 平台后台 Y4：小工具模板 新增 / 改版 弹窗（定义 JSON 与企业端工具定义同一套校验 ToolDefinition） */
 defineOptions({ name: 'AiToolTemplateEditorDialog' });
@@ -106,9 +108,9 @@ async function save() {
   if (!def) return;
   const t = props.template;
   const reason = await askL2Reason(
-    t ? `改版「${t.name}」` : '新增小工具模板',
+    t ? `改版「${t.name}」` : `新增${extName.item}模板`,
     t
-      ? `保存后版本 +1，所有企业「从模板创建」立即用新内容${t.follow_builtin && t.is_builtin ? '（不再跟随发版的内置 JSON，可随时「恢复内置」）' : ''}；已创建的工具不受影响。`
+      ? `保存后版本 +1，所有企业「从模板创建」立即用新内容${t.follow_builtin && t.is_builtin ? '（不再跟随发版的内置 JSON，可随时「恢复内置」）' : ''}；已创建的${extName.tool}不受影响。`
       : '保存后所有企业都能在「从模板创建」里看到它。',
   );
   if (!reason) return;
@@ -128,7 +130,7 @@ async function save() {
 </script>
 
 <template>
-  <ElDialog v-model="open" :title="template ? `改版：${template.name}（v${template.version}）` : '新增小工具模板'" width="860px" :close-on-click-modal="false">
+  <ElDialog v-model="open" :title="template ? `改版：${template.name}（v${template.version}）` : `新增${extName.item}模板`" width="860px" :close-on-click-modal="false">
     <ElForm label-width="96px">
       <ElFormItem label="模板标识">
         <ElInput v-model="form.key" :disabled="!isCreate" placeholder="小写字母开头，小写字母 / 数字 / 下划线，例如 invoice_check" maxlength="48" />
@@ -152,6 +154,7 @@ async function save() {
       <ElFormItem label="适用场景"><ElInput v-model="form.scenes" placeholder="逗号分隔，最多 20 个" /></ElFormItem>
       <ElFormItem label="定义 JSON">
         <ElInput v-model="form.definition" type="textarea" :rows="16" class="font-mono" />
+        <NoSecret />
       </ElFormItem>
       <ElFormItem label="改版说明"><ElInput v-model="form.note" maxlength="500" placeholder="可选" /></ElFormItem>
     </ElForm>

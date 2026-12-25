@@ -13,6 +13,7 @@ import {
   type FormsIoScope,
   type FormsIoSettings,
   FormsIoError,
+  type FormsIoJob,
   type ImportRowError,
   type ImportRowInput,
   type PreviewRow,
@@ -43,6 +44,11 @@ const previewRows = ref<PreviewRow[]>([]);
 const commitRows = ref<CommitRow[]>([]);
 const jobId = ref(0);
 const aborted = ref(false);
+/** 整次导入要说明的事：每一批都可能带，同一句只说一遍 */
+const notices = ref<string[]>([]);
+function addNotices(job?: FormsIoJob) {
+  notices.value = [...new Set([...notices.value, ...(job?.notices ?? [])])];
+}
 
 const fields = computed(() => props.settings.fields);
 const fieldByCode = computed(() => new Map(fields.value.map((f) => [f.code, f])));
@@ -175,6 +181,14 @@ function errText(e: unknown): string {
   return e instanceof FormsIoError || e instanceof Error ? e.message : '请求失败';
 }
 
+/** 一两句能看完的用提示条；长的（比如为什么不能导入、该怎么办）用弹窗，免得没看完就消失 */
+function showFailure(e: unknown) {
+  if (billingHandled(e)) return;
+  const text = errText(e);
+  if (text.length > 40) ElMessageBox.alert(text, '没有导入', { type: 'warning', confirmButtonText: '知道了' }).catch(() => undefined);
+  else ElMessage.error(text);
+}
+
 async function runPreview() {
   if (!mappedCodes.value.length) {
     ElMessage.warning('至少对应一个字段');
@@ -217,7 +231,7 @@ async function runPreview() {
       progress.value = Math.round(((i + batch.length) / rows.length) * 100);
     }
   } catch (e) {
-    if (!billingHandled(e)) ElMessage.error(errText(e));
+    showFailure(e);
     step.value = 'map';
   } finally {
     busy.value = false;
@@ -276,6 +290,7 @@ async function runCommit() {
   progress.value = 0;
   commitRows.value = [];
   aborted.value = false;
+  notices.value = [];
   try {
     const started = await startFormsImport(props.scope, {
       file_name: fileName.value,
@@ -294,14 +309,15 @@ async function runCommit() {
       const batch = rows.slice(i, i + size);
       const res = await commitFormsImport(props.scope, { job_id: jobId.value, batch_no: batchNo, rows: batch });
       commitRows.value.push(...res.rows);
+      addNotices(res.job);
       progress.value = Math.round(((i + batch.length) / rows.length) * 100);
     }
   } catch (e) {
-    if (!billingHandled(e)) ElMessage.error(errText(e));
+    showFailure(e);
   } finally {
     if (jobId.value) {
       try {
-        await finishFormsImport(props.scope, jobId.value, aborted.value || commitRows.value.length < rows.length);
+        addNotices((await finishFormsImport(props.scope, jobId.value, aborted.value || commitRows.value.length < rows.length)).job);
       } catch {
         // 收尾失败不影响结果展示
       }
@@ -464,6 +480,7 @@ function templateDownload() {
         新增 {{ resultCounts.created }} 条，更新 {{ resultCounts.updated }} 条，跳过 {{ resultCounts.skipped }} 条，失败
         {{ resultCounts.failed }} 条<template v-if="notProcessed">，未处理 {{ notProcessed }} 行</template>。
       </p>
+      <p v-for="n in notices" :key="n" class="jdy2-io-warn">{{ n }}</p>
       <ElButton v-if="resultCounts.failed || notProcessed" type="primary" link @click="downloadErrorReport">
         下载错误报告
       </ElButton>

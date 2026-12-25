@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { ElAlert, ElButton, ElMessage, ElMessageBox, ElOption, ElProgress, ElSelect, ElSkeleton, ElTag } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import {
@@ -24,7 +23,6 @@ import { CARD_META, customerText, hostsText, stateLabel } from './components/lau
  */
 defineOptions({ name: 'PlatformSysLaunch' });
 
-const router = useRouter();
 const data = ref<LaunchOverview | null>(null);
 const loading = ref(false);
 const error = ref('');
@@ -33,8 +31,7 @@ const editing = ref<LaunchItem | null>(null);
 const confirming = ref<LaunchItem | null>(null);
 const newReviewer = ref<number | null>(null);
 
-/** 后台比页面新时可能多出不认识的项，跳过，别让整页打不开 */
-const items = computed(() => (data.value?.items ?? []).filter((i) => CARD_META[i.item]));
+const items = computed(() => data.value?.items ?? []);
 const canEdit = computed(() => data.value?.can_edit === true);
 const percent = computed(() => (data.value ? Math.round((data.value.done / data.value.total) * 100) : 0));
 const problems = computed(() => items.value.filter((i) => i.state === 'PROBLEM').length);
@@ -227,10 +224,6 @@ onMounted(load);
             </ElSelect>
             <ElButton type="primary" :disabled="!newReviewer" :loading="busy.REVIEWER === 'add'" @click="addReviewer">加入审核岗</ElButton>
           </template>
-        </div>
-
-        <div v-if="it.item === 'AGREEMENT' && it.state !== 'UNKNOWN'" class="lp-reviewer">
-          <ElButton :type="it.state === 'OK' ? 'default' : 'primary'" @click="router.push('/platform-manage/partner-flows')">{{ it.state === 'OK' ? '查看流程' : '去填写' }}</ElButton>
         </div>
 
         <div v-if="it.item === 'EGRESS_IP' && it.ips?.length" class="lp-ips">

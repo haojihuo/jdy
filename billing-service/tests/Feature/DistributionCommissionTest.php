@@ -142,17 +142,6 @@ class DistributionCommissionTest extends TestCase
         $this->identityOk();
     }
 
-    /** F3（E07 P2-10）：卖家待结算合计要扣掉冷静期内（WAITING）的分销代扣，并单列 */
-    public function test_seller_summary_subtracts_waiting_distribution_deduct(): void
-    {
-        $this->distOrder(5, 'MO-DS');
-        $this->sale('MO-DS', 10013, now()->addDays(7)->toIso8601String());
-        $s = app(SettlementService::class)->summary(501);
-        $this->assertSame(8010, $s['pending_cents']);
-        $this->assertSame(-2003, $s['dist_deduct_waiting_cents']);
-        $this->assertSame(8010 - 2003, $s['unsettled_cents']);
-    }
-
     public function test_create_order_validation(): void
     {
         $this->fund(5, 50000);

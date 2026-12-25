@@ -28,7 +28,7 @@ trait FlowKindEngine
      *
      * @return array{checked: int, reminded: int, auto_passed: int, escalated: int}
      */
-    public function jdy2SweepDeadlines(string $conn, int $systemId, ?Carbon $now = null): array
+    public function jdy2SweepDeadlines(string $conn, int $systemId, ?Carbon $now = null, array $frozen = []): array
     {
         $now ??= now();
         $stats = ['checked' => 0, 'due' => 0, 'reminded' => 0, 'auto_passed' => 0, 'escalated' => 0];
@@ -53,7 +53,7 @@ trait FlowKindEngine
                 continue;
             }
             $stats['due']++;
-            $done = DB::connection($conn)->transaction(function () use ($conn, $systemId, $candidate, $now): ?string {
+            $done = DB::connection($conn)->transaction(function () use ($conn, $systemId, $candidate, $now, $frozen): ?string {
                 $instance = DB::connection($conn)->table(ApprovalRuntimeSchema::instancesTable($systemId))
                     ->where('id', (int) $candidate->instance_id)->lockForUpdate()->first();
                 if (! $instance || (string) $instance->status !== 'running') {
@@ -69,6 +69,8 @@ trait FlowKindEngine
                     return null;
                 }
                 $startedAt = Carbon::parse((string) $run->started_at);
+                $startedAt = $startedAt->addSeconds(\App\Support\Jdy2\SystemState::closedSeconds($conn, $systemId, $startedAt, $now)); // jdy2-close: deadline —— 系统关着的时间不算进限时
+                $startedAt = $startedAt->copy()->addSeconds(\App\Release\CompanyFrozen::seconds($frozen, $startedAt->getTimestamp(), $now->getTimestamp())); // jdy2-freeze: deadline —— 停用的时间不算进限时
                 if ($startedAt->copy()->addMinutes((int) round($deadline['hours'] * 60))->gt($now)) {
                     return null;
                 }

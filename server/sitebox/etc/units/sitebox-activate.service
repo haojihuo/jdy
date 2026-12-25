@@ -1,0 +1,10 @@
+[Unit]
+Description=官网机切换（核对后重载 nginx）
+StartLimitIntervalSec=0
+[Service]
+Type=oneshot
+ExecStart=/opt/sitebox/bin/sitebox-activate
+PrivateNetwork=no
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

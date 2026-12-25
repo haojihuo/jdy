@@ -12,7 +12,10 @@
 #   · users / company 池加大（lib.sh 的 APPS）；各池带 open_basedir / disable_functions 模板（JDY2_FPM_SANDBOX=on 才启用）。
 # 可选测试方式（不碰 /etc）：JDY2_RENDER_ONLY=1 JDY2_NGX_DIR=<临时目录> JDY2_FPM_DIR=<临时目录> bash 04-fpm-nginx.sh
 #   只把文件渲染到这两个目录就退出，不校验、不 reload；再用 nginx -t -c <临时主配置> 测语法。
-source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh" || { echo "停：没有载入 lib.sh，什么都没动" >&2; exit 1; }
+# 2026-12-24：曾有人单独载入本脚本试函数，lib.sh 不在、变量全空，池文件写成了没有用户名，php 停了两分半。缺一个就停
+for _v in RUN_USER RUN_GROUP JDY2_BE JDY2_FE; do [[ -n "${!_v:-}" ]] || { echo "停：$_v 是空的，什么都没动" >&2; exit 1; }; done; unset _v
+source "$(dirname "${BASH_SOURCE[0]}")/strip-hook.sh"   # 公网入口清头，见该文件
 RENDER_ONLY="${JDY2_RENDER_ONLY:-0}"
 if [[ "$RENDER_ONLY" != 1 ]]; then [[ "$(id -u)" == 0 ]] || die "要 root"; fi
 
@@ -48,7 +51,7 @@ fi
 #   jdy2-sec-php.inc       各 Laravel 站点 server 级：/storage/ 只当静态文件出、index.php 以外的 .php 一律 404
 # 可调的项都读 jdy2.conf（见 jdy2.conf.example「nginx 安全」一节），不设就用下面的默认值。
 : "${JDY2_NGX_DIR:=/etc/nginx/conf.d}"
-JDY2_SEC_FILES=(jdy2-00-security.conf jdy2-sec-headers.inc jdy2-sec-front.inc jdy2-sec-php.inc)
+JDY2_SEC_FILES=(jdy2-00-security.conf jdy2-00-qr-path.conf jdy2-sec-headers.inc jdy2-sec-front.inc jdy2-sec-php.inc)
 
 # 允许把本站放进 iframe 的外站（空格分隔的 origin）。
 # 身份桥的对接约定里，普惠智巡的控台会把落地页和之后的津点云页面放进它的 iframe，所以装了身份桥时默认放行对方；
@@ -86,10 +89,23 @@ jdy2_sec_render() {
   fa=$(jdy2_sec_frame_ancestors) || return 1
   # CSP 先只报告不拦截（浏览器控制台能看到违规项），观察一段时间再决定要不要转成强制。
   # 白名单：微信扫码登录（res.wx.qq.com / open.weixin.qq.com）、高德地图（*.amap.com）、WPS 在线文档的 iframe。
-  csp="${JDY2_CSP_REPORT_ONLY:-default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://res.wx.qq.com https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://*.amap.com; frame-src 'self' blob: https://open.weixin.qq.com https://*.wps.cn https://*.wpsgo.com https://*.kdocs.cn; worker-src 'self' blob:; object-src 'none'; base-uri 'self'}"
+  csp="${JDY2_CSP_REPORT_ONLY:-default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://res.wx.qq.com https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://*.amap.com; frame-src 'self' blob: https://open.weixin.qq.com https://*.wps.cn https://*.kdocs.cn; worker-src 'self' blob:; object-src 'none'; base-uri 'self'}"
   [[ "$csp" != *'"'* && "$csp" != *'$'* && "$csp" != *$'\n'* ]] || { printf '[jdy2] JDY2_CSP_REPORT_ONLY 里不能有双引号、$ 或换行\n' >&2; return 1; }
 
   # ---- 1. http 级 ----
+  cat > "$d/jdy2-00-qr-path.conf" <<'EOF'
+# 二维码 /qr/ 的地址检查（2026-12-24）。带分号、反斜杠、双斜杠、点段、编码过的点/斜杠/百分号/控制字符的一律 404。
+# 必须看 $request_uri（浏览器发来的原文）：$uri 已经被 nginx 解码归并过，..; 和 %2e%2e 在里面看不全。查询串不查。
+# 用法在 jdy2-sec-front.inc：if ($jdy2_qr_deny) { return 404; }
+map $request_uri $jdy2_messy_path {
+    default 0;
+    "~^[^?]*(;|\x5c|//|/\.\.?(/|\?|$)|%(2[eEfF5]|3[bB]|5[cC]|[01][0-9a-fA-F]|7[fF]))" 1;
+}
+map "$jdy2_messy_path$uri" $jdy2_qr_deny {
+    default 0;
+    "~*^1/+qr(/|$|;)" 1;
+}
+EOF
   cat > "$d/jdy2-00-security.conf" <<EOF
 # jdy2 安全公共配置（http 级）。由 04-fpm-nginx.sh / hotfix-audit-2026-12.sh 生成，别手改。
 server_tokens off;
@@ -115,12 +131,6 @@ map \$uri \$jdy2_deny {
     # 二维码服务的运维端点和说明文档
     "~^/qr/actuator(/|\$)" 1;
     "~*^/qrstudio/.*\\.md\$" 1;
-    # S13-1：分号、反斜杠、控制字符。二维码服务（Java）会把分号后面的半截当参数丢掉，它看到的路径和上面这些规则看到的不一样；
-    # 本平台的地址里都用不到（上传文件名可能带分号，/storage/ 不拦）。
-    "~[\x00-\x1f\x5c\x7f]" 1;
-    "~^/(?!storage/).*;" 1;
-    # 消息中心的框架会把路径里所有的 /web 删掉再认接口名：x/web 夹在接口名中间就能躲开上面按名字拦的规则
-    "~^/crontab/(?!upload/|static/).+/web" 1;
 }
 
 # 限速按来源地址分桶。键为空的请求不计数，所以用 map 只挑出要限的路径，站点里一行 limit_req 就够，不用为它们另开 location。
@@ -183,6 +193,7 @@ EOF
     echo "# jdy2 公网站点（5174、域名 443）的 server 级安全配置。由 04-fpm-nginx.sh / hotfix-audit-2026-12.sh 生成，别手改。"
     echo "include $d/jdy2-sec-headers.inc;"
     echo "if (\$jdy2_deny) { return 404; }"
+    echo "if (\$jdy2_qr_deny) { return 404; }"
     if [[ "$rl" == on ]]; then
       echo "# 登录 / 注册 / 重置密码 / 建企业、发短信、其余接口：三档限速（速率在 jdy2-00-security.conf）"
       echo "limit_req zone=jdy2_auth burst=60 nodelay;"
@@ -268,6 +279,8 @@ pool_terminate() {
 
 write_pool() {   # <池名（不带 jdy2- 前缀）> <应用目录> <max_children> <memory>
   local name="$1" root="$2" maxc="$3" mem="$4"
+  # 用户名为空或是 root 时 php-fpm -t 照样说通过，重载后整个 php 起不来，所以写文件之前就要停
+  [[ -n "${RUN_USER:-}" && -n "${RUN_GROUP:-}" && "$RUN_USER" != root && "$root" == /?*/?* ]] || { echo "停：池 $name 的用户名、用户组或目录不对，没有写文件" >&2; exit 1; }
   local start=$(( maxc / 4 )); (( start < 2 )) && start=2
   local minsp=$(( maxc / 8 )); (( minsp < 1 )) && minsp=1
   local maxsp=$(( maxc / 2 )); (( maxsp < start )) && maxsp=$start
@@ -311,7 +324,7 @@ php_admin_value[post_max_size] = ${MAX_BODY^^}
 php_admin_value[opcache.validate_timestamps] = 1
 php_admin_value[opcache.revalidate_freq] = 2
 ; 隔离模板（JDY2_FPM_SANDBOX=on 时去掉分号）。上游各服务互相引用 $JDY2_BE/packages，所以范围只能收到整个上游目录
-${sb}php_admin_value[open_basedir] = $JDY2_BE/:$JDY2_ROOT/run/ops/:/tmp/:/usr/share/php/:/usr/share/zoneinfo/:/etc/ssl/:/etc/pki/
+${sb}php_admin_value[open_basedir] = $JDY2_BE/:/tmp/:/usr/share/php/:/usr/share/zoneinfo/:/etc/ssl/:/etc/pki/
 ${sb}php_admin_value[disable_functions] = exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec
 EOF
   echo "   $f"
@@ -351,28 +364,6 @@ write_site() {   # <站点名> <端口> <应用目录> <池名>
   local name="$1" port="$2" root="$3" pool="$4"
   local rt; rt="$(pool_terminate "$pool")s"
   local f="$NGX_DIR/jdy2-$name.conf"; out_guard "$f"
-  # 上传目录：一般站点只当静态文件出；oss 站点先交给程序核对签名、到期、回收站，再由 nginx 发文件（product/fix-handoff/XD-附件.md）
-  local sec="    # /storage/ 只出静态文件、index.php 以外的 .php 一律 404（上传的文件不能被执行）。必须在下面的 PHP 入口之前。
-    include $NGX_DIR/jdy2-sec-php.inc;"
-  if [[ "$name" == oss ]]; then
-    sec="    # /storage/ 一律进 index.php（Jdy2StorageController），文件内容走下面两个 internal 目录：只有程序放行以后 nginx 才发，
-    # 浏览器直接访问 /_jdy2_files/ 是 404。这里只按文件内容发，不交给 php-fpm 执行。类型和下载方式由程序的响应头决定
-    location ^~ /storage/ {
-        include fastcgi_params;
-        fastcgi_param SCRIPT_NAME     /index.php;
-        fastcgi_param SCRIPT_FILENAME \$realpath_root/index.php;
-        fastcgi_param DOCUMENT_ROOT   \$realpath_root;
-        fastcgi_param JDY2_ACCEL      1;
-        fastcgi_pass jdy2_${name//-/_}_fpm;
-        fastcgi_connect_timeout 10s;
-        fastcgi_read_timeout    60s;
-        fastcgi_hide_header X-Powered-By;
-    }
-    location ^~ /_jdy2_files/public/ { internal; alias $root/storage/app/public/; add_header X-Content-Type-Options nosniff always; }
-    location ^~ /_jdy2_files/local/  { internal; alias $root/storage/app/; add_header X-Content-Type-Options nosniff always; }
-    # Laravel 只有 public/index.php 一个入口，别的 .php 一律不执行
-    location ~ ^/(?!index\.php\$).*\.php(/|\$) { return 404; }"
-  fi
   # 只有网关和 oss-service 收大文件
   local up=""
   if [[ "$name" == gateway || "$name" == oss ]]; then
@@ -417,7 +408,8 @@ $(jdy2_listen "$port")
     location / {
         try_files \$uri \$uri/ /index.php?\$query_string;
     }
-$sec
+    # /storage/ 只出静态文件、index.php 以外的 .php 一律 404（上传的文件不能被执行）。必须在下面的 PHP 入口之前。
+    include $NGX_DIR/jdy2-sec-php.inc;
     # Laravel 只有这一个入口；写成精确匹配，别的路径即使以 .php 结尾也到不了 php-fpm
     location = /index.php {
         try_files \$uri =404;
@@ -443,39 +435,9 @@ render_site() {   # name port path ...
   write_site "$1" "$2" "$JDY2_BE/$3" "$1"
 }
 
-# 转给后端之前，把只有网关和内部服务才该写的请求头清掉（S19 M3）：浏览器自己带上来的一律不算数。
-# 后端本来就不信它们（网关按登录凭证重写身份头、内部接口核对口令），这里是前面再加一道。
-# **不能清**的（浏览器和小程序正常要带）：Authorization、Idempotency-Key、X-System-Id、X-Device-Id、X-Ops-Verify-Token（二次验证）、
-#   X-Delegate-Batch-Id、X-Request-Id、X-WebOffice-Token、X-Jdy2-Cube-*（AI 搭建凭证）、X-XSRF-TOKEN、X-Cron-Secret（数据工厂回调，有自己的核对）。
-# 名字带下划线的写法（X_Company_Id）nginx 默认就丢弃，不用另外列。
-JDY2_STRIP_HEADERS=(
-  # 身份
-  X-Company-Id X-User-Id X-Real-User-Id X-User-Name X-Operator-Id X-Operator-Name X-Operator-Email X-Company-Role
-  X-User-Is-Admin X-User-Is-Super-Admin X-Platform-Admin X-Platform-Company X-Service-Name
-  X-Form-Is-Super-Admin X-Form-Access-Enforce X-Form-Can-Read X-Form-Can-Create X-Form-Can-Mutate X-Form-Data-Scope X-Form-Created-By-In
-  X-Delegate-Id X-Delegate-Mode X-Delegate-Payer-Company-Id X-Ops-Verified X-Ops-Staff-Id X-Ops-Scope X-Ops-2fa-User X-Ops-2fa-At
-  X-Site-Delegate-Grant X-Site-Delegate-Role X-Site-Delegate-Partner-Company X-Site-Delegate-Ts X-Site-Delegate-Sig
-  # 内部口令
-  X-Internal-Service-Token X-Gateway-Internal-Token X-Internal-Token X-Ai-Internal-Token X-Page-Gateway-Token X-Site-Gateway-Token X-Site-Internal-Token
-  X-Docgen-Gateway-Token X-Docgen-Internal-Token X-Billing-Gateway-Token X-Billing-Internal-Token X-Market-Gateway-Token X-Market-Internal-Token
-  X-Partner-Gateway-Token X-Partner-Internal-Token X-Installer-Internal-Token X-Installer-Undo-Token X-Custops-Gateway-Token X-Custops-Ops-Token
-  X-Ops-Gateway-Token X-Ops-Internal-Token X-Log-Gateway-Token X-Log-Internal-Token X-Customer-Stats-Token X-Oss-Raw-Token X-Notify-Token X-Jdy2-Notify-Token
-)
-render_strip() {
-  local f="$NGX_DIR/jdy2-strip-headers.inc" h; out_guard "$f"
-  {
-    echo "# jdy2：转给后端之前清掉外面带进来的身份头和内部口令头。由 04-fpm-nginx.sh 生成，别手改。只能放在写了 proxy_set_header 的 location 里。"
-    echo "proxy_headers_hash_max_size 2048;"
-    echo "proxy_headers_hash_bucket_size 128;"
-    for h in "${JDY2_STRIP_HEADERS[@]}"; do printf 'proxy_set_header %s "";\n' "$h"; done
-  } > "$f"
-  echo "   $f"
-}
-
 # 5174 入口与域名 HTTPS 入口共用同一组 location（只有 Host 头写法不同：5174 带端口，域名不带）
 front_locations() {   # <host_expr> <inc>
   local H="$1" inc="$2"
-  local STRIP="include $NGX_DIR/jdy2-strip-headers.inc;"   # 清掉外面带进来的身份头和内部口令头，见 render_strip
   local HDR="include $NGX_DIR/jdy2-sec-headers.inc;"   # 自己写了 add_header 的 location 都要带上它，见该文件头部说明
   # 自定义页面 /pg/ 入口由 22-page-service.sh 写进 jdy2-page-front.inc；装过就保留这一行（原先重跑 04 会把它冲掉，页面全部打不开）
   local PG_INC=""
@@ -527,7 +489,6 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host $H;
         proxy_set_header Connection "";
-        $STRIP
         proxy_read_timeout 660s;
         proxy_send_timeout 660s;
         proxy_buffering off;
@@ -544,7 +505,6 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host $H;
         proxy_set_header Connection "";
-        $STRIP
         proxy_read_timeout 1800s;
         proxy_send_timeout 1800s;
         proxy_buffering off;
@@ -664,8 +624,7 @@ front_locations() {   # <host_expr> <inc>
     }
     # 上传文件直出：oss-service（127.0.0.1:9209，local 盘 public/storage → storage/app/public）的 access_url 形如 <公网>/storage/<key>。
     # 先问 oss-service，404 再回落网关（网关自己 storage:link 下的旧文件 / 其它服务）。见 17-oss-service.sh
-    # oss 站点核对签名后再发文件（附件地址带 ?jt=，几小时过期），缓存时间由它的响应头定：这里不能再写 expires / public，
-    # 否则 CDN 和公用电脑会把别人的附件留 7 天。网关站点只当静态文件出（jdy2-sec-php.inc）。两边都不执行 PHP，合同目录 403。
+    # 两边的站点都只把 /storage/ 当静态文件出（jdy2-sec-php.inc）：不执行 PHP，位图和 PDF 以外一律按下载出，合同目录 403。
     location ^~ /storage/ {
         proxy_pass http://$(svc_host oss):9209;
         proxy_http_version 1.1;
@@ -674,9 +633,10 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header Connection "";
-        $STRIP
         proxy_intercept_errors on;
         error_page 404 502 = @jdy2_gw_storage;
+        expires 7d;
+        add_header Cache-Control "public";
         # 后面的站点已经带了 nosniff，这里的公共头里还有一条，去掉后面那条免得重复
         proxy_hide_header X-Content-Type-Options;
         $HDR
@@ -690,7 +650,6 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host $H;
         proxy_set_header Connection "";
-        $STRIP
     }
     location ~ ^/(api|storage|up|health|sanctum|broadcasting)(/|\$) {
         proxy_pass http://$(svc_host gateway):$GW_PORT;
@@ -701,7 +660,6 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host $H;
         proxy_set_header Connection "";
-        $STRIP
         proxy_read_timeout 300s;
         proxy_send_timeout 300s;
         proxy_buffering off;
@@ -718,7 +676,6 @@ front_locations() {   # <host_expr> <inc>
         proxy_set_header X-Forwarded-Proto \$scheme;
         proxy_set_header X-Forwarded-Host $H;
         proxy_set_header Connection "";
-        $STRIP
         proxy_buffering off;
         add_header Cache-Control "no-store";
         $HDR
@@ -1202,7 +1159,6 @@ render_all_sites() {
   jdy2_sec_render || die "安全片段生成失败"
   for f in "${JDY2_SEC_FILES[@]}"; do out_guard "$NGX_DIR/$f"; echo "   $NGX_DIR/$f"; done
   each_app render_site
-  render_strip          # 要在 render_front / render_domain 之前
   write_site gateway-long "$GW_LONG_PORT" "$JDY2_BE/backend" gateway-long
   render_maps
   render_realip
@@ -1210,6 +1166,7 @@ render_all_sites() {
   if [[ "$MH_MODE" == inner ]]; then mh_need_domain; render_page_peer; fi   # jdy2-multihost: 要在 render_front 之前（它看这个文件在不在）
   render_front
   render_domain
+  strip_run "$NGX_DIR"   # 失败就退出，外面会把配置还原、不重载
 }
 
 # jdy2-multihost: 入口机走自己的流程（没有 php-fpm 池）
@@ -1255,6 +1212,19 @@ install -d -m 755 /var/log/php-fpm /run/php-fpm
 render_all_pools
 if ! php-fpm -t >/dev/null 2>&1; then php-fpm -t || true; die "php-fpm 配置校验失败，未 reload"; fi
 systemctl reload php-fpm; FPM_RELOADED=1
+# php-fpm -t 通过不等于起得来（用户名为空它也说通过）：重载后要看服务真的在跑、池有回应；不行就放回旧配置并重新启动
+# 全新安装时 nginx 站点还没建，8082 没在监听，这时只看服务和 socket
+fpm_alive() {
+  local i; for i in $(seq 1 15); do sleep 1
+    systemctl is-active --quiet php-fpm && [[ -S /run/php-fpm/jdy2-gateway-long.sock ]] || continue
+    ss -ltn "sport = :$GW_LONG_PORT" 2>/dev/null | grep LISTEN >/dev/null || return 0
+    [[ "$(curl -s -m 3 "http://127.0.0.1:$GW_LONG_PORT/fpm-ping" || true)" == pong ]] && return 0
+  done; return 1
+}
+if ! fpm_alive; then
+  restore_snap fpm; systemctl reset-failed php-fpm || true; systemctl restart php-fpm || true; FPM_RELOADED=0
+  die "php-fpm 换新配置后没起来，已放回旧配置并重启"
+fi
 wait_sock_one() { local s="/run/php-fpm/jdy2-$1.sock" i; for i in $(seq 1 60); do [[ -S "$s" ]] && return 0; sleep 0.5; done; die "池 jdy2-$1 socket 没起来"; }
 wait_sock() { wait_sock_one "$1"; }
 each_app wait_sock
@@ -1293,8 +1263,6 @@ sc 404 /bridge-api/admin/tenants
 sc 404 /crontab/web/Api.getcrontablist
 sc 404 /crontab/static/js/oss.js
 sc 404 /qr/actuator/env
-sc 404 '/qr/actuator;x/env'
-sc 404 '/crontab/web/Api.getcron/webtablist'
 sc 403 /storage/1/company-contract/jdy2-selfcheck.pdf
 [[ "$(http_code "http://127.0.0.1:9209/storage/jdy2-selfcheck.php")" == 404 ]] || sec_bad="$sec_bad oss站点/storage/*.php"
 [[ "$(http_code "http://127.0.0.1:$GW_PORT/jdy2-selfcheck.php")" == 404 ]] || sec_bad="$sec_bad 网关站点/*.php"

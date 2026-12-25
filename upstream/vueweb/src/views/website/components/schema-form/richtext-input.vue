@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import '@wangeditor/editor/dist/css/style.css';
-import { onBeforeUnmount, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, shallowRef } from 'vue';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
 import type { IDomEditor } from '@wangeditor/editor';
+import { jdy2SanitizeRichHtml } from '@/utils/jdy2-rich-html';
 
 /**
  * 企业官网 S3：区块参数里的富文本（format / x-widget = richtext）。
@@ -14,6 +15,14 @@ defineOptions({ name: 'WebsiteRichtextInput' });
 const model = defineModel<string>({ default: '' });
 const props = withDefaults(defineProps<{ placeholder?: string; minHeight?: number }>(), { placeholder: '', minHeight: 140 });
 
+// 编辑器解析内容时会直接执行内容里的脚本，所以只把清理过的内容交给它；它自己刚吐出来的不再清理，免得每次按键都解析一遍
+let editorEmitted: string | null = null;
+const safeHtml = computed(() => (model.value === editorEmitted ? editorEmitted : jdy2SanitizeRichHtml(model.value)));
+function handleEditorUpdate(html: string): void {
+  editorEmitted = html;
+  model.value = html;
+}
+
 const editorRef = shallowRef<IDomEditor | null>(null);
 
 const toolbarConfig = {
@@ -23,6 +32,10 @@ const editorConfig = { placeholder: props.placeholder || '请输入内容', MENU
 
 function handleCreated(editor: IDomEditor): void {
   editorRef.value = editor;
+  // 从别的网页粘贴来的内容也先清理
+  const insertHtml = editor.dangerouslyInsertHtml.bind(editor);
+  editor.dangerouslyInsertHtml = (html: string, isRecursive?: boolean) =>
+    insertHtml(isRecursive ? html : jdy2SanitizeRichHtml(html), isRecursive);
 }
 
 onBeforeUnmount(() => {
@@ -35,11 +48,12 @@ onBeforeUnmount(() => {
   <div class="wrt">
     <Toolbar v-if="editorRef" class="wrt__toolbar" :editor="editorRef" :default-config="toolbarConfig" mode="simple" />
     <Editor
-      v-model="model"
+      :model-value="safeHtml"
       class="wrt__editor"
       :style="{ minHeight: `${props.minHeight}px` }"
       :default-config="editorConfig"
       mode="simple"
+      @update:model-value="handleEditorUpdate"
       @on-created="handleCreated"
     />
   </div>

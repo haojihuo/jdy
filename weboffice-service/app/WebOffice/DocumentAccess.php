@@ -16,13 +16,13 @@ use Illuminate\Support\Facades\Log;
  *   授权两种来路：创建人 / 超管分享；或者这个人拿得出同一份源文件（同一个标识、同一个内容指纹）——
  *   说明他在原来的单据那边本来就看得到，给他只读，不用创建人再点一次。
  *
- * WEBOFFICE_ACCESS_MODE：enforce（默认）按上面判；log 只记日志，沿用以前「同企业都能看能改」的行为，只在应急时用。
+ * WEBOFFICE_ACCESS_MODE：log（默认）只记日志，沿用以前「同企业都能看能改」的行为；enforce 按上面判。
  */
 final class DocumentAccess
 {
     public function enforced(): bool
     {
-        return config('weboffice.access_mode') !== 'log';
+        return config('weboffice.access_mode') === 'enforce';
     }
 
     /** @return 'edit'|'view'|null */

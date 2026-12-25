@@ -160,7 +160,7 @@ return [
         'time_budget' => (int) env('HS_PIPELINE_TIME_BUDGET', 5400),
         // 心跳超过这么多分钟没动 → 工作台标 stuck（沙箱与日志保留，可从这一步重跑）
         'stuck_minutes' => (int) env('HS_PIPELINE_STUCK_MINUTES', 15),
-        // 自检失败后回修的最大轮数（每轮模型逐级升级：deepseek-flash → kimi-k2.7-code-highspeed → glm-5.3）
+        // 自检失败后回修的最大轮数（每轮模型逐级升级：deepseek-flash → glm-5.3）
         'max_repairs' => (int) env('HS_PIPELINE_MAX_REPAIRS', 2),
         // 后端按实体 / 前端按页并行生成的并发
         'concurrency' => (int) env('HS_PIPELINE_CONCURRENCY', 2),

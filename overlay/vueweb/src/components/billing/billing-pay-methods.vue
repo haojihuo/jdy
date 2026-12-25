@@ -16,6 +16,7 @@ const MARK: Record<string, { text: string; color: string }> = {
   BANK_TRANSFER: { text: '转', color: '#13a8c2' },
   WECHAT_PAY: { text: '微', color: '#1aad19' },
   ALIPAY: { text: '支', color: '#1677ff' },
+  HUIFU: { text: '扫', color: '#f08c00' },
 };
 
 function pick(o: PayMethodOption) {

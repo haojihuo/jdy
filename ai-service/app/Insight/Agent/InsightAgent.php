@@ -9,8 +9,6 @@ use App\Infrastructure\DeepSeek\TokenUsage;
 use App\Insight\Tools\InsightToolbox;
 use App\Insight\Tools\ToolContext;
 use App\Insight\Tools\ToolException;
-use App\Billing\Points;
-use App\Billing\UsageContext;
 use App\Models\AiInsightTurn;
 use Illuminate\Support\Facades\Log;
 
@@ -109,11 +107,6 @@ class InsightAgent
             $emittedContent = false;
             $answerStream = new AnswerStream;
             $checkCancel();
-            // 这次调用最多能花多少点，交给这一轮的预算：不够就先补占，补不到就不调（RT4-2 复测：一次调用用掉的比剩下的多）
-            $budget = UsageContext::current()->round();
-            if ($budget !== null) {
-                $budget->nextCallCap = $this->callCap($messages, $toolDefs, $modelOptions);
-            }
 
             $result = $this->client->streamWithTools(
                 $messages,
@@ -126,7 +119,7 @@ class InsightAgent
                     'on_content' => function (string $delta) use ($emit, &$contentBuffer, &$emittedContent, $answerStream): void {
                         $contentBuffer .= $delta;
                         $emittedContent = true;
-                        // 逐字推送也不把模型写的外链、图片原样推出去（RT4-5 复测）：只推过滤后、已经定下来的部分
+                        // 逐字推送也不把模型写的外链、图片原样推出去（RT4-5）：只推过滤后、已经定下来的部分
                         $safe = $answerStream->push($delta);
                         if ($safe !== '') {
                             $emit('answer', ['delta' => $safe]);
@@ -143,11 +136,8 @@ class InsightAgent
 
             $usage = $usage->plus($result->usage);
             $messages[] = $result->toAssistantMessage();
-            if (! $result->hasToolCalls()) {
-                $rest = $answerStream->flush();
-                if ($rest !== '') {
-                    $emit('answer', ['delta' => $rest]);
-                }
+            if (! $result->hasToolCalls() && ($rest = $answerStream->flush()) !== '') {
+                $emit('answer', ['delta' => $rest]);
             }
 
             if ($result->hasToolCalls()) {
@@ -206,8 +196,8 @@ class InsightAgent
 
         // 结构化块回填真实数据 + 叙述数字核对。前端在 done 事件里拿到的是回填后的回答
         $verified = $this->blocks->verify($answer, $ctx->results(), $question);
-        // 模型自己写的链接、图片不原样给出去（RT4-5）
-        $answer = AnswerLinks::strip($verified['answer']);
+        // 模型自己写的链接、图片不原样给出去（RT4-5）。报告要的是一整段 JSON，按文字过滤会把它弄坏，由调用方拆开以后自己处理
+        $answer = ($options['raw_answer'] ?? false) === true ? $verified['answer'] : AnswerLinks::strip($verified['answer']);
         $verification = $verified['report'];
         if (($verification['fixed_cells'] ?? 0) > 0 || ($verification['unverified_numbers'] ?? []) !== []) {
             Log::info('ai-insight: 回答数字核对', [
@@ -319,26 +309,6 @@ class InsightAgent
      * 回答里有没有「像是数据」的数字。
      * 过滤掉问题里本来就有的数字（如「10月」）和日期 / 序号这类格式，避免误伤寒暄。
      */
-    /**
-     * 一次模型调用最多能花的点数：发出去的内容（按 3 字节算 1 个 token，中文约 1 字 1 token、英文和 JSON 约 4 字符 1 token，
-     * 两头都只会估多）+ 最多输出的 token（max_tokens，含思考），乘这个模型的点数系数。缓存命中的折扣不算（只会估多）。
-     *
-     * @param  list<array<string, mixed>>  $messages
-     * @param  list<array<string, mixed>>  $tools
-     * @param  array<string, mixed>  $options
-     */
-    private function callCap(array $messages, array $tools, array $options): float
-    {
-        $sent = strlen((string) json_encode([$messages, $tools], JSON_UNESCAPED_UNICODE));
-        $tokens = (int) ceil($sent / 3) + max(0, (int) ($options['max_tokens'] ?? 0));
-        $points = app(Points::class);
-        $model = (string) ($options['model'] ?? $this->client->agentModel());
-        // 不按「模型名不认时退回的推理模型」算（那个系数是 4，按它算每次要多占几倍，余额不多的企业会问不了）；残留风险写在交接单
-        $multiplier = $points->multiplier($model);
-
-        return (float) ceil($tokens * $multiplier / max(1, $points->tokensPerPoint()));
-    }
-
     private function looksNumeric(string $answer, string $question): bool
     {
         // 打招呼 / 寒暄：回答里出现「最近 7 天」「1～3 条建议」这类举例数字不算编数

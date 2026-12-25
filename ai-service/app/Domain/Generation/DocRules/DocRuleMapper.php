@@ -213,6 +213,10 @@ final class DocRuleMapper
                     break;
                 }
                 usort($people, static fn (array $a, array $b): int => self::personRank((string) $a['label']) <=> self::personRank((string) $b['label']));
+                // 这个部门本来该照审批人（整改责任人）填，他要等收到草稿的人选：部门也留空，不能拿申请人的部门顶上
+                if (self::followsApprover($bp, (string) $rule['target'], $to, $people[0])) {
+                    continue;
+                }
                 $rule['mappings'][] = ['target' => (string) $to['id'], 'source' => ['kind' => 'member_dept', 'of' => (string) $people[0]['id']], 'by' => 'auto'];
             }
         }
@@ -356,6 +360,24 @@ final class DocRuleMapper
         }
 
         return null;
+    }
+
+    /** 说的就是填单的人自己那边：照申请人的部门填没错 */
+    private const OWN_DEPT = '/申请|提报|发起|填报|上报|报告|报销|制单|经办|所属|所在|创建|提交|登记/u';
+
+    /** 目标上当审批人用的人员项，是不是比挑出来的这个人更该是「这个部门的人」 @param array<string, mixed> $dept @param array<string, mixed> $picked */
+    private static function followsApprover(Blueprint $bp, string $target, array $dept, array $picked): bool
+    {
+        if (preg_match(self::OWN_DEPT, (string) ($dept['label'] ?? '')) === 1) {
+            return false;
+        }
+        foreach (\App\Domain\Generation\Followthrough\ApproverFields::ids($bp, $target) as $label) {
+            if (self::personRank($label) < self::personRank((string) ($picked['label'] ?? ''))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function personRank(string $label): int

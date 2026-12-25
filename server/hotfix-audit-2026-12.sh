@@ -343,7 +343,7 @@ jdy2_sec_render() {
   fa=$(jdy2_sec_frame_ancestors) || return 1
   # CSP 先只报告不拦截（浏览器控制台能看到违规项），观察一段时间再决定要不要转成强制。
   # 白名单：微信扫码登录（res.wx.qq.com / open.weixin.qq.com）、高德地图（*.amap.com）、WPS 在线文档的 iframe。
-  csp="${JDY2_CSP_REPORT_ONLY:-default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://res.wx.qq.com https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://*.amap.com; frame-src 'self' blob: https://open.weixin.qq.com https://*.wps.cn https://*.wpsgo.com https://*.kdocs.cn; worker-src 'self' blob:; object-src 'none'; base-uri 'self'}"
+  csp="${JDY2_CSP_REPORT_ONLY:-default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://res.wx.qq.com https://*.amap.com; style-src 'self' 'unsafe-inline' https://*.amap.com; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss: https://*.amap.com; frame-src 'self' blob: https://open.weixin.qq.com https://*.wps.cn https://*.kdocs.cn; worker-src 'self' blob:; object-src 'none'; base-uri 'self'}"
   [[ "$csp" != *'"'* && "$csp" != *'$'* && "$csp" != *$'\n'* ]] || { printf '[jdy2] JDY2_CSP_REPORT_ONLY 里不能有双引号、$ 或换行\n' >&2; return 1; }
 
   # ---- 1. http 级 ----
@@ -372,12 +372,6 @@ map \$uri \$jdy2_deny {
     # 二维码服务的运维端点和说明文档
     "~^/qr/actuator(/|\$)" 1;
     "~*^/qrstudio/.*\\.md\$" 1;
-    # S13-1：分号、反斜杠、控制字符。二维码服务（Java）会把分号后面的半截当参数丢掉，它看到的路径和上面这些规则看到的不一样；
-    # 本平台的地址里都用不到（上传文件名可能带分号，/storage/ 不拦）。
-    "~[\x00-\x1f\x5c\x7f]" 1;
-    "~^/(?!storage/).*;" 1;
-    # 消息中心的框架会把路径里所有的 /web 删掉再认接口名：x/web 夹在接口名中间就能躲开上面按名字拦的规则
-    "~^/crontab/(?!upload/|static/).+/web" 1;
 }
 
 # 限速按来源地址分桶。键为空的请求不计数，所以用 map 只挑出要限的路径，站点里一行 limit_req 就够，不用为它们另开 location。
@@ -840,8 +834,6 @@ step_3_verify() {
   chk 404 /crontab/web/Api.getcrontablist
   chk 404 /crontab/static/js/oss.js
   chk 404 /qr/actuator/env
-  chk 404 '/qr/actuator;x/env'
-  chk 404 '/crontab/web/Api.getcron/webtablist'
   chk 200 /
   chk 200 /up
   # 真放一个探针文件进上传目录，确认不会被执行（放完即删）

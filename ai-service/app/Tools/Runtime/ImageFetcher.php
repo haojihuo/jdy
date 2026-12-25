@@ -144,6 +144,14 @@ class ImageFetcher
 
     private function shortUrl(string $url): string
     {
+        if (\App\Extensions\ExtName::enabled()) {
+            // 报错会进运行记录：去掉账号口令、参数，和直接连在域名后面的话；剩下的还像密钥就整个不写
+            $url = (string) preg_replace(['#^(\w+://)[^/@]*@#', '/[?\#].*$/s', '#^(\w+://[\w.\-:\[\]]*)[^\w.\-:\[\]/].*$#s'], ['$1', '', '$1'], $url);
+            if (\App\Extensions\SecretScanner::hitUrl($url)) {
+                $url = '（地址里像是有密钥，没有写出来）';
+            }
+        }
+
         return mb_strlen($url) > 80 ? mb_substr($url, 0, 77).'…' : $url;
     }
 }

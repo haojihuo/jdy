@@ -2,6 +2,7 @@
 
 namespace App\Domain\Expert;
 
+use App\Domain\Generation\ExtFacts;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -161,11 +162,12 @@ final class PlatformFacts
     {
         $dir = self::dir();
 
-        if (self::$entries !== null && self::$loadedFrom === $dir) {
+        if (self::$entries !== null && self::$loadedFrom === self::from()) {
             return self::$entries;
         }
 
         $entries = [];
+        $on = self::ext();
 
         try {
             foreach (glob($dir.'/*.json') ?: [] as $file) {
@@ -175,7 +177,7 @@ final class PlatformFacts
                 foreach (is_array($data['entries'] ?? null) ? $data['entries'] : [] as $entry) {
                     if (is_array($entry) && is_string($entry['id'] ?? null)) {
                         $entry['__module'] = $module;
-                        $entries[$entry['id']] = $entry;
+                        $entries[$entry['id']] = $on ? ExtFacts::guide($module, $entry) : $entry;
                     }
                 }
             }
@@ -183,7 +185,7 @@ final class PlatformFacts
             Log::warning('ai.platform_facts.load_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]);
         }
 
-        self::$loadedFrom = $dir;
+        self::$loadedFrom = self::from();
 
         return self::$entries = $entries;
     }
@@ -270,7 +272,7 @@ final class PlatformFacts
      */
     public static function uiNames(): array
     {
-        if (self::$uiNames !== null && self::$loadedFrom === self::dir()) {
+        if (self::$uiNames !== null && self::$loadedFrom === self::from()) {
             return self::$uiNames;
         }
 
@@ -483,7 +485,7 @@ final class PlatformFacts
     /** @param list<mixed> $plans */
     private static function plans(array $plans): string
     {
-        $order = ['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '旗舰版'];
+        $order = ['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '高阶版'];
         $have = array_values(array_intersect(array_keys($order), array_map('strval', $plans)));
 
         if ($have === [] || count($have) === count($order)) {
@@ -491,6 +493,21 @@ final class PlatformFacts
         }
 
         return $order[$have[0]].'及以上';
+    }
+
+    /** 名字和「能不能识别」跟着扩展中心开关走，开关变了要重读 */
+    private static function from(): string
+    {
+        return self::dir().(self::ext() ? '|ext:'.(int) ExtFacts::certsReady().(int) ExtFacts::mobileReady().(int) ExtFacts::chatReady() : '');
+    }
+
+    private static function ext(): bool
+    {
+        try {
+            return (bool) config('extensions.enabled', false);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private static function dir(): string

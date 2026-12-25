@@ -1,0 +1,26 @@
+{
+    "name": "jdy2/log-client",
+    "description": "jdy2 日志中心小客户端：业务里写本地 outbox（不阻塞请求），每分钟批量投递到 log-service（POST /api/v1/internal/log/ingest），失败退避重投",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*"
+    },
+    "suggest": {
+        "laravel/framework": "^11（服务提供者、outbox 表迁移、jdy-log:flush 命令都基于 Laravel）"
+    },
+    "autoload": {
+        "psr-4": { "Jdy2\\LogClient\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Jdy2\\LogClient\\Tests\\": "tests/" }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["Jdy2\\LogClient\\LogClientServiceProvider"]
+        }
+    },
+    "config": { "sort-packages": true, "platform": { "php": "8.2.0" } },
+    "minimum-stability": "stable"
+}

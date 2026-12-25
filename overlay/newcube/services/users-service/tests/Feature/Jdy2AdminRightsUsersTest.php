@@ -19,6 +19,7 @@ class Jdy2AdminRightsUsersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['jdy2.peer_account_guard' => true, 'jdy2.admin_first_login_guard' => true]);
         config(['services.internal.token' => 'itok', 'jdy2.internal_token_enforce' => false, 'jdy2.internal_write_guard' => 'enforce', 'services.company.url' => 'http://company.test']);
     }
 

@@ -47,7 +47,7 @@ function normalizeApprovalButtons(node: ApprovalNode): void {
 
 /** 高级设置整块可能缺失（很老的快照），补齐后再把空审批人策略归一化 */
 function normalizeAdvanced(node: ApprovalNode): void {
-  node.advanced ??= { autoApprove: [], emptyPolicy: 'pause', emptyPolicyMembers: [] };
+  node.advanced ??= { autoApprove: [], emptyPolicy: 'skip', emptyPolicyMembers: [] };
   node.advanced.autoApprove ??= [];
   node.advanced.emptyPolicyMembers ??= [];
   node.advanced.emptyPolicy = normalizeEmptyPolicy(node.advanced.emptyPolicy);

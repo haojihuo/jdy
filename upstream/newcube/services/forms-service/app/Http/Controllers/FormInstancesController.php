@@ -43,7 +43,7 @@ class FormInstancesController extends Controller
         try {
             $access = $this->parseAccessFromRequest($request);
             if ($access !== null && ! ($access['can_create'] ?? false)) {
-                return response()->json(['message' => 'instance create denied'], 403);
+                return response()->json(['message' => '你现在没有这张表单的填写权限，内容没有提交。需要填写请联系管理员', 'code' => 'INSTANCE_CREATE_DENIED'], 403);
             }
             $request->attributes->set(\App\Jdy2\SubmitGuard::REQUEST_FLAG, true); // jdy2-g1: page submit (store)
             $result = $this->instances->store(
@@ -56,6 +56,8 @@ class FormInstancesController extends Controller
                 // 方案 B1：隔离模式下用 X-System-Id 定位应用表/集合（开关关闭时为 0，回退旧单表）
                 (int) $request->headers->get('X-System-Id', 0)
             );
+        } catch (\App\Jdy2Counter\CounterRejected $e) { // jdy2-counter
+            return $e->toResponse();
         } catch (\RuntimeException $e) {
             $msg = $e->getMessage();
             if (str_contains($msg, 'disabled') || str_contains($msg, 'not installed')) {
@@ -68,7 +70,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['code' => 'SAVE_FAILED', 'message' => __('common.save_failed'), 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['code' => 'SAVE_FAILED', 'message' => __('common.save_failed')], 500); // jdy2-xb: no internals (store)
         }
 
         return response()->json($result, 201);
@@ -114,7 +116,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'query failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'query failed'], 500); // jdy2-xb: no internals (query failed)
         }
 
         return response()->json($result);
@@ -263,7 +265,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'query failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'query failed'], 500); // jdy2-xb: no internals (query failed)
         }
 
         return response()->json($result);
@@ -317,7 +319,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'query failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'query failed'], 500); // jdy2-xb: no internals (query failed)
         }
 
         return response()->json($result);
@@ -337,6 +339,8 @@ class FormInstancesController extends Controller
             'subform_values' => 'sometimes|array',
             'submit_mode' => 'sometimes|string|in:draft,submit',
             'expected_updated_at' => 'sometimes|nullable|string|max:64',
+            'base_values' => 'sometimes|nullable|array', // jdy2-base: field base
+            'base_subform_values' => 'sometimes|nullable|array',
         ]);
 
         try {
@@ -351,7 +355,8 @@ class FormInstancesController extends Controller
                 (int) $request->headers->get('X-System-Id', 0),
                 $this->parseAccessFromRequest($request),
                 (int) $request->headers->get('X-User-Id', 0),
-                isset($validated['expected_updated_at']) ? (string) $validated['expected_updated_at'] : null
+                isset($validated['expected_updated_at']) ? (string) $validated['expected_updated_at'] : null,
+                ...(isset($validated['base_values']) || isset($validated['base_subform_values']) ? [new \App\Jdy2\FieldBase($validated['base_values'] ?? null, $validated['base_subform_values'] ?? null)] : []) // jdy2-base: field base，没带旧值就和原来一模一样
             );
         } catch (\RuntimeException $e) {
             return $this->mapInstanceException($e);
@@ -360,7 +365,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'update failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'update failed'], 500); // jdy2-xb: no internals (update failed)
         }
 
         return response()->json($result);
@@ -391,7 +396,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'delete failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'delete failed'], 500); // jdy2-xb: no internals (delete failed)
         }
 
         return response()->json(['message' => 'deleted', 'mongo_instance_id' => $validated['mongo_instance_id']]);
@@ -432,7 +437,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'save subform line failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'save subform line failed'], 500); // jdy2-xb: no internals (save subform line failed)
         }
 
         return response()->json($result, 201);
@@ -468,7 +473,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'update subform line failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'update subform line failed'], 500); // jdy2-xb: no internals (update subform line failed)
         }
 
         return response()->json($result);
@@ -502,7 +507,7 @@ class FormInstancesController extends Controller
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return response()->json(['message' => 'delete subform line failed', 'error' => $e->getMessage()], 500);
+            report($e); return response()->json(['message' => 'delete subform line failed'], 500); // jdy2-xb: no internals (delete subform line failed)
         }
 
         return response()->json([
@@ -547,6 +552,12 @@ class FormInstancesController extends Controller
 
     private function mapInstanceException(\RuntimeException $e): JsonResponse
     {
+        if ($e instanceof \App\Jdy2\FieldConflict) { // jdy2-base: field base
+            return $e->toResponse();
+        }
+        if ($e instanceof \App\Jdy2Counter\CounterRejected) { // jdy2-counter
+            return $e->toResponse();
+        }
         $msg = $e->getMessage();
         if ($msg === 'instance access denied' || $msg === 'instance mutate denied' || $msg === 'instance create denied') {
             return response()->json(['message' => $msg], 403);
@@ -568,7 +579,7 @@ class FormInstancesController extends Controller
         }
         // 表单已经写进去了，是下游的审批服务没接住；502 而不是 500，便于和本服务自身的故障区分
         if (str_starts_with($msg, FormInstanceService::ERR_APPROVAL_SYNC_FAILED)) {
-            return response()->json(['message' => $msg], 502);
+            return response()->json(['message' => $msg, 'code' => 'APPROVAL_SYNC_FAILED', 'saved' => true], 502); // jdy2-base: field base
         }
         if (str_contains($msg, 'disabled') || str_contains($msg, 'not installed')) {
             return response()->json(['message' => $msg], 503);

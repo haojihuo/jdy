@@ -5,10 +5,13 @@ namespace App\Domain\Generation\Import;
 use App\Domain\Generation\Blueprint\BlueprintRepository;
 use App\Domain\Generation\Exceptions\StageConflictException;
 use App\Domain\Generation\ImportRunStatus;
+use App\Domain\Generation\Publishing\PublishChat;
+use App\Domain\Generation\Publishing\PublishFacts;
 use App\Domain\Generation\SessionPhase;
 use App\Domain\Generation\SessionStatus;
 use App\Domain\Generation\Stage;
 use App\Insight\Semantic\SemanticCardRepository;
+use App\Models\AiGenBlueprint;
 use App\Models\AiGenImportRun;
 use App\Models\AiGenSession;
 use Illuminate\Database\Eloquent\Builder;
@@ -76,6 +79,13 @@ class ImportRunService
                 ->lockForUpdate()
                 ->first();
 
+            // E3 隐患 1：已建好的对象续传时会跳过，不能把最新蓝图整个记成「已落库」
+            $blueprintId = (int) $record->id;
+            if ($resumable !== null && $session->isStudio()) {
+                [$blueprintId, $idMap] = $this->resumeFrom($session, $resumable, $userId);
+                $resumable->id_map_json = $idMap;
+            }
+
             $run = $resumable ?? new AiGenImportRun([
                 'session_id' => $session->id,
                 'company_id' => $session->company_id,
@@ -86,7 +96,7 @@ class ImportRunService
 
             $run->fill([
                 // 续传时也重新绑定蓝图版本：用户可能在失败后改了蓝图
-                'blueprint_id' => $record->id,
+                'blueprint_id' => $blueprintId,
                 'status' => ImportRunStatus::Running->value,
                 'attempt' => (int) $run->attempt + 1,
                 'started_at' => now(),
@@ -98,6 +108,58 @@ class ImportRunService
 
             return $run->refresh();
         });
+    }
+
+    /** 一趟导入最长跑多久（ImportBlueprintJob::$timeout 半小时，加一点余量）。过了还是 running，就是任务早没了 */
+    private const STALE_MINUTES = 35;
+
+    /** 已经有一趟在跑、而且任务还活着：再点一次「发布」不该再派一个任务，两个任务会各建一份 */
+    public function importInFlight(AiGenSession $session): bool
+    {
+        return $this->runsOfKind($session, AiGenImportRun::KIND_IMPORT)
+            ->where('status', ImportRunStatus::Running->value)
+            ->where('started_at', '>', now()->subMinutes(self::STALE_MINUTES))
+            ->exists();
+    }
+
+    /**
+     * 续传要写哪一版、从哪份地址簿接着建（见 AsBuilt）。
+     *
+     * 改动只落在还没建的对象上：直接用最新那一版，发完就是最新的。改到了已建好的对象：存一份「平台真实样子」
+     * 的快照，用它续传、也把它记成已落库，剩下的差异就会显示成「有改动没同步」。
+     *
+     * @return array{0: int, 1: array<string, mixed>}  蓝图记录编号、地址簿
+     */
+    private function resumeFrom(AiGenSession $session, AiGenImportRun $run, ?int $userId): array
+    {
+        $idMap = is_array($run->id_map_json) ? $run->id_map_json : [];
+
+        // 只差报表时系统已经算发布了，中间可能同步过：平台此刻的样子以最近那趟同步为准
+        $synced = $this->runsOfKind($session, AiGenImportRun::KIND_SYNC)->where('id', '>', $run->id)->exists();
+        if ($synced && ($map = $this->latestIdMap($session)) !== []) {
+            $idMap = $map;
+        }
+
+        $latest = $this->blueprints->latestRecord($session);
+        $baseId = (int) ($session->published_blueprint_id ?: $run->blueprint_id);
+
+        if ($latest === null || $baseId === (int) $latest->id) {
+            return [(int) ($latest?->id ?? $run->blueprint_id), $idMap];
+        }
+
+        $base = AiGenBlueprint::query()->where('session_id', $session->id)->whereKey($baseId)->first();
+        if (! is_array($base?->blueprint_json) || ! is_array($latest->blueprint_json)) {
+            return [(int) $latest->id, $idMap];
+        }
+
+        $composed = AsBuilt::compose($base->blueprint_json, $latest->blueprint_json, $idMap);
+        $idMap = AsBuilt::markStale($idMap, $composed['stale']);
+
+        if ($composed['same']) {
+            return [(int) $latest->id, $idMap];
+        }
+
+        return [(int) $this->blueprints->saveSnapshot($session, $composed['blueprint'], $userId)->id, $idMap];
     }
 
     /**
@@ -150,7 +212,10 @@ class ImportRunService
     ): AiGenImportRun {
         $run = $this->progress($run, $progress, $idMap, $systemAppId);
 
-        $run->update([
+        // E3：同样的平台故障连着几次了，据此不再劝人「再点一次」
+        $attributes = $run->isDemo() ? [] : ['progress_json' => array_replace((array) $run->progress_json, ['streak' => PublishFacts::nextStreak($run, $status, $errors)])];
+
+        $run->update($attributes + [
             'status' => $status->value,
             'error_json' => $errors === [] ? null : $errors,
             'finished_at' => now(),
@@ -164,6 +229,9 @@ class ImportRunService
 
             if ($status === ImportRunStatus::Succeeded) {
                 $this->rebuildSemanticCards($session->refresh());
+            }
+            if ($status !== ImportRunStatus::RolledBack) {
+                PublishChat::announce($session);
             }
         }
 
@@ -324,8 +392,15 @@ class ImportRunService
 
         $latest = $this->blueprints->latestRecord($session);
 
-        if ($latest === null || (int) $latest->id === (int) $session->published_blueprint_id) {
+        // 没有新改动，但上次同步有几样被套餐挡下：升级后允许再推一次，只补没建的
+        if ($latest === null || ((int) $latest->id === (int) $session->published_blueprint_id && ! \App\Domain\Generation\Publishing\PublishGap::retryableBySync($session))) {
             throw StageConflictException::nothingToSync();
+        }
+
+        // 首次发布查自检，同步也要查：同步动的是正在用的系统（E3 隐患 2）。没有自检记录的老版本不拦
+        $issues = \App\Domain\Generation\Blueprint\Blueprint::fromArray($latest->blueprint_json)->precheckIssues();
+        if (in_array('error', array_column(array_filter($issues, 'is_array'), 'level'), true)) {
+            throw StageConflictException::precheckNotPassed();
         }
 
         return DB::transaction(function () use ($session, $latest, $userId): AiGenImportRun {
@@ -495,6 +570,9 @@ class ImportRunService
         if ($session !== null && $status === ImportRunStatus::Succeeded) {
             $session->update(['published_blueprint_id' => $run->blueprint_id]);
             $this->rebuildSemanticCards($session->refresh());
+        }
+        if ($session !== null) {
+            PublishChat::announce($session);
         }
 
         return $run->refresh();

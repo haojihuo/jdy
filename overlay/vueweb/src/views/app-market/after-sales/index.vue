@@ -30,14 +30,17 @@ import {
 import type { UploadRequestOptions } from 'element-plus';
 import { uploadOssFile } from '@/service/api/oss';
 import { actAfterSale, createAfterSale, fetchAfterSale, fetchAfterSales, fetchMarketOrder } from '@/service/api/market';
+import { fetchRefundPolicy } from '@/service/api/market-refund';
+import type { RefundPolicyLine } from '@/service/api/market-refund';
 import MarketStatusTag from '@/components/market/market-status-tag.vue';
-import { AFTERSALE_KIND, AFTERSALE_STATUS, afterSaleKindMeta, afterSaleStatusMeta, aftersaleText, lineStatusMeta } from '@/components/market/market-dict';
+import { AFTERSALE_STATUS, afterSaleKindMeta, afterSaleStatusMeta, lineStatusMeta } from '@/components/market/market-dict';
 import { formatCents, formatDateTime } from '@/components/market/market-utils';
-import { handleMarketError } from '@/components/market/use-market-error';
+import { handleMarketError, resolveMarketError } from '@/components/market/use-market-error';
 
 /**
  * 售后（M1 §5.5 / §6.13）：
  *   列表 + 详情抽屉 + 发起（?order=订单号[&line=行号] 直接打开发起框）；
+ *   能申请什么由服务端的 refund-policy 决定（契约 69）：没装成功、商品装不了了可以退款，装好以后只能报修；这里只显示，提交时服务端再核对；
  *   规则：服务商 48 小时内先处理（修复 / 同意 / 拒绝）→ 买家确认修好 / 没修好 → 被拒可申请平台介入；
  *   退款（含安装失败自动退款）都要平台在 billing 审核一次 → 状态 REFUND_REVIEW 显示「待平台审核」（总控 2026-12-07）。
  */
@@ -90,22 +93,6 @@ async function openDetail(id: number) {
   }
 }
 
-/** 通知里的链接带 ?no=售后单号：直接打开那一张。页面会被缓存，只认打开的是本页时的参数 */
-watch(
-  () => (route.path === '/app-market/after-sales' ? String(route.query.no ?? '') : ''),
-  async (no) => {
-    if (!no) return;
-    try {
-      const hit = (await fetchAfterSales({ as_no: no, per_page: 1 })).items.find((i) => i.as_no === no);
-      if (hit) openDetail(hit.id);
-      else ElMessage.warning(`没有找到售后单 ${no}`);
-    } catch (e) {
-      handleMarketError(e, '加载失败');
-    }
-  },
-  { immediate: true },
-);
-
 async function act(a: 'confirm-fixed' | 'not-fixed' | 'escalate' | 'cancel') {
   if (!detail.value) return;
   const TEXT = {
@@ -144,30 +131,68 @@ const order = ref<Api.Market.Order | null>(null);
 const saving = ref(false);
 const form = reactive({
   order_no: '',
-  kind: 'QUALITY' as Api.Market.AfterSaleKind,
+  kind: null as Api.Market.AfterSaleKind | null,
   line_nos: [] as number[],
   reason: '',
   evidence: [] as { file_id: number; name: string; url?: string }[],
 });
 
-async function openCreate(no: string, line?: number) {
+const policy = ref<RefundPolicyLine[] | null>(null);
+const createLoading = ref(false);
+const createFailed = ref('');
+
+/** 装过或装坏了的才谈得上报修；还没动手装的不用报修 */
+const NOT_TRIED = ['CREATED', 'PENDING', 'TO_INSTALL', 'BLOCKED', 'INSTALLING', 'REFUNDED', 'CLOSED', 'OWNED'];
+function kindsOf(l: RefundPolicyLine): Api.Market.AfterSaleKind[] {
+  const list = [...(l.kinds ?? (l.kind ? [l.kind] : []))];
+  if (l.can_repair && !['REPAIRING', 'REFUNDING'].includes(l.code) && !NOT_TRIED.includes(l.status)) list.push('REPAIR');
+  return list;
+}
+
+const kindOptions = computed(() => [...new Set((policy.value ?? []).flatMap(kindsOf))]);
+const eligibleLines = computed(() => {
+  const k = form.kind;
+  return k ? (policy.value ?? []).filter((l) => kindsOf(l).includes(k)) : [];
+});
+const blockedLines = computed(() => (policy.value ?? []).filter((l) => !(l.kinds?.length || l.can_refund)));
+
+/** 换类型后重选商品：退款默认全选；报修默认只选点进来的那一项，只有一项就选它 */
+function pickKind(k: Api.Market.AfterSaleKind | null, line?: number) {
+  form.kind = k;
+  const nos = eligibleLines.value.map((l) => l.line_no);
+  if (line && nos.includes(line)) form.line_nos = [line];
+  else form.line_nos = k === 'REPAIR' && nos.length > 1 ? [] : nos;
+}
+
+async function loadPolicy(no: string, line?: number) {
+  createLoading.value = true;
+  createFailed.value = '';
+  try {
+    const [o, p] = await Promise.all([fetchMarketOrder(no), fetchRefundPolicy(no)]);
+    if (form.order_no !== no) return; // 中途换了订单
+    order.value = o;
+    policy.value = p.lines;
+    const own = p.lines.find((l) => l.line_no === line);
+    pickKind((own && kindsOf(own)[0]) ?? kindOptions.value[0] ?? null, line);
+  } catch (e) {
+    if (form.order_no !== no) return;
+    createFailed.value = resolveMarketError(e)?.message || '没有查到这张订单能不能退款，请稍后再试';
+    handleMarketError(e, '订单加载失败');
+  } finally {
+    if (form.order_no === no) createLoading.value = false;
+  }
+}
+
+function openCreate(no: string, line?: number) {
   form.order_no = no;
-  form.kind = 'QUALITY';
-  form.line_nos = line ? [line] : [];
+  form.kind = null;
+  form.line_nos = [];
   form.reason = '';
   form.evidence = [];
   order.value = null;
+  policy.value = null;
   createOpen.value = true;
-  try {
-    order.value = await fetchMarketOrder(no);
-    const failed = order.value.lines?.find((l) => l.status === 'INSTALL_FAILED' && (!line || l.line_no === line));
-    // 官网素材（SITE_ITEM）付款即授权生效（DELIVERED），7 天内也按「未安装退款」处理（F3）
-    const unused = order.value.lines?.every((l) => ['TO_INSTALL', 'ENTITLED', 'PENDING'].includes(l.status) || (l.fulfill_type === 'SITE_ITEM' && l.status === 'DELIVERED'));
-    if (failed) form.kind = 'INSTALL_FAILED';
-    else if (unused) form.kind = 'UNUSED_REFUND';
-  } catch (e) {
-    handleMarketError(e, '订单加载失败');
-  }
+  loadPolicy(no, line);
 }
 
 watch(
@@ -178,33 +203,13 @@ watch(
   { immediate: true },
 );
 
-const selectableLines = computed(() => (order.value?.lines ?? []).filter((l) => !l.aftersale_open && !['REFUNDED', 'CLOSED'].includes(l.status)));
-/** 「不选 = 整单」：后端只认 line_nos（INSTALL_FAILED 才认 whole_order），这里把整单展开成可售后的行；免费 / 已退完的行不带（F3，E07 P1-5） */
-const wholeOrderLines = computed(() =>
-  selectableLines.value
-    .filter((l) => l.pay_cents === undefined || l.pay_cents === null || Number(l.pay_cents) - Number(l.refunded_cents ?? 0) > 0)
-    .map((l) => l.line_no),
+const isRefundKind = computed(() => form.kind !== null && form.kind !== 'REPAIR');
+/** 按实付全额退的几种，直接告诉客户退多少；旧规则里的几种金额由服务端算 */
+const fullRefundCents = computed(() =>
+  form.kind === 'INSTALL_FAILED' || form.kind === 'UNAVAILABLE'
+    ? eligibleLines.value.filter((l) => form.line_nos.includes(l.line_no)).reduce((n, l) => n + l.refundable_cents, 0)
+    : 0,
 );
-/**
- * 只列这张单能申请的类型（RT3：买断的副本商品不该出现订阅退订、托管无理由退、组合部分退）。
- * 只看商品本身的属性；时限、是否已安装等仍由服务端判，判不过会说原因。字段没返回时不过滤。
- */
-const applicableKinds = computed(() => {
-  const picked = selectableLines.value.filter((l) => form.line_nos.includes(l.line_no));
-  const lines = picked.length ? picked : selectableLines.value;
-  const kinds = Object.keys(AFTERSALE_KIND) as Api.Market.AfterSaleKind[];
-  if (!order.value || !lines.length) return kinds;
-  return kinds.filter((k) => {
-    if (k === 'BUNDLE_PARTIAL') return lines.some((l) => Boolean(l.bundle_group));
-    if (k === 'SUB_CANCEL') return lines.some((l) => l.period_months === undefined || (l.period_months >= 12 && Boolean(l.license_id)));
-    if (k === 'MANAGED_NO_REASON') return lines.some((l) => l.install_mode === undefined || l.install_mode === 'MANAGED');
-    return true;
-  });
-});
-watch(applicableKinds, (kinds) => {
-  if (!kinds.includes(form.kind)) form.kind = kinds.includes('QUALITY') ? 'QUALITY' : kinds[0];
-});
-const isRefundKind = computed(() => ['UNUSED_REFUND', 'BUNDLE_PARTIAL', 'MANAGED_NO_REASON', 'SUB_CANCEL', 'INSTALL_FAILED'].includes(form.kind));
 
 async function upload(opt: UploadRequestOptions) {
   const f = await uploadOssFile(opt.file, 'market_aftersale');
@@ -217,8 +222,8 @@ async function submitCreate() {
     ElMessage.warning('说明一下问题，至少 5 个字');
     return;
   }
-  if (!form.line_nos.length && !wholeOrderLines.value.length && form.kind !== 'INSTALL_FAILED') {
-    ElMessage.warning('这个订单没有可以申请售后的商品（免费 / 已退款的商品不能退款）');
+  if (!form.kind || !form.line_nos.length) {
+    ElMessage.warning('请选择涉及的商品');
     return;
   }
   saving.value = true;
@@ -226,18 +231,19 @@ async function submitCreate() {
     const a = await createAfterSale({
       order_no: form.order_no,
       kind: form.kind,
-      line_nos: form.line_nos.length ? form.line_nos : wholeOrderLines.value,
-      whole_order: form.line_nos.length === 0,
+      line_nos: form.line_nos,
       reason: form.reason.trim(),
       evidence: form.evidence,
     });
-    ElMessage.success('售后已提交');
+    ElMessage.success(form.kind === 'REPAIR' ? '报修已提交' : '退款申请已提交');
     createOpen.value = false;
     clearQuery();
     load();
     openDetail(a.id);
   } catch (e) {
     handleMarketError(e, '提交失败');
+    // 状态刚变了（装成功了、别人也在提交……）：重新查一次能申请什么
+    if ([403, 409].includes(resolveMarketError(e)?.status ?? 0)) loadPolicy(form.order_no, form.line_nos.length === 1 ? form.line_nos[0] : undefined);
   } finally {
     saving.value = false;
   }
@@ -253,7 +259,7 @@ function clearQuery() {
 function deadlineText(a: Api.Market.AfterSale) {
   if (a.status === 'PARTNER_HANDLING' && a.partner_deadline_at) return `服务商需在 ${formatDateTime(a.partner_deadline_at)} 前处理`;
   if (a.status === 'REPAIRING' && a.buyer_deadline_at) return `请在 ${formatDateTime(a.buyer_deadline_at)} 前确认是否修好，逾期视为已修好`;
-  if (a.status === 'REFUND_REVIEW') return '退款已同意，等平台在费用中心审核后原路退回';
+  if (a.status === 'REFUND_REVIEW') return '退款已提交，平台审核后退到企业余额';
   if (a.status === 'REFUND_FAILED') return '退款没有成功，平台会人工处理';
   return '';
 }
@@ -267,7 +273,7 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
     <div class="mk-head">
       <div>
         <h2>售后</h2>
-        <p>服务商 48 小时内先处理；被拒或超时可以申请平台介入。退款都要平台审核一次。</p>
+        <p>没装成功可以申请退款，平台审核后退到企业余额；装好以后有问题可以报修，服务商 48 小时内处理，被拒可以申请平台介入。</p>
       </div>
       <div class="mk-head__actions">
         <ElButton @click="router.push({ name: 'app-market_orders' as never })">从订单发起</ElButton>
@@ -305,7 +311,7 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
     </section>
 
     <!-- 详情 -->
-    <ElDrawer :model-value="detailId !== null" :title="detail ? `${afterSaleKindMeta(detail.kind).label} · ${detail.as_no}` : '售后详情'" size="560px" append-to-body @close="detailId = null">
+    <ElDrawer :model-value="detailId !== null" :title="detail ? `${afterSaleKindMeta(detail.kind).label} · ${detail.as_no}` : '售后详情'" size="min(560px, 100vw)" append-to-body @close="detailId = null">
       <ElSkeleton v-if="detailLoading" :rows="6" animated />
       <template v-else-if="detail">
         <div class="mkas__status">
@@ -330,11 +336,11 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
             <dt>退款</dt>
             <dd>{{ formatCents(detail.refund_cents) }}</dd>
           </template>
-          <template v-if="detail.partner_reply?.note || detail.partner_reply?.msg">
+          <template v-if="detail.partner_reply">
             <dt>服务商回复</dt>
             <dd>{{ detail.partner_reply.note ?? detail.partner_reply.msg ?? '' }}</dd>
           </template>
-          <template v-if="detail.arbitration?.winner">
+          <template v-if="detail.arbitration">
             <dt>平台裁决</dt>
             <dd>{{ detail.arbitration.winner === 'BUYER' ? '支持你的诉求' : '维持服务商处理' }}{{ detail.arbitration.note ? `：${detail.arbitration.note}` : '' }}</dd>
           </template>
@@ -357,7 +363,7 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
           <ElTimeline>
             <ElTimelineItem v-for="(g, i) in detail.logs" :key="i" :timestamp="formatDateTime(g.created_at)">
               {{ ACTOR[g.actor] ?? g.actor }}：{{ afterSaleStatusMeta(g.to).label }}
-              <span v-if="g.note" class="mk-muted">（{{ aftersaleText(g.note) }}）</span>
+              <span v-if="g.note" class="mk-muted">（{{ g.note }}）</span>
             </ElTimelineItem>
           </ElTimeline>
         </template>
@@ -365,44 +371,58 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
     </ElDrawer>
 
     <!-- 发起 -->
-    <ElDialog v-model="createOpen" title="申请售后" width="600px" append-to-body @closed="clearQuery">
-      <ElForm label-width="90px">
+    <ElDialog v-model="createOpen" title="申请售后" width="min(600px, 96vw)" append-to-body @closed="clearQuery">
+      <ElSkeleton v-if="createLoading" :rows="5" animated />
+      <ElEmpty v-else-if="createFailed" :description="createFailed" :image-size="60">
+        <ElButton @click="loadPolicy(form.order_no)">重试</ElButton>
+      </ElEmpty>
+      <ElForm v-else label-width="90px">
         <ElFormItem label="订单">{{ form.order_no }}<span v-if="order" class="mk-muted ml-6px">{{ order.title }}</span></ElFormItem>
-        <ElFormItem label="类型">
-          <ElRadioGroup v-model="form.kind" class="mkas__kinds">
-            <ElRadio v-for="k in applicableKinds" :key="k" :value="k">
-              <b>{{ AFTERSALE_KIND[k].label }}</b>
-              <small>{{ AFTERSALE_KIND[k].desc }}</small>
-            </ElRadio>
-          </ElRadioGroup>
+        <ElFormItem v-if="blockedLines.length" label="退款说明">
+          <ul class="mkas__why">
+            <li v-for="l in blockedLines" :key="l.line_no"><b>{{ l.title }}</b>：{{ l.text }}</li>
+          </ul>
         </ElFormItem>
-        <ElFormItem v-if="selectableLines.length > 1" label="涉及商品">
-          <ElCheckboxGroup v-model="form.line_nos">
-            <ElCheckbox v-for="l in selectableLines" :key="l.line_no" :value="l.line_no">
-              {{ l.title }} <MarketStatusTag :meta="lineStatusMeta(l.status)" />
-            </ElCheckbox>
-          </ElCheckboxGroup>
-          <p class="mk-muted w-full">不选 = 整单</p>
-        </ElFormItem>
-        <ElFormItem label="问题说明">
-          <ElInput v-model="form.reason" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="哪里不能用、和描述哪里不符、怎么复现" />
-        </ElFormItem>
-        <ElFormItem label="凭证">
-          <ElUpload :http-request="upload" :limit="20" multiple :show-file-list="true" accept="image/*,.pdf,.xlsx,.docx,.mp4">
-            <ElButton size="small">上传截图 / 文件</ElButton>
-          </ElUpload>
-        </ElFormItem>
+        <template v-if="kindOptions.length">
+          <ElFormItem label="类型">
+            <ElRadioGroup :model-value="form.kind ?? undefined" class="mkas__kinds" @update:model-value="(k) => pickKind(k as Api.Market.AfterSaleKind)">
+              <ElRadio v-for="k in kindOptions" :key="k" :value="k">
+                <b>{{ afterSaleKindMeta(k).label }}</b>
+                <small>{{ afterSaleKindMeta(k).desc }}</small>
+              </ElRadio>
+            </ElRadioGroup>
+          </ElFormItem>
+          <ElFormItem label="涉及商品">
+            <ElCheckboxGroup v-if="eligibleLines.length > 1" v-model="form.line_nos">
+              <ElCheckbox v-for="l in eligibleLines" :key="l.line_no" :value="l.line_no">
+                {{ l.title }} <MarketStatusTag :meta="lineStatusMeta(l.status)" />
+              </ElCheckbox>
+            </ElCheckboxGroup>
+            <template v-else>{{ eligibleLines[0]?.title }}</template>
+            <p v-if="isRefundKind && eligibleLines.length === 1" class="mk-muted w-full">{{ eligibleLines[0].text }}</p>
+          </ElFormItem>
+          <ElFormItem label="问题说明">
+            <ElInput v-model="form.reason" type="textarea" :rows="4" maxlength="2000" show-word-limit :placeholder="isRefundKind ? '说一下遇到的情况，比如安装时提示了什么' : '哪里不能用、和描述哪里不符、怎么复现'" />
+          </ElFormItem>
+          <ElFormItem label="凭证">
+            <ElUpload :http-request="upload" :limit="20" multiple :show-file-list="true" accept="image/*,.pdf,.xlsx,.docx,.mp4">
+              <ElButton size="small">上传截图 / 文件</ElButton>
+            </ElUpload>
+          </ElFormItem>
+        </template>
       </ElForm>
-      <ElAlert
-        v-if="isRefundKind"
-        type="info"
-        :closable="false"
-        show-icon
-        title="退款金额由服务端按规则计算（组合按分摊价、订阅按已用月份扣除）；同意后需平台审核一次，状态显示「待平台审核」，审核通过原路退回。"
-      />
+      <template v-if="!createLoading && !createFailed && isRefundKind">
+        <ElAlert
+          type="info"
+          :closable="false"
+          show-icon
+          :title="fullRefundCents ? `全额退款 ${formatCents(fullRefundCents)}，平台审核后退到企业余额` : '退款金额由系统按规则计算，平台审核后退到企业余额'"
+          description="办理退款时会先停用授权、再卸载应用，期间不能再安装。应用里有数据的，请先导出。"
+        />
+      </template>
       <template #footer>
-        <ElButton @click="createOpen = false">取消</ElButton>
-        <ElButton type="primary" :loading="saving" @click="submitCreate">提交</ElButton>
+        <ElButton @click="createOpen = false">{{ kindOptions.length ? '取消' : '知道了' }}</ElButton>
+        <ElButton v-if="kindOptions.length && !createLoading" type="primary" :loading="saving" @click="submitCreate">提交</ElButton>
       </template>
     </ElDialog>
   </div>
@@ -441,6 +461,14 @@ const STATUS_OPTIONS = Object.entries(AFTERSALE_STATUS).map(([value, m]) => ({ v
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 16px;
+  }
+
+  &__why {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--el-text-color-regular);
   }
 
   &__kinds {

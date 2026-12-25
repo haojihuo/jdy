@@ -4,6 +4,7 @@ import type { RouteKey } from '@elegant-router/types';
 import { useThemeStore } from '@/store/modules/theme';
 import { useRouteStore } from '@/store/modules/route';
 import { useRouterPush } from '@/hooks/common/router';
+import { partnerStage, resolvePartnerMenuTarget } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider
 
 defineOptions({ name: 'GlobalBreadcrumb' });
 
@@ -19,6 +20,12 @@ const [DefineBreadcrumbContent, BreadcrumbContent] =
   createReusableTemplate<BreadcrumbContentProps>();
 
 function handleClickMenu(key: RouteKey) {
+  // jdy2-partner-sider: 「查看进度」不是独立路由，先换成真实地址
+  const target = resolvePartnerMenuTarget(key, partnerStage(routeStore.menus));
+  if (target) {
+    routerPushByKey(target.name as RouteKey, { query: target.query });
+    return;
+  }
   routerPushByKey(key);
 }
 </script>

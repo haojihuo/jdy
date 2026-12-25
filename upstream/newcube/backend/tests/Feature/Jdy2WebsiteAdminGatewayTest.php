@@ -143,6 +143,17 @@ class Jdy2WebsiteAdminGatewayTest extends TestCase
             ['website-admin/sites/12/assist/config', false, 'ops:content:website-assist:sensitive', true],
             ['website-admin/safety/words', false, 'ops:content:website-safety:edit', false],
             ['website-admin/safety/reviews/9/approve', false, 'ops:content:website-safety:edit', false],
+            ['website-admin/cdn/settings', true, 'ops:content:website-domain:view', false],
+            ['website-admin/cdn/usage', true, 'ops:content:website-domain:view', false],
+            ['website-admin/cdn/test', false, 'ops:content:website-domain:view', false],
+            ['website-admin/cdn/test/x', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdn/tests', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdn/settings', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdn/domains/3', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdn/domains/3/approve', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdn/rotate-origin-key', false, 'ops:content:website-domain:edit', true],
+            ['website-admin/cdnx', false, 'ops:content:website-safety:edit', false],
+            ['website-admin/cdnx', true, 'ops:content:website:view', false],
             ['website-admin/anything-else', false, 'ops:content:website-safety:edit', false],
         ];
         foreach ($cases as [$path, $read, $perm, $stepup]) {
@@ -151,7 +162,7 @@ class Jdy2WebsiteAdminGatewayTest extends TestCase
             $this->assertSame($stepup, $always, $path.' stepup');
         }
         $this->assertContains('website-admin', (array) config('jdy2_ops_perm.platform_prefixes'));
-        foreach (['ops:content:website-status:edit', 'ops:content:website-status:approve', 'ops:content:website-assist:sensitive'] as $l3) {
+        foreach (['ops:content:website-status:edit', 'ops:content:website-status:approve', 'ops:content:website-assist:sensitive', 'ops:content:website-domain:edit'] as $l3) {
             $this->assertContains($l3, (array) config('jdy2_ops_perm.stepup_perms'));
         }
         // 企业端 website/* 不是平台接口

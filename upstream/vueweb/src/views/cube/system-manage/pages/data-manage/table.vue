@@ -29,12 +29,12 @@ import FormPrintBatchPrintDialog from '@/views/form-print/runtime/batch-print-di
 import ApprovalStatusBadge from '@/views/approval-app/components/status-badge.vue';
 import type { RuntimeScope } from '@/views/form-designer/modules/runtime/context';
 import { systemManagePageKey } from '../../service/system-manage-page-key';
-import { mapSubformLineItemsToRows } from '../../runtime/instance';
+import { buildInstanceEditPayloadFromSchema, mapDetailToDialogModel, mapSubformLineItemsToRows } from '../../runtime/instance';
 import {
   formatSelectDataValueForTable,
   parseSelectDataRowValue,
 } from '../../runtime/dialog-values';
-import { resolveCubeFieldKey } from '../../runtime/form-runtime-adapter';
+import { cubeModelToRuntimeModel, resolveCubeFieldKey } from '../../runtime/form-runtime-adapter';
 import {
   type CubeFieldSchemaNode,
   buildCubeFieldSchemaTree,
@@ -51,6 +51,7 @@ import SystemManageSearchBar from './components/search-bar.vue';
 import SystemManageAdvancedSearch from './components/advanced-search.vue';
 import Jdy2IoToolbar from './jdy2-io/io-toolbar.vue'; // jdy2-z1
 import DocgenGenerateDialog from '@/views/docgen/generate-dialog.vue';
+import DocgenAutomationEntry from '@/views/docgen/automation-entry.vue';
 import { type DocgenAvailableRule, fetchAvailableDocgenRules } from '@/service/api/docgen';
 import AiToolBatchRunDialog from '@/views/ai-tools/runtime/batch-run-dialog.vue';
 
@@ -130,6 +131,7 @@ const {
   listLoadedOnce,
   loadSubformLines,
   loadRowRuntimeModel,
+  loadInstanceDetail,
   getRowMongoId,
   patchInstance,
   currentSystemId,
@@ -141,6 +143,8 @@ const listPanelDialogBind = {
   modalClass: 'list-panel-dialog-overlay',
 } as const;
 const draftDrawerVisible = ref(false);
+/** 窄屏时不常用的按钮先收起来，点「更多」再展开 */
+const toolbarMoreOpen = ref(false);
 const docgenVisible = ref(false);
 const docgenRules = ref<DocgenAvailableRule[]>([]);
 const docgenRecordIds = ref<string[]>([]);
@@ -193,14 +197,19 @@ function openAiBatch() {
   }
   aiBatchVisible.value = true;
 }
+/** 直接取单据最新内容；取不到就报错，不拿列表里的旧内容顶替（追加要接在最新内容后面） */
 async function aiBatchLoadDetail(mongoId: string) {
-  const row = dynamicTableRows.value.find((r) => getRowMongoId(r) === mongoId);
-  if (!row) return { root_values: {} };
-  const model = await loadRowRuntimeModel(row);
-  return { root_values: model };
+  const detail = await loadInstanceDetail(mongoId);
+  const model = mapDetailToDialogModel(detail, aiBatchFields.value);
+  return { root_values: cubeModelToRuntimeModel(model, aiBatchFields.value), updated_at: detail.updated_at };
 }
-async function aiBatchPatchRow(mongoId: string, rootValues: Record<string, unknown>) {
-  await patchInstance({ mongo_instance_id: mongoId, root_values: rootValues, submit_mode: 'draft' });
+async function aiBatchPatchRow(mongoId: string, rootValues: Record<string, unknown>, updatedAt?: string | null) {
+  // 识别结果按字段 id 给，单据里按字段标识存；不带 submit_mode，已提交的仍是已提交，草稿仍是草稿
+  const keys = new Map(aiBatchFields.value.filter((f) => Object.hasOwn(rootValues, f.id)).map((f) => [resolveCubeFieldKey(f), f.id]));
+  const model = Object.fromEntries([...keys].map(([key, id]) => [key, rootValues[id]]));
+  const { root_values: all } = buildInstanceEditPayloadFromSchema(aiBatchFields.value, model);
+  const root_values = Object.fromEntries(Object.entries(all).filter(([key]) => keys.has(key)));
+  await patchInstance({ mongo_instance_id: mongoId, root_values, expected_updated_at: updatedAt });
 }
 const subformDetailDialogVisible = ref(false);
 const richTextDialogVisible = ref(false);
@@ -1101,12 +1110,12 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
       </div>
     </div>
 
-    <div class="dynamic-table-toolbar">
+    <div class="dynamic-table-toolbar" :class="{ 'is-more-open': toolbarMoreOpen }">
       <div class="dynamic-table-toolbar__left">
         <span
           v-if="createLockedByRule"
           class="dg-locked-note"
-          title="这张表单的单据由生成规则生成，不能手工新增；规则停用或删除后恢复"
+          title="这张表单的单据由自动化规则生成，不能手工新增；规则停用或删除后恢复"
         >
           仅由规则生成
         </span>
@@ -1128,7 +1137,7 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
           批量删除
         </ElButton>
         <ElButton
-          class="runtime-btn runtime-btn--ghost"
+          class="runtime-btn runtime-btn--ghost dynamic-table-toolbar__extra"
           :disabled="!selectedRowIds.length"
           @click="openBatchPrint"
         >
@@ -1137,18 +1146,19 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
           </template>
           批量打印
         </ElButton>
-        <Jdy2IoToolbar />
+        <span class="dynamic-table-toolbar__extra dynamic-table-toolbar__group"><Jdy2IoToolbar /></span>
         <ElButton
           v-if="docgenRules.length"
-          class="runtime-btn runtime-btn--ghost"
+          class="runtime-btn runtime-btn--ghost dynamic-table-toolbar__extra"
           :disabled="!selectedRowIds.length"
           @click="openDocgen"
         >
           生成单据
         </ElButton>
+        <DocgenAutomationEntry :system-id="Number(currentSystemId)" :column-id="Number(currentColumnId)" :column-name="rightTitle" />
       </div>
         <ElButton
-          class="runtime-btn runtime-btn--ghost"
+          class="runtime-btn runtime-btn--ghost dynamic-table-toolbar__extra"
           :disabled="!selectedRowIds.length"
           @click="openAiBatch"
         >
@@ -1213,7 +1223,7 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
           >
             <template #reference>
               <ElButton
-                class="runtime-btn runtime-btn--ghost"
+                class="runtime-btn runtime-btn--ghost dynamic-table-toolbar__extra"
                 :icon="Setting"
                 :disabled="!appliedColumnSettingItems.length"
               >
@@ -1227,6 +1237,13 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
             aria-label="刷新"
             @click="refreshRows"
           />
+          <ElButton
+            class="runtime-btn runtime-btn--ghost dynamic-table-toolbar__more"
+            :aria-expanded="toolbarMoreOpen"
+            @click="toolbarMoreOpen = !toolbarMoreOpen"
+          >
+            {{ toolbarMoreOpen ? '收起' : '更多' }}
+          </ElButton>
         </div>
       </div>
     </div>
@@ -2375,38 +2392,55 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
   color: var(--el-color-primary);
 }
 
+/* 一行放不下就换行，不能互相盖住：左边的按钮和「批量 AI」逐个往下排，搜索那组整组跟在后面、靠右 */
 .dynamic-table-toolbar {
   display: flex;
   flex-shrink: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 10px;
   padding: 12px 0;
   border-top: 0;
   background: transparent;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
 }
 
 .dynamic-table-toolbar__left {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+  display: contents;
+
+  :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
 }
 
 .dynamic-table-toolbar__right {
   display: flex;
-  flex: 1 1 auto;
-  flex-wrap: nowrap;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  margin-left: auto;
   justify-content: flex-end;
+}
+
+/* 窄屏收起不常用的按钮；「自动化」那个按钮在它自己的组件里 */
+.dynamic-table-toolbar__group {
+  display: contents;
+}
+
+.dynamic-table-toolbar .dynamic-table-toolbar__more {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .dynamic-table-toolbar .dynamic-table-toolbar__more {
+    display: inline-flex;
+  }
+
+  .dynamic-table-toolbar:not(.is-more-open) :deep(.dynamic-table-toolbar__extra) {
+    display: none;
+  }
 }
 
 .dynamic-table-toolbar__search {
@@ -2426,9 +2460,11 @@ async function removeDraftRow(row: Record<string, unknown>, event?: MouseEvent):
 
 .dynamic-table-toolbar__actions {
   display: flex;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
+  flex-shrink: 1;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
   gap: 8px;
 }
 

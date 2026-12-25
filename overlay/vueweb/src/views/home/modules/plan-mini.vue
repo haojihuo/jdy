@@ -99,7 +99,7 @@ function buildAiRow(q: AiQuotaSummary): Row {
     : Math.max(4, q.percent);
   return {
     key: 'ai',
-    label: '本月 AI 额度',
+    label: '本月算力点', // jdy2-billing: E plan-mini points
     used: `${formatPoints(q.used)} 点`,
     limit: limitUnlimited ? '不限' : `${formatPoints(q.limit)} 点`,
     percent: limitUnlimited ? 0 : q.percent,
@@ -152,7 +152,7 @@ function go() {
     <header class="pm__head">
       <h2 class="pm__title">套餐与用量</h2>
       <button v-if="canOpenPlanCenter" type="button" class="pm__more" @click="go">
-        <span>套餐中心</span>
+        <span>费用中心</span><!-- jdy2-billing: E plan-mini entry -->
         <ElIcon :size="13"><ArrowRight /></ElIcon>
       </button>
     </header>

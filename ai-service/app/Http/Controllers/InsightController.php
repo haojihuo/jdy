@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Billing\QuotaException;
 use App\Http\Concerns\LimitsStreams;
 use App\Http\Concerns\ResolvesRequestContext;
+use App\Http\Middleware\PlanGate;
 use App\Insight\InsightService;
 use App\Insight\Semantic\SemanticCardRepository;
 use App\Insight\Semantic\SemanticEnricher;
@@ -41,18 +42,6 @@ class InsightController extends Controller
         $companyId = $this->companyId($request);
         $cards = $this->insight->cardsFor($companyId, $app);
 
-        // 字段编码 → 中文名（推荐问题、列表展示用；E05 P2-4：别把 visit_duration 这类 key 给用户看）
-        $labels = static function (array $card, array $codes): array {
-            $map = [];
-            foreach ($card['fields'] ?? [] as $f) {
-                if (is_array($f) && is_string($f['code'] ?? null) && is_string($f['label'] ?? null) && $f['label'] !== '') {
-                    $map[$f['code']] = $f['label'];
-                }
-            }
-
-            return array_values(array_map(static fn ($c) => is_string($c) ? ($map[$c] ?? $c) : (string) $c, $codes));
-        };
-
         return response()->json(['data' => $cards->map(fn ($card): array => [
             'form_key' => $card->formKey(),
             'name' => $card->name,
@@ -67,8 +56,6 @@ class InsightController extends Controller
             'fields' => count($card->card['fields'] ?? []),
             'metrics' => $card->card['metrics'] ?? [],
             'dimensions' => $card->card['dimensions'] ?? [],
-            'metric_labels' => $labels($card->card ?? [], (array) ($card->card['metrics'] ?? [])),
-            'dimension_labels' => $labels($card->card ?? [], (array) ($card->card['dimensions'] ?? [])),
             'caveats' => $card->card['caveats'] ?? [],
             'updated_at' => $card->updated_at?->toIso8601String(),
         ])->values()]);
@@ -155,18 +142,21 @@ class InsightController extends Controller
     public function chat(Request $request, int $session): JsonResponse
     {
         $model = $this->requireSession($request, $session);
-        $validated = $request->validate(['question' => 'required|string|max:2000']);
+        $validated = $request->validate(['question' => 'required|string|max:2000', 'client_id' => 'sometimes|nullable|string|max:64']);
+        $clientId = $validated['client_id'] ?? null;
+        if ($this->insight->numberTaken($model, $validated['question'], $clientId)) {
+            return $this->numberTaken();
+        }
 
         try {
-            $turn = $this->insight->ask($model, $validated['question'], static fn () => null);
+            $turn = $this->insight->ask($model, $validated['question'], static fn () => null, null, $clientId, $request->attributes->get(PlanGate::REPLAY) !== true);
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        // 因为点数不够停下：回 402 + 中文提示（RT4-2 复测：以前一律 502，看不出是额度问题）
-        $stop = $this->insight->takeQuotaStop();
-        if ($stop !== null) {
-            return response()->json(['message' => $stop['message']] + $stop['error']->toResponse() + ['turn' => $this->insight->presentTurn($turn)], $stop['error']->status);
+        if ($turn->replayed) {
+            // 这一问已经收过（流式那次在跑或跑完了）：没有新开工，这次冻结的点数还回去
+            $request->attributes->set(PlanGate::NO_CHARGE, true);
         }
 
         return response()->json(['data' => $this->insight->presentTurn($turn)], $turn->status === 'failed' ? 502 : 200);
@@ -204,19 +194,25 @@ class InsightController extends Controller
     {
         $model = $this->requireSession($request, $session);
         $question = (string) $request->input('question', '');
+        $clientId = $request->validate(['client_id' => 'sometimes|nullable|string|max:64'])['client_id'] ?? null;
+        if ($this->insight->numberTaken($model, $question, $clientId)) {
+            return $this->numberTaken();
+        }
+        $mayRun = $request->attributes->get(PlanGate::REPLAY) !== true;
 
         /*
          * 并发名额（审计 Z-047）：问数是在 fpm 进程里同步跑 Agent 的，一条流就是一个被占住的进程。
          * 同一用户同一会话只留一条，每人 / 每企业有上限。Agent 跑的时候没有循环可以续期，
          * 所以每发一帧顺手续一次（见下面的 $emit），长时间不出帧的靠 slot_ttl 过期自愈。
          */
-        $slot = $this->acquireStream($request, 'insight:'.$model->id);
-        if ($slot === null) {
+        // 只还原的不占名额：马上就回，也不能把还在跑的那一条挤掉
+        $slot = $mayRun ? $this->acquireStream($request, 'insight:'.$model->id) : null;
+        if ($mayRun && $slot === null) {
             return $this->tooManyStreams();
         }
 
-        $response = new StreamedResponse(function () use ($model, $question, $slot): void {
-            // 浏览器断开后脚本不能被 PHP 直接掐死：要让 Agent 停下来并把轮次落成 cancelled，而不是永远 running
+        $response = new StreamedResponse(function () use ($request, $model, $question, $slot, $clientId, $mayRun): void {
+            // 浏览器断开后脚本不能被 PHP 直接掐死，否则这一轮永远停在 running；断开以后会继续跑完（见下面的说明）
             ignore_user_abort(true);
             $gone = false;
             $touchedAt = time();
@@ -231,14 +227,24 @@ class InsightController extends Controller
                     $gone = true;
                 }
                 // 名额续期，最多每 10 秒一次（每帧都续会让缓存锁成为热点）
-                if (time() - $touchedAt >= 10) {
+                if ($slot !== null && time() - $touchedAt >= 10) {
                     $touchedAt = time();
                     $this->streamAlive($slot);
                 }
             };
 
             try {
-                $this->insight->ask($model, $question, $emit, static fn (): bool => $gone);
+                /*
+                 * 注意：下面这个 $gone 永远是 false，手机断开并不会让 AI 停下，别当它有效。
+                 * 箭头函数按值带入变量，后面改成 true 它看不到。2026-12-25 查出来后决定先不改：
+                 * 手机网络一抖就断，断开就停会丢答案；现在让它跑完，页面带同一个编号回来接着拿，点数也只扣一次。
+                 * 要停只有一条路：人点「停止」→ cancel 接口。
+                 */
+                $turn = $this->insight->ask($model, $question, $emit, static fn (): bool => $gone, $clientId, $mayRun);
+                if ($turn->replayed) {
+                    // 没有新开工：这次冻结、预占的点数由 PlanGate 收尾时还回去
+                    $request->attributes->set(PlanGate::REPLAY, true);
+                }
             } catch (QuotaException $e) {
                 // 额度提示是写给用户看的
                 $this->emit('error', ['message' => $e->getMessage(), 'code' => $e->errorCode]);
@@ -247,7 +253,9 @@ class InsightController extends Controller
                 report($e);
                 $this->emit('error', ['message' => '问数出错了，请稍后重试']);
             } finally {
-                $this->releaseStream($slot);
+                if ($slot !== null) {
+                    $this->releaseStream($slot);
+                }
             }
         });
 
@@ -259,6 +267,11 @@ class InsightController extends Controller
     }
 
     // ---------- 内部 ----------
+
+    private function numberTaken(): JsonResponse
+    {
+        return response()->json(['code' => 'INSIGHT_CLIENT_ID_REUSED', 'message' => '这个编号已经用在另一个问题上，请重新提问。'], 409);
+    }
 
     private function requireSession(Request $request, int $sessionId): AiInsightSession
     {

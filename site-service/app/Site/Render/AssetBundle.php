@@ -8,6 +8,7 @@ use App\Site\Config\ConfigValidator;
 use App\Site\Config\Formats;
 use App\Site\Models\Site;
 use App\Site\Models\SiteAsset;
+use App\SiteLibrary\LibraryCatalog;
 
 /**
  * 站点的 _assets/site.css、site.js 与静态图清单（S1-接口 §3.2 / §4.3）：
@@ -41,7 +42,7 @@ class AssetBundle
             if ($def === null) {
                 continue;
             }
-            if ($def['style'] !== null) {
+            if ($def['style'] !== null && ! isset($theme['sections'][$type])) {   // 模板换了版式的区块，样式在模板自己的 css 里
                 $css .= "/* section: {$type} */\n".(string) @file_get_contents($def['style'])."\n";
             }
             if ($def['script'] !== null) {
@@ -49,10 +50,17 @@ class AssetBundle
             }
             $statics += $this->staticFiles($def['dir'].'/static', 'sections/'.$type);
         }
+        if (! empty($theme['motion'])) {
+            $js .= "/* motion */\n".self::motion()."\n";
+        }
         // S2 子页面模板（横幅、面包屑、列表、详情）的样式
         $sub = resource_path('views/site-pages/style.css');
         if (is_file($sub)) {
             $css .= "/* site-pages */\n".(string) file_get_contents($sub)."\n";
+        }
+        // 平台素材 / 深色字的补充样式：只有用到的官网才带，没用到的 site.css 一字不变
+        if (LibraryCatalog::used($config)) {
+            $css .= "/* library */\n".(string) @file_get_contents(resource_path('site-runtime/library.css'))."\n";
         }
         // 品牌覆盖：theme.json customizable.{primary,accent,font}.var
         $brand = (array) ($config['brand'] ?? []);
@@ -61,6 +69,11 @@ class AssetBundle
             $var = (string) ($theme['customizable'][$k]['var'] ?? ($k === 'primary' ? '--p' : '--a'));
             if (isset($brand[$k]) && Formats::color((string) $brand[$k]) && preg_match('/^--[a-z0-9-]{1,40}$/', $var) === 1) {
                 $vars[] = $var.':'.$brand[$k];
+                // 新模板：客户换了颜色，压在它上面的字、拿它当文字用的地方跟着算，浅黄底上不会还是白字（旧主题不变）
+                if (! empty($theme['template'])) {
+                    [$on, $text] = Contrast::pair((string) $brand[$k], (string) ($theme['tokens']['--bg'] ?? '#fff'));
+                    $vars[] = ($k === 'primary' ? '--on-p:' : '--on-a:').$on.($k === 'primary' ? ';--pt:' : ';--ac:').$text;
+                }
             }
         }
         if (($brand['font'] ?? '') !== '') {
@@ -77,9 +90,24 @@ class AssetBundle
         if ($custom !== '' && ConfigValidator::cssProblem($custom) === null) {
             $css .= "/* custom */\n".$this->rewriteCssUrls($site, $custom)."\n";
         }
-        $version = substr(sha1($css."\0".$js), 0, 12);
+        $version = self::version($css, $js);
 
         return ['css' => $css, 'js' => $js, 'version' => $version, 'statics' => $statics];
+    }
+
+    /**
+     * ?v= 后面的版本串：只由文件内容决定。浏览器会把带 ?v= 的样式、脚本长期留着，所以同一个版本串永远只能对应同一份内容。
+     * 前缀 2：以前自动更新时可能写过「新版本串配旧文件」的页面，换个算法就不会再用到那些串。
+     */
+    public static function version(string $css, string $js): string
+    {
+        return substr(sha1("2\0".$css."\0".$js), 0, 12);
+    }
+
+    /** 官网模板的动效脚本（平台自写一份，模板目录里不放脚本） */
+    public static function motion(): string
+    {
+        return (string) @file_get_contents(resource_path('themes/_kit/motion.js'));
     }
 
     /** @return list<string> 配置里用到的区块类型（含 header / footer） */

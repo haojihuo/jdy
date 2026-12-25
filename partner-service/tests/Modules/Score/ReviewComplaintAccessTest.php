@@ -63,8 +63,8 @@ class ReviewComplaintAccessTest extends ScoreTestCase
         // 别的企业看不到、撤不了
         $this->getJson('/api/v1/partner/score/complaints/'.$no, $this->gw(3312))->assertStatus(404);
         $this->postJson('/api/v1/partner/score/complaints/'.$no.'/withdraw', [], $this->gw(3312))->assertStatus(404);
-        // 未受理的单子对伙伴来说不存在：申辩答 404，不答状态冲突（否则能试出有这张单）
-        $this->postJson('/api/v1/partner/score/me/complaints/'.$no.'/defense', ['content' => 'x'], $this->gw(2302))->assertStatus(404);
+        // 未受理不能申辩（非法迁移）
+        $this->postJson('/api/v1/partner/score/me/complaints/'.$no.'/defense', ['content' => 'x'], $this->gw(2302))->assertStatus(409);
         // 平台受理 → 伙伴申辩 → 裁定成立 → 扣分
         $this->ok($this->postJson('/api/v1/partner/admin/score/complaints/'.$no.'/accept', [], $this->admin()));
         $this->postJson('/api/v1/partner/admin/score/complaints/'.$no.'/accept', [], $this->admin())->assertStatus(409);

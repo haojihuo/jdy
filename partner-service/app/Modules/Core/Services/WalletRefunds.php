@@ -46,26 +46,6 @@ class WalletRefunds
         return $this->attempt($op, $companyId, $walletCode, $amount, $key, $reason, null);
     }
 
-    /**
-     * 这家企业这个钱包还没处理完的退回 / 提现（待复核的 WALLET_REFUND 单 + 补偿队列里没投递成功的），用来在新申请时先占住额度（R18）。
-     * $exceptKey：同一个幂等键的重放不算两次。
-     */
-    public static function pendingCents(int $companyId, string $walletCode, ?string $exceptKey = null): int
-    {
-        $sum = 0;
-        $rows = DB::table('pt_admin_requests')->where('action', 'WALLET_REFUND')->where('status', 'PENDING')->pluck('payload')
-            ->merge(DB::table('pt_outbox')->where('kind', 'WALLET_REFUND')->where('status', 'PENDING')->pluck('payload'));
-        foreach ($rows as $raw) {
-            $p = is_array($raw) ? $raw : (array) json_decode((string) $raw, true);
-            if ((int) ($p['company_id'] ?? 0) === $companyId && strtoupper((string) ($p['wallet_code'] ?? '')) === strtoupper($walletCode)
-                && ($exceptKey === null || ! str_starts_with((string) ($p['idempotency_key'] ?? ''), $exceptKey))) {
-                $sum += max(0, (int) ($p['amount_cents'] ?? 0));
-            }
-        }
-
-        return $sum;
-    }
-
     /** 双人审核单 WALLET_REFUND 通过后执行（CoreServiceProvider 注册）；approver = 审核人 */
     public function approve(array $p, int $approverId): array
     {

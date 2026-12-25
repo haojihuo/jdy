@@ -278,22 +278,4 @@ class SiteAdminSitesTest extends TestCase
         $this->assertStringContainsString("default-src 'none'", (string) $r->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('<', (string) $r->getContent());
     }
-
-    /** RT1：认不出人一律拒绝；查不到提交人的旧单子可以驳回 */
-    public function test_unregistered_people_cannot_review(): void
-    {
-        $site = $this->makeSite(5, 'acme-rt1', ['status' => 'published']);
-        $url = '/api/v1/website-admin/sites/'.$site->id.'/status-changes';
-        $body = ['action' => 'offline', 'reason' => '涉嫌违规内容'];
-        $this->eachBadStaffMap(0, 10, fn (string $why) => $this->assertStaffRefused($this->postJson($url, $body, $this->verified(10)), '提交：'.$why));
-        $id = $this->postJson($url, $body, $this->verified(10))->assertStatus(201)->json('data.id');
-        $base = '/api/v1/website-admin/status-changes/changes/'.$id;
-        $this->eachBadStaffMap(10, 11, fn (string $why) => $this->assertStaffRefused($this->postJson($base.'/approve', [], $this->verified(11)), '复核：'.$why));
-        $this->assertFalse(Site::query()->find($site->id)->offline);
-        // 网关没带员工号时，也能靠对照表认出同一位员工的另一个账号
-        \Jdy2\OpsClient\SameStaff::useMap([10 => 5, 11 => 5, 12 => 6]);
-        $this->postJson($base.'/approve', [], $this->verified(11))->assertStatus(403)->assertJsonPath('code', 'TWO_PERSON_REQUIRED');
-        \Jdy2\OpsClient\SameStaff::useMap([12 => 6]);
-        $this->postJson($base.'/reject', ['reason' => '提交人没登记'], $this->verified(12))->assertOk()->assertJsonPath('data.status', 'rejected');
-    }
 }

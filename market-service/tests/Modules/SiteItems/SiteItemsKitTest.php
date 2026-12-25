@@ -175,6 +175,11 @@ final class SiteItemsKitTest extends TestCase
         $it = $sec->json('data.items.0');
         $this->assertSame(['pk31_promo_band_1', 'site_section', 'partner:31', 'paid', 19900, '1.0.0'], [$it['item_key'], $it['subtype'], $it['owner'], $it['price_mode'], $it['price_from_cents'], $it['version']]);
         $this->assertSame('/api/v1/market/public/site-items/'.$code.'/shots/0', $it['screenshots'][0]);
+        // 规格全停用：不能显示免费（页面显示「收费」）
+        DB::table('mkt_skus')->where('product_id', $pid)->update(['status' => 'DISABLED']);
+        $off = $this->getJson('/api/v1/internal/market/site-items?subtype=site_section', $this->internal('site-service'))->json('data.items.0');
+        $this->assertSame(['paid', null, null], [$off['price_mode'], $off['price_from_cents'], $off['pricing_mode']]);
+        DB::table('mkt_skus')->where('product_id', $pid)->update(['status' => 'ACTIVE']);
         $this->assertSame($it['screenshots'][0], $it['cover'], 'media 不是安全地址时用第一张截图');
         $this->get($it['screenshots'][0])->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
         $this->assertSame(3, $this->getJson('/api/v1/internal/market/site-items?subtype=site_theme&owner=platform', $this->internal('site-service'))->json('data.total'));

@@ -68,6 +68,17 @@ final class InternalController extends Controller
         return Api::ok($this->installations->verifyToken($token));
     }
 
+    /** installer 开始安装 / 升级前：这些版本里哪些已召回 */
+    public function installCheck(Request $r): JsonResponse
+    {
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $r->query('version_ids', '')))));
+        if ($ids === [] || count($ids) > 200) {
+            throw MarketException::validation(['version_ids' => ['必填，最多 200 个']]);
+        }
+
+        return Api::ok(['recalled' => array_values(array_filter($ids, [\App\Modules\Catalog\Services\InstallGate::class, 'recalled']))]);
+    }
+
     /** billing MH8：套餐开通时投赠品 {company_id, order_no, items:[{product_id|product_code, sku_id?}], expires_at?} */
     public function editionGifts(Request $r): JsonResponse
     {

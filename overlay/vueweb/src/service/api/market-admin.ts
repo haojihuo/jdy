@@ -37,6 +37,8 @@ export const DUAL_ACTION_NAMES: Record<string, string> = {
   PRODUCT_FORCE_DELIST: '强制下架',
   PRODUCT_RECALL: '召回版本',
   COMPENSATION: '先行赔付',
+  REFUND_SPECIAL: '特批退款',
+  REFUND_SWITCH: '退款开关',
   LISTING_SECURITY_UPDATE: '强制安全更新',
   PRICE_RULE_PUBLISH: '定价规则发布',
   MARKETPLACE_SWITCH: '结算模式切换',
@@ -160,8 +162,96 @@ export async function createProductFromSystem(body: Q): Promise<Record<string, a
   const build = await mkSend<Record<string, any>>('post', `${MA}/listing/products/${created.id}/build`, {
     version: version || '1.0.0',
     system_id: systemId,
+  }).catch((e) => {
+    throw Object.assign(e as object, { product_id: created.id }); // 商品已经建好了：页面要带人去那个商品，别再建一个
   });
   return { product_id: created.id, build_id: build?.id, build };
+}
+
+/** 平台自营商品「打新版本 / 提交审核 / 上架进度」要的信息（MB listing/products/{id}/release，只读） */
+export interface ProductRelease {
+  product_id: number;
+  user_id: number;
+  status: string;
+  /** 还没上过架：审核通过后要再点「改为在售」 */
+  first_listing: boolean;
+  current: { id: number; version: string } | null;
+  next_version: string;
+  /** 已发布过的最大版本号，新版本号必须比它大 */
+  min_version: string | null;
+  used_versions: string[];
+  /** 不能打包的原因；null = 可以打 */
+  build_block: string | null;
+  /** 一次都没打成过包：要自己选来源系统 */
+  need_source: boolean;
+  source: ReleaseSource | null;
+  running: { version_id: number } | null;
+  versions: { id: number; version: string; review_status: string; build_status: string | null; build_error: string | null; can_submit: boolean }[];
+  /** 提审还缺什么、价格过不过规则（和提审接口同一套校验） */
+  checks: { field: string; message: string }[];
+  /** 最近一张审核单；open = 还在进行 */
+  review: {
+    id: number;
+    version_id: number | null;
+    stage: string;
+    status: string;
+    open: boolean;
+    mine: boolean;
+    failed_stage: string | null;
+    reason: string | null;
+    stuck: boolean;
+  } | null;
+  /** 待发布版本的包和上一版比；base_version = null 表示没有上一版 */
+  diff: {
+    version_id: number;
+    version: string;
+    base_version: string | null;
+    total: number;
+    added: ReleaseDiffItem[];
+    removed: ReleaseDiffItem[];
+    changed: ReleaseDiffItem[];
+    menu: { columns: number; sorted: number };
+    base_menu: { columns: number; sorted: number };
+  } | null;
+  diff_error: string | null;
+}
+export interface ReleaseSource {
+  company_id: number;
+  system_id: number;
+  system_name: string | null;
+  roles: { key: string; name: string; members: number[] }[];
+  /** 源系统现在的菜单和上一版比；null = 上一版的包读不到，比不了 */
+  columns: { added: { name: string; node_type: string; path: string }[]; removed: { name: string }[]; renamed: { from: string; to: string }[] } | null;
+}
+export interface PackedSystem {
+  system_id: number;
+  product_id: number;
+  title: string;
+  status: string;
+}
+export interface ReleaseDiffItem {
+  type: string;
+  name: string;
+  under: string;
+}
+
+export async function fetchProductRelease(productId: number): Promise<ProductRelease> {
+  return mkGet(`${MA}/listing/products/${productId}/release`);
+}
+
+/** 平台自营商品各是从哪个系统打的包 */
+export async function fetchPackedSystems(): Promise<{ items: PackedSystem[]; error: string | null }> {
+  return mkGet(`${MA}/listing/packed-systems`);
+}
+
+/** 给已有的自营商品打新版本：来源系统和角色照上一版原样带 */
+export async function buildProductVersion(productId: number, version: string, source: Pick<ReleaseSource, 'system_id' | 'roles'>) {
+  return mkSend<Record<string, any>>('post', `${MA}/listing/products/${productId}/build`, { version, system_id: source.system_id, roles: source.roles });
+}
+
+/** 自营商品的某个版本提交审核（审核人必须是另一个人）；组合、服务没有安装包，不带版本 */
+export async function submitProductVersion(productId: number, versionId?: number) {
+  return mkSend<Record<string, any>>('post', `${MA}/listing/products/${productId}/submit`, versionId ? { version_id: versionId } : {});
 }
 
 /** 发布强制安全更新（双人，MB LISTING_SECURITY_UPDATE）：只能对已发布版本 */
@@ -259,7 +349,7 @@ export async function claimReviewTask(_id: number): Promise<Api.MarketAdmin.Revi
 
 // ======================= 坑位 / 专题 / 推广位审核 =======================
 
-/** 坑位位置（MB Curation::PLACEMENTS） */
+/** 推荐位位置（MB Curation::PLACEMENTS） */
 export const SLOT_PLACEMENTS: Record<string, string> = { BANNER: '首页 Banner（最多 5 个同时生效）', RECOMMEND: '编辑推荐', TOPIC: '专题入口' };
 
 /**

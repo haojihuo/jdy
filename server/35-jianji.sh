@@ -37,6 +37,7 @@
 #         /etc/postgresql/16/main/conf.d/jdy2-zhenyin.conf；系统包（apt）；PostgreSQL 里的 jdy2_zhenyin 库和账号。
 #   不碰：现网、hardsys / jdy2-hs、MySQL、其它服务的 .env（partner 的帧印配置由 30 写）。
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/strip-hook.sh"   # 公网入口清头，见该文件
 # jdy2-multihost: 帧印只有一份，在任务机上（或 JDY2_SVC_HOST_ZHENYIN 指的那台）。别的放代码的机器只写 nginx 入口（转到帧印那台），
 # 口令仍由任务机生成（帧印单拆到卫星机时，卫星机从密钥包里拿）。既不是帧印那台、也不放代码的机器直接跳过。
 ZY_PEER=0
@@ -316,8 +317,6 @@ TRUST_PROXY=$(zy_trust)
 WORKER_CONCURRENCY=$conc
 FFMPEG_THREADS=${JDY2_ZHENYIN_FFMPEG_THREADS:-4}
 RETENTION_DAYS=${JDY2_ZHENYIN_RETENTION_DAYS:-7}
-# 编辑器「示例视频」（= 推广模板底片）与平台「新建模板」直传同一上限：JDY2_PROMO_UPLOAD_MB（默认 20）（F3，V2#1）
-MAX_SAMPLE_VIDEO_BYTES=$(( ${JDY2_PROMO_UPLOAD_MB:-20} * 1024 * 1024 ))
 RATE_LIMIT_PER_MIN=600
 LOG_LEVEL=info
 EOF
@@ -389,6 +388,7 @@ env_and_units() {
 # ---- 6. nginx ------------------------------------------------------------------------------------------------------------
 nginx_setup() {
   log "6) nginx：$ZY_PATH/ → 127.0.0.1:$ZY_PORT（剥前缀），$ZY_INC 由 jdy2-domain.conf / jdy2-front.conf include"
+  if (( ! MKT_DRY )); then strip_snap "$NGX_DIR"; fi
   mkt_put "$ZY_INC" 644 root:root <<EOF
 # jdy2 帧印（视频模板编辑器 / 出片 API / 签名下载）的公网入口。由 /opt/jdy2/bin/35-jianji.sh 生成，别手改。
 # 前缀 $ZY_PATH/ 剥掉后转给本机帧印（它的页面、接口都按根路径写，前缀由 PUBLIC_BASE_URL 告诉它）。
@@ -445,7 +445,8 @@ EOF
     cat "$conf.jdy2-35.tmp" > "$conf"; rm -f "$conf.jdy2-35.tmp"; touched+=("$conf")
     log "   $(basename "$conf")：加了帧印那一行（原文件在 $bak）"
   done
-  if (( ! MKT_DRY )) && (( inc_changed || ${#touched[@]} )); then
+  if (( ! MKT_DRY )); then strip_run "$NGX_DIR"; fi
+  if (( ! MKT_DRY )) && (( inc_changed || ${#touched[@]} || STRIP_CHANGED )); then
     if ! nginx -t >/dev/null 2>&1; then
       nginx -t 2>&1 | tail -5
       for conf in "${touched[@]}"; do cat "$bak/$(basename "$conf")" > "$conf"; done
@@ -453,6 +454,7 @@ EOF
     fi
     systemctl reload nginx; sleep 1; log "   nginx 已 reload"
   fi
+  strip_done
 }
 
 # ---- 7. 平台租户（init-tenant）----------------------------------------------------------------------------------------------

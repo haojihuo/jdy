@@ -59,7 +59,7 @@ const submitting = ref(false);
 
 const meta = computed(() => {
   if (props.action === 'expel') return { label: '清退', dual: true, danger: true };
-  if (props.action === 'flag') return { label: '手动标记', dual: false, danger: false };
+  if (props.action === 'flag') return { label: '手动标记', dual: form.flag === 'PLATFORM_FROZEN' || form.flag === 'EXPELLED', danger: false };
   return props.action ? MEMBERSHIP_OPS[props.action] : null;
 });
 
@@ -154,7 +154,7 @@ async function submit() {
       res = await adminMembershipOp(m.id, props.action, body);
     }
     if (res && typeof res === 'object' && 'review' in res && (res as { review?: unknown }).review) {
-      ElMessage.success('已提交，等待另一位平台管理员复核');
+      ElMessage.success('已提交，等另一位同事批准后才生效');
     } else {
       ElMessage.success('操作成功');
     }

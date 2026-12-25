@@ -8,6 +8,7 @@ use App\Models\AiToolBatch;
 use App\Models\AiToolVersion;
 use App\Tools\Definition\ToolDefinition;
 use App\Tools\Definition\ToolDefinitionException;
+use App\Tools\Runtime\ErrorText;
 use App\Tools\Runtime\ToolBatchRunner;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -39,6 +40,8 @@ class RunToolBatchJob implements ShouldQueue
     {
         try {
             $this->runJob($runner);
+        } catch (Throwable $e) {
+            throw ErrorText::wrap($e, ErrorText::BROKEN); // 会整段记进 failed_jobs：开着时不带原话
         } finally {
             // 统一点数：按成功的条数结算，失败 / 没跑的退（PointsGate）
             \App\Billing\PointsGate::finishToolBatch($this->batchId);
@@ -56,7 +59,7 @@ class RunToolBatchJob implements ShouldQueue
         if ($tool === null) {
             $batch->fill([
                 'status' => AiToolBatch::STATUS_FAILED,
-                'error' => '工具不存在',
+                'error' => \App\Extensions\Wording::of('工具不存在'),
                 'finished_at' => now(),
             ])->save();
 
@@ -68,7 +71,7 @@ class RunToolBatchJob implements ShouldQueue
         if ($raw === null) {
             $batch->fill([
                 'status' => AiToolBatch::STATUS_FAILED,
-                'error' => '工具版本不存在',
+                'error' => \App\Extensions\Wording::of('工具版本不存在'),
                 'finished_at' => now(),
             ])->save();
 
@@ -80,7 +83,7 @@ class RunToolBatchJob implements ShouldQueue
         } catch (ToolDefinitionException $e) {
             $batch->fill([
                 'status' => AiToolBatch::STATUS_FAILED,
-                'error' => '工具定义无效：'.implode('；', $e->errors),
+                'error' => \App\Extensions\Wording::of('工具定义无效：').implode('；', $e->errors),
                 'finished_at' => now(),
             ])->save();
 
@@ -97,7 +100,7 @@ class RunToolBatchJob implements ShouldQueue
     {
         AiToolBatch::query()->where('id', $this->batchId)->update([
             'status' => AiToolBatch::STATUS_FAILED,
-            'error' => mb_substr($e->getMessage(), 0, 1000),
+            'error' => mb_substr(ErrorText::show($e, '', ErrorText::BROKEN), 0, 1000),
             'finished_at' => now(),
         ]);
         \App\Billing\PointsGate::finishToolBatch($this->batchId);

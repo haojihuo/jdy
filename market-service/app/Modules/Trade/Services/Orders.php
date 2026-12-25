@@ -2,11 +2,15 @@
 
 namespace App\Modules\Trade\Services;
 
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Core\Services\BillingClient;
 use App\Modules\Core\Services\MarketEvents;
 use App\Modules\Core\Services\Notifier;
 use App\Modules\Core\Services\Sequence;
 use App\Modules\Promo\Services\PromoEngine;
+use App\Modules\Refund\Services\RefundPrep;
+use App\Modules\Refund\Services\RefundSwitches;
+use App\Modules\Refund\Services\RefundTerms;
 use App\Support\Clock;
 use App\Support\MarketException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -82,14 +86,17 @@ final class Orders
         if (! $fresh['can_submit']) {
             throw MarketException::precheckFailed($fresh['precheck']['items']);
         }
+        $terms = RefundTerms::check($opts['refund_terms'] ?? null, (int) ($fresh['totals']['pay_cents'] ?? 0));
+        unset($opts['refund_terms']);
         $kind = (string) ($old['kind'] ?? $input['kind'] ?? 'NEW');
         $orderNo = $this->seq->next('MO');
-        DB::transaction(function () use ($row, $orderNo, $fresh, $companyId, $userId, $opts, $kind, $old) {
+        DB::transaction(function () use ($row, $orderNo, $fresh, $companyId, $userId, $opts, $kind, $old, $terms) {
             $won = DB::table('mkt_checkout_tokens')->where('id', $row->id)->whereNull('used_at')->update(['used_at' => now(), 'order_no' => $orderNo]);
             if ($won !== 1) {
                 throw MarketException::duplicate('确认单已提交');
             }
             $this->persist($orderNo, $companyId, $userId, $fresh, $kind, $opts + ['renew_license_id' => $old['license_id'] ?? null]);
+            $terms !== null && RefundTerms::save($orderNo, $companyId, $userId, $terms);
         });
         $order = DB::table('mkt_orders')->where('order_no', $orderNo)->first();
         if ((int) $order->pay_cents === 0) {
@@ -178,6 +185,9 @@ final class Orders
             throw MarketException::stateConflict((string) $order->status, ['PENDING_PAY'], '订单不是待支付状态');
         }
         $lines = DB::table('mkt_order_lines')->where('order_id', $order->id)->orderBy('line_no')->get();
+        foreach ($lines as $l) { // 下单后版本被召回、又没有别的版本可装：别让客户付了钱装不上
+            app(InstallGate::class)->assertLine($l);
+        }
         $d = $this->billing->createOrder((int) $order->company_id, (int) $order->user_id, $this->billingBody($order, $lines->all(), $autoPay));
         $no = (string) ($d['order_no'] ?? '');
         if ($no !== '' && $order->billing_order_no !== $no
@@ -649,12 +659,13 @@ final class Orders
     }
 
     /**
-     * 退款（MH3 按行部分退、按支付构成原路退由 billing 做）。$lines：[{line_no, amount_cents, revoke?, uninstall?}]
+     * 退款（MH3 按行部分退、退回企业余额，按付款时的构成由 billing 拆）。$lines：[{line_no, amount_cents, revoke?, uninstall?}]
      * 0 元 / 退 0 元直接本地生效；否则建 mkt_refunds（refund_key 幂等）并提交 billing，结果走回调。
      */
     /** $approverId > 0：market 这边已两人审核（发起人 $operatorId ≠ 审批人），billing 直接执行；否则 billing 停在待审，由平台在 billing 审批（MH.md §3 第 2 条） */
-    public function refund(object $order, array $lines, string $reason, string $refundKey, string $source, ?int $sourceId, int $operatorId, string $responsible = 'PARTNER', int $approverId = 0): array
+    public function refund(object $order, array $lines, string $reason, string $refundKey, string $source, ?int $sourceId, int $operatorId, string $responsible = 'PARTNER', int $approverId = 0, string $category = ''): array
     {
+        RefundSwitches::assertKnown($category); // 开关在各个入口、改状态之前判断；这里只防新入口忘了接
         $amount = 0;
         $plan = [];
         foreach ($lines as $r) {
@@ -673,7 +684,7 @@ final class Orders
             try {
                 DB::table('mkt_refunds')->insert(['refund_key' => $refundKey, 'order_no' => $order->order_no, 'company_id' => $order->company_id, 'source' => $source, 'source_id' => $sourceId,
                     'lines' => json_encode($plan), 'amount_cents' => $amount, 'reason' => mb_substr($reason, 0, 255), 'responsible' => $responsible, 'status' => 'PENDING',
-                    'operator_id' => $operatorId, 'approver_id' => $approverId > 0 && $approverId !== $operatorId ? $approverId : null, 'created_at' => now(), 'updated_at' => now()]);
+                    'operator_id' => $operatorId, 'approver_id' => $approverId > 0 && $approverId !== $operatorId ? $approverId : null, 'category' => $category, 'created_at' => now(), 'updated_at' => now()]);
             } catch (UniqueConstraintViolationException) {
                 // 同一个退款键同时来了两次：用先落库的那条往下走（billing 按同一个键只退一次）
             }
@@ -695,6 +706,20 @@ final class Orders
             return ['refund_key' => $r->refund_key, 'status' => $r->status, 'amount_cents' => (int) $r->amount_cents];
         }
         $order = DB::table('mkt_orders')->where('order_no', $r->order_no)->first();
+        $prep = app(RefundPrep::class);
+        if ($prep->needed($order, Clock::decode($r->lines))) { // 先停用授权再提交；已经两个人批过的，卸载干净才送去退钱
+            $prep->hold((int) $r->id, $r->approver_id !== null || in_array($r->category, RefundPrep::NEVER_INSTALLED, true));
+            if ($r->approver_id !== null && $prep->advance((int) $r->id)->phase !== 'CLEAN') {
+                DB::table('mkt_refunds')->where('id', $r->id)->whereIn('status', ['PENDING', 'FAILED'])->update(['status' => 'PENDING', 'error' => null, 'updated_at' => now()]);
+
+                return ['refund_key' => $r->refund_key, 'status' => 'PENDING', 'amount_cents' => (int) $r->amount_cents];
+            }
+        }
+        if ($r->approver_id !== null && ! $prep->claimSend((int) $r->id)) { // 刚被平台撤销，或者已经办完：不送
+            $r = DB::table('mkt_refunds')->where('id', $r->id)->first();
+
+            return ['refund_key' => $r->refund_key, 'status' => $r->status, 'amount_cents' => (int) $r->amount_cents];
+        }
         try {
             $lines = array_values(array_filter(array_map(fn ($x) => ['line_no' => (int) $x['line_no'], 'amount_cents' => (int) $x['amount_cents']], Clock::decode($r->lines)), fn ($x) => $x['amount_cents'] > 0));
             $d = $this->billing->refund((int) $order->company_id, (string) $order->billing_order_no, array_filter([
@@ -703,8 +728,12 @@ final class Orders
                 'operator_id' => (int) $r->operator_id, 'approver_id' => $r->approver_id !== null ? (int) $r->approver_id : null,
             ], fn ($v) => $v !== null && $v !== ''));
         } catch (MarketException $e) {
-            DB::table('mkt_refunds')->where('id', $r->id)->update(['status' => $e->errorCode === 'UPSTREAM_UNAVAILABLE' ? 'PENDING' : 'FAILED', 'error' => $e->errorCode.': '.$e->getMessage(), 'updated_at' => now()]);
-            throw $e;
+            $again = in_array($e->errorCode, ['UPSTREAM_UNAVAILABLE', 'REFUND_PREPARING', 'REFUND_VERIFY_UNAVAILABLE'], true); // 过一会儿再送
+            DB::table('mkt_refunds')->where('id', $r->id)->whereNotIn('status', ['SUCCESS', 'REJECTED'])->update(['status' => $again ? 'PENDING' : 'FAILED', 'error' => $e->errorCode.': '.$e->getMessage(), 'updated_at' => now()]);
+            if (! $again) {
+                $prep->release((int) $r->id); // 钱没退成：恢复使用。再提交时重新停用
+            }
+            throw $again && $e->errorCode !== 'UPSTREAM_UNAVAILABLE' ? new MarketException('UPSTREAM_UNAVAILABLE', $e->getMessage(), 503) : $e;
         }
         $st = strtoupper((string) ($d['status'] ?? 'SUBMITTED'));
         // billing 可能在本请求返回前已回调 market 并把退款推到 SUCCESS：只从 PENDING / FAILED 推进到 SUBMITTED，不能把 SUCCESS 改回去（否则下面 applyRefund 的 CAS 会再赢一次 → 退款金额记两遍）
@@ -736,6 +765,7 @@ final class Orders
             $this->applyRefund($r);
         } else {
             DB::table('mkt_refunds')->where('id', $r->id)->update(['status' => $st, 'billing_refund_no' => $refundNo ?: $r->billing_refund_no, 'error' => $d['message'] ?? null, 'updated_at' => now()]);
+            in_array($st, ['FAILED', 'REJECTED'], true) && app(RefundPrep::class)->release((int) $r->id);
             MarketEvents::emit('trade.refund.result', ['refund_key' => $r->refund_key, 'order_no' => $r->order_no, 'status' => $st, 'source' => $r->source, 'source_id' => $r->source_id],
                 'rr:'.$r->refund_key.':'.$st.':'.bin2hex(random_bytes(3)));
         }
@@ -751,6 +781,7 @@ final class Orders
             return;
         }
         $order = DB::table('mkt_orders')->where('order_no', $r->order_no)->first();
+        $cleaned = DB::table('mkt_refunds')->where('id', $r->id)->value('phase') === 'CLEAN'; // 退钱前已经卸载干净，不用再派卸载
         $total = 0;
         foreach (Clock::decode($r->lines) as $p) {
             $l = DB::table('mkt_order_lines')->where('order_id', $order->id)->where('line_no', $p['line_no'])->first();
@@ -773,7 +804,7 @@ final class Orders
                 $f->onRefund(DB::table('mkt_order_lines')->where('id', $l->id)->first(), $amt, (string) $r->reason);
             }
             MarketEvents::emit('trade.line.refunded', ['order_no' => $order->order_no, 'line_no' => (int) $l->line_no, 'line_id' => (int) $l->id, 'amount_cents' => $amt,
-                'full' => $full, 'refund_key' => $r->refund_key, 'responsible' => $r->responsible, 'source' => $r->source, 'uninstall' => (bool) ($p['uninstall'] ?? true)], 'tlr:'.$r->refund_key.':'.$l->line_no);
+                'full' => $full, 'refund_key' => $r->refund_key, 'responsible' => $r->responsible, 'source' => $r->source, 'uninstall' => ! $cleaned && ($p['uninstall'] ?? true)], 'tlr:'.$r->refund_key.':'.$l->line_no);
         }
         DB::table('mkt_orders')->where('id', $order->id)->update(['refunded_cents' => DB::raw('refunded_cents + '.$total), 'updated_at' => now()]);
         $this->lines->refreshOrder((int) $order->id);
@@ -852,8 +883,6 @@ final class Orders
                 'fulfill_type' => $l->fulfill_type, 'bundle_group' => $l->bundle_group, 'bundle_product_id' => $l->bundle_product_id, 'is_core' => (bool) $l->is_core,
                 'depends_on_line_no' => $l->depends_on_line_no, 'status' => $l->status, 'license_id' => $l->license_id, 'task_id' => $l->task_id, 'qty' => (int) $l->qty,
                 'install' => self::installInfo($l),
-                // 售后弹框按这两项只列适用的类型（订阅退订要年付、托管无理由退要托管模式），规则仍以 AfterSales::judge 为准
-                'period_months' => (int) ($l->period_months ?? 0), 'install_mode' => self::installMode($l),
                 'aftersale_open' => (bool) $l->aftersale_open, 'delivered_at' => $l->delivered_at, 'completed_at' => $l->completed_at,
                 'list_price_cents' => $finance ? (int) $l->list_price_cents : null, 'alloc_cents' => $finance ? (int) $l->alloc_cents : null,
                 'owned_deduct_cents' => $finance ? (int) $l->owned_deduct_cents : null, 'coupon_cents' => $finance ? (int) $l->coupon_cents : null,
@@ -862,14 +891,6 @@ final class Orders
         }
 
         return $a;
-    }
-
-    /** 行的安装模式 COPY / MANAGED：有授权按授权，没有按 SKU（和 AfterSales::judge 同一个口径） */
-    private static function installMode(object $l): string
-    {
-        return $l->license_id
-            ? (string) DB::table('lic_licenses')->where('id', $l->license_id)->value('mode')
-            : (string) (DB::table('mkt_skus')->where('id', $l->sku_id)->value('install_mode') ?? 'COPY');
     }
 
     /** 安装失败（或卡在安装中）的行：原因、下次自动重试、什么时候自动退款、现在能不能点重试 */

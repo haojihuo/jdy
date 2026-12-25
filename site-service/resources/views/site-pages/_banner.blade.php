@@ -5,7 +5,7 @@
   $__crumbs = array_slice(is_array($crumbs ?? null) ? $crumbs : [], 0, 5);
 @endphp
 <section @class(['s-banner', 'has-img' => $__bimg !== null])>
-  @if($__bimg)<img class="s-banner-bg" src="{{ $__bimg['src'] }}"@if($__bimg['srcset']) srcset="{{ $__bimg['srcset'] }}" sizes="100vw"@endif alt="" fetchpriority="high">@endif
+  @if(!empty($__bimg['mobile']))<picture><source media="(max-width:768px)" srcset="{{ $__bimg['mobile'] }}"><img class="s-banner-bg" src="{{ $__bimg['src'] }}" alt="" fetchpriority="high"></picture>@elseif($__bimg)<img class="s-banner-bg" src="{{ $__bimg['src'] }}"@if($__bimg['srcset']) srcset="{{ $__bimg['srcset'] }}" sizes="100vw"@endif alt="" fetchpriority="high">@endif
   <div class="wrap">
     <h1>{{ $page['title'] ?? '' }}</h1>
     @if(($__bn['subtitle'] ?? '') !== '')<p>{{ $__bn['subtitle'] }}</p>@endif

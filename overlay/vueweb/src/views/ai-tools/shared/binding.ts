@@ -508,12 +508,19 @@ export function needsDirectory(binding: AiBinding, fields: FieldSchema[]): boole
   });
 }
 
-/** 拉一次通讯录（5 分钟内复用）；失败就当空，匹配不到会提示手选 */
+/** 通讯录取到了没有；没取到时成员、部门对不上人，不能当成「查无此人」 */
+export function directoryReady(): boolean {
+  return directory.loadedAt > 0;
+}
+
+/** 拉一次通讯录（5 分钟内复用）；取不到时不算加载过，下次再取 */
 export async function ensureDirectory(): Promise<void> {
   if (Date.now() - directory.loadedAt < 5 * 60 * 1000) return;
   if (!directoryLoading) {
     directoryLoading = fetchMemberPickerData()
       .then((data) => {
+        // 取失败时这个接口给的是空名单，不会报错
+        if (!data.members.length && !data.orgTree.length) return;
         directory.members = data.members.map((m) => ({ id: m.id, name: m.name, department: m.department || undefined, jobNo: m.jobNo || undefined }));
         const deps: DirectoryDepartment[] = [];
         const walk = (nodes: { id: string; name: string; children?: unknown[] }[]) => {

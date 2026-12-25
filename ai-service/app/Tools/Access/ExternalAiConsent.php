@@ -2,6 +2,7 @@
 
 namespace App\Tools\Access;
 
+use App\Extensions\ExtName;
 use App\Models\AiCompanyConsent;
 use App\Tools\Definition\ToolDefinition;
 use App\Tools\Runtime\ToolException;
@@ -176,8 +177,8 @@ class ExternalAiConsent
         }
         $labels = array_map(static fn (string $m): string => self::LABELS[$m] ?? $m, $missing);
         $message = $state['exists']
-            ? '企业尚未授权「'.implode('」「', $labels).'」，请联系企业超级管理员在「AI 小工具 → 外部 AI 授权」中开启'
-            : '企业还没有授权使用外部 AI，请联系企业超级管理员在「AI 小工具 → 外部 AI 授权」中完成授权';
+            ? '企业尚未授权「'.implode('」「', $labels).'」，请联系企业超级管理员在「'.ExtName::center().' → 外部 AI 授权」中开启'
+            : '企业还没有授权使用外部 AI，请联系企业超级管理员在「'.ExtName::center().' → 外部 AI 授权」中完成授权';
         // 工作流：说清楚是哪个节点要用哪家没授权的服务商
         $known = (array) config('tools.consent.providers', []);
         $nodes = [];

@@ -59,7 +59,14 @@ class HazardStep
         try {
             $hold = \App\Billing\PointsGate::holdFixed($ctx->companyId, $ctx->userId, 'hazard', 'ai:hazard:run:'.$run->id, '隐患识别 '.max(1, count($payload)).' 张照片');
         } catch (\App\Support\Billing\BillingDenied $e) {
-            throw ToolException::badRequest('点数不够，隐患识别要 5 点。可以在费用中心买点数包后再试');
+            // 只有没带原因代号、确实是点数不够的老回包，才在这里说「买点数包」；
+            // 带了原因、或者不是点数的事，状态、代号、原话、data 都照 billing 的。仍包成 ToolException：后台跑时不算任务出错
+            $d = $e->data();
+            if ($e->errorCode() === 'QUOTA_EXCEEDED' && (string) ($d['reason'] ?? '') === '' && ($d['meter'] ?? 'points') === 'points') {
+                throw ToolException::badRequest('点数不够，隐患识别要 5 点。可以在费用中心买点数包后再试');
+            }
+
+            throw new ToolException($e->getMessage(), $e->errorCode(), $e->status, false, ['data' => $e->body['data'] ?? null]);
         }
         try {
             $result = $this->api->ask(
@@ -73,7 +80,11 @@ class HazardStep
 
             throw $e;
         }
-        \App\Billing\PointsGate::finishFixed($ctx->companyId, $ctx->userId, $hold, true);
+        // 后面整理结果、存库都成了才真的扣；没做成退回（ChargeScope）
+        \App\Billing\ChargeScope::later(
+            static fn () => \App\Billing\PointsGate::finishFixed($ctx->companyId, $ctx->userId, $hold, true),
+            static fn () => \App\Billing\PointsGate::finishFixed($ctx->companyId, $ctx->userId, $hold, false),
+        );
         // 成本账照旧（ai_usage_ledger，模型 hazard-api）；点数模式下 billing 把它当成本，不再另扣
         $this->charge->record($ctx, $run, HazardApi::MODEL, max(0.0, (float) config('tools.hazard.points', 5)));
 

@@ -3,7 +3,9 @@
 namespace App\Modules\Core\Http\Controllers;
 
 use App\Modules\Core\Services\DualReview;
+use App\Modules\Govern\Services\GovernSwitch;
 use App\Support\Api;
+use App\Support\MarketException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -40,13 +42,24 @@ final class DualReviewController extends Controller
 
     public function approve(Request $r, int $id): JsonResponse
     {
+        $this->usable($id);
+
         return Api::ok($this->dual->approve($r, $id, $r->input('note')));
     }
 
     public function reject(Request $r, int $id): JsonResponse
     {
+        $this->usable($id);
         $this->dual->reject($r, $id, $r->input('note'));
 
         return Api::ok(['id' => $id, 'status' => 'REJECTED']);
+    }
+
+    /** 新的「待我处理」页上线、打开开关后，商品处理单只能在那里批；开关默认关，旧页面照常 */
+    private function usable(int $id): void
+    {
+        if (GovernSwitch::on('use_product_requests') && DB::table('mkt_dual_reviews')->where('id', $id)->whereNotNull('product_id')->exists()) {
+            throw new MarketException('USE_PRODUCT_REQUESTS', '商品处理单请到「待我处理」里审批', 409);
+        }
     }
 }

@@ -137,7 +137,6 @@ app_env() {   # <name> <envfile>
       # 页面拼出的校验地址是 {base}/MP_verify_xxx.txt；Nginx 根路径再转到网关 /api/v1/weixin/domain-verify/file/。
       set_env "$f" WEIXIN_DOMAIN_VERIFY_BASE_URL "$PUBLIC_BASE"
       set_env "$f" WEIXIN_CALLBACK_BASE_URL "$PUBLIC_BASE"
-      weixin_write_env "$f"
       set_env "$f" OSS_PUBLIC_URL "$PUBLIC_BASE"
       set_env "$f" PLATFORM_COMPANY_ID 1
       set_env "$f" INTERNAL_SERVICE_TOKEN "$JDY2_INTERNAL_SERVICE_TOKEN"

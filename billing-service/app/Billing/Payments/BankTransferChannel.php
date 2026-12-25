@@ -37,9 +37,9 @@ class BankTransferChannel extends OfflineChannel
             ],
             'payee_configured' => true,
             'amount_cents' => $payment['amount_cents'],
-            // 附言：用付款单号（PY 开头）对账；页面、平台审核框都叫「付款单号」
+            // 附言：用充值单号对账
             'remark' => $payment['pay_no'],
-            'remark_hint' => (string) (config('billing.channels.BANK_TRANSFER.remark_hint', '') ?: '转账时请在附言里填写付款单号'),
+            'remark_hint' => (string) (config('billing.channels.BANK_TRANSFER.remark_hint', '') ?: '转账时请在附言里填写充值单号'),
         ];
     }
 }

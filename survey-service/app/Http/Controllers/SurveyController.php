@@ -7,7 +7,10 @@ use App\Models\Survey;
 use App\Survey\CodeGenerator;
 use App\Survey\ExamScorer;
 use App\Survey\SchemaNormalizer;
+use App\Survey\Io\IoException;
 use App\Survey\SurveyPresenter;
+use App\Survey\SurveyRev;
+use App\Survey\VersionBook;
 use chillerlan\QRCode\Common\EccLevel;
 use chillerlan\QRCode\Output\QROutputInterface;
 use chillerlan\QRCode\QRCode;
@@ -39,6 +42,7 @@ class SurveyController extends Controller
             'can_manage' => app(\App\Survey\PlatformProbe::class)->canManageSurveys((int) $request->attributes->get('company_id', 0), $this->userId($request)),
             'public_base' => config('survey.public_base'),
             'max_file_mb' => config('survey.max_file_mb'),
+            'features' => ['import' => (bool) config('survey.import_enabled'), 'export_v2' => (bool) config('survey.export_v2_enabled')],
         ]]);
     }
 
@@ -97,7 +101,7 @@ class SurveyController extends Controller
     {
         $survey = $this->findManageable($request, $id);
 
-        return response()->json(['data' => SurveyPresenter::full($survey, true)]);
+        return response()->json(['data' => SurveyPresenter::full($survey, true) + ['last_import' => SurveyIoController::lastImport($survey)]]);
     }
 
     /** 保存草稿（schema）和 / 或 行为设置（settings）；settings 即时生效，schema 要发布才对外 */
@@ -108,7 +112,17 @@ class SurveyController extends Controller
             'title' => ['nullable', 'string', 'max:200'],
             'schema' => ['nullable', 'array'],
             'settings' => ['nullable', 'array'],
+            'base_rev' => ['nullable', 'string', 'max:64'],
         ]);
+        $survey = DB::transaction(fn () => $this->saveDraft($this->lockSurvey($survey), $data));
+
+        return response()->json(['data' => SurveyPresenter::full($survey, true)]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function saveDraft(Survey $survey, array $data): Survey
+    {
+        $rev = SurveyRev::of($survey);
         if (is_array($data['schema'] ?? null)) {
             $schema = $this->normalizer->normalizeSchema($data['schema']);
             $survey->schema = $schema;
@@ -122,9 +136,14 @@ class SurveyController extends Controller
         if (is_array($data['settings'] ?? null)) {
             $survey->settings = $this->normalizer->normalizeSettings($data['settings']);
         }
+        // 带了版本号就核对：编辑页会自动保存整份题目，不核对的话两个窗口会互相盖掉。
+        // 内容和现在一模一样的放行：多半是上次存成功了、但浏览器没收到回话又存一遍
+        if (isset($data['base_rev']) && $data['base_rev'] !== $rev && SurveyRev::of($survey) !== $rev) {
+            throw new IoException('SURVEY_EDIT_CONFLICT', '这份问卷在别处改过了，请刷新后再改', 409, ['rev' => $rev]);
+        }
         $survey->save();
 
-        return response()->json(['data' => SurveyPresenter::full($survey, true)]);
+        return $survey;
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -163,12 +182,17 @@ class SurveyController extends Controller
         if ($answerable === []) {
             throw new HttpException(422, '至少添加一道题目再发布');
         }
-        DB::transaction(function () use ($survey): void {
+        $survey = DB::transaction(function () use ($survey, $request): Survey {
+            $survey = $this->lockSurvey($survey);
+            VersionBook::keep($survey, null);   // 上一版还没留底的先补上，不然这里一覆盖就没了
             $survey->published_schema = $survey->schema;
             $survey->published_version = $survey->published_version + 1;
             $survey->status = Survey::STATUS_PUBLISHED;
             $survey->published_at = now();
             $survey->save();
+            VersionBook::keep($survey, $this->userId($request));
+
+            return $survey;
         });
 
         return response()->json(['data' => SurveyPresenter::full($survey, true), 'warnings' => self::publishWarnings($survey)]);

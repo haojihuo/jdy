@@ -48,7 +48,7 @@ class MemberMenuGrantEngineController extends Controller
     /**
      * 透传 /api/v1/member-menu-grants/{path} → company-service
      */
-    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response
+    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
         if (config('atomic.mode') !== 'remote') {
             return response()->json([

@@ -23,6 +23,12 @@ final class AuthMeCache
     /** 吊销水位保留多久：只要比正向缓存 TTL 长就够，给一天是为了 TTL 被人调大时也安全 */
     private const REVOKE_KEEP_SECONDS = 86400;
 
+    /**
+     * 几台网关共用一份缓存时，缓存时间和吊销时间可能是两台机器各自的钟（XG）。钟差几秒以内，吊销前取的结果也不能当成之后取的；
+     * 代价只是吊销后的头几秒多问几次 users-service。
+     */
+    private const CLOCK_SKEW_SECONDS = 3.0;
+
     public static function key(string $authorization): string
     {
         return self::PREFIX.hash('sha256', $authorization);
@@ -130,6 +136,6 @@ final class AuthMeCache
             return 0.0;
         }
 
-        return is_numeric($v) ? (float) $v : 0.0;
+        return is_numeric($v) ? (float) $v + self::CLOCK_SKEW_SECONDS : 0.0;
     }
 }

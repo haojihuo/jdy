@@ -110,6 +110,9 @@ return [
     // 校验器：S1 交付后填它的类名（要有 validate(array $config): array 方法，回错误列表）；空 = 用 S4 自带的最小校验器
     'validator' => (string) env('SITE_AI_VALIDATOR', ''),
 
+    // 起稿的三套方案换成「模板」里的样子（契约 74）；false = 还用旧的三个主题
+    'templates' => (bool) env('SITE_AI_TEMPLATES', true),
+
     // 主题（H3）。S1 / S2 的主题目录在时以目录为准（resources/themes/<key>/theme.json）
     'themes' => [
         'steady-blue' => ['name' => '稳重蓝', 'primary' => '#1F5FBF', 'accent' => '#F29B30'],

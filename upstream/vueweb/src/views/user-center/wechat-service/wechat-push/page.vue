@@ -28,6 +28,7 @@ import {
   useWechatTableSort,
 } from '../index.vue';
 import { useWechatEditAccess } from '../use-wechat-access';
+import { WECHAT_TEMPLATE_MESSAGE_VISIBLE } from '../wechat-features';
 import WechatPushDialog, {
   type WechatPushForm,
   type WechatPushMode,
@@ -636,7 +637,7 @@ onMounted(() => {
                 编辑
               </ElButton>
               <ElButton
-                v-if="row.status !== 'processing'"
+                v-if="row.status !== 'processing' && (WECHAT_TEMPLATE_MESSAGE_VISIBLE || row.pushMode !== 'template')"
                 :disabled="!canEdit"
                 link
                 type="primary"

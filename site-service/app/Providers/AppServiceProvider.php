@@ -49,8 +49,6 @@ class AppServiceProvider extends ServiceProvider
 
         $ip = fn (Request $r): string => (string) $r->ip();
         RateLimiter::for('site-api', fn (Request $r) => Limit::perMinute(240)->by('u:'.$r->header('X-Company-Id', '').':'.$r->header('X-User-Id', '').':'.$ip($r)));
-        // 按「企业 + 人」：站点服务单独一台时，来源地址都是应用机，按地址会变成全平台共用
-        RateLimiter::for('site-market-refresh', fn (Request $r) => Limit::perMinute(10)->by('mr:'.$r->header('X-Company-Id', '').':'.$r->header('X-User-Id', '')));
         RateLimiter::for('site-preview', fn (Request $r) => Limit::perMinute(240)->by($ip($r)));
         RateLimiter::for('site-visit', fn (Request $r) => Limit::perMinute((int) config('site.visit_rate', 60))->by($ip($r)));
         RateLimiter::for('site-items', fn (Request $r) => Limit::perMinute((int) config('site.items_rate', 60))->by($ip($r)));

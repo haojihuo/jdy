@@ -222,7 +222,7 @@ onBeforeUnmount(() => {
     <ProblemBox v-else-if="needNew && shownProblem" :problem="shownProblem" retry="换一张二维码" />
     <div v-if="stuck && phase === 'scanned'" class="wxb-note wxb-note--warn" data-test="scan-stuck">
       <p>
-        如果手机上显示“redirect_uri 参数错误”，说明第 3 步的“网页授权域名”还没有在微信里点“保存”。
+        如果手机上显示“redirect_uri 参数错误”，多半是第 3 步的“网页授权域名”没有保存成功，或者填错了。
       </p>
       <ElButton @click="emit('goto', 3)">回到第 3 步检查</ElButton>
     </div>

@@ -6,6 +6,8 @@
  * tokens   口令名 → [请求头, 配置键…]。任何一个配置键的值（非空）与请求头相等就算对；请求头和配置键都是各服务原来就有的，没有新增口令。
  * default  没有特别说明的接口认哪几把口令。
  * by       带某个中间件（类名最后一段或别名，两种写法都认）的接口改认哪几把：内部接口、市场接口、统计接口各有各的口令，互相不通用。
+ * routes   「方法 路由」→ 口令名，比 by 优先：口令写在控制器里验、没挂中间件的接口用这个。
+ * also     接口自己另外还要的第二把口令（请求头 => 说明）。这层不验它，只是登记下来，免得对照测试当成漏写。
  * public   白名单：「方法 路由」=> 理由。按路由定义比对，不按请求路径比对（%xx 编码绕不过去）。
  *          **不在白名单里的接口一律要口令，以后新加的接口默认就在保护范围内。**
  *
@@ -32,21 +34,32 @@ return [
         'tokens' => [
             'gateway' => ['X-Billing-Gateway-Token', 'billing.gateway_token'],
             'internal' => ['X-Billing-Internal-Token', 'billing.internal_token', 'billing.partner_caller_token', 'billing.market_caller_token'],
+            'cost' => ['X-Billing-Cost-Token', 'points.cost_token'],
             'ops' => ['X-Custops-Ops-Token', 'customer_ops.token'],
             'stats' => $stats,
+            'holds' => ['X-Release-Holds-Token', 'release.holds.token'],
         ],
+        // 到期停用（契约 67 §8）：审批来问哪家停用了、停了多久，口令在控制器里验
+        'routes' => ['GET api/v1/internal/billing/release/hold/{cid}' => ['holds']],
         // 支付回调 pay/notify/{channel} 不用进白名单：微信 / 支付宝打到网关，网关转进来时带网关口令；渠道签名仍由 billing 自己验
         'default' => ['gateway'],
-        'by' => ['billing.internal' => ['internal'], 'RequireCustopsOpsToken' => ['ops'], 'RequireStatsToken' => ['stats']],
+        // AI 换角色试用（契约 88 §10.1）：内部口令之外还要的第二把，由它自己的中间件验
+        'also' => ['X-TryRun-Token' => '试用间在计费里的登记和收回，另要试用专用口令；RequireTryRunToken 验'],
+        'by' => ['billing.internal' => ['internal'], 'RequireCostToken' => ['cost'], 'RequireCustopsOpsToken' => ['ops'], 'RequireStatsToken' => ['stats']],
         'public' => ['GET ready/{what}' => '部署和监控用的就绪检查，只回「就绪 / 没就绪」，不含业务数据'],
+        // 口令是每个服务一把、写在同一个配置里（服务名:口令,…），还要认出是谁报的，只有它自己的中间件会拆；没配或不对它一律拒绝
+        'public_by' => ['RequireCostEventToken' => '成本埋点上报，每个服务一把专用口令（X-Cost-Event-Token），由本服务自己的中间件验'],
     ],
     'market-service' => [
         'tokens' => [
             'gateway' => ['X-Market-Gateway-Token', 'market.gateway_token'],
             'internal' => ['X-Market-Internal-Token', 'market.internal_token', 'market.billing_callback_token', 'market.installer.token'],
             'stats' => $stats,
+            'holds' => ['X-Release-Holds-Token', 'release_holds.token'],
         ],
         'default' => ['gateway'],
+        // 到期与数据释放（契约 67）：计费来问有没有没办完的事，口令在控制器里验
+        'routes' => ['GET api/v1/internal/release-holds/{cid}' => ['holds']],
         'by' => ['internal.token' => ['internal'], 'market.internal' => ['internal', 'gateway'], 'RequireStatsToken' => ['stats']],
         'public' => ['GET api/v1/market/public/site-items/{code}/shots/{n}' => '官网主题 / 区块商品的展示图，<img> 直接打开，带不了请求头；只给已上架商品的图'],
     ],
@@ -72,6 +85,8 @@ return [
             'GET site-api/v1/s/{key}/items' => '客户官网的列表区块，访客的浏览器直接取；只回已发布内容',
             'POST site-api/v1/s/{key}/leads' => '客户官网的留言 / 报名表单，访客提交；有频率限制',
             'POST site-api/v1/s/{key}/visit' => '客户官网的访问统计',
+            'POST site-api/v1/origin/leads' => '客户自有域名的官网把访客留言转回平台，来自平台外的官网机，带不了网关口令；凭每个官网一把密钥的签名 + 时间 + 一次性编号，由本服务验',
+            'POST site-api/v1/origin/visit' => '客户自有域名的官网把访问统计转回平台，同上',
             'GET site-preview/{token}/{path?}' => '官网预览链接，地址里的一次性令牌就是凭证',
         ],
     ],
@@ -79,9 +94,16 @@ return [
         'tokens' => [
             'internal' => ['X-Installer-Internal-Token', 'installer.internal_token'],
             'market' => ['X-Installer-Internal-Token', 'installer_market.token'],
+            'billing' => ['X-Billing-Internal-Token', 'installer_market.billing.token'],
             'stats' => $stats,
+            'holds' => ['X-Release-Holds-Token', 'release_holds.token'],
         ],
         'default' => ['internal'],
+        // 计费来问实时用量：两边共用计费那把口令，在控制器里验，没有中间件可认
+        'routes' => [
+            'GET api/v1/internal/installer/live-usage' => ['billing'],
+            'GET api/v1/internal/release-holds/{cid}' => ['holds'], // 到期与数据释放（契约 67），同上
+        ],
         'by' => ['RequireMarketToken' => ['market'], 'RequireStatsToken' => ['stats']],
         'public' => [],
     ],
@@ -134,6 +156,7 @@ return [
         'tokens' => ['internal' => ['X-Internal-Service-Token', 'jdy2_oss.internal_token'], 'stats' => $upstreamStats],
         'default' => ['internal'],
         'by' => ['Jdy2CustomerStatsToken' => ['stats']],
+        'also' => ['X-Oss-Raw-Token' => '合同附件原文 oss/files/{id}/raw 的第二把口令，由控制器验；网关和伙伴服务两把都带'],
         // 附件地址 storage/{path} 在所有服务共用的白名单里（见 InternalGuard::COMMON_PUBLIC）
         'public' => [],
     ],

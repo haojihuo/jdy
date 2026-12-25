@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1/internal/market/docgen')->group(function (): void {
     Route::middleware(RequireMarketToken::class)->group(function (): void {
         Route::get('/rules', [MarketRulesController::class, 'export']);
+        Route::get('/usage', [MarketRulesController::class, 'quota']);         // 商店自检统一的用量口（data.used），内容同下
+        Route::get('/rules/quota', [MarketRulesController::class, 'quota']);   // 商店自检：规则已用几条、上限几条
         Route::post('/rules/import', [MarketRulesController::class, 'import']);
         Route::post('/rules/create', [MarketRulesController::class, 'create']);   // kit DocgenPort::createRule（原始模式）
         Route::post('/rules/enable', [MarketRulesController::class, 'enable']);

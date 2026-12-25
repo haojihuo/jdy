@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\Jdy2LoginUnlock;
 use App\Console\Commands\Jdy2PruneTokens;
 use App\Http\Controllers\Jdy2IdentityController;
 use App\Http\Controllers\Jdy2MemberPasswordController;
 use App\Http\Middleware\Jdy2IdentityGuard;
 use App\Http\Middleware\Jdy2InternalServiceToken;
+use App\Http\Middleware\Jdy2InternalWriteGuard;
+use App\Models\User;
 use App\Models\Jdy2PersonalAccessToken;
 use App\Support\Jdy2\TokenPolicy;
 use Illuminate\Contracts\Http\Kernel;
@@ -23,10 +26,11 @@ use Psr\Http\Message\RequestInterface;
  *
  * 挂了什么（每一项的原因写在各自的类里）：
  *  - 全局中间件 Jdy2InternalServiceToken（Z-036）、Jdy2IdentityGuard（Z-128 / Z-033 / Z-016 / Z-067）
+ *  - 全局中间件 Jdy2InternalWriteGuard：改成员关系、平台账号的内部写接口必须带口令，不看开关（XC）
  *  - Sanctum 鉴权后的复查 TokenPolicy（Z-016 / Z-077）、降频写 last_used_at 的 token 模型（Z-191）
  *  - 调 company-service 时自动带服务间口令（Z-036）
  *  - 生产环境忽略固定短信验证码（Z-001）
- *  - 两条新路由、一个清理命令
+ *  - 两条新路由、一个清理命令；FD8 F2 加一条：管理员重置成员密码（member-password-reset，服务间口令）
  */
 class Jdy2IdentityServiceProvider extends ServiceProvider
 {
@@ -47,6 +51,7 @@ class Jdy2IdentityServiceProvider extends ServiceProvider
             // prepend 是往最前面插，所以后插的先执行：先验服务间口令，再做登录锁定等
             $kernel->prependMiddleware(Jdy2IdentityGuard::class);
             $kernel->prependMiddleware(Jdy2InternalServiceToken::class);
+            $kernel->prependMiddleware(Jdy2InternalWriteGuard::class);
         }
 
         Sanctum::usePersonalAccessTokenModel(Jdy2PersonalAccessToken::class);
@@ -54,16 +59,25 @@ class Jdy2IdentityServiceProvider extends ServiceProvider
 
         $this->attachInternalTokenToOutgoingCalls();
 
+        // XG：账号还是初始密码时绑上去的开放平台微信（管理员代绑的，或者知道初始密码的人绑的），本人改掉密码时一起清掉，
+        // 否则改了密码对方还能扫码进他所有的企业。首次改密、短信找回密码都走 User 模型，所以挂在这里。
+        User::updating(static function (User $user): void {
+            if ((bool) config('jdy2.oa_login_confirm', false) && $user->isDirty('must_change_password') && (bool) $user->getOriginal('must_change_password') && ! $user->must_change_password) {
+                $user->forceFill(['wechat_openid' => null, 'wechat_unionid' => null, 'wechat_bound_at' => null]);
+            }
+        });
+
         Route::middleware('api')->prefix('api/v1')->group(function (): void {
             Route::post('/internal/jdy2/membership-removed', [Jdy2IdentityController::class, 'membershipRemoved']);
             Route::post('/internal/jdy2/me-cache/forget', [Jdy2IdentityController::class, 'forgetMeCache']);
             Route::post('/internal/jdy2/account-flags', [Jdy2IdentityController::class, 'accountFlags']);
-            Route::post('/internal/jdy2/member-password-reset', [Jdy2MemberPasswordController::class, 'reset']); // FD8 F2：管理员把成员密码重置为初始密码（服务间口令）
+            Route::post('/internal/jdy2/member-password-reset', [Jdy2MemberPasswordController::class, 'reset']); // FD8 F2：管理员重置成员密码
+            Route::post('/internal/jdy2/oa-login/revoke', [Jdy2IdentityController::class, 'revokeOaLogin']); // XG
             Route::middleware('auth:sanctum')->post('/auth/logout-all', [Jdy2IdentityController::class, 'logoutAll']);
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([Jdy2PruneTokens::class]);
+            $this->commands([Jdy2PruneTokens::class, Jdy2LoginUnlock::class]);
         }
     }
 
@@ -79,7 +93,7 @@ class Jdy2IdentityServiceProvider extends ServiceProvider
             if ($token === '' || $request->hasHeader('X-Internal-Service-Token')) {
                 return $request;
             }
-            foreach ([(string) config('services.company.url', ''), (string) config('jdy2.gateway_url', '')] as $base) {
+            foreach ([(string) config('services.company.url', ''), ...\App\Support\Jdy2\GatewayAuthCache::bases()] as $base) {
                 if ($base !== '' && self::sameOrigin($request, $base)) {
                     return $request->withHeader('X-Internal-Service-Token', $token);
                 }

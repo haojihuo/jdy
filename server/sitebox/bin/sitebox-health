@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# 官网机健康检查：全好退出 0，有问题退出 1。sitebox-health [--log]（--log：只在有问题时出声，给定时任务用）
+set -uo pipefail
+QUIET=0; [[ "${1:-}" == --log ]] && QUIET=1
+BAD=0
+ok()  { (( QUIET )) || echo "  好    $*"; }
+bad() { BAD=1; echo "  不对  $*"; }
+note(){ (( QUIET )) || echo "  提醒  $*"; }
+for u in sitebox-firewall sitebox-relay sitebox-applyd nginx sitebox-activate.path sitebox-activate.timer; do
+  if systemctl is-active --quiet "$u"; then ok "$u 在运行"; else bad "$u 没在运行（journalctl -u $u 看原因）"; fi
+done
+if nginx -t >/dev/null 2>&1; then ok "nginx 配置正确"; else bad "nginx -t 没过"; fi
+if nft list table inet sitebox >/dev/null 2>&1; then ok "防火墙规则在"; else bad "防火墙规则不在：systemctl restart sitebox-firewall"; fi
+if mountpoint -q /srv/sitebox/inbox; then ok "收件箱已挂载（$(df -h --output=pcent /srv/sitebox/inbox | tail -1 | tr -d ' ') 已用）"; else bad "收件箱没挂上：mount /srv/sitebox/inbox"; fi
+p=$(df --output=pcent /srv/sitebox | tail -1 | tr -dc 0-9)
+if (( p < 85 )); then ok "硬盘用了 $p%"; else bad "硬盘用了 $p%"; fi
+r=$(curl -s -m 8 --unix-socket /run/sitebox/relay.sock http://relay/healthz 2>/dev/null || true)
+if [[ "$r" == '{"ok":true}' ]]; then ok "留言 / 统计的转发目标连得上"; else bad "转发目标连不上（${r:-没有回应}）：看平台那边有没有对本机放行转发端口"; fi
+s=$(python3 -I - <<'PY'
+import json
+try:
+    r = json.load(open("/var/lib/sitebox-activate/result.json"))
+    print("OK 已生效序号 %s，域名 %s 个" % (r.get("seq"), r.get("domains")) if r.get("ok") else "BAD 上次切换失败：%s" % r.get("error"))
+    for w in r.get("warnings", []):
+        print("NOTE " + w)
+except FileNotFoundError:
+    print("NOTE 平台还没有推过内容")
+except Exception as e:
+    print("BAD 状态文件读不了：%s" % e)
+PY
+)
+while IFS= read -r l; do case "$l" in OK*) ok "${l#OK }";; BAD*) bad "${l#BAD }";; NOTE*) note "${l#NOTE }";; esac; done <<< "$s"
+if [[ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" == yes ]]; then ok "时间已同步"; else
+  off=$(/opt/sitebox/bin/sitebox-clock --offset 2>/dev/null || echo x)
+  if [[ "$off" == x ]]; then bad "时间没有同步，也取不到网络时间"; elif (( ${off#-} <= 30 )); then ok "时间准（NTP 不通，用 https 对时，差 ${off} 秒）"; else bad "时间差了 ${off} 秒：超过 5 分钟留言会被平台拒收"; fi
+fi
+[[ -f /etc/sitebox/fw-unconfirmed ]] && note "防火墙还没确认：重新登录一次后跑 bash /opt/sitebox/install.sh confirm"
+[[ -f /var/run/reboot-required ]] && note "系统更新后需要重启一次"
+exit $BAD

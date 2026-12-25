@@ -9,7 +9,7 @@ use Tests\TestCase;
 /** 服务商体系 V2 · N1：partner:reset-demo（先备份、再清空、再按新种子重建；--dry-run 只打印计数；幂等） */
 class ResetDemoTest extends TestCase
 {
-    private string $dir = '';
+    private string $dir;
 
     protected function setUp(): void
     {
@@ -20,12 +20,10 @@ class ResetDemoTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->dir !== '') { // setUp 没走完时是空串，不能去 glob('/*')
-            foreach (glob($this->dir.'/*') ?: [] as $f) {
-                @unlink($f);
-            }
-            @rmdir($this->dir);
+        foreach (glob($this->dir.'/*') ?: [] as $f) {
+            @unlink($f);
         }
+        @rmdir($this->dir);
         parent::tearDown();
     }
 

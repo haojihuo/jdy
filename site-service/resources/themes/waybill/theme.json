@@ -1,0 +1,103 @@
+{
+  "key": "waybill",
+  "name": "运单",
+  "description": "首屏是一张大运单：站点连成线、条码、撕边，点到哪站看哪站；翻牌数字、横滑的车票、盖了戳的消息。适合物流、货运、快递、仓储企业。",
+  "version": "1.0.0",
+  "industry": [
+    "物流",
+    "货运",
+    "快递",
+    "仓储",
+    "冷链",
+    "运输"
+  ],
+  "is_default": false,
+  "dark": false,
+  "owner": "platform",
+  "price_mode": "free",
+  "status": "listed",
+  "template": true,
+  "group": "工程能源",
+  "scene": "物流运输",
+  "styles": [
+    "活泼",
+    "硬朗"
+  ],
+  "effects": [
+    "站点切换",
+    "路线随滚动往前走",
+    "翻牌数字",
+    "车票横滑",
+    "邮戳盖下"
+  ],
+  "motion": true,
+  "demo": "demo.json",
+  "sections": {
+    "nav": "../_kit/nav.blade.php",
+    "hero": "hero.blade.php",
+    "stats": "stats.blade.php",
+    "service_grid": "services.blade.php",
+    "text_image": "about.blade.php",
+    "case_wall": "cases.blade.php",
+    "news_list": "news.blade.php",
+    "cta": "cta.blade.php",
+    "timeline": "route.blade.php"
+  },
+  "css": [
+    "../_base/base.css",
+    "../_kit/kit.css",
+    "tokens.css",
+    "style.css"
+  ],
+  "layout": "layout.blade.php",
+  "tokens": {
+    "--p": "#14294b",
+    "--pd": "#0b1a33",
+    "--a": "#d6402b",
+    "--bg": "#ead9bc",
+    "--bg2": "#dfc9a3",
+    "--tx": "#14294b",
+    "--tx2": "#4b4f5a",
+    "--r": "4px"
+  },
+  "customizable": {
+    "primary": {
+      "title": "主色",
+      "var": "--p",
+      "default": "#14294b",
+      "format": "color"
+    },
+    "accent": {
+      "title": "辅色",
+      "var": "--a",
+      "default": "#d6402b",
+      "format": "color"
+    },
+    "font": {
+      "title": "标题字体",
+      "var": "--hf",
+      "default": "sans",
+      "enum": [
+        "sans",
+        "serif"
+      ],
+      "x-enumNames": [
+        "黑体（无衬线）",
+        "宋体（衬线）"
+      ]
+    }
+  },
+  "defaults": {
+    "nav": "bar",
+    "footer": "columns",
+    "hero": "carousel"
+  },
+  "preview": {
+    "swatches": [
+      "#14294b",
+      "#d6402b",
+      "#ead9bc",
+      "#dfc9a3"
+    ]
+  }
+}

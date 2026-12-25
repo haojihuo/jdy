@@ -67,7 +67,7 @@ onMounted(async () => {
       </ElSelect>
       <ElButton :disabled="!pick || full" @click="add">添加</ElButton>
       <span class="text-12px text-#909399">
-        <template v-if="maxStaff">企业限定最多 {{ maxStaff }} 人。</template>候选人来自「团队分工」里的委托成员。
+        <template v-if="maxStaff">企业限定最多 {{ maxStaff }} 人。</template>候选人来自「团队成员」里的委托成员。
       </span>
     </div>
     <ElTable :data="modelValue" size="small" border empty-text="还没有指派成员（至少需要一位负责人）">

@@ -126,7 +126,7 @@ return new class extends Migration
             }
         }
 
-        foreach (['FREE' => 100, 'BASIC' => 1000, 'PRO' => 3000, 'FLAGSHIP' => 10000, 'INTERNAL' => -1, 'SANDBOX' => 0] as $code => $pts) {
+        foreach (['FREE' => 200, 'BASIC' => 1500, 'PRO' => 5000, 'FLAGSHIP' => 10000, 'INTERNAL' => -1, 'SANDBOX' => 0] as $code => $pts) {
             if (! DB::table('point_monthly')->where('edition_code', $code)->exists()) {
                 DB::table('point_monthly')->insert(['edition_code' => $code, 'points' => $pts, 'created_at' => $now, 'updated_at' => $now]);
             }

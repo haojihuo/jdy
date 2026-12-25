@@ -90,6 +90,9 @@ class FakePlatform
 
     private int $instanceSeq = 0;
 
+    /** [企业] => ['closed' => 系统号, 'gone' => 系统号, 'names' => ]；null = 接口坏了（回 503） */
+    public ?array $shut = [];
+
     public function __construct()
     {
         $all = ['data_scope' => 'manage_all', 'created_by_user_ids' => null, 'can_create' => true, 'can_read' => true, 'can_mutate' => true, 'is_super_admin' => true];
@@ -481,9 +484,61 @@ class FakePlatform
         ];
     }
 
+    /** 规则表很大时按条件找：每次请求的内容；设了 $lookupStatus 就一律回这个状态码 */
+    public array $lookupCalls = [];
+
+    public ?int $lookupStatus = null;
+
     public function install(): void
     {
         Http::fake(fn (Request $request) => $this->handle($request));
+    }
+
+    /**
+     * 和真的 forms-service 一样（Jdy2LookupCandidatesController）：只认内部口令；草稿不算；
+     * 表太大回 too_big，找到的超过 max 条回 too_many；同一组里的条件都要满足，几组满足一组就要。
+     */
+    private function lookupCandidates(Request $request)
+    {
+        $in = $request->data();
+        $this->lookupCalls[] = $in;
+        if (($request->header('X-Docgen-Internal-Token')[0] ?? '') !== self::TOKEN) {
+            return Http::response(['message' => 'forbidden'], 403);
+        }
+        if ($this->lookupStatus !== null) {
+            return Http::response(['message' => 'fake'], $this->lookupStatus);
+        }
+        $def = $this->definitions[(int) $in['company_id']][(int) $in['definition_id']] ?? null;
+        if ($def === null || (int) $in['system_id'] !== 4) {
+            return Http::response(['code' => 'NOT_FOUND', 'message' => 'definition not found'], 404);
+        }
+        $rows = array_filter($this->records[(int) $in['company_id']][$def['column_id']] ?? [], static fn (array $r): bool => $r['status'] !== 'draft');
+        if (count($rows) > (int) $in['scan_max']) {
+            return Http::response(['state' => 'too_big', 'total' => count($rows), 'items' => []]);
+        }
+        $items = [];
+        $n = 0;
+        foreach ($rows as $id => $r) {
+            $created = sprintf('2026-12-01T00:00:%02d+00:00', $n++);
+            foreach ($in['queries'] as $query) {
+                $hit = true;
+                foreach ($query as $c) {
+                    $own = [];
+                    foreach (array_filter((array) ($r['root_values'][$c['code']] ?? []), static fn ($v): bool => $v !== null && $v !== '') as $v) {
+                        $own[] = trim((string) (is_array($v) ? ($v['id'] ?? $v['value'] ?? '') : $v));
+                    }
+                    $hit = $hit && ($own === [] ? $c['blank_any'] : array_intersect($own, $c['given']) !== []);
+                }
+                if ($hit) {
+                    $items[] = ['id' => (string) $id, 'created_at' => $created, 'root_values' => $r['root_values']];
+                    break;
+                }
+            }
+        }
+
+        return Http::response(count($items) > (int) $in['max']
+            ? ['state' => 'too_many', 'total' => count($rows), 'items' => []]
+            : ['state' => 'ok', 'total' => count($rows), 'items' => array_reverse($items)]);
     }
 
     private function handle(Request $request)
@@ -505,6 +560,10 @@ class FakePlatform
                 $this->lockPushes[] = $request->data();
 
                 return Http::response(['ok' => true, 'companies' => count($request->data()['companies'] ?? []), 'changed' => 0]);
+            }
+            if ($path === '/api/v1/internal/jdy2/system-apps/states') {
+                return $this->shut === null ? Http::response(['message' => 'down'], 503)
+                    : Http::response(($this->shut[$company] ?? []) + ['closed' => [], 'gone' => [], 'names' => []]);
             }
             if ($path === '/api/v1/internal/admin-perm/effective') {
                 return Http::response(['permission_level' => $this->levels[$company][$user] ?? 'employee']);
@@ -586,6 +645,9 @@ class FakePlatform
                     'status' => $record['status'], 'created_by' => $record['created_by'],
                     'root_values' => $record['root_values'], 'subform_values' => $record['subform_values'],
                 ]);
+            }
+            if ($path === '/api/v1/internal/docgen/lookup-candidates' && $request->method() === 'POST') {
+                return $this->lookupCandidates($request);
             }
             if ($path === '/api/v1/forms/instances' && $request->method() === 'GET') {
                 // 和真的列表接口一样：按栏目列（不分定义的版本）、新的在前、带数据范围的头才给看、一页最多 100 条

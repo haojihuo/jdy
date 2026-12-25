@@ -1,4 +1,4 @@
-import type { AiLaterModule, AiOutlineEstimate } from '@/service/api/ai-studio';
+import type { AiLaterModule, AiOutlineEstimate, AiOutlineScale, AiOutlineScaleOption } from '@/service/api/ai-studio';
 
 /** 点数预估的那一行。服务端没给就是空串，不显示 */
 export function estimateText(estimate: AiOutlineEstimate | null | undefined): string {
@@ -25,4 +25,25 @@ export function laterCount(later: AiLaterModule[] | null | undefined): number {
 /** 点了清单里的某一项，接到输入框里的那句话 */
 export function addLaterText(name: string): string {
   return `把「${name}」加上`;
+}
+
+/** 规模一档的说明：「52 张表单，约 75 个页面（含 8 个看板、15 个统计页）· 约 312 点 · 约 4.5 分钟」 */
+export function scaleOptionText(option: AiOutlineScaleOption): string {
+  const extra = option.dashboards + option.aggregates;
+  const pages = extra > 0
+    ? `约 ${option.pages} 个页面（含 ${option.dashboards} 个看板、${option.aggregates} 个统计页）`
+    : `约 ${option.pages} 个页面`;
+  return `${option.forms} 张表单，${pages} · 约 ${Math.ceil(option.points)} 点 · 约 ${option.minutes} 分钟`;
+}
+
+/** 三档都在、且至少两档张数不同才值得给客户选；张数一样的档只留一个 */
+export function scaleOptions(scale: AiOutlineScale | null | undefined): AiOutlineScaleOption[] {
+  if (!scale || !Array.isArray(scale.options)) return [];
+  const seen = new Set<number>();
+  const list = scale.options.filter((o) => {
+    if (o.size !== scale.current && seen.has(o.forms)) return false;
+    seen.add(o.forms);
+    return true;
+  });
+  return list.length > 1 ? list : [];
 }

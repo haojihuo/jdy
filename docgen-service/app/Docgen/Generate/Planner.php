@@ -7,13 +7,16 @@ use App\Docgen\Merge\MergeLinks;
 use App\Docgen\Platform\CompanyClient;
 use App\Docgen\Platform\FormAccess;
 use App\Docgen\Platform\FormsClient;
+use App\Docgen\Platform\PlatformUnavailable;
 use App\Docgen\Rules\FieldCatalog;
+use App\Docgen\Rules\FixedTargets;
 use App\Docgen\Rules\RuleConfig;
 use App\Docgen\Rules\RuleValidator;
 use App\Models\DgJobItem;
 use App\Models\DgLink;
 use App\Models\DgRule;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Throwable;
 
 /**
@@ -55,6 +58,7 @@ class Planner
         private readonly LookupResolver $lookup,
         private readonly SubformCopier $copier,
         private readonly MergeBuilder $merger,
+        private readonly FixedTargets $fixed,
     ) {}
 
     /**
@@ -65,8 +69,23 @@ class Planner
      */
     public function plan(DgRule $rule, array $recordIds, int $userId): array
     {
+        try {
+            return $this->company->strictly(fn (): array => $this->doPlan($rule, $recordIds, $userId));
+        } catch (PlatformUnavailable|ConnectionException) {
+            return $this->fail(503, PlatformUnavailable::MESSAGE.'，请稍后再试');
+        }
+    }
+
+    private function doPlan(DgRule $rule, array $recordIds, int $userId): array
+    {
         if ($rule->status !== DgRule::STATUS_ENABLED || ! RuleConfig::manualEnabled($rule->config)) {
             return $this->fail(409, '这条生成规则没有启用');
+        }
+        if (($shut = app(\App\Docgen\Platform\ShutSystems::class)->why((int) $rule->updated_by, [(int) $rule->source_system_id => '来源', (int) $rule->target_system_id => '目标'])) !== null) { // jdy2-close: manual
+            return $this->fail(409, $shut['message']);
+        }
+        if (($frozen = \App\Release\CompanyFrozen::why((int) $rule->company_id)) !== null) { // jdy2-freeze: manual
+            return $this->fail(409, $frozen);
         }
         $recordIds = array_values(array_unique(array_filter($recordIds, fn ($id) => is_string($id) && $this->forms->isRecordId($id))));
         if ($recordIds === []) {
@@ -81,7 +100,6 @@ class Planner
             return $this->fail(403, '你没有查看来源表单数据的权限');
         }
         // 规则要求了才查（审计 Z-163）：操作人对目标栏目要有新建权限。预览、开始生成都走这里（单张重试不重新算，沿用当时已经放行的那次生成）。
-        // 问不到 company-service 时 effectiveAccess 回「全部拒绝」，按没有权限算。
         if (RuleConfig::requireTargetCreate($rule->config)
             && ! $this->company->effectiveAccess($userId, (int) $rule->target_system_id, (int) $rule->target_column_id)->canCreate) {
             return $this->fail(403, '这条规则要求有目标表单的新建权限，你没有');
@@ -106,7 +124,11 @@ class Planner
 
                 continue;
             }
-            [$record, $recordItems] = $this->planRecord($rule, $ctx, $recordId, $detail, $userId, $members);
+            try {
+                [$record, $recordItems] = $this->planRecord($rule, $ctx, $recordId, $detail, $userId, $members);
+            } catch (PlatformUnavailable) {
+                return $this->fail(503, PlatformUnavailable::MESSAGE.'，请稍后再试');
+            }
             $records[] = $record;
             $items = array_merge($items, $recordItems);
         }
@@ -124,12 +146,24 @@ class Planner
      *     生成人只能是来源单据的创建人、规则指定的成员，或来源单据里某个成员字段选的人；
      *   - 一张来源单据要么该生成的都排上，要么一张都不排（有一张有问题就整个记成「没成」，改好以后重试）。
      *
-     * @return array{outcome: string, message: string, title: string, items: list<array<string, mixed>>}
+     * @param  \DateTimeInterface|null  $at  「生成时的时间」按哪一刻算：提交触发的传提交的时间，不传就是现在
+     * @return array{outcome: string, message: string, title: string, items: list<array<string, mixed>>, already: bool, changed: int}
+     *                                                                                                                  changed：生成过单据、后来又改了内容或删掉的行有几行
+     *                                                                                                                  already：不用生成是因为这张来源单据都已经生成过（自动化重试时接着去发通知）
      */
-    public function planAuto(DgRule $rule, string $recordId, ?int $finisherUserId = null): array
+    public function planAuto(DgRule $rule, string $recordId, ?int $finisherUserId = null, ?\DateTimeInterface $at = null): array
     {
-        $out = static fn (string $outcome, string $message, string $title = '', array $items = []): array => [
-            'outcome' => $outcome, 'message' => $message, 'title' => $title, 'items' => $items,
+        try {
+            return $this->company->strictly(fn (): array => $this->doPlanAuto($rule, $recordId, $finisherUserId, $at));
+        } catch (PlatformUnavailable|ConnectionException) {
+            return ['outcome' => self::LATER, 'message' => PlatformUnavailable::MESSAGE.'，稍后再试', 'title' => '', 'items' => [], 'already' => false, 'changed' => 0];
+        }
+    }
+
+    private function doPlanAuto(DgRule $rule, string $recordId, ?int $finisherUserId, ?\DateTimeInterface $at): array
+    {
+        $out = static fn (string $outcome, string $message, string $title = '', array $items = [], bool $already = false, int $changed = 0): array => [
+            'outcome' => $outcome, 'message' => $message, 'title' => $title, 'items' => $items, 'already' => $already, 'changed' => $changed,
         ];
         if ($rule->status !== DgRule::STATUS_ENABLED || ! RuleConfig::autoEnabled($rule->config)) {
             return $out(self::SKIP, '规则已经停用，或者关掉了自动生成，没有生成');
@@ -137,7 +171,7 @@ class Planner
         if (! $this->forms->isRecordId($recordId)) {
             return $out(self::FAIL, '来源单据的编号不对');
         }
-        $ctx = $this->prepare($rule);
+        $ctx = $this->prepare($rule, $at);
         if (isset($ctx['error'])) {
             return $out($ctx['status'] === 503 ? self::LATER : self::FAIL, $ctx['error']);
         }
@@ -177,14 +211,106 @@ class Planner
         }
         $new = $by(self::NEW);
         if ($new === []) {
-            return $out(self::SKIP, $by(self::RUNNING) !== [] ? '已经有任务在生成这张来源单据' : '这张来源单据已经生成过', $title);
+            return $out(self::SKIP, $by(self::RUNNING) !== [] ? '已经有任务在生成这张来源单据' : '这张来源单据已经生成过', $title, [], $by(self::RUNNING) === []);
         }
         $maxItems = (int) ($rule->config['max_items'] ?? config('docgen.max_items_default'));
         if (count($new) > $maxItems) {
             return $out(self::FAIL, '要生成 '.count($new)." 张，超过了这条规则一次最多 {$maxItems} 张的上限，没有生成", $title);
         }
 
-        return $out(self::GO, '', $title, $new);
+        return $out(self::GO, '', $title, $new, false, (int) $record['orphans']);
+    }
+
+    /**
+     * 自动化发通知用：来源单的内容（系统身份读）和字段清单。只发通知的规则在这里判断条件。
+     *
+     * @return array{outcome: string, message: string, title: string, src?: FieldCatalog, detail?: array<string, mixed>}
+     */
+    public function forNotify(DgRule $rule, string $recordId): array
+    {
+        try {
+            return $this->company->strictly(fn (): array => $this->doForNotify($rule, $recordId));
+        } catch (PlatformUnavailable|ConnectionException) {
+            return ['outcome' => self::LATER, 'message' => PlatformUnavailable::MESSAGE.'，稍后再试', 'title' => ''];
+        }
+    }
+
+    private function doForNotify(DgRule $rule, string $recordId): array
+    {
+        $out = static fn (string $outcome, string $message, string $title = '', array $more = []): array => ['outcome' => $outcome, 'message' => $message, 'title' => $title] + $more;
+        $stale = $this->refreshDefinitions($rule);
+        if ($stale !== null) {
+            return $out($stale === self::UNREADABLE ? self::LATER : self::FAIL, $stale);
+        }
+        $schema = $this->forms->fieldSchema((int) $rule->updated_by, (int) $rule->source_system_id, (int) $rule->source_definition_id);
+        if ($schema === null) {
+            return $out(self::LATER, self::UNREADABLE);
+        }
+        $src = new FieldCatalog($schema);
+        try {
+            $detail = $this->forms->detail((int) $rule->updated_by, (int) $rule->source_system_id, (int) $rule->source_definition_id, $recordId, FormAccess::system());
+        } catch (Throwable) {
+            return $out(self::LATER, '表单服务暂时不可用');
+        }
+        if ($detail === null) {
+            return $out(self::FAIL, '来源单据已经不存在（被删除了），没有发通知');
+        }
+        $title = $src->recordTitle($detail['root_values']);
+        if (! RuleConfig::generates($rule->config) && ! $this->checks->conditionsMet(RuleConfig::conditions($rule->config), $src, $detail['root_values'])) {
+            return $out(self::SKIP, '不满足这条规则的条件，没有发通知', $title);
+        }
+
+        return $out(self::GO, '', $title, ['src' => $src, 'detail' => $detail]);
+    }
+
+    /**
+     * 试运行：拿一张真实的单子看「会生成哪些、会不会通知」。只算不写；来源单按操作人自己的数据权限读，看不到的不能试。
+     * 调用方要把它包在一个会回滚的事务里（表单重新发布过时，算之前会顺手更新规则里记的定义号）。
+     *
+     * @return array{outcome: string, message: string, title: string, items: list<array<string, mixed>>, src?: FieldCatalog, detail?: array<string, mixed>}|null  null = 这张单不存在或他看不到
+     */
+    public function dryRun(DgRule $rule, string $recordId, int $userId): ?array
+    {
+        $access = $this->company->effectiveAccess($userId, (int) $rule->source_system_id, (int) $rule->source_column_id);
+        $detail = $this->forms->detail($userId, (int) $rule->source_system_id, (int) $rule->source_definition_id, $recordId, $access);
+        if ($detail === null) {
+            return null;
+        }
+        if (! RuleConfig::generates($rule->config)) {
+            if (($detail['status'] ?? '') === 'draft') {
+                return ['outcome' => self::FAIL, 'message' => '草稿还没有提交，不会触发', 'title' => '', 'items' => []];
+            }
+
+            return $this->forNotify($rule, $recordId) + ['items' => []];
+        }
+        // 草稿、停用的规则也能试：只在内存里当成启用
+        $rule->status = DgRule::STATUS_ENABLED;
+        $ctx = $this->prepare($rule);
+        if (isset($ctx['error'])) {
+            return ['outcome' => self::FAIL, 'message' => $ctx['error'], 'title' => '', 'items' => []];
+        }
+        $members = [];
+        try {
+            [$record, $items] = $this->planRecord($rule, $ctx, $recordId, $detail, null, $members);
+        } catch (PlatformUnavailable) {
+            return ['outcome' => self::FAIL, 'message' => PlatformUnavailable::MESSAGE.'，请稍后再试', 'title' => '', 'items' => []];
+        }
+        $this->markUnfinished($items);
+        $out = ['title' => (string) $record['title'], 'items' => $items, 'src' => $ctx['src'], 'detail' => $detail];
+        if ($record['status'] !== 'ok') {
+            return ['outcome' => in_array($record['status'], ['unmet', 'empty'], true) ? self::SKIP : self::FAIL, 'message' => (string) $record['note']] + $out;
+        }
+        $count = array_count_values(array_column($items, 'status'));
+        $max = (int) ($rule->config['max_items'] ?? config('docgen.max_items_default'));
+        [$outcome, $message] = match (true) {
+            ($count[self::INVALID] ?? 0) > 0 => [self::FAIL, '有 '.$count[self::INVALID].' 张的内容对不上，整张来源单都不会生成'],
+            ($count[self::UNCERTAIN] ?? 0) > 0 => [self::FAIL, '有一张上一次生成中途中断，要先确认'],
+            ($count[self::NEW] ?? 0) === 0 => [self::SKIP, '这张来源单据已经生成过，不会再生成'],
+            $count[self::NEW] > $max => [self::FAIL, "要生成 {$count[self::NEW]} 张，超过了这条规则一次最多 {$max} 张的上限"],
+            default => [self::GO, ''],
+        };
+
+        return ['outcome' => $outcome, 'message' => $message] + $out;
     }
 
     /**
@@ -192,7 +318,7 @@ class Planner
      *
      * @return array{src: FieldCatalog, dst: FieldCatalog, by_row: bool, mappings: list<array<string, mixed>>, now: CarbonImmutable}|array{error: string, status: int}
      */
-    private function prepare(DgRule $rule): array
+    private function prepare(DgRule $rule, ?\DateTimeInterface $at = null): array
     {
         $stale = $this->refreshDefinitions($rule);
         if ($stale !== null) {
@@ -232,10 +358,35 @@ class Planner
             'tables' => $tables,
             'covered' => array_merge(RuleValidator::lookupTargets($rule->config['lookups'] ?? null), RuleValidator::aggregateTargets($rule->config['merge'] ?? null)),
             'merge' => $merge,
-            'now' => CarbonImmutable::now('Asia/Shanghai'),
+            'fixed' => $this->fixedTargets($rule, $dst),
+            'now' => $at !== null ? CarbonImmutable::instance($at)->setTimezone('Asia/Shanghai') : CarbonImmutable::now('Asia/Shanghai'),
             // 生成草稿（submit_mode = draft）：必填项可以空着，由收到草稿的人补齐后提交；并单不放宽
             'draft' => ($rule->config['submit_mode'] ?? 'submit') === 'draft' && $rule->split_mode !== DgRule::SPLIT_GROUP,
         ];
+    }
+
+    /**
+     * 字段取值里固定的人、固定的部门：每次生成都现查一遍（一趟查一次）。有人离职了、部门没了，这一趟都不生成，原因写明。
+     *
+     * @return array{given: array<string, mixed>, problems: list<string>}
+     */
+    private function fixedTargets(DgRule $rule, FieldCatalog $dst): array
+    {
+        $out = ['given' => [], 'problems' => []];
+        foreach (is_array($rule->config['mappings'] ?? null) ? $rule->config['mappings'] : [] as $m) {
+            $target = $dst->get((string) ($m['target'] ?? ''));
+            if ($target === null || ! FixedTargets::handles((string) ($m['source']['kind'] ?? ''))) {
+                continue;
+            }
+            $found = $this->fixed->resolve($m['source'], $target, (int) $rule->updated_by);
+            if ($found['problem'] !== null) {
+                $out['problems'][] = $found['problem'];
+            } else {
+                $out['given'][$target['id']] = $found['value'];
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -446,9 +597,6 @@ class Planner
             } catch (Throwable) {
                 return ['error' => self::UNREADABLE, 'status' => 503];
             }
-            if ($records === null) {
-                return ['error' => "「{$metas[$i]['name']}」里的记录超过 {$max} 条，不能用来匹配；请管理员清理后再试", 'status' => 409];
-            }
             $fallbacks = [];
             foreach ($lookup['takes'] as $take) {
                 $fallback = $take['fallback'] ?? null;
@@ -467,7 +615,56 @@ class Planner
                     $fallbacks[$take['target']] = $fallback['value'];
                 }
             }
-            $out[] = ['lookup' => $lookup, 'name' => $metas[$i]['name'], 'catalog' => $metas[$i]['catalog'], 'records' => $records, 'fallbacks' => $fallbacks];
+            // records 是 null：这张表很大，等知道来源单据的值以后按条件去找（candidatesFor）
+            $out[] = ['lookup' => $lookup, 'name' => $metas[$i]['name'], 'catalog' => $metas[$i]['catalog'], 'records' => $records, 'fallbacks' => $fallbacks, 'definition_id' => (int) $metas[$i]['definition_id']];
+        }
+
+        return $out;
+    }
+
+    /**
+     * 规则表很大：这条来源记录的每一张候选单据，各按自己的条件到库里找。一次问完，找到的合在一起，
+     * 每一张再由 LookupResolver 从里面挑（和小表是同一段代码）。合在一起太多，就分开问。
+     *
+     * @param  array<string, mixed>  $t  prepareLookups() 的一项
+     * @param  list<list<array{code: string, id: string, given: list<string>, blank_any: bool}>|null>  $queries  按候选单据排；null = 字段对不上了，不用找
+     * @return list<array{records: list<array<string, mixed>>, problem: string|null}>
+     */
+    private function candidatesFor(array $t, array $queries): array
+    {
+        $max = (int) config('docgen.lookup_max_records');
+        $out = array_fill(0, count($queries), ['records' => [], 'problem' => null]);
+        // 条件一样的只问一次；来源那边是空的、又不许「空着算任意」的，一条都不会对上，不用问
+        $ask = [];
+        foreach ($queries as $i => $q) {
+            if ($q !== null && ! array_filter($q, static fn (array $c): bool => $c['given'] === [] && ! $c['blank_any'])) {
+                $ask[sha1(serialize($q))]['q'] = $q;
+                $ask[sha1(serialize($q))]['at'][] = $i;
+            }
+        }
+        $run = function (array $group) use (&$run, &$out, $t, $max): void {
+            $r = $this->forms->lookupCandidates((int) $t['lookup']['system_id'], $t['definition_id'], array_column($group, 'q'), $max);
+            if ($r['state'] === 'too_many' && count($group) > 1) {
+                foreach (array_chunk($group, (int) ceil(count($group) / 2)) as $half) {
+                    $run($half);
+                }
+
+                return;
+            }
+            $problem = match ($r['state']) {
+                'ok' => null,
+                'too_many' => "「{$t['name']}」里符合这些条件的记录超过 {$max} 条，没法判断用哪一条；请管理员在规则里把条件设得更细",
+                'too_big' => "「{$t['name']}」里的记录超过 ".(int) config('docgen.lookup_scan_max').' 条，不能用来匹配；请管理员清理后再试',
+                default => "「{$t['name']}」里的记录超过 {$max} 条，不能用来匹配；请管理员清理后再试",
+            };
+            foreach ($group as $g) {
+                foreach ($g['at'] as $i) {
+                    $out[$i] = ['records' => $r['items'], 'problem' => $problem];
+                }
+            }
+        };
+        foreach (array_chunk(array_values($ask), 100) as $group) {
+            $run($group);
         }
 
         return $out;
@@ -541,6 +738,7 @@ class Planner
         if ($actorProblem !== null) {
             $shared[] = $actorProblem;
         }
+        $shared = array_merge($shared, $ctx['fixed']['problems']);
 
         // 整表带过去的子表：每一张生成的单据带的都是同一份，算一遍就够
         $copied = $candidates === [] || $ctx['subforms'] === []
@@ -548,21 +746,39 @@ class Planner
             : $this->copier->copy($ctx['subforms'], $src, $ctx['dst'], $subformValues, (int) config('docgen.subform_max_rows'));
 
         // 「实际办理人」：要问平台才认得出来，整条记录算一遍
-        $given = $this->finishers($rule, $ctx, $rootValues, $finisherUserId);
+        $given = $this->finishers($rule, $ctx, $rootValues, $finisherUserId) + $ctx['fixed']['given'];
 
         $items = [];
         $matched = [];
         $depts = [];   // 这条记录里问过的「组织成员号 => 主部门」，只在这一条记录里用（不跨企业留着）
-        foreach ($candidates as $c) {
+        // 很大的规则表：先按这条记录的值把可能对得上的找回来
+        $big = [];
+        foreach ($ctx['tables'] as $k => $t) {
+            if ($t['records'] === null) {
+                $big[$k] = $this->candidatesFor($t, array_map(function (array $c) use ($t, $src, $rootValues, $subformValues): ?array {
+                    $conditions = $this->lookup->conditions($t['lookup'], $t['catalog'], $src, $rootValues, $c['row'], $subformValues);
+
+                    return $conditions === null ? null : array_map(static fn (array $x): array => [
+                        'code' => (string) $x['field']['code'], 'id' => (string) $x['field']['id'], 'given' => $x['given'], 'blank_any' => $x['blank_any'],
+                    ], $conditions);
+                }, $candidates));
+            }
+        }
+        foreach ($candidates as $n => $c) {
             $identity = $c['hash'].'|'.$c['occ'];
             $matched[$identity] = true;
             $linkKey = sha1($rule->id.'|'.$recordId.'|'.$c['hash'].'|'.$c['occ']).':g'.($voided[$identity] ?? 0);
             $built = $this->mapper->map($ctx['mappings'], $src, $ctx['dst'], $rootValues, $c['row'], $ctx['now'], $ctx['covered'], $given, $ctx['draft'] ?? false);
             $problems = array_merge($shared, $built['problems'], $copied['problems']);
             // 按规则表匹配取来的值（按行生成时每一行各自去对）
-            foreach ($ctx['tables'] as $t) {
+            foreach ($ctx['tables'] as $k => $t) {
+                if (($big[$k][$n]['problem'] ?? null) !== null) {
+                    $problems[] = $big[$k][$n]['problem'];
+
+                    continue;
+                }
                 $found = $this->lookup->resolve(
-                    $t['lookup'], $t['name'], $t['catalog'], $t['records'], $t['fallbacks'], $src, $ctx['dst'], $rootValues, $c['row'], $subformValues,
+                    $t['lookup'], $t['name'], $t['catalog'], $t['records'] ?? $big[$k][$n]['records'], $t['fallbacks'], $src, $ctx['dst'], $rootValues, $c['row'], $subformValues,
                 );
                 if ($found['skip'] ?? false) {
                     // 规则表里一条都对不上、规则又写了「对不上就不生成」：这一张不要
@@ -575,7 +791,7 @@ class Planner
                 }
             }
             // 「成员所在的部门」：别的字段都算完了，才知道那个成员字段里是谁
-            [$deptValues, $deptProblems] = $this->memberDepts($rule, $ctx, $built['values'], $depts);
+            [$deptValues, $deptProblems, $deptNotes] = $this->memberDepts($rule, $ctx, $built['values'], $depts);
             $built['values'] = array_merge($built['values'], $deptValues);
             $problems = array_merge($problems, $deptProblems);
             $problems = array_values(array_unique($problems));
@@ -597,7 +813,7 @@ class Planner
                 'subform_values' => $copied['values'],
                 'actor_user_id' => $actor,
                 'attempt' => 1,
-            ];
+            ] + ($deptNotes !== [] && $status === self::NEW ? ['notes' => $deptNotes] : []);
         }
 
         if ($candidates !== [] && $items === []) {
@@ -660,18 +876,20 @@ class Planner
 
     /**
      * 「成员所在的部门」：目标单据里某个成员字段填的是谁，就取他的主部门。
-     * 那个成员字段里没有人、不止一个人、或者问不到他的部门：这一项空着（必填的才算问题）。
+     * 那个成员字段里没有人、不止一个人、或者问不到他的部门：这一项空着。必填的：直接提交算问题，不生成；
+     * 生成草稿和别的必填项一样可以先空着，由收到草稿的人补，写一句哪一项没填、为什么。
      * 问的是本企业的组织表（以保存规则的管理员的身份），别的企业的成员号问不到。
      *
      * @param  array<string, mixed>  $ctx
      * @param  array<string, mixed>  $values  已经算好的目标主表值（按字段 code）
      * @param  array<int, array{id: string, name: string}|null>  $depts  这条记录里问过的
-     * @return array{0: array<string, mixed>, 1: list<string>}  [按 code 的值, 问题]
+     * @return array{0: array<string, mixed>, 1: list<string>, 2: list<string>}  [按 code 的值, 问题, 草稿里要人补的说明]
      */
     private function memberDepts(DgRule $rule, array $ctx, array $values, array &$depts): array
     {
         $out = [];
         $problems = [];
+        $notes = [];
         foreach ($ctx['mappings'] as $m) {
             if (($m['source']['kind'] ?? '') !== 'member_dept') {
                 continue;
@@ -698,12 +916,14 @@ class Planner
             }
             if ($dept !== null) {
                 $out[$target['code']] = $target['type'] === 'department_multi' ? [$dept] : $dept;
+            } elseif ($target['required'] && ($ctx['draft'] ?? false)) {
+                $notes[] = "「{$target['label']}」没有自动填：".($people === [] ? "「{$of['label']}」还没有人" : (count($people) > 1 ? "「{$of['label']}」不止一个人" : "查不到「{$of['label']}」的人在哪个部门")).'，请补上再提交';
             } elseif ($target['required']) {
                 $problems[] = "目标表单的必填字段「{$target['label']}」没有内容可填（不知道「{$of['label']}」里的人在哪个部门）";
             }
         }
 
-        return [$out, $problems];
+        return [$out, $problems, $notes];
     }
 
     /**
@@ -798,10 +1018,13 @@ class Planner
     {
         $admin = (int) $rule->updated_by;
         $srcDef = $this->company->publishedDefinitionId($admin, (int) $rule->source_system_id, (int) $rule->source_column_id);
+        if (! RuleConfig::generates($rule->config)) {
+            return $this->refreshSource($rule, $srcDef);
+        }
         $dstDef = $this->company->publishedDefinitionId($admin, (int) $rule->target_system_id, (int) $rule->target_column_id);
         if ($srcDef === null || $dstDef === null) {
             // 问不到（配规则的人没了设计权限、栏目撤销发布或删了）：不带着旧定义硬跑
-            return '来源表单或目标表单现在没有发布，或者配置规则的管理员已经没有它的设计权限；请管理员重新保存规则';
+            return $this->whyUnpublished($rule);
         }
         if ($srcDef === (int) $rule->source_definition_id && $dstDef === (int) $rule->target_definition_id) {
             return null;
@@ -830,6 +1053,8 @@ class Planner
         $errors = array_merge($errors, $this->validator->subforms($rule->config['subforms'] ?? null, $src, $dst)[1]);
         // 生成条件、必须有值的字段、「以谁的名义」取的成员字段也要还在
         $errors = array_merge($errors, $this->validator->extras($rule->config ?? [], $src)['errors']);
+        // 通知里引用的字段、当收件人的成员字段也一样
+        $errors = array_merge($errors, $this->validator->notify($rule->config ?? [], $src, true, false)[1]);
         if ($rule->split_mode === DgRule::SPLIT_ROW && ! $src->isSubform((string) $rule->source_subform_id)) {
             $errors[] = '规则里选的子表已经不在来源表单里';
         }
@@ -838,6 +1063,56 @@ class Planner
         }
         // 只跟定义号，规则内容和版本不变
         $rule->forceFill(['source_definition_id' => $srcDef, 'target_definition_id' => $dstDef])->saveQuietly();
+
+        return null;
+    }
+
+    /**
+     * 按配规则的管理员的身份问不到表单的发布版本时，说清是人走了、没权限了，还是表单没发布，以及怎么接手。
+     * 规则按最后保存它的人的身份读表单，所以换个在职的管理员点一次「保存」就接过来了。
+     */
+    private function whyUnpublished(DgRule $rule): string
+    {
+        $owner = (int) $rule->updated_by;
+        $name = $this->company->memberName($owner) ?: (string) $rule->owner_name;
+        $who = '配置这条规则的管理员'.($name !== '' ? "「{$name}」" : '');
+        $take = '。请现在的管理员接手：打开这条规则点「保存」，再到执行记录里点「全部重试」';
+        $status = $this->company->memberStatus($owner);
+        if ($status !== 'active') {
+            return $who.($status === 'frozen' ? '已经离职（账号被冻结）' : '已经离职，不在本企业了').'，规则读不到表单'.$take;
+        }
+        $sides = [[(int) $rule->source_system_id, (int) $rule->source_column_id, '来源表单']];
+        if (RuleConfig::generates($rule->config)) {
+            $sides[] = [(int) $rule->target_system_id, (int) $rule->target_column_id, '目标表单'];
+        }
+        foreach ($sides as [$system, $column, $what]) {
+            if (! $this->company->canDesign($owner, $system, $column)) {
+                return "{$who}已经没有{$what}的设计权限{$take}";
+            }
+        }
+
+        return (count($sides) > 1 ? '来源表单或目标表单' : '来源表单').'现在没有发布（或者被删除了）；请发布表单，再到执行记录里重试';
+    }
+
+    /** 只发通知的规则：没有目标表单，只对来源表单 */
+    private function refreshSource(DgRule $rule, ?int $srcDef): ?string
+    {
+        if ($srcDef === null) {
+            return $this->whyUnpublished($rule);
+        }
+        if ($srcDef === (int) $rule->source_definition_id) {
+            return null;
+        }
+        $schema = $this->forms->fieldSchema((int) $rule->updated_by, (int) $rule->source_system_id, $srcDef);
+        if ($schema === null) {
+            return self::UNREADABLE;
+        }
+        $src = new FieldCatalog($schema);
+        $errors = array_merge($this->validator->extras(['conditions' => $rule->config['conditions'] ?? null], $src)['errors'], $this->validator->notify($rule->config ?? [], $src, false, false)[1]);
+        if ($errors !== []) {
+            return '表单重新发布后，规则有地方对不上了（'.$errors[0].'）；请管理员打开规则重新保存';
+        }
+        $rule->forceFill(['source_definition_id' => $srcDef])->saveQuietly();
 
         return null;
     }

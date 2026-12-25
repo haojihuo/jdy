@@ -13,6 +13,7 @@ use App\Domain\Generation\Precheck\Rules\FieldRules;
 use App\Domain\Generation\Precheck\Rules\OutlineRules;
 use App\Domain\Generation\Precheck\Rules\PrintRules;
 use App\Domain\Generation\Precheck\Rules\RelationRules;
+use App\Domain\Generation\Precheck\SelfHeal;
 use App\Domain\Generation\SessionService;
 use App\Domain\Generation\Stage;
 use App\Models\AiGenBlueprint;
@@ -73,8 +74,12 @@ class PrecheckService
 
         $session = $this->sessions->beginGeneration($session, Stage::Precheck);
 
-        $current = $this->blueprints->latest($session);
+        // 只有一种改法的小毛病先由程序改好，不拿去拦客户（E3）
+        [$current, $healed] = SelfHeal::apply($this->blueprints->latest($session));
         $report = new PrecheckReport;
+        foreach ($healed as $said) {
+            $report->add($said);
+        }
 
         foreach ($this->rules() as $rule) {
             $rule->check($current, $report);

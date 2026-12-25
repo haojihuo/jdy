@@ -50,6 +50,8 @@ Route::prefix('v1/market/admin')->middleware('market.admin')->group(function () 
     Route::delete('listing/whitelist/{subjectId}', [A::class, 'removeWhitelist'])->whereNumber('subjectId');
     Route::get('listing/categories/{subjectId}', [A::class, 'categories'])->whereNumber('subjectId');
     Route::put('listing/categories/{subjectId}', [A::class, 'setCategories'])->whereNumber('subjectId');
+    Route::get('listing/packed-systems', [A::class, 'packedSystems']);
+    Route::get('listing/products/{id}/release', [A::class, 'platformRelease'])->whereNumber('id');
     Route::post('listing/products/{id}/build', [A::class, 'platformBuild'])->whereNumber('id');
     Route::post('listing/products/{id}/submit', [A::class, 'platformSubmit'])->whereNumber('id');
     Route::post('listing/security-updates', [A::class, 'securityUpdate']);

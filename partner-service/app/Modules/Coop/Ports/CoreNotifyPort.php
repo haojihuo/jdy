@@ -3,14 +3,13 @@
 namespace App\Modules\Coop\Ports;
 
 use App\Modules\Core\Services\Notifier;
-use App\Modules\Core\Services\NotifyRef;
 
 final class CoreNotifyPort implements NotifyPort
 {
     public function notify(string $event, array $to, array $vars, array $channels = ['inbox']): void
     {
         try {
-            app(Notifier::class)->notify($event, $to, NotifyRef::fill($vars), $channels);
+            app(Notifier::class)->notify($event, $to, $vars, $channels);
         } catch (\Throwable $e) {
             // 通知失败不能回滚业务（合作状态已经落库），只记日志，外发箱由 A 重试
             report($e);

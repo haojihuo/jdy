@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\Jdy2\RuntimeDefinitionFields;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -103,11 +102,6 @@ class Jdy2RuntimeDefinitionRead
             return Jdy2FormsGuardSupport::forbidden('该应用不在表单设计器可用范围内');
         }
 
-        // 员工用不着的隐藏字段不给（S05-10）
-        if (is_array($body['schema']['fieldSchema'] ?? null)) {
-            $body['schema']['fieldSchema'] = RuntimeDefinitionFields::forEmployee($body['schema']['fieldSchema']);
-        }
-
         return response()->json($body, $r->status());
     }
 
@@ -115,7 +109,7 @@ class Jdy2RuntimeDefinitionRead
      * 运行态能不能读这个栏目的定义；能就返回依据（column / approval），不能返回 null。
      * 只缓存「能」的结果 60 秒（批量打印、审批列表会连发请求）；不能的不缓存，授权后立刻生效。
      */
-    private function runtimeAccess(int $companyId, int $userId, int $systemId, int $columnId): ?string
+    public function runtimeAccess(int $companyId, int $userId, int $systemId, int $columnId): ?string
     {
         $key = 'jdy2:rt-def:'.$companyId.':'.$userId.':'.$systemId.':'.$columnId;
         try {

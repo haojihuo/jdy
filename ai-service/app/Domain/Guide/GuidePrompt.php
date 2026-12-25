@@ -11,7 +11,7 @@ final class GuidePrompt
 
     private const ROLE = ['super_admin' => '企业超级管理员', 'admin' => '企业管理员', 'member' => '普通员工', 'partner' => '服务商', 'platform_admin' => '平台管理员'];
 
-    private const PLAN = ['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '旗舰版'];
+    private const PLAN = ['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '高阶版'];
 
     /** 表单里真有的 22 种控件（form.field-types）；需求分析里写的字段类型只能是这些 */
     public const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期时间', '日期范围', '单选按钮组', '复选框组', '下拉框', '下拉复选框', '成员单选', '成员多选', '部门单选', '部门多选',

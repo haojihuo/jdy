@@ -47,12 +47,12 @@ class MpBridgeServiceProvider extends ServiceProvider
         ])->prefix('api/v1/mp')->group(function (): void {
             Route::get('/config', [MpBridgeController::class, 'config']);
             Route::post('/session', [MpBridgeController::class, 'session']);
-            Route::get('/wxacode', [MpBridgeController::class, 'wxacode']); // 限流在控制器里按「企业 + 人」算
+            Route::get('/wxacode', [MpBridgeController::class, 'wxacode'])->middleware('throttle:30,1');
             Route::post('/subscribe', [MpBridgeController::class, 'subscribe']);
         });
 
         // 内部推送：只认 X-Internal-Token（与 ai-service / crontab 共享的 AI_INTERNAL_TOKEN），不走用户鉴权
-        Route::middleware(['api', 'throttle:600,1,jdy2-mp-notify:'])->prefix('api/v1/mp')->group(function (): void {
+        Route::middleware(['api', 'throttle:600,1'])->prefix('api/v1/mp')->group(function (): void {
             Route::post('/notify', [MpBridgeController::class, 'notify']);
         });
     }

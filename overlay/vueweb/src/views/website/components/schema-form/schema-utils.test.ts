@@ -83,6 +83,9 @@ test('isSafeLink 按 S1 口径', () => {
 test('isSafeImage', () => {
   assert.ok(isSafeImage('asset:abc123'));
   assert.ok(isSafeImage('static:themes/a.jpg'));
+  assert.ok(isSafeImage('lib:tech-001'));
+  for (const bad of ['lib:', 'lib:../x', 'lib:Tech-1', 'lib:a/b', 'lib:https://x.cn/a.png']) assert.ok(!isSafeImage(bad), bad);
+  assert.ok(!isSafeMedia('lib:tech-001'));
   assert.ok(isSafeImage('https://x.cn/a.png'));
   assert.ok(!isSafeImage('http://x.cn/a.png'));
   assert.ok(!isSafeImage('static:../etc/passwd'));

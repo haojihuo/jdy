@@ -10,6 +10,19 @@ return [
     // 开关默认关：缺口令 / 口令错只记告警，请求照常处理。
     'internal_token_enforce' => filter_var(env('INTERNAL_TOKEN_ENFORCE', false), FILTER_VALIDATE_BOOL),
 
+    // XC：内部写接口的口令校验，不跟 INTERNAL_TOKEN_ENFORCE 走。enforce（缺省）| log | off，log / off 只用于应急。
+    'internal_write_guard' => strtolower(trim((string) env('INTERNAL_WRITE_GUARD', 'enforce'))),
+
+    // 开关一（缺省关）：同级之间不能互相改手机号、冻结、移除、解绑、改角色；超级管理员之间由企业创建人管。关 = 只管「不能动级别比自己高的人」。
+    'peer_account_guard' => filter_var(env('PEER_ACCOUNT_GUARD', false), FILTER_VALIDATE_BOOL),
+
+    // 开关二（缺省关）：代开后还没登录过的管理员，手机号和微信代绑只能由超级管理员改。company-service、users-service 两边要一起开。
+    'admin_first_login_guard' => filter_var(env('ADMIN_FIRST_LOGIN_GUARD', false), FILTER_VALIDATE_BOOL),
+
+    // 开关三（缺省关）：公众号自动登录只认本人在这个微信里输过密码的绑定，自动登录的会话只能办日常业务。两边要一起开。
+    // 打开后，没输过的人下次从公众号进来要输一次密码。关着时也会记下谁输过，打开那天这些人不用再输。
+    'oa_login_confirm' => filter_var(env('OA_LOGIN_CONFIRM', false), FILTER_VALIDATE_BOOL),
+
     // 单据生成内部接口的口令（原来在 DocgenCompanyServiceProvider 里直接 env()，config:cache 之后会变成空 → 入口全部 403）
     'docgen_internal_token' => trim((string) env('DOCGEN_INTERNAL_TOKEN', '')),
 

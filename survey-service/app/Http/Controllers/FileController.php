@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\FindsSurveys;
 use App\Models\Survey;
 use App\Models\SurveyFile;
+use App\Survey\Io\FileLink;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,6 +25,10 @@ class FileController extends Controller
         $survey = Survey::query()->where('company_id', $file->company_id)->find($file->survey_id);
         if ($survey === null || ! $this->canManage($request, $survey)) {
             throw new NotFoundHttpException('文件不存在');
+        }
+        // 从导出的 Excel 点进来的带有效期和签名；权限上面已经查过，这里只管过没过期
+        if ($request->has('exp') || $request->has('sig')) {
+            FileLink::check($file, $request->query('exp'), $request->query('sig'));
         }
         $disk = Storage::disk(config('survey.disk'));
         if (! $disk->exists($file->path)) {

@@ -23,6 +23,14 @@ final class SiteUrls
         return $base.rtrim((string) config('site.path_prefix', '/site'), '/').'/'.$slug.'/';
     }
 
+    /** 对外主地址：自有主域名真正生效时用它，否则平台地址（契约 51；模拟状态不算） */
+    public static function forSite(\App\Site\Models\Site $site): string
+    {
+        $host = \App\SiteDomain\Services\PrimaryDomain::of((int) $site->id);
+
+        return $host !== null ? 'https://'.$host.'/' : self::publicUrl($site->slug);
+    }
+
     /** 站点根下的相对路径（站内绝对地址，路径模式带 /site/<slug>） */
     public static function basePath(string $slug): string
     {

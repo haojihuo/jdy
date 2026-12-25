@@ -104,7 +104,8 @@ export function readAccess(payload) {
 	return {
 		canCreate: d.can_create === true,
 		canRead: d.can_read === true,
-		canMutate: d.can_mutate === true
+		canMutate: d.can_mutate === true,
+		scope: String(d.data_scope || '')
 	}
 }
 

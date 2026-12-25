@@ -90,8 +90,6 @@ ensure_conf_default JDY2_BILLING_ENFORCE true
 chmod 600 "$JDY2_CONF"
 load_conf
 case "$JDY2_BILLING_ENFORCE" in true|false) ;; *) die "JDY2_BILLING_ENFORCE 只能是 true 或 false" ;; esac
-case "${JDY2_BILLING_UPGRADE_QUOTA_MODE:-full}" in full|prorated) ;; *) die "JDY2_BILLING_UPGRADE_QUOTA_MODE 只能是 full 或 prorated" ;; esac
-case "${JDY2_BILLING_GRACE_NEW_MODE:-from_now}" in from_now|from_expiry) ;; *) die "JDY2_BILLING_GRACE_NEW_MODE 只能是 from_now 或 from_expiry" ;; esac
 [[ "$JDY2_BILLING_INTERNAL_TOKEN" != "$JDY2_BILLING_GATEWAY_TOKEN" ]] || die "JDY2_BILLING_INTERNAL_TOKEN 和 JDY2_BILLING_GATEWAY_TOKEN 不能相同"
 # partner 专用口令必须和公共口令 / 网关口令都不同，否则「按调用方分口令」等于没分
 [[ "$JDY2_BILLING_PARTNER_TOKEN" != "$JDY2_BILLING_INTERNAL_TOKEN" && "$JDY2_BILLING_PARTNER_TOKEN" != "$JDY2_BILLING_GATEWAY_TOKEN" ]] \
@@ -158,12 +156,7 @@ set_env "$f" JDY2_CUSTOMER_STATS_TOKEN "$JDY2_CUSTOMER_STATS_TOKEN"
 ensure_conf_secret JDY2_CUSTOPS_OPS_TOKEN 32
 set_env "$f" JDY2_CUSTOPS_OPS_TOKEN "$JDY2_CUSTOPS_OPS_TOKEN"
 set_env "$f" BILLING_PARTNER_CALLER_TOKEN "$JDY2_BILLING_PARTNER_TOKEN"
-# 和 24 写给 partner-service 的 PARTNER_SYSTEM_OPERATOR_ID 同一个值：改了要两个脚本都重跑
-set_env "$f" BILLING_PARTNER_SYSTEM_OPERATOR_ID "${JDY2_PARTNER_SYSTEM_OPERATOR_ID:-1}"
 set_env "$f" BILLING_ENFORCE "$JDY2_BILLING_ENFORCE"
-# S13-3 / S13-6 定价口径：默认保持原做法，见 jdy2.conf.example
-set_env "$f" BILLING_UPGRADE_QUOTA_MODE "${JDY2_BILLING_UPGRADE_QUOTA_MODE:-full}"
-set_env "$f" BILLING_GRACE_NEW_MODE "${JDY2_BILLING_GRACE_NEW_MODE:-from_now}"
 # 订阅变化后写回上游（契约 §6）：company-service 改 companies.plan_id，rules-service 建 / 改同 code 的 plan
 set_env "$f" COMPANY_SERVICE_URL "$(svc_url company "${company_port:-9207}")"
 set_env "$f" RULES_SERVICE_URL "$(svc_url rules "${rules_port:-9204}")"

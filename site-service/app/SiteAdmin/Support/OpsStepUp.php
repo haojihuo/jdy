@@ -61,21 +61,6 @@ final class OpsStepUp
         throw new SiteException(428, 'OPS_STEP_UP_REQUIRED', '二次验证已过期或不是本人的，请重新验证');
     }
 
-    /**
-     * 通过要求两个人都登记为平台员工（RT1）：任何一方查不到、员工对照表读不到或过期，一律拒绝。$requester = null：正在发起，只查本人。
-     */
-    public static function assertStaff(?int $requester, int $user): void
-    {
-        $cls = \Jdy2\OpsClient\SameStaff::class;
-        $problem = ! class_exists($cls) ? 'STAFF_MAP_UNAVAILABLE' : ($requester === null ? $cls::problem($user) : $cls::pair($requester, $user));
-        if ($problem === 'SAME_PERSON') {
-            throw new SiteException(403, 'TWO_PERSON_REQUIRED', '不能复核自己提交的单子，请另一位平台员工复核');
-        }
-        if ($problem !== null) {
-            throw new SiteException(409, $problem, class_exists($cls) ? $cls::message($problem, $requester === null) : '员工登记组件没有装好，暂时不能审核，请联系运维');
-        }
-    }
-
     /** 「不能自审」：同一 user_id，或两边员工号相同，或 Y1 SameStaff 认出是同一员工 */
     public static function samePerson(int $userA, ?int $staffA, int $userB, ?int $staffB): bool
     {

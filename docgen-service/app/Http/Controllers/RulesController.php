@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Docgen\Auto\Automation;
+use App\Docgen\Auto\GapLog;
+use App\Docgen\Auto\PlanGate;
 use App\Docgen\Platform\BuildGate;
 use App\Docgen\Platform\CompanyClient;
 use App\Docgen\Platform\FormsClient;
+use App\Docgen\Platform\PlatformUnavailable;
 use App\Docgen\Rules\FieldCatalog;
 use App\Docgen\Rules\LockSync;
 use App\Docgen\Rules\RuleConfig;
+use App\Docgen\Rules\RuleQuota;
+use App\Market\RulePortability;
 use App\Docgen\Rules\RuleValidator;
 use App\Models\DgFollow;
 use App\Models\DgRule;
@@ -17,8 +23,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * 生成规则。配规则只有企业管理员（super_admin / admin）能做，而且要有表单设计的维护权限、
- * 规则牵涉到的每个系统都在他的搭建范围里（BuildGate）；RuleValidator 再用他的身份去问栏目的发布信息。
+ * 生成规则。配规则只有企业管理员（super_admin / admin）能做，而且要有来源、目标两张表单的设计权限
+ * （RuleValidator 用他的身份去问栏目的发布信息，没有设计权限问不到）。
  * 普通成员只能通过 available() 知道「这个栏目有哪些能点的生成按钮」。
  */
 class RulesController extends Controller
@@ -28,6 +34,8 @@ class RulesController extends Controller
         private readonly FormsClient $forms,
         private readonly RuleValidator $validator,
         private readonly LockSync $locks,
+        private readonly RuleQuota $quota,
+        private readonly PlanGate $plan,
         private readonly BuildGate $gate,
     ) {}
 
@@ -74,6 +82,12 @@ class RulesController extends Controller
         }
 
         $rules = $query->limit(500)->get();
+        // 「表单提交后」的规则只给有来源表单设计权限的人看
+        $can = [];
+        $rules = $rules->filter(function (DgRule $r) use ($request, &$can): bool {
+            return ! RuleConfig::onSubmit($r->config)
+                || ($can[$r->source_system_id.':'.$r->source_column_id] ??= $this->canDesign($request, $r));
+        })->values();
         // 每条规则有几条「没成」的自动生成（列表上提醒管理员去看）：一次查出来
         $failed = DgTrigger::query()->whereIn('rule_id', $rules->pluck('id')->all())
             ->where('status', DgTrigger::STATUS_FAILED)
@@ -100,17 +114,29 @@ class RulesController extends Controller
         }
         $rule = DgRule::query()->find($id);
 
-        return $rule === null ? $this->notFound() : response()->json(['rule' => $this->present($rule, $request)]);
+        return $rule === null ? $this->notFound() : ($this->denyUnlessDesigner($request, $rule) ?? response()->json(['rule' => $this->present($rule, $request)]));
+    }
+
+    /** 还能不能新建规则、已用几条、上限几条 */
+    public function quota(Request $request): JsonResponse
+    {
+        return $this->denyUnlessAdmin($request) ?? response()->json($this->quota->state((int) $request->attributes->get('company_id')));
     }
 
     public function store(Request $request): JsonResponse
     {
-        if ($deny = $this->gate->deny($request, BuildGate::ofRule($this->input($request)), '新建生成规则')) {
+        if ($deny = $this->denyUnlessAdmin($request)) {
             return $deny;
         }
-        if (DgRule::query()->count() >= (int) config('docgen.max_rules_per_company')) {
-            return response()->json(['code' => 'DOCGEN_RULE_LIMIT', 'message' => '生成规则的数量到上限了，请先删除不用的规则'], 422);
+        if ($off = $this->automationOff($request, $request->input('config')) ?? $this->gate->deny($request, BuildGate::ofRule($this->input($request)), '新建生成规则')) {
+            return $off;
         }
+
+        return $this->quota->create((int) $request->attributes->get('company_id'), fn (): JsonResponse => $this->whenReachable(fn (): JsonResponse => $this->storeRule($request)));
+    }
+
+    private function storeRule(Request $request): JsonResponse
+    {
         $userId = (int) $request->attributes->get('user_id');
         $checked = $this->validator->validate($this->input($request), $userId);
         if ($checked['errors'] !== []) {
@@ -120,10 +146,15 @@ class RulesController extends Controller
             'status' => DgRule::STATUS_DRAFT, 'version' => 1, 'created_by' => $userId, 'updated_by' => $userId,
         ]);
 
-        return response()->json(['rule' => $this->present($rule, $request), 'warnings' => $checked['warnings']], 201);
+        return response()->json(['rule' => $this->present($rule, $request), 'warnings' => array_merge($checked['warnings'], $this->loops($rule))], 201);
     }
 
     public function update(Request $request, int $id): JsonResponse
+    {
+        return $this->whenReachable(fn (): JsonResponse => $this->updateRule($request, $id));
+    }
+
+    private function updateRule(Request $request, int $id): JsonResponse
     {
         if ($deny = $this->denyUnlessAdmin($request)) {
             return $deny;
@@ -132,8 +163,9 @@ class RulesController extends Controller
         if ($rule === null) {
             return $this->notFound();
         }
-        // 改之前和改之后牵涉到的系统都要在他的范围里：不能把别人系统的规则改走，也不能改到别人的系统上
-        if ($deny = $this->gate->deny($request, array_merge(BuildGate::ofRule($rule), BuildGate::ofRule($this->input($request))), '修改这条生成规则')) {
+        if ($deny = $this->denyUnlessDesigner($request, $rule)
+            ?? $this->gate->deny($request, array_merge(BuildGate::ofRule($rule), BuildGate::ofRule($this->input($request))), '修改这条生成规则')
+            ?? $this->automationOff($request, $request->input('config'))) {
             return $deny;
         }
         // 两个人同时改：后保存的那个带着旧版本号，拒绝，免得悄悄盖掉别人的修改
@@ -149,15 +181,16 @@ class RulesController extends Controller
         $changes = ['version' => (int) $rule->version + 1, 'updated_by' => $userId];
         if ($rule->status === DgRule::STATUS_ENABLED) {
             // 启用着的规则改掉了生成条件，可能让原来允许的回头路变成停不下来的圈
-            if ($cycle = $this->cycle($rule, $checked['attributes']['config'])) {
+            if ($cycle = $this->cycle($rule, $checked['attributes']['config']) ?? $this->confirmChain($request, $rule, $checked['attributes'])) {
                 return $cycle;
             }
             $changes['auto_since'] = $this->autoSince($rule, $checked['attributes']['config']);
             $changes['writeback_since'] = $this->writebackSince($rule, $checked['attributes']['config']);
         }
         $wasLocking = $this->locking($rule);
+        $checked['attributes']['config'] = self::keepOrigin($rule, $checked['attributes']['config']);
         $rule->fill($checked['attributes'] + $changes)->save();
-        $warnings = $checked['warnings'];
+        $warnings = array_merge($checked['warnings'], $this->loops($rule));
         if ($rule->status === DgRule::STATUS_ENABLED) {
             $warnings = array_merge($warnings, $this->syncLocks($wasLocking || $this->locking($rule)));
         }
@@ -167,6 +200,11 @@ class RulesController extends Controller
 
     public function enable(Request $request, int $id): JsonResponse
     {
+        return $this->whenReachable(fn (): JsonResponse => $this->enableRule($request, $id));
+    }
+
+    private function enableRule(Request $request, int $id): JsonResponse
+    {
         if ($deny = $this->denyUnlessAdmin($request)) {
             return $deny;
         }
@@ -174,7 +212,7 @@ class RulesController extends Controller
         if ($rule === null) {
             return $this->notFound();
         }
-        if ($deny = $this->gate->deny($request, BuildGate::ofRule($rule), '启用这条生成规则')) {
+        if ($deny = $this->denyUnlessDesigner($request, $rule) ?? $this->gate->deny($request, BuildGate::ofRule($rule), '启用这条生成规则') ?? $this->automationOff($request, $rule->config)) {
             return $deny;
         }
         $userId = (int) $request->attributes->get('user_id');
@@ -186,9 +224,10 @@ class RulesController extends Controller
         if ($checked['errors'] !== []) {
             return $this->invalid($checked);
         }
-        if ($cycle = $this->cycle($rule, $checked['attributes']['config'])) {
+        if ($cycle = $this->cycle($rule, $checked['attributes']['config']) ?? $this->confirmChain($request, $rule, $checked['attributes'])) {
             return $cycle;
         }
+        $checked['attributes']['config'] = self::keepOrigin($rule, $checked['attributes']['config']);
         $rule->fill($checked['attributes'] + [
             'status' => DgRule::STATUS_ENABLED,
             'updated_by' => $userId,
@@ -201,7 +240,7 @@ class RulesController extends Controller
                 ? $this->writebackSince($rule, $checked['attributes']['config'])
                 : (RuleConfig::flowWritebacks($checked['attributes']['config']) !== [] ? now() : null),
         ])->save();
-        $warnings = array_merge($checked['warnings'], $this->syncLocks($this->locking($rule)));
+        $warnings = array_merge($checked['warnings'], $this->loops($rule), $this->syncLocks($this->locking($rule)));
 
         return response()->json(['rule' => $this->present($rule, $request), 'warnings' => $warnings]);
     }
@@ -215,7 +254,7 @@ class RulesController extends Controller
         if ($rule === null) {
             return $this->notFound();
         }
-        if ($deny = $this->gate->deny($request, BuildGate::ofRule($rule), '停用这条生成规则')) {
+        if ($deny = $this->denyUnlessDesigner($request, $rule) ?? $this->gate->deny($request, BuildGate::ofRule($rule), '停用这条生成规则')) {
             return $deny;
         }
         // 停用期间结束的流程不触发、不回写，重新启用以后也不补（auto_since、writeback_since 到时候重新起算）
@@ -234,13 +273,67 @@ class RulesController extends Controller
         if ($rule === null) {
             return $this->notFound();
         }
-        if ($deny = $this->gate->deny($request, BuildGate::ofRule($rule), '删除这条生成规则')) {
+        if ($deny = $this->denyUnlessDesigner($request, $rule) ?? $this->gate->deny($request, BuildGate::ofRule($rule), '删除这条生成规则')) {
             return $deny;
         }
         $rule->fill(['status' => DgRule::STATUS_DISABLED, 'auto_since' => null, 'writeback_since' => null, 'updated_by' => (int) $request->attributes->get('user_id')])->save();
         $rule->delete();
 
         return response()->json(['ok' => true, 'warnings' => $this->syncLocks($this->locking($rule))]);
+    }
+
+    /** 保存、启用要问平台很多事：问不到就如实说「连不上」，不能说成没有权限、没有发布 */
+    private function whenReachable(callable $do): JsonResponse
+    {
+        try {
+            return $this->company->strictly($do);
+        } catch (PlatformUnavailable) {
+            return response()->json(['code' => 'DOCGEN_UNAVAILABLE', 'message' => PlatformUnavailable::MESSAGE.'，没有保存，请稍后再试'], 503);
+        } catch (\ErrorException $e) {
+            // 该填一段文字的地方传来了一串东西：是请求填得不对，不是系统坏了
+            if (! str_starts_with($e->getMessage(), 'Array to string conversion')) {
+                throw $e;
+            }
+
+            return response()->json(['code' => 'DOCGEN_RULE_INVALID', 'message' => '规则填得不对：有一项的格式不对，没有保存', 'errors' => ['规则填得不对：有一项的格式不对'], 'warnings' => []], 422);
+        }
+    }
+
+    /** @return list<string>  会和别的启用规则互相触发时的提醒 */
+    private function loops(DgRule $rule): array
+    {
+        $loop = $this->loop($rule, (string) $rule->split_mode, $rule->config ?? []);
+
+        return $loop === null ? [] : [$loop['message']];
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     * @return array{message: string, rows: bool}|null
+     */
+    private function loop(DgRule $rule, string $splitMode, array $config): ?array
+    {
+        return $this->validator->loop([
+            'name' => (string) $rule->name, 'source_column_id' => (int) $rule->source_column_id, 'target_column_id' => (int) $rule->target_column_id,
+            'split_mode' => $splitMode, 'config' => $config,
+        ], DgRule::query()->where('status', DgRule::STATUS_ENABLED)->where('id', '!=', $rule->id)->get(['id', 'name', 'source_column_id', 'target_column_id', 'split_mode', 'config']));
+    }
+
+    /**
+     * 互相触发、其中又有按明细行一行一张的：数量会成倍滚，启用前要管理员再确认一次（confirm_chain）。
+     * 启用着的规则本来就是这样的（上次启用时确认过），改别的地方不再问。
+     *
+     * @param  array<string, mixed>  $next  要存的样子
+     */
+    private function confirmChain(Request $request, DgRule $rule, array $next): ?JsonResponse
+    {
+        $loop = $this->loop($rule, (string) $next['split_mode'], $next['config']);
+        if ($loop === null || ! $loop['rows'] || $request->boolean('confirm_chain')
+            || ($rule->status === DgRule::STATUS_ENABLED && ($this->loop($rule, (string) $rule->split_mode, $rule->config ?? [])['rows'] ?? false))) {
+            return null;
+        }
+
+        return response()->json(['code' => 'DOCGEN_CONFIRM_CHAIN', 'message' => $loop['message'].'。确认要这样启用吗？'], 422);
     }
 
     private function locking(DgRule $rule): bool
@@ -263,7 +356,7 @@ class RulesController extends Controller
 
         return response()->json([
             'code' => 'DOCGEN_RULE_CYCLE',
-            'message' => '这样几条规则会绕成一圈（甲生成乙、乙又生成甲），停不下来。如果是有意的回头路（比如检查不通过退回整改），请给这条规则加上生成条件，或者把它设成「流程被拒绝时」自动生成',
+            'message' => '这样几条规则会绕成一圈（甲生成乙、乙又生成甲），停不下来。如果是有意的回头路（比如检查不通过退回整改），请给这条规则加上生成条件，或者把它设成「流程被拒绝时」自动生成。「表单提交后」的规则加了条件后，最多也只连续执行 '.(int) config('docgen.submit_max_depth').' 层',
         ], 422);
     }
 
@@ -379,6 +472,8 @@ class RulesController extends Controller
         // 加自动生成之前存的规则没有这几项：补成默认的样子，前端不用到处判断
         $config = ($rule->config ?? []) + ['auto' => ['enabled' => false, 'on' => RuleConfig::ON_APPROVED], 'conditions' => [], 'require' => [], 'writebacks' => []];
         $config['manual'] = ['enabled' => RuleConfig::manualEnabled($rule->config)];
+        $config['generate'] = ['enabled' => RuleConfig::generates($rule->config)];
+        $config['notify'] = RuleConfig::notify($rule->config);
         $config['actor'] = ($config['actor'] ?? []) + ['mode' => 'trigger', 'user_id' => 0, 'field' => null];
 
         return [
@@ -397,6 +492,10 @@ class RulesController extends Controller
             'config' => $config,
             'auto_since' => $rule->auto_since?->format('Y-m-d H:i:s'),
             'auto_failed' => $autoFailed,
+            'trigger_kind' => RuleConfig::onSubmit($rule->config) ? 'submitted' : (RuleConfig::autoEnabled($rule->config) ? 'flow' : 'manual'),
+            'notices' => RuleConfig::onSubmit($rule->config) ? AutomationController::NOTICES : [],
+            // 「提交后」的规则显示启用、其实没在执行时（关着、暂停、关过一段时间），这里写明；null = 正常
+            'auto_notice' => RuleConfig::onSubmit($rule->config) && $rule->status === DgRule::STATUS_ENABLED ? $this->autoNotice($rule, $request) : null,
             'writeback_since' => $rule->writeback_since?->format('Y-m-d H:i:s'),
             'writeback_failed' => $writebackFailed,
             // 并单的规则：开没开「跟随来源」、有几条没成的跟随更新
@@ -404,6 +503,51 @@ class RulesController extends Controller
             'follow_failed' => $followFailed,
             'updated_at' => $rule->updated_at?->format('Y-m-d H:i:s'),
         ];
+    }
+
+    private function autoNotice(DgRule $rule, Request $request): ?string
+    {
+        if ($this->plan->paused((int) $rule->company_id, $rule)) {
+            return '套餐已到期，暂不执行';
+        }
+        // 一次请求里（规则列表）只查一遍
+        if (! $request->attributes->has('auto_state')) {
+            $request->attributes->set('auto_state', GapLog::state((int) $rule->company_id));
+        }
+        $state = $request->attributes->get('auto_state');
+        if ($state['message'] !== '') {
+            return $state['message'];
+        }
+        $gap = $state['gap'];
+
+        return $gap !== null && $rule->auto_since !== null && ($gap['to'] === null || $rule->auto_since->format('Y-m-d H:i') < $gap['to']) ? $gap['message'] : null;
+    }
+
+    /** 商店应用自带的规则改过以后还是它自带的：记号不能丢，卸载、重装、算条数都靠它 */
+    private static function keepOrigin(DgRule $rule, array $config): array
+    {
+        $marker = $rule->config[RulePortability::MARKER] ?? null;
+
+        return is_array($marker) ? $config + [RulePortability::MARKER => $marker] : $config;
+    }
+
+    private function canDesign(Request $request, DgRule $rule): bool
+    {
+        return $this->company->canDesign((int) $request->attributes->get('user_id'), (int) $rule->source_system_id, (int) $rule->source_column_id);
+    }
+
+    /** 「表单提交后」的规则：看、改、启停、删都要有来源表单的设计权限（别的规则照旧） */
+    private function denyUnlessDesigner(Request $request, DgRule $rule): ?JsonResponse
+    {
+        return ! RuleConfig::onSubmit($rule->config) || $this->canDesign($request, $rule) ? null : AutomationController::noDesign();
+    }
+
+    private function automationOff(Request $request, mixed $config): ?JsonResponse
+    {
+        $config = is_array($config) ? $config : [];
+        $wants = RuleConfig::onSubmit($config) || RuleConfig::notify($config)['enabled'] || ! RuleConfig::generates($config);
+
+        return ! $wants || Automation::enabledFor((int) $request->attributes->get('company_id')) ? null : AutomationController::off();
     }
 
     private function denyUnlessAdmin(Request $request): ?JsonResponse

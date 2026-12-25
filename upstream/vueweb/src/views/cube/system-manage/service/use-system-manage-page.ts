@@ -15,6 +15,7 @@ import { fetchApprovalFlowVersions } from '@/service/api/approval-flow';
 import { isFlowFormNode } from '@/service/api/system-column';
 import { useSystemConfigListStore } from '@/store/modules/system-config-list';
 import { confirmDelete } from '@/hooks/common/confirm-delete';
+import { showBatchDeleteResult, showCounterWarnings, showSaveError } from '@/views/docgen/counter-errors';
 import type { PersistedFieldSchema } from '@/views/form-designer/types/schema';
 import type { RuntimeScope } from '@/views/form-designer/modules/runtime/context';
 import type { RuntimeValidateResult } from '@/views/form-designer/modules/runtime/utils/validate-runtime';
@@ -302,6 +303,8 @@ export function useSystemManagePage() {
   const rowDialogMode = ref<'create' | 'edit' | 'view'>('create');
   /** 弹窗当前打开的是否为草稿行；新增时为 false */
   const rowDialogIsDraft = ref(false);
+  /** 正在编辑的这张是不是已经提交；拿不到状态时为 false */
+  const rowDialogIsSubmitted = ref(false);
   const rowDialogModel = ref<Record<string, any>>({});
   /** view 模式 FormRuntime 专用 model（field.id 键）；不影响 rowDialogModel / submit */
   const runtimeDialogModel = ref<Record<string, unknown>>({});
@@ -1019,6 +1022,8 @@ export function useSystemManagePage() {
     const mode = rowDialogMode.value;
     if (mode === 'create' && !canCreateByPublish.value) return false;
     if (mode === 'edit' && !canMutateByPublish.value) return false;
+    // 已提交的普通单子不能再变回草稿；流程表单（撤回、退回后）照旧
+    if (mode === 'edit' && rowDialogIsSubmitted.value && !isFlowFormColumn.value) return false;
     const formSchema = selectedFd.value?.schema?.formSchema as Record<string, unknown> | undefined;
     const buttonConfig = formSchema?.buttonConfig as Record<string, unknown> | undefined;
     return buttonConfig?.draft === true;
@@ -1120,6 +1125,7 @@ export function useSystemManagePage() {
     rowDialogLoading.value = true;
     rowDialogMode.value = 'create';
     rowDialogIsDraft.value = false;
+    rowDialogIsSubmitted.value = false;
     editingRowId.value = null;
     editingMongoInstanceId.value = null;
     editingInstanceUpdatedAt.value = null;
@@ -1221,6 +1227,7 @@ export function useSystemManagePage() {
     rowDialogLoading.value = true;
     rowDialogMode.value = mode;
     rowDialogIsDraft.value = getRowStatus(row) === 'draft';
+    rowDialogIsSubmitted.value = false;
     runtimeDialogModelReady.value = false;
     runtimeDialogModel.value = {};
     editingRowId.value = Number(row.id);
@@ -1234,6 +1241,7 @@ export function useSystemManagePage() {
         try {
           const detail = await loadInstanceDetail(editingMongoInstanceId.value);
           editingInstanceUpdatedAt.value = detail.updated_at || null;
+          rowDialogIsSubmitted.value = detail.status === 'submitted';
           rowDialogModel.value = mapDetailToDialogModel(
             detail,
             (selectedFd.value?.schema?.fieldSchema || []) as PersistedFieldSchema[],
@@ -1465,6 +1473,7 @@ export function useSystemManagePage() {
         });
         tablePage.value = 1;
         ElMessage.success(input.createMsg);
+        showCounterWarnings(created);
         debugLogApprovalResponse({
           scene: '新增保存接口',
           submitMode: input.submitMode,
@@ -1486,6 +1495,7 @@ export function useSystemManagePage() {
           expected_updated_at: editingInstanceUpdatedAt.value,
         });
         ElMessage.success(input.updateMsg);
+        showCounterWarnings(patched);
         debugLogApprovalResponse({
           scene: '更新保存接口',
           submitMode: input.submitMode,
@@ -1516,7 +1526,11 @@ export function useSystemManagePage() {
       if (handleApiAuthError(error)) return;
       // jdy2-z2: rule violations catch —— 422 FORM_RULE_VIOLATION：错误显示在字段下方 / 表单顶部
       if (jdy2ShowRuleViolations(error, { systemId: currentSystemId.value, columnId: currentColumnId.value })) return;
-      ElMessage.error(extractSystemAppErrorMessage(error));
+      // 已经存好、只是数稍后才算完：照保存成功收尾，留着弹窗会让人再交一次
+      if (!showSaveError(error)) return;
+      if (rowDialogMode.value === 'create') tablePage.value = 1;
+      rowDialogVisible.value = false;
+      await reloadInstanceList();
     }
   }
 
@@ -1616,7 +1630,7 @@ export function useSystemManagePage() {
       ElMessage.success('已删除数据');
     } catch (error) {
       if (handleApiAuthError(error)) return;
-      ElMessage.error(extractSystemAppErrorMessage(error));
+      if (showSaveError(error, 'delete')) await reloadInstanceList();
     }
   }
 
@@ -1647,7 +1661,7 @@ export function useSystemManagePage() {
       ElMessage.success('已删除草稿');
     } catch (error) {
       if (handleApiAuthError(error)) return;
-      ElMessage.error(extractSystemAppErrorMessage(error));
+      if (showSaveError(error, 'delete')) await reloadInstanceList();
     }
   }
 
@@ -1833,13 +1847,22 @@ export function useSystemManagePage() {
     try {
       const deletableIds = new Set(deletable.map((row) => Number(row.id)));
       if (apiMode.value) {
-        const mongoIds = deletable
-          .map((row) => getRowMongoId(row))
-          .filter((id): id is string => Boolean(id));
-        await Promise.all(mongoIds.map((mongoId) => removeInstance(mongoId)));
+        // 每条各记各的结果：有一条不让删时，别的已经删掉了，列表要刷新，也要说清是哪几条
+        const titleKey = dynamicTableColumns.value.find((col) => ['input_text', 'serial_number', 'textarea'].includes(col.type))?.key;
+        const results = await Promise.all(
+          deletable.flatMap((row) => {
+            const mongoId = getRowMongoId(row);
+            if (!mongoId) return [];
+            const title = titleKey ? String(row[titleKey] ?? '').trim().slice(0, 30) : '';
+            const name = title ? `「${title}」` : `第 ${dynamicTableData.value.indexOf(row) + 1} 行`;
+            return [removeInstance(mongoId).then(() => ({ name, error: undefined as unknown }), (error: unknown) => ({ name, error }))];
+          }),
+        );
+        const expired = results.find((x) => x.error && isSystemAppAuthError(x.error));
+        if (expired && handleApiAuthError(expired.error)) return;
         selectedRowIds.value = [];
         await reloadInstanceList();
-        ElMessage.success('已删除选中数据');
+        showBatchDeleteResult(results);
         return;
       }
       dynamicTableData.value = dynamicTableData.value.filter(
@@ -2185,6 +2208,7 @@ export function useSystemManagePage() {
     currentColumnId,
     loadSubformLines,
     loadRowRuntimeModel,
+    loadInstanceDetail,
     getRowMongoId,
     patchInstance, // jdy2: export patchInstance
     editingMongoInstanceId, // jdy2: export editingMongoInstanceId

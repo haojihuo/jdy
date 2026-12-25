@@ -5,6 +5,7 @@ namespace App\Tools\Runtime;
 use App\Models\AiTool;
 use App\Models\AiToolBatch;
 use App\Models\AiToolBatchItem;
+use App\Models\AiToolRun;
 use App\Tools\Access\ExternalAiConsent;
 use App\Tools\Definition\ToolDefinition;
 use Illuminate\Support\Facades\Log;
@@ -51,7 +52,7 @@ class ToolBatchRunner
                     'index' => $i,
                     'record_id' => $recordId,
                     'points' => 0,
-                    'error' => $e->getMessage(),
+                    'error' => ErrorText::show($e),
                     'code' => $e->errorCode,
                 ];
             }
@@ -77,6 +78,8 @@ class ToolBatchRunner
         if ($slice === []) {
             throw ToolException::badRequest('请至少选一行');
         }
+
+        \App\Market\MarketToolPolicy::assertModuleOpen($tool, $companyId); // 市场工具：所属功能没开通的，不留批次记录
 
         // 开跑前先核授权（用第一条入参判断要不要图片 / 文件）
         $sample = is_array($slice[0]['inputs'] ?? null) ? $slice[0]['inputs'] : [];
@@ -127,6 +130,7 @@ class ToolBatchRunner
             ->get();
 
         $context = is_array($batch->context) ? $batch->context : [];
+        $closed = null; // 跑到一半功能锁上（或查不到）时的那句话
 
         foreach ($items as $item) {
             $batch->refresh();
@@ -163,32 +167,43 @@ class ToolBatchRunner
             } catch (ToolException $e) {
                 $item->fill([
                     'status' => AiToolBatchItem::STATUS_FAILED,
-                    'error' => $e->getMessage(),
+                    'error' => ErrorText::show($e),
                 ])->save();
                 $batch->failed_count = (int) $batch->failed_count + 1;
+                $closed = \App\Market\ModuleWire::refused($e) ? ErrorText::show($e) : null;
             } catch (Throwable $e) {
-                Log::error('ai_tool.batch_item_failed', ['batch_id' => $batch->id, 'item_id' => $item->id, 'error' => $e->getMessage()]);
+                Log::error('ai_tool.batch_item_failed', ['batch_id' => $batch->id, 'item_id' => $item->id, 'error' => ErrorText::log($e)]);
                 $item->fill([
                     'status' => AiToolBatchItem::STATUS_FAILED,
-                    'error' => '运行出错：'.$e->getMessage(),
+                    'error' => ErrorText::show($e, '运行出错：'),
                 ])->save();
                 $batch->failed_count = (int) $batch->failed_count + 1;
             }
 
             $batch->done = (int) $batch->done + 1;
             $batch->save();
+            if ($closed !== null) {
+                break;
+            }
         }
 
         $batch->refresh();
         if ($batch->status === AiToolBatch::STATUS_CANCELLED) {
             return;
         }
+        if ($closed !== null) {
+            // 剩下的不再一条条试，都标成同一句话；已经做成的照旧算
+            $n = AiToolBatchItem::query()->where('batch_id', $batch->id)->where('status', AiToolBatchItem::STATUS_QUEUED)
+                ->update(['status' => AiToolBatchItem::STATUS_FAILED, 'error' => $closed]);
+            $batch->done = (int) $batch->done + $n;
+            $batch->failed_count = (int) $batch->failed_count + $n;
+        }
         $batch->status = ((int) $batch->succeeded_count) > 0 || ((int) $batch->failed_count) === 0
             ? AiToolBatch::STATUS_SUCCEEDED
             : AiToolBatch::STATUS_FAILED;
         if ((int) $batch->succeeded_count === 0 && (int) $batch->failed_count > 0) {
             $batch->status = AiToolBatch::STATUS_FAILED;
-            $batch->error = '全部失败';
+            $batch->error = $closed ?? '全部失败';
         }
         $batch->finished_at = now();
         $batch->save();
@@ -200,6 +215,14 @@ class ToolBatchRunner
         $items = $batch->relationLoaded('items')
             ? $batch->items
             : AiToolBatchItem::query()->where('batch_id', $batch->id)->orderBy('seq')->get();
+        // 每项可不可靠记在运行记录里，这里按运行号取回来
+        $checks = null;
+        if (ResultChecks::on()) {
+            $checks = [];
+            foreach (AiToolRun::query()->whereIn('id', $items->pluck('run_id')->filter()->all())->get(['id', 'outputs']) as $run) {
+                $checks[(int) $run->id] = is_array($run->outputs['checks'] ?? null) ? $run->outputs['checks'] : [];
+            }
+        }
 
         return [
             'id' => (int) $batch->id,
@@ -224,6 +247,7 @@ class ToolBatchRunner
                 'run_id' => $it->run_id,
                 'outputs' => $it->outputs,
                 'confidence' => $it->confidence,
+            ] + ($checks === null ? [] : ['checks' => (object) ($checks[(int) $it->run_id] ?? [])]) + [
                 'evidence' => $it->evidence,
                 'warnings' => $it->warnings ?? [],
                 'must_confirm' => (bool) $it->must_confirm,

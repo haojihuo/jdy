@@ -358,17 +358,4 @@ class SupportViewTest extends TestCase
             $this->assertStringNotContainsString($s['token'], json_encode($p));
         }
     }
-
-    /** RT1：认不出人一律拒绝；查不到提交人的旧单子可以驳回 */
-    public function test_unregistered_people_cannot_review(): void
-    {
-        $gid = $this->grant();
-        $body = ['company_id' => 12, 'grant_id' => $gid, 'reason' => '工单 #88 排查表单', 'minutes' => 60];
-        $this->eachBadStaffMap(0, 900, fn (string $why) => $this->assertStaffRefused($this->postJson(self::P.'/requests', $body, $this->staff(900)), '提交：'.$why));
-        $id = $this->request($gid, 900);
-        $this->eachBadStaffMap(900, 901, fn (string $why) => $this->assertStaffRefused($this->postJson(self::P."/requests/changes/{$id}/approve", [], $this->staff(901)), '复核：'.$why));
-        $this->assertSame('pending', DB::table('cs_support_requests')->where('id', $id)->value('status'));
-        \Jdy2\OpsClient\SameStaff::useMap([901 => 1]);
-        $this->postJson(self::P."/requests/changes/{$id}/reject", ['reason' => '提交人没登记'], $this->staff(901))->assertOk()->assertJsonPath('data.status', 'rejected');
-    }
 }

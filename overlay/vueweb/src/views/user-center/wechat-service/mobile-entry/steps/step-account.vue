@@ -89,16 +89,16 @@ async function submit() {
     <div ref="notes">
       <div v-if="choice === 'subscription'" class="wxb-note wxb-note--warn">
         <p>
-          订阅号也能绑，但微信不给订阅号开放自动登录，员工每次可能要自己输手机号和密码。后面有的步骤在微信后台会找不到，可以跳过。
+          订阅号也能绑，但微信不给订阅号开放自动登录，员工每次可能要自己输手机号和密码。后面有的步骤在微信里会找不到，可以跳过。
         </p>
         <p>如果嫌麻烦，直接把二维码发给员工，效果差不多。</p>
       </div>
       <div v-else-if="choice === 'unsure'" class="wxb-note">
         <p>
-          点下面的按钮登录微信后台，在左侧找到“设置与开发”，进入“公众号设置”或“账号设置”，看“类型”和“认证情况”两行。
+          点下面的按钮，用公众号管理员的微信扫码登录微信公众平台。在左侧找到“设置与开发”，点它下面的“账号设置”，看“类型”和“认证情况”两行。
         </p>
         <p>写着“服务号”并且已经认证，就回来选第一个。实在看不明白，也可以直接点“下一步”。</p>
-        <OpenPlatformButton />
+        <OpenPlatformButton site="mp" />
       </div>
       <div v-else-if="choice === 'none'" class="wxb-note wxb-note--ok" data-test="none-tip">
         <p>没有公众号完全不影响使用。把本企业的二维码或链接发给员工，扫码就能登录办公。</p>

@@ -129,6 +129,12 @@ class DistributionTest extends TestCase
         $this->assertStringEndsWith('/app-market/product/'.$pid.'?dist='.$l1['code'], $l1['url']);
         $this->assertSame('分销服务商甲', $l1['poster']['distributor_name']);
         $this->assertSame($l1['id'], $this->linkFor(60, $pid)['id']); // 幂等
+        // 起价：有规格按最低标价；全停用时是 null（页面显示「—」），不是 0
+        $this->getJson('/api/v1/market/partner/distribution/catalog', $this->gw(60))->assertJsonPath('data.items.0.price_from_cents', 10000);
+        \Illuminate\Support\Facades\DB::table('mkt_skus')->where('product_id', $pid)->update(['status' => 'DISABLED']);
+        $this->getJson('/api/v1/market/partner/distribution/catalog', $this->gw(60))->assertJsonPath('data.items.0.price_from_cents', null);
+        $this->assertNull($this->linkFor(60, $pid)['poster']['price_from_cents']);
+        \Illuminate\Support\Facades\DB::table('mkt_skus')->where('product_id', $pid)->update(['status' => 'ACTIVE']);
         $this->getJson('/api/v1/market/partner/distribution/catalog', $this->gw(60))->assertJsonPath('data.items.0.my_link.id', $l1['id']);
         // 卖家自己不能分销；没开分销的商品不能生成；被冻结的伙伴不能分销
         $this->postJson('/api/v1/market/partner/distribution/links', ['product_id' => $pid], $this->gw(50))->assertStatus(409)->assertJsonPath('code', 'DIST_SELF');
@@ -245,26 +251,6 @@ class DistributionTest extends TestCase
         DB::table('mkt_dist_attributions')->insert(['company_id' => 12, 'product_id' => $pid, 'link_id' => $a['id'], 'distributor_partner_id' => 601, 'user_id' => 10, 'via' => 'LOGIN',
             'clicked_at' => now(), 'expires_at' => now()->addDays(30), 'created_at' => now(), 'updated_at' => now()]);
         $this->assertNull($this->lineOf($this->buy(12, [['sku_id' => $sku]]))->distributor_partner_id);
-    }
-
-    /** F3（E07 P2-13）：卖家企业经第三方分销链接买自己的商品，不归因、不写分销快照 */
-    public function test_seller_buying_own_product_via_others_link_is_not_attributed(): void
-    {
-        [$pid, $sku] = $this->section();
-        $this->open($pid);
-        $a = $this->linkFor(60, $pid);
-        $this->land(50, $a['code'])->assertOk()->assertJsonPath('data.attributed', false);
-        $this->assertSame(['attributed' => false, 'reason' => 'own_product'], app(Distribution::class)->attribute(DB::table('mkt_dist_links')->where('id', $a['id'])->first(), 50, 10, time(), 'LOGIN'));
-        $this->assertSame(0, DB::table('mkt_dist_attributions')->where('company_id', 50)->count());
-        // 即便库里已有归因（比如旧数据），下单也不写分销人
-        DB::table('mkt_dist_attributions')->insert(['company_id' => 50, 'product_id' => $pid, 'link_id' => $a['id'], 'distributor_partner_id' => 601, 'user_id' => 10, 'via' => 'LOGIN',
-            'clicked_at' => now(), 'expires_at' => now()->addDays(30), 'created_at' => now(), 'updated_at' => now()]);
-        // 卖家企业现在不能买自己的商品（M1 §9），正常下单走不到这里
-        $this->postJson('/api/v1/market/checkout', ['items' => [['sku_id' => $sku]]], $this->gw(50))->assertStatus(409)->assertJsonPath('data.state', 'OWN_PRODUCT');
-        // 分销自己的防线仍在：拿别家的订单当作企业 50 的来盖章，也不写分销人
-        $l = $this->lineOf($this->buy(13, [['sku_id' => $sku]]));
-        app(Distribution::class)->stampOrder((int) $l->order_id, 50, 10, 'NEW');
-        $this->assertNull(DB::table('mkt_order_lines')->where('id', $l->id)->value('distributor_partner_id'));
     }
 
     public function test_estimate_matches_billing_order_and_rounding(): void

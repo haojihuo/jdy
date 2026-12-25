@@ -6,6 +6,7 @@ use App\Domain\Menus\MenuEnableService;
 use App\Domain\Org\OrgProvisionService;
 use App\Models\Company;
 use App\Services\Tenant\TenantMysqlMigrationService;
+use App\Support\Jdy2\Sandbox\SandboxCompanies;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,11 @@ class ProvisionDatabaseService
             // 重新读取最新状态，避免拿到旧快照。
             $company = $company->fresh() ?? $company;
 
+            // jdy2：已拆（或正在拆）的沙箱一律不建库。放在拿到锁之后现查，定时重试、开通接口都走这里。
+            if ($this->sandboxGone($company)) {
+                return $this->sandboxGoneResult($companyId, $dbNames);
+            }
+
             if ($company->provision_status === 'ready') {
                 $this->tenantMysqlMigrationService->ensureSchema($companyId);
                 $this->orgProvisionService->seedIfMissing($company);
@@ -92,12 +98,22 @@ class ProvisionDatabaseService
                 'mongodb_database' => $dbNames['mongodb_database'],
                 'provision_error' => null,
             ])->save();
+            // jdy2：重试时状态本来就是 creating，上面没有改动就不会更新时间；拆沙箱靠这个时间判断「还在建」
+            $company->touch();
 
             $this->createMysqlDatabaseIfNotExists($dbNames['mysql_database']);
             $this->tenantMysqlMigrationService->ensureSchema($companyId);
             $this->orgProvisionService->seedIfNeeded($company);
             $this->menuEnableService->seedIfNeeded($company);
             $this->createMongoDatabaseIfNotExists($dbNames['mongodb_database']);
+
+            // jdy2：建得太久、锁已过期时，可能中途被拆。收尾前再查一次，不能把已拆的标成 ready。
+            if ($this->sandboxGone($company)) {
+                Log::error('jdy2.sandbox.rebuilt_after_destroy', ['company_id' => $companyId, 'mysql_database' => $dbNames['mysql_database']]);
+                Company::query()->where('id', $companyId)->update(['status' => 'cancelled', 'provision_status' => 'failed', 'provision_error' => 'jdy2 sandbox destroyed']);
+
+                return $this->sandboxGoneResult($companyId, $dbNames);
+            }
 
             $company->forceFill([
                 'provision_status' => 'ready',
@@ -152,6 +168,35 @@ class ProvisionDatabaseService
             // 无论成功失败都释放锁，避免后续请求被长期阻塞。
             optional($lock)->release();
         }
+    }
+
+    /**
+     * jdy2：是不是已拆 / 正在拆的沙箱。
+     * 登记表读不到时不能挡住真企业开通：只有编码是沙箱前缀的才按「已拆」处理，其余照常建，并告警。
+     */
+    private function sandboxGone(Company $company): bool
+    {
+        $gone = SandboxCompanies::isGone((int) $company->id);
+        if ($gone === null) {
+            $gone = str_starts_with((string) $company->code, SandboxCompanies::CODE_PREFIX);
+            Log::warning('jdy2.sandbox.registry_unreadable', ['company_id' => (int) $company->id, 'refused' => $gone]);
+        }
+
+        return $gone;
+    }
+
+    /** @param array{mysql_database: string, mongodb_database: string} $dbNames */
+    private function sandboxGoneResult(int $companyId, array $dbNames): array
+    {
+        return [
+            'status' => 'failed',
+            'http_status' => 409,
+            'message' => 'sandbox company has been destroyed',
+            'company_id' => $companyId,
+            'mysql_database' => $dbNames['mysql_database'],
+            'mongodb_database' => $dbNames['mongodb_database'],
+            'error' => 'jdy2 sandbox destroyed',
+        ];
     }
 
     /**

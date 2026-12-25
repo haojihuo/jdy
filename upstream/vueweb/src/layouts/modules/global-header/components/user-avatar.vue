@@ -4,7 +4,7 @@ import type { VNode } from 'vue';
 import { storeToRefs } from 'pinia';
 import type { RouteKey } from '@elegant-router/types';
 import { useAuthStore } from '@/store/modules/auth';
-import { usePartnerEntry } from '@/components/partner/use-partner-entry'; // jdy2-partner: J avatar import
+import { openPartnerCenter, openPendingApplication, openRejectedApplication, usePartnerEntry } from '@/components/partner/use-partner-entry'; // jdy2-partner: J avatar import
 import { useSubscriptionStore } from '@/store/modules/subscription'; // jdy2-billing: E avatar import
 import { useRouterPush } from '@/hooks/common/router';
 import { useSvgIcon } from '@/hooks/common/icon';
@@ -52,11 +52,13 @@ function loginOrRegister() {
   toLogin();
 }
 
-type DropdownKey = RouteKey | 'logout';
+type DropdownKey = RouteKey | 'logout' | 'partner-pending' | 'partner-rejected';
 
 type DropdownOption = {
   key: DropdownKey;
   label: string;
+  /** 第二行小字 */
+  hint?: string;
   icon?: () => VNode;
   divided?: boolean;
 };
@@ -107,10 +109,26 @@ const options = computed(() => {
   }
 
   // jdy2-partner: J avatar entry —— 12 §1、P6 B.2.1：伙伴 → 合作伙伴中心；超管且还不是伙伴（非平台企业）→ 成为合作伙伴
-  if (partnerEntry.canEnterCenter.value) {
+  // 申请 / 入驻办理中先给「继续入驻申请」：这时去伙伴中心办不了事，菜单没跟上还会 403
+  if (partnerEntry.pendingEntry.value) {
+    opts.push({
+      label: partnerEntry.pendingEntry.value.label,
+      key: 'partner-pending',
+      icon: SvgIconVNode({ localIcon: 'menu-product-listing', fontSize: 18 }),
+    });
+  } else if (partnerEntry.canEnterCenter.value) {
     opts.push({
       label: '合作伙伴中心',
       key: 'partner-center_overview' as DropdownKey,
+      icon: SvgIconVNode({ localIcon: 'menu-product-listing', fontSize: 18 }),
+    });
+  } else if (partnerEntry.rejectionEntry.value?.cooling) {
+    // 被驳回后还不能申请：提前说清日期和原因，不要点进去才报错
+    const r = partnerEntry.rejectionEntry.value;
+    opts.push({
+      label: `入驻未通过，${r.until}以后可再申请`,
+      hint: `原因：${r.reason}`,
+      key: 'partner-rejected',
       icon: SvgIconVNode({ localIcon: 'menu-product-listing', fontSize: 18 }),
     });
   } else if (partnerEntry.canApply.value) {
@@ -172,6 +190,19 @@ function handleDropdown(key: DropdownKey) {
     logout();
     return;
   }
+  // jdy2-partner: J avatar go
+  if (key === 'partner-pending') {
+    openPendingApplication(partnerEntry.pendingEntry.value);
+    return;
+  }
+  if (key === 'partner-rejected') {
+    openRejectedApplication(partnerEntry.rejectionEntry.value?.no ?? '');
+    return;
+  }
+  if (key === ('partner-center_overview' as DropdownKey)) {
+    openPartnerCenter();
+    return;
+  }
 
   routerPushByKey(key);
 }
@@ -186,14 +217,18 @@ function handleDropdown(key: DropdownKey) {
     <template #dropdown>
       <ElDropdownMenu>
         <ElDropdownItem
-          v-for="{ key, label, icon, divided } in options"
+          v-for="{ key, label, hint, icon, divided } in options"
           :key="key"
           class="mx-4px my-1px rounded-6px"
           :icon="icon"
           :command="key"
           :divided="divided"
         >
-          {{ label }}
+          <span v-if="hint" class="max-w-260px flex flex-col leading-20px">
+            <span class="whitespace-normal">{{ label }}</span>
+            <span class="truncate text-12px opacity-70" :title="hint">{{ hint }}</span>
+          </span>
+          <template v-else>{{ label }}</template>
         </ElDropdownItem>
       </ElDropdownMenu>
     </template>

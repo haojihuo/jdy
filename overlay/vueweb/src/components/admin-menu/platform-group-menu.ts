@@ -50,7 +50,7 @@ export const PLATFORM_GROUPS: PlatformGroupDef[] = [
     key: 'platform-manage_g-market',
     title: '应用市场',
     localIcon: 'menu-product-listing',
-    summary: '商品与上架审核、运营位与定价、订单售后与撮合、市场治理与报表。',
+    summary: '商品上下架、待批的事、上架审核、交易售后，以及市场运营和设置。',
   },
   {
     key: 'platform-manage_g-ai',
@@ -89,6 +89,7 @@ export const PLATFORM_PAGE_DESCRIPTIONS: Record<string, string> = {
   // 企业客户
   'platform-manage_customer-center': '全平台企业的套餐、活跃、搭建与健康分一览，点进去看客户 360。',
   'platform-manage_customer-manage': '企业客户档案、开通与合同。',
+  'platform-manage_system-trash': '客户删除的系统先留底一段时间，可以找回或延长保留。',
   'platform-manage_contract-list': '客户合同清单。',
   'platform-manage_enterprise-audit': '审核企业提交的认证资料。',
   // 套餐与计费
@@ -122,23 +123,12 @@ export const PLATFORM_PAGE_DESCRIPTIONS: Record<string, string> = {
   'platform-manage_partner-commission': '推广佣金明细与月度账单审批。',
   'platform-manage_distribution-report': '服务商商品分销的成交、佣金与排行（只读）。', // Q5
   // 应用市场
-  'platform-manage_market-products': '市场商品总览与上下架。',
-  'platform-manage_market-reviews': '审核商品上架与版本。',
-  'platform-manage_market-applications': '卖家上架申请与白名单。',
-  'platform-manage_market-categories': '市场类目树。',
-  'platform-manage_market-slots': '首页坑位与专题。',
-  'platform-manage_market-bundles': '组合售卖与平台补贴。',
-  'platform-manage_market-price-rules': '定价与抽佣规则。',
-  'platform-manage_market-promo': '市场促销活动。',
-  'platform-manage_market-search': '搜索词、排序与推荐运营。',
-  'platform-manage_market-orders': '市场订单与授权记录。',
-  'platform-manage_market-after-sales': '售后、退款与赔付。',
-  'platform-manage_market-quotes': '询价与报价监管。',
-  'platform-manage_market-marketplace': '需求撮合。',
-  'platform-manage_market-feedback': '评价、问答与举报处理。',
-  'platform-manage_market-supervision': '市场内伙伴的监管与处罚。',
-  'platform-manage_market-installs': '应用安装任务与残留清理。',
-  'platform-manage_market-reports': '市场交易与运营报表。',
+  'platform-manage_market-products': '自营和伙伴商品的查找、上架、下架与删除，以及组合商品。',
+  'platform-manage_market-todo': '等平台人员批准的申请、伙伴申诉，和自己发起的进度。',
+  'platform-manage_market-reviews': '商品版本审核、伙伴上架资格与伙伴监管。',
+  'platform-manage_market-trade': '市场订单与授权、售后与赔付、询价报价。',
+  'platform-manage_market-operation': '首页推荐位、市场活动、搜索、评价问答与市场报表。',
+  'platform-manage_market-settings': '类目、定价规则、伙伴直接收款与安装任务。',
   'platform-manage_product-listing': '上游占位页。',
   // AI 配置
   'platform-manage_ai-models': 'AI 模型主备与切换。',

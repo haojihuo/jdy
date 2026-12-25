@@ -143,6 +143,7 @@ class HazardApi
 
     private function failure(int $status, string $reason): ToolException
     {
+        $reason = \App\Tools\Runtime\ErrorText::said($reason);
         $tail = $reason !== '' ? '：'.$reason : '';
 
         return match (true) {

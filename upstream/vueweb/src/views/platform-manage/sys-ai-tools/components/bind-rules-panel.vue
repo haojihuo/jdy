@@ -31,6 +31,7 @@ import {
 } from '@/service/api/ai-content';
 import { splitList } from '../../sys-ai-quota/components/quota-model';
 import { askL2Reason } from './l2-confirm';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 平台后台 Y4：AI 生成「字段」阶段的小工具自动绑定规则（ToolAutoBinder）。表单名包含任一关键词即命中，
@@ -187,7 +188,7 @@ async function remove(row: AiToolBindRuleRow) {
     </div>
     <ElAlert v-if="preview" :type="preview.tool?.will_bind ? 'success' : preview.matched ? 'warning' : 'info'" :closable="false" class="mb-3">
       <template #title>
-        <template v-if="!preview.matched">「{{ preview.form_name }}」没有命中任何规则，不会自动绑定小工具。</template>
+        <template v-if="!preview.matched">「{{ preview.form_name }}」没有命中任何规则，不会自动绑定{{ extName.item }}。</template>
         <template v-else>
           「{{ preview.form_name }}」命中关键词「{{ preview.matched.keyword }}」{{ preview.matched.rule_id ? `（规则 #${preview.matched.rule_id}）` : '（内置默认规则）' }}
           → {{ preview.tool?.name }}：{{ preview.tool?.will_bind ? `会绑定到${preview.tool?.host_field}` : preview.tool?.skip_reason }}
@@ -243,7 +244,7 @@ async function remove(row: AiToolBindRuleRow) {
       <ElForm label-width="110px">
         <ElFormItem label="关键词"><ElInput v-model="form.keywords" placeholder="逗号分隔，表单名包含任一即命中，最多 20 个" /></ElFormItem>
         <ElFormItem label="模板">
-          <ElSelect v-model="form.template_key" filterable placeholder="选择小工具模板" class="!w-full">
+          <ElSelect v-model="form.template_key" filterable :placeholder="`选择${extName.item}模板`" class="!w-full">
             <ElOption v-for="t in listing?.templates ?? []" :key="t.key" :label="`${t.name}（${t.key}）`" :value="t.key" />
           </ElSelect>
         </ElFormItem>

@@ -87,7 +87,7 @@ class TriggerScanner
             $byCompany = DgRule::acrossCompanies()
                 ->where('status', DgRule::STATUS_ENABLED)->whereNotNull('auto_since')
                 ->get(['id', 'company_id', 'source_system_id', 'source_column_id', 'config', 'auto_since', 'updated_by'])
-                ->filter(static fn (DgRule $r): bool => RuleConfig::autoEnabled($r->config))
+                ->filter(static fn (DgRule $r): bool => RuleConfig::autoEnabled($r->config) && ! RuleConfig::onSubmit($r->config)) // 「表单提交后」的由 SubmitScanner 管
                 ->groupBy('company_id');
         } catch (Throwable $e) {
             Log::warning('docgen.auto.rules_failed', ['error' => $e->getMessage()]);

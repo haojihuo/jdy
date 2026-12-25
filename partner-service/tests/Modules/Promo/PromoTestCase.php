@@ -21,7 +21,7 @@ abstract class PromoTestCase extends CoreTestCase
 
     protected FakeReferral $referral;
 
-    protected string $storeDir = '';
+    protected string $storeDir;
 
     /** 标准测试模板的变量：6 个约定 key + 1 个不认识的 key（需要手动映射） */
     protected const VARS = [
@@ -57,7 +57,7 @@ abstract class PromoTestCase extends CoreTestCase
 
     protected function tearDown(): void
     {
-        if ($this->storeDir !== '' && is_dir($this->storeDir)) {
+        if (is_dir($this->storeDir)) {
             exec('rm -rf '.escapeshellarg($this->storeDir));
         }
         parent::tearDown();

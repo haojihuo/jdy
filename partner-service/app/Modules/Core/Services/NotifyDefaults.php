@@ -120,7 +120,8 @@ final class NotifyDefaults
 
     private static function because(string $reason): string
     {
-        return $reason === '' ? '' : '原因：'.rtrim($reason, '。').'。';
+        // rtrim 按字节削，会切坏结尾的汉字，所以按字去；坏编码时 preg 返回 null，原样用
+        return $reason === '' ? '' : '原因：'.(preg_replace('/。+\z/u', '', $reason) ?? $reason).'。';
     }
 
     private static function join(mixed $reasons): string

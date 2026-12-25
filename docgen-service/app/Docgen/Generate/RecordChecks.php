@@ -3,6 +3,7 @@
 namespace App\Docgen\Generate;
 
 use App\Docgen\Rules\FieldCatalog;
+use App\Docgen\Rules\RuleValidator;
 
 /**
  * 对着一条来源记录的主表值做的几样检查：生成条件满不满足、必须有值的字段有没有空着、成员字段里选的是谁。
@@ -29,8 +30,8 @@ final class RecordChecks
             $ok = match ($c['op']) {
                 'empty' => $this->mapper->isEmpty($raw),
                 'not_empty' => ! $this->mapper->isEmpty($raw),
-                'eq' => $this->same($raw, $c['value']),
-                'ne' => ! $this->same($raw, $c['value']),
+                'eq' => $this->same($raw, $c['value'], $field['type']),
+                'ne' => ! $this->same($raw, $c['value'], $field['type']),
                 'gt', 'gte', 'lt', 'lte' => $this->ordered($raw, $c['op'], $c['value']),
                 default => false,
             };
@@ -113,8 +114,8 @@ final class RecordChecks
         };
     }
 
-    /** 一个字段的值是不是「等于」规则里写的那个值 */
-    private function same(mixed $raw, string $expected): bool
+    /** 一个字段的值是不是「等于」规则里写的那个值。数字类字段按数字比（7 = 7.0），别的一律按原文比（007、身份证号、卡号不能认错） */
+    private function same(mixed $raw, string $expected, string $type): bool
     {
         // 选项类的值个别地方存成 {label, value}；只有一个元素的列表按那一个元素比
         if (is_array($raw)) {
@@ -131,7 +132,7 @@ final class RecordChecks
         }
         $text = trim((string) $raw);
         $expected = trim($expected);
-        if ($text !== '' && is_numeric($text) && is_numeric($expected)) {
+        if (in_array($type, RuleValidator::NUMERIC, true) && $text !== '' && is_numeric($text) && is_numeric($expected)) {
             return (float) $text === (float) $expected;
         }
 

@@ -107,7 +107,9 @@ class SessionController extends Controller
 
         // 先进工作台再说需求：不要 intent_text，不匹配专家（首句话发出去时再匹配）
         if ($request->boolean('blank')) {
-            $session = $this->sessions->createBlank($this->companyId($request), $this->userId($request));
+            // expert=auto：给回上次没用过的那个时，把当时选的专家改回自动挑；open_id：这次打开的编号，连点两下只清一次
+            $data = $request->validate(['expert' => ['sometimes', 'required', 'in:auto'], 'open_id' => ['sometimes', 'nullable', 'string', 'max:64']]);
+            $session = $this->sessions->createBlank($this->companyId($request), $this->userId($request), ($data['expert'] ?? null) === 'auto', $data['open_id'] ?? null);
 
             return response()->json(
                 ['data' => $this->presenter->session($session->refresh())],

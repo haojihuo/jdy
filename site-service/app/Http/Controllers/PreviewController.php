@@ -99,21 +99,26 @@ class PreviewController extends Controller
         $site = $this->site($request);
         $html = $this->renderer->renderPage($site, $this->sites->config($site), (string) $request->query('page', 'home'), ['mode' => 'preview', 'strict' => false]);
 
-        return $this->htmlResponse($html);
+        return self::htmlResponse($html);
     }
 
     /** GET /site-preview/{token}/{path?} */
     public function serve(Request $request, string $token, string $path = ''): Response
     {
         $p = $this->previews->resolve($token);
-        $site = $p !== null ? Site::query()->find($p['site_id']) : null;
+        $site = match (true) {
+            $p === null => null,
+            $p['site_id'] > 0 => Site::query()->find($p['site_id']),
+            // 还没开通、看 AI 方案（契约 74）：没有站点记录，用一个不落库的
+            default => new Site(['company_id' => (int) ($p['company_id'] ?? 0), 'slug' => 'draft', 'public_key' => 'draft', 'theme' => (string) ($p['config']['theme'] ?? ''), 'settings' => [], 'status' => 'draft']),
+        };
         if ($p === null || $site === null || $site->offline) {
-            return $this->htmlResponse(view('site.status', ['title' => '预览已过期', 'message' => '请回到编辑器重新点「预览」'])->render(), 404);
+            return self::htmlResponse(view('site.status', ['title' => '预览已过期', 'message' => '请回到编辑器重新点「预览」'])->render(), 404);
         }
         $path = trim($path, '/');
         // 素材 / 静态图（预览地址下相对路径 _media/、_assets/static/ 落到这里）
         if (preg_match('#(?:^|/)_media/([a-f0-9]{32}(?:-\d{2,4})?\.(?:jpg|png|webp|gif|pdf|docx?|xlsx?))$#', $path, $m) === 1) {
-            $file = app(PublishFs::class)->mediaDir($site->id).'/'.$m[1];
+            $file = app(PublishFs::class)->mediaDir((int) $site->id).'/'.$m[1];
 
             return is_file($file) ? response()->file($file, ['Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"]) : response('', 404);
         }
@@ -141,15 +146,15 @@ class PreviewController extends Controller
             }
         }
         if ($pageKey === null) {
-            return $this->htmlResponse(view('site.status', ['title' => '页面不存在', 'message' => '这一页还没建，或者是详情页（发布后才生成）'])->render(), 404);
+            return self::htmlResponse(view('site.status', ['title' => '页面不存在', 'message' => '这一页还没建，或者是详情页（发布后才生成）'])->render(), 404);
         }
         $key = 'site:preview:html:'.$token.':'.$pageKey;
         $html = Cache::remember($key, 30, fn () => $this->renderer->renderPage($site, $config, $pageKey, ['mode' => 'preview', 'strict' => false]));
 
-        return $this->htmlResponse($html);
+        return self::htmlResponse($html);
     }
 
-    private function htmlResponse(string $html, int $status = 200): Response
+    public static function htmlResponse(string $html, int $status = 200): Response
     {
         return response($html, $status, [
             'Content-Type' => 'text/html; charset=utf-8',

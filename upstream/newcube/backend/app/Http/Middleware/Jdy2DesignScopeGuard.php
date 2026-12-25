@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  * 不加的话他建完在列表里看不到、也发布不了。加不进去不影响系统已经建好，记一条失败的审计。
  *
  * 放行：系统在 company-service 的 designable 列表里（超管是全部系统），或者这个系统是他自己建的。
+ * 自己建的也要**现在**还有维护权限才能改名、删除：原来的管理员降为普通员工以后不再放行（XC 第 4 条）。
  * 原来的维护权限检查照旧在后面执行，这里只多一道，不替代。
  * 不管（实测已经拦住）：看板、聚合页、发布权限由 company-service 自己核对范围；审批流有 Jdy2ApprovalFlowGuard，
  * 打印模板有 Jdy2PrintGuard；访问成员看的是「系统管理」权限。
@@ -36,12 +37,13 @@ class Jdy2DesignScopeGuard
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (config('atomic.mode') !== 'remote' || $request->isMethodSafe()) {
+        $closing = preg_match('#^system-apps/(\d+)/(close|reopen|destroy|close-impact)$#', (string) GatewayIdentity::apiPath($request), $m) === 1 ? (int) $m[1] : 0; // jdy2-close: impact read
+        if (config('atomic.mode') !== 'remote' || ($request->isMethodSafe() && $closing === 0)) {
             return $next($request);
         }
         [$companyId, $userId] = Jdy2FormsGuardSupport::context($request);
         $path = GatewayIdentity::apiPath($request);
-        if ($companyId <= 0 || $userId <= 0 || $path === null || ! self::covers($path)) {
+        if ($companyId <= 0 || $userId <= 0 || $path === null || ! ($closing > 0 || self::covers($path))) { // jdy2-close: covers
             return $next($request);
         }
 
@@ -64,24 +66,22 @@ class Jdy2DesignScopeGuard
                 : $this->deny($companyId, $userId, 0, $path);
         }
 
-        $systemId = SystemTargetResolver::designTarget($request, strtoupper($request->getRealMethod()), $path);
+        $systemId = $closing ?: SystemTargetResolver::designTarget($request, strtoupper($request->getRealMethod()), $path); // jdy2-close: target
         if ($systemId === null || $systemId <= 0) {
             return $next($request); // 缺 system_id 由控制器回 422
         }
-        $allowed = Jdy2FormsGuardSupport::canDesignApp($request, $systemId);
+        $allowed = Jdy2FormsGuardSupport::canDesignApp($request, $systemId, $closing > 0); // jdy2-close: any state
         if ($allowed instanceof JsonResponse) {
             return $allowed;
         }
-        if (! $allowed) {
-            return $this->isCreator($companyId, $userId, $systemId)
-                ? $next($request)
-                : $this->deny($companyId, $userId, $systemId, $path);
+        if (! $allowed && ! $this->isCreator($companyId, $userId, $systemId)) {
+            return $this->deny($companyId, $userId, $systemId, $path);
         }
         // 栏目、表单这些接口后面还会核对维护权限；系统改名和删除后面没有人核对，在这里补
-        if (preg_match('#^system-apps/\d+$#', $path) === 1) {
+        if ($closing > 0 || preg_match('#^system-apps/\d+$#', $path) === 1) { // jdy2-close: maintain
             $denied = $this->requireMaintain($companyId, $userId, $path, '您没有修改或删除系统的权限，请联系企业超级管理员');
 
-            return $denied === null || $this->isCreator($companyId, $userId, $systemId) ? $next($request) : $denied;
+            return $denied ?? $next($request);
         }
 
         return $next($request);

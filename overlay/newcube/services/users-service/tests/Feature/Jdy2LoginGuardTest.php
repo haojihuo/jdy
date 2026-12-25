@@ -29,7 +29,7 @@ class Jdy2LoginGuardTest extends TestCase
         parent::setUp();
         Cache::flush();
         config(['jdy2.login_max_failures' => 4, 'jdy2.login_account_limits' => [[3600, 12], [86400, 20]], 'jdy2.login_strict_max_failures' => 2,
-            'jdy2.login_strict_account_limits' => [6, 8], 'jdy2_sms_auth.login_enabled' => true, 'jdy2_sms_auth.reset_enabled' => true, 'services.internal.token' => '']);
+            'jdy2.login_strict_account_max' => 6, 'jdy2_sms_auth.login_enabled' => true, 'jdy2_sms_auth.reset_enabled' => true, 'services.internal.token' => '']);
         foreach ([self::M => 2, self::ADMIN => 1] as $m => $company) {
             $u = User::query()->forceCreate(['name' => 'u', 'username' => 'u'.$m, 'mobile' => $m, 'email' => $m.'@t.local', 'password' => Hash::make('right-pass'), 'status' => 1, 'must_change_password' => false]);
             DB::table('user_companies')->insert(['user_id' => $u->id, 'company_id' => $company, 'member_status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
@@ -105,29 +105,66 @@ class Jdy2LoginGuardTest extends TestCase
             }
         }
         $this->assertSame($seen[self::M], $seen['13800000111']);
-        $this->assertSame($seen[self::M], $seen[self::ADMIN]);
+        $this->assertSame($seen[self::M][4], $seen[self::ADMIN][4]); // 锁住以后，平台账号的提示也一样
         $this->assertSame(429, $seen[self::M][4][0]);
-        $this->assertStringContainsString('短信验证码', $seen[self::M][4][2]);
+        $this->assertStringContainsString('用短信登录', $seen[self::M][4][2]);
         $this->assertStringContainsString('忘记密码', $seen[self::M][4][2]);
         config(['jdy2_sms_auth.login_enabled' => false, 'jdy2_sms_auth.reset_enabled' => false]);
         $this->assertStringNotContainsString('短信', (string) $this->login('203.0.113.0')->json('message'));
     }
 
-    /** 平台账号更严：陌生来源错两次以后，正确密码也只回密码错误；常用设备照常 */
-    public function test_platform_accounts_are_stricter_and_do_not_show_it(): void
+    /** 平台账号更严，但到点自动解除；锁着时密码对不对回的一样，再试不会延长 */
+    public function test_platform_accounts_lock_for_one_window_only(): void
+    {
+        foreach ([1, 2] as $i) {
+            $this->login('203.0.113.5', 'wrong', self::ADMIN)->assertStatus(422);
+        }
+        $right = $this->login('203.0.113.5', 'right-pass', self::ADMIN)->assertStatus(429)->json();
+        $this->assertSame($right, $this->login('203.0.113.5', 'wrong', self::ADMIN)->assertStatus(429)->json());
+        $this->assertStringContainsString('请过 15 分钟再试，或用短信登录', $right['message']);
+        $this->travel(10)->minutes();
+        $this->login('203.0.113.5', 'wrong', self::ADMIN)->assertStatus(429); // 锁着时再试
+        $this->travel(5)->minutes();
+        $this->travel(5)->seconds();
+        $this->login('203.0.113.5', 'right-pass', self::ADMIN)->assertOk();
+    }
+
+    /** 外人换着地址猜一整天：本人的设备、本人用过的 IP 一直能进；新设备每个窗口都会重新开放，不会一锁一天 */
+    public function test_nobody_can_keep_a_platform_member_out(): void
     {
         $this->login('198.51.100.7', 'right-pass', self::ADMIN, self::DEV)->assertOk();
-        $wrong = $this->login('203.0.113.5', 'wrong', self::ADMIN)->assertStatus(422)->json();
-        $this->login('203.0.113.5', 'wrong', self::ADMIN)->assertStatus(422);
-        $this->assertSame($wrong, $this->login('203.0.113.5', 'right-pass', self::ADMIN)->assertStatus(422)->json());
-        foreach ([1, 2, 3] as $i) {
-            $this->login("10.0.$i.1", 'wrong', self::ADMIN);
+        $guesses = 0;
+        for ($w = 0; $w < 8; $w++) {
+            $this->login("192.0.2.$w", 'right-pass', self::ADMIN)->assertOk();                 // 窗口一到，新设备新网络也能进
+            for ($i = 1; $i <= 10; $i++) {
+                $guesses += $this->login("10.$w.$i.1", 'wrong', self::ADMIN)->getStatusCode() === 422 ? 1 : 0;
+            }
+            $this->login("10.$w.99.1", 'right-pass', self::ADMIN)->assertStatus(429);          // 猜中也进不来
+            $this->login("10.$w.99.1", 'right-pass', self::ADMIN, self::DEV)->assertOk();     // 本人的设备
+            $this->login('198.51.100.7', 'right-pass', self::ADMIN)->assertOk();               // 本人用过的 IP，换了设备
+            $this->login('198.51.100.8', 'right-pass', self::ADMIN)->assertStatus(429);        // 只是同网段，不算
+            $this->travel(15)->minutes();
+            $this->travel(5)->seconds();
         }
-        $this->login('10.0.9.1', 'right-pass', self::ADMIN)->assertStatus(422);
-        $this->login('198.51.100.8', 'right-pass', self::ADMIN)->assertStatus(422); // 同一网段不算
-        $this->login('10.0.9.1', 'right-pass', self::ADMIN, self::DEV)->assertOk();
+        $this->assertSame(48, $guesses); // 每个窗口 6 次
+        for ($i = 1; $i <= 10; $i++) {
+            $this->login("10.50.$i.1", 'wrong', self::ADMIN);
+        }
         $this->artisan('jdy2:login-unlock', ['mobile' => self::ADMIN, '--ip' => '10.0.9.2'])->assertSuccessful();
         $this->login('10.0.9.2', 'right-pass', self::ADMIN)->assertOk();
+    }
+
+    /** 知道本人在哪个网络的人，在那个网络里灌满次数，也只锁一个窗口，锁不到本人的设备 */
+    public function test_platform_member_on_a_shared_network(): void
+    {
+        $this->login('198.51.100.7', 'right-pass', self::ADMIN, self::DEV)->assertOk();
+        for ($i = 0; $i < 4; $i++) {
+            $this->login('198.51.100.7', 'wrong', self::ADMIN)->assertStatus(422);
+        }
+        $this->login('198.51.100.7', 'right-pass', self::ADMIN)->assertStatus(429);
+        $this->login('198.51.100.7', 'right-pass', self::ADMIN, self::DEV)->assertOk();
+        $this->travel(16)->minutes();
+        $this->login('198.51.100.7', 'right-pass', self::ADMIN)->assertOk();
     }
 
     /** 忘记密码：改完密码马上能登录，不用等 */

@@ -400,9 +400,12 @@ class BlockRenderer {
 }
 
 export function renderMarkdown(markdown: string, options: RenderOptions = {}): string {
-  return DOMPurify.sanitize(new BlockRenderer(markdown, options).run(), {
-    ADD_ATTR: ['target', 'data-more'],
-  });
+  return sanitizeHtml(new BlockRenderer(markdown, options).run());
+}
+
+/** 渲染完又往里拼了东西（比如数字溯源）的，交给 v-html 之前要再过一遍 */
+export function sanitizeHtml(html: string): string {
+  return DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'data-more'] });
 }
 
 // ---------- 老式回答（没有结构化块）的自动画图 ----------

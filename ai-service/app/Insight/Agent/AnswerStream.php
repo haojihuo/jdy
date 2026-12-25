@@ -6,7 +6,7 @@ namespace App\Insight\Agent;
  * 问数回答「逐字推送」时的外链 / 图片过滤（RT4-5 复测）：和 AnswerLinks 同一口径，只是按分片来。
  *
  * 做法：收到的文字先攒着，只把「已经确定不会再变」的那一段过滤后推出去：
- *   - 整行到齐的，按行处理：代码围栏里的行原样推（和最终回答一致），围栏外的行用 AnswerLinks::strip；
+ *   - 整行到齐的，按行交给 AnswerLinks::line（和最终回答同一段代码）；
  *   - 没到齐的半行，推到「可能还没写完的链接 / 图片 / 标签 / 行内代码 / 网址」开始之前，剩下的等后面的分片；
  *   - 行首可能是代码围栏（```）的半行先不推。
  * 每一段推出去的文字的起止都不在任何一个链接、图片、标签、行内代码或网址中间，所以分段过滤和整段过滤结果一样。
@@ -15,7 +15,7 @@ final class AnswerStream
 {
     private string $pending = '';
 
-    private bool $inFence = false;
+    private string $mode = AnswerLinks::TEXT;
 
     /** 当前这一行前面已经推出去了一部分（不再是行首） */
     private bool $midLine = false;
@@ -24,6 +24,9 @@ final class AnswerStream
     public function push(string $delta): string
     {
         $this->pending .= $delta;
+        // 换行统一成 \n（和 AnswerLinks 一致）；末尾的 \r 可能是 \r\n 的一半，等下一片
+        $half = str_ends_with($this->pending, "\r") ? "\r" : '';
+        $this->pending = str_replace(["\r\n", "\r"], "\n", $half === '' ? $this->pending : substr($this->pending, 0, -1)).$half;
         $out = '';
 
         while (($nl = strpos($this->pending, "\n")) !== false) {
@@ -33,16 +36,16 @@ final class AnswerStream
             $this->midLine = false;
         }
 
-        if ($this->pending === '' || $this->inFence) {
+        if ($this->pending === '' || $this->mode !== AnswerLinks::TEXT) {
             return $out;
         }
         // 行首的半行可能是 ``` 围栏：等这一行到齐
-        if (! $this->midLine && str_starts_with($this->pending, '`')) {
+        if (! $this->midLine && preg_match('/^(?:['.AnswerLinks::SPACE.']*$|['.AnswerLinks::SPACE.']*`)/u', $this->pending) !== 0) {
             return $out;
         }
         $cut = self::safeCut($this->pending);
         if ($cut > 0) {
-            $out .= AnswerLinks::strip(substr($this->pending, 0, $cut));
+            $out .= AnswerLinks::text(substr($this->pending, 0, $cut));
             $this->pending = (string) substr($this->pending, $cut);
             $this->midLine = true;
         }
@@ -53,7 +56,7 @@ final class AnswerStream
     /** 这一段说完了：把攒着的全部过滤后推出去 */
     public function flush(): string
     {
-        $rest = $this->pending;
+        $rest = str_replace("\r", "\n", $this->pending);
         $this->pending = '';
         $out = $rest === '' ? '' : $this->line($rest);
         $this->midLine = false;
@@ -65,27 +68,13 @@ final class AnswerStream
     public function reset(): void
     {
         $this->pending = '';
-        $this->inFence = false;
+        $this->mode = AnswerLinks::TEXT;
         $this->midLine = false;
     }
 
     private function line(string $line): string
     {
-        // 围栏的认法和 AnswerLinks 一致：行首 ``` 开始，行首 ``` 加空白结束
-        if ($this->inFence) {
-            if (! $this->midLine && preg_match('/^```[ \t]*\R?$/', $line) === 1) {
-                $this->inFence = false;
-            }
-
-            return $line;
-        }
-        if (! $this->midLine && str_starts_with($line, '```')) {
-            $this->inFence = true;
-
-            return $line;
-        }
-
-        return AnswerLinks::strip($line);
+        return $this->midLine ? AnswerLinks::text($line) : AnswerLinks::line($line, $this->mode);
     }
 
     /** 半行里能放心推出去的长度（字节）：停在第一个「可能还没写完」的结构开头 */
@@ -96,6 +85,10 @@ final class AnswerStream
         // 行内代码：反引号是单数，最后一个之后还没闭合
         if (substr_count($text, '`') % 2 === 1) {
             $cut = min($cut, (int) strrpos($text, '`'));
+        }
+        // 结尾的 \r、结尾的 ]：等下一个字
+        if (preg_match('/[\]\r]$/', $text) === 1) {
+            $cut = min($cut, strlen($text) - 1);
         }
         // 标签 / <网址>：最后一个 < 之后还没有 >
         $lt = strrpos($text, '<');

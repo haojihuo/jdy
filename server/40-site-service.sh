@@ -11,7 +11,7 @@
 #           所有写入都落在演练目录（jdy2.conf、代码、nginx / fpm / cron 片段、网关 .env、发布根都在里面），库用 jdy2_tmp_<x>*，
 #           不 reload nginx / php-fpm，自检用 php -S 起在 JDY2_SITE_PORT（演练时必须 195xx）。演练目录里要先放好：
 #           jdy2.conf（测试值）、site-service/（代码）、gw.env（假网关 .env）。
-#     前置：代码已同步（push-dir / sync-src.sh site-service 与 packages/jdy-log-client、packages/jdy-ops-client）。
+#     前置：代码已同步（push-dir / sync-src.sh site-service 与 packages/jdy-log-client）。
 #     口令（jdy2.conf，只生成一次，不打印）：
 #       · JDY2_SITE_GATEWAY_TOKEN  网关 → site（X-Site-Gateway-Token）。网关那份由第 8 节写。
 #       · JDY2_SITE_DB_PASS        本服务的库账号。
@@ -27,6 +27,7 @@
 #     只写 /opt/jdy2/**、/etc/php-fpm.d/jdy2-site.conf、/etc/nginx/conf.d/jdy2-site*.conf|inc、/etc/cron.d/jdy2-site、
 #     jdy2-front.conf / jdy2-domain.conf 里加一行 include；不碰现网，不写别的库。
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/strip-hook.sh"   # 公网入口清头，见该文件
 [[ "$(id -u)" == 0 ]] || die "要 root"
 MODE=all
 for a in "$@"; do
@@ -92,11 +93,6 @@ site_here() { [[ "$SITE_HOST" == 127.0.0.1 ]]; }
 
 if [[ ! -f "$SITE_ROOT/artisan" ]] && site_here; then
   if (( MKT_DRY )); then warn "[dry-run] 缺 $SITE_ROOT（真跑前先同步代码）；下面按「全新部署」列计划"
-  elif [[ -f "$JDY2_ROOT/src/site-service/artisan" ]]; then
-    # 首次安装：sync-src.sh all 只同步「已经装过」的官网，这里自己同步一次（多机 release 时就靠这一步）
-    log "首次安装：从 $JDY2_ROOT/src 同步 site-service"
-    bash "$JDY2_ROOT/src/server/sync-src.sh" site-service
-    [[ -f "$SITE_ROOT/artisan" ]] || die "同步后仍缺 $SITE_ROOT/artisan"
   else die "缺 $SITE_ROOT（先 push-dir 或 sync-src.sh site-service）"; fi
 fi
 
@@ -161,7 +157,7 @@ selftest() {
 peer_front() {
   mkt_put "$FRONT_INC" 644 root:root <<EOF
 # jdy2 企业官网公网入口：官网在 $SITE_HOST 上（发布出来的文件在它的本地盘 / 共享盘），这台只转过去。由 40-site-service.sh 生成（多机），别手改。
-location ~ ^/(site|site-api|site-preview|site-media)/ {
+location ~ ^/(site|site-api|site-preview|site-media|site-library)/ {
         proxy_pass https://$SITE_HOST:$JDY2_INNER_PORT;
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
@@ -192,11 +188,19 @@ if ! grep -qE '^JDY2_SITE_PORT=' "$JDY2_CONF"; then
 fi
 mkt_conf_secret JDY2_SITE_GATEWAY_TOKEN 32
 mkt_conf_secret JDY2_SITE_DB_PASS 24
+# 官网自有域名与 CDN（product/51）：总开关默认关；模拟解析只给开发服用；ORIGIN_PROBE 在境外的开发服要关（机房会拦）
+mkt_conf_default JDY2_SITE_CUSTOM_DOMAIN_ENABLED false
+mkt_conf_default JDY2_SITE_DOMAIN_SIMULATE_DNS false
+mkt_conf_default JDY2_SITE_ORIGIN_PROBE true
 mkt_conf_default JDY2_SITE_ENABLED true
 mkt_conf_default JDY2_SITE_PUBLIC_FORM_ENABLED true
+mkt_conf_default JDY2_SITE_LIBRARY_AUTOFILL false   # 平台素材库（product/50）：AI 起稿首屏没图时按行业自动配一套，默认关
 mkt_conf_default JDY2_SITE_AI_ENABLED true   # 契约 H9：AI 起稿默认开（没有模型密钥时接口自己回「暂不可用」）
 (( MKT_DRY )) || { chmod 600 "$JDY2_CONF"; load_conf; }
-for k in JDY2_SITE_ENABLED JDY2_SITE_PUBLIC_FORM_ENABLED JDY2_SITE_AI_ENABLED; do
+for k in JDY2_SITE_ENABLED JDY2_SITE_PUBLIC_FORM_ENABLED JDY2_SITE_AI_ENABLED JDY2_SITE_LIBRARY_AUTOFILL; do
+  case "${!k:-}" in true|false) ;; *) die "$k 只能是 true / false" ;; esac
+done
+for k in JDY2_SITE_CUSTOM_DOMAIN_ENABLED JDY2_SITE_DOMAIN_SIMULATE_DNS JDY2_SITE_ORIGIN_PROBE; do
   case "${!k:-}" in true|false) ;; *) die "$k 只能是 true / false" ;; esac
 done
 BASE_DOMAIN=${JDY2_SITE_BASE_DOMAIN:-}
@@ -275,11 +279,17 @@ mkt_env "$f" QUEUE_CONNECTION sync
 mkt_env "$f" SITE_ENABLED "${JDY2_SITE_ENABLED:-true}"
 mkt_env "$f" SITE_AI_ENABLED "${JDY2_SITE_AI_ENABLED:-true}"
 mkt_env "$f" SITE_PUBLIC_FORM_ENABLED "${JDY2_SITE_PUBLIC_FORM_ENABLED:-true}"
+mkt_env "$f" SITE_LIBRARY_AUTOFILL "${JDY2_SITE_LIBRARY_AUTOFILL:-false}"
 mkt_env "$f" SITE_GATEWAY_TOKEN "$JDY2_SITE_GATEWAY_TOKEN"
 mkt_env "$f" SITE_PLATFORM_COMPANY_IDS "${JDY2_PLATFORM_COMPANY_ID:-1}"
 mkt_env "$f" SITE_BASE_DOMAIN "$BASE_DOMAIN"
 mkt_env "$f" SITE_PUBLIC_BASE "$PUBLIC_BASE"
 mkt_env "$f" SITE_PUBLISH_ROOT "$SITE_PUB"
+mkt_env "$f" SITE_CUSTOM_DOMAIN_ENABLED "${JDY2_SITE_CUSTOM_DOMAIN_ENABLED:-false}"
+mkt_env "$f" SITE_DOMAIN_SIMULATE_DNS "${JDY2_SITE_DOMAIN_SIMULATE_DNS:-false}"
+mkt_env "$f" SITE_ORIGIN_PROBE "${JDY2_SITE_ORIGIN_PROBE:-true}"
+mkt_env "$f" SITE_CDN_EGRESS_IPS "${JDY2_SITE_CDN_EGRESS_IPS:-}"   # 本服务器出口公网 IP（NAT 后面要写），平台页提示用
+mkt_env "$f" SITE_DOMAIN_BLOCKED "${JDY2_SITE_DOMAIN_BLOCKED:-}"   # 平台自己的域名，客户不能绑
 if [[ -n "$RH" ]]; then
   mkt_env "$f" COMPANY_SERVICE_URL "http://127.0.0.1:1"
   mkt_env "$f" FORMS_SERVICE_URL "http://127.0.0.1:1"
@@ -292,12 +302,6 @@ else
   mkt_env "$f" LOG_SERVICE_URL "$(svc_url log "${JDY2_LOG_PORT:-9231}")"
 fi
 mkt_env "$f" INTERNAL_SERVICE_TOKEN "${JDY2_INTERNAL_SERVICE_TOKEN:-}"
-# 官网页面里的附件图片要带不过期的签名（product/fix-handoff/XD-附件.md）。钥匙和网关、oss-service 用同一个办法从 OSS_RAW_TOKEN 推出来
-if [[ -n "${JDY2_OSS_RAW_TOKEN:-}" ]]; then
-  mkt_env "$f" JDY2_OSS_LINK_KEY "$(JDY2_K="$JDY2_OSS_RAW_TOKEN" php -r 'echo hash_hmac("sha256", "jdy2-oss-link", (string) getenv("JDY2_K"));')"
-else
-  warn "jdy2.conf 没有 JDY2_OSS_RAW_TOKEN：官网页面里的附件图片没有签名，文件服务切到强制（JDY2_OSS_LINK_MODE=enforce）后会打不开"
-fi
 [[ -n "${JDY2_INTERNAL_SERVICE_TOKEN:-}" ]] || warn "jdy2.conf 没有 JDY2_INTERNAL_SERVICE_TOKEN：读表单、写留言、问企业状态都会失败"
 mkt_env "$f" BILLING_ENABLED "${JDY2_BILLING_ENABLED:-true}"
 mkt_env "$f" BILLING_INTERNAL_TOKEN "${JDY2_BILLING_INTERNAL_TOKEN:-}"
@@ -434,9 +438,18 @@ if (( ! MKT_DRY )) && [[ -z "$RH" ]]; then
 fi
 sec_php_inc=""
 [[ -f /etc/nginx/conf.d/jdy2-sec-php.inc ]] && sec_php_inc="include /etc/nginx/conf.d/jdy2-sec-php.inc;"
+if (( ! MKT_DRY )) && [[ -z "$RH" ]]; then strip_snap "$ETC_NGX"; fi
 mkt_put "$ETC_NGX/jdy2-$SITE_NAME.conf" 644 root:root <<EOF
 upstream jdy2_${SITE_NAME}_fpm {
     server unix:/run/php-fpm/jdy2-$SITE_NAME.sock;
+}
+# 官网公开文件的缓存时间（jdy2-site-front.inc、jdy2-site-host.conf 用）。文件名或 ?v= 由内容算出来的，内容变了地址就变 → 一年；
+# 其余（页面、不带 v 的样式、主题自带图）每次都问一遍。只对打得开的文件生效，404 走 @site_fallback，不带这个头。
+map "\$uri?\$args" \$jdy2_site_cache {
+    default "no-cache";
+    "~/_media/[a-f0-9]{32}(?:-[0-9]{2,4})?\\.(?:jpg|png|webp|gif|pdf|docx?|xlsx?)\\?"  "public, max-age=31536000, immutable";
+    "~/_assets/inline-[a-f0-9]{12}\\.js\\?"                                             "public, max-age=31536000, immutable";
+    "~/_assets/site\\.(?:css|js)\\?v=[a-f0-9]{12}\$"                                       "public, max-age=31536000, immutable";
 }
 server {
 $(jdy2_listen "$SITE_PORT")
@@ -510,8 +523,8 @@ location ~ "^/site/(?<site_slug>[a-z0-9-]{3,32})/(?<site_path>.*)\$" {
         if (\$site_path ~ "(^|/)\.") { return 404; }
         try_files /\$site_slug/\$site_path /\$site_slug/\$site_path/index.html @site_fallback;
         access_log /var/log/nginx/jdy2-site-public.access.log $(jdy2_access_fmt);
-        # 页面 no-cache；_assets 带 ?v=<哈希>、_media 文件名是内容哈希，浏览器按 Last-Modified 复验即可
-        add_header Cache-Control "no-cache";
+        # 页面 no-cache；文件名是内容哈希的图片、脚本一年（见 jdy2-site.conf 里的 map）
+        add_header Cache-Control \$jdy2_site_cache;
 $(site_headers)
 }
 location @site_fallback {
@@ -532,6 +545,16 @@ $(proxy_site)
 location ~ "^/site-media/([0-9]{1,18})/media/([a-f0-9]{32}(?:-[0-9]{2,4})?\.(?:jpg|png|webp|gif|pdf|doc|docx|xls|xlsx))\$" {
         alias $SITE_PUB/\$1/media/\$2;
         expires 30d;
+        add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+        add_header X-Content-Type-Options nosniff always;
+}
+# 平台素材库图片（product/50；文件名带内容哈希，永远不变 → 缓存一年；下架也不删文件，旧官网不坏图）
+location ^~ /site-library/ {
+        if (\$uri !~ "^/site-library/[a-z0-9][a-z0-9-]*\.[a-f0-9]+\.webp\$") { return 404; }
+        alias $SITE_PUB/_library/;
+        autoindex off;
+        access_log off;
+        add_header Cache-Control "public, max-age=31536000, immutable";
         add_header Content-Security-Policy "default-src 'none'; sandbox" always;
         add_header X-Content-Type-Options nosniff always;
 }
@@ -563,12 +586,21 @@ $ssl_lines
     location ^~ /site-api/ {
 $(proxy_site)
     }
+    location ^~ /site-library/ {
+            if (\$uri !~ "^/site-library/[a-z0-9][a-z0-9-]*\.[a-f0-9]+\.webp\$") { return 404; }
+            alias $SITE_PUB/_library/;
+            autoindex off;
+            access_log off;
+            add_header Cache-Control "public, max-age=31536000, immutable";
+            add_header Content-Security-Policy "default-src 'none'; sandbox" always;
+            add_header X-Content-Type-Options nosniff always;
+    }
     location ~ "^/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+)\$" { return 301 /\$1/; }
     location / {
         if (\$uri ~ "(^|/)\.") { return 404; }
         set \$site_path \$uri;
         try_files \$uri \$uri/index.html @site_fallback;
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control \$jdy2_site_cache;
 $(site_headers)
     }
     location @site_fallback {
@@ -604,7 +636,8 @@ if [[ -z "$RH" ]]; then
     log "   $(basename "$conf")：加了官网那一行（原文件在 $bak）"
   done
 fi
-if (( ! MKT_DRY )) && [[ -z "$RH" ]] && (( svc_changed || inc_changed || ${#touched[@]} )); then
+if (( ! MKT_DRY )) && [[ -z "$RH" ]]; then strip_run "$ETC_NGX"; fi
+if (( ! MKT_DRY )) && [[ -z "$RH" ]] && (( svc_changed || inc_changed || ${#touched[@]} || STRIP_CHANGED )); then
   if ! nginx -t >/dev/null 2>&1; then
     nginx -t 2>&1 | tail -5
     for conf in "${touched[@]}"; do cp -p "$bak/$(basename "$conf")" "$conf"; done
@@ -612,6 +645,7 @@ if (( ! MKT_DRY )) && [[ -z "$RH" ]] && (( svc_changed || inc_changed || ${#touc
   fi
   systemctl reload nginx; sleep 1
 fi
+strip_done
 
 # ---- 7. 定时任务（每分钟 schedule:run；多机只在任务机，cron_filter 自动滤）-------------------------------------------
 runner="$JDY2_BIN/site-task.sh"

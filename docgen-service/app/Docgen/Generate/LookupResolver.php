@@ -36,14 +36,9 @@ final class LookupResolver
         $stale = ['values' => [], 'problems' => ["表单改过了，按「{$tableName}」匹配的设置已经对不上，请管理员重新保存规则"], 'summary' => null];
 
         // 1) 每个条件：规则表的哪个字段，对来源单据的哪些值
-        $conditions = [];
-        foreach (is_array($lookup['where'] ?? null) ? $lookup['where'] : [] as $w) {
-            $field = $table->get((string) ($w['field'] ?? ''));
-            $given = $this->sourceTokens(is_array($w['source'] ?? null) ? $w['source'] : [], $src, $rootValues, $row, $subformValues);
-            if ($field === null || $given === null) {
-                return $stale;
-            }
-            $conditions[] = ['field' => $field, 'given' => $given, 'blank_any' => ($w['blank'] ?? 'none') === 'any'];
+        $conditions = $this->conditions($lookup, $table, $src, $rootValues, $row, $subformValues);
+        if ($conditions === null) {
+            return $stale;
         }
 
         // 2) 对得上的记录
@@ -150,6 +145,26 @@ final class LookupResolver
     }
 
     /**
+     * 每个条件：规则表的哪个字段，对来源单据的哪些值。字段在表单里找不到了返回 null。
+     *
+     * @return list<array{field: array<string, mixed>, given: list<string>, blank_any: bool}>|null
+     */
+    public function conditions(array $lookup, FieldCatalog $table, FieldCatalog $src, array $rootValues, ?array $row, array $subformValues): ?array
+    {
+        $conditions = [];
+        foreach (is_array($lookup['where'] ?? null) ? $lookup['where'] : [] as $w) {
+            $field = $table->get((string) ($w['field'] ?? ''));
+            $given = $this->sourceTokens(is_array($w['source'] ?? null) ? $w['source'] : [], $src, $rootValues, $row, $subformValues);
+            if ($field === null || $given === null) {
+                return null;
+            }
+            $conditions[] = ['field' => $field, 'given' => $given, 'blank_any' => ($w['blank'] ?? 'none') === 'any'];
+        }
+
+        return $conditions;
+    }
+
+    /**
      * 条件里「来源单据的值」这一边。字段在来源表单里找不到了返回 null。
      *
      * @return list<string>|null
@@ -214,7 +229,8 @@ final class LookupResolver
                 continue;
             }
             // 「001」这种带前导零的是编号，不当数字
-            $out[] = preg_match('/^-?(0|[1-9]\d*)(\.\d+)?$/', $text) === 1 ? (string) (float) $text : $text;
+            // 只去掉小数点后面多余的零，不转成浮点数：身份证号、卡号这种长数字转了会丢掉后几位，两个号会认成一个
+            $out[] = preg_match('/^-?(0|[1-9]\d*)\.\d+$/', $text) === 1 ? rtrim(rtrim($text, '0'), '.') : $text;
         }
 
         return array_values(array_unique($out));

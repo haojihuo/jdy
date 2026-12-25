@@ -115,6 +115,12 @@ class DocgenInternalController extends Controller
         } catch (\Throwable $e) {
             // 没建成（store 自己会把主单撤掉）：撤掉占位，同一个键可以再试
             DB::table('docgen_idempotency')->where('id', $rowId)->delete();
+            if ($e instanceof \App\Support\Jdy2\SystemShut) { // jdy2-close: docgen store
+                return response()->json(['code' => 'DOCGEN_INVALID', 'message' => $e->getMessage()], 422);
+            }
+            if ($e instanceof \App\Release\CompanyFrozen) { // jdy2-freeze: docgen store
+                return response()->json(['code' => 'DOCGEN_INVALID', 'message' => $e->getMessage()], 422);
+            }
             if ($e instanceof \InvalidArgumentException) {
                 return response()->json(['code' => 'DOCGEN_INVALID', 'message' => $e->getMessage()], 422);
             }

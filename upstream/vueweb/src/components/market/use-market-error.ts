@@ -134,7 +134,7 @@ export function marketErrorText(error: unknown, fallback = '操作失败，请�
     case 'STAFF_FORBIDDEN':
       if (serverText) return serverText;
       return seller
-        ? '你在伙伴团队里的角色不能做这项操作（作品运营 / 伙伴财务 / 管理员分工见「团队分工」）'
+        ? '你在伙伴团队里的角色不能做这项操作（作品运营 / 伙伴财务 / 管理员分工见「团队成员」）'
         : '你在本企业没有这项操作的权限：下单、续费和售后需要财务权限，安装需要超管或该系统的设计权限';
     case 'PRODUCT_NOT_FOUND':
       return '商品不存在或已下架';
@@ -147,7 +147,7 @@ export function marketErrorText(error: unknown, fallback = '操作失败，请�
     case 'APP_LICENSE_SUSPENDED':
       return '该应用的授权已停用，续费后恢复';
     case 'MARKET_MANAGED_LOCKED':
-      return '这是托管模式的市场应用，结构由服务商维护，不能直接修改';
+      return '这是「平台持续更新」的市场应用，结构由服务商维护，不能直接修改';
     case 'MARKET_TOOL_COPY_FORBIDDEN':
       return '市场购买的 AI 小工具不能导出或复制';
     case 'SEAT_LIMIT':
@@ -247,9 +247,9 @@ export function marketDialogView(p: MarketErrorPayload): MarketDialogView | null
       return {
         tone: 'info',
         icon: 'lock',
-        title: '托管应用不能修改结构',
-        text: '这是从应用市场安装的托管模式应用，表单、审批和打印的结构由服务商统一维护和升级，企业内不能直接修改。',
-        sub: '需要改动请联系服务商；买断（副本模式）的应用安装后可以自由修改。',
+        title: '「平台持续更新」的应用不能修改结构',
+        text: '这是从应用市场安装的「平台持续更新」应用，表单、审批和打印的结构由服务商统一维护和升级，企业内不能直接修改。',
+        sub: '需要改动请联系服务商；买断（一次性安装）的应用装好后可以自由修改。',
         items: [],
         actions: [{ label: '查看我的应用', to: '/app-market/my-apps' }],
       };
@@ -274,7 +274,7 @@ export function marketDialogView(p: MarketErrorPayload): MarketDialogView | null
       return {
         tone: 'warn',
         title: '还不能安装',
-        text: '下面这些检查没有通过，处理后再试：',
+        text: d.usage?.advice ? `下面这些检查没有通过。${d.usage.advice}` : '下面这些检查没有通过，处理后再试：',
         items,
         actions: [],
       };

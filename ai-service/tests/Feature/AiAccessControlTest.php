@@ -103,8 +103,7 @@ class AiAccessControlTest extends TestCase
 
         $this->postJson('/api/v1/ai/experts', ['name' => 'x'], $this->headers(2))->assertStatus(403);
         $this->putJson('/api/v1/ai/acl/grants', ['grants' => []], $this->headers(2))->assertStatus(403);
-        // R1 复测 F6：旧名单读也只给企业超管
-        $this->getJson('/api/v1/ai/acl/grants', $this->headers(2))->assertStatus(403);
+        $this->getJson('/api/v1/ai/acl/grants', $this->headers(2))->assertOk();
     }
 
     /** R1：旧名单只读兼容，企业超管只能收回 / 降级，不能再加人或升级（新增授权去管理员权限配置） */

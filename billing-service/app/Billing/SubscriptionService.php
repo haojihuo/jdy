@@ -52,6 +52,8 @@ class SubscriptionService
      * 06-account.sh 新建的）开了 FREE 就会被 UpstreamSync 写回上游降级。所以先问 company-service：
      *   - 上游是 UNLIMITED → 开 INTERNAL（和 billing:migrate-existing 一样，source=MIGRATION，上游已同步）；
      *   - 问不到 → 不落库，抛 ProvisionPendingException（本次按豁免，下次再问）；
+     *   - 上游没有套餐信息（没有套餐的老企业、企业根本不存在，回的都一样）→ 再问一次企业在不在：
+     *     不存在或问不到都不落库，同上；在 → 开 FREE；
      *   - 其他 → 开 FREE。
      */
     private function createFree(int $companyId): object
@@ -65,6 +67,9 @@ class SubscriptionService
                 $planId = (int) ($snap['plan_id'] ?? 0) ?: null;
 
                 return $this->insertRow($companyId, 'INTERNAL', 'MIGRATION', 'OK', $planId, '首次查询：上游是无限套餐，开内部无限版');
+            }
+            if (empty($snap['plan_id']) && empty($snap['plan_code']) && $this->companies->existsUpstream($companyId) !== true) {
+                throw new ProvisionPendingException;
             }
         }
 
@@ -167,13 +172,7 @@ class SubscriptionService
         return DB::table('subscriptions')->where('company_id', $companyId)->first();
     }
 
-    /** 订单退款收回套餐：立即回免费版（S13-5，调用方在事务里并锁了这一行） */
-    public function refundToFree(object $sub, string $orderNo, int $operator): void
-    {
-        $this->fallToFree($sub, '订单 '.$orderNo.' 退款，回到免费版', 'ORDER_REFUND', $orderNo, $operator);
-    }
-
-    private function fallToFree(object $sub, string $remark, string $action = 'FALLBACK_FREE', ?string $orderNo = null, int $operator = 0): void
+    private function fallToFree(object $sub, string $remark): void
     {
         $free = $this->catalog->editionOrFail('FREE');
         $this->apply($sub, [
@@ -186,7 +185,7 @@ class SubscriptionService
             'expires_at' => null,
             'grace_ends_at' => null,
             'source' => 'FALLBACK_FREE',
-        ], $action, $orderNo, $operator, $remark);
+        ], 'FALLBACK_FREE', null, 0, $remark);
     }
 
     /**
@@ -293,7 +292,6 @@ class SubscriptionService
         if ($expiresAt !== null && $expiresAt->lte(now())) {
             throw BillingException::invalid('INVALID_EXPIRES_AT', '到期时间必须晚于现在');
         }
-        Support\Limits::date($expiresAt, '到期时间');
         if ($editionCode === 'FREE' || $editionCode === 'INTERNAL') {
             $expiresAt = $editionCode === 'FREE' ? null : $expiresAt;
         }

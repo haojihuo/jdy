@@ -465,10 +465,7 @@ class PartnerOrderService
                 $to === 'PENALTY_INCOME' => null,
                 default => '入账到「'.($this->typed->type((string) $to)?->name ?? $to).'」',
             };
-            $label = (string) ($l['label'] ?? '');
-            // 早先的伙伴订单行把内部代码当成了名字（PARTNER_FEE / DEPOSIT / PREPAID）
-            $label = ['PARTNER_FEE' => '伙伴年费', 'DEPOSIT' => '保证金', 'PREPAID' => '预存款'][$label] ?? $label;
-            $out[] = ['label' => $label, 'amount_cents' => (int) ($l['amount_cents'] ?? 0), 'note' => $note];
+            $out[] = ['label' => (string) ($l['label'] ?? ''), 'amount_cents' => (int) ($l['amount_cents'] ?? 0), 'note' => $note];
         }
         if ($o->type === 'PENALTY') {
             $p = DB::table('penalties')->where('order_no', $o->order_no)->first();

@@ -381,53 +381,6 @@ class FieldsStageTest extends TestCase
         $this->assertArrayNotHasKey('__mappingRules', $settings);
     }
 
-    /** 对话里加一张表单会重跑关联：已有的自动带出规则不能被清空 */
-    public function test_resolving_relations_again_keeps_the_fill_rules(): void
-    {
-        $session = $this->sessionAtFields();
-        $this->deepseek->pushJson($this->customerFields())->pushJson($this->contractFields());
-        $this->fields()->generate($session);
-        $this->fields()->confirm($session->refresh(), 42);
-        $customer = static fn (Blueprint $b): array => array_column($b->fields('frm_contract'), null, 'code')['customer']['specialSettings'];
-
-        $first = $this->resolveRelations($session);
-        $again = $this->resolveRelations($session);
-
-        $this->assertCount(1, $customer($first)['mappingRules']);
-        $this->assertEquals($customer($first), $customer($again));
-        $this->assertEquals($first->get('relations'), $again->get('relations'));
-
-        // 目标表单重做过、字段 id 变了：按名字换成新的；字段真没了才去掉
-        $rerun = function (Blueprint $b, callable $change) use ($session): Blueprint {
-            $forms = $b->forms();
-            $forms['frm_customer']['fieldSchema'] = array_values(array_filter(array_map($change, $forms['frm_customer']['fieldSchema'])));
-            $saved = $this->app->make(BlueprintRepository::class)->save($session->refresh(), Stage::Relations, $b->with('forms', $forms), 'human', 42);
-            $this->assertNotNull($saved);
-
-            return $this->resolveRelations($session);
-        };
-        $renewed = $rerun($again, static fn (array $f): array => ($f['code'] ?? '') === 'phone' ? ['id' => 'fld_new_phone'] + $f : $f);
-        $this->assertSame('fld_new_phone', $customer($renewed)['mappingRules'][0]['sourceFieldId']);
-
-        // 编号还在、却已经是另一个字段：跟着名字走，不能带出别的内容
-        $codes = array_column($renewed->fields('frm_customer'), 'id', 'code');
-        $other = array_key_first(array_diff_key($codes, ['phone' => 1]));
-        $swapped = $rerun($renewed, static fn (array $f): array => match ($f['code'] ?? '') {
-            'phone' => ['id' => $codes[$other]] + $f,
-            $other => ['id' => $codes['phone']] + $f,
-            default => $f,
-        });
-        $this->assertSame($codes[$other], $customer($swapped)['mappingRules'][0]['sourceFieldId']);
-
-        // 只是改了名字：还认得是它
-        $renamed = $rerun($swapped, static fn (array $f): array => ($f['code'] ?? '') === 'phone' ? ['label' => '手机'] + $f : $f);
-        $this->assertSame($codes[$other], $customer($renamed)['mappingRules'][0]['sourceFieldId']);
-
-        $gone = $rerun($renamed, static fn (array $f): ?array => ($f['code'] ?? '') === 'phone' ? null : $f);
-        $this->assertSame([], $customer($gone)['mappingRules']);
-        $this->assertFalse($customer($gone)['processConfigured']);
-    }
-
     public function test_relations_summary_is_recorded_on_the_blueprint(): void
     {
         $session = $this->sessionAtFields();

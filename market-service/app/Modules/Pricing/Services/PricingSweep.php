@@ -44,10 +44,12 @@ final class PricingSweep
                     DB::table('mkt_products')->where('id', $p->id)->update(['price_status' => 'NEEDS_ADJUST', 'updated_at' => now()]);
                     $this->notifier->notify('market.price.needs_adjust', [['company_id' => (int) $p->owner_company_id, 'role' => 'SUPER_ADMIN']], [
                         'title' => '定价规则变更：「'.$p->title.'」价格需要调整', 'content' => '请在 '.$grace.' 天内按新规则调整价格，逾期将暂停销售',
-                        'link' => '/partner-center/market-pricing', 'ref' => 'pna:'.$p->id]);
+                        'link' => '/partner-center/pricing', 'ref' => 'pna:'.$p->id]);
                     $stats['flagged']++;
                 } elseif ($p->status === 'ON_SALE' && Clock::parse((string) $state->since)?->addDays((int) $state->grace_days) <= Clock::now()) {
-                    $this->sm->transition((int) $p->id, 'PAUSED', '价格不符合定价规则，宽限期已满', null, ['price' => true]);
+                    if (! $this->move((int) $p->id, 'PAUSED', '价格不符合定价规则，宽限期已满')) {
+                        continue;
+                    }
                     DB::table('mkp_adjust_states')->where('product_id', $p->id)->update(['paused_by_price' => true, 'updated_at' => now()]);
                     $stats['paused']++;
                 }
@@ -57,7 +59,9 @@ final class PricingSweep
             if ($state !== null || $p->price_status !== 'OK') {
                 DB::table('mkt_products')->where('id', $p->id)->update(['price_status' => 'OK', 'updated_at' => now()]);
                 if ($state !== null && $state->paused_by_price && $p->status === 'PAUSED') {
-                    $this->sm->transition((int) $p->id, 'ON_SALE', '价格已调整到规则范围内', null, ['price' => true]);
+                    if (! $this->move((int) $p->id, 'ON_SALE', '价格已调整到规则范围内')) {
+                        continue; // 平台限制销售等原因上不去：留着 mkp_adjust_states，下一轮再试（契约 61 §1.3）
+                    }
                     $stats['restored']++;
                 }
                 DB::table('mkp_adjust_states')->where('product_id', $p->id)->delete();
@@ -65,6 +69,20 @@ final class PricingSweep
         }
 
         return $stats;
+    }
+
+    /** 一个商品转不动不能中断整批 */
+    private function move(int $id, string $to, string $why): bool
+    {
+        try {
+            $this->sm->transition($id, $to, $why, null, ['price' => true]);
+
+            return true;
+        } catch (MarketException $e) {
+            Log::info('pricing_sweep.move_skip', ['product_id' => $id, 'to' => $to, 'code' => $e->errorCode, 'error' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     /** @return list<array> */

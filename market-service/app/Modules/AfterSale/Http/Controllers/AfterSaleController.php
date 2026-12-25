@@ -22,7 +22,6 @@ final class AfterSaleController extends Controller
     {
         $q = DB::table('mka_after_sales')->where('company_id', Ctx::companyId($r))->orderByDesc('id');
         $r->filled('status') && $q->where('status', $r->query('status'));
-        $r->filled('as_no') && $q->where('as_no', (string) $r->query('as_no')); // 通知里带的是售后单号
 
         return Api::ok(Api::page($q, $r, fn ($a) => AfterSales::shape($a)));
     }
@@ -63,7 +62,6 @@ final class AfterSaleController extends Controller
         $s = Ctx::requireSeller($r, 'sales', 'product_ops', 'partner_admin');
         $q = DB::table('mka_after_sales')->where('owner_partner_id', (int) $s['subject_id'])->orderByDesc('id');
         $r->filled('status') && $q->where('status', $r->query('status'));
-        $r->filled('as_no') && $q->where('as_no', (string) $r->query('as_no'));
 
         return Api::ok(Api::page($q, $r, fn ($a) => array_diff_key(AfterSales::shape($a), ['company_id' => 1])));
     }
@@ -98,7 +96,7 @@ final class AfterSaleController extends Controller
     public function adminIndex(Request $r): JsonResponse
     {
         $q = DB::table('mka_after_sales')->orderByDesc('id');
-        foreach (['status', 'kind', 'company_id', 'owner_partner_id', 'order_no', 'as_no'] as $f) {
+        foreach (['status', 'kind', 'company_id', 'owner_partner_id', 'order_no'] as $f) {
             $r->filled($f) && $q->where($f, $r->query($f));
         }
 

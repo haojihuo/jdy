@@ -10,7 +10,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * 微信小程序能力桥（overlay 新增文件）。见 MpBridgeServiceProvider 的路由说明。
@@ -91,11 +90,6 @@ class MpBridgeController extends Controller
     {
         if (! $this->configured()) {
             return $this->notConfigured();
-        }
-        // 每人每分钟 30 次。放在这里而不是路由的 throttle：网关的路由限流跑在登录校验前面，只认得出 IP，同一个办公室会互相挤占
-        $who = (int) $request->attributes->get('company_id', 0).':'.(int) $request->attributes->get('user_id', 0);
-        if (! RateLimiter::attempt('jdy2-mp-wxacode:'.$who, 30, static fn (): bool => true, 60)) {
-            return response()->json(['code' => 'MP_TOO_MANY', 'message' => '生成小程序码太频繁，请稍后再试。'], 429);
         }
         $page = trim((string) $request->query('page', 'pages/home/index'), '/');
         $scene = (string) $request->query('scene', '');

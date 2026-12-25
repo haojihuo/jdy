@@ -67,8 +67,8 @@ export const LICENSE_TYPE: Record<string, string> = {
 };
 
 export const INSTALL_MODE: Record<string, Meta> = {
-  COPY: { label: '副本', tone: 'info', desc: '装好后归你所有，可以自由修改；安装后不支持无理由退款' },
-  MANAGED: { label: '托管', tone: 'primary', desc: '由服务商持续升级维护，结构不能自行修改' },
+  COPY: { label: '一次性安装', tone: 'info', desc: '装好后归你所有，可以自由修改；安装成功后不支持退款' },
+  MANAGED: { label: '平台持续更新', tone: 'primary', desc: '由服务商持续升级维护，结构不能自行修改' },
 };
 
 export const LICENSE_STATE: Record<string, Meta> = {
@@ -126,10 +126,12 @@ export const LINE_STATUS: Record<string, Meta> = {
 };
 
 export const AFTERSALE_KIND: Record<string, Meta> = {
+  INSTALL_FAILED: { label: '安装失败', tone: 'info', desc: '没有装成功，全额退到企业余额' },
+  UNAVAILABLE: { label: '商品装不了了', tone: 'info', desc: '还没装成功，商品就下架或停止安装了，全额退到企业余额' },
+  REPAIR: { label: '报修', tone: 'info', desc: '装好以后用着有问题，请服务方修；不涉及退款' },
   UNUSED_REFUND: { label: '未安装退款', tone: 'info', desc: '已付款、还没安装，支付后 7 天内可全额退' },
-  INSTALL_FAILED: { label: '安装失败', tone: 'info', desc: '装不上或装完不能用，服务方先处理，处理不了退款' },
   QUALITY: { label: '质量问题', tone: 'info', desc: '与描述严重不符、无法使用，交付后 15 天内；服务方 48 小时内先修复' },
-  MANAGED_NO_REASON: { label: '托管无理由退', tone: 'info', desc: '托管模式安装后 7 天内、业务数据不超过 20 条，每个商品限 1 次；退款即卸载' },
+  MANAGED_NO_REASON: { label: '持续更新的无理由退', tone: 'info', desc: '安装后 7 天内、业务数据不超过 20 条，每个商品限 1 次；退款即卸载' },
   BUNDLE_PARTIAL: { label: '组合部分退', tone: 'info', desc: '只能退未安装的子项，并失去组合优惠' },
   SUB_CANCEL: { label: '订阅退订', tone: 'info', desc: '年付中途退订：已用月份按月付标价扣除，余额退回' },
 };
@@ -139,7 +141,7 @@ export const AFTERSALE_STATUS: Record<string, Meta> = {
   REPAIRING: { label: '修复中', tone: 'primary' },
   PARTNER_REJECTED: { label: '服务方已拒绝', tone: 'danger', desc: '7 天内可申请平台介入，逾期自动关闭' },
   PLATFORM_ARBITRATION: { label: '平台介入中', tone: 'warning' },
-  REFUND_REVIEW: { label: '待平台审核', tone: 'warning', desc: '退款已提交，平台审核一次后原路退回' },
+  REFUND_REVIEW: { label: '待平台审核', tone: 'warning', desc: '退款已提交，平台审核一次后退到企业余额' },
   REFUND_FAILED: { label: '退款异常', tone: 'danger', desc: '平台会重试或人工处理' },
   DONE: { label: '已退款', tone: 'success' },
   CLOSED: { label: '已关闭', tone: 'info' },

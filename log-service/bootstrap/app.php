@@ -20,9 +20,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // 只监听 127.0.0.1，前面只有网关和本机各服务
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
-        // 框架默认把限流排在最前面，那时还没认出是哪家企业、谁，所有人会共用一个计数；这里让认身份的先跑（S06-7）
-        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, RequireInternalToken::class);
-        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, RequireGatewayAdmin::class);
         $middleware->alias([
             'log.internal' => RequireInternalToken::class,
             'log.admin' => RequireGatewayAdmin::class,

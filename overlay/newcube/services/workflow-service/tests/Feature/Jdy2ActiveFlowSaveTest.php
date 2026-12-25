@@ -151,16 +151,69 @@ class Jdy2ActiveFlowSaveTest extends TestCase
         $this->assertStringContainsString('"user_id":9', $this->rows('flows')->first()->flow_json);
     }
 
-    /** 旧代码会失败：没人批就直接通过 */
-    public function test_node_without_approver_and_without_setting_pauses(): void
+    /** 没写过「审批人为空时」的节点：这次不改，和以前一样跳过（要不要改成暂停另外定） */
+    public function test_unset_empty_policy_is_unchanged(): void
     {
-        foreach ([null, ['autoApprove' => []], ['emptyPolicy' => '']] as $i => $advanced) {
-            $this->brokenActive([self::node([], $advanced)]);
-            $this->start("form{$i}")->assertSuccessful();
-            $this->assertSame('paused', $this->rows('instances')->last()->status, "case {$i}");
+        $this->brokenActive([self::node([], null)]);
+        $this->start('u')->assertSuccessful();
+        $this->assertSame('approved', $this->rows('instances')->last()->status);
+    }
+
+    /** @return array<string, array{0: array<int|string, mixed>}> 运行时会整条跳过、没人批就通过的写法 */
+    public static function skipped(): array
+    {
+        $branch = static fn (array $children): array => [['id' => 'c', 'type' => 'condition', 'name' => 'c', 'branches' => [['id' => 'b', 'isDefault' => true, 'children' => $children]]]];
+
+        return ['整个清空' => [[]], '不是节点' => [['x' => 1]], '类型不认识' => [[['id' => 'z', 'type' => 'zzz']]], '没有类型' => [[['id' => 'z']]],
+            '编号不从 0 开始' => [['5' => self::node([9])]], '分支里没有审批人' => [$branch([self::node([])])], '分支里类型不认识' => [$branch([['id' => 'z', 'type' => 'Approval']])]];
+    }
+
+    /** 旧代码会失败 */
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipped')]
+    public function test_a_flow_nobody_approves_cannot_be_active(array $nodes): void
+    {
+        $body = static fn (int $id): array => ['system_id' => 1, 'column_id' => 7, 'id' => $id, 'flow' => ['nodes' => $nodes]];
+        $id = $this->active([self::node([9])]);
+        $this->withHeaders(self::H)->postJson('/api/v1/approval-flows', $body($id))->assertStatus(422);
+        $this->assertStringContainsString('"user_id":9', $this->rows('flows')->first()->flow_json);
+        // 先存成草稿再启用，也不行
+        $draft = (int) $this->withHeaders(self::H)->postJson('/api/v1/approval-flows/versions', ['system_id' => 1, 'column_id' => 7])->json('id');
+        $this->withHeaders(self::H)->postJson('/api/v1/approval-flows', $body($draft));
+        $this->enable($draft)->assertStatus(422);
+        $this->start()->assertSuccessful();
+        $this->assertSame('running', $this->rows('instances')->last()->status);
+    }
+
+    /** 启用中的老流程里本来就有不认识的节点：再存时说清是哪个、怎么改；照着改了就能存 */
+    public function test_message_names_the_unknown_node_and_how_to_fix_it(): void
+    {
+        $bad = ['id' => 'z', 'type' => 'zzz', 'name' => '财务复核'];
+        $branch = ['id' => 'c', 'type' => 'condition', 'name' => 'c', 'branches' => [['id' => 'b', 'name' => '金额大于一万', 'isDefault' => true, 'children' => [self::node([9]), ['id' => 'y']]]]];
+        $this->brokenActive([self::node([9]), $bad, $branch]);
+        $id = (int) $this->rows('flows')->first()->id;
+        $m = (string) $this->save([self::node([9]), $bad, $branch], $id)->assertStatus(422)->json('message');
+        foreach (['主流程第 2 个节点「财务复核」系统不认识', '条件分支「金额大于一万」里第 2 个节点（没有名字）系统不认识', '重新打开流转设置', '加一个审批节点并选好审批人', '正在启用'] as $part) {
+            $this->assertStringContainsString($part, $m);
         }
-        $items = $this->withHeaders(self::H)->getJson('/api/v1/approval-flows/stuck?system_id=1&column_id=7')->assertOk()->json('items');
-        $this->assertCount(3, $items);
+        // 页面打开时会去掉这种节点；补上审批节点后就能存
+        $this->save([self::node([9]), self::node([8])], $id)->assertSuccessful();
+        // 从老版本复制一份能存成草稿，启用时同样提示
+        $this->brokenActive([self::node([9]), $bad]);
+        $new = (int) $this->withHeaders(self::H)->postJson('/api/v1/approval-flows/versions', ['system_id' => 1, 'column_id' => 7, 'copy_from_id' => (int) $this->rows('flows')->last()->id])->assertCreated()->json('id');
+        $this->assertStringContainsString('主流程第 2 个节点「财务复核」系统不认识', (string) $this->enable($new)->assertStatus(422)->json('message'));
+    }
+
+    /** 自动发布的做法：新建一版、写进去、启用，不受影响；旧版降为历史，内容不变 */
+    public function test_automatic_publishing_still_works(): void
+    {
+        $h = ['X-Jdy2-Flow-Check' => ''] + self::H;
+        $id = $this->active([self::node([9])]);
+        $new = (int) $this->withHeaders($h)->postJson('/api/v1/approval-flows/versions', ['system_id' => 1, 'column_id' => 7])->assertCreated()->json('id');
+        $this->save([self::node([8])], $new, 7, $h)->assertSuccessful();
+        $this->withHeaders($h)->postJson("/api/v1/approval-flows/{$new}/enable", ['system_id' => 1])->assertOk();
+        $this->withHeaders($h)->postJson("/api/v1/approval-flows/{$id}/enable", ['system_id' => 1])->assertOk(); // 回退：重新启用旧版
+        $this->assertSame(['active', 'history'], [$this->rows('flows')->firstWhere('id', $id)->status, $this->rows('flows')->firstWhere('id', $new)->status]);
+        $this->assertStringContainsString('"user_id":9', $this->rows('flows')->firstWhere('id', $id)->flow_json);
     }
 
     public function test_explicit_settings_still_apply(): void

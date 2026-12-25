@@ -329,9 +329,9 @@ export const MEMBERSHIP_OPS: Record<
 > = {
   'assign-plan': { label: '指派档位', dual: false, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED'] },
   extend: { label: '延期', dual: false, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED'] },
-  freeze: { label: '冻结', dual: false, danger: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED'] },
+  freeze: { label: '冻结', dual: true, danger: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED'] },
   unfreeze: { label: '解冻', dual: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED'] },
-  deactivate: { label: '停用', dual: false, danger: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED'] },
+  deactivate: { label: '停用', dual: true, danger: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED'] },
   restore: { label: '恢复', dual: false, allowed: ['DEACTIVATED'] },
   'force-exit': { label: '强制退出', dual: true, danger: true, allowed: ['ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED'] },
 };

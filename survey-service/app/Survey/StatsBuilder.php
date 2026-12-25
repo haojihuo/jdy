@@ -4,6 +4,7 @@ namespace App\Survey;
 
 use App\Models\Survey;
 use App\Models\SurveyResponse;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * 统计汇总：逐题分布 / 均值 / NPS / 矩阵交叉 / 排序平均名次 / 文本样例 + 日回收趋势。
@@ -11,9 +12,13 @@ use App\Models\SurveyResponse;
  */
 final class StatsBuilder
 {
-    /** @return array<string, mixed> */
-    public function build(Survey $survey): array
+    /**
+     * @param  Builder<SurveyResponse>|null  $query  只统计其中一部分（导出时按筛选范围）；null = 全部
+     * @return array<string, mixed>
+     */
+    public function build(Survey $survey, ?Builder $query = null, ?VersionBook $book = null): array
     {
+        $book ??= new VersionBook($survey);
         $schema = $survey->published_schema ?? $survey->schema;
         $questions = array_values(array_filter($schema['questions'] ?? [], fn ($q) => QuestionType::isAnswerable($q['type'])));
 
@@ -36,7 +41,7 @@ final class StatsBuilder
         $scores = [];
         $right = [];
 
-        $survey->responses()->orderBy('id')->chunk(500, function ($rows) use (&$acc, $questions, &$total, &$durationSum, &$durationN, &$byDay, &$byHour, $today, &$todayCount, &$loginCount, $isExam, &$scores, &$right): void {
+        ($query ?? $survey->responses()->getQuery())->reorder()->orderBy('id')->chunk(500, function ($rows) use (&$acc, $questions, $book, &$total, &$durationSum, &$durationN, &$byDay, &$byHour, $today, &$todayCount, &$loginCount, $isExam, &$scores, &$right): void {
             /** @var SurveyResponse $r */
             foreach ($rows as $r) {
                 $total++;
@@ -65,6 +70,13 @@ final class StatsBuilder
                 foreach ($questions as $q) {
                     $qid = $q['id'];
                     if (! array_key_exists($qid, $answers)) {
+                        continue;
+                    }
+                    // 改题型之前填的答案不能按新题型算，单独数出来
+                    $was = $book->question((int) $r->version, $qid)['type'] ?? $q['type'];
+                    if ($was !== $q['type'] || ! AnswerShape::fits($q['type'], $answers[$qid])) {
+                        $acc[$qid]['mismatched']++;
+
                         continue;
                     }
                     $this->accumulate($acc[$qid], $q, $answers[$qid], $others[$qid] ?? [], $r);
@@ -144,7 +156,7 @@ final class StatsBuilder
      */
     private function emptyAcc(array $q): array
     {
-        $a = ['answered' => 0, 'counts' => [], 'others' => [], 'sum' => 0.0, 'dist' => [], 'matrix' => [], 'rank_sum' => [], 'first' => [], 'samples' => []];
+        $a = ['answered' => 0, 'mismatched' => 0, 'counts' => [], 'others' => [], 'sum' => 0.0, 'dist' => [], 'matrix' => [], 'rank_sum' => [], 'first' => [], 'samples' => []];
         foreach ($q['options'] ?? [] as $o) {
             $a['counts'][$o['id']] = 0;
         }
@@ -246,6 +258,7 @@ final class StatsBuilder
             'type' => $q['type'],
             'title' => $q['title'],
             'answered' => $n,
+            'mismatched' => $a['mismatched'],
         ];
         switch ($q['type']) {
             case QuestionType::RADIO:

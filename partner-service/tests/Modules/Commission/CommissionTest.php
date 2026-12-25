@@ -174,31 +174,6 @@ class CommissionTest extends CoreTestCase
         $this->postJson('/api/v1/partner/commission/withdraw', ['amount_cents' => 1], $this->gw(100, 77, 'member'))->assertStatus(403);
     }
 
-    /** R18：提现申请先占额度——还没复核的提现从可提额里扣掉，挂不出超过余额的单子；驳回后额度回来 */
-    public function test_withdraw_requests_cannot_exceed_balance(): void
-    {
-        $this->activeMembership(100);
-        $this->wallets['PROMO_EARNINGS'] = 9975;
-        $this->billingHook = fn (string $method, string $path) => $path === '/typed-wallets/refund-to-cash'
-            ? Http::response(['code' => 'DUAL_REVIEW_REQUIRED', 'message' => '需要双人'], 409) : null;
-        $w = fn (int $amount, string $key) => $this->postJson('/api/v1/partner/commission/withdraw', ['amount_cents' => $amount, 'idempotency_key' => $key], $this->gw(100));
-        $w(5000, 'a')->assertOk()->assertJsonPath('data.status', 'REVIEW');
-        $w(3000, 'b')->assertOk();
-        $w(3000, 'c')->assertStatus(402)->assertJsonPath('code', 'INSUFFICIENT_BALANCE')
-            ->assertJsonPath('data.pending_cents', 8000)->assertJsonPath('data.withdrawable_cents', 1975);
-        $w(1975, 'd')->assertOk();
-        $w(1, 'e')->assertStatus(402);
-        $this->assertSame(9975, (int) collect(DB::table('pt_admin_requests')->where('action', 'WALLET_REFUND')->where('status', 'PENDING')->pluck('payload'))
-            ->sum(fn ($p) => json_decode((string) $p, true)['amount_cents']));
-        // 驳回一张，额度回来
-        $first = (int) DB::table('pt_admin_requests')->where('action', 'WALLET_REFUND')->orderBy('id')->value('id');
-        $this->postJson("/api/v1/partner/admin/reviews/{$first}/reject", ['note' => '不批'], $this->admin(903))->assertOk();
-        $w(5000, 'f')->assertOk();
-        // 别的企业、别的钱包不占用这家的额度
-        $this->assertSame(0, \App\Modules\Core\Services\WalletRefunds::pendingCents(101, 'PROMO_EARNINGS'));
-        $this->assertSame(0, \App\Modules\Core\Services\WalletRefunds::pendingCents(100, 'DEPOSIT'));
-    }
-
     public function test_menu_items(): void
     {
         $this->activeMembership(100);

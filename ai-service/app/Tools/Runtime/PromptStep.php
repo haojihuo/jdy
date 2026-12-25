@@ -38,8 +38,8 @@ class PromptStep
              * 看图按张计（ai_vision_images，契约 §3）：先向 billing 预留这几张，不够 402 原样透传；
              * 模型调用失败就释放，成功了提交。billing 不可用时放行（小操作），用量记待补账。
              */
-            return $this->billing->metered(
-                $ctx->companyId, 'ai_vision_images', (float) count($resolved->images), 'vision:'.bin2hex(random_bytes(12)),
+            return \App\Billing\ChargeScope::metered(
+                $this->billing, $ctx->companyId, 'ai_vision_images', (float) count($resolved->images), 'vision:'.bin2hex(random_bytes(12)),
                 fn (): array => $this->runRoute($def, $resolved, $ctx, $extraKnowledge, $route),
                 false, $ctx->userId, ['ref_type' => 'tool_'.$ctx->kind, 'detail' => ['images' => count($resolved->images), 'model' => $route['model'] ?? null]],
             );
@@ -75,13 +75,13 @@ class PromptStep
             $parsed = OutputNormalizer::extractJson($result->content);
             if ($parsed === null) {
                 if ($result->wasTruncated()) {
-                    throw ToolException::unavailable('模型输出被截断，请减少图片张数或拆分资料');
+                    throw ToolException::own('模型输出被截断，请减少图片张数或拆分资料');
                 }
                 Log::warning('ai.tool.unparsable', [
                     'company_id' => $ctx->companyId,
                     'model' => $route['model'] ?? null,
                     'attempt' => $attempt,
-                    'content' => mb_substr($result->content, 0, 2000),
+                    'content' => ErrorText::log($result->content, 2000),
                 ]);
                 $violations = ['返回的不是合法 JSON，请只输出一个 JSON 对象'];
             } else {

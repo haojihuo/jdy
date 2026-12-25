@@ -14,9 +14,11 @@ import {
   ElInputNumber,
   ElMessage,
   ElMessageBox,
+  ElOption,
   ElPagination,
   ElRadioButton,
   ElRadioGroup,
+  ElSelect,
   ElTabPane,
   ElTable,
   ElTableColumn,
@@ -44,6 +46,7 @@ import {
   createRefund,
   createWalletAdjustment,
   fetchAdminCredits,
+  fetchOrderRefundPreview,
   fetchRefunds,
   fetchTransfers,
   fetchWalletAdjustments,
@@ -62,6 +65,8 @@ import { jdy2ErrorMessage } from '@/utils/jdy2-error-message';
 import { jdy2IsSafeUrl } from '@/utils/jdy2-safe-url';
 import CompanyPicker from './components/company-picker.vue';
 import ReviewTable from './components/review-table.vue';
+import { CHANNEL_NAMES, billingErrorCode } from '@/components/billing/billing-format';
+import { refundConfirmText, refundDoneText } from './refund-text';
 import InvoiceAdmin from './components/invoice-admin.vue'; // H5 开票
 import { fetchInvoiceCounts } from '@/service/api/billing-invoice';
 
@@ -93,6 +98,8 @@ const adjustments = ref<BillingWalletAdjustment[]>([]);
 const credits = ref<BillingAdminCredit[]>([]);
 const transfers = ref<BillingTransfer[]>([]);
 const refunds = ref<BillingRefund[]>([]);
+/** 平台开关：套餐 / 资源包的订单退款退到企业余额并收回权益。跟着退款列表接口一起回，没回就是没开 */
+const refundToBalance = ref(false);
 const total = ref(0);
 /** 各标签的待审核数，挂在标签上做角标 */
 const pendingCount = reactive<Record<Tab, number>>({ adjustments: 0, credits: 0, transfers: 0, refunds: 0, invoices: 0 });
@@ -123,9 +130,12 @@ async function load() {
         res = await fetchTransfers(query());
         transfers.value = res.items as BillingTransfer[];
         break;
-      default:
-        res = await fetchRefunds(query());
-        refunds.value = res.items as BillingRefund[];
+      default: {
+        const list = await fetchRefunds(query());
+        refundToBalance.value = list.toBalance;
+        res = list;
+        refunds.value = list.items;
+      }
     }
     total.value = res.total;
     if (statusFilter.value === 'PENDING') pendingCount[activeTab.value] = res.total;
@@ -149,6 +159,7 @@ async function loadPendingCounts() {
     const r = results[i];
     if (r.status === 'fulfilled') pendingCount[tab] = r.value.total;
   });
+  if (results[3].status === 'fulfilled') refundToBalance.value = results[3].value.toBalance;
   // H5 开票：待审核 + 待开票 + 待红冲（不是开票审核人时接口 403，角标不显示）
   fetchInvoiceCounts()
     .then((c) => {
@@ -225,8 +236,12 @@ async function onApprove(row: BillingReviewable & { amount_cents: number }) {
     if (!(await confirmApprove(`通过后立即给「${company}」现金入账 ${formatCents(row.amount_cents)}。`))) return;
     await runReview(row, () => approveAdminCredit(row.id), '已通过，已入账');
   } else if (activeTab.value === 'refunds') {
-    if (!(await confirmApprove(`通过后从「${company}」现金余额退款 ${formatCents(row.amount_cents)}（原路返回）。`))) return;
-    await runReview(row, () => approveRefund(row.id), '已通过，退款已发起');
+    const r = row as BillingRefund;
+    const money = formatCents(r.amount_cents);
+    // 平台没开「订单退款退到余额」时，普通退款照原来的说法
+    const isNew = refundToBalance.value || r.kind === 'ORDER';
+    if (!(await confirmApprove(isNew ? refundConfirmText(r, company, money) : `通过后从「${company}」现金余额退款 ${money}（原路返回）。`))) return;
+    await runReview(row, () => approveRefund(row.id), isNew ? refundDoneText(r, money) : '已通过，退款已发起');
   }
 }
 
@@ -259,8 +274,21 @@ const createDialog = reactive({
     gift_expires_at: '' as string,
     voucher: '',
     order_no: '',
+    reason_code: '',
+    evidence_note: '',
   },
 });
+
+/** 手工退款的原因，和服务端 FinanceService::REFUND_REASONS 一致；市场订单的退款走「市场售后与赔付 → 特批退款」 */
+const REFUND_REASONS: { value: string; label: string; proof: string }[] = [
+  { value: 'BALANCE_WITHDRAW', label: '客户要取出余额', proof: '客户申请记录' },
+  { value: 'DUPLICATE_CHARGE', label: '重复扣款', proof: '两笔付款记录的单号' },
+  { value: 'WRONG_CHARGE', label: '扣错、多扣', proof: '扣款单号' },
+  { value: 'RENEWAL_NO_NOTICE', label: '没提醒就续费', proof: '通知记录' },
+  { value: 'LEGAL', label: '法院、监管要求', proof: '文书编号' },
+  { value: 'CHARGEBACK', label: '支付渠道拒付', proof: '渠道通知编号' },
+  { value: 'OTHER', label: '其他', proof: '有凭证的写上' },
+];
 
 const createTitle = computed(
   () => ({ adjustment: '发起调账', credit: '发起后台入账', refund: '发起退款' })[createDialog.kind],
@@ -277,7 +305,33 @@ function openCreate(kind: CreateKind) {
   f.gift_expires_at = '';
   f.voucher = '';
   f.order_no = '';
+  f.reason_code = '';
+  f.evidence_note = '';
   createDialog.visible = true;
+}
+
+// 订单退款试算：只给建议，不自动填金额
+const refundPreview = ref<Api.BillingAdmin.OrderRefundPreview | null>(null);
+let previewSeq = 0;
+watch(
+  () => [createDialog.visible, createDialog.form.company_id, createDialog.form.order_no],
+  () => {
+    previewSeq += 1; // 换了企业或单号，还在路上的旧结果作废
+    refundPreview.value = null;
+  },
+);
+
+async function previewRefund() {
+  const f = createDialog.form;
+  if (!f.company_id) return;
+  previewSeq += 1;
+  const seq = previewSeq;
+  try {
+    const p = await fetchOrderRefundPreview(f.company_id, f.order_no.trim());
+    if (seq === previewSeq) refundPreview.value = p;
+  } catch (err) {
+    if (seq === previewSeq) ElMessage.error(jdy2ErrorMessage(err, '试算失败'));
+  }
 }
 
 async function submitCreate() {
@@ -295,6 +349,16 @@ async function submitCreate() {
     ElMessage.warning('请填写原因');
     return;
   }
+  if (createDialog.kind === 'refund') {
+    let miss = '';
+    if (!f.reason_code) miss = '请选退款原因';
+    else if (f.reason_code === 'OTHER' && f.reason.trim().length < 20) miss = '选「其他」时，原因说明不能少于 20 个字';
+    else if (f.reason_code !== 'OTHER' && !f.evidence_note.trim()) miss = '请写明凭证';
+    if (miss) {
+      ElMessage.warning(miss);
+      return;
+    }
+  }
   createDialog.saving = true;
   try {
     if (createDialog.kind === 'adjustment') {
@@ -308,7 +372,23 @@ async function submitCreate() {
     } else if (createDialog.kind === 'credit') {
       await createAdminCredit({ company_id: f.company_id, amount_cents: cents, reason: f.reason.trim(), voucher: f.voucher.trim() || null });
     } else {
-      await createRefund({ company_id: f.company_id, amount_cents: cents, reason: f.reason.trim(), order_no: f.order_no.trim() || null });
+      const input = { company_id: f.company_id, amount_cents: cents, reason: f.reason.trim(), order_no: f.order_no.trim() || null, reason_code: f.reason_code, evidence_note: f.evidence_note.trim() || null };
+      try {
+        await createRefund(input);
+      } catch (err) {
+        // 套餐不能自动收回的订单，财务确认已人工处理才能提交
+        if (billingErrorCode(err) !== 'REFUND_ENTITLEMENT_MANUAL') throw err;
+        const ok = await ElMessageBox.confirm(jdy2ErrorMessage(err, '这张订单的套餐不能自动收回'), '需要人工处理套餐', {
+          confirmButtonText: '套餐已人工处理，提交',
+          cancelButtonText: '先去处理',
+          type: 'warning',
+        }).then(
+          () => true,
+          () => false,
+        );
+        if (!ok) return;
+        await createRefund({ ...input, entitlement_handled: true });
+      }
     }
     ElMessage.success('已提交，请另一位平台管理员审核');
     createDialog.visible = false;
@@ -502,8 +582,9 @@ onMounted(refreshAll);
         @reject="onReject"
       >
         <template #extra="{ row }">
-          现金退款<span v-if="row.order_no" class="muted"> · {{ row.order_no }}</span>
-          <span v-if="row.channel" class="muted"> · {{ row.channel }}</span>
+          {{ row.kind === 'ORDER' ? '订单退款（退到余额）' : '现金退款' }}<span v-if="row.order_no" class="muted"> · {{ row.order_no }}</span>
+          <span v-if="row.kind === 'ORDER' && row.entitlement_note" class="muted"> · {{ row.entitlement_note }}</span>
+          <span v-if="row.kind !== 'ORDER' && row.channel" class="muted"> · {{ refundToBalance ? (CHANNEL_NAMES[row.channel] ?? row.channel) : row.channel }}</span>
           <span v-if="row.status === 'PROCESSING'" class="muted"> · 已通过，正在原路退回{{ row.channel_error ? `：${row.channel_error}` : '' }}</span>
           <span v-else-if="row.channel_error" class="muted"> · {{ row.channel_error }}</span>
         </template>
@@ -610,9 +691,37 @@ onMounted(refreshAll);
           <ElInput v-model="createDialog.form.voucher" maxlength="100" placeholder="如：银行流水号 / 合同号" />
         </ElFormItem>
         <ElFormItem v-if="createDialog.kind === 'refund'" label="关联单号">
-          <ElInput v-model="createDialog.form.order_no" maxlength="64" placeholder="原充值单号（选填，用于原路退回）" />
+          <template v-if="refundToBalance">
+            <ElInput v-model="createDialog.form.order_no" maxlength="64" placeholder="充值单号，或套餐 / 资源包订单号（选填）" />
+            <div class="muted">
+              填订单号：钱退到企业余额，同时收回套餐或资源包。填充值单号或不填：从余额扣掉，退回客户原来的付款方式；对公转账的由财务线下打款。
+            </div>
+            <ElButton v-if="createDialog.form.company_id && createDialog.form.order_no.trim()" link type="primary" @click="previewRefund">按订单试算</ElButton>
+            <div v-if="refundPreview" class="muted">
+              建议退 {{ formatCents(refundPreview.suggested_cents) }}（没用掉的部分），最多可退 {{ formatCents(refundPreview.refundable_cents) }}。{{
+                refundPreview.entitlement_note
+              }}
+            </div>
+          </template>
+          <ElInput v-else v-model="createDialog.form.order_no" maxlength="64" placeholder="原充值单号（选填，用于原路退回）" />
         </ElFormItem>
-        <ElFormItem label="原因" required>
+        <template v-if="createDialog.kind === 'refund'">
+          <ElFormItem label="退款原因" required>
+            <ElSelect v-model="createDialog.form.reason_code" placeholder="选一个" class="w-full">
+              <ElOption v-for="r in REFUND_REASONS" :key="r.value" :value="r.value" :label="r.label" />
+            </ElSelect>
+          </ElFormItem>
+          <ElFormItem label="凭证" :required="createDialog.form.reason_code !== 'OTHER'">
+            <ElInput
+              v-model="createDialog.form.evidence_note"
+              type="textarea"
+              :rows="2"
+              maxlength="1000"
+              :placeholder="REFUND_REASONS.find((r) => r.value === createDialog.form.reason_code)?.proof ?? '先选原因'"
+            />
+          </ElFormItem>
+        </template>
+        <ElFormItem :label="createDialog.kind === 'refund' ? '说明' : '原因'" required>
           <ElInput v-model="createDialog.form.reason" type="textarea" :rows="3" maxlength="200" />
         </ElFormItem>
       </ElForm>

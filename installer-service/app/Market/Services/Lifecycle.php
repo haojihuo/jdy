@@ -61,12 +61,12 @@ class Lifecycle
     }
 
     /** 客户现状的镜像包（沿用安装时的业务键，COPY 升级的 ours、升级前快照、数据导出的配置快照都用它） */
-    public function mirror(object $inst, PortablePackage $base, PortContext $pc, ?LogicalPackage $prodNow = null): PortablePackage
+    public function mirror(object $inst, PortablePackage $base, PortContext $pc, ?LogicalPackage $prodNow = null, bool $ownById = false): PortablePackage
     {
         $prodNow ??= $this->prodNow($inst);
         $installed = $this->installations->keys((int) $inst->id);
         $res = (new Portabilizer($this->ports->assets($pc)))->export($prodNow, [
-            'mode' => ExportScope::MIRROR, 'kind' => $base->kind() === 'template.form' ? 'template.form' : 'system', 'previous_keys' => $installed, 'roles' => $this->roles($base, $inst),
+            'mode' => ExportScope::MIRROR, 'kind' => $base->kind() === 'template.form' ? 'template.form' : 'system', 'previous_keys' => $installed, 'own_by_id' => $ownById, 'roles' => $this->roles($base, $inst),
             'package' => (array) ($base->manifest['package'] ?? []),
         ], $this->ports->registry($pc, true)->all());
 

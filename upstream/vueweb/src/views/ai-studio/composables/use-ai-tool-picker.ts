@@ -1,6 +1,7 @@
 import { type Ref, computed, ref } from 'vue';
 import type { AiStudioView } from '@/service/api/ai-studio';
 import { type AiTool, fetchAiTools } from '@/service/api/ai-tools';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 工作台里「把 AI 小工具挂到表单上」的两条入口都从这里取数据：
@@ -25,10 +26,13 @@ export interface ToolPickChip {
   formKey: string;
 }
 
+/** 关着时原样是「 AI 小工具」（前面有个空格），一个字都不变 */
+const toolWord = () => (extName.enabled ? extName.full : ` ${extName.full}`);
+
 /** 说给模型听的那句话：工具名 + id 都给，模型照抄 toolId 不会错 */
 export function composeBindInstruction(chip: ToolPickChip, formName: string, userText: string): string {
   const where = chip.formKey && formName ? `挂到「${formName}」表单上` : '挂到合适的表单上';
-  const head = `把 AI 小工具「${chip.tool.name}」（toolId=${chip.tool.id}）${where}`;
+  const head = `把${toolWord()}「${chip.tool.name}」（toolId=${chip.tool.id}）${where}`;
   const tail = userText.trim();
   return tail ? `${head}。${tail}` : `${head}，出参回填到同名字段，没有的字段新建。`;
 }
@@ -68,7 +72,8 @@ export function useAiToolPicker(view: Ref<AiStudioView | null | undefined>) {
    */
   const suggestions = computed<AiToolSuggestion[]>(() => {
     const v = view.value;
-    if (!v || !imageTools.value.length) return [];
+    // 扩展中心开着时由对话里的「可以加的扩展」统一问，这里不再重复提
+    if (extName.enabled || !v || !imageTools.value.length) return [];
     const out: AiToolSuggestion[] = [];
     v.columns
       .filter((column) => column.node_type === 'form' || column.node_type === 'flow_form')

@@ -48,6 +48,7 @@ Route::prefix('v1/internal/market')->middleware('market.internal')->group(functi
 Route::prefix('v1/internal/market')->middleware(['internal.token:installer', 'throttle:market-internal'])->group(function () {
     Route::post('installer-events', [I::class, 'installerEvents']);
     Route::match(['get', 'post'], 'install-token/verify', [I::class, 'verifyInstallToken']);
+    Route::get('install-check', [I::class, 'installCheck']); // 契约 61 §6.2：installer 真正开始装之前再问一次
 });
 
 // MD 安全复核（P1）：套餐赠品会给任意企业开 GIFT 授权，只有 billing 能调——只认 billing 专用口令 MARKET_BILLING_CALLBACK_TOKEN

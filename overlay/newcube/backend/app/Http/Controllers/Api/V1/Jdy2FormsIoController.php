@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\Jdy2FormsGuardSupport;
-use App\Support\Jdy2\GatewayIdentity;
 use App\Services\SystemApps\DesignableSystemAuthorizer;
 use App\Support\Jdy2\Jdy2LogSpool;
 use Illuminate\Http\Client\Response as ClientResponse;
@@ -46,11 +44,6 @@ class Jdy2FormsIoController extends Controller
     public function saveSettings(Request $request): JsonResponse
     {
         $request->validate(['export_scope' => 'required|string|in:admins,readers']);
-        // 「谁能导出」是表单设置，和保存表单设计同一个权限：只有查看设计的管理员不能改（S05-11）
-        if (! GatewayIdentity::isSuperAdmin((int) $request->attributes->get('company_id', 0), (int) $request->attributes->get('user_id', 0))
-            && ! Jdy2FormsGuardSupport::hasDesignerMaintain($request)) {
-            return response()->json(['code' => 'FORM_IO_ADMIN_REQUIRED', 'message' => '没有表单设计器维护权限，不能修改导出权限'], 403);
-        }
         $res = $this->handle($request, 'PUT', '/io-settings', 20);
         if ($res->getStatusCode() === 200) {
             $d = (array) ($res->getData(true)['data'] ?? []);

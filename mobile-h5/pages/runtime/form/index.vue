@@ -3,10 +3,12 @@
 		<view v-if="loading" class="state-wrap">
 			<text class="state-text">加载中…</text>
 		</view>
-		<view v-else-if="loadError" class="state-wrap" @click="onRetryLoad">
-			<text class="state-text">{{ loadError }}</text>
-			<text v-if="canRetryLoad" class="state-retry">点击重试</text>
-		</view>
+		<column-state v-else-if="loadError" :system-id="isFieldCode ? '' : routeParams.systemId" :column-id="routeParams.columnId" :message="loadError" @retry="onReloadForm">
+			<view class="state-wrap" @click="onRetryLoad">
+				<text class="state-text">{{ loadError }}</text>
+				<text v-if="canRetryLoad" class="state-retry">点击重试</text>
+			</view>
+		</column-state>
 		<template v-else>
 			<scroll-view scroll-y class="container-wrapped">
 				<view class="container">
@@ -22,6 +24,7 @@
 							:form-mode="routeParams.mode"
 							empty-text="暂无表单字段"
 							:form-data="formData"
+							@ext-busy="recognizing = $event"
 						/>
 						<view class="form-bottom-space"></view>
 					</view>
@@ -41,7 +44,10 @@
 					type="primary"
 					:disabled="submitting"
 					@click="onSubmit"
-				>{{ submitting ? '提交中…' : '提交' }}</button>
+				>{{ submitting ? '提交中…' : recognizing ? '不等了，直接提交' : '提交' }}</button>
+			</view>
+			<view v-else-if="canStartEdit" class="submit-btn">
+				<button class="btn-submit" type="primary" @click="onStartEdit">编辑</button>
 			</view>
 
 			<view
@@ -60,7 +66,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, provide, shallowRef } from 'vue'
+import { ref, reactive, computed, provide, shallowRef, watch } from 'vue'
 // #ifdef H5
 import { shareLink } from '@/utils/mp/share.js'
 // #endif
@@ -75,8 +81,10 @@ import {
 	patchFormInstance,
 	parseRecordPayload,
 	parseCanCreate,
-	buildRuntimeFormShareUrl
+	buildRuntimeFormShareUrl,
+	buildRuntimeFormUrl
 } from '@/api/form.js'
+import { fetchSystemColumnList } from '@/api/system-column.js'
 import {
 	fetchFieldCodeDetail,
 	resolveFieldCodeErrorMessage,
@@ -102,6 +110,8 @@ import {
 } from './runtime-form.js'
 import { flattenRuntimeFields } from '@/utils/form-runtime/schema/runtime-field-tree.js'
 import { useRuntimeDefaults } from './use-runtime-defaults.js'
+import ColumnState from '@/components/column-state/column-state.vue'
+import { leaveFormForProduct } from '@/utils/app/product-home.js'
 import { readApprovalStartProblem, showApprovalStartProblem } from '@/utils/approval/start-result.js'
 import goldenMinimal from '../../../doc/fixtures/golden-minimal.json'
 import goldenInputTextVariants from '../../../doc/fixtures/golden-input-text-variants.json'
@@ -109,6 +119,8 @@ import goldenTextareaNumber from '../../../doc/fixtures/golden-textarea-number.j
 import goldenDateTime from '../../../doc/fixtures/golden-date-time.json'
 import goldenDateRange from '../../../doc/fixtures/golden-date-range.json'
 import goldenOptions from '../../../doc/fixtures/golden-options.json'
+import { readCounterError, readCounterWarnings, readUnsure } from '@/utils/form-runtime/counter-errors.js'
+import { lockCounterFields } from '@/utils/form-runtime/counter-fields.js'
 import goldenRelation from '../../../doc/fixtures/golden-relation.json'
 import goldenOrgFields from '../../../doc/fixtures/golden-org-fields.json'
 import goldenMediaFields from '../../../doc/fixtures/golden-media-fields.json'
@@ -133,13 +145,17 @@ const routeParams = reactive({
 
 provide('runtimeUploadScope', () => ({
 	systemId: routeParams.systemId,
-	columnId: routeParams.columnId
+	columnId: routeParams.columnId,
+	recordId: routeParams.recordId
 }))
 
 const loading = ref(false)
 const loadError = ref('')
 const lastLoadError = ref(null)
 const submitting = ref(false)
+/** 照片正在识别；提交不等它 */
+const recognizing = ref(false)
+watch(loading, () => { recognizing.value = false })
 const canCreate = ref(false)
 const canEdit = ref(false)
 const canView = ref(false)
@@ -150,6 +166,8 @@ const formData = reactive({})
 const buttonConfig = reactive({ submit: true, draft: false })
 // 打开的是草稿：提交后要说「提交成功」，不是「保存成功」
 let openedDraft = false
+/** 打开时读到的修改时间，保存时原样带回去 */
+let openedUpdatedAt = ''
 
 provide('runtimeFlatFields', runtimeFlatFields)
 
@@ -160,8 +178,12 @@ const editable = computed(() => {
 })
 const isFieldCode = computed(() => routeParams.qrType === FIELD_CODE_QR_TYPE)
 const showSubmit = computed(() => editable.value && buttonConfig.submit !== false)
+/** 正在改一张已经提交的普通单子：不能再变回草稿，只留「提交」 */
+const submittedPlain = ref(false)
 /** 设计器开了「草稿」才显示，新增和编辑都可以存（对齐 PC） */
-const showDraft = computed(() => editable.value && buttonConfig.draft)
+const showDraft = computed(() => editable.value && buttonConfig.draft && !submittedPlain.value)
+/** 只读打开（多半是从消息点进来的）、本人又能改：给一个「编辑」，不用回列表再找一遍 */
+const canStartEdit = ref(false)
 const showFooter = computed(() => showSubmit.value || showDraft.value)
 const canRetryLoad = computed(() => isFieldCode.value && isFieldCodeRetryableError(lastLoadError.value))
 
@@ -219,7 +241,7 @@ const loadDefinition = async () => {
 
 	definitionId.value = defId ? String(defId) : ''
 
-	await applySchemaToForm(fieldSchema, buttons, title)
+	await applySchemaToForm(lockCounterFields(fieldSchema, payload?.counter_fields), buttons, title)
 
 	if (!definitionId.value && !routeParams.fixture) {
 		loadError.value = '未获取到表单 definition_id'
@@ -344,6 +366,23 @@ const loadFieldCodePage = async () => {
 	}
 }
 
+/** 是不是普通表单（流程表单提交后另有规矩）；查不到按不是算，不影响看单据、改单据 */
+const isPlainForm = async () => {
+	try {
+		const res = await fetchSystemColumnList(routeParams.systemId)
+		const list = Array.isArray(res) ? res : res?.items || res?.data || []
+		return list.find((c) => String(c.id) === routeParams.columnId)?.node_type === 'form'
+	} catch {
+		return false
+	}
+}
+
+/** 换成编辑页，不往上叠：改完返回就回到来的地方 */
+const onStartEdit = () => {
+	const url = buildRuntimeFormUrl({ ...routeParams, mode: 'edit' })
+	if (url) uni.redirectTo({ url })
+}
+
 const loadRecordPage = async () => {
 	if (!routeParams.systemId || !routeParams.columnId || !routeParams.recordId) {
 		loadError.value = '缺少 systemId、columnId 或 recordId'
@@ -354,6 +393,8 @@ const loadRecordPage = async () => {
 	loadError.value = ''
 	canEdit.value = false
 	canView.value = false
+	canStartEdit.value = false
+	submittedPlain.value = false
 	runtimeFields.value = []
 	definitionId.value = ''
 
@@ -386,6 +427,13 @@ const loadRecordPage = async () => {
 			mongoInstanceId: routeParams.recordId
 		})
 		openedDraft = recordPayload?.status === 'draft'
+		openedUpdatedAt = recordPayload?.updated_at || ''
+		if (routeParams.mode === 'view' && parseRecordAccess(accessPayload, 'edit')) {
+			isPlainForm().then((plain) => { canStartEdit.value = plain })
+		}
+		if (routeParams.mode === 'edit' && buttonConfig.draft && recordPayload?.status === 'submitted') {
+			submittedPlain.value = await isPlainForm()
+		}
 		const recordValues = parseRecordPayload(recordPayload)
 		applyRecordToModel(runtimeFields.value, recordValues, formData, { fillEmptySubform: routeParams.mode === 'edit' })
 		rememberLoadedRecord()
@@ -427,8 +475,9 @@ const validateForm = (submitMode) => {
 	return true
 }
 
-/** 从数据列表进来的回列表（列表回到前台会自己刷新），其余回首页 */
-const leaveAfterSubmit = () => {
+/** 开了产品首页的去「提交好了」页；否则从数据列表进来的回列表（列表回到前台会自己刷新），其余回首页 */
+const leaveAfterSubmit = async (created = null) => {
+	if (await leaveFormForProduct(routeParams, created)) return
 	const goHome = () => uni.reLaunch({ url: '/pages/home/index' })
 	if (routeParams.source === 'list' && getCurrentPages().length > 1) {
 		uni.navigateBack({ fail: goHome })
@@ -436,6 +485,12 @@ const leaveAfterSubmit = () => {
 	}
 	goHome()
 }
+
+/** 新填的、草稿转提交的才算「新提交」；改旧单子不算 */
+const newlySubmitted = (saved) => (routeParams.mode === 'edit' && !openedDraft ? null : saved || {})
+
+// 上次保存没等到结果
+let unsure = false
 
 const submitForm = async (submitMode = 'submit') => {
 	if (submitting.value) return
@@ -469,7 +524,8 @@ const submitForm = async (submitMode = 'submit') => {
 				mongoInstanceId: routeParams.recordId,
 				submit_mode: submitMode,
 				root_values,
-				subform_values
+				subform_values,
+				expected_updated_at: openedUpdatedAt
 			})
 		} else {
 			saved = await createFormInstance({
@@ -483,26 +539,46 @@ const submitForm = async (submitMode = 'submit') => {
 		}
 		if (submitMode === 'draft') {
 			uni.showToast({ title: '已存草稿，可在列表「草稿」里接着填', icon: 'none' })
-			setTimeout(leaveAfterSubmit, 1200)
+			setTimeout(() => leaveAfterSubmit(), 1200)
 			return
 		}
 		// 数据存上了但审批没发起（条件都不符合等）：说清原因再离开。留在本页再点一次会多建一条
 		const startProblem = readApprovalStartProblem(saved)
 		if (startProblem) {
 			await showApprovalStartProblem(startProblem)
-			leaveAfterSubmit()
+			leaveAfterSubmit(newlySubmitted(saved))
+			return
+		}
+		// 照常存上了、但有数超出范围：说清再离开
+		const counterNote = readCounterWarnings(saved)
+		if (counterNote) {
+			await new Promise((resolve) => uni.showModal({ title: '已提交，请留意', content: counterNote, showCancel: false, complete: resolve }))
+			leaveAfterSubmit(newlySubmitted(saved))
 			return
 		}
 		uni.showToast({
 			title: routeParams.mode === 'edit' && !openedDraft ? '保存成功' : '提交成功',
 			icon: 'success'
 		})
-		setTimeout(leaveAfterSubmit, 500)
+		setTimeout(() => leaveAfterSubmit(newlySubmitted(saved)), 500)
 	} catch (e) {
 		submitting.value = false
+		const lost = readUnsure(e, unsure)
+		unsure = e?.code === 'COUNTER_NO_ANSWER' || Boolean(lost)
+		if (lost) return uni.showModal({ ...lost, showCancel: false })
+		// 自动加减拦下：写清哪一项不够（规则允许时才有还剩多少）；填的内容还在本页
+		const counterError = readCounterError(e)
+		if (counterError) {
+			const { saved: done, ...tip } = counterError
+			await new Promise((resolve) => uni.showModal({ ...tip, showCancel: false, complete: resolve }))
+			if (done) leaveAfterSubmit()
+			return
+		}
 		// jdy2-z2: 表单校验规则拦下（422 FORM_RULE_VIOLATION）时把全部错误一次列出来，toast 只放得下一句
 		const jdy2RuleErrors = e?.code === 'FORM_RULE_VIOLATION' && Array.isArray(e?.body?.data?.errors) ? e.body.data.errors : []
 		if (jdy2RuleErrors.length > 1) return uni.showModal({ title: '数据校验未通过', content: jdy2RuleErrors.map((x) => x?.message).filter(Boolean).slice(0, 10).join('\n'), showCancel: false })
+		// 打开以后别人改过：填的内容留在页面上，不自动重发；提示要看得清，不用一闪就没的 toast
+		if (e?.code === 'INSTANCE_STALE') return uni.showModal({ title: '没有保存', content: `${e.message}。\n请先记下您填的内容，再重新打开这张单子。`, showCancel: false, confirmText: '知道了' })
 		uni.showToast({ title: e?.message || '操作失败', icon: 'none' })
 	}
 }
@@ -513,6 +589,13 @@ const onSaveDraft = () => submitForm('draft')
 const onRetryLoad = () => {
 	if (!canRetryLoad.value || loading.value) return
 	loadFieldCodePage()
+}
+
+/** 没加载出来，按原来的方式再打开一次 */
+const onReloadForm = () => {
+	if (loading.value) return
+	if (routeParams.mode === 'edit' || routeParams.mode === 'view') loadRecordPage()
+	else loadCreatePage()
 }
 
 const onCopyShareLink = () => {

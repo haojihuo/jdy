@@ -68,7 +68,7 @@ async function unbind() {
   try {
     await ElMessageBox.confirm(
       '解绑后，员工从公众号进来要自己输手机号和密码；以后想再绑，要从头走一遍。' +
-        '公众号底部的菜单不会自动消失，需要换回原来的菜单，请先取消，点「恢复旧菜单」，或在微信后台自己改。' +
+        '公众号底部的菜单不会自动消失，需要换回原来的菜单，请先取消，点「恢复旧菜单」，或在微信公众平台自己改。' +
         '二维码和手机端的使用不受影响。',
       '确定解绑公众号？',
       {
@@ -163,7 +163,7 @@ async function unbind() {
     <template v-else-if="bind">
       <dl class="wxb-card__facts">
         <div>
-          <dt>开发者ID(AppID)</dt>
+          <dt>AppID</dt>
           <dd>{{ bind.appid }}</dd>
         </div>
         <div>

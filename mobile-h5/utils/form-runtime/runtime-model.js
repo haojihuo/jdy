@@ -32,6 +32,7 @@ import {
 	parseMemberValue
 } from '../field/org-field.js'
 import { SKIP_VALIDATE_TYPES, SKIP_PAYLOAD_TYPES } from './constants.js'
+import { voiceInputBusyMessage } from '../voice-input/busy.js'
 import {
 	getPreviewFieldShellVisible,
 	getPreviewRelationRuleVisible,
@@ -320,6 +321,9 @@ function walkFieldSlots(tree, formData, lookup, visitor) {
 
 /** 还在上传的文件没有编号和地址，这时保存会丢附件：提交、存草稿、审批里保存都要拦。提示框只有两行，文案要短 */
 export function findUploadingFieldMessage(tree, formData, allFields) {
+	// 语音还没转完也先拦住，不然刚说的那句没填进来就提交走了
+	const voiceBusy = voiceInputBusyMessage()
+	if (voiceBusy) return voiceBusy
 	const lookup = allFields || flattenRuntimeFields(tree)
 	let message = ''
 	walkFieldSlots(tree, formData, lookup, ({ field, record, subform, rowIndex }) => {

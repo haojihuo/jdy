@@ -126,9 +126,9 @@ class RichHtmlSanitizerTest extends TestCase
     /** 改动确实接到了写入口上：照 FormInstanceWriteValuesTest 的办法调 prepareWriteValues */
     public function test_wired_into_every_instance_write(): void
     {
-        // G3 12-19：接入 FormInstanceService 的补丁 99z-rich-text-safe.mjs 由 G1 负责；没打上之前这一条先跳过（打上后自动恢复检查）
+        // 补丁不在就是漏洞还开着，必须失败，不准跳过
         if (! str_contains((string) file_get_contents((new \ReflectionClass(\App\Domain\Forms\FormInstanceService::class))->getFileName()), 'jdy2-xa: rich text values')) {
-            $this->markTestSkipped('等 99z-rich-text-safe.mjs 打到 FormInstanceService（G1）');
+            $this->fail('富文本清理没有接到 FormInstanceService，补丁 99z-rich-text-safe-be.mjs 没打上');
         }
         $class = new \ReflectionClass(\App\Domain\Forms\FormInstanceService::class);
         $args = array_map(function (\ReflectionParameter $p): object {

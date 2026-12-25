@@ -7,6 +7,7 @@ import { AI_BINDINGS_KEY, AI_BINDING_TRIGGERS, type AiBinding, findField, readAi
 import { resolveToolRef } from '../runtime/use-resolved-tools';
 import AiBindingDialog from './ai-binding-dialog.vue';
 import FormReverseDialog from './form-reverse-dialog.vue';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 设计器属性面板「AI 小工具」分组：列出挂在这个字段上的工具，增 / 改 / 删。
@@ -61,7 +62,7 @@ function edit(b: AiBinding) {
 
 async function remove(b: AiBinding) {
   try {
-    await ElMessageBox.confirm(`移除「${b.toolName || 'AI 小工具'}」的绑定？不影响工具本身。`, '移除绑定', { type: 'warning' });
+    await ElMessageBox.confirm(`移除「${b.toolName || extName.full}」的绑定？不影响${extName.tool}本身。`, '移除绑定', { type: 'warning' });
   } catch {
     return;
   }
@@ -83,7 +84,7 @@ function onReverseCreated(payload: { tool: AiTool; binding: AiBinding }) {
 }
 
 function triggerText(b: AiBinding): string {
-  if (b.trigger === 'button') return `按钮「${b.label || 'AI 识别'}」`;
+  if (b.trigger === 'button') return `按钮「${b.label || extName.run}」`;
   return AI_BINDING_TRIGGERS.find((t) => t.value === b.trigger)?.label ?? b.trigger;
 }
 
@@ -109,9 +110,9 @@ function brokenTargets(b: AiBinding): number {
     <div v-for="b in bindings" :key="b.id" class="prop-ai-bindings__item">
       <div class="prop-ai-bindings__head">
         <icon-local-ai-sparkle class="prop-ai-bindings__icon" />
-        <span class="prop-ai-bindings__name">{{ b.toolName || `工具 #${b.toolId}` }}</span>
+        <span class="prop-ai-bindings__name">{{ b.toolName || `${extName.tool} #${b.toolId}` }}</span>
         <ElTag size="small" type="info" effect="plain">{{ b.toolVersion ? `v${b.toolVersion}` : '最新' }}</ElTag>
-        <ElTooltip v-if="newerVersion(b)" :content="`工具已发布 v${newerVersion(b)}，这里仍锁在 v${b.toolVersion}。点「编辑」保存即可升级。`" placement="top">
+        <ElTooltip v-if="newerVersion(b)" :content="`${extName.tool}已发布 v${newerVersion(b)}，这里仍锁在 v${b.toolVersion}。点「编辑」保存即可升级。`" placement="top">
           <ElTag size="small" type="warning" effect="plain">有新版本 v{{ newerVersion(b) }}</ElTag>
         </ElTooltip>
       </div>
@@ -125,7 +126,7 @@ function brokenTargets(b: AiBinding): number {
         </ElTooltip>
       </div>
       <div class="prop-ai-bindings__targets">
-        {{ b.confirm === 'notify' ? '检查' : '填到' }}：{{ b.confirm === 'notify' && !b.outputs.length ? '工具全部出参' : targetsText(b) }}
+        {{ b.confirm === 'notify' ? '检查' : '填到' }}：{{ b.confirm === 'notify' && !b.outputs.length ? `${extName.tool}全部出参` : targetsText(b) }}
         <ElTooltip v-if="brokenTargets(b)" content="有目标字段已被删除，运行时会跳过" placement="top">
           <ElTag size="small" type="danger" effect="plain" class="ml-4px">{{ brokenTargets(b) }} 个失效</ElTag>
         </ElTooltip>
@@ -139,9 +140,9 @@ function brokenTargets(b: AiBinding): number {
     <div class="prop-ai-bindings__btns">
       <ElButton class="prop-ai-bindings__add" size="small" plain @click="add">
         <icon-local-ai-sparkle class="mr-4px" />
-        {{ bindings.length ? '再挂一个小工具' : '挂一个 AI 小工具' }}
+        {{ bindings.length ? `再挂一个${extName.item}` : `挂一个${extName.one}` }}
       </ElButton>
-      <ElTooltip content="勾选这张表单里要让 AI 填的字段，AI 生成一个出参正好是这些字段的小工具并挂到本字段" placement="top">
+      <ElTooltip :content="`勾选这张表单里要让 AI 填的字段，AI 生成一个出参正好是这些字段的${extName.item}并挂到本字段`" placement="top">
         <ElButton class="prop-ai-bindings__add" size="small" plain @click="reverseVisible = true">从表单反推</ElButton>
       </ElTooltip>
     </div>

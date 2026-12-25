@@ -263,8 +263,6 @@ declare namespace Api {
     /** 对公转账充值单：企业上传回单 → 平台审核入账 */
     interface Transfer {
       no: string;
-      /** PY 开头的付款单号，客户转账时填在附言里 */
-      pay_no?: string | null;
       company_id: number;
       company_name?: string | null;
       amount_cents: number;
@@ -289,7 +287,9 @@ declare namespace Api {
       /** 微信 / 支付宝原路退款的进度说明 */
       channel_status?: string | null;
       channel_error?: string | null;
-      /** ORDER = 套餐 / 资源包订单退到企业余额；PAYOUT = 余额原路退回 */
+      reason_code?: string | null;
+      evidence_note?: string | null;
+      /** ORDER = 套餐 / 资源包订单退到企业余额；PAYOUT = 从余额退回客户付款方式（老版本不返回 = PAYOUT） */
       kind?: 'ORDER' | 'PAYOUT';
       entitlement_action?: 'REVOKE' | 'KEEP' | 'GONE' | 'MANUAL' | null;
       entitlement_note?: string | null;
@@ -313,6 +313,8 @@ declare namespace Api {
       order_no?: string | null;
       /** 套餐不能自动收回时，财务确认已人工处理 */
       entitlement_handled?: boolean;
+      reason_code?: string | null;
+      evidence_note?: string | null;
     }
 
     // ---------------- 报表 ----------------

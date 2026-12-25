@@ -261,6 +261,9 @@ final class DocRules
     /**
      * 复测 F22（HK22 · S2）：去掉往目标单审批人员项里带值的对应。返回 [规则, 被拦下的非自动对应的项名]。
      *
+     * 靠审批人推出来的项（「受领部门」= 整改责任人的部门）一起去掉：那个人由收到草稿的人选，生成时还不知道是谁；
+     * 只去掉前一条、留着后一条，平台查不到部门，这一项又必填，整张单就生成不出来。推出来的再往下推的也一样，一层层去掉。
+     *
      * @param  array<string, mixed>  $rule
      * @return array{0: array<string, mixed>, 1: list<string>}
      */
@@ -283,9 +286,42 @@ final class DocRules
             }
             $kept[] = $m;
         }
-        $rule['mappings'] = $kept;
+        $gone = $approvers;
+        do {
+            $before = count($kept);
+            foreach ($kept as $i => $m) {
+                if (is_array($m) && isset($gone[(string) ($m['source']['of'] ?? '')])) {
+                    $gone[(string) ($m['target'] ?? '')] = true;
+                    unset($kept[$i]);
+                }
+            }
+        } while (count($kept) < $before);
+        $rule['mappings'] = array_values($kept);
 
         return [$rule, array_values(array_unique($blocked))];
+    }
+
+    /**
+     * 照着另一栏推、而那一栏生成时没人填的项（「受领部门」照「整改责任人」的部门填，责任人却没有来源）：一定推不出来。
+     *
+     * @param  array<string, mixed>  $rule
+     * @return list<array{id: string, label: string, of: string, required: bool}>
+     */
+    public static function orphans(Blueprint $bp, array $rule): array
+    {
+        $rule = self::dropApproverMappings($bp, $rule)[0];
+        $filled = array_flip(array_map(static fn (array $m): string => (string) ($m['target'] ?? ''), $rule['mappings']));
+        $byId = DocRuleFields::byId($bp->fields((string) $rule['target']));
+        $out = [];
+        foreach ($rule['mappings'] as $m) {
+            $of = (string) ($m['source']['of'] ?? '');
+            $to = $byId[(string) ($m['target'] ?? '')] ?? null;
+            if ($of !== '' && $to !== null && ! isset($filled[$of])) {
+                $out[] = ['id' => (string) $to['id'], 'label' => (string) ($to['label'] ?? ''), 'of' => (string) ($byId[$of]['label'] ?? ''), 'required' => ($to['required'] ?? false) === true];
+            }
+        }
+
+        return $out;
     }
 
     /** 一条生成条件的白话（「过期报损项数 大于 0」） */
@@ -691,6 +727,8 @@ final class DocRules
      */
     public static function describe(Blueprint $bp, array $rule, bool $full = true): string
     {
+        // 说的要和真正写进平台的一样：不带的审批人、靠他推的部门，算在「由他补齐」里
+        $rule = self::dropApproverMappings($bp, $rule)[0];
         $src = self::formName($bp, (string) $rule['source']);
         $dst = self::formName($bp, (string) $rule['target']);
         $srcFields = DocRuleFields::byId($bp->fields((string) $rule['source']));

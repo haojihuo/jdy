@@ -81,6 +81,11 @@ class PublishController extends Controller
             return response()->json(['code' => 'AI_IMPORT_CLAIM_INVALID', 'message' => '没有拿到可用的发布记录与蓝图。'], 502);
         }
 
+        // 连点两下，或者对话里点了、顶栏又点：已经有一趟在跑就只回进度，两个任务会各建一份
+        if ((bool) ($data['already_running'] ?? false)) {
+            return $this->accepted($data, 'publish', '上一次发布还在进行中，等它做完再看结果。');
+        }
+
         $this->dispatchImport($request, $session, 'publish', $data, ['demo_data' => $demo]);
 
         return $this->accepted($data, 'publish');

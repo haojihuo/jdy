@@ -184,6 +184,12 @@ $failedCompanies = [];
 
 while ($arr = $stmt->fetch()) {
     $found = true;
+    require_once __DIR__ . '/configs/jdy2_modlock.php'; // jdy2: module lock (send)
+    $jdy2Lock = $targetCid <= 0 ? null : jdy2_modlock_task($pdo, $cid, $arr);
+    if ($jdy2Lock !== null) {
+        crontab_cli_feedback(true, '', ['cid' => $cid, 'taskid' => $taskmessage_id, 'sent' => 0, 'skipped_module_locked' => true, 'hint' => jdy2_modlock_say($jdy2Lock)]);
+        exit(0);
+    }
     $content = isset($arr['content']) ? $arr['content'] : '';
     $auth = crontab_cloud_auth($cid);
     $adminids = [];

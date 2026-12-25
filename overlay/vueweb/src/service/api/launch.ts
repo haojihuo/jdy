@@ -14,7 +14,7 @@ import { OPS_BASE, withOpsVerify } from './ops';
  * 写操作只有超级管理员能做，每次都要本人的二次验证（withOpsVerify，5 分钟内不重复问）。密钥只写不读。
  */
 
-export type LaunchItemCode = 'BANK_TRANSFER' | 'REVIEWER' | 'AGREEMENT' | 'WECHAT_PAY' | 'ALIPAY' | 'MAIL' | 'EGRESS_IP' | 'TEST_COMPANY';
+export type LaunchItemCode = 'BANK_TRANSFER' | 'REVIEWER' | 'WECHAT_PAY' | 'ALIPAY' | 'HUIFU' | 'MAIL' | 'EGRESS_IP' | 'TEST_COMPANY';
 export type LaunchState = 'EMPTY' | 'UNTESTED' | 'OK' | 'PROBLEM' | 'UNKNOWN';
 
 export interface LaunchField {

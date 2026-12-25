@@ -140,6 +140,9 @@ final class AutoRenew
     /** 扣款前提醒：写清哪个应用、大概扣多少、什么时候扣、怎么关 */
     private function remind(object $l): string
     {
+        if (\App\Release\CompanyFrozen::why((int) $l->company_id) !== null) { // jdy2-freeze: remind —— 先不提醒；续费以后照常提醒，提醒满 24 小时才会扣
+            return 'blocked';
+        }
         $cfg = $this->cfg();
         $end = Clock::parse($l->expires_at);
         $why = $this->blockReason($l);
@@ -191,6 +194,12 @@ final class AutoRenew
         }
         if (DB::table('mkt_orders')->where('renew_license_id', $l->id)->where('kind', 'RENEW')->whereIn('status', ['PENDING_PAY', 'TRANSFER_REVIEW'])->exists()) {
             return null; // 有人正在手动续费，等那张单有结果
+        }
+        if (($frozen = \App\Release\CompanyFrozen::why((int) $l->company_id)) !== null) { // jdy2-freeze: charge —— 不扣款，也不算一次扣款；6 小时后再看
+            DB::table('lic_auto_renew_runs')->where('id', $run->id)->whereIn('status', ['REMINDED', 'FAILED'])
+                ->update(['last_error' => $frozen, 'next_try_at' => Clock::ts(Clock::now()->addHours(6)), 'updated_at' => now()]);
+
+            return 'blocked';
         }
         $why = $this->blockReason($l);
         $quote = null;

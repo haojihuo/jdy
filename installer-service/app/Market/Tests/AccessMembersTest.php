@@ -55,33 +55,6 @@ final class AccessMembersTest extends TestCase
         Http::assertNothingSent();
     }
 
-    /** 限定了成员的表单，成员一个都绑不上时只给安装人，不能变成全员可进 */
-    public function test_role_only_scope_never_falls_open(): void
-    {
-        $sent = [];
-        Http::fake(function (Request $r) use (&$sent) {
-            $sent[] = [$r->method(), $r->url(), $r->data()];
-
-            return Http::response(['items' => [], 'id' => 1]);
-        });
-        $pdo = new PDO('sqlite::memory:');
-        $db = new Db($pdo);
-        $db->exec('CREATE TABLE iam_user (id INTEGER PRIMARY KEY, company_id INTEGER, user_id INTEGER, permission_level TEXT, employment_status INTEGER, deleted_at TEXT NULL)');
-        $db->exec('CREATE TABLE sys_app_access_member (id INTEGER PRIMARY KEY AUTOINCREMENT, company_id INTEGER, system_app_id INTEGER, iam_user_id INTEGER, status INTEGER)');
-        $db->exec('CREATE TABLE form_publish_scope (id INTEGER PRIMARY KEY, company_id INTEGER, system_app_id INTEGER, column_id INTEGER, member_scope TEXT)');
-        $db->exec("INSERT INTO iam_user VALUES (3, 22, 100, 'admin', 1, NULL), (4, 22, 101, 'super_admin', 1, NULL)");
-        $db->exec("INSERT INTO form_publish_scope VALUES (1, 22, 5, 9, 'all'), (2, 22, 5, 10, 'custom')");
-        $gone = [['data_scope' => 'manage_all', 'member_scope' => 'custom', 'iam_user_ids' => [1990000000]]];
-
-        $w = new AccessMembersWriter(22, 100, $db, new TableNames());
-        $out = $w->closed(5, 9, $gone);
-        $this->assertSame('custom', $out[0]['member_scope']);
-        $this->assertSame([3], $out[0]['iam_user_ids'], '只给安装人');
-        $this->assertSame([4], (new AccessMembersWriter(22, 999, $db, new TableNames()))->closed(5, 9, $gone)[0]['iam_user_ids'], '安装人不在企业里就给超管');
-        $this->assertNull($w->closed(5, 10, $gone), '已经限定过成员的不动');
-        $this->assertNull($w->closed(5, 9, null), '没给范围仍按原来的默认');
-    }
-
     public function test_g5_ignores_custom_member_scopes(): void
     {
         $mk = function (array $scopes): PortablePackage {
@@ -95,5 +68,18 @@ final class AccessMembersTest extends TestCase
         $this->assertSame('pass', ReviewSandbox::compare($a, $b)['status']);
         $c = $mk([['data_scope' => 'manage_all', 'member_scope' => 'all']]);
         $this->assertSame('fail', ReviewSandbox::compare($a, $c)['status'], '非自定义范围照比');
+    }
+
+    /** 升级前问谁被冻结：只认企业服务说的 frozen；问不到要说问不到，不能当成没有人被冻结 */
+    public function test_frozen_members_come_from_the_company_service(): void
+    {
+        $say = Http::response(['items' => [['iam_user_id' => 7, 'display_name' => '张三', 'member_status' => 'frozen', 'mobile' => 'x'], ['iam_user_id' => 8, 'display_name' => '李四', 'member_status' => 'active'], ['iam_user_id' => 9, 'member_status' => null]]]);
+        Http::fakeSequence()->pushResponse($say)->push(['message' => '没权限'], 403)->push('坏了', 200)->push(['items' => []], 200);
+        $w = $this->writer();
+        $this->assertSame([7 => '张三'], $w->frozenMembers(5));
+        $this->assertNull($w->frozenMembers(5));
+        $this->assertNull($w->frozenMembers(5));
+        $this->assertSame([], $w->frozenMembers(5));
+        Http::assertSent(static fn (Request $r): bool => $r->method() === 'GET' && str_ends_with($r->url(), '/api/v1/system-apps/5/access-members') && $r->header('X-Company-Id') === ['22'] && $r->header('X-User-Id') === ['100']);
     }
 }

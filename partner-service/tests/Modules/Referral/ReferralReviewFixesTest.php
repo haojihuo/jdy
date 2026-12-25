@@ -2,8 +2,6 @@
 
 namespace Tests\Modules\Referral;
 
-use App\Modules\Coop\Services\ReferralCooperations;
-use App\Modules\Referral\Binding\BindingEngine;
 use App\Modules\Referral\Binding\Ports\RoCentralPort;
 use Illuminate\Support\Facades\DB;
 
@@ -58,57 +56,5 @@ final class ReferralReviewFixesTest extends ReferralTestCase
         }
         $this->scan($code, null, '10.8.8.8')->assertHeader('Location', self::LANDING.'?invalid=busy');
         $this->assertSame(0, DB::table('pr_tickets')->count());
-    }
-
-    /** C5：归属已生效但当时建合作失败：对账补建，客户才会出现在服务商的客户列表里；再跑一轮不重复 */
-    public function test_reconcile_repairs_binding_whose_cooperation_failed(): void
-    {
-        [$sid, , $code] = $this->partner();
-        $raw = $this->ticket($code);
-        $this->travel(1)->minutes();
-        $this->register(5030, $raw);
-        $this->app->bind(ReferralCooperations::class, fn () => throw new \RuntimeException('coop down'));
-        $this->assertResult($this->createCompany(5030, 730, $raw), 'bound');
-        $this->assertNull(DB::table('pr_bindings')->where('company_id', 730)->value('cooperation_id'));
-        $this->assertSame(0, DB::table('pd_cooperations')->where('company_id', 730)->count());
-
-        $this->app->offsetUnset(ReferralCooperations::class);
-        $this->assertSame(1, app(BindingEngine::class)->reconcile()['coop_repaired'] ?? 0);
-        $coop = DB::table('pd_cooperations')->where('company_id', 730)->first();
-        $this->assertNotNull($coop);
-        $this->assertSame([$sid, 'accepted', 'referral'], [(int) $coop->subject_id, $coop->status, $coop->origin]);
-        $this->assertSame((int) $coop->id, (int) DB::table('pr_bindings')->where('company_id', 730)->value('cooperation_id'));
-        $this->assertSame(0, app(BindingEngine::class)->reconcile()['coop_repaired']);
-        $this->assertSame(1, DB::table('pd_cooperations')->where('company_id', 730)->count());
-    }
-
-    /** C5：服务商已被清退 / 失效的，对账不替它补建合作 */
-    public function test_reconcile_does_not_repair_cooperation_for_inactive_partner(): void
-    {
-        [, $mid, $code] = $this->partner();
-        $raw = $this->ticket($code);
-        $this->travel(1)->minutes();
-        $this->register(5031, $raw);
-        $this->app->bind(ReferralCooperations::class, fn () => throw new \RuntimeException('coop down'));
-        $this->assertResult($this->createCompany(5031, 731, $raw), 'bound');
-        $this->app->offsetUnset(ReferralCooperations::class);
-        DB::table('pt_memberships')->where('id', $mid)->update(['status' => 'EXITED']);
-        app(BindingEngine::class)->reconcile();
-        $this->assertSame(0, DB::table('pd_cooperations')->where('company_id', 731)->count());
-    }
-
-    /** C5：前面一页全是「注册了但没建企业」的用户时，后面的人照样要补绑 */
-    public function test_reconcile_is_not_starved_by_users_without_company(): void
-    {
-        [, , $code] = $this->partner();
-        foreach ([5040, 5041, 5042] as $i => $uid) {
-            $raw = $this->ticket($code, null, '10.1.0.'.($i + 1));
-            $this->travel(1)->minutes();
-            $this->assertResult($this->register($uid, $raw), 'attached');
-        }
-        $this->central->addCompany(742, 5042, now()->toDateTimeString());
-        $r = app(BindingEngine::class)->reconcile(2);
-        $this->assertSame([3, 2, 1], [$r['checked'], $r['waiting'], $r['bound']]);
-        $this->assertSame(1, DB::table('pr_bindings')->where('company_id', 742)->count());
     }
 }

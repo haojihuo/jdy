@@ -144,6 +144,7 @@ class FormRulesGuard
                 : $next($request);
         }
         $before = is_array($doc['root_values'] ?? null) ? $doc['root_values'] : [];
+        \App\Jdy2\GuardedInstanceWrite::see($request, $instanceId, (string) ($doc['status'] ?? ''), $before); // jdy2-auto: guarded write —— 真正写的时候要还是这个样子
 
         if ($isLines) {
             $wholeLocks = array_values(array_filter($rules, static fn ($r) => $r['type'] === 'lock' && ((array) ($r['config']['fields'] ?? [])) === []));
@@ -172,6 +173,10 @@ class FormRulesGuard
         }
         $values = array_merge($before, $changes);
         $submitMode = (string) $request->input('submit_mode', '');
+        // jdy2-auto: draft keep —— 普通表单已提交的单子带 draft 来改，FormInstanceService 会让它保持已提交：规则也要按已提交的查
+        if ($submitMode === 'draft' && (string) ($doc['status'] ?? '') === 'submitted' && ! $this->isFlowForm($companyId, $nameSystemId, $columnId)) {
+            $submitMode = '';
+        }
         $finalStatus = $submitMode === 'draft' ? 'draft' : ($submitMode === 'submit' ? 'submitted' : (string) ($doc['status'] ?? ''));
 
         if ($finalStatus === 'draft') {
@@ -256,7 +261,22 @@ class FormRulesGuard
         }
     }
 
-    /** 读旧记录；不在数据范围内、不属于这个栏目、已删除的都返回 null（交给控制器报 403 / 404） */
+    /** jdy2-auto: draft keep —— 和 FormInstanceService::isFlowFormColumn 查的是同一处。查不了就抛出去，不猜 */
+    private function isFlowForm(int $companyId, int $systemId, int $columnId): bool
+    {
+        $conn = TenantConnectionManager::MYSQL_CONNECTION;
+        try {
+            $this->connections->configureMysql($companyId);
+            $table = $this->names->columns($systemId);
+
+            return \Illuminate\Support\Facades\Schema::connection($conn)->hasTable($table)
+                && (string) \Illuminate\Support\Facades\DB::connection($conn)->table($table)->where('id', $columnId)->value('node_type') === 'flow_form';
+        } finally {
+            \Illuminate\Support\Facades\DB::purge($conn);
+        }
+    }
+
+    /** 读旧记录：不在数据范围内、不属于这个栏目、已删除的都返回 null（交给控制器报 403 / 404） */
     private function loadInstance(int $companyId, int $nameSystemId, string $instanceId, int $systemId, int $columnId, ?array $access): ?array
     {
         if (strlen($instanceId) !== 24 || ! ctype_xdigit($instanceId)) {

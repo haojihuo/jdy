@@ -17,11 +17,12 @@ final class PlatformAudit
 {
     /**
      * @param  array<string, mixed>  $diff  前后摘要（不放密钥；jdy-log-client 还会再脱敏一遍）
+     * @param  string  $side  platform = 平台后台；tenant = 企业自己的操作（问卷导入导出）
      */
-    public static function record(Request $request, string $action, string $targetType, string $targetId, array $diff = [], ?string $reason = null, int $level = 3): bool
+    public static function record(Request $request, string $action, string $targetType, string $targetId, array $diff = [], ?string $reason = null, int $level = 3, string $side = 'platform'): bool
     {
         $fields = [
-            'side' => 'platform',
+            'side' => $side,
             'module' => 'survey',
             'action' => $action,
             'level' => $level,

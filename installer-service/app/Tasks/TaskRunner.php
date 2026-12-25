@@ -2,6 +2,7 @@
 
 namespace App\Tasks;
 
+use App\Market\Support\PlainError;
 use App\Models\Task;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -74,10 +75,10 @@ class TaskRunner
             // 发布任务抛异常时也可能已写了一部分：交给 recover 按补偿记录回滚
             try {
                 [$status, $result] = $this->registry->handler($task->kind)->recover($ctx);
-                $result = ($result ?? []) + ['exception' => mb_substr($e->getMessage(), 0, 500)];
+                $result = ($result ?? []) + ['exception' => mb_substr(PlainError::say($e->getMessage()), 0, 500)];
             } catch (Throwable $e2) {
                 report($e2);
-                [$status, $result] = ['COMPENSATE_INCOMPLETE', ['error' => 'RECOVER_FAILED', 'exception' => mb_substr($e2->getMessage(), 0, 500)]];
+                [$status, $result] = ['COMPENSATE_INCOMPLETE', ['error' => 'RECOVER_FAILED', 'exception' => mb_substr(PlainError::say($e2->getMessage()), 0, 500)]];
             }
         }
         $this->finish($task, (string) $status, (array) $result);
@@ -90,7 +91,7 @@ class TaskRunner
             [$status, $result] = $this->registry->handler($task->kind)->recover($ctx);
         } catch (Throwable $e) {
             report($e);
-            [$status, $result] = ['COMPENSATE_INCOMPLETE', ['error' => 'RECOVER_FAILED', 'exception' => mb_substr($e->getMessage(), 0, 500)]];
+            [$status, $result] = ['COMPENSATE_INCOMPLETE', ['error' => 'RECOVER_FAILED', 'exception' => mb_substr(PlainError::say($e->getMessage()), 0, 500)]];
         }
         $this->finish($task, (string) $status, (array) $result);
     }

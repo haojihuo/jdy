@@ -1,0 +1,12 @@
+[Unit]
+Description=官网机对时（NTP 不通时用 https）
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/sitebox/bin/sitebox-clock
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_SYS_TIME

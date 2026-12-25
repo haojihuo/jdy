@@ -42,4 +42,11 @@ trait FindsSurveys
 
         return $survey;
     }
+
+    /** 在事务里拿行锁重新读一遍：前面读到的可能已经被别人改了 */
+    protected function lockSurvey(Survey $survey): Survey
+    {
+        return Survey::query()->where('company_id', $survey->company_id)->lockForUpdate()->find($survey->id)
+            ?? throw new NotFoundHttpException('问卷不存在');
+    }
 }

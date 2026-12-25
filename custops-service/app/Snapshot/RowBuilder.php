@@ -63,7 +63,8 @@ final class RowBuilder
         $hidden = null;
         if (in_array($companyId, (array) config('custops.platform_company_ids', [1]), true) || (bool) ($bl['is_platform'] ?? false)) {
             $hidden = 'platform';
-        } elseif ((bool) ($bl['is_sandbox'] ?? false) || strtoupper((string) ($bl['edition_code'] ?? '')) === 'SANDBOX') {
+        } elseif (($meta['is_sandbox'] ?? false) === true || (bool) ($bl['is_sandbox'] ?? false) || strtoupper((string) ($bl['edition_code'] ?? '')) === 'SANDBOX') {
+            // 名单上的沙箱标记来自企业服务的登记表：有的沙箱没在计费登记，被自动开了免费版，只看版本会当成真客户
             $hidden = 'sandbox';
         } elseif ($isBridge) {
             $hidden = 'bridge';
@@ -138,6 +139,7 @@ final class RowBuilder
     {
         return [
             'id' => (int) $r['company_id'], 'name' => $r['name'] ?? '', 'code' => $r['code'] ?? null,
+            'is_sandbox' => ($r['hidden_kind'] ?? null) === 'sandbox',
             'status' => $r['company_status'] ?? 'active', 'registered_at' => $r['registered_at'] ?? null,
             'cert_status' => $r['cert_status'] ?? 'none', 'industry' => $r['industry'] ?? null, 'region' => $r['region'] ?? null,
             'follower_names' => is_string($r['follower_names'] ?? null) ? (array) json_decode($r['follower_names'], true) : (array) ($r['follower_names'] ?? []),

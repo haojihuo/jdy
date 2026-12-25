@@ -82,6 +82,47 @@ final class Jdy2Notify
         return $ok;
     }
 
+    /**
+     * 直接发一次，回发给了几个人；没发成（连不上、对方报错、口令没配）返回 null。去重靠对方按「键 + 收件人」，这里不占缓存。
+     *
+     * @param  array<string, mixed>  $body
+     * @return array{sent: int, duplicate: int, skipped: int, failed: int}|null
+     */
+    public static function deliver(array $body): ?array
+    {
+        try {
+            if (self::$fake !== null) {
+                $r = (self::$fake)($body);
+                if (! is_array($r)) {
+                    return $r ? ['sent' => count($body['user_ids']), 'duplicate' => 0, 'skipped' => 0, 'failed' => 0] : null;
+                }
+            } else {
+                $token = (string) config('docgen.internal_service_token', '');
+                if ($token === '') {
+                    Log::warning('jdy2.notify.not_configured', ['key' => $body['idempotency_key'] ?? '']);
+
+                    return null;
+                }
+                $res = Http::timeout(25)->connectTimeout(2)->acceptJson()
+                    ->withHeaders(['X-Internal-Service-Token' => $token, 'X-Service-Name' => 'docgen-service'])
+                    ->post(self::URL, $body);
+                if (! $res->successful() || $res->json('ok') !== true) {
+                    Log::warning('jdy2.notify.failed', ['key' => $body['idempotency_key'] ?? '', 'status' => $res->status(), 'error' => mb_substr((string) $res->json('error'), 0, 60)]);
+
+                    return null;
+                }
+                $r = (array) $res->json();
+            }
+            $n = static fn (string $k): int => count(is_array($r[$k] ?? null) ? $r[$k] : []);
+
+            return ['sent' => $n('sent'), 'duplicate' => $n('duplicate'), 'skipped' => $n('skipped'), 'failed' => $n('failed')];
+        } catch (Throwable $e) {
+            Log::warning('jdy2.notify.failed', ['key' => $body['idempotency_key'] ?? '', 'error' => class_basename($e)]);
+
+            return null;
+        }
+    }
+
     private static function release(string $cacheKey): void
     {
         try {

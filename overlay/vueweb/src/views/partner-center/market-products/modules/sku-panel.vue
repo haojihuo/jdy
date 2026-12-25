@@ -45,7 +45,7 @@ import { debounce } from './seller-roles';
  * 商品管理 ·「规格与价格」：SKU 列表与编辑抽屉、促销排期。
  * 价格只信服务端（MZ6）：输入时 300ms 防抖调 pricing/validate 给区间、建议价、服务费、到手；保存时后端再校验一次（定价阻断码弹窗）。
  * 划线价（原价）不能自填（K10）：系统按近 30 天最低成交价算，表单里不给这个字段。
- * 定价模式与安装模式的搭配照 C4：订阅只能托管，免费 / 买断 / 模板只能副本——这里自动带出，不让伙伴选错。
+ * 定价模式与安装模式的搭配照 C4：订阅只能 MANAGED，免费、买断、模板只能 COPY——这里自动带出，不让伙伴选错。
  */
 defineOptions({ name: 'MarketSkuPanel' });
 
@@ -375,7 +375,7 @@ async function endPromo(s: Api.MarketPartner.Sku) {
             <ElOption v-for="o in modeOptions" :key="o.value" :label="o.label" :value="o.value" />
           </ElSelect>
           <div v-if="installMode" class="ms-sub sku-hint">
-            安装方式：{{ labelOf(INSTALL_MODES, installMode) }}（{{ installMode === 'MANAGED' ? '订阅只能托管，可持续升级' : '免费 / 买断 / 模板只能装副本' }}）
+            安装方式：{{ labelOf(INSTALL_MODES, installMode) }}（{{ installMode === 'MANAGED' ? '订阅由你持续更新' : '免费、买断、模板都是一次性安装' }}）
           </div>
         </ElFormItem>
         <ElFormItem v-if="form.pricing_mode !== 'FREE' && form.pricing_mode !== 'QUOTE'" label="标价" required>

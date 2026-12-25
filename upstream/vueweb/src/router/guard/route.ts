@@ -8,6 +8,7 @@ import type { RouteKey, RoutePath } from '@elegant-router/types';
 import { useRouteStore } from '@/store/modules/route';
 import { useAuthStore } from '@/store/modules/auth';
 import { localStg } from '@/utils/storage';
+import { menuFailedRedirect } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider
 import { decideRouteAccess } from '../server-menu-access';
 
 /** 微信 OAuth 扫码回调路径（iframe 内跳转，须免登录直达，不可重定向到 /login） */
@@ -97,6 +98,12 @@ export function createRouteGuard(router: Router) {
     }
 
     if (decision.kind === 'redirect') {
+      // jdy2-partner-sider: 菜单没取到时照样不放行，但要说清是没加载出来，不能说成没权限 / 没入驻
+      const menuFailed = menuFailedRedirect(decision, routeStore.menuLoadState, to);
+      if (menuFailed) {
+        next(menuFailed);
+        return;
+      }
       next(
         decision.query ? { name: decision.name, query: decision.query } : { name: decision.name },
       );

@@ -39,7 +39,7 @@ class Reconciler
         $started = now();
         $companyIds = DB::table('wallets')->pluck('company_id')
             ->merge(DB::table('wallet_entries')->distinct()->pluck('company_id'))
-            ->merge(DB::table('orders')->whereIn('status', ['PAID', 'REFUNDED'])->distinct()->pluck('company_id'))
+            ->merge(DB::table('orders')->where('status', 'PAID')->distinct()->pluck('company_id'))
             ->merge(DB::table('usage_ledger')->where('overage_micros', '>', 0)->distinct()->pluck('company_id'))
             ->merge(DB::table('typed_wallets')->distinct()->pluck('company_id'))
             ->merge(DB::table('orders')->whereIn('type', PartnerOrderService::TYPES)->distinct()->pluck('company_id'))
@@ -102,19 +102,12 @@ class Reconciler
             $issues[] = ['check' => 'txn_balance', 'txn_nos' => $unbalanced];
         }
 
-        $own = DB::table('orders')->where('company_id', $cid)->whereIn('status', ['PAID', 'REFUNDED'])
-            ->whereNotIn('type', array_merge(PartnerOrderService::TYPES, MarketOrderService::TYPES));
-        $ordersPaid = (int) (clone $own)->sum(DB::raw('paid_gift_cents + paid_cash_cents + paid_typed_cents'));
+        $ordersPaid = (int) DB::table('orders')->where('company_id', $cid)->where('status', 'PAID')
+            ->whereNotIn('type', array_merge(PartnerOrderService::TYPES, MarketOrderService::TYPES))
+            ->sum(DB::raw('paid_gift_cents + paid_cash_cents + paid_typed_cents'));
         $revenue = (int) DB::table('wallet_entries')->where('company_id', $cid)->where('biz_type', 'ORDER_PAY')->where('account', Accounts::REVENUE)->where('direction', 'C')->sum('amount_cents');
         if ($ordersPaid !== $revenue) {
             $issues[] = ['check' => 'orders_vs_revenue', 'orders_cents' => $ordersPaid, 'revenue_cents' => $revenue];
-        }
-        // S13-5：订单上记的已退 = 已通过的订单退款单 = 从收入退回余额的流水
-        $refunded = (int) (clone $own)->sum('refunded_cents');
-        $refundDocs = (int) DB::table('refunds')->where('company_id', $cid)->where('kind', 'ORDER')->where('status', 'APPROVED')->sum('amount_cents');
-        $refundEntries = (int) DB::table('wallet_entries')->where('company_id', $cid)->where('biz_type', 'ORDER_REFUND')->where('account', Accounts::REVENUE)->where('direction', 'D')->sum('amount_cents');
-        if ($refunded !== $refundEntries || $refundDocs !== $refundEntries) {
-            $issues[] = ['check' => 'order_refunds', 'orders_cents' => $refunded, 'refunds_cents' => $refundDocs, 'entries_cents' => $refundEntries];
         }
 
         $accrued = (int) DB::table('usage_ledger')->where('company_id', $cid)->sum('overage_micros');

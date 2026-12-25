@@ -144,12 +144,12 @@ class Jdy2FormsGuardSupport
     }
 
     /** 当前用户能不能搭建这个应用（表单设计器的 build_scope） */
-    public static function canDesignApp(Request $request, int $systemId): bool|JsonResponse
+    public static function canDesignApp(Request $request, int $systemId, bool $withClosed = false): bool|JsonResponse
     {
         if ($systemId <= 0) {
             return false;
         }
-        $ids = self::appIds($request, 'designable');
+        $ids = self::appIds($request, $withClosed ? 'designable?state=all' : 'designable'); // jdy2-close: with closed
 
         return $ids instanceof JsonResponse ? $ids : in_array($systemId, $ids, true);
     }

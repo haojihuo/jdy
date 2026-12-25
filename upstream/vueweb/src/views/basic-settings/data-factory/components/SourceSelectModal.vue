@@ -48,6 +48,17 @@ const cubeSourceOptions = ref<SourceOption[]>([]);
 const cubeLoading = ref(false);
 const cubeError = ref('');
 const cubeWizardVisible = ref(false);
+/** 当前套餐不能新建外部数据源（基础版起可用）；查不到按可用处理，服务端还会再拦 */
+const externalLocked = ref(false);
+
+async function loadExternalAccess(): Promise<void> {
+  try {
+    const { data } = await http.get('/api/v1/connections/access');
+    externalLocked.value = data?.data?.allowed === false;
+  } catch {
+    externalLocked.value = false;
+  }
+}
 
 const currentOptions = computed(() => {
   const rows =
@@ -251,6 +262,7 @@ watch(
     cubeError.value = '';
     dbWizardVisible.value = false;
     cubeWizardVisible.value = false;
+    void loadExternalAccess();
     void loadFileSources();
     void loadDbSources();
     void loadCubeSources();
@@ -380,7 +392,7 @@ async function deleteFileSource(item: { code: string; name: string }): Promise<v
 
         <div class="modal__body">
           <aside class="modal__aside">
-            <SourceTypeMenu :active-key="sourceType" @select="(k) => (sourceType = k)" />
+            <SourceTypeMenu :active-key="sourceType" :external-locked="externalLocked" @select="(k) => (sourceType = k)" />
           </aside>
           <main class="modal__main">
             <div v-if="sourceType === 'cube'" class="file-import-entry">
@@ -443,10 +455,11 @@ async function deleteFileSource(item: { code: string; name: string }): Promise<v
             <div v-else-if="sourceType === 'database'" class="file-import-entry">
               <div class="file-import-entry__toolbar">
                 <p class="file-import-entry__title">从数据库</p>
-                <button type="button" class="btn btn--primary" @click="dbWizardVisible = true">
+                <button type="button" class="btn btn--primary" :disabled="externalLocked" @click="dbWizardVisible = true">
                   从数据库新建
                 </button>
               </div>
+              <p v-if="externalLocked" class="file-import-entry__error">连接外部数据库、上传文件建数据集，企业基础版起可用。已经建好的可以继续使用。</p>
               <p class="file-import-entry__desc">
                 选择已有数据库数据集，或新建远程 MySQL 连接并勾选字段。
               </p>
@@ -494,10 +507,11 @@ async function deleteFileSource(item: { code: string; name: string }): Promise<v
             <div v-else-if="sourceType === 'file'" class="file-import-entry">
               <div class="file-import-entry__toolbar">
                 <p class="file-import-entry__title">文件导入</p>
-                <button type="button" class="btn btn--primary" @click="drawerVisible = true">
+                <button type="button" class="btn btn--primary" :disabled="externalLocked" @click="drawerVisible = true">
                   导入文件
                 </button>
               </div>
+              <p v-if="externalLocked" class="file-import-entry__error">连接外部数据库、上传文件建数据集，企业基础版起可用。已经建好的可以继续使用。</p>
               <p class="file-import-entry__desc">
                 导入后可在下方直接选择已导入文件作为输入数据源。
               </p>

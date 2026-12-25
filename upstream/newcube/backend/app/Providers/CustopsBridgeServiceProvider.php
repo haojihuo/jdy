@@ -25,6 +25,7 @@ class CustopsBridgeServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->register(Jdy2CompanyHoldServiceProvider::class); // 到期冻结闸门（product/67 §8），开关关着时什么都不挂
         if (! is_array($this->app['config']->get('jdy2_custops'))) {
             $this->app['config']->set('jdy2_custops', [
                 'url' => (string) env('ATOMIC_CUSTOPS_URL', 'http://127.0.0.1:9232'),

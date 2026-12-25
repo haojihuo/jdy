@@ -189,16 +189,11 @@ final class Directory
     }
 
     /**
-     * F3 种子兜底：平台企业超管来访时自动成为员工并授 super_admin（只在没有员工行时；停用 / 离职的不动）。
-     * R18 / S13-2：缺省关（ops.auto_enroll_super）。关着时只在全平台没有一位在职超管时登记，保证新装或误停用后不锁死。
-     * 自动登记的人没有证件，参加不了两人审核，要另一位超管核对证件后登记。
+     * F3 种子兜底：平台企业超管第一次来访时自动成为员工并授 super_admin（只在没有员工行时；停用 / 离职的不动）。
      */
     public static function enrollIfSuper(int $userId, int $companyId, string $companyRole, string $name): ?object
     {
-        if ($companyRole !== 'super_admin' || ! self::isPlatformCompany($companyId) || $userId <= 0) {
-            return null;
-        }
-        if (! (bool) config('ops.auto_enroll_super', false) && self::activeSuperCount() > 0) {
+        if (! (bool) config('ops.auto_enroll_super', true) || $companyRole !== 'super_admin' || ! self::isPlatformCompany($companyId) || $userId <= 0) {
             return null;
         }
         $super = self::superRoleId();

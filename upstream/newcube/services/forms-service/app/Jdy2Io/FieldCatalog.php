@@ -33,6 +33,9 @@ final class FieldCatalog
         'tabs' => '标签页是容器',
     ];
 
+    /** 由自动加减规则计算的字段 id：不从表格收 @var list<string> */
+    public array $computed = []; // jdy2-counter
+
     /** @var array<string, array<string, mixed>> id => field */
     private array $byId = [];
 
@@ -120,6 +123,9 @@ final class FieldCatalog
         }
         if (! in_array($type, self::IMPORT_TYPES, true)) {
             return '这种字段不支持导入';
+        }
+        if (in_array((string) ($field['id'] ?? ''), $this->computed, true)) { // jdy2-counter
+            return '由系统计算，不从表格导入';
         }
         if ($this->effectivelyReadonly($field)) {
             return '只读字段';

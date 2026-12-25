@@ -5,6 +5,7 @@ namespace App\Market\Services;
 use App\Market\Support\DeptPlaceholders;
 use App\Market\Support\MarketClient;
 use App\Market\Support\PackageRepository;
+use App\Market\Support\UsageCheck;
 use App\Support\InstallerException;
 use App\Tenant\TenantConnections;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Jdy2\TenantKit\Mapping\FieldMapper;
 /**
  * 安装预检（包侧，同步只读）+ 安装向导数据（MF1）。MA 在下单确认（Checkout）与安装向导里调。
  * body {company_id, user_id?, package_sha256, version_id?, target?, mode?: field_match, field_map?}
- * 返回 {ok, items:[{key, level: error|warn|info, msg, fix_url}], wizard:{...}}：
+ * 返回 {ok, items:[{key, level: error|warn|info, msg, fix_url, data?}], usage: UsageCheck::look() 的结果（组合包为 null）, wizard:{...}}：
  *   wizard.kind / target_kinds（可选安装形态）/ name
  *   wizard.roles[{key, name, hint, required, min, used_by}]         角色占位（绑定本企业成员，没绑的默认绑给安装人）
  *   wizard.departments[{key, name, hint, used_by}]                  部门占位（总控补充①：待绑定的部门清单）
@@ -29,6 +30,7 @@ class Precheck
         private readonly TenantConnections $tenants,
         private readonly InstallService $installer,
         private readonly MarketClient $market,
+        private readonly UsageCheck $usage,
     ) {}
 
     public function run(array $b): array
@@ -80,18 +82,23 @@ class Precheck
             $add('compat.platform', 'error', '这个应用需要平台版本 '.$want.'，当前 '.$info['version']);
         }
 
-        $systems = null;
         try {
             $db = $this->tenants->db($company);
             $wizard['company_departments'] = array_values(DeptPlaceholders::companyDepartments($db));
-            $systems = (int) ($db->select('SELECT COUNT(*) AS n FROM system_apps')[0]['n'] ?? 0);
         } catch (\Throwable) {
             $add('tenant', 'warn', '暂时读不到企业数据，安装时会再检查');
             $db = null;
         }
-        if (empty($b['sandbox']) && $target !== []) {
-            // 套餐装不下的，装之前就说清楚（以前要装到一半才失败回滚，客户看不到原因）
-            array_push($items, ...app(\App\Market\Support\PlanLimits::class)->check($company, (array) ($pkg->manifest['requires'] ?? []), ($target['kind'] ?? '') === 'new_system', $systems));
+        // 用量自检：没说装到哪的（商品详情页）按默认形态算，让人先看到需要多少、放不放得下
+        $usage = null;
+        if (empty($b['sandbox']) && $kind !== 'bundle') {
+            try {
+                $want = $this->installer->targetKind($kind, (string) ($target['kind'] ?? ''));
+                $usage = $this->usage->look($company, $this->usage->demand($pkg, $want), in_array($want, ['into_system', 'onto_form'], true) ? (int) ($target['system_id'] ?? 0) : 0);
+                array_push($items, ...UsageCheck::items($usage));
+            } catch (InstallerException) {
+                // 安装形态不对：下面核目标时会报
+            }
         }
         if ($wizard['departments'] !== []) {
             $add('departments', 'info', '有 '.count($wizard['departments']).' 个部门设置需要绑定到本企业的部门（不绑也能装，之后在设计里补）');
@@ -99,7 +106,7 @@ class Precheck
         $wizard['managed_targets'] = DB::table('ins_installations')->where('company_id', $company)->where('mode', 'MANAGED')->whereIn('status', Installations::LIVE)
             ->where('system_id', '>', 0)->pluck('system_id')->map(fn ($v) => (int) $v)->values()->all();
 
-        if ($target !== [] && $kind !== 'bundle') {
+        if (($target['kind'] ?? '') !== '' && $kind !== 'bundle') {
             try {
                 $tk = $this->installer->targetKind($kind, (string) ($target['kind'] ?? ''));
                 if ($db !== null) {
@@ -129,6 +136,6 @@ class Precheck
         }
         $ok = array_filter($items, static fn ($i) => $i['level'] === 'error') === [];
 
-        return ['ok' => $ok, 'items' => $items, 'wizard' => $wizard];
+        return ['ok' => $ok, 'items' => $items, 'usage' => $usage, 'wizard' => $wizard];
     }
 }

@@ -711,7 +711,8 @@ public class CubeSystemService {
         if (fromAuth != null && fromAuth > 0) {
             return fromAuth;
         }
-        if (request == null) {
+        // 开了登录校验就只认登录身份，不认请求头里自填的用户号
+        if (properties.getAuth().isEnabled() || request == null) {
             return null;
         }
         String raw = request.getHeader(TenantContextFilter.USER_ID_HEADER);

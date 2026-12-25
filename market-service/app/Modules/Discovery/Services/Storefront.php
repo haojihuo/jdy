@@ -28,7 +28,7 @@ final class Storefront
             'topics' => $this->curation->activeTopics($viewer, 4),
             'hot' => $this->cards($this->ids(fn ($q) => $q->orderByDesc('r.base_score'), 8)),
             'new' => $this->cards($this->ids(fn ($q) => $q->orderByDesc('d.listed_at'), 8), true),
-            'free' => $this->cards($this->ids(fn ($q) => $q->where('d.min_price_cents', 0)->orderByDesc('r.base_score'), 8)),
+            'free' => $this->cards($this->ids(fn ($q) => Search::wherePriced($q)->where('d.min_price_cents', 0)->orderByDesc('r.base_score'), 8)),
             'bundles' => $this->cards($this->ids(fn ($q) => $q->where('d.product_type', 'BUNDLE')->orderByDesc('r.base_score'), 6)),
             'partners' => $this->topPartners(6),
             'not_found' => Search::fallbacks(''),
@@ -111,7 +111,7 @@ final class Storefront
                 return $this->cards(array_slice(array_values(array_filter($top, fn ($id) => isset($live[$id]))), 0, $limit));
             case 'new_company':
                 return ['topics' => $this->curation->activeTopics(['company_age_days' => 0] + $viewer, 4),
-                    'items' => $this->cards($this->ids(fn ($q) => $q->where('d.min_price_cents', 0)->whereNotIn('d.product_id', $owned ?: [0])->orderByDesc('r.base_score'), $limit))];
+                    'items' => $this->cards($this->ids(fn ($q) => Search::wherePriced($q)->where('d.min_price_cents', 0)->whereNotIn('d.product_id', $owned ?: [0])->orderByDesc('r.base_score'), $limit))];
             default:
                 $industry = (string) ($viewer['industry'] ?? '');
                 $ids = $this->ids(function ($q) use ($owned, $industry) {

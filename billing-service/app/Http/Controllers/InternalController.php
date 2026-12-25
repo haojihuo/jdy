@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Billing\Catalog;
 use App\Billing\EntitlementService;
 use App\Billing\Partner\AttributionService;
 use App\Billing\Support\Api;
 use App\Billing\Support\BillingException;
+use App\Billing\TryRun\TryRunSandboxes;
 use App\Billing\UsageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,7 +68,8 @@ class InternalController extends Controller
             throw BillingException::invalid('MISSING_COMPANY_ID', '企业号不对');
         }
 
-        return Api::ok($this->entitlements->snapshot($companyId));
+        // AI 搭建发布前要按已用数预告，当场问一次；其余调用方用最近一次的数
+        return Api::ok($this->entitlements->snapshot($companyId, request()->attributes->get('service') === 'ai-service'));
     }
 
     /**
@@ -95,6 +98,15 @@ class InternalController extends Controller
         }
 
         return Api::ok($r);
+    }
+
+    /** 一组用量一起问：哪一档全都放得下（应用商店安装自检）。body {needs: {计量项 / 功能键: 总量}} → {edition: {code, name} | null} */
+    public function fit(Request $request, Catalog $catalog): JsonResponse
+    {
+        $in = $request->validate(['needs' => 'required|array|min:1|max:50', 'needs.*' => 'integer|min:0']);
+        $e = $catalog->fittingEdition($in['needs'], $this->entitlements->rank($this->entitlements->context($this->companyId($request))));
+
+        return Api::ok(['edition' => $e === null ? null : ['code' => $e->code, 'name' => $e->name]]);
     }
 
     public function reserve(Request $request): JsonResponse
@@ -186,6 +198,11 @@ class InternalController extends Controller
             // 可以带小数（最多 4 位，MB 等），向上取整存；不能为负
             'value' => ['required', 'numeric', 'min:0', 'regex:/^\d+(\.\d{1,4})?$/'],
         ]);
+
+        // 已经收回的试用间：附件服务每晚会把删掉的附件也算上再报一次，收下就会天天记存储成本
+        if (TryRunSandboxes::isVoid($this->companyId($request))) {
+            return Api::ok(['meter' => $in['meter'], 'ignored' => true]);
+        }
 
         return Api::ok($this->usage->stockReport($this->companyId($request), $in['meter'], (string) $request->input('value'), (string) $request->attributes->get('service', '')));
     }

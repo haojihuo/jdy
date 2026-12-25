@@ -11,7 +11,7 @@ export interface RefundTextRow {
 }
 
 /** 系统能自动退回去的渠道；其余（对公转账、后台入账）要财务线下打款 */
-const ONLINE: Record<string, string> = { WECHAT_PAY: '微信支付', ALIPAY: '支付宝' };
+const ONLINE: Record<string, string> = { WECHAT_PAY: '微信支付', ALIPAY: '支付宝', HUIFU: '扫码支付' };
 
 function entitlementText(row: RefundTextRow): string {
   const note = String(row.entitlement_note ?? '').replace(/^通过后/, '').trim();

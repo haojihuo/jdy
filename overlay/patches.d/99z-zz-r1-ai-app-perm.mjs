@@ -50,8 +50,8 @@ const AI_SECTION =
   "    hint: '勾选后才显示并能使用对应功能，直接调接口也会被拦下；企业超级管理员默认全有',\n" +
   '    items: [\n' +
   item('aiStudio', 'AI 生成系统 · 查看', '进入 AI 系统设置、AI 工作台，查看会话和生成的系统') +
-  item('aiStudioEdit', 'AI 生成系统 · 新建/修改/发布', '含 CUBE 系统设置的「AI生成系统」按钮、AI 工作台对话生成；发布仍受搭建范围和表单设计器维护权限限制') +
-  item('aiExperts', 'AI 专家库与生成规则维护', '编辑行业专家与知识库、企业生成规则、联网与附件开关（需同时开通 AI 生成系统 · 新建/修改/发布）') +
+  item('aiStudioEdit', 'AI 生成系统 · 新建/修改/发布', '含 CUBE 系统设置的「AI生成系统」按钮、AI 工作台对话生成、生成规则；发布仍受搭建范围和表单设计器维护权限限制') +
+  item('aiExperts', 'AI 专家库维护', '编辑行业专家与知识库、附件与联网设置（需同时开通 AI 生成系统 · 新建/修改/发布）') +
   item('aiCubeBuild', '手动+自动（AI 搭建）', '在表单设计器里让 AI 自动搭建（还需表单设计器维护/发布权限）') +
   item('aiInsight', 'AI 问数 · 提问', '对已有系统的数据提问') +
   item('aiInsightReport', 'AI 问数 · 生成报告', '生成和管理数据报告、刷新表单语义（含提问）') +
@@ -185,42 +185,6 @@ export default function r1AiAppPerm(ctx) {
     search: '                    <ElDropdownItem command="new-custom-page" data-pg-menu="group">新建自定义页面</ElDropdownItem>',
     replacement:
       '                    <Jdy2AiAppGate need="custom_page"><ElDropdownItem command="new-custom-page" data-pg-menu="group">新建自定义页面</ElDropdownItem></Jdy2AiAppGate>',
-    expect: 1,
-  });
-
-  // ---------- 复测 F3：说明和实现对齐（生成规则、联网与附件开关归「专家库与生成规则维护」，更严） ----------
-  // 已经打过旧版本补丁的树：把旧说明换成新说明；新树上面已插入新说明，这里跳过
-  patchReplaceAll({
-    file: content,
-    marker: '含 CUBE 系统设置的「AI生成系统」按钮、AI 工作台对话生成；发布仍受搭建范围和表单设计器维护权限限制',
-    search: "'含 CUBE 系统设置的「AI生成系统」按钮、AI 工作台对话生成、生成规则；发布仍受搭建范围和表单设计器维护权限限制'",
-    replacement: "'含 CUBE 系统设置的「AI生成系统」按钮、AI 工作台对话生成；发布仍受搭建范围和表单设计器维护权限限制'",
-    expect: 1,
-  });
-  patchReplaceAll({
-    file: content,
-    marker: '编辑行业专家与知识库、企业生成规则、联网与附件开关（需同时开通 AI 生成系统 · 新建/修改/发布）',
-    search: "'AI 专家库维护',\n        description: '编辑行业专家与知识库、附件与联网设置（需同时开通 AI 生成系统 · 新建/修改/发布）'",
-    replacement: "'AI 专家库与生成规则维护',\n        description: '编辑行业专家与知识库、企业生成规则、联网与附件开关（需同时开通 AI 生成系统 · 新建/修改/发布）'",
-    expect: 1,
-  });
-
-  // ---------- 复测 F1：路由准入的「旧网关兜底」不再只看 ai-insight ----------
-  // 旧逻辑：原始菜单里没有 ai-insight 就当网关是旧版，ai-system / ai-studio / ai-insight 等不拦。
-  // R1 的网关菜单过滤会给没开「AI 问数」的人去掉 ai-insight，兜底就对他们误生效（直接输网址能进外壳页）。
-  // 现在：ai-insight 和 weboffice 都没有才算旧网关。两者都由网关 jdy2_guard.menu_grant_all（默认 ai-insight,weboffice，
-  // 开发服和正式站都是默认值）对全员下发；R1 只裁 ai-insight，从不裁 weboffice。真旧网关两个都没有，兜底照旧。
-  patchReplaceAll({
-    file: src('store/modules/route/index.ts'),
-    marker: 'jdy2-r1-legacy-sentinel',
-    search: "return JDY2_HIDDEN_ADMISSION_KEYS.has(routeKey) && !jdy2RawMenuKeys.value.has('ai-insight');",
-    replacement:
-      "// jdy2-r1-legacy-sentinel：ai-insight 可能被 R1 按人裁掉，weboffice 不会；两个都没有才是旧网关\n" +
-      "    return (\n" +
-      "      JDY2_HIDDEN_ADMISSION_KEYS.has(routeKey) &&\n" +
-      "      !jdy2RawMenuKeys.value.has('ai-insight') &&\n" +
-      "      !jdy2RawMenuKeys.value.has('weboffice')\n" +
-      "    );",
     expect: 1,
   });
 }

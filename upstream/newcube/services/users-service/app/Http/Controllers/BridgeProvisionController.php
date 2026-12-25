@@ -48,12 +48,12 @@ class BridgeProvisionController extends Controller
         $validator = Validator::make($request->all(), [
             'owner_mobile' => ['required', 'string', 'regex:/^1[3-9]\d{9}$/'],
             'owner_name' => 'required|string|max:64',
-            'company_name' => 'required|string|max:255',
+            'company_name' => 'required|string|max:128', // 和 Jdy2IdentityGuard::COMPANY_NAME_MAX 一致；在建负责人账号之前就拦下
             'company_code' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
             'plan_id' => 'sometimes|nullable|integer|min:1',
-        ]);
+        ], ['company_name.max' => '企业名称最多 128 个字，请改短一点']);
         if ($validator->fails()) {
-            return response()->json(['code' => 'VALIDATION_FAILED', 'message' => '参数错误', 'errors' => $validator->errors()], 422);
+            return response()->json(['code' => 'VALIDATION_FAILED', 'message' => $validator->errors()->first('company_name') ?: '参数错误', 'errors' => $validator->errors()], 422);
         }
         $data = $validator->validated();
         if (isset($data['plan_id']) && $data['plan_id'] !== null

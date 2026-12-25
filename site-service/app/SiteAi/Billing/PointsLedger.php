@@ -105,13 +105,7 @@ class PointsLedger
             return null;
         }
         if (($r['status'] ?? 200) === 402 || ($r['code'] ?? 'OK') === 'QUOTA_EXCEEDED') {
-            $d = (array) ($r['data'] ?? []);
-
-            throw new QuotaDenied('点数不够了（还能用 '.(int) ($d['available'] ?? 0).' 点，这一步要 '.(int) ($d['need'] ?? $this->cost($action)).' 点）。可以在费用中心买点数包。', [
-                'meter' => 'points', 'name' => '点数', 'unit' => '点',
-                'limit' => $d['limit'] ?? null, 'used' => $d['used'] ?? null, 'need' => $d['need'] ?? $this->cost($action),
-                'available' => $d['available'] ?? 0, 'can_overage' => false,
-            ]);
+            throw $this->refused($r, $action);
         }
         if (($r['code'] ?? 'OK') !== 'OK') {
             Log::warning('site-ai: 点数冻结被拒', ['company_id' => $companyId, 'action' => $action, 'code' => $r['code'] ?? null]);
@@ -120,6 +114,26 @@ class PointsLedger
         }
 
         return isset($r['data']['hold_id']) ? (int) $r['data']['hold_id'] : null;
+    }
+
+    /**
+     * billing 不让开工时怎么说：带了原因代号（data.reason）、或者不是点数的事，用 billing 的原话，不改也不猜；
+     * 只有没带原因、确实是点数不够的老回包，才由这里说「买点数包」。回包里的字段原样带给页面，页面按 reason / can_buy 摆按钮。
+     *
+     * @param  array{status: int, code: string, message: string, data: mixed}  $r
+     */
+    private function refused(array $r, string $action): QuotaDenied
+    {
+        $d = is_array($r['data'] ?? null) ? $r['data'] : [];
+        $data = $d + ['meter' => 'points', 'name' => '点数', 'unit' => '点', 'limit' => null, 'used' => null, 'need' => $this->cost($action), 'can_overage' => false];
+        $short = $r['code'] === 'QUOTA_EXCEEDED' && (string) ($d['reason'] ?? '') === '' && $data['meter'] === 'points';
+        if (! $short) {
+            return new QuotaDenied($r['message'] !== '' ? $r['message'] : '这一步没有做，请稍后再试。', $data);
+        }
+        // need 是「已用 + 占着 + 这次」，不能当成这一步要几点；points 才是。没给还能用多少就不说
+        $points = (int) ($d['points'] ?? $this->cost($action));
+
+        return new QuotaDenied('点数不够了（'.(isset($d['available']) ? '还能用 '.(int) $d['available'].' 点，' : '').'这一步要 '.$points.' 点）。可以在费用中心买点数包。', $data);
     }
 
     /** 收尾：点数模式下做成了结算、没成全退；老模式下做成了按原来的定额记账 */
@@ -141,7 +155,7 @@ class PointsLedger
         return $ok ? (float) ($r['data']['charged'] ?? 0) : 0.0;
     }
 
-    /** @return array{status: int, code: string, data: mixed}|null billing 不通 = null */
+    /** @return array{status: int, code: string, message: string, data: mixed}|null billing 不通 = null */
     private function billing(string $method, string $path, array $body, int $companyId, int $userId): ?array
     {
         try {
@@ -163,7 +177,7 @@ class PointsLedger
         }
         $json = $r->json();
 
-        return ['status' => $r->status(), 'code' => (string) ($json['code'] ?? ($r->successful() ? 'OK' : 'ERROR')), 'data' => $json['data'] ?? null];
+        return ['status' => $r->status(), 'code' => (string) ($json['code'] ?? ($r->successful() ? 'OK' : 'ERROR')), 'message' => is_string($json['message'] ?? null) ? trim($json['message']) : '', 'data' => $json['data'] ?? null];
     }
 
     /**

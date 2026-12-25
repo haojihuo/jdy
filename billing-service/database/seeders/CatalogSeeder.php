@@ -39,16 +39,19 @@ class CatalogSeeder extends Seeder
             'asr_minutes' => ['语音转文字', 'FLOW', '分钟', 'ai-service', [10, 120, 600, 3000, -1], 100000, false],
             'ai_concurrent_runs' => ['同时运行的 AI 生成任务', 'RATE', '个', 'ai-service,page-service', [1, 2, 5, 10, -1], 0, false],
             'ai_run_max_points' => ['单次 AI 任务最多消耗', 'CAP', '点', 'ai-service,page-service', [50, 300, 1500, 5000, -1], 0, false],
-            'max_employees' => ['成员', 'STOCK', '人', 'company-service', [10, 30, 100, 500, -1], 0, false],
+            'max_employees' => ['成员', 'STOCK', '人', 'company-service', [5, 20, 50, 100, -1], 0, false],
             'max_admins' => ['管理员', 'STOCK', '人', 'company-service', [1, 3, 10, 50, -1], 0, false],
             'max_super_admins' => ['超级管理员', 'STOCK', '人', 'company-service', [1, 1, 2, 5, -1], 0, false],
-            'max_cube_systems' => ['系统', 'STOCK', '个', 'company-service,ai-service', [1, 3, 10, 50, -1], 0, false],
+            'max_cube_systems' => ['系统', 'STOCK', '个', 'company-service,ai-service', [2, 10, 30, 50, -1], 0, false],
             'max_custom_pages' => ['自定义页面', 'STOCK', '个', 'page-service', [3, 20, 100, 500, -1], 0, false],
-            'max_forms_per_system' => ['单系统表单数', 'CAP', '个', 'forms-service', [10, 30, 100, -1, -1], 0, false],
-            'max_records' => ['记录数', 'STOCK', '条', 'forms-service', [5000, 100000, 1000000, 10000000, -1], 0, false],
-            'storage_mb' => ['存储', 'STOCK', 'MB', 'oss-service,survey-service,page-service,docgen-service,weboffice-service', [1024, 20480, 102400, 1048576, -1], 0, false],
+            'max_forms_per_system' => ['单系统表单数', 'CAP', '个', 'forms-service', [15, 30, 100, -1, -1], 0, false],
+            'max_records' => ['记录数', 'STOCK', '条', 'forms-service', [5000, 100000, 500000, 1000000, -1], 0, false],
+            'storage_mb' => ['存储', 'STOCK', 'MB', 'oss-service,survey-service,page-service,docgen-service,weboffice-service', [1024, 5120, 20480, 51200, -1], 0, false],
             'single_file_mb' => ['单文件大小', 'CAP', 'MB', 'oss-service', [20, 50, 200, 1024, -1], 0, false],
             'data_factory_cards' => ['数据工厂卡片', 'STOCK', '个', 'datafactory-service', [2, 10, 50, -1, -1], 0, false],
+            // 应用商店用量自检：免费版的数刚好装得下「隐患随手拍」；已经装好的环境由迁移 add_store_usage_meters 和 billing:store-fit 补
+            'max_docgen_rules' => ['自动生成规则', 'STOCK', '条', 'docgen-service', [21, 100, 200, -1, -1], 0, false],
+            'max_reports' => ['报表', 'STOCK', '张', 'company-service', [1, 20, 100, -1, -1], 0, false],
             'df_runs' => ['数据工厂运行', 'FLOW', '次', 'datafactory-service', [100, 3000, 30000, -1, -1], 10000, false],
             'df_min_schedule_minutes' => ['定时最短间隔', 'CAP', '分钟', 'datafactory-service', [60, 30, 10, 5, 1], 0, true],
             'docgen_docs' => ['单据生成', 'FLOW', '份', 'docgen-service', [20, 500, 5000, -1, -1], 50000, false],
@@ -82,8 +85,10 @@ class CatalogSeeder extends Seeder
             'f_ai_tools' => ['AI 小工具', '/api/v1/ai-generator/tools*；ai-tools', [1, 1, 1, 1, 1]],
             'f_custom_page' => ['自定义页面', '/api/v1/pages* 写操作', [1, 1, 1, 1, 1]],
             'f_page_assist' => ['页面助手', '/api/v1/pages/*/assistant*', [0, 1, 1, 1, 1]],
-            'f_data_factory' => ['数据工厂', '/api/v1/data-factory* 写操作；basic-settings_data-factory', [0, 1, 1, 1, 1]],
-            'f_docgen' => ['单据生成', '/api/v1/docgen* 写操作', [0, 1, 1, 1, 1]],
+            'f_data_factory' => ['数据工厂', '/api/v1/data-factory* 写操作；basic-settings_data-factory', [1, 1, 1, 1, 1]],
+            'f_df_external' => ['外部数据源', '数据工厂里连接外部数据库、上传文件建数据集（datafactory-service 自己拦）', [0, 1, 1, 1, 1]],
+            'f_docgen' => ['单据生成', '/api/v1/docgen* 写操作', [1, 1, 1, 1, 1]],
+            'f_docgen_custom' => ['自建生成规则', '新建生成规则（docgen-service 自己拦）；关着时只能运行和修改应用自带的规则', [0, 1, 1, 1, 1]],
             'f_weboffice' => ['在线文档', '/api/v1/weboffice*', [0, 0, 1, 1, 1]],
             'f_survey' => ['问卷', '/api/v1/survey/*（不含 /survey-public/*）；survey', [1, 1, 1, 1, 1]],
             'f_message_push' => ['消息推送', '消息中心写操作；message-service', [0, 1, 1, 1, 1]],
@@ -101,10 +106,10 @@ class CatalogSeeder extends Seeder
 
         DB::transaction(function () use ($now): void {
             $editions = [
-                ['FREE', '免费版', 0, false, false, 10, '注册自动获得，永久'],
-                ['BASIC', '基础版', 1, true, false, 20, null],
-                ['PRO', '专业版', 2, true, true, 30, '主推，可试用 14 天（每家一次）'],
-                ['FLAGSHIP', '旗舰版', 3, true, false, 40, null],
+                ['FREE', '企业免费版', 0, false, false, 10, '注册即送，长期有效；含自定义表单、审批和基础统计'],
+                ['BASIC', '企业基础版', 1, true, false, 20, '部门级应用，含数据工厂、单据生成与消息推送'],
+                ['PRO', '企业专业版', 2, true, true, 30, '企业级规模，含在线文档、余额续用；可试用 14 天（每家一次）'],
+                ['FLAGSHIP', '企业高阶版', 3, true, false, 40, '更大容量：100 个席位、50 个应用、50GB 存储'],
                 ['INTERNAL', '内部无限版', 99, false, false, 90, '不对外售卖，平台指派；全部不限、永不过期'],
                 // 合作伙伴委托用的沙箱企业（契约 product/13 H8）：不售卖、不跑生命周期、不回写上游；存量类配额另有硬上限（config billing.sandbox_quotas）
                 ['SANDBOX', '沙箱版', 98, false, false, 95, '委托搭建用的沙箱企业，不对外售卖；流量类用量改记到付款企业'],
@@ -141,17 +146,18 @@ class CatalogSeeder extends Seeder
             $this->seedSandboxQuotas($now);
             $this->backfillLaterQuotaVersions($now);
 
+            // 2026-12-23 起只按年卖；月付保留价格行但下架（最后一列 = 是否在售）
             $skus = [
-                ['BASIC_MONTH', 'BASIC', 'MONTH', 1, 39900],
-                ['BASIC_YEAR', 'BASIC', 'YEAR', 12, 399000],
-                ['PRO_MONTH', 'PRO', 'MONTH', 1, 99900],
-                ['PRO_YEAR', 'PRO', 'YEAR', 12, 999000],
-                ['FLAGSHIP_YEAR', 'FLAGSHIP', 'YEAR', 12, 2999000],
+                ['BASIC_MONTH', 'BASIC', 'MONTH', 1, 39900, 0],
+                ['BASIC_YEAR', 'BASIC', 'YEAR', 12, 198000, 1],
+                ['PRO_MONTH', 'PRO', 'MONTH', 1, 99900, 0],
+                ['PRO_YEAR', 'PRO', 'YEAR', 12, 580000, 1],
+                ['FLAGSHIP_YEAR', 'FLAGSHIP', 'YEAR', 12, 980000, 1],
             ];
-            foreach ($skus as [$code, $edition, $cycle, $months, $price]) {
+            foreach ($skus as [$code, $edition, $cycle, $months, $price, $onSale]) {
                 $this->insertMissing('skus', ['code' => $code], [
                     'edition_code' => $edition, 'cycle' => $cycle, 'months' => $months, 'price_cents' => $price,
-                    'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+                    'status' => $onSale, 'created_at' => $now, 'updated_at' => $now,
                 ]);
             }
 
@@ -202,8 +208,8 @@ class CatalogSeeder extends Seeder
 
     /** 沙箱的硬上限（P5 §4 建议值）；不收邀约、不续用 */
     public const SANDBOX_OVERRIDES = [
-        'max_cube_systems' => 20, 'max_forms_per_system' => 100, 'max_records' => 5000, 'storage_mb' => 2048,
-        'partner_outreach_weekly' => 0, 'f_overage' => 0,
+        'max_employees' => 100, 'max_cube_systems' => 20, 'max_forms_per_system' => 100, 'max_records' => 5000, 'storage_mb' => 2048,
+        'partner_outreach_weekly' => 0, 'f_overage' => 0, 'max_docgen_rules' => -1, 'max_reports' => -1,
     ];
 
     /**

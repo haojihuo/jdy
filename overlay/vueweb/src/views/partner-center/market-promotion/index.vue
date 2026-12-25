@@ -33,7 +33,7 @@ import {
  * 合作伙伴中心 · 推广位（契约 §8 partner-center_market-promotion；MS2 Promotion；开关 paid_promotion，二期）。
  * 规则（契约 §0.2）：付费推广只给排序加权（≤ 15%），每页最多 3 个，结果上一律标「推广」——买不到「第一名」，不影响自然排序的公平性。
  * 付款（C11）：billing 新订单类型 MARKET_PROMO，伙伴企业用现金余额或预存款付；申请返回 order_no 后用已上线的收银台组件付款。
- * 金额由服务端按坑位单价 × 天数计算，这里只做预估展示，不提交价格。
+ * 金额由服务端按首页推荐位单价 × 天数计算，这里只做预估展示，不提交价格。
  */
 defineOptions({ name: 'PartnerCenterMarketPromotion' });
 
@@ -102,7 +102,7 @@ const checkoutOrder = ref<string | null>(null);
 async function submit() {
   const f = form.value;
   if (!f.slot_code || !f.product_id || f.range.length !== 2) {
-    ElMessage.warning('请选择坑位、商品和投放日期');
+    ElMessage.warning('请选择首页推荐位、商品和投放日期');
     return;
   }
   saving.value = true;
@@ -161,7 +161,7 @@ onMounted(load);
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>推广位</h2>
+        <h2>付费推广位</h2>
         <p>在市场首页、分类、搜索结果里获得额外曝光。推广只加权排序，不能直接买第一名。</p>
       </div>
       <div class="pp-head__actions">
@@ -180,7 +180,7 @@ onMounted(load);
       />
 
       <div class="pp-card">
-        <h3 class="pp-card__title">可申请的坑位</h3>
+        <h3 class="pp-card__title">可申请的首页推荐位</h3>
         <ElSkeleton v-if="loading" :rows="3" animated />
         <div v-else-if="slots.length" class="pm-slots">
           <div v-for="s in slots" :key="s.code" class="pm-slot">
@@ -200,7 +200,7 @@ onMounted(load);
           <ElTableColumn label="商品" min-width="160">
             <template #default="{ row }">{{ row.product_title || `商品 ${row.product_id}` }}</template>
           </ElTableColumn>
-          <ElTableColumn label="坑位" min-width="120">
+          <ElTableColumn label="首页推荐位" min-width="120">
             <template #default="{ row }">{{ row.slot_name || row.slot_code }}</template>
           </ElTableColumn>
           <ElTableColumn label="投放期" width="200">
@@ -236,8 +236,8 @@ onMounted(load);
 
     <ElDialog v-model="dialog" title="申请推广" width="520px">
       <ElForm label-width="80px">
-        <ElFormItem label="坑位" required>
-          <ElSelect v-model="form.slot_code" placeholder="选择坑位">
+        <ElFormItem label="首页推荐位" required>
+          <ElSelect v-model="form.slot_code" placeholder="选择首页推荐位">
             <ElOption v-for="s in slots" :key="s.code" :value="s.code" :label="`${s.name}（${formatCents(s.price_cents_per_day)}/天）`" />
           </ElSelect>
         </ElFormItem>

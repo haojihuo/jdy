@@ -6,7 +6,6 @@ use App\Billing\Partner\TypedWalletService;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\TwoPerson;
 use App\Billing\WalletService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -287,9 +286,6 @@ class StatementService
             $st = $this->own($id, $subject);
             $st = DB::table('partner_statements')->where('id', $st->id)->lockForUpdate()->first();
             self::assertState($st, ['AWAITING_INVOICE']);
-            if (trim((string) ($in['url'] ?? '')) !== '' && ! \App\Billing\Support\Limits::publicUrl(trim((string) $in['url']))) {
-                throw BillingException::invalid('URL_NOT_ALLOWED', '发票链接只能是 http 或 https 的公网地址');
-            }
             if ((int) $in['amount_cents'] !== (int) $st->payable_cents) {
                 throw BillingException::invalid('INVOICE_AMOUNT_MISMATCH', '发票金额要等于本单需开票金额', ['payable_cents' => (int) $st->payable_cents]);
             }
@@ -298,7 +294,7 @@ class StatementService
                 'invoice' => json_encode([
                     'invoice_no' => mb_substr((string) $in['invoice_no'], 0, 64), 'amount_cents' => (int) $in['amount_cents'],
                     'tax_code' => $in['tax_code'] ?? null, 'tax_rate_bp' => isset($in['tax_rate_bp']) ? (int) $in['tax_rate_bp'] : null,
-                    'file_id' => $in['file_id'] ?? null, 'url' => trim((string) ($in['url'] ?? '')) ?: null, 'submitted_by' => $userId,
+                    'file_id' => $in['file_id'] ?? null, 'url' => $in['url'] ?? null, 'submitted_by' => $userId,
                 ], JSON_UNESCAPED_UNICODE),
                 'updated_at' => now(),
             ]);
@@ -459,7 +455,6 @@ class StatementService
         if ($operator <= 0) {
             throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人不能为空');
         }
-        TwoPerson::assertRequester($operator);
         if (DB::table('settlement_ops')->where('kind', $kind)->where('target_type', $targetType)->where('target_id', $targetId)->where('status', 'PENDING')->exists()) {
             throw BillingException::conflict('DUPLICATE', '已有一笔同类操作在等审批');
         }
@@ -484,7 +479,9 @@ class StatementService
             if ($op->status !== 'PENDING') {
                 throw BillingException::conflict('STATE_CONFLICT', '操作单已处理', ['state' => $op->status, 'allowed' => ['PENDING']]);
             }
-            TwoPerson::assertPair((int) $op->requested_by, $reviewer, BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人'));
+            if ($reviewer <= 0 || (int) $op->requested_by === $reviewer) {
+                throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
+            }
             $txn = null;
             switch ($op->kind) {
                 case 'PAY':

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { describeApprovalStartResult } from '@/service/api/approval-runtime'; // jdy2-p4: start result import
 import { getFormInstanceDetail, updateFormInstance } from '@/service/api/form-designer';
 import FormRuntime from '@/views/form-designer/modules/runtime/form-runtime.vue';
@@ -13,7 +13,15 @@ import {
   buildInstanceSubmitPayloadFromSchema,
   mapDetailToDialogModel,
 } from '@/views/cube/system-manage/runtime/instance';
+import {
+  type EditPayload,
+  advanceLoaded,
+  keepLoaded,
+  pickBaseValues,
+  pickChangedPayload,
+} from '../utils/changed-payload';
 import { getCachedApprovalDefinitionId, loadApprovalFormSchema } from '../utils/form-display';
+import { describeKeptFormulas } from '../utils/save-failure';
 
 defineOptions({ name: 'ApprovalFormView' });
 
@@ -139,18 +147,9 @@ const editableSchema = computed<FormSchema | null>(() => {
 });
 
 const mountKey = ref(0);
-const runtimeModel = reactive<Record<string, unknown>>({});
+/** 直接交给表单用，不能另抄一份：公式、联动是写在表单手里那份上的，抄了就存不到 */
+const runtimeModel = ref<Record<string, unknown>>({});
 const resolving = ref(false);
-
-const modelBinding = computed<Record<string, unknown>>({
-  get: () => runtimeModel,
-  set: (value) => {
-    for (const key of Object.keys(runtimeModel)) {
-      Reflect.deleteProperty(runtimeModel, key);
-    }
-    Object.assign(runtimeModel, value || {});
-  },
-});
 
 const scope = computed(() => {
   const systemId = Number(props.systemId || 0);
@@ -166,35 +165,83 @@ const allFieldsHidden = computed(
   () => (props.schema?.fieldSchema?.length || 0) > 0 && !hasFields.value,
 );
 
+/**
+ * 审批人点进表单之前，页面自己会补东西（空明细补一行、补默认值），这些不算他改的：
+ * 第一次点进来时重新记一次底，没点进来过就当没改。不认焦点：富文本打开时会自己抢焦点。
+ */
+const touched = ref(false);
+
 /** 载入时的模型快照，用来判断审批人到底动过没有 */
 const loadedModel = ref('');
+/** 载入时的载荷（存成文字，后面改表单不会连它一起改）：保存时和它比，只发改过的字段 */
+let loadedPayload = '';
+/** 打开时接口给的原样值，不加工：保存时告诉服务端「改之前是什么」 */
+let loadedRaw: EditPayload | null = null;
+/** 刚才那次保存，哪几个公式没有重新计算；没有就是空 */
+const keptTip = ref('');
+
+function buildPayload(fields: FormSchema['fieldSchema']): EditPayload {
+  const cubeModel = runtimeModelToCubeModel(runtimeModel.value, fields);
+  // jdy2-g6：退回重交（editAll）按本人编辑交：重算过的公式 / 默认值公式只读字段一起交；审批人修改照旧只交授权字段
+  const { root_values, subform_values } = props.editAll
+    ? buildInstanceEditPayloadFromSchema(fields, cubeModel)
+    : buildInstanceSubmitPayloadFromSchema(fields, cubeModel);
+  return { root_values, subform_values };
+}
+
+function markLoaded(fields: FormSchema['fieldSchema']): void {
+  loadedModel.value = JSON.stringify(runtimeModel.value);
+  loadedPayload = editing.value ? JSON.stringify(buildPayload(fields)) : '';
+}
 
 function applyCubeModel(
   cubeModel: Record<string, unknown>,
   fields: FormSchema['fieldSchema'],
 ): void {
-  for (const key of Object.keys(runtimeModel)) {
-    Reflect.deleteProperty(runtimeModel, key);
-  }
-  Object.assign(runtimeModel, cubeModelToRuntimeModel(cubeModel, fields));
-  loadedModel.value = JSON.stringify(runtimeModel);
+  runtimeModel.value = cubeModelToRuntimeModel(cubeModel, fields);
+  touched.value = false;
+  markLoaded(fields);
   mountKey.value += 1;
 }
 
-const dirty = computed(() => editing.value && JSON.stringify(runtimeModel) !== loadedModel.value);
+function onFirstTouch(): void {
+  const schema = editableSchema.value;
+  if (touched.value || props.editAll || resolving.value || !schema) return;
+  touched.value = true;
+  markLoaded(schema.fieldSchema);
+}
+
+const dirty = computed(
+  () =>
+    editing.value &&
+    (props.editAll || touched.value) &&
+    JSON.stringify(runtimeModel.value) !== loadedModel.value,
+);
 
 /**
  * 把审批人的改动写回源表单。
  *
  * 只发编辑态下的载荷：buildInstanceSubmitPayloadFromSchema 会跳过只读字段，
  * 所以未授权的字段根本不会出现在请求里；forms-service 还会按节点授权再筛一遍。
+ * 授权范围内也只发改过的：没发的字段服务端保留现在的值。退回重交是整张单重交，照旧全发。
+ *
+ * 返回这次真的存了没有。
  */
-async function saveEdits(submitMode?: 'draft' | 'submit'): Promise<void> {
+async function saveEdits(submitMode?: 'draft' | 'submit'): Promise<boolean> {
   const schema = editableSchema.value;
   const formInstanceId = String(props.formInstanceId || '').trim();
-  if (!schema || formInstanceId.length !== 24) return;
+  if (!schema || formInstanceId.length !== 24) return false;
   // 重新提交要带 submit_mode 推进流程，哪怕一个字都没改也得发出去
-  if (!dirty.value && !submitMode) return;
+  if (!dirty.value && !submitMode) return false;
+
+  keptTip.value = '';
+  // 以点保存这一刻为准：请求没回来时又改的，下次照样算改动
+  const sentModel = JSON.stringify(runtimeModel.value);
+  const full = buildPayload(schema.fieldSchema);
+  const before = loadedPayload ? (JSON.parse(loadedPayload) as EditPayload) : null;
+  const whole = props.editAll || Boolean(submitMode);
+  const payload = whole ? full : pickChangedPayload(before, full);
+  if (!payload) return false;
 
   const systemId = Number(props.systemId || 0);
   const columnId = Number(props.columnId || 0);
@@ -205,12 +252,6 @@ async function saveEdits(submitMode?: 'draft' | 'submit'): Promise<void> {
   }
   if (definitionId <= 0) throw new Error('未找到该数据对应的表单结构版本，无法保存');
 
-  const cubeModel = runtimeModelToCubeModel(runtimeModel, schema.fieldSchema);
-  // jdy2-g6：退回重交（editAll）按本人编辑交：重算过的公式 / 默认值公式只读字段一起交；审批人修改照旧只交授权字段
-  const payload = props.editAll
-    ? buildInstanceEditPayloadFromSchema(schema.fieldSchema, cubeModel)
-    : buildInstanceSubmitPayloadFromSchema(schema.fieldSchema, cubeModel);
-
   const saved = await updateFormInstance({
     definition_id: definitionId,
     mongo_instance_id: formInstanceId,
@@ -218,22 +259,28 @@ async function saveEdits(submitMode?: 'draft' | 'submit'): Promise<void> {
     column_id: columnId,
     root_values: payload.root_values,
     subform_values: payload.subform_values,
+    ...(whole ? {} : pickBaseValues(loadedRaw, payload)),
     ...(submitMode ? { submit_mode: submitMode } : {}),
   });
 
-  loadedModel.value = JSON.stringify(runtimeModel);
+  loadedModel.value = sentModel;
+  loadedPayload = JSON.stringify(full);
+  loadedRaw = advanceLoaded(loadedRaw, payload, saved);
+  keptTip.value = describeKeptFormulas(saved);
   // jdy2-p4: start result
   const problem = submitMode === 'submit' ? describeApprovalStartResult(saved?.approval) : null;
   if (problem) throw new Error(problem);
+  return true;
 }
 
-defineExpose({ dirty, saveEdits });
+defineExpose({ dirty, saveEdits, keptTip });
 
 async function resolveCubeModel(
   fields: FormSchema['fieldSchema'],
 ): Promise<Record<string, unknown>> {
   const snapshot = { ...(props.formData || {}) };
   const subformsKey = '_subforms';
+  loadedRaw = keepLoaded(snapshot, snapshot[subformsKey]);
   if (Object.hasOwn(snapshot, subformsKey)) {
     Reflect.deleteProperty(snapshot, subformsKey);
   }
@@ -261,6 +308,7 @@ async function resolveCubeModel(
           system_id: systemId,
           column_id: columnId,
         });
+        loadedRaw = keepLoaded(detail.root_values, detail.subform_values);
         return mapDetailToDialogModel(detail, fields);
       }
     } catch {
@@ -285,9 +333,7 @@ watch(
   async () => {
     const fields = editableSchema.value?.fieldSchema;
     if (!fields?.length) {
-      for (const key of Object.keys(runtimeModel)) {
-        Reflect.deleteProperty(runtimeModel, key);
-      }
+      runtimeModel.value = {};
       return;
     }
     resolving.value = true;
@@ -313,10 +359,18 @@ watch(
             : '当前为查看模式，字段内容仅展示不可修改。'
       }}
     </p>
-    <div class="cube-form-preview-canvas">
+    <div
+      class="cube-form-preview-canvas"
+      @pointerdown.capture="onFirstTouch"
+      @keydown.capture="onFirstTouch"
+      @click.capture="onFirstTouch"
+      @input.capture="onFirstTouch"
+      @change.capture="onFirstTouch"
+      @drop.capture="onFirstTouch"
+    >
       <FormRuntime
         :key="mountKey"
-        v-model="modelBinding"
+        v-model="runtimeModel"
         :schema="editableSchema"
         :mode="editing ? 'edit' : 'view'"
         :edit-formula-mode="editAll ? 'edit' : 'approval'"

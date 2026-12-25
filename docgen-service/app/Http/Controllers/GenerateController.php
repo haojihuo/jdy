@@ -6,6 +6,7 @@ use App\Docgen\Generate\JobRunner;
 use App\Docgen\Generate\JobStarter;
 use App\Docgen\Generate\Planner;
 use App\Docgen\Merge\MergeLinks;
+use App\Docgen\Platform\TableGate;
 use App\Docgen\Rules\RuleConfig;
 use App\Models\DgJob;
 use App\Models\DgJobItem;
@@ -28,6 +29,7 @@ class GenerateController extends Controller
         private readonly Planner $planner,
         private readonly JobStarter $starter,
         private readonly JobRunner $runner,
+        private readonly TableGate $tables,
     ) {}
 
     public function preview(Request $request): JsonResponse
@@ -128,11 +130,15 @@ class GenerateController extends Controller
 
     public function job(Request $request, int $id): JsonResponse
     {
-        $job = $this->ownJob($request, $id);
+        $job = DgJob::query()->find($id);
+        $see = $this->seeJob($request, $job);
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
 
-        return $job === null
+        return $job === null || $see === TableGate::NONE
             ? response()->json(['code' => 'DOCGEN_JOB_NOT_FOUND', 'message' => '任务不存在'], 404)
-            : response()->json(['job' => $this->presentJob($job, true)]);
+            : response()->json(['job' => $this->presentJob($job, true, $see !== TableGate::ALL)]);
     }
 
     /**
@@ -143,8 +149,12 @@ class GenerateController extends Controller
      */
     public function retry(Request $request, int $id, int $itemId): JsonResponse
     {
-        $job = $this->ownJob($request, $id);
-        $item = $job === null ? null : DgJobItem::query()->where('job_id', $job->id)->find($itemId);
+        $job = DgJob::query()->find($id);
+        $see = $this->seeJob($request, $job);
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
+        $item = $job === null || $see !== TableGate::ALL ? null : DgJobItem::query()->where('job_id', $job->id)->find($itemId);
         if ($job === null || $item === null) {
             return response()->json(['code' => 'DOCGEN_JOB_NOT_FOUND', 'message' => '任务不存在'], 404);
         }
@@ -186,16 +196,14 @@ class GenerateController extends Controller
         return response()->json(['job' => $this->presentJob($job->refresh(), true)]);
     }
 
-    /** 只有发起人和企业管理员能看任务 */
-    private function ownJob(Request $request, int $id): ?DgJob
+    /** 发起人看自己的任务照常；别人的（含自动生成的）只有管理员能看，而且来源、目标两张表都要有设计权限 */
+    private function seeJob(Request $request, ?DgJob $job): string
     {
-        $job = DgJob::query()->find($id);
-        if ($job === null) {
-            return null;
-        }
-        $mine = $job->triggered_by === (int) $request->attributes->get('user_id');
-
-        return $mine || $request->attributes->get('is_admin') === true ? $job : null;
+        return match (true) {
+            $job === null => TableGate::NONE,
+            (int) $job->triggered_by > 0 && (int) $job->triggered_by === (int) $request->attributes->get('user_id') => TableGate::ALL,
+            default => $this->tables->see($request, array_slice(TableGate::ofRule($job->rule_snapshot ?? []), 0, 2)),
+        };
     }
 
     /** @return array<string, mixed> */
@@ -222,7 +230,7 @@ class GenerateController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function presentJob(DgJob $job, bool $withItems): array
+    private function presentJob(DgJob $job, bool $withItems, bool $hide = false): array
     {
         $out = [
             'id' => (int) $job->id,
@@ -237,11 +245,14 @@ class GenerateController extends Controller
             'target_definition_id' => (int) ($job->rule_snapshot['target_definition_id'] ?? 0),
             'created_at' => $job->created_at?->format('Y-m-d H:i:s'),
             'finished_at' => $job->finished_at?->format('Y-m-d H:i:s'),
+            'hidden' => $hide,
         ];
         if ($withItems) {
             $items = DgJobItem::query()->where('job_id', $job->id)->orderBy('seq')->get();
             $out['done_count'] = $items->where('status', DgJobItem::STATUS_DONE)->count();
-            $out['items'] = $items->map(static fn (DgJobItem $i): array => [
+            $out['items'] = $items->map(static fn (DgJobItem $i): array => ($hide ? [
+                'record_id' => '', 'record_title' => '', 'row_no' => null, 'error' => $i->error === null ? null : TableGate::HIDDEN, 'target_record_id' => null, 'summary' => [],
+            ] : []) + [
                 'id' => (int) $i->id,
                 'seq' => (int) $i->seq,
                 'record_id' => (string) $i->source_record_id,

@@ -111,13 +111,14 @@ final class FormsQuota
             $total = 0;
             if ($tables !== []) {
                 $tm->configureMysql($companyId);
+                $gone = array_keys(\App\Support\Jdy2\SystemState::shut(TenantConnectionManager::MYSQL_CONNECTION), 'gone', true); // jdy2-close: gone systems
                 $conn = DB::connection(TenantConnectionManager::MYSQL_CONNECTION);
                 foreach ($tables as $t) {
                     $t = (string) $t;
                     if (preg_match('/^[A-Za-z0-9_]+$/', $t) !== 1) {
                         continue;
                     }
-                    $total += (int) $conn->table($t)->count();
+                    $total += (int) $conn->table($t)->when($gone !== [], static fn ($q) => $q->whereNotIn('system_id', $gone))->count();
                 }
             }
 

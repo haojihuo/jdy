@@ -39,6 +39,11 @@ return [
     // 只有平台企业的超管 / 管理员能进 /survey/admin/*（网关 Jdy2PlatformRouteGuard 先按 platform_admin 拦一道）
     'platform_company_ids' => array_values(array_filter(array_map('intval', explode(',', (string) (env('SURVEY_PLATFORM_COMPANY_IDS') ?: env('PLATFORM_COMPANY_ID', '1')))), fn (int $id): bool => $id > 0)),
     'disk' => 'local',
+    // 问卷导入导出（契约 product/68）。关掉导入 = 导入、撤销、题目导出都不可用；关掉 export_v2 = 答卷导出只剩「方便看」单表
+    'import_enabled' => filter_var(env('SURVEY_IMPORT_ENABLED', true), FILTER_VALIDATE_BOOL),
+    'export_v2_enabled' => filter_var(env('SURVEY_EXPORT_V2_ENABLED', true), FILTER_VALIDATE_BOOL),
+    // 平台网页地址，附件链接用；不配就用 public_base 的主机
+    'console_base' => rtrim((string) env('SURVEY_CONSOLE_BASE', ''), '/'),
     'max_questions' => 200,
     'max_options' => 100,
     'code_length' => 6,

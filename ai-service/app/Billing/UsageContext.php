@@ -47,6 +47,12 @@ final class UsageContext
     // 自定义页面的 AI 助手（page-service 经 POST /internal/usage 回报，同一本账）
     public const SCENE_CUSTOM_PAGE = 'custom_page';
 
+    /** 给人看的场景名：小工具那一项跟着扩展中心总开关走 @return array<string, string> */
+    public static function sceneLabels(): array
+    {
+        return array_replace(self::SCENE_LABELS, [self::SCENE_TOOL => \App\Extensions\ExtName::center()]);
+    }
+
     public const SCENE_LABELS = [
         self::SCENE_GENERATE => '生成系统',
         self::SCENE_MODIFY => '对话修改',
@@ -83,12 +89,6 @@ final class UsageContext
     /** 本次请求 / 任务已经花掉的点（单次 AI 任务上限 ai_run_max_points 用，见 QuotaGuard） */
     private float $spent = 0.0;
 
-    /** 按「一轮」预占的动作的预算（RT4-2，见 RoundBudget）；没有就是 null */
-    private ?RoundBudget $round = null;
-
-    /** @var list<array{b: ?string, p: float}>|null 下一行账要从哪几笔 billing 预留里扣（UsageRecorder 放，AiBilling::ledgerCreated 取） */
-    private ?array $commitParts = null;
-
     public static function current(): self
     {
         return app(self::class);
@@ -105,7 +105,6 @@ final class UsageContext
         $this->refType = $refType;
         $this->refId = $refId !== null && $refId > 0 ? $refId : null;
         $this->spent = 0.0;
-        $this->round = null;
 
         return $this;
     }
@@ -131,41 +130,17 @@ final class UsageContext
         $this->refId = null;
         $this->admittedCompanyId = 0;
         $this->spent = 0.0;
-        $this->round = null;
     }
 
     public function addSpent(float $points): void
     {
         $this->spent += max(0.0, $points);
-        if ($this->round !== null && $this->round->companyId === $this->companyId) {
-            $this->round->spend($points);
-        }
     }
 
-    /** @param  list<array{b: ?string, p: float}>  $parts */
-    public function stageCommitParts(array $parts): void
+    /** 没做成退回去的点：不再算进这次花掉的 */
+    public function giveBack(float $points): void
     {
-        $this->commitParts = $parts;
-    }
-
-    /** @return list<array{b: ?string, p: float}>|null 取走（只用一次） */
-    public function takeCommitParts(): ?array
-    {
-        $parts = $this->commitParts;
-        $this->commitParts = null;
-
-        return $parts;
-    }
-
-    public function startRound(RoundBudget $round): void
-    {
-        $this->round = $round;
-    }
-
-    /** 当前企业这一轮的预算（换了企业的不算） */
-    public function round(): ?RoundBudget
-    {
-        return $this->round !== null && $this->round->companyId === $this->companyId && ! $this->round->finished ? $this->round : null;
+        $this->spent = max(0.0, $this->spent - max(0.0, $points));
     }
 
     public function spent(): float

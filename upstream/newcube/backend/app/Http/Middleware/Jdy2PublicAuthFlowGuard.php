@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Support\Jdy2\GatewayIdentity;
 use App\Support\Jdy2\Jdy2ReferralClient;
 use App\Support\Jdy2\Jdy2ReferralTicket;
+use App\Support\Jdy2\LoginSource;
+use App\Support\Jdy2\LoginSpray;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -30,11 +32,11 @@ use Throwable;
  *  2. /auth/create-enterprise：丢弃请求体里的 plan_id。上游三层都只校验「是整数」就透传，任何人可以自己挑无限套餐。
  *     需要指定套餐的（部署脚本、身份桥）走 users-service 的内部接口，不经过这个公开入口。
  *  3. 限流（上游这些入口完全没有）：
- *       登录类（login / companies / prelogin-session / wechat/*）  按 IP 每分钟 N 次；按账号「连续失败」M 次后锁定一个窗口
+ *       登录类（login / companies / prelogin-session / wechat/*）  按 IP 每分钟 N 次；按账号数输错次数在 users-service 的 LoginGuard，这里把来源带过去
  *       发码 sms/send                                              按 IP 每小时、按手机号每小时 + 每天
  *       register、sms/register / reset-password                    按 IP 每小时；重置另按手机号每小时
  *       create-enterprise                                          按用户每天、按 IP 每天（每建一家企业就是一个租户库）
- *       wechat/oa-bindlogin（公众号首次进入，验密码）              和登录共用按账号的失败锁，另按 IP 数失败次数
+ *       wechat/oa-bindlogin（公众号首次进入，验密码）              另按 IP 数失败次数
  *     按 IP 的维度依赖 bootstrap/app.php 的 trustProxies 补丁（否则所有人都是 127.0.0.1）。
  *     计数用框架 RateLimiter（默认缓存仓库）；缓存出错时放行并记日志，不能因为限流器坏了没人能登录。
  *
@@ -48,10 +50,10 @@ class Jdy2PublicAuthFlowGuard
         'auth/wechat/oa-login', 'auth/wechat/oa-bindlogin',
     ];
 
-    /** 这三个入口会校验密码，按账号统计失败次数 */
+    /** 这几个入口会校验密码 */
     private const PASSWORD_PATHS = ['auth/login', 'auth/companies', 'auth/prelogin-session', self::OA_BIND_PATH];
 
-    /** 公众号首次进入时用手机号 + 密码确认本人（契约 product/31 必修漏洞 3）。手机号和登录名是同一个东西，失败计数也共用一个桶 */
+    /** 公众号首次进入时用手机号 + 密码确认本人（契约 product/31 必修漏洞 3）。手机号和登录名是同一个东西 */
     private const OA_BIND_PATH = 'auth/wechat/oa-bindlogin';
 
     public function handle(Request $request, Closure $next): Response
@@ -60,6 +62,8 @@ class Jdy2PublicAuthFlowGuard
         if ($path === null || ! str_starts_with($path, 'auth/') || strtoupper($request->method()) !== 'POST') {
             return $next($request);
         }
+
+        LoginSource::attach($request);
 
         // 0) 注册入口：只由 JDY2_REGISTER_MODE 决定（上游老入口常关）
         $register = $this->registerFlow($request, $path);
@@ -140,27 +144,26 @@ class Jdy2PublicAuthFlowGuard
             }
         }
 
-        // 只有「像样的一次尝试」才参与按账号的失败计数（R1-13）：账号、密码都给了，login 还要带企业号。
-        // 缺字段的请求会被参数校验 422 掉，不能让人不试密码、光发残缺请求就把别人的账号锁住。
+        // 只有「像样的一次尝试」才计数（R1-13）：账号、密码都给了，login 还要带企业号
         $password = $request->input('password');
         $wellFormed = $account !== '' && is_string($password) && $password !== ''
             && ($path !== 'auth/login' || (int) $request->input('company_id', 0) > 0);
-        $failKey = in_array($path, self::PASSWORD_PATHS, true) && $wellFormed ? 'login:fail:'.$account : null;
-        $failMax = (int) ($limits['login_account_fails'] ?? 10);
-        $failDecay = 60 * (int) ($limits['login_account_window_min'] ?? 10);
+        $isTry = in_array($path, self::PASSWORD_PATHS, true) && $wellFormed;
         // 公众号绑定入口再按 IP 数失败次数：防止一个来源拿很多手机号各试几次。同一办公室多人共用一个出口，所以比按账号的宽
         $ipFailKey = $isOaBind ? 'oabind:fail:ip:'.$ip : null;
         $ipFailMax = (int) ($limits['oa_bind_ip_fails'] ?? 30);
 
         try {
-            if ($failKey !== null && RateLimiter::tooManyAttempts($this->k($failKey), $failMax)) {
-                $blocked = $this->tooMany($request, $mode, $failKey, RateLimiter::availableIn($this->k($failKey)), '密码连续输错次数过多，请稍后再试');
+            if ($ipFailKey !== null && RateLimiter::tooManyAttempts($this->k($ipFailKey), $ipFailMax)) {
+                $blocked = $this->tooMany($request, $mode, $ipFailKey, RateLimiter::availableIn($this->k($ipFailKey)), '密码连续输错次数过多，请稍后再试');
                 if ($blocked !== null) {
                     return $blocked;
                 }
             }
-            if ($ipFailKey !== null && RateLimiter::tooManyAttempts($this->k($ipFailKey), $ipFailMax)) {
-                $blocked = $this->tooMany($request, $mode, $ipFailKey, RateLimiter::availableIn($this->k($ipFailKey)), '密码连续输错次数过多，请稍后再试');
+            // XG：同一来源试了太多不同账号（撞初始密码）。已经在这里正常登录过的人不受影响，见 LoginSpray
+            $wait = $isTry ? LoginSpray::check($ip, $account, (string) $password) : null;
+            if ($wait !== null) {
+                $blocked = $this->tooMany($request, $mode, 'spray:'.$ip, $wait, '这个网络短时间内有很多不同账号在登录，为了安全请改用短信验证码登录，或者过一会儿再试');
                 if ($blocked !== null) {
                     return $blocked;
                 }
@@ -184,23 +187,21 @@ class Jdy2PublicAuthFlowGuard
 
         $response = $next($request);
 
-        // 按账号只统计失败：成功一次就清零，正常用户偶尔输错不会被累计到锁定
-        if ($failKey !== null) {
+        if ($isTry) {
             try {
                 $status = $response->getStatusCode();
-                if ($status >= 200 && $status < 300) {
-                    RateLimiter::clear($this->k($failKey));
-                } elseif ($isOaBind) {
-                    // 没打开自动登录、票据过期也是 403 / 422，但没试到密码，不能算在这个手机号头上
-                    if ($status === 422 && str_contains((string) $response->getContent(), 'WECHAT_MOBILE_OR_PASSWORD_WRONG')) {
-                        RateLimiter::hit($this->k($failKey), $failDecay);
-                        RateLimiter::hit($this->k($ipFailKey), $failDecay);
-                    }
-                } elseif (in_array($status, [401, 403, 422], true)) {
-                    RateLimiter::hit($this->k($failKey), $failDecay);
+                $body = $status === 422 ? (string) $response->getContent() : '';
+                $wrong = str_contains($body, 'AUTH_INVALID_CREDENTIALS') || str_contains($body, 'WECHAT_MOBILE_OR_PASSWORD_WRONG');
+                LoginSpray::record($ip, $account, (string) $password, $status >= 200 && $status < 300 ? true : ($wrong ? false : null)); // XG
+                // 没打开自动登录、票据过期也是 403 / 422，但没试到密码，不算
+                if ($ipFailKey !== null && $wrong) {
+                    RateLimiter::hit($this->k($ipFailKey), 600);
                 }
             } catch (Throwable) {
             }
+        }
+        if ($isTry || in_array($path, ['auth/sms/companies', 'auth/sms/reset-password'], true)) {
+            LoginSource::remember($request, $response);
         }
 
         return $response;
@@ -297,7 +298,7 @@ class Jdy2PublicAuthFlowGuard
         if (! is_string($v) && ! is_numeric($v)) {
             return '';
         }
-        $v = strtolower(trim((string) $v));
+        $v = mb_strtolower((string) preg_replace('/[\p{C}\p{Z}\p{M}\s]+/u', '', mb_scrub((string) $v)));
 
         return $v === '' ? '' : substr(hash('sha256', $v), 0, 32);
     }

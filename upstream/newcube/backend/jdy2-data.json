@@ -1,0 +1,30 @@
+{
+  "service": "backend",
+  "format": 1,
+  "stores": [
+    {"kind": "mysql", "name": "jdy2_amap_settings", "db": "jdy2_newcube", "company": "@keep", "what": "高德地图的 Key 和安全密钥（全平台一份，加密存）", "export": {"do": false, "why": "不清除，不用导出", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": false, "why": "全平台的设置，没有客户数据", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "system_purge": {"do": false, "why": "单个系统清理只清系统自己的单据、设计、审批、打印和附件", "agreed": "2026-12-24 主会话（契约 60 §6）"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "jdy2_form_shares", "db": "jdy2_newcube", "company": "company_id", "what": "表单对外分享的链接", "export": {"do": false, "why": "写在「不包含」名单里", "exclude": "DESIGN", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": true}, "system_purge": {"do": false, "why": "单个系统清理时先留着，整家清除时清", "agreed": "2026-12-24 主会话"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "jdy2_form_share_submissions", "db": "jdy2_newcube", "company": "company_id", "what": "通过分享链接提交的登记（内容在单据里）", "export": {"do": false, "why": "写在「不包含」名单里", "exclude": "LOGS", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": true}, "system_purge": {"do": false, "why": "单个系统清理时先留着，整家清除时清", "agreed": "2026-12-24 主会话"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "orders", "db": "jdy2_newcube", "company": "company_id", "what": "老的订单表", "export": {"do": false, "why": "不清除，不用导出", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": false, "why": "账务要留底", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "system_purge": {"do": false, "why": "单个系统清理只清系统自己的单据、设计、审批、打印和附件", "agreed": "2026-12-24 主会话（契约 60 §6）"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "ops_config_changes", "db": "jdy2_newcube", "none": "平台自己的配置变更单"},
+    {"kind": "mysql", "name": "platform_menu_template", "db": "jdy2_newcube", "none": "平台的菜单"},
+    {"kind": "mysql", "name": "platform_perm_domain", "db": "jdy2_newcube", "none": "平台的权限项"},
+    {"kind": "mysql", "name": "companies", "db": "jdy2_newcube", "none": "框架样例表，没有用到"},
+    {"kind": "mysql", "name": "demo_orders", "db": "jdy2_newcube", "none": "框架样例表，没有用到"},
+    {"kind": "mysql", "name": "oss_files", "db": "jdy2_newcube", "company": "enterprise_id", "what": "老的附件登记，现在用文件服务里的", "export": {"do": true, "where": "附件/"}, "company_purge": {"do": true}, "system_purge": {"do": false, "why": "老表，现在的附件登记在文件服务里", "agreed": "2026-12-24 主会话（契约 60 §6）"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "roles", "db": "jdy2_newcube", "none": "框架自带"},
+    {"kind": "mysql", "name": "sessions", "db": "jdy2_newcube", "none": "框架会话表"},
+    {"kind": "mysql", "name": "users", "db": "jdy2_newcube", "none": "框架自带，没有用到"},
+    {"kind": "mysql", "name": "migrations", "db": "jdy2_newcube", "none": "建表记录"},
+    {"kind": "mysql", "name": "cache", "db": "jdy2_newcube", "none": "框架缓存"},
+    {"kind": "mysql", "name": "cache_locks", "db": "jdy2_newcube", "none": "框架缓存锁"},
+    {"kind": "mysql", "name": "failed_jobs", "db": "jdy2_newcube", "none": "框架失败任务"},
+    {"kind": "mysql", "name": "job_batches", "db": "jdy2_newcube", "none": "框架任务批次"},
+    {"kind": "mysql", "name": "jobs", "db": "jdy2_newcube", "none": "框架任务队列"},
+    {"kind": "mysql", "name": "password_reset_tokens", "db": "jdy2_newcube", "none": "框架自带，没有用到"},
+    {"kind": "dir", "name": "/opt/jdy2/newcube/backend/storage/app/jdy2-log-spool", "company": "@keep", "what": "还没送到日志中心的操作日志", "export": {"do": false, "why": "不清除，不用导出", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": false, "why": "操作日志要留底", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "system_purge": {"do": false, "why": "单个系统清理只清系统自己的单据、设计、审批、打印和附件", "agreed": "2026-12-24 主会话（契约 60 §6）"}, "backup": {"do": true, "where": "每日上传文件备份"}},
+    {"kind": "dir", "name": "/opt/jdy2/newcube/backend/storage/app/jdy2-log-export", "company": "@keep", "what": "平台人员导出的日志", "export": {"do": false, "why": "不清除，不用导出", "agreed": "2026-12-24 主会话"}, "company_purge": {"do": false, "why": "平台自己的操作日志，到期自动删", "agreed": "2026-12-24 主会话"}, "system_purge": {"do": false, "why": "单个系统清理只清系统自己的单据、设计、审批、打印和附件", "agreed": "2026-12-24 主会话（契约 60 §6）"}, "backup": {"do": true, "where": "每日上传文件备份"}},
+    {"kind": "dir", "name": "/opt/jdy2/newcube/backend/storage/app/private", "none": "框架自带的空目录"},
+    {"kind": "dir", "name": "/opt/jdy2/newcube/backend/storage/app/public", "none": "框架自带的空目录"}
+  ]
+}

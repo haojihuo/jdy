@@ -50,6 +50,7 @@ class Jdy2ApprovalKindCount
             if ($systemIds === []) {
                 $systemIds = $this->discover($conn, $companyId);
             }
+            $systemIds = \App\Support\Jdy2\SystemState::open($conn, $systemIds); // jdy2-close: kind count
             $count = 0;
             foreach ($systemIds as $sid) {
                 $count += $this->countOne($conn, $sid, $userId, $kind);

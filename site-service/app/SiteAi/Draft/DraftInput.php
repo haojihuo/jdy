@@ -35,6 +35,7 @@ final class DraftInput
             'assets.*.kind' => ['required', 'string', 'in:logo,photo'],
             'assets.*.url' => ['required', 'string', 'max:500'],
             'round' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'templates' => ['nullable', 'boolean'],
         ], [], [
             'company' => '公司名称', 'industry' => '行业', 'business' => '主营业务', 'city' => '城市', 'phone' => '电话',
             'address' => '地址', 'email' => '邮箱', 'style' => '风格偏好', 'columns' => '栏目', 'reference_url' => '参考网址', 'assets' => '素材',
@@ -67,6 +68,7 @@ final class DraftInput
             'reference_url' => trim((string) ($d['reference_url'] ?? '')),
             'assets' => $assets,
             'round' => (int) ($d['round'] ?? 1),
+            'templates' => (bool) ($d['templates'] ?? false),   // 新向导认得官网模板，三套方案用模板的样子
         ];
     }
 }

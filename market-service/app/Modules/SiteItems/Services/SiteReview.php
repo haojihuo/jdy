@@ -114,7 +114,7 @@ final class SiteReview
             $fresh = $this->catalog->product((int) $r->product_id);
             $this->notifier->notify('market.listing.review', [['company_id' => (int) $r->owner_company_id, 'role' => 'SUPER_ADMIN']], [
                 'title' => '「'.($p['title'] ?? '').'」审核通过', 'content' => ($fresh['status'] ?? '') === 'APPROVED' ? '可以在「商品管理」上架了' : '新版本已发布，已购企业可以在官网后台选择升级',
-                'link' => '/partner-center/market-works?product='.$r->product_id, 'ref' => 'rv-ok:'.$r->id]);
+                'link' => '/partner-center/works?product='.$r->product_id, 'ref' => 'rv-ok:'.$r->id]);
         }
 
         return app(ReviewPipeline::class)->shape((int) $r->id);

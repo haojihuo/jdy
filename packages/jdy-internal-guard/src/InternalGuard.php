@@ -48,20 +48,29 @@ final class InternalGuard
         } catch (Throwable) {
             return $next($request); // 没有这条路由 / 方法不对：框架自己回 404 / 405，不会执行业务代码
         }
-        $spec = self::spec();
-        if (self::publicReason($route, $spec) !== null) {
-            return $next($request);
+        try {
+            $reason = $this->reasonFor($request, $route);
+            if ($reason !== null) {
+                $this->record($request, $route, $reason, $mode);
+            }
+        } catch (Throwable $e) {
+            if ($mode === 'enforce') {
+                throw $e;
+            }
+            $reason = null; // 只记录档：检查自己出错也绝不影响正常请求
         }
 
-        $reason = $this->verdict($request, $route, $spec);
-        if ($reason === null) {
-            return $next($request);
-        }
-        $this->record($request, $route, $reason, $mode);
-
-        return $mode === 'enforce'
+        return $reason !== null && $mode === 'enforce'
             ? response()->json(['code' => 'INTERNAL_TOKEN_REQUIRED', 'message' => '请求必须经由网关或内部服务发起'], 403)
             : $next($request);
+    }
+
+    /** @return 'not_configured'|'missing'|'mismatch'|null 公开接口、口令对的回 null */
+    private function reasonFor(Request $request, Route $route): ?string
+    {
+        $spec = self::spec();
+
+        return self::publicReason($route, $spec) !== null ? null : $this->verdict($request, $route, $spec);
     }
 
     public static function mode(): string
@@ -123,6 +132,11 @@ final class InternalGuard
                 break;
             }
         }
+        // 单独登记的接口优先。一条路由有几个方法时，每个方法都登记了才算，漏一个就还按上面的
+        $own = array_map(static fn ($m) => $spec['routes'][$m.' '.$route->uri()] ?? null, self::methods($route));
+        if ($own !== [] && ! in_array(null, $own, true)) {
+            $names = array_values(array_unique(array_merge(...$own)));
+        }
         $out = [];
         foreach ($names as $name) {
             $token = $spec['tokens'][$name];
@@ -161,12 +175,22 @@ final class InternalGuard
         $caller = substr((string) preg_replace('/[^\w.\/ -]/', '', (string) $request->headers->get('X-Service-Name', '')), 0, 48);
         $agent = substr((string) preg_replace('/[^\w.\/ ();-]/', '', (string) $request->userAgent()), 0, 60);
         $label = $request->method().' '.$route->uri();
+        $seconds = (int) config('internal_guard.log_interval', 60);
+        $max = (int) config('internal_guard.log_max', 60);
+        $total = 'internal-guard:total:'.self::service();
+        $last = false;
         try {
-            if (! Cache::add('internal-guard:'.sha1(self::service().$label.$reason.$caller.$agent), 1, (int) config('internal_guard.log_interval', 60))) {
+            // 同一接口、原因、调用方一段时间只记一条；调用方名字是对方随便写的，所以整个服务另有总数上限，免得刷爆日志
+            if ((int) Cache::get($total, 0) >= $max
+                || ! Cache::add('internal-guard:'.sha1(self::service().$label.$reason.$caller.$agent), 1, $seconds)) {
                 return;
             }
+            Cache::add($total, 0, $seconds);
+            $last = (int) Cache::increment($total) >= $max;
         } catch (Throwable) {
-            // 缓存不可用就每次都记，不能因为限频失败把告警吞掉
+            if (random_int(1, 100) !== 1) { // 缓存不可用：没法去重，只抽百分之一记
+                return;
+            }
         }
 
         // 不记口令值，也不记原始路径和参数（里面可能有单号、手机号）；记来源是为了找出还没带口令的调用方
@@ -177,7 +201,7 @@ final class InternalGuard
             'agent' => $agent,
             'ip' => (string) $request->server->get('REMOTE_ADDR', ''),
             'mode' => $mode,
-        ]);
+        ] + ($last ? ['more_hidden' => true] : [])); // 到上限了：这段时间后面的不再记
     }
 
     /** @return list<string> */

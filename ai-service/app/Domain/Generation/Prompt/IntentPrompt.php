@@ -69,6 +69,9 @@ TEXT;
 
         $text = "系统目录（供你判断这句话牵涉多大范围）：\n".($context['columns_text'] ?? '（还没有栏目）');
         $text .= "\n\n这套系统".(! empty($context['published']) ? '已经发布，里面可能有录入的数据。' : '还没有发布，里面没有录入的数据。');
+        if (trim((string) ($context['publish_line'] ?? '')) !== '') {
+            $text .= "\n发布的真实状态：".$context['publish_line'];
+        }
         $text .= "\n\n用户此刻选中的对象：".($selection !== '' ? $selection : '（没有选中任何东西）');
 
         if ($history !== '') {

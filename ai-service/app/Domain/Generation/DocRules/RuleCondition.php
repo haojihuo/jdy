@@ -3,6 +3,7 @@
 namespace App\Domain\Generation\DocRules;
 
 use App\Domain\Generation\Blueprint\Blueprint;
+use App\Support\Text;
 
 /**
  * 复测 F18（HK18 · S-B1，原则 P2）：生成规则的条件小句。
@@ -115,7 +116,7 @@ final class RuleCondition
             $core = $last !== '' ? $last : $phrase;
         }
 
-        return trim((string) preg_replace('/(?:了|的|啦|呢|吗)+$/u', '', trim($core, " 「」\"'")));
+        return trim((string) preg_replace('/(?:了|的|啦|呢|吗)+$/u', '', Text::trim($core, " 「」\"'")));
     }
 
     /**

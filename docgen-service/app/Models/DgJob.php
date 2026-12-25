@@ -30,6 +30,12 @@ class DgJob extends Model
 
     public const TRIGGER_AUTO = 'auto';
 
+    /** 先做的：手工点的、审批触发的 */
+    public const LANE_FIRST = 0;
+
+    /** 后做的：「表单提交后」自动生成的 */
+    public const LANE_SUBMITTED = 1;
+
     public const STATUS_QUEUED = 'queued';
 
     public const STATUS_RUNNING = 'running';
@@ -49,6 +55,7 @@ class DgJob extends Model
         'rule_id' => 'integer',
         'rule_version' => 'integer',
         'triggered_by' => 'integer',
+        'lane' => 'integer',
         'total' => 'integer',
         'ok_count' => 'integer',
         'fail_count' => 'integer',

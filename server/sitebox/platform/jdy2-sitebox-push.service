@@ -1,0 +1,37 @@
+[Unit]
+Description=jdy2 官网机同步（推页面和域名映射到官网专用机）
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+[Service]
+User=jdy2-sitepush
+Group=jdy2-sitepush
+# 出口目录和发布目录归 nginx 组；下面把 /opt/jdy2 整个藏起来只露这两个目录，所以借 nginx 组也看不到任何 .env
+SupplementaryGroups=nginx
+Environment=SITEBOX_PUSH_CONF=@ETC@/push.conf
+ExecStart=@ETC@/bin/sitebox-push
+Restart=always
+RestartSec=10
+TemporaryFileSystem=/opt:ro /srv:ro
+BindReadOnlyPaths=@PUBLISH@ @ORIGIN@
+BindPaths=@RUN@
+StateDirectory=@STATE@
+StateDirectoryMode=0700
+IPAddressDeny=any
+IPAddressAllow=@BOX_HOST@
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=1G
+[Install]
+WantedBy=multi-user.target

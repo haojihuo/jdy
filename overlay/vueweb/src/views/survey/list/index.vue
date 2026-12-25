@@ -30,6 +30,9 @@ import {
   transitionSurvey,
 } from '@/service/api/survey';
 import { STATUS_META, formatTime } from '../shared/question-types';
+import { askExportQuestions } from '../shared/export-questions';
+import ExportResponsesDialog from '../shared/export-responses-dialog.vue';
+import ImportDialog from '../shared/import-dialog.vue';
 import CreateDialog from './modules/create-dialog.vue';
 import ShareDialog from './modules/share-dialog.vue';
 
@@ -54,6 +57,9 @@ const scope = ref<'' | 'mine'>('');
 const createVisible = ref(false);
 const shareVisible = ref(false);
 const shareTarget = ref<SurveyBrief | null>(null);
+const importVisible = ref(false);
+const exportVisible = ref(false);
+const exportTarget = ref<SurveyBrief | null>(null);
 
 const statusTabs: { value: SurveyStatus | ''; label: string }[] = [
   { value: '', label: '全部' },
@@ -106,6 +112,7 @@ watch(keyword, () => {
 });
 
 const canManageAll = computed(() => me.value?.can_manage_all ?? false);
+const canImport = computed(() => me.value?.features?.import ?? false);
 
 // ---------- 导航 ----------
 
@@ -198,6 +205,13 @@ function onCommand(cmd: string, s: SurveyBrief) {
     case 'template':
       void saveTemplate(s);
       break;
+    case 'export-questions':
+      void askExportQuestions(s, Boolean(s.is_exam));
+      break;
+    case 'export-responses':
+      exportTarget.value = s;
+      exportVisible.value = true;
+      break;
     case 'delete':
       void remove(s);
       break;
@@ -277,6 +291,8 @@ function coverStyle(s: SurveyBrief) {
                 <ElDropdownItem v-if="s.status === 'published' || s.status === 'paused'" command="end">结束收集</ElDropdownItem>
                 <ElDropdownItem command="copy" divided>复制问卷</ElDropdownItem>
                 <ElDropdownItem command="template">另存为模板</ElDropdownItem>
+                <ElDropdownItem v-if="canImport" command="export-questions" divided>导出题目</ElDropdownItem>
+                <ElDropdownItem v-if="s.response_count" command="export-responses" :divided="!canImport">导出答卷</ElDropdownItem>
                 <ElDropdownItem command="delete" divided><span class="text-danger">删除</span></ElDropdownItem>
               </ElDropdownMenu>
             </template>
@@ -296,7 +312,15 @@ function coverStyle(s: SurveyBrief) {
       />
     </div>
 
-    <CreateDialog v-model="createVisible" @created="openEditor($event); load()" @templates="openTemplates" />
+    <CreateDialog
+      v-model="createVisible"
+      :can-import="canImport"
+      @created="openEditor($event); load()"
+      @templates="openTemplates"
+      @import="createVisible = false; importVisible = true"
+    />
+    <ImportDialog v-model="importVisible" @imported="openEditor($event); load()" />
+    <ExportResponsesDialog v-if="exportTarget" v-model="exportVisible" :survey="exportTarget" :advanced="me?.features?.export_v2 ?? false" />
     <ShareDialog v-model="shareVisible" :survey="shareTarget" />
   </div>
 </template>

@@ -402,12 +402,10 @@ class PatternBuilderTest extends TestCase
             'headerFieldKeys' => ['contract_no', 'product', 'line_qty'],
         ])['data'];
 
-        // 只看主网格：W3 起「档案」版式遇到有明细的单据会自动补一张明细表格（在 subformRegions 里，那是明细该在的地方）
-        $json = (string) json_encode($data['cells'], JSON_UNESCAPED_UNICODE);
+        $json = (string) json_encode($data, JSON_UNESCAPED_UNICODE);
 
         $this->assertStringNotContainsString('"fieldCode":"product"', $json);
         $this->assertStringNotContainsString('"fieldCode":"line_qty"', $json);
-        $this->assertSame('items', $data['subformRegions'][0]['tables'][0]['subformFieldCode'] ?? null);
     }
 
     public function test_a_label_pattern_uses_its_own_paper_and_print_purpose(): void

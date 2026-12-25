@@ -1,7 +1,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { SurveyFull, SurveyMe, SurveyQuestion, SurveyQuestionType, SurveySchema, SurveySettings } from '@/service/api/survey';
-import { fetchSurvey, fetchSurveyMe, surveyErrorMessage, transitionSurvey, updateSurvey } from '@/service/api/survey';
+import { fetchSurvey, fetchSurveyMe, surveyErrorInfo, surveyErrorMessage, transitionSurvey, undoSurveyImport, updateSurvey } from '@/service/api/survey';
 import {
   blankSchema,
   createQuestion,
@@ -13,12 +13,13 @@ import {
   typeMeta,
 } from '@/views/survey/shared/question-types';
 
-export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
+export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error' | 'conflict';
 
 /**
  * 编辑器状态机：
  * - schema / settings 为本地权威副本，用户编辑直接改它们；
  * - 任意改动 → dirty → 1.5s 去抖后 PUT；保存成功只回填 survey 的元信息（状态 / 版本 / 未发布标记），不覆盖正在编辑的 schema；
+ * - 保存带上版本号（base_rev）：别的窗口或 Excel 导入改过就拒绝，停掉自动保存，由用户决定刷新（conflict）；
  * - 发布前先 flush 保存，再 POST publish。
  */
 export function useEditor(surveyId: number) {
@@ -45,6 +46,11 @@ export function useEditor(surveyId: number) {
 
   // ---------- 加载 ----------
   async function load() {
+    // 重新载入（导入、撤销、冲突刷新后）期间不能触发自动保存，否则会把旧内容写回去
+    loaded = false;
+    pendingAgain = false;
+    if (timer) clearTimeout(timer);
+    timer = null;
     loading.value = true;
     loadError.value = '';
     try {
@@ -72,7 +78,7 @@ export function useEditor(surveyId: number) {
 
   // ---------- 保存 ----------
   function scheduleSave() {
-    if (!loaded) return;
+    if (!loaded || saveState.value === 'conflict') return;
     saveState.value = 'dirty';
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => void flush(), 1500);
@@ -95,6 +101,7 @@ export function useEditor(surveyId: number) {
           title: schema.title,
           schema: JSON.parse(JSON.stringify(schema)),
           settings: JSON.parse(JSON.stringify(settings)),
+          base_rev: survey.value?.rev,
         });
         if (survey.value) {
           // 只回填元信息；schema 保持本地版本，避免打断输入
@@ -105,8 +112,15 @@ export function useEditor(surveyId: number) {
         saveState.value = pendingAgain ? 'dirty' : 'saved';
         saveError.value = '';
       } catch (e) {
-        saveState.value = 'error';
-        saveError.value = surveyErrorMessage(e, '保存失败');
+        const err = await surveyErrorInfo(e, '保存失败');
+        saveError.value = err.message;
+        if (err.code === 'SURVEY_EDIT_CONFLICT') {
+          saveState.value = 'conflict';
+          pendingAgain = false;
+          void askReload();
+        } else {
+          saveState.value = 'error';
+        }
       } finally {
         inflight = null;
         if (pendingAgain) {
@@ -119,10 +133,24 @@ export function useEditor(surveyId: number) {
     return inflight;
   }
 
+  /** 别处改过：不能自动保存了。刷新会丢掉这边还没保存的改动，先说清楚 */
+  async function askReload() {
+    try {
+      await ElMessageBox.confirm(
+        '这份问卷在别的窗口改过，或者刚导入过题目。为了不盖掉那边的内容，这里已停止保存。刷新后会显示最新内容，你在这里最后几处没保存的改动会丢掉。',
+        '问卷在别处改过了',
+        { type: 'warning', confirmButtonText: '刷新', cancelButtonText: '先不刷新', closeOnClickModal: false },
+      );
+    } catch {
+      return;
+    }
+    await load();
+  }
+
   watch(() => [schema, settings], scheduleSave, { deep: true });
 
   function beforeUnload(e: BeforeUnloadEvent) {
-    if (saveState.value === 'dirty' || saveState.value === 'saving') {
+    if (saveState.value === 'dirty' || saveState.value === 'saving' || saveState.value === 'conflict') {
       e.preventDefault();
       e.returnValue = '';
     }
@@ -148,7 +176,24 @@ export function useEditor(surveyId: number) {
     return q;
   }
 
-  function removeQuestion(id: string) {
+  /** 已有答卷、又发布过的题：改题型或删除前先提醒 */
+  async function confirmRisky(id: string, what: string): Promise<boolean> {
+    const s = survey.value;
+    if (!s || !s.response_count || !s.published_schema?.questions.some((q) => q.id === id)) return true;
+    try {
+      await ElMessageBox.confirm(
+        `这份问卷已有 ${s.response_count} 份答卷。${what}并发布后，这一题的旧答案不再计入统计，只能在答卷详情和导出文件里看到。建议保留原题，另外新加一题。`,
+        `${what}？`,
+        { type: 'warning', confirmButtonText: `仍要${what}`, cancelButtonText: '取消' },
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function removeQuestion(id: string) {
+    if (!(await confirmRisky(id, '删除'))) return;
     const i = schema.questions.findIndex((q) => q.id === id);
     if (i < 0) return;
     schema.questions.splice(i, 1);
@@ -222,9 +267,10 @@ export function useEditor(surveyId: number) {
     });
   }
 
-  function changeType(id: string, type: SurveyQuestionType) {
+  async function changeType(id: string, type: SurveyQuestionType) {
     const q = schema.questions.find((x) => x.id === id);
     if (!q || q.type === type) return;
+    if (!(await confirmRisky(id, '改题型'))) return;
     const fresh = createQuestion(type);
     const keepOptions = typeMeta(q.type).hasOptions && typeMeta(type).hasOptions;
     q.type = type;
@@ -266,7 +312,7 @@ export function useEditor(surveyId: number) {
     publishing.value = true;
     try {
       await flush();
-      if (saveState.value === 'error') throw new Error(saveError.value || '保存失败');
+      if (saveBlocked()) throw new Error(saveError.value || '保存失败');
       const res = await transitionSurvey(surveyId, 'publish');
       const { schema: _s, settings: _st, ...meta } = res;
       Object.assign(survey.value, meta);
@@ -279,6 +325,48 @@ export function useEditor(surveyId: number) {
       publishing.value = false;
     }
     return undefined;
+  }
+
+  /** 手上的改动没能存到服务器（出错或冲突） */
+  function saveBlocked(): boolean {
+    return ['error', 'conflict'].includes(saveState.value);
+  }
+
+  // ---------- 撤销题目导入 ----------
+  async function undoImport() {
+    const job = survey.value?.last_import;
+    if (!job) return;
+    await flush();
+    if (saveBlocked()) return;
+    const run = async (force: boolean) => {
+      await undoSurveyImport(surveyId, job.job_no, force);
+      await load();
+      ElMessage.success('已撤销，题目恢复成导入前的样子');
+    };
+    try {
+      await ElMessageBox.confirm('撤销后，题目恢复成导入前的样子。', `撤销导入的 ${job.count} 题`, { type: 'warning', confirmButtonText: '撤销', cancelButtonText: '取消' });
+    } catch {
+      return;
+    }
+    try {
+      await run(false);
+    } catch (e) {
+      const err = await surveyErrorInfo(e, '撤销失败');
+      if (err.code !== 'SURVEY_UNDO_CHANGED') {
+        ElMessage.error(err.message);
+        return;
+      }
+      try {
+        await ElMessageBox.confirm(err.message, '仍要撤销？', { type: 'warning', confirmButtonText: '仍要撤销', cancelButtonText: '取消', confirmButtonClass: 'el-button--danger' });
+      } catch {
+        return;
+      }
+      try {
+        await run(true);
+      } catch (e2) {
+        ElMessage.error((await surveyErrorInfo(e2, '撤销失败')).message);
+      }
+    }
   }
 
   async function transition(action: 'pause' | 'resume' | 'end') {
@@ -318,6 +406,9 @@ export function useEditor(surveyId: number) {
     changeType,
     publish,
     transition,
+    saveBlocked,
+    askReload,
+    undoImport,
   };
 }
 

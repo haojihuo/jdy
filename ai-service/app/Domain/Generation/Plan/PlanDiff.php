@@ -843,6 +843,7 @@ final class PlanDiff
             'initiator' => '发起人',
             'deptLeader' => (int) ($ap['deptLeaderLevel'] ?? 1) <= 1 ? '直属上级' : '第'.(int) $ap['deptLeaderLevel'].'级主管',
             'memberField' => '「'.((string) ($ap['memberFieldLabel'] ?? '') ?: $this->fieldLabel($form, (string) ($ap['memberFieldId'] ?? ''))).'」里的人',
+            'member' => \App\Domain\Composer\MentionApprover::describe($ap),
             'members' => '指定的人',
             'roles' => '指定的角色',
             default => (string) ($node['type'] ?? '') === 'condition' ? '按条件分支' : '',

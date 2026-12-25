@@ -357,7 +357,7 @@ defineExpose({ reloadFormPreview });
           class="cube-toolbar-btn cube-toolbar-btn--default"
           @click="docgenRulesVisible = true"
         >
-          生成规则
+          自动化
         </ElButton>
         <ElButton
           v-if="printTemplateActionVisible"

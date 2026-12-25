@@ -82,63 +82,6 @@ class MysqlConcurrencyTest extends BaseTestCase
         $this->assertSame([], array_values($issues));
     }
 
-    /** S13-4：平台补偿过现金的企业，「填原单」和「不填原单」的退款同时来，合计也不超过客户真正付进来的 */
-    public function test_concurrent_refund_requests_never_exceed_real_payments(): void
-    {
-        $w = app(WalletService::class);
-        foreach (range(10, 14) as $cid) {
-            DB::transaction(function () use ($w, $cid): void {
-                $w->post($cid, 'ADMIN_CREDIT', 'AC'.$cid, 'fund'.$cid, [['CHANNEL_IN_TRANSIT', 'D', 1000], ['COMPANY_CASH', 'C', 1000]]);
-                $w->post($cid, 'ADJUST', 'T', 'comp'.$cid, [['ADJUSTMENT', 'D', 100000], ['COMPANY_CASH', 'C', 100000]]);
-            });
-            DB::table('wallet_adjustments')->insert(['adj_no' => 'AC'.$cid, 'company_id' => $cid, 'kind' => 'ADMIN_CREDIT', 'account' => 'CASH', 'direction' => 'INCREASE',
-                'amount_cents' => 1000, 'reason' => 'x', 'status' => 'APPROVED', 'requested_by' => 1, 'created_at' => now(), 'updated_at' => now()]);
-        }
-        $this->fork(function (int $i): void {
-            $f = app(\App\Billing\FinanceService::class);
-            foreach (range(10, 14) as $cid) {
-                foreach ([700, 300] as $amt) {
-                    try {
-                        $f->requestRefund($cid, $amt, 'x', $i % 2 ? 'AC'.$cid : null, 900 + $i);
-                    } catch (BillingException) {
-                    }
-                }
-            }
-        });
-        foreach (range(10, 14) as $cid) {
-            $this->assertSame(1000, (int) DB::table('refunds')->where('company_id', $cid)->sum('amount_cents'), 'company '.$cid);
-            $this->assertSame([], app(\App\Billing\Reconciler::class)->checkCompany($cid));
-        }
-    }
-
-    /** S13-5：同一张订单的退款同时发起只成一笔，同时审批只退一次钱 */
-    public function test_concurrent_order_refund_pays_once(): void
-    {
-        $w = app(WalletService::class);
-        DB::transaction(fn () => $w->post(5, 'RECHARGE', 'T', 'fund', [['CHANNEL_IN_TRANSIT', 'D', 500000], ['COMPANY_CASH', 'C', 500000]]));
-        $o = app(\App\Billing\OrderService::class);
-        $no = $o->createOrder(5, $o->quote(5, ['type' => 'NEW', 'sku_code' => 'BASIC_YEAR'], 1)['quote_id'], 1)['order_no'];
-        $o->pay(5, $no, false, 1);
-        $this->fork(function (int $i) use ($no): void {
-            try {
-                app(\App\Billing\FinanceService::class)->requestRefund(5, 399000, 'x', null, 900, $no);
-            } catch (BillingException) {
-            }
-        });
-        $this->assertSame(1, DB::table('refunds')->count());
-        $id = (int) DB::table('refunds')->value('id');
-        $this->fork(function (int $i) use ($id): void {
-            try {
-                app(\App\Billing\FinanceService::class)->reviewRefund($id, true, 901 + $i, null);
-            } catch (BillingException) {
-            }
-        });
-        $this->assertSame(500000, (int) DB::table('wallets')->where('company_id', 5)->value('cash_cents'));
-        $this->assertSame(1, DB::table('wallet_txns')->where('biz_type', 'ORDER_REFUND')->count());
-        $this->assertSame(['FREE', 'REFUNDED'], [DB::table('subscriptions')->where('company_id', 5)->value('edition_code'), DB::table('orders')->where('order_no', $no)->value('status')]);
-        $this->assertSame([], app(\App\Billing\Reconciler::class)->checkCompany(5));
-    }
-
     public function test_concurrent_strict_commits_respect_quota_and_idempotency(): void
     {
         $u = app(UsageService::class);

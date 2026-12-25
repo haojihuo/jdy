@@ -3,6 +3,7 @@ import {
   getFormDesignerDisplayFields,
   getFormInstanceDetail,
   getFormInstancePage,
+  queryFormInstances,
 } from '@/service/api/form-designer';
 import { evaluateFormula } from '@/views/basic-settings/data-factory/utils/cleanNodePreview';
 import type { FieldSchema } from '../types/schema';
@@ -39,6 +40,7 @@ vi.mock('@/service/api/form-designer', () => ({
   getFormDesignerDisplayFields: vi.fn(),
   getFormInstanceDetail: vi.fn(),
   getFormInstancePage: vi.fn(),
+  queryFormInstances: vi.fn(),
 }));
 
 const mockedEvaluateFormula = vi.mocked(evaluateFormula);
@@ -2044,3 +2046,58 @@ function makeSubformWithAmountColumn(options?: { dropPriceColumn?: boolean }): F
     children: columns,
   };
 }
+
+describe('linkage asks the server when the source form has more than one page', () => {
+  const page = (total: number) =>
+    mockedGetFormInstancePage.mockResolvedValue({
+      items: [{ mongo_instance_id: 'm1', root_values: { text: '别的', num: 1 } }],
+      pagination: { page: 1, per_page: 100, total, last_page: Math.ceil(total / 100) },
+    } as unknown as Awaited<ReturnType<typeof getFormInstancePage>>);
+  const answer = (items: unknown[]) =>
+    vi
+      .mocked(queryFormInstances)
+      .mockResolvedValue({ items } as unknown as Awaited<ReturnType<typeof queryFormInstances>>);
+  const fields = [makeQueryTextField(), makeFilteredNumberLinkageField()];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFilteredNumberApi(1);
+  });
+
+  it('fills the record found beyond the first page', async () => {
+    page(5000);
+    answer([{ root_values: { num: 42 }, subform_values: {} }]);
+    const model: Record<string, unknown> = { field_text: '老数据', field_num: '' };
+    await applyDefaultLinkagesToRuntimeModel(fields, model);
+    expect(model.field_num).toBe(42);
+    expect(vi.mocked(queryFormInstances).mock.calls[0]![0]).toMatchObject({
+      definition_id: 10,
+      per_page: 1,
+      sort_field: '',
+      field_ids: ['num'],
+      filters: [{ fieldId: 'text', operator: 'eq', value: ['老数据'] }],
+    });
+  });
+
+  it('clears on no match, keeps on failure, and skips the query when not needed', async () => {
+    page(5000);
+    answer([]);
+    const model: Record<string, unknown> = { field_text: '没有', field_num: 7 };
+    await applyDefaultLinkagesToRuntimeModel(fields, model);
+    expect(model.field_num).toBe('');
+
+    vi.mocked(queryFormInstances).mockRejectedValue(new Error('403'));
+    model.field_num = 7;
+    await applyDefaultLinkagesToRuntimeModel(fields, model).catch(() => undefined);
+    expect(model.field_num).toBe(7);
+
+    vi.mocked(queryFormInstances).mockClear();
+    model.field_text = '别的';
+    await applyDefaultLinkagesToRuntimeModel(fields, model);
+    expect(model.field_num).toBe(1);
+    page(1);
+    model.field_text = '没有';
+    await applyDefaultLinkagesToRuntimeModel(fields, model);
+    expect(queryFormInstances).not.toHaveBeenCalled();
+  });
+});

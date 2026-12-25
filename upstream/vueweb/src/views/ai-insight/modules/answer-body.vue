@@ -7,6 +7,7 @@ import {
   extractChartTable,
   hasBlocks,
   renderMarkdown,
+  sanitizeHtml,
   splitSegments,
   splitTrailingCaliber,
   traceNumbers,
@@ -70,7 +71,7 @@ const rendered = computed(() =>
     if (seg.kind !== 'md') return { seg, html: '' };
     let html = renderMarkdown(seg.markdown, { streaming: props.streaming });
     if (props.animating) html = revealer(i).decorate(html);
-    else if (traced.value.length) html = traceNumbers(html, traced.value, tip);
+    else if (traced.value.length) html = sanitizeHtml(traceNumbers(html, traced.value, tip));
     return { seg, html };
   }),
 );

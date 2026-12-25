@@ -19,6 +19,7 @@ import DocgenLinksPanel from '@/views/docgen/links-panel.vue';
 import ApprovalTimeline from '../components/approval-timeline.vue';
 import SignaturePad from '../components/signature-pad.vue';
 import StatusBadge from '../components/status-badge.vue';
+import { type Failure, describeActionFailure, describeSaveFailure } from '../utils/save-failure';
 import {
   collectHiddenFieldIds,
   formatApprovalFlowVersion,
@@ -383,6 +384,28 @@ function extractFormSaveError(e: unknown): string {
   return `表单改动保存失败：${err.response?.data?.message || err.message || '请求失败'}`;
 }
 
+/** 存完重新取一次：公式由服务端算，页面上显示的不一定是真正存下的。取的时候又改了的不动，免得冲掉 */
+async function refreshSaved(): Promise<void> {
+  try {
+    const inst = await fetchApprovalInstance(
+      instanceId.value,
+      systemId.value > 0 ? systemId.value : undefined,
+      taskId.value,
+    );
+    if (!formView.value?.dirty) instance.value = inst;
+  } catch {
+    ElMessage.warning('已保存，但页面没有刷新成功，请重新打开查看');
+  }
+}
+
+/** 说得清的失败用弹窗，免得一闪就没；返回 false 表示没有专门的说法，照原来的提示 */
+async function showFailure(failure: Failure | null): Promise<boolean> {
+  if (!failure) return false;
+  await ElMessageBox.alert(failure.text, failure.title, { confirmButtonText: '知道了' }).catch(() => {});
+  if (failure.gone) await load();
+  return true;
+}
+
 /** 单独保存表单改动，不推进流程：审批人可以改一半先存着 */
 async function onSaveForm(): Promise<void> {
   if (!formView.value?.dirty) {
@@ -392,8 +415,12 @@ async function onSaveForm(): Promise<void> {
   acting.value = true;
   try {
     await formView.value.saveEdits();
-    ElMessage.success('已保存');
+    const kept = formView.value.keptTip;
+    await refreshSaved();
+    if (kept) await ElMessageBox.alert(`${kept}。`, '已保存', { confirmButtonText: '知道了' }).catch(() => {});
+    else ElMessage.success('已保存');
   } catch (e) {
+    if (await showFailure(describeSaveFailure(e, false))) return;
     ElMessage.error(extractFormSaveError(e));
   } finally {
     acting.value = false;
@@ -458,20 +485,37 @@ async function submitDecision(): Promise<void> {
   await commitDecision(decisionAction.value, decisionComment.value.trim(), decisionPad.value);
 }
 
+async function confirmKept(kept: string, action: 'approve' | 'reject'): Promise<boolean> {
+  const text = `内容已保存，但${kept}。要继续${action === 'reject' ? '拒绝' : '办理'}吗？`;
+  return ElMessageBox.confirm(text, '请确认', { confirmButtonText: '继续', cancelButtonText: '先不办' }).then(
+    () => true,
+    () => false,
+  );
+}
+
 async function commitDecision(
   action: 'approve' | 'reject',
   comment: string,
   pad: SignaturePadRef,
 ): Promise<void> {
   acting.value = true;
+  let saved = false;
   try {
     // 签名先传：传不上去时表单和流程都还没动，重签一次即可
     const signatureFileId = await uploadSignature(pad);
     // 先把改动落到源表单，再推进流程：反过来的话流程走了、数据还是旧的
     try {
-      await formView.value?.saveEdits();
+      saved = (await formView.value?.saveEdits()) === true;
     } catch (e) {
+      if (await showFailure(describeSaveFailure(e, true))) return;
       ElMessage.error(extractFormSaveError(e));
+      return;
+    }
+    // 有公式没重算：别让人以为批的是新值，先问一声
+    const kept = saved ? formView.value?.keptTip : '';
+    if (kept && !(await confirmKept(kept, action))) {
+      decisionVisible.value = false;
+      await refreshSaved();
       return;
     }
     const res = await actOnApprovalTask({
@@ -494,6 +538,9 @@ async function commitDecision(
       await load();
     }
   } catch (e) {
+    const failure = describeActionFailure(e, saved);
+    if (failure?.gone) decisionVisible.value = false;
+    if (await showFailure(failure)) return;
     ElMessage.error(extractApprovalRuntimeError(e));
   } finally {
     acting.value = false;

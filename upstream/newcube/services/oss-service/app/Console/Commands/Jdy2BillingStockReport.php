@@ -35,6 +35,7 @@ class Jdy2BillingStockReport extends Command
             if ($cid <= 0) {
                 continue;
             }
+            $row->bytes = \App\Jdy2Billing\TrashedSystems::usedBytes($cid); // jdy2-close: report —— 和上传时判的是同一个数
             // 整数运算向上取整到 0.01 MB，避免浮点误差把 1.00 算成 1.01
             $mb = intdiv(max(0, (int) $row->bytes) * 100 + 1048575, 1048576) / 100;
             $res = BillingClient::post('/stock-report', $cid, 0, ['meter' => 'storage_mb', 'value' => $mb]);

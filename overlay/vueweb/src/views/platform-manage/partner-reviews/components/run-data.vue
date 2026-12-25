@@ -80,6 +80,7 @@ const checks = computed(() => {
         <span v-if="c.note" class="prd-muted">（{{ c.note }}）</span>
       </div>
       <div v-if="cfg.agreement" class="prd-muted">协议《{{ cfg.agreement.title }}》：{{ data.agreement_accepted ? '已阅读并同意' : '未同意' }}</div>
+      <div v-if="data.agreement_record?.needs_reconfirm" class="prd-warn">提交时平台还没有上传这份协议的正文，正文补上后需要企业重新确认。</div>
     </template>
 
     <template v-else-if="run.node_type === 'payment'">
@@ -140,6 +141,11 @@ const checks = computed(() => {
 .prd-muted {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.prd-warn {
+  font-size: 12px;
+  color: var(--el-color-warning-dark-2);
 }
 
 .prd-comment {

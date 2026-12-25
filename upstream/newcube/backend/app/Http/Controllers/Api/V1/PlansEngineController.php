@@ -69,6 +69,12 @@ class PlansEngineController extends Controller
                 'message' => '无权访问套餐配置',
             ], 403);
         }
+        // jdy2: plan write second check —— 套餐是全平台共用的，增删改再查一次是不是平台企业（第一道在 RestrictPlatformPlanWrites）
+        if (strtolower($method) !== 'get' && ($platform = \App\Support\Jdy2\GatewayIdentity::isPlatformCompany($companyId, $userId)) !== true) {
+            return response()->json($platform === null
+                ? ['code' => 'PLAN_GUARD_UNAVAILABLE', 'message' => '套餐服务暂不可用，请稍后重试']
+                : ['code' => 'PLATFORM_ONLY', 'message' => '套餐配置仅平台管理员可操作'], $platform === null ? 503 : 403);
+        }
 
         if (config('atomic.mode') !== 'remote') {
             return response()->json([

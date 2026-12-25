@@ -33,6 +33,7 @@
  *   apps/unit/models/Timingtask.php +1 处：建表检查降频（Z-190）
  *   apps/unit/models/Company.php    +1 处：同上
  *   configs/cli_inbox.php           +1 处：同上（收件箱角标轮询每次都走到这里）
+ *   web/index.php                   +1 处：健康检查 /up 不进框架，只回 200 / 503（XQ，configs/jdy2_up.php）
  *   composer.json                    2 处：镜像源改 https，去掉 secure-http:false（Z-135）
  *   static/js/oss.js                 删除（Z-003）
  *   vendor/ybluesky/h2o/h2o.php      1 处：时区 'PRC' → 'Asia/Shanghai'（平台后台 W1，去掉无效时区 Notice）
@@ -58,6 +59,14 @@ $MARK = 'jdy2-audit:';
  * mode（after / before / replace）、text。
  */
 $patches = [
+    // ---------- 健康检查 /up（XQ）：在进框架之前处理，逻辑在 configs/jdy2_up.php ----------
+    [
+        'file' => 'web/index.php',
+        'marker' => "$MARK XQ up",
+        'anchor' => "<?php",
+        'mode' => 'after',
+        'text' => " if (strtok((string) (\$_SERVER['REQUEST_URI'] ?? ''), '?') === '/up') { require dirname(__DIR__) . '/configs/jdy2_up.php'; exit; } // $MARK XQ up\n",
+    ],
     // ---------- Api.php ----------
     [
         'file' => 'apps/unit/controllers/Api.php',
@@ -225,6 +234,34 @@ $patches = [
             . "\t\t}\n"
             . "\t\t\$this->jsonOk(['disabled' => \$out['disabled'], 'matched' => \$out['matched']]);\n"
             . "\t}\n\n",
+    ],
+    [
+        // 企业到期停用：本轮不发（契约 product/67 §8，configs/jdy2_hold.php）
+        'file' => 'sendcompanymessage.php',
+        'marker' => "$MARK company frozen skip",
+        'anchor' => "    \$found = true;\n    \$job = null;\n",
+        'mode' => 'after',
+        'text' => <<<'PHP'
+    require_once __DIR__ . '/configs/jdy2_hold.php'; // jdy2-audit: company frozen skip
+    if (jdy2_company_hold($cid)) {
+        if ($jobid > 0) {
+            try {
+                $pdo->prepare("UPDATE taskmessagejob SET status = 'skip' WHERE job_id = :jid AND status = 'pending'")->execute([':jid' => $jobid]);
+            } catch (PDOException $e) {
+            }
+        }
+        crontab_cli_feedback(true, '', [
+            'cid' => $cid,
+            'taskid' => $taskmessage_id,
+            'job_id' => $jobid,
+            'sent' => 0,
+            'skipped_company_frozen' => true,
+            'hint' => '企业已冻结，本轮不发，也不补发',
+        ]);
+        exit(0);
+    }
+
+PHP,
     ],
     [
         // 跑批发送前：任务挂的系统或表单已经删了就不发（兜住漏停的任务）

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\SafeLog;
 use App\Tasks\Dispatcher;
 use App\Tasks\LaneRegistry;
 use App\Tasks\TaskRegistry;
@@ -26,5 +27,10 @@ class AppServiceProvider extends ServiceProvider
         if (is_file(app_path('Market/MarketServiceProvider.php')) && class_exists(\App\Market\MarketServiceProvider::class)) {
             $this->app->register(\App\Market\MarketServiceProvider::class);
         }
+    }
+
+    public function boot(): void
+    {
+        SafeLog::install();
     }
 }

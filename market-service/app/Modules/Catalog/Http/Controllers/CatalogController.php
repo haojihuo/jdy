@@ -4,6 +4,7 @@ namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Http\Middleware\MarketContext as Ctx;
 use App\Modules\Catalog\Services\Catalog;
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Catalog\Services\ProductStateMachine;
 use App\Modules\Core\Services\InstallerClient;
 use App\Modules\Core\Services\PartnerClient;
@@ -43,7 +44,7 @@ final class CatalogController extends Controller
                 'sku_id' => (int) $it['child_sku_id'], 'qty' => (int) $it['qty'], 'required' => (bool) $it['required'], 'is_core' => (bool) $it['is_core'],
                 'owned' => $this->licenses->ownedFor($cid, (int) $it['child_product_id'], true) !== null], $this->catalog->bundleItems((int) $p['id']));
         }
-        $v = $this->catalog->currentVersion((int) $p['id']);
+        $v = app(InstallGate::class)->current((int) $p['id']);
         $out['version'] = $v ? ['id' => (int) $v['id'], 'version' => $v['version'], 'released_at' => $v['released_at'], 'changelog' => $v['changelog'], 'inventory' => $v['inventory']] : null;
         $out['versions'] = DB::table('mkt_product_versions')->where('product_id', $p['id'])->whereIn('review_status', ['RELEASED', 'SUPERSEDED'])->orderByDesc('id')->limit(20)
             ->get(['id', 'version', 'released_at', 'changelog', 'is_major'])->all();
@@ -81,7 +82,7 @@ final class CatalogController extends Controller
         Ctx::requireAdmin($r);
         $b = $r->validate(['sku_id' => 'nullable|integer', 'target' => 'required|array', 'field_map' => 'nullable|array', 'field_map.*' => 'nullable']);
         $p = $this->catalog->product($code) ?? throw MarketException::productNotFound();
-        $v = $this->catalog->currentVersion((int) $p['id']) ?? throw MarketException::stateConflict('NO_VERSION', [], '商品还没有可安装的版本');
+        $v = app(InstallGate::class)->current((int) $p['id']) ?? throw MarketException::stateConflict('NO_VERSION', [], '商品还没有可安装的版本');
 
         return Api::ok($installer->precheck(['company_id' => Ctx::companyId($r), 'user_id' => Ctx::userId($r), 'mode' => 'field_match',
             'version_id' => (int) $v['id'], 'package_sha256' => $v['package_sha256'], 'target' => $b['target']] + (! empty($b['field_map']) ? ['field_map' => $b['field_map']] : [])));

@@ -64,6 +64,9 @@ final class FormShareService
         if ($share->max_submissions !== null && (int) $share->submit_count >= (int) $share->max_submissions) {
             return [410, 'SHARE_FULL', '这个链接收集的份数已满'];
         }
+        if (CompanyHold::of((int) $share->company_id) !== null) {
+            return [410, 'SHARE_UNAVAILABLE', '这个链接暂时打不开，请联系分享人']; // 企业到期冻结（product/67 §8）；不对外说原因
+        }
 
         return null;
     }

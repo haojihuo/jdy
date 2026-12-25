@@ -1969,6 +1969,33 @@ export function buildSelectDataServerQuery(ctx: {
   };
 }
 
+/**
+ * 关联取数的服务端查询：按同一套过滤条件取最近创建的一条。
+ * 源表数据多、最近一页里找不到时用，规则与「选择数据」一致。
+ */
+export function buildLinkageServerQuery(
+  ctx: Omit<
+    Parameters<typeof buildSelectDataServerQuery>[0],
+    'groups' | 'sortField' | 'sortOrder'
+  > & { sourceItem: FormDesignerDisplayFieldItem },
+): SelectDataServerQueryPlan {
+  const { sourceItem, ...rest } = ctx;
+  const label = String(sourceItem.label ?? '');
+  const column = { key: serverFieldKey(sourceItem), label, fieldItem: sourceItem };
+  const subformFieldId = sourceItem.subform_field_id;
+  return buildSelectDataServerQuery({
+    ...rest,
+    groups: [
+      subformFieldId
+        ? { kind: 'subform', label, subformFieldId, columns: [column] }
+        : { kind: 'root', column },
+    ],
+    // 不指定排序字段时，服务端按创建先后倒序
+    sortField: '',
+    sortOrder: 'desc',
+  });
+}
+
 export type SelectDataSortOrder = 'asc' | 'desc';
 
 export function normalizeSelectDataSortOrder(raw: unknown): SelectDataSortOrder {

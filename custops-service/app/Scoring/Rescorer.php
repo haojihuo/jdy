@@ -69,6 +69,9 @@ final class Rescorer
         $day = $now->toDateString();
         $n = 0;
         foreach ($this->compute($rules, $version, true) as $cid => $x) {
+            if ($x['gone']) {
+                continue;   // 已拆的沙箱：留着旧行，不再重算、不再记每日统计
+            }
             $s = $x['scored'];
             DB::table('cs_customer_snapshot')->where('company_id', $cid)->update([
                 'activity' => $s['activity'], 'activity_score' => $s['activity_score'], 'health_score' => $s['health_score'],
@@ -84,7 +87,7 @@ final class Rescorer
     }
 
     /**
-     * @return array<int, array{name: string, hidden_kind: ?string, before: array<string, mixed>, after: array<string, mixed>, scored?: array<string, mixed>}>
+     * @return array<int, array{name: string, hidden_kind: ?string, gone: bool, before: array<string, mixed>, after: array<string, mixed>, scored?: array<string, mixed>}>
      */
     private function compute(array $rules, int $version, bool $keepScored = false): array
     {
@@ -97,7 +100,10 @@ final class Rescorer
             $built[(int) $r['company_id']] = [$r, $this->builder->build((int) $r['company_id'], RowBuilder::metaFromRow($r), is_array($raw) ? $raw : [], is_array($gaps) ? $gaps : [])];
         }
         $pop = ['records_30d' => [], 'ai_points_month' => []];
-        foreach ($built as [, $row]) {
+        foreach ($built as [$old, $row]) {
+            if ($row['hidden_kind'] === 'sandbox' || $old['hidden_kind'] === 'sandbox') {
+                continue;   // 沙箱不参与真客户的分位（和 Snapshot\Collector 一致）
+            }
             foreach ($pop as $k => $_) {
                 if ($row[$k] !== null) {
                     $pop[$k][] = (float) $row[$k];
@@ -114,6 +120,7 @@ final class Rescorer
             $item = [
                 'name' => (string) $old['name'],
                 'hidden_kind' => $old['hidden_kind'],
+                'gone' => $old['hidden_kind'] === 'sandbox' && $old['company_status'] === 'cancelled',
                 'before' => $this->pick($old),
                 'after' => $this->pick($s),
             ];

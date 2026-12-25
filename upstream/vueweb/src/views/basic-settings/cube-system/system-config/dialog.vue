@@ -57,7 +57,7 @@ const formRules: FormRules = {
   ],
 };
 
-const dialogTitle = computed(() => (formMode.value === 'create' ? '新建系统' : '修改系统'));
+const dialogTitle = computed(() => (formMode.value === 'create' ? '自主搭建系统' : '修改系统'));
 
 function onFormDialogOpened() {
   formRef.value?.clearValidate();

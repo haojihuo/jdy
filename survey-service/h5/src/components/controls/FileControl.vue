@@ -18,17 +18,12 @@ const files = computed(() => props.modelValue ?? []);
 const maxCount = computed(() => Math.max(1, Number(props.q.props?.maxCount) || 1));
 const maxMb = computed(() => Math.min(props.maxFileMb || 10, Number(props.q.props?.maxSizeMb) || 10));
 const accept = computed(() => (props.q.props?.accept === 'image' ? 'image/*' : undefined));
-// 用 id 认「上传中」这一行：ref 数组里的元素读出来是响应式代理，拿原对象比 !== 永远不相等，
-// 原来按对象删不掉，上传完还多一行「上传中…」（FD8 E04 P-06）
-const uploading = ref<{ id: number; name: string; progress: boolean }[]>([]);
-let uploadSeq = 0;
+const uploading = ref<{ name: string; progress: boolean }[]>([]);
 const error = ref('');
 const input = ref<HTMLInputElement | null>(null);
 
 function fmt(n: number) {
-  const b = Number(n) || 0;
-  if (b < 1024) return `${b} B`; // 不足 1KB 的原来显示成「0 KB」
-  return b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+  return n < 1024 * 1024 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
 async function onPick(e: Event) {
@@ -48,15 +43,15 @@ async function onPick(e: Event) {
       emit('update:modelValue', [...files.value, { file_id: `preview_${Date.now()}`, name: f.name, size: f.size, mime: f.type }]);
       continue;
     }
-    const id = ++uploadSeq;
-    uploading.value.push({ id, name: f.name, progress: true });
+    const slot = { name: f.name, progress: true };
+    uploading.value.push(slot);
     try {
       const up = await props.upload(props.q.id, f);
-      emit('update:modelValue', [...(props.modelValue ?? []), { ...up, size: Number(up.size) > 0 ? up.size : f.size }]);
+      emit('update:modelValue', [...(props.modelValue ?? []), up]);
     } catch (err) {
       error.value = (err as Error).message || '上传失败';
     } finally {
-      uploading.value = uploading.value.filter((x) => x.id !== id);
+      uploading.value = uploading.value.filter((x) => x !== slot);
     }
   }
 }
@@ -77,7 +72,7 @@ function remove(i: number) {
         <span class="file__size">{{ fmt(f.size) }}</span>
         <button type="button" class="file__x" aria-label="删除" @click="remove(i)">×</button>
       </li>
-      <li v-for="u in uploading" :key="`u${u.id}`" class="file__item is-uploading">
+      <li v-for="(u, i) in uploading" :key="`u${i}`" class="file__item is-uploading">
         <span class="spinner" style="width: 18px; height: 18px; border-width: 2px" />
         <span class="file__name">{{ u.name }}</span>
         <span class="file__size">上传中…</span>

@@ -9,6 +9,7 @@ use App\SiteAi\Llm\ModelClient;
 use App\SiteAi\Reference\ReferenceAnalyzer;
 use App\SiteAi\Reference\ReferenceRejected;
 use App\SiteAi\Validation\SiteConfigValidator;
+use App\SiteLibrary\HeroAutofill;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -115,6 +116,26 @@ class DraftService
             }
             $this->store->step($state, 'validate', 'done', null, $ai.' 套 AI 方案 + '.(3 - $ai).' 套默认方案');
 
+            // 4b. 首屏没有图 → 配平台素材（开关 SITE_LIBRARY_AUTOFILL，默认关；失败不影响起稿）
+            $filled = 0;
+            try {
+                [$configs, $filled] = app(HeroAutofill::class)->fill(array_column($out, 'config'), $input);
+                foreach ($configs as $i => $c) {
+                    $out[$i]['config'] = $c;
+                }
+            } catch (Throwable $e) {
+                Log::warning('site-ai: 首屏配平台素材失败', ['error' => mb_substr($e->getMessage(), 0, 200)]);
+            }
+
+            // 4c. 三套各配一套现成模板（契约 74；页面要了才配，旧页面不认识新模板；开关 SITE_AI_TEMPLATES；失败不影响起稿）
+            if (($input['templates'] ?? false) && config('site_ai.templates', true)) {
+                try {
+                    $out = app(\App\SiteTemplate\TemplateDresser::class)->dress($out, $input);
+                } catch (Throwable $e) {
+                    Log::warning('site-ai: 配模板失败', ['error' => mb_substr($e->getMessage(), 0, 200)]);
+                }
+            }
+
             // 5. 扣点（至少一套是 AI 出的）
             $charged = $this->points->finish($companyId, $userId, 'draft', $hold, $ai > 0);
             $settled = true;
@@ -123,7 +144,9 @@ class DraftService
                 $warnings[] = '「数据亮点」里的数字是示例，请改成贵公司的真实数据。';
             }
             if (array_filter((array) $input['assets'], fn ($a) => $a['kind'] === 'photo') === []) {
-                $warnings[] = '没有上传现场照片：图片位置先用主题默认样式，建议换成自己的照片。';
+                $warnings[] = $filled > 0
+                    ? '没有上传现场照片：首屏先配了平台素材，可以在编辑器里换一套或换成自己的照片。'
+                    : '没有上传现场照片：图片位置先用主题默认样式，建议换成自己的照片。';
             }
 
             $state['status'] = 'done';
@@ -253,7 +276,7 @@ class DraftService
         if (($base['brand']['name'] ?? '') === '') {
             $base['brand']['name'] = mb_substr((string) $input['company'], 0, 40);
         }
-        $themes = $this->validator->themes();
+        $themes = $this->validator->draftThemes();
         $used = [];
         $out = [];
         $plans = array_values(array_filter(is_array($data['plans'] ?? null) ? $data['plans'] : [], 'is_array'));
@@ -392,7 +415,7 @@ class DraftService
                     $home++;
                 }
                 array_walk_recursive($s['props'], function ($v, $k) use (&$chars): void {
-                    if (is_string($v) && ! preg_match('/^(asset|static|page|https?|tel|mailto):/', $v)) {
+                    if (is_string($v) && ! preg_match('/^(asset|lib|static|page|https?|tel|mailto):/', $v)) {
                         $chars += mb_strlen(strip_tags($v));
                     }
                 });

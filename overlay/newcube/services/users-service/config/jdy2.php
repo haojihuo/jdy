@@ -15,6 +15,16 @@ return [
     // XC：内部写接口的口令校验，不跟 INTERNAL_TOKEN_ENFORCE 走。enforce（缺省）| log | off，log / off 只用于应急。
     'internal_write_guard' => strtolower(trim((string) env('INTERNAL_WRITE_GUARD', 'enforce'))),
 
+    // 开关一（缺省关）：同级之间不能互相改手机号、冻结、移除、解绑、改角色；超级管理员之间由企业创建人管。关 = 只管「不能动级别比自己高的人」。
+    'peer_account_guard' => filter_var(env('PEER_ACCOUNT_GUARD', false), FILTER_VALIDATE_BOOL),
+
+    // 开关二（缺省关）：代开后还没登录过的管理员，手机号和微信代绑只能由超级管理员改。company-service、users-service 两边要一起开。
+    'admin_first_login_guard' => filter_var(env('ADMIN_FIRST_LOGIN_GUARD', false), FILTER_VALIDATE_BOOL),
+
+    // 开关三（缺省关）：公众号自动登录只认本人在这个微信里输过密码的绑定，自动登录的会话只能办日常业务。两边要一起开。
+    // 打开后，没输过的人下次从公众号进来要输一次密码。关着时也会记下谁输过，打开那天这些人不用再输。
+    'oa_login_confirm' => filter_var(env('OA_LOGIN_CONFIRM', false), FILTER_VALIDATE_BOOL),
+
     // XC：短信找回密码、短信注册时，新密码不许太简单（PasswordPolicy）。平台方还没同意启用，缺省关。
     // 修改密码那一处不看这里：代码里有检查，发布时由 product/release/R16/规则.py 摘掉；要启用就两处一起开。
     'weak_password_guard' => filter_var(env('WEAK_PASSWORD_GUARD', false), FILTER_VALIDATE_BOOL),
@@ -65,8 +75,8 @@ return [
         [3600, max(0, (int) env('AUTH_LOGIN_ACCOUNT_PER_HOUR', 100))],
         [86400, max(0, (int) env('AUTH_LOGIN_ACCOUNT_PER_DAY', 300))],
     ],
-    // 平台企业的成员（JDY2_SMS_LOGIN_EXCLUDE_COMPANIES 那几家）更严：陌生来源错这么多次、或合计到这个数（和上面两行对应），
-    // 之后只回「账号或密码错误」，正确密码也不放行。0 = 不加严
+    // 平台企业的成员（JDY2_SMS_LOGIN_EXCLUDE_COMPANIES 那几家）更严：一个陌生来源错这么多次、或所有陌生来源合计到第二个数，
+    // 就锁到窗口结束（login_lock_minutes），到点自动解除。第一个写 0 = 不加严，按普通账号算；第二个写 0 = 不限合计
     'login_strict_max_failures' => max(0, (int) env('AUTH_LOGIN_PLATFORM_MAX_FAILURES', 5)),
-    'login_strict_account_limits' => [max(0, (int) env('AUTH_LOGIN_PLATFORM_PER_HOUR', 20)), max(0, (int) env('AUTH_LOGIN_PLATFORM_PER_DAY', 50))],
+    'login_strict_account_max' => max(0, (int) env('AUTH_LOGIN_PLATFORM_PER_WINDOW', 20)),
 ];

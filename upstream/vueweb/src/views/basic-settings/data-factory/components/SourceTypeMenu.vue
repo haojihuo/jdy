@@ -15,6 +15,8 @@ const groups = [
 
 defineProps<{
   activeKey?: string;
+  /** 当前套餐不能新建外部数据源 */
+  externalLocked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -35,6 +37,7 @@ const emit = defineEmits<{
         @click="emit('select', item.key)"
       >
         {{ item.label }}
+        <small v-if="externalLocked && item.key !== 'cube'" class="menu__lock">基础版起可用</small>
       </button>
     </div>
   </div>
@@ -74,6 +77,14 @@ const emit = defineEmits<{
     background 0.15s ease,
     color 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+.menu__lock {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--df-text-tertiary);
 }
 
 .menu__item:last-child {

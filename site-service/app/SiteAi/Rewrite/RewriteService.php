@@ -2,6 +2,7 @@
 
 namespace App\SiteAi\Rewrite;
 
+use App\Site\Config\Formats;
 use App\SiteAi\Billing\PointsLedger;
 use App\SiteAi\Catalog\SectionCatalog;
 use App\SiteAi\Draft\AutoFixer;
@@ -47,7 +48,7 @@ class RewriteService
         // 原来的图片引用要留着（修剪只为去掉未知参数、超长）：把原 props 里的图片都算作可用素材
         $images = [];
         array_walk_recursive($props, function ($v) use (&$images): void {
-            if (is_string($v) && SchemaCheck::imageOk($v)) {
+            if (is_string($v) && (SchemaCheck::imageOk($v) || Formats::library($v))) {
                 $images[] = $v;
             }
         });
@@ -75,7 +76,7 @@ class RewriteService
             $merged = $this->merge($orig, is_array($got) ? $got : [], $def['schema']);
             $merged = $fixer->prune($merged, $def['schema']) ?? [];
             $errors = [];
-            SchemaCheck::check($merged, $def['schema'], 'props', $errors);
+            SchemaCheck::check($this->withoutLibrary($merged, $images), $def['schema'], 'props', $errors);
             $changed = $this->diff($orig, $merged, '');
             if ($errors === [] && $changed !== []) {
                 $this->points->finish($companyId, $userId, 'rewrite', $hold, true);
@@ -89,6 +90,20 @@ class RewriteService
         $this->points->finish($companyId, $userId, 'rewrite', $hold, false);
 
         throw new RewriteFailed('SITE_AI_FAILED', 'AI 改写没成功，请稍后再试（本次不扣点）', 422);
+    }
+
+    /**
+     * 校验前把**原来就有的**平台素材引用（lib:）换成空：SchemaCheck 不认 lib:（AI 不许自己用），原有的又不能算错。
+     *
+     * @param  list<string>  $known
+     */
+    private function withoutLibrary(mixed $v, array $known): mixed
+    {
+        if (is_array($v)) {
+            return array_map(fn ($x) => $this->withoutLibrary($x, $known), $v);
+        }
+
+        return is_string($v) && Formats::library($v) && in_array($v, $known, true) ? '' : $v;
     }
 
     /**
@@ -230,7 +245,7 @@ class RewriteService
             foreach ((array) ($p['sections'] ?? []) as $s) {
                 if (is_array($s) && is_array($s['props'] ?? null)) {
                     array_walk_recursive($s['props'], function ($v) use (&$parts): void {
-                        if (is_string($v) && ! preg_match('/^(asset|static|page|https?|tel|mailto):|^#/', $v)) {
+                        if (is_string($v) && ! preg_match('/^(asset|lib|static|page|https?|tel|mailto):|^#/', $v)) {
                             $parts[] = trim(strip_tags($v));
                         }
                     });

@@ -354,7 +354,7 @@ class Jdy2OpsPermGatewayTest extends TestCase
         $this->opsReply = ['status' => 422, 'body' => ['code' => 'LAST_SUPER', 'message' => 'x']];
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/me')->assertStatus(422)->assertJsonPath('code', 'LAST_SUPER');
         $this->opsReply = ['status' => 200, 'body' => ['code' => 'OK']];
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/staff/..%2Fx')->assertStatus(404);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/staff/..%2Fx')->assertStatus(400);
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/nope')->assertStatus(404);
         config(['jdy2_ops.gateway_token' => '']);
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/me')->assertStatus(503);

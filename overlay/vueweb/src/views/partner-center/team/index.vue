@@ -153,7 +153,7 @@ async function remove(row: Api.PartnerCore.TeamMember) {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>团队分工</h2>
+        <h2>团队成员</h2>
         <p>从本企业成员中指派谁来处理伙伴事务。企业超管自动拥有全部权限。</p>
       </div>
       <div class="pp-head__actions">

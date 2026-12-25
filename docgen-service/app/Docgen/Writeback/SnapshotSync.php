@@ -2,11 +2,12 @@
 
 namespace App\Docgen\Writeback;
 
+use App\Docgen\Auto\Turns;
 use App\Docgen\Platform\WorkflowClient;
 use App\Docgen\Tenancy\CompanyContext;
 use App\Models\DgSnapSync;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -90,19 +91,11 @@ class SnapshotSync
     {
         $before = now()->subSeconds((int) config('docgen.snapshot_retry_seconds'));
 
-        return DB::transaction(function () use ($before): ?DgSnapSync {
-            $candidate = DgSnapSync::acrossCompanies()
-                ->where('status', DgSnapSync::STATUS_PENDING)
-                ->where(fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before))
-                ->orderBy('id')->limit(1)->lock('FOR UPDATE SKIP LOCKED')
-                ->first(['id', 'company_id']);
-            if ($candidate === null) {
-                return null;
-            }
-            DgSnapSync::acrossCompanies()->whereKey($candidate->id)->update(['locked_at' => now(), 'updated_at' => now()]);
+        // 企业之间轮流：一家积压很多时，别家不用等它做完
+        $row = Turns::claim(static fn (): Builder => DgSnapSync::acrossCompanies()->where('status', DgSnapSync::STATUS_PENDING)
+            ->where(static fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before)), 'snapshot');
 
-            return DgSnapSync::acrossCompanies()->whereKey($candidate->id)->first();
-        });
+        return $row instanceof DgSnapSync ? $row : null;
     }
 
     public function run(DgSnapSync $row): void

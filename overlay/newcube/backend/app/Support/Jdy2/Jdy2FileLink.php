@@ -86,6 +86,11 @@ final class Jdy2FileLink
     public static function signText(string $text, array &$seen = []): string
     {
         $secret = self::key();
+        if (! (bool) config('jdy2_files.sign', false)) {
+            self::collect($text, $seen);   // 只记「看到过」，内容一个字不改
+
+            return $text;
+        }
         if ($secret === '' || ! self::mentions($text)) {
             return $text;
         }
@@ -104,6 +109,20 @@ final class Jdy2FileLink
         }, $text);
 
         return is_string($out) ? $out : $text;
+    }
+
+    /** @param array<string, true> $seen */
+    private static function collect(string $text, array &$seen): void
+    {
+        if (! self::mentions($text) || ! preg_match_all(self::PATTERN, $text, $m)) {
+            return;
+        }
+        foreach ($m['k'] as $k) {
+            $key = ltrim(str_replace('\\', '', $k), '/');
+            if (! self::isPublic($key) && self::enterprise($key) > 0 && ! in_array(self::domain($key), self::RAW_ONLY, true)) {
+                $seen[$key] = true;
+            }
+        }
     }
 
     /**

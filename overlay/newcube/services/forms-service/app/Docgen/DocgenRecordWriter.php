@@ -130,6 +130,12 @@ class DocgenRecordWriter
                 throw new DocgenWriteRejected(DocgenWriteRejected::NOT_FOUND, '记录不存在或已删除');
             }
 
+            $counterGuard = \App\Jdy2Counter\CounterGuard::of($companyId, $conn, $systemId, $columnId); // jdy2-counter: 由系统加减的数不能回写
+            foreach (array_keys($set) as $code) {
+                if ($counterGuard->owns($code)) {
+                    throw new DocgenWriteRejected(DocgenWriteRejected::FIELD, "「{$counterGuard->label($code)}」由自动加减规则计算，不能由程序回写");
+                }
+            }
             $byCode = $this->writableByCode($this->fieldSchema($dbName, $systemId, (string) ($def->mongo_object_id ?? '')));
             $values = [];
             foreach ($set as $code => $value) {
@@ -169,8 +175,15 @@ class DocgenRecordWriter
                     $update['root_values.'.$code] = $values[$code];
                 }
             }
-            $this->mongo->updateById($dbName, $instancesColl, $recordId, $update);
-            DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update(['updated_at' => now()]);
+            $touch = fn () => DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update(['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]); // jdy2-auto: guarded write
+            $bump = fn () => \App\Jdy2\InstanceWriteState::bump($conn, $indexTable, $idx); // jdy2-rowver
+            // jdy2-counter: 回写可能改到规则用的数量或条件：和页面保存一样补差额
+            if (! \App\Jdy2Counter\CounterWrites::run($companyId, $conn, $dbName, $instancesColl, $recordId, 0, $main, (string) ($main['status'] ?? ''), array_merge($existing, $values),
+                fn (): array => $this->allLines($dbName, $systemId, $recordId), $update, ['table' => $indexTable, 'id' => (int) $idx->id], $touch, bump: $bump)) {
+                $bump();
+                $this->mongo->updateById($dbName, $instancesColl, $recordId, $update);
+                $touch();
+            }
 
             return ['changed' => $changed, 'unchanged' => $unchanged];
         } finally {
@@ -289,7 +302,7 @@ class DocgenRecordWriter
             foreach (array_keys($wanted) as $key) {
                 $result[$key] = ['key' => $key, 'matched' => 0, 'changed' => []];
             }
-            $touched = false;
+            $writes = [];
             foreach ($lines as $i => $line) {
                 $lineId = isset($line['_id']) ? (string) $line['_id'] : '';
                 $values = isset($line['values']) && is_array($line['values']) ? $line['values'] : [];
@@ -311,13 +324,32 @@ class DocgenRecordWriter
                     }
                 }
                 if ($update !== []) {
-                    $this->mongo->updateById($dbName, $linesColl, $lineId, $update);
+                    $writes[$lineId] = $update;
                     $lines[$i]['values'] = $values;
-                    $touched = true;
                 }
             }
-            if ($touched) {
-                DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update(['updated_at' => now()]);
+            if ($writes !== []) {
+                $save = function () use ($dbName, $linesColl, $writes): void {
+                    foreach ($writes as $lineId => $update) {
+                        $this->mongo->updateById($dbName, $linesColl, (string) $lineId, $update);
+                    }
+                };
+                $touch = fn () => DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update(['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]); // jdy2-auto: guarded write
+                $bump = fn () => \App\Jdy2\InstanceWriteState::bump($conn, $indexTable, $idx); // jdy2-rowver
+                // jdy2-counter: 改的列可能是规则用的数量：和页面保存一样补差额
+                $after = array_map(static fn (array $l): array => (array) ($l['values'] ?? []), array_values($lines));
+                if (! \App\Jdy2Counter\CounterWrites::run($companyId, $conn, $dbName, $this->names->mongoFormInstances($systemId), $recordId, 0, $main, (string) ($main['status'] ?? ''), (array) ($main['root_values'] ?? []),
+                    fn (): array => [$subformId => $after] + $this->allLines($dbName, $systemId, $recordId), [], ['table' => $indexTable, 'id' => (int) $idx->id], $touch, $save, bump: $bump)) {
+                    $bump();
+                    // jdy2-rowver: 有人正在整张换明细：现在写会落在马上要删掉的旧行上。拦下，调用方稍后重试
+                    [$dsn, $coll, $token] = [$this->connections->buildMongoDsn(), $this->names->mongoFormInstances($systemId), bin2hex(random_bytes(8))];
+                    if (! \App\Jdy2\GuardedInstanceWrite::write($dsn, $dbName, $coll, $recordId, $main, \App\Jdy2\FieldBase::rowMark($token), \App\Jdy2\FieldBase::rowWhere($main))) {
+                        throw new \RuntimeException('这张单正在被修改，请稍后重试');
+                    }
+                    $save();
+                    \App\Jdy2\FieldBase::linesDone($dsn, $dbName, $coll, $recordId, $token);
+                    $touch();
+                }
             }
 
             return [
@@ -330,6 +362,18 @@ class DocgenRecordWriter
         } finally {
             DB::purge($conn);
         }
+    }
+
+    /** jdy2-counter: 全部明细，按行号排 @return array<string, list<array<string, mixed>>> */
+    private function allLines(string $dbName, int $systemId, string $recordId): array
+    {
+        $out = [];
+        foreach ($this->mongo->findLimitedSorted($dbName, $this->names->mongoFormInstanceLines($systemId), ['instance_id' => new ObjectId($recordId)], ['subform_field_id' => 1, 'line_no' => 1],
+            max(1, (int) config('forms.instance_list_max_lines', 20000))) as $l) {
+            $out[(string) ($l['subform_field_id'] ?? '')][] = (array) ($l['values'] ?? []);
+        }
+
+        return $out;
     }
 
     /**

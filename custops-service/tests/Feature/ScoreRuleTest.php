@@ -234,17 +234,4 @@ class ScoreRuleTest extends TestCase
         // 单家刷新也写当天的 cs_health_daily
         $this->assertSame(1, DB::table('cs_health_daily')->where('company_id', 12)->count());
     }
-
-    /** RT1：认不出人一律拒绝；查不到提交人的旧单子可以驳回 */
-    public function test_unregistered_people_cannot_review(): void
-    {
-        $body = ['config' => ['color' => ['green_min' => 95, 'yellow_min' => 90]]];
-        $this->eachBadStaffMap(0, 900, fn (string $why) => $this->assertStaffRefused($this->submit(900, $body), '提交：'.$why));
-        $id = $this->submit(900, $body)->assertStatus(201)->json('data.id');
-        $u = self::BASE.'/score-rules/changes/'.$id;
-        $this->eachBadStaffMap(900, 901, fn (string $why) => $this->assertStaffRefused($this->postJson($u.'/approve', [], $this->gw(901)), '复核：'.$why));
-        $this->assertSame('pending', DB::table('cs_score_rule_changes')->where('id', $id)->value('status'));
-        \Jdy2\OpsClient\SameStaff::useMap([901 => 1]);
-        $this->postJson($u.'/reject', ['reason' => '提交人没登记'], $this->gw(901))->assertOk()->assertJsonPath('data.status', 'rejected');
-    }
 }

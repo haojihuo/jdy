@@ -25,6 +25,10 @@ class RuntimeGuard
 
     public static function assertSystemExists(string $conn, int $systemId): void
     {
+        // jdy2-close: runtime —— 已关闭 / 已删除的系统，审批的查看、发起、办理、催办都停
+        if (($shut = \App\Support\Jdy2\SystemState::why($conn, $systemId)) !== null) {
+            throw new \InvalidArgumentException($shut);
+        }
         // 运行时表已经在了：说明这个应用以前合法地用过审批，这次不会新建表，不用再查
         if (Schema::connection($conn)->hasTable(ApprovalRuntimeSchema::instancesTable($systemId))) {
             return;

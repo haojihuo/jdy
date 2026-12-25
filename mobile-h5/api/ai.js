@@ -1,4 +1,5 @@
 import request from '@/utils/core/request.js'
+import { withApproverCheck, withMentions } from './ai-composer.js' // E4：@ 的人、发布前核实审批人
 
 /**
  * AI 搭建工作台（ai-service，经网关 /api/v1/ai-generator/* 代理）。
@@ -240,14 +241,17 @@ export const fetchStudioSessions = (params = {}) =>
 	get('/sessions', { mode: 'studio', per_page: params.per_page || 50, phase: params.phase })
 
 export const createStudioSession = (input) =>
-	post(
-		'/sessions',
-		{
-			intent_text: input.intent_text,
-			system_name: input.system_name || undefined,
-			mode: 'studio'
-		},
-		120000
+	withMentions(input.intent_text || '', (extra) =>
+		post(
+			'/sessions',
+			{
+				intent_text: input.intent_text,
+				system_name: input.system_name || undefined,
+				mode: 'studio',
+				...extra
+			},
+			120000
+		)
 	)
 
 export const fetchStudioView = (sessionId) => get(`/sessions/${sessionId}/studio`)
@@ -260,7 +264,7 @@ export const archiveStudioSession = (sessionId) => del(`/sessions/${sessionId}`)
 // ---------- 需求确认 ----------
 
 export const generateStudioClarify = (sessionId, supplement) =>
-	post(`/sessions/${sessionId}/clarify`, supplement ? { supplement } : {})
+	supplement ? withMentions(supplement, (extra) => post(`/sessions/${sessionId}/clarify`, { supplement, ...extra })) : post(`/sessions/${sessionId}/clarify`, {})
 
 /** 答案值是选项 key；用户自填用 `custom:<文本>`。confirm=true 时服务端复核后直接规划目录 */
 export const answerStudioClarify = (sessionId, input) =>
@@ -289,11 +293,17 @@ export const fetchStudioEvents = (sessionId, after) =>
 export const startStudioPipeline = (sessionId) => post(`/sessions/${sessionId}/pipeline/start`)
 export const fetchStudioPipelineStatus = (sessionId) => get(`/sessions/${sessionId}/pipeline/status`)
 export const stopStudioPipeline = (sessionId) => post(`/sessions/${sessionId}/pipeline/stop`)
+/** 检查建议：不用管 / 找回 / 一键修，都不扣点 */
+export const dismissStudioReview = (sessionId, keys) => post(`/sessions/${sessionId}/review/dismiss`, { keys }, 30000)
+export const restoreStudioReview = (sessionId) => post(`/sessions/${sessionId}/review/restore`, {}, 30000)
+export const fixStudioReview = (sessionId, keys) => post(`/sessions/${sessionId}/review/fix`, { keys }, 60000)
+/** 有问题的先不建：拿掉并逐条记下来，不会发布 */
+export const skipStudioBroken = (sessionId) => post(`/sessions/${sessionId}/review/skip`, {}, 60000)
 export const autofixStudioPipeline = (sessionId) => post(`/sessions/${sessionId}/pipeline/autofix`, {}, 300000)
 
 // ---------- 对话修改 ----------
 
-export const chatStudio = (sessionId, text) => post(`/sessions/${sessionId}/chat`, { text }, 300000)
+export const chatStudio = (sessionId, text) => withMentions(text, (extra) => post(`/sessions/${sessionId}/chat`, { text, ...extra }, 300000))
 export const fetchStudioPendingProposal = (sessionId) => get(`/sessions/${sessionId}/proposals/pending`)
 export const answerStudioProposal = (sessionId, proposalId, answers) =>
 	post(`/sessions/${sessionId}/proposals/${proposalId}/answer`, { answers }, 300000)
@@ -313,9 +323,9 @@ export const rejectStudioAction = (sessionId, actionId) => post(`/sessions/${ses
 
 /** 202：网关队列里跑，拿 run.id 去 fetchStudioPublishStatus 轮询 */
 export const publishStudio = (sessionId, options = {}) =>
-	post(`/sessions/${sessionId}/publish`, { demo_data: options.demo_data === true }, 60000)
+	withApproverCheck(sessionId, (extra) => post(`/sessions/${sessionId}/publish`, { demo_data: options.demo_data === true, ...extra }, 60000))
 
-export const syncStudio = (sessionId) => post(`/sessions/${sessionId}/sync`, {}, 60000)
+export const syncStudio = (sessionId) => withApproverCheck(sessionId, (extra) => post(`/sessions/${sessionId}/sync`, extra, 60000))
 
 /** 不传 kind 看发布 / 同步；kind=demo 看演示数据那一趟 */
 export const fetchStudioPublishStatus = (sessionId, kind) =>

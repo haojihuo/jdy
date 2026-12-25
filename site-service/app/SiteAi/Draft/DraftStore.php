@@ -52,18 +52,7 @@ class DraftStore
     /** @param array<string, mixed> $state */
     public function put(array $state): void
     {
-        $ttl = (int) config('site_ai.draft_ttl', 7200);
-        Cache::put($this->key((int) $state['company_id'], (string) $state['id']), $state, $ttl);
-        // 本企业最近一次起稿（E09 P2-1：起稿中刷新 / 离开后能回到上次结果，已扣的点不白花）
-        Cache::put('site_ai:draft-latest:'.(int) $state['company_id'], (string) $state['id'], $ttl);
-    }
-
-    /** 本企业最近一次、还没过期的起稿 @return array<string, mixed>|null */
-    public function latest(int $companyId): ?array
-    {
-        $id = Cache::get('site_ai:draft-latest:'.$companyId);
-
-        return is_string($id) ? $this->get($companyId, $id) : null;
+        Cache::put($this->key((int) $state['company_id'], (string) $state['id']), $state, (int) config('site_ai.draft_ttl', 7200));
     }
 
     /**

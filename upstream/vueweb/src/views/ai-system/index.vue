@@ -24,7 +24,7 @@ import {
 } from '@element-plus/icons-vue';
 import type { AiAclMe, AiSystemItem } from '@/service/api/ai-system';
 import { fetchAiAclMe, fetchAiSystems, resolveAiSystemError } from '@/service/api/ai-system';
-import { archiveStudioSession, createBlankStudioSession } from '@/service/api/ai-studio';
+import { aiErrorCode, archiveStudioSession, createBlankStudioSession } from '@/service/api/ai-studio';
 import { resolveAiError } from '@/service/api/ai-generator';
 import { handleQuotaError } from '@/service/api/ai-quota';
 import { useAuthStore } from '@/store/modules/auth';
@@ -174,7 +174,7 @@ async function onCreate() {
     const session = await createBlankStudioSession();
     await router.push({ name: 'ai-studio', query: { session: String(session.id) } });
   } catch (error) {
-    if (!handleQuotaError(error)) ElMessage.error(resolveAiError(error, '没能创建系统，请稍后再试一次'));
+    if (!handleQuotaError(error)) ElMessage.error(aiErrorCode(error) === 'AI_SERVICE_UNREACHABLE' ? 'AI 现在连不上，系统没有建成，请稍后再试。' : resolveAiError(error, '没能创建系统，请稍后再试一次'));
     creating.value = false;
   }
 }

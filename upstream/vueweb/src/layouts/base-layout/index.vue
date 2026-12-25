@@ -15,11 +15,15 @@ import MarketLicenseBanner from '@/components/market/market-license-banner.vue';
 import DelegationBanner from '@/components/delegation/delegation-banner.vue'; // jdy2-partner-F: layout import
 import SubscriptionExpiredDialog from '../modules/subscription-expired-dialog.vue';
 import CubeAiFloat from '@/jdy2/cube-ai/ui/cube-ai-float.vue'; // jdy2-cube-ai: float import
+import ReleaseBanner from '@/components/data-release/release-banner.vue'; // jdy2-release: layout import
+import ReleaseFreezePage from '@/components/data-release/release-freeze-page.vue';
+import { useLayoutCover } from '@/components/data-release/use-layout-cover';
 import { setupMixMenuContext } from '../context';
 
 defineOptions({ name: 'BaseLayout' });
 
 const appStore = useAppStore();
+const { releaseStore, covered, menuReady } = useLayoutCover(); // jdy2-release: layout state —— 查不到、开关没开时 me 为 null，布局和原来一样
 const themeStore = useThemeStore();
 const { childLevelMenus, isActiveFirstLevelMenuHasChildren } = setupMixMenuContext();
 
@@ -106,7 +110,9 @@ function getSiderCollapsedWidth() {
 </script>
 
 <template>
+  <ReleaseFreezePage v-if="covered" />
   <AdminLayout
+    v-else
     v-model:sider-collapse="appStore.siderCollapse"
     :mode="layoutMode"
     :scroll-el-id="LAYOUT_SCROLL_EL_ID"
@@ -131,13 +137,15 @@ function getSiderCollapsedWidth() {
     <template #sider>
       <GlobalSider />
     </template>
-    <GlobalMenu />
+    <GlobalMenu v-if="menuReady" />
     <!-- Keep notice out of #tab: AdminLayout tab area has fixed tabHeight. -->
     <!-- jdy2-partner-F: layout banner —— 委托模式横幅（生产红 / 沙箱橙），非委托模式不渲染 -->
     <DelegationBanner />
     <!-- jdy2-admin: Y3 layout banner —— 代查看红色横幅（剩余时间、结束代查看），非代查看不渲染 -->
     <SupportViewBanner />
-    <SubscriptionReadonlyBanner />
+    <!-- jdy2-release: 到期规则生效的企业用新横幅，其余企业照旧 -->
+    <ReleaseBanner v-if="releaseStore.me" />
+    <SubscriptionReadonlyBanner v-else />
     <!-- jdy2-market: MF1 layout banner —— 市场应用授权受限（宽限 / 只读 / 冻结）横幅；没有受限应用时不渲染 -->
     <MarketLicenseBanner />
     <GlobalContent />

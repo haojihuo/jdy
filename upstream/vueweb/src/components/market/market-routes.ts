@@ -61,11 +61,16 @@ export const marketRoutePatches: RouteMetaPatch[] = [
   page('partner-center_market-apply', '申请上架资格', 'menu-enterprise-audit'),
 
   // —— 平台端（MF2）：平铺在「平台管理」下 ——
-  page('platform-manage_market-products', '市场商品', 'menu-product-listing'),
+  // product/61：六个菜单；下面其余旧 key 只剩跳转（components/market-govern/market-redirects.ts）
+  page('platform-manage_market-products', '商品管理', 'menu-product-listing'),
+  page('platform-manage_market-todo', '待我处理', 'menu-approval-flow'),
   page('platform-manage_market-reviews', '上架审核', 'menu-enterprise-audit'),
+  page('platform-manage_market-trade', '交易与售后', 'menu-data-factory'),
+  page('platform-manage_market-operation', '市场运营', 'menu-home'),
+  page('platform-manage_market-settings', '市场设置', 'menu-system-manage'),
   page('platform-manage_market-categories', '市场类目', 'menu-system-manage'),
-  page('platform-manage_market-slots', '坑位与专题', 'menu-home'),
-  page('platform-manage_market-bundles', '组合与补贴', 'menu-cube'),
+  page('platform-manage_market-slots', '首页推荐位与专题', 'menu-home'),
+  page('platform-manage_market-bundles', '组合商品', 'menu-cube'),
   page('platform-manage_market-price-rules', '定价规则', 'menu-package-config'),
   page('platform-manage_market-orders', '市场订单与授权', 'menu-data-factory'),
   page('platform-manage_market-after-sales', '市场售后与赔付', 'menu-message-push'),
@@ -76,7 +81,7 @@ export const marketRoutePatches: RouteMetaPatch[] = [
   page('platform-manage_market-supervision', '市场伙伴监管', 'menu-admin-permission'),
   page('platform-manage_market-applications', '上架申请与白名单', 'menu-enterprise-audit'),
   page('platform-manage_market-quotes', '询价报价监管', 'menu-customer-manage'),
-  page('platform-manage_market-marketplace', '撮合制', 'menu-org-permission'),
+  page('platform-manage_market-marketplace', '伙伴直接收款', 'menu-org-permission'),
   page('platform-manage_market-reports', '市场报表', 'menu-cube-dynamic-system'),
   page('platform-manage_billing-settlements', '伙伴结算', 'menu-data-factory'),
 ];

@@ -148,6 +148,7 @@ function normalizeMe(raw: Record<string, any> | null): Api.PartnerCore.Me {
     can_apply: r.can_apply !== undefined ? Boolean(r.can_apply) : r.can_join !== undefined ? Boolean(r.can_join) : undefined,
     is_platform: Boolean(r.is_platform),
     todo_count: typeof r.todo_count === 'number' ? r.todo_count : undefined,
+    last_rejection: (r.last_rejection ?? null) as Api.PartnerCore.Rejection | null,
   };
 }
 

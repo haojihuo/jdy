@@ -8,7 +8,7 @@ use App\Modules\Discovery\Services\DiscoverySettings;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * MB · Discovery：订阅商品 / 版本状态做增量索引与到货通知。
+ * MB · Discovery：订阅商品 / 版本状态、资料和规格改动做增量索引与到货通知。
  * PromotedListings 由 MS2 绑定（Core 默认 Null），这里只调用不绑定。
  */
 final class DiscoveryServiceProvider extends ServiceProvider
@@ -22,5 +22,6 @@ final class DiscoveryServiceProvider extends ServiceProvider
     {
         MarketEvents::on('catalog.product.status', [DiscoveryEvents::class, 'productStatus']);
         MarketEvents::on('catalog.version.status', [DiscoveryEvents::class, 'versionStatus']);
+        MarketEvents::on('catalog.product.updated', [DiscoveryEvents::class, 'productUpdated']);
     }
 }

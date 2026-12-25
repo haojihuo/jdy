@@ -369,10 +369,26 @@ export function createMockWebsiteApi(): WebsiteApi {
     async listAssets() {
       return clone(db().assets);
     },
+    // 假后端没有平台素材库
+    async libraryFacets() {
+      return { total: { items: 0, sets: 0 }, styles: [], industries: [], colors: [] };
+    },
+    async libraryItems() {
+      return { items: [], total: 0, page: 1 };
+    },
+    async librarySets() {
+      return { items: [], total: 0, page: 1 };
+    },
+    async libraryResolve() {
+      return [];
+    },
+    async librarySource() {
+      return { type: '', page: '', file: '', author: '', license: '', license_url: '' };
+    },
     async aiRewrite(req) {
       const out = clone(req.props);
       const touch = (v: unknown): unknown => {
-        if (typeof v === 'string' && v && !/^(page:|asset:|static:|https?:|#)/.test(v) && !/^#[0-9a-f]{3,8}$/i.test(v)) {
+        if (typeof v === 'string' && v && !/^(page:|asset:|lib:|static:|https?:|#)/.test(v) && !/^#[0-9a-f]{3,8}$/i.test(v)) {
           return req.mode === 'concise' ? v.slice(0, Math.max(4, Math.ceil(v.length * 0.7))) : `${v}（${{ professional: '专业版', qualification: '资质齐全', cases: '案例丰富', custom: '按要求', concise: '' }[req.mode]}）`;
         }
         if (Array.isArray(v)) return v.map(touch);

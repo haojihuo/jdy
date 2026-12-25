@@ -76,16 +76,7 @@ export async function inspectFile(file: string, size: number) {
 
 const KIND_LABEL = { image: '图片', video: '视频', audio: '音频' } as const;
 
-/** 视频格式不对时的提示：直接告诉用户转成 MP4（AVI / MKV 等常见情况） */
-export const VIDEO_ONLY_MESSAGE = '这里只能上传视频：只支持 MP4 / MOV / WebM，AVI、MKV 等格式请先转成 MP4 再上传';
-
-export async function ingestStream(
-  tenantId: string,
-  stream: Readable & { truncated?: boolean },
-  originalName: string,
-  expect?: 'image' | 'video' | 'audio',
-  maxBytes = 0,
-): Promise<AssetRow> {
+export async function ingestStream(tenantId: string, stream: Readable & { truncated?: boolean }, originalName: string, expect?: 'image' | 'video' | 'audio'): Promise<AssetRow> {
   const id = newId('ast');
   const tmp = path.join(tmpDir('uploads'), id);
   const hash = crypto.createHash('sha256');
@@ -99,16 +90,9 @@ export async function ingestStream(
     }
     await new Promise<void>((resolve, reject) => out.end((err?: Error | null) => (err ? reject(err) : resolve())));
     if (stream.truncated) throw new ApiError(413, 'too_large', `文件超过 ${Math.round(config.maxVideoBytes / 1048576)}MB 上限`);
-    if (maxBytes > 0 && size > maxBytes) throw new ApiError(413, 'too_large', `${expect === 'video' ? '视频' : '文件'}不能超过 ${Math.round(maxBytes / 1048576)}MB`);
     if (size === 0) throw new ApiError(400, 'empty_file', '文件为空');
-    let info: Awaited<ReturnType<typeof inspectFile>>;
-    try {
-      info = await inspectFile(tmp, size);
-    } catch (e) {
-      if (expect === 'video' && e instanceof ApiError && e.status === 415) throw new ApiError(415, 'unsupported_media', VIDEO_ONLY_MESSAGE);
-      throw e;
-    }
-    if (expect && info.kind !== expect) throw new ApiError(415, 'unsupported_media', expect === 'video' ? VIDEO_ONLY_MESSAGE : `这里只能上传${KIND_LABEL[expect]}`);
+    const info = await inspectFile(tmp, size);
+    if (expect && info.kind !== expect) throw new ApiError(415, 'unsupported_media', `这里只能上传${KIND_LABEL[expect]}`);
     const key = `assets/${tenantId}/${id}.${info.ext}`;
     moveFile(tmp, absPath(key));
     const row = await q1<AssetRow>(

@@ -8,11 +8,6 @@ import { createRender, renderView, type RenderRow, type Tenant } from '../servic
 import { publish, saveDraft, type TemplateRow } from '../services/templates';
 import { ApiError, randomToken, sha256 } from '../util';
 
-/** 示例视频（底片）上传上限：MAX_SAMPLE_VIDEO_BYTES，没配就同 MAX_VIDEO_BYTES */
-export function sampleLimit(): number {
-  return config.maxSampleBytes > 0 ? Math.min(config.maxSampleBytes, config.maxVideoBytes) : config.maxVideoBytes;
-}
-
 interface EditorCtx {
   template: TemplateRow;
   tenant: Tenant;
@@ -103,8 +98,6 @@ export async function editorRoutes(app: FastifyInstance) {
         template: { id: t.id, name: t.name, doc: p.ok ? p.doc : t.draft_doc, rev: t.draft_rev, latest_version: t.latest_version, updated_at: t.updated_at },
         sample_video: sample ? assetView(sample) : null,
         session: { mode, expires_at: expiresAt, return_url: returnUrl },
-        // 编辑器先在浏览器里校验示例视频大小（F3）；服务端照样再校验
-        limits: { max_sample_mb: Math.floor(sampleLimit() / 1048576) },
       };
     });
 
@@ -134,13 +127,7 @@ export async function editorRoutes(app: FastifyInstance) {
       if (!file) throw new ApiError(400, 'missing_file', '缺少文件');
       const purpose = String((file.fields as any)?.purpose?.value ?? 'image');
       const t = req.editor!.template;
-      const row = await ingestStream(
-        t.tenant_id,
-        file.file,
-        file.filename ?? '',
-        purpose === 'sample' ? 'video' : purpose === 'audio' ? 'audio' : 'image',
-        purpose === 'sample' ? sampleLimit() : 0,
-      );
+      const row = await ingestStream(t.tenant_id, file.file, file.filename ?? '', purpose === 'sample' ? 'video' : purpose === 'audio' ? 'audio' : 'image');
       if (purpose === 'sample') await q('UPDATE templates SET sample_asset_id = $1, updated_at = now() WHERE id = $2', [row.id, t.id]);
       reply.code(201);
       return assetView(row);

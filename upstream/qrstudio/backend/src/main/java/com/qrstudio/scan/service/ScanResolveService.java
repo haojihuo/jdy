@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -39,6 +40,21 @@ public class ScanResolveService {
     private final QrImageGenerator qrImageGenerator;
     private final ScanLogService scanLogService;
     private final QrStudioProperties properties;
+    private CompanyHoldClient companyHold;
+    private com.qrstudio.market.QrModuleLock moduleLock;
+
+    /** jdy2-market: 功能拆开卖；单测不设 = 不判断 */
+    @Autowired(required = false)
+    public void setModuleLock(com.qrstudio.market.QrModuleLock moduleLock) {
+        this.moduleLock = moduleLock;
+    }
+
+
+    /** 单测不设 = 不判断 */
+    @Autowired(required = false)
+    public void setCompanyHold(CompanyHoldClient companyHold) {
+        this.companyHold = companyHold;
+    }
 
     public ScanResolveService(
             ShortCodeRouteRepository shortCodeRouteRepository,
@@ -198,6 +214,11 @@ public class ScanResolveService {
             throw new ApiException(HttpStatus.NOT_FOUND, "QR_NOT_FOUND", "该二维码不存在或已失效");
         }
 
+        // 企业到期停用：对外不说原因；放在记企业号之前，停用期间不往企业库里写扫码记录
+        if (companyHold != null && companyHold.isHeld(route.companyId())) {
+            throw new ApiException(HttpStatus.GONE, "QR_UNAVAILABLE", "该二维码暂时不可用。");
+        }
+
         state.companyId = route.companyId();
         state.qrCodeId = route.qrCodeId();
         TenantContext.setCompanyId(route.companyId());
@@ -214,6 +235,9 @@ public class ScanResolveService {
             throw new ApiException(HttpStatus.NOT_FOUND, "CONFIG_NOT_FOUND", "关联的二维码配置不存在或已删除。");
         }
         state.configId = config.getId();
+        if (moduleLock != null) {
+            moduleLock.assertOpen(config.getId()); // 应用功能拆开卖：没买的功能，状态是启用也不让扫
+        }
         if ("disabled".equalsIgnoreCase(config.getStatus())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "CONFIG_DISABLED", "该二维码对应的配置已停用。");
         }

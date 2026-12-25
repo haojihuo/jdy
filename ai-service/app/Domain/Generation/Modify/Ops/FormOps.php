@@ -27,7 +27,7 @@ final class FormOps
     // ---- 表单聪明化（W3）----
     // 「这个要能算出来」「合计」「时长」「超期天数」：给某一项写公式（没有这一项就用 field 新建一个）。
     //   公式用 [字段名] 引用本表单的项；明细里的列写 [明细名-列名]，主表取明细要套 SUM / COUNT / AVERAGE；
-    //   日期差用 DAYS([结束], [开始])（天），小时差 ROUND((TIMESTAMP([结束])-TIMESTAMP([开始]))/3600,2)，拿 TODAY() / NOW() 算超期天数、是否超期、已过多久的不能写进表单公式（只在填单时算一次，见 FormulaNormalizer::usesLiveNow），做到期预警报表；没有 DATEDIFF；formula 给 "" 表示去掉公式
+    //   按月、按年推日期用 EDATE([日期],[月数])（一年写 12，往前写负数，绝不许当 30 天算），按天推用 DATEDELTA([日期],[天数])；日期差用 DAYS([结束], [开始])（天），整月、整年差用 DATEDIF([开始],[结束],"M"/"Y")，小时差 ROUND((TIMESTAMP([结束])-TIMESTAMP([开始]))/3600,2)，拿 TODAY() / NOW() 算超期天数、是否超期、已过多久的不能写进表单公式（只在填单时算一次，见 FormulaNormalizer::usesLiveNow），做到期预警报表；没有 DATEDIFF；formula 给 "" 表示去掉公式
     { "op": "set_formula", "formKey": "frm_x", "fieldId": "fld_9", "formula": "[数量] * [单价]" },
     { "op": "set_formula", "formKey": "frm_x", "field": { "label": "合计金额", "type": "number", "semantic": "money" }, "formula": "SUM([采购明细-金额])" },
     // 「编号按 DH + 日期 + 三位序号，每天从 1 开始」：没有流水号会在最前面建一个「编号」（每张表单最多一个）
@@ -188,7 +188,10 @@ SPEC;
             return 'input_text';
         }
 
-        if (preg_match('/DATEDELTA\s*\(/u', $formula) === 1 || preg_match('/(日期|到期日|截止日)$/u', $label) === 1) {
+        // EDATE / DATEDELTA 推出来的是日期；外面再套一层取天数、月数、年份的就是数字
+        $date = preg_match('/\b(?:DATEDELTA|EDATE)\s*\(/iu', $formula) === 1
+            && preg_match('/^\s*(?:DAYS|DATEDIF|YEAR|MONTH|DAY|TIMESTAMP|ROUND|TIMECOMPARE)\s*\(/iu', $formula) !== 1;
+        if ($date || preg_match('/(日期|到期日|截止日)$/u', $label) === 1) {
             return 'date_time';
         }
 

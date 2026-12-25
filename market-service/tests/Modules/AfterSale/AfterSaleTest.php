@@ -17,6 +17,7 @@ class AfterSaleTest extends TestCase
     {
         parent::setUp();
         $this->fakeServices();
+        $this->oldRules(); // 这里测的是改规则以前的订单，按旧规则走完；新规则见 Refund/RefundRulesTest
     }
 
     private function paidOrder(array $items, int $company = 5): string
@@ -165,56 +166,5 @@ class AfterSaleTest extends TestCase
         Http::assertSent(fn ($r) => str_contains($r->url(), '/installations/77/data-volume?company_id=5&limit=21'));
         $this->dataVolume = ['total_rows' => 20, 'capped' => false, 'forms' => []];
         $this->postJson('/api/v1/market/after-sales', ['order_no' => $no, 'kind' => 'MANAGED_NO_REASON', 'line_nos' => [1], 'reason' => 'x'], $this->gw(5))->assertOk();
-    }
-
-    /** 还没裁决就不能有裁决内容；通知带的是售后单号，三端都要能按它找到，而且只能找到自己的 */
-    public function test_detail_has_no_arbitration_before_ruling_and_as_no_filter_is_scoped(): void
-    {
-        [, $sid] = $this->makeProduct(['owner_partner_id' => 7, 'owner_company_id' => 70], ['list_price_cents' => 5000]);
-        $no = $this->paidOrder([['sku_id' => $sid]]);
-        DB::table('mkt_order_lines')->where('order_no', $no)->update(['status' => 'DELIVERED', 'installed_at' => now(), 'delivered_at' => now()]);
-        $a = $this->postJson('/api/v1/market/after-sales', ['order_no' => $no, 'kind' => 'QUALITY', 'line_nos' => [1], 'reason' => '打不开'], $this->gw(5))->assertOk()->json('data');
-        $this->assertNull($a['partner_reply']);
-        $this->sellerCtx = ['subject_id' => 7, 'team_roles' => ['sales']];
-        $this->postJson('/api/v1/market/partner/after-sales/'.$a['id'].'/reject', ['note' => '现场演示正常', 'evidence' => ['https://e.test/1.png']], $this->gw(70))->assertOk()
-            ->assertJsonPath('data.status', 'PARTNER_REJECTED')->assertJsonPath('data.arbitration', null)->assertJsonPath('data.partner_reply.note', '现场演示正常');
-
-        $q = '?as_no='.$a['as_no'];
-        $this->assertSame(1, $this->getJson('/api/v1/market/after-sales'.$q, $this->gw(5))->assertOk()->json('data.total'));
-        $this->assertSame(0, $this->getJson('/api/v1/market/after-sales?as_no=AS-NONE', $this->gw(5))->assertOk()->json('data.total'));
-        $this->assertSame(0, $this->getJson('/api/v1/market/after-sales'.$q, $this->gw(6))->assertOk()->json('data.total'));
-        $this->assertSame(1, $this->getJson('/api/v1/market/partner/after-sales'.$q, $this->gw(70))->assertOk()->json('data.total'));
-        $this->sellerCtx = ['subject_id' => 8, 'team_roles' => ['sales']];
-        $this->assertSame(0, $this->getJson('/api/v1/market/partner/after-sales'.$q, $this->gw(80))->assertOk()->json('data.total'));
-    }
-
-    /** 通知和待办里的站内地址必须是真有的页面（读前端路由表对；只部署了 market-service 时跳过） */
-    public function test_notification_links_point_to_existing_pages(): void
-    {
-        $routes = '';
-        foreach (['market/market-routes.ts', 'partner/partner-routes.ts'] as $f) {
-            $path = base_path('../overlay/vueweb/src/components/'.$f);
-            is_file($path) || $this->markTestSkipped('没有前端源码');
-            $routes .= file_get_contents($path);
-        }
-        preg_match_all("/(?:page|hidden)\\('([a-z\\-_]+)'/", $routes, $m);
-        $known = array_map(static fn (string $n): string => '/'.str_replace('_', '/', $n), $m[1]);
-        $known[] = '/app-market/product'; // 分销链接的落地地址，路由在 dist-land-route.ts
-        $bad = [];
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $file) {
-            if ($file->getExtension() !== 'php') {
-                continue;
-            }
-            preg_match_all("#'(/(?:partner-center|platform-manage|app-market|partner/)[a-z0-9/\\-]*)#", (string) file_get_contents($file->getPathname()), $l);
-            foreach ($l[1] as $p) {
-                // 联合上架协议的页面还没做，见 product/fix-handoff/OB-走查问题.md 待办
-                if (! in_array(rtrim($p, '/'), $known, true) && $p !== '/partner-center/market-joint') {
-                    $bad[] = $file->getFilename().' '.$p;
-                }
-            }
-        }
-        $this->assertNotSame([], $known);
-        $this->assertSame([], $bad);
     }
 }

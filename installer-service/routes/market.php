@@ -24,3 +24,6 @@ Route::prefix('v1/internal/installer/market')->middleware('installer.market_toke
     Route::post('residuals/{id}/dismiss', [MarketController::class, 'residualDismiss'])->whereNumber('id');
     Route::get('exports/{taskId}', [MarketController::class, 'export'])->whereNumber('taskId');
 });
+
+// 计费权益快照问实时用量（口令在控制器里认）
+Route::get('v1/internal/installer/live-usage', \App\Market\Http\LiveUsageController::class);

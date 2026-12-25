@@ -34,7 +34,7 @@ class BillingIntegrationTest extends TestCase
         $this->billing = BillingFake::install();
         $this->platform = new FakePlatform;
         $this->platform->install();
-        $this->billing->company(1, [], ['f_docgen' => 1]);
+        $this->billing->company(1, [], ['f_docgen' => 1, 'f_docgen_custom' => 1]);
     }
 
     /** 只丢权益快照缓存（预览票据也在缓存里，不能整个清） */
@@ -56,7 +56,7 @@ class BillingIntegrationTest extends TestCase
     /** @return array{0: string, 1: list<string>} 预览出的 run_token 和可以生成的 key */
     private function preview(int $rows = 2): array
     {
-        $this->billing->company(1, [], ['f_docgen' => 1]);
+        $this->billing->company(1, [], ['f_docgen' => 1, 'f_docgen_custom' => 1]);
         $ruleId = $this->api('POST', '/rules', FakePlatform::ruleInput())->assertCreated()->json('rule.id');
         $this->api('POST', "/rules/{$ruleId}/enable")->assertOk();
         $all = [

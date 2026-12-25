@@ -20,6 +20,8 @@ Route::prefix('v1/internal/tools')->middleware([MarketInternalAuth::class])->gro
     Route::get('/{tool}/export', [MarketToolsController::class, 'export'])->whereNumber('tool');
     Route::post('/{tool}/suspend', [MarketToolsController::class, 'suspend'])->whereNumber('tool');
     Route::post('/{tool}/resume', [MarketToolsController::class, 'resume'])->whereNumber('tool');
+    Route::put('/{tool}/module', [MarketToolsController::class, 'markModule'])->whereNumber('tool');
+    Route::delete('/{tool}/module', [MarketToolsController::class, 'clearModule'])->whereNumber('tool');
     Route::post('/{tool}/delete', [MarketToolsController::class, 'destroy'])->whereNumber('tool');
 });
 

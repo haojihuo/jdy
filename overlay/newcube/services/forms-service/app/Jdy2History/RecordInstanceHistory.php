@@ -120,6 +120,11 @@ class RecordInstanceHistory
             if ($route['kind'] === 'create') {
                 $actor = (int) $request->input('created_by', 0);
                 $meta['actor_name'] = '';
+                // 单据生成写来的说明：草稿里哪一项没自动填、为什么（只有内部口令能走到这个入口）
+                $note = $request->input('note');
+                if (is_string($note) && trim($note) !== '') {
+                    $meta['note'] = trim($note);
+                }
             }
         }
         if ($partial) {

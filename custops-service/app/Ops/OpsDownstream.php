@@ -16,6 +16,7 @@ final class OpsDownstream
 {
     public const PATHS = [
         'billing' => '/api/v1/internal/billing/customer-ops',
+        'billing_release' => '/api/v1/internal/billing/release',
         'company' => '/api/v1/internal/customer-ops',
         'partner' => '/api/v1/internal/partner/customer-ops',
     ];

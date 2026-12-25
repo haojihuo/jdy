@@ -3,6 +3,7 @@
 namespace App\Domain\Expert;
 
 use App\Domain\Generation\Blueprint\Blueprint;
+use App\Domain\Generation\ExtWords;
 use App\Domain\Generation\Stage;
 use App\Domain\Generation\Stages\ClarifyService;
 use App\Models\AiGenMessage;
@@ -22,8 +23,35 @@ final class UserWish
     /** 明说要小的：这几个词一出现就是精简档（完整除外） */
     private const LITE_SURE = '/精简|简易|轻量|小工具|(?:先|只)(?:做|搭|建)核心|最简单?的?版/u';
 
+    /**
+     * 挂扩展时程序自动拼在前面的那一句（前端 use-ai-tool-picker.ts 的 composeBindInstruction），带 toolId= 的才算：
+     * 不是客户说的，里面的「小工具」和扩展自己的名字不能拿来判断要大要小。
+     * 只在扩展中心总开关开着时去；关着和以前一样。去掉以后，明说了要一套的（ASKS_SYSTEM）才往大了搭，其余仍按精简
+     * （以前靠这句里的「小工具」三个字碰巧判成精简）：客户只是挂了个扩展，不能因此多搭几十张、多收点数。
+     */
+    private const BIND_LINE = '/把 ?(?:AI ?小工具|扩展中心|扩展) ?「(?:(?!把 ?(?:AI ?小工具|扩展中心|扩展) ?「)[^\n]){1,100}?」（toolId=\d+）挂到(?:合适的|「[^\n]{1,100}?」)表单上(?:，出参回填到同名字段，没有的字段新建。|。)?/u';
+
     /** 要的是一套系统 */
     private const SYSTEM = '/一套|系统|平台|体系|大项目|全公司|全厂|整套|一体化|全流程/u';
+
+    /**
+     * 挂扩展时才用：明说要搭一套系统，三种说法：
+     *   做 / 搭 / 建 / 要 一套（一整套）…系统；做 / 搭 / 建 / 要 个（整个）…系统；做 / 搭 / 建 …系统，或「把整套…系统搭起来」。
+     * 只是提到系统、平台、公司的不算（同步到 ERP 系统、接到安全平台、给全公司用）；拿不准的也不算，
+     * 目录确认卡上有三档，嫌少随时能换大的。
+     */
+    private const ASKS_SYSTEM = '/(?<![自的所已在到])(?:做|搭|建|要|来|弄|搞|整|开发|设计)(?:成|出|起|起来|好|上|立|设|有)?(?:一整套|一套|整套)(?:'.self::PLAIN.'(?:系统|平台|体系|软件)(?!的?(?:操作|使用|手册|说明|培训|账号))|(?=$|[，,。；;！!？?、\s]|吧|啊|呀))'
+        .'|(?<![自的所已在到])(?:做|搭|建|要|来|弄|搞|整|开发|设计)(?:成|出|起|立|设)?(?:一个|整个|个)'.self::PLAIN.'(?:系统|平台)'.self::STOP
+        .'|(?<![自的所已在到])(?:做|搭|搭建|建|建立|建设|开发|设计)(?:成|出)?(?=[^，,。；;！!？?、\s]{2})'.self::PLAIN.'(?:系统|平台)'.self::STOP
+        .'|(?:一整套|一套|整套|整个)'.self::PLAIN.'(?:系统|平台|体系)(?:都|给我|帮我)?(?:搭|建|做)(?:起来|出来|好|全|齐)/u';
+
+    /** 中间是在说做什么的；有「接到、同步、从、给」这类就是在说和别的系统怎么连 */
+    private const PLAIN = '(?:(?!对接|接入|接到|接进|连到|连接|连上|同步|推送|推到|传到|传给|上传|上报|报送|导入|导出|导到|发到|登录|进入|到(?!货|期)|从|跟|给(?!排水)|让|能(?!源|耗|力|效)|把|放在|完|按钮|字段|提醒|表单|报表|一张|系统|平台)[^，,。；;！!？?、\s]){0,20}';
+
+    private const STOP = '(?=$|[，,。；;！!？?、\s]|吧|啊|呀|哦|就行|就好|即可|给|来|管|要|能)';
+
+    /** 说了不是要做、以后再做、现在已经有的那半句 */
+    private const NOT_NOW = '/(?:不是|不想|不打算|没打算|没想|(?<![特分类级识区个性])别|不必|并非|以后|将来|下一期|二期|已经|已有|之前|原来)[^，,。；;！!\n]*/u';
 
     /**
      * 狠测 K2 / P1：小厂、二十来人、「别搞太复杂」—— 就算说了「一套」，也按精简档建，不按行业完整体系铺 40 张。
@@ -89,7 +117,14 @@ final class UserWish
         $wanted = [];
         $refused = [];
 
+        $dropBindLine = ExtWords::on(); // 没有框架环境、读不到开关都当关着
+        $bound = 0; // 去掉了几句
+
         foreach ($sayings as $saying) {
+            if ($dropBindLine) {
+                $saying = preg_replace(self::BIND_LINE, '', $saying, -1, $hits) ?? $saying;
+                $bound += (int) $hits;
+            }
             // 「不要危化品」之后的半句是不要的；「不要漏掉合同」「不要太多」不是
             preg_match_all('/(?:不要|不用|不需要|用不着|无需|暂不|先不|不做|不含|不包括|去掉)(?!漏|少|忘|太|超|多)[^，,。；;！!\n]*/u', $saying, $no);
             $refused = [...$refused, ...$no[0]];
@@ -111,7 +146,10 @@ final class UserWish
         $this->full = $full;
         $this->small = preg_match(self::SMALL, implode("\n", $wanted), $smallHit) === 1;
         $this->smallSaid = $this->small ? trim((string) $smallHit[0]) : '';
-        $this->size = self::sizeOf(implode("\n", $wanted), $full, $this->small);
+        $size = self::sizeOf(implode("\n", $wanted), $full, $this->small);
+        // 说了张数的照张数来，不套精简
+        $unsure = $size === null || ($size === 'standard' && preg_match(self::ASKS_SYSTEM, (string) preg_replace(self::NOT_NOW, ' ', implode("\n", $wanted))) !== 1);
+        $this->size = $bound > 0 && $count === null && $unsure ? 'lite' : $size;
         $narrow = [];
         foreach ($wanted as $line) {
             if (preg_match_all(self::NARROW, $line, $hits, PREG_SET_ORDER) > 0) {

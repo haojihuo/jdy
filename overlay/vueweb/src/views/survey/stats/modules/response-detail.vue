@@ -14,8 +14,9 @@ const questions = computed(() => (props.schema?.questions ?? []).filter((q) => t
 const numbers = computed(() => questionNumbers(props.schema?.questions ?? []));
 
 function files(q: SurveyQuestion): { file_id: string; name: string; size: number }[] {
+  // 改过题型的：旧答案可能是选项编号，不是附件
   const v = props.response?.answers[q.id];
-  return Array.isArray(v) ? v : [];
+  return Array.isArray(v) ? v.filter((x) => x && typeof x === 'object' && x.file_id) : [];
 }
 
 /** 签名图片需要带鉴权取回，转成 object URL 展示 */
@@ -72,8 +73,8 @@ function fmtSize(n: number) {
           {{ response.user_name || (response.user_id ? `用户#${response.user_id}` : '匿名') }}
         </ElDescriptionsItem>
         <ElDescriptionsItem label="用时">{{ formatDuration(response.duration_sec) }}</ElDescriptionsItem>
-        <ElDescriptionsItem label="IP">{{ response.ip || '-' }}</ElDescriptionsItem>
-        <ElDescriptionsItem label="问卷版本">v{{ response.version }}</ElDescriptionsItem>
+        <ElDescriptionsItem v-if="!response.anonymous" label="IP">{{ response.ip || '-' }}</ElDescriptionsItem>
+        <ElDescriptionsItem label="问卷版本" :span="response.anonymous ? 2 : 1">v{{ response.version }}</ElDescriptionsItem>
         <ElDescriptionsItem v-if="response.score !== null && response.score !== undefined" label="得分" :span="2">
           <b :style="{ color: passed ? 'var(--el-color-success)' : 'var(--el-color-danger)', fontSize: '16px' }">
             {{ response.score }}
@@ -90,6 +91,9 @@ function fmtSize(n: number) {
             <span class="ans__num">{{ numbers.get(q.id) }}.</span>
             {{ q.title }}
             <ElTag size="small" effect="plain" class="ml-6px">{{ typeMeta(q.type).label }}</ElTag>
+            <ElTag v-if="response.type_was?.[q.id]" size="small" type="warning" effect="plain" class="ml-6px">
+              填写时是{{ typeMeta(response.type_was[q.id]).label }}
+            </ElTag>
             <ElTag v-if="examItem(q)" size="small" :type="STATUS_LABEL[examItem(q)!.status]?.type" class="ml-6px">
               {{ STATUS_LABEL[examItem(q)!.status]?.text }} {{ examItem(q)!.score }}/{{ examItem(q)!.max }}
             </ElTag>
@@ -107,6 +111,14 @@ function fmtSize(n: number) {
           <div v-else class="ans__a" :class="{ 'ans__a--empty': !response.texts?.[q.id] }">
             {{ response.texts?.[q.id] || '（未作答 / 被逻辑跳过）' }}
           </div>
+        </li>
+        <li v-for="r in response.removed ?? []" :key="r.id" class="ans__item">
+          <div class="ans__q">
+            {{ r.title }}
+            <ElTag size="small" effect="plain" class="ml-6px">{{ typeMeta(r.type).label }}</ElTag>
+            <ElTag size="small" type="info" class="ml-6px">这道题后来删掉了</ElTag>
+          </div>
+          <div class="ans__a">{{ r.text }}</div>
         </li>
       </ol>
     </template>

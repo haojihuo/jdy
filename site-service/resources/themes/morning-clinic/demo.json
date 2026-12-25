@@ -1,0 +1,517 @@
+{
+ "brand": {
+  "name": "晴禾门诊部"
+ },
+ "nav": [
+  {
+   "title": "首页",
+   "link": "page:home"
+  },
+  {
+   "title": "找科室",
+   "link": "page:home#depts"
+  },
+  {
+   "title": "出诊时间",
+   "link": "page:home#schedule"
+  },
+  {
+   "title": "看病流程",
+   "link": "page:home#visit"
+  },
+  {
+   "title": "医生",
+   "link": "page:home#team"
+  },
+  {
+   "title": "通知",
+   "link": "page:home#news"
+  },
+  {
+   "title": "关于我们",
+   "link": "page:about"
+  }
+ ],
+ "header": {
+  "type": "nav",
+  "variant": "bar",
+  "props": {
+   "sticky": true,
+   "show_phone": true,
+   "button": {
+    "text": "预约挂号",
+    "link": "page:home#call"
+   }
+  }
+ },
+ "info": {
+  "company": "晴禾门诊部",
+  "phone": "400-000-0000",
+  "address": "示例市示例区晴禾路 18 号",
+  "hours": "每天 8:00-20:00，节假日不休"
+ },
+ "seo": {
+  "title": "晴禾门诊部 - 科室、出诊时间、预约挂号",
+  "description": "离家不远的门诊部。查科室、看医生哪天出诊、打电话预约。"
+ },
+ "pages": [
+  {
+   "key": "home",
+   "title": "首页",
+   "path": "",
+   "sections": [
+    {
+     "id": "hero",
+     "type": "hero",
+     "variant": "carousel",
+     "props": {
+      "slides": [
+       {
+        "title": "看病这件事，先把话说清楚",
+        "subtitle": "几点开门、挂哪个科、找哪位医生、大概要花多少时间，来之前都能在这里查到。",
+        "image": "lib:solid3d-035",
+        "image_alt": "浅蓝色调的单人诊室模型，有病床、窗户和椅子",
+        "button": {
+         "text": "查出诊时间",
+         "link": "page:home#schedule"
+        }
+       },
+       {
+        "title": "抽血化验，上午来下午取",
+        "subtitle": "化验室就在二楼，不用再跑别的地方。部分项目要隔天出结果，窗口会提前告诉你。",
+        "image": "lib:solid3d-034",
+        "image_alt": "显微镜、烧瓶和试管架",
+        "button": {
+         "text": "看病流程",
+         "link": "page:home#visit"
+        }
+       },
+       {
+        "title": "检查要做什么，做之前先讲一遍",
+        "subtitle": "每项检查为什么做、怎么做、多少钱，护士会先说明，你同意了再开单。",
+        "image": "lib:solid3d-036",
+        "image_alt": "磁共振设备和检查床",
+        "button": {
+         "text": "找科室",
+         "link": "page:home#depts"
+        }
+       }
+      ],
+      "align": "left",
+      "autoplay": true,
+      "interval": 6
+     }
+    },
+    {
+     "id": "depts",
+     "type": "service_grid",
+     "variant": "icon4",
+     "props": {
+      "title": "找科室",
+      "intro": "不知道挂哪个科，就打电话问分诊台，说说哪里不舒服，护士帮你定。",
+      "items": [
+       {
+        "name": "全科",
+        "desc": "头疼脑热、慢病复诊、开常用药。一楼 101。",
+        "icon": "heart"
+       },
+       {
+        "name": "儿科",
+        "desc": "周末也开诊，候诊区有单独的玩耍角落。一楼 105。",
+        "icon": "users"
+       },
+       {
+        "name": "口腔科",
+        "desc": "洗牙、补牙、拔牙。需要提前一天约。三楼 301。",
+        "icon": "star"
+       },
+       {
+        "name": "中医科",
+        "desc": "把脉开方、针灸推拿。二楼 206。",
+        "icon": "leaf"
+       },
+       {
+        "name": "皮肤科",
+        "desc": "周二、周四、周六出诊。二楼 210。",
+        "icon": "shield"
+       },
+       {
+        "name": "眼科",
+        "desc": "验光配镜、眼底检查。三楼 308。",
+        "icon": "globe"
+       },
+       {
+        "name": "检验科",
+        "desc": "抽血、尿检，空腹项目上午十点前来。二楼 201。",
+        "icon": "flask"
+       },
+       {
+        "name": "体检中心",
+        "desc": "个人体检和单位团检，有独立入口。四楼。",
+        "icon": "doc"
+       }
+      ]
+     }
+    },
+    {
+     "id": "schedule",
+     "type": "disclosure",
+     "variant": "table",
+     "props": {
+      "title": "本周出诊",
+      "intro": "临时停诊会在这里改，也会打电话通知已经约好的人。",
+      "background": "alt",
+      "columns": [
+       {
+        "key": "name",
+        "label": "医生"
+       },
+       {
+        "key": "category",
+        "label": "科室"
+       },
+       {
+        "key": "date",
+        "label": "出诊时间"
+       },
+       {
+        "key": "remark",
+        "label": "诊室"
+       },
+       {
+        "key": "status",
+        "label": "怎么挂号"
+       }
+      ],
+      "limit": 8,
+      "items": [
+       {
+        "name": "沈一禾",
+        "category": "全科",
+        "date": "周一至周五 8:00-12:00",
+        "remark": "101",
+        "status": "现场或电话"
+       },
+       {
+        "name": "陆小满",
+        "category": "儿科",
+        "date": "周二至周日 8:00-17:00",
+        "remark": "105",
+        "status": "现场或电话"
+       },
+       {
+        "name": "程望舒",
+        "category": "口腔科",
+        "date": "周一、三、五 全天",
+        "remark": "301",
+        "status": "提前一天约"
+       },
+       {
+        "name": "顾青禾",
+        "category": "中医科",
+        "date": "周二、四、六 上午",
+        "remark": "206",
+        "status": "电话预约"
+       },
+       {
+        "name": "乔知夏",
+        "category": "皮肤科",
+        "date": "周二、四、六 13:00-17:00",
+        "remark": "210",
+        "status": "现场或电话"
+       },
+       {
+        "name": "白露",
+        "category": "眼科",
+        "date": "周三、周日 全天",
+        "remark": "308",
+        "status": "提前一天约"
+       }
+      ]
+     }
+    },
+    {
+     "id": "visit",
+     "type": "timeline",
+     "variant": "horizontal",
+     "props": {
+      "title": "第一次来，照着走就行",
+      "intro": "带上身份证和医保卡。老人和孕妇可以走一楼绿色窗口。",
+      "items": [
+       {
+        "year": "一楼大厅",
+        "title": "分诊",
+        "desc": "进门左手边是分诊台，说说哪里不舒服。"
+       },
+       {
+        "year": "一楼窗口",
+        "title": "挂号",
+        "desc": "窗口、自助机都行，用医保卡可以直接结算。"
+       },
+       {
+        "year": "各楼层诊室",
+        "title": "看诊",
+        "desc": "按号叫号，屏幕上能看到前面还有几位。"
+       },
+       {
+        "year": "二楼和药房",
+        "title": "检查取药",
+        "desc": "缴费以后去二楼检查，药房在一楼出口旁。"
+       }
+      ]
+     }
+    },
+    {
+     "id": "nums",
+     "type": "stats",
+     "variant": "inline",
+     "props": {
+      "title": "一栋楼里能办完",
+      "background": "alt",
+      "items": [
+       {
+        "value": "8",
+        "unit": "个",
+        "label": "科室"
+       },
+       {
+        "value": "36",
+        "unit": "位",
+        "label": "医生和护士"
+       },
+       {
+        "value": "4",
+        "unit": "层",
+        "label": "门诊楼"
+       },
+       {
+        "value": "60",
+        "unit": "个",
+        "label": "停车位"
+       }
+      ]
+     }
+    },
+    {
+     "id": "why",
+     "type": "text_image",
+     "variant": "left",
+     "props": {
+      "title": "为什么把价格贴在墙上",
+      "subtitle": "每间诊室门口都有一张",
+      "body": "<p>检查多少钱、开的药多少钱，能不能用医保，进门就能看到。医生开单前会先说一遍，你点头了再开。</p><p>不想做的检查可以不做，医生会在病历上写清楚，不影响下次来看。</p>",
+      "image": "lib:solid3d-036",
+      "image_alt": "检查设备和检查床",
+      "button": {
+       "text": "关于我们",
+       "link": "page:about"
+      }
+     }
+    },
+    {
+     "id": "team",
+     "type": "team",
+     "variant": "cards",
+     "props": {
+      "title": "我们的医生",
+      "background": "alt",
+      "items": [
+       {
+        "name": "沈一禾",
+        "role": "全科 主治医师",
+        "bio": "在社区看了十六年门诊，说话慢，愿意听老人把话讲完。"
+       },
+       {
+        "name": "陆小满",
+        "role": "儿科 主治医师",
+        "bio": "给孩子看病前会先蹲下来打招呼。"
+       },
+       {
+        "name": "程望舒",
+        "role": "口腔科 主治医师",
+        "bio": "治疗前先画图讲清楚要做哪几步。"
+       },
+       {
+        "name": "顾青禾",
+        "role": "中医科 副主任医师",
+        "bio": "擅长针灸推拿，每位病人留足二十分钟。"
+       },
+       {
+        "name": "乔知夏",
+        "role": "皮肤科 主治医师",
+        "bio": "会把用药顺序写在纸上让你带走。"
+       },
+       {
+        "name": "白露",
+        "role": "眼科 主治医师",
+        "bio": "负责验光和眼底检查，也去附近学校做视力筛查。"
+       }
+      ]
+     }
+    },
+    {
+     "id": "rooms",
+     "type": "case_wall",
+     "variant": "grid",
+     "props": {
+      "title": "来之前先看看环境",
+      "limit": 4,
+      "columns": 4,
+      "items": [
+       {
+        "title": "二楼化验室",
+        "image": "lib:solid3d-034",
+        "tag": "二楼"
+       },
+       {
+        "title": "输液观察室",
+        "image": "lib:solid3d-035",
+        "tag": "一楼"
+       },
+       {
+        "title": "影像检查室",
+        "image": "lib:solid3d-036",
+        "tag": "负一楼"
+       },
+       {
+        "title": "急救角",
+        "image": "lib:solid3d-016",
+        "tag": "每层都有"
+       }
+      ]
+     }
+    },
+    {
+     "id": "news",
+     "type": "news_list",
+     "variant": "list",
+     "props": {
+      "title": "通知",
+      "intro": "停诊、放假、体检安排都写在这里。",
+      "limit": 4,
+      "items": [
+       {
+        "title": "元旦三天照常开诊，口腔科休息",
+        "summary": "1 月 1 日至 3 日全科、儿科正常出诊，口腔科 4 日恢复。",
+        "date": "2026-12-20",
+        "category": "放假"
+       },
+       {
+        "title": "流感疫苗到了，电话约时间",
+        "summary": "每天限 60 人，来之前请先吃饭、穿宽松的衣服。",
+        "date": "2026-12-08",
+        "category": "疫苗"
+       },
+       {
+        "title": "乔知夏医生 12 月 10 日停诊一天",
+        "summary": "已经约好的会改到 12 日，前台会逐个打电话。",
+        "date": "2026-12-05",
+        "category": "停诊"
+       },
+       {
+        "title": "四楼体检中心装修完了",
+        "summary": "新增两间单独的抽血室，团检走东侧电梯。",
+        "date": "2026-11-18",
+        "category": "院内"
+       }
+      ]
+     }
+    },
+    {
+     "id": "call",
+     "type": "cta",
+     "variant": "banner",
+     "props": {
+      "title": "不确定挂哪个科，先打电话",
+      "subtitle": "分诊台 8:00-20:00 有人接，不用听一长串语音菜单。",
+      "button": {
+       "text": "看看出诊时间",
+       "link": "page:home#schedule"
+      },
+      "background_image": "lib:solid3d-016"
+     }
+    }
+   ]
+  },
+  {
+   "key": "about",
+   "title": "关于我们",
+   "path": "about",
+   "banner": {
+    "subtitle": "一栋四层小楼，八个科室",
+    "image": "lib:city-094"
+   },
+   "sections": [
+    {
+     "id": "intro",
+     "type": "text_image",
+     "variant": "left",
+     "props": {
+      "title": "开在小区门口的门诊部",
+      "subtitle": "2013 年开门",
+      "body": "<p>晴禾门诊部在晴禾路口，一栋四层小楼，八个科室，三十多位医生和护士。附近三个小区的居民走路就能到。</p><p>这里是示例文字，换成你自己的介绍就行。诊疗科目、执业许可信息也写在这一页，方便大家核对。</p>",
+      "image": "lib:solid3d-035",
+      "image_alt": "诊室模型",
+      "button": {
+       "text": "找科室",
+       "link": "page:home#depts"
+      }
+     }
+    },
+    {
+     "id": "contact",
+     "type": "contact",
+     "variant": "card",
+     "props": {
+      "title": "怎么来",
+      "subtitle": "地铁口出来往东走 300 米，门口有停车场",
+      "show_map": false
+     }
+    }
+   ]
+  }
+ ],
+ "footer": {
+  "type": "footer",
+  "variant": "columns",
+  "props": {
+   "about": "社区门诊部，看常见病，做体检。急症请直接去有急诊的医院或拨打 120。",
+   "columns": [
+    {
+     "title": "看病",
+     "links": [
+      {
+       "text": "找科室",
+       "link": "page:home#depts"
+      },
+      {
+       "text": "出诊时间",
+       "link": "page:home#schedule"
+      },
+      {
+       "text": "看病流程",
+       "link": "page:home#visit"
+      }
+     ]
+    },
+    {
+     "title": "了解我们",
+     "links": [
+      {
+       "text": "医生",
+       "link": "page:home#team"
+      },
+      {
+       "text": "通知",
+       "link": "page:home#news"
+      },
+      {
+       "text": "关于我们",
+       "link": "page:about"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "service": "print-service",
+  "format": 1,
+  "stores": [
+    {"kind": "mysql", "name": "print_template_presets", "db": "jdy2_newcube_print", "none": "平台自带的打印模板样例"},
+    {"kind": "mysql", "name": "sessions", "db": "jdy2_newcube_print", "none": "框架会话表，没有用到"},
+    {"kind": "mysql", "name": "users", "db": "jdy2_newcube_print", "none": "框架自带，没有用到"},
+    {"kind": "mysql", "name": "migrations", "db": "jdy2_newcube_print", "none": "建表记录"},
+    {"kind": "mysql", "name": "cache", "db": "jdy2_newcube_print", "none": "框架缓存"},
+    {"kind": "mysql", "name": "cache_locks", "db": "jdy2_newcube_print", "none": "框架缓存锁"},
+    {"kind": "mysql", "name": "failed_jobs", "db": "jdy2_newcube_print", "none": "框架失败任务"},
+    {"kind": "mysql", "name": "job_batches", "db": "jdy2_newcube_print", "none": "框架任务批次"},
+    {"kind": "mysql", "name": "jobs", "db": "jdy2_newcube_print", "none": "框架任务队列"},
+    {"kind": "mysql", "name": "password_reset_tokens", "db": "jdy2_newcube_print", "none": "框架自带，没有用到"},
+    {"kind": "mysql", "name": "system_{num}_print_templates", "db": "jdy2_company_{company}", "company": "@db", "what": "打印模板", "export": {"do": false, "why": "写在「不包含」名单里", "exclude": "DESIGN", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mongo", "name": "system_{num}_print_templates", "db": "jdy2_company_{company}", "company": "@db", "what": "打印模板的内容", "export": {"do": false, "why": "写在「不包含」名单里", "exclude": "DESIGN", "agreed": "2026-12-24 主会话（契约 67 §9、§18.11）"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}}
+  ]
+}

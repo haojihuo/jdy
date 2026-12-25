@@ -2,6 +2,7 @@ import type { AiResearchNote } from '@/service/api/ai-context';
 import type { AiCustomPage, AiFitView } from '@/service/api/ai-rules';
 import type { AiExpertTeam } from '@/service/api/ai-expert';
 import type { AiMemory } from '@/service/api/ai-memory';
+import { extName } from '@/utils/ext-name';
 
 /** 抽屉里的十页（R3 加了「对话上下文」） */
 export type DockSection =
@@ -20,7 +21,9 @@ export const DOCK_SECTION_LABELS: Record<DockSection, string> = {
   context: '对话上下文',
   attachments: '附件',
   sources: '资料来源',
-  tools: 'AI 小工具',
+  get tools() {
+    return extName.full;
+  },
   pages: '自定义页面',
   fit: '能力匹配',
   memory: '记忆库',

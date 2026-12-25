@@ -407,10 +407,7 @@ class SafetyAssessmentExpertPackTest extends TestCase
         $this->expert();
 
         $codes = AiExpert::query()->whereNull('company_id')->pluck('code')->sort()->values()->all();
-        // 后来又加了别的内置专家（质量、项目管理…），这里只钉住这三位都在，不钉总数
-        foreach (['erp', 'safety_assessment', 'safety_production'] as $code) {
-            $this->assertContains($code, $codes, "内置专家 {$code} 没有被 seed 出来");
-        }
+        $this->assertSame(['erp', 'safety_assessment', 'safety_production'], $codes);
 
         $this->seed(AiExpertSeeder::class);
 

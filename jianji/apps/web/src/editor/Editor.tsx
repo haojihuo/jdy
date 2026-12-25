@@ -20,14 +20,6 @@ type Modal =
   | { kind: 'preview'; render: RenderView | null; error?: string }
   | null;
 
-/** 示例视频（= 模板底片）先在浏览器里查格式和大小（F3）：AVI / MKV 直接提示转成 MP4，超上限直接提示，不再传一半才失败 */
-export function sampleFileError(f: { name: string; size: number }, maxMb: number): string {
-  const ext = (f.name.split('.').pop() || '').toLowerCase();
-  if (!['mp4', 'mov', 'webm', 'm4v'].includes(ext)) return `示例视频只支持 MP4 / MOV / WebM${ext ? `，「.${ext}」请先转成 MP4 再上传` : ''}`;
-  if (maxMb > 0 && f.size > maxMb * 1048576) return `示例视频 ${(f.size / 1048576).toFixed(1)}MB，超过 ${maxMb}MB 上限，请压缩后再上传`;
-  return '';
-}
-
 function pickFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
     // 挂到文档上再触发，部分浏览器不允许游离的文件输入框弹出选择窗口
@@ -61,7 +53,6 @@ export function Editor() {
   const [returnUrl, setReturnUrl] = useState<string | null>(null);
   const [justPublished, setJustPublished] = useState<number | null>(null);
   const [sample, setSample] = useState<AssetView | null>(null);
-  const [maxSampleMb, setMaxSampleMb] = useState(0);
   const [assets, setAssets] = useState<AssetView[]>([]);
   const imageAssets = useMemo(() => assets.filter((a) => a.kind === 'image'), [assets]);
   const audioAssets = useMemo(() => assets.filter((a) => a.kind === 'audio'), [assets]);
@@ -107,7 +98,6 @@ export function Editor() {
         setSample(r.sample_video);
         setReadOnly(r.session.mode !== 'edit');
         setReturnUrl(r.session.return_url ?? null);
-        setMaxSampleMb(r.limits?.max_sample_mb ?? 0);
         document.title = `${r.template.name} · 帧印编辑器`;
         let tv: Record<string, string> = {};
         try {
@@ -420,11 +410,6 @@ export function Editor() {
   const uploadSample = async () => {
     const f = await pickFile('video/mp4,video/quicktime,video/webm');
     if (!f) return;
-    const bad = sampleFileError(f, maxSampleMb);
-    if (bad) {
-      toast(bad);
-      return;
-    }
     setBusy('上传并解析示例视频…');
     try {
       const a = await api.upload(f, 'sample');

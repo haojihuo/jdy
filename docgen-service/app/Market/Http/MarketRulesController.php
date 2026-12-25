@@ -11,6 +11,7 @@ use App\Market\RulePortability;
 use App\Models\DgFollow;
 use App\Models\DgJob;
 use App\Models\DgLink;
+use App\Docgen\Rules\RuleQuota;
 use App\Models\DgRule;
 use App\Models\DgTrigger;
 use App\Models\DgWriteback;
@@ -50,6 +51,8 @@ class MarketRulesController
         if ($systemId > 0) {
             $query->where(fn ($q) => $q->where('source_system_id', $systemId)->orWhere('target_system_id', $systemId));
         }
+        // 只发通知的规则没有目标表单，应用包装不下：不导出（按号点名要的会列进 missing）
+        $query->where('target_system_id', '>', 0);
         $rules = $query->limit(500)->get();
         $found = $rules->pluck('id')->map(fn ($id) => (int) $id)->all();
         if ($request->boolean('raw')) {
@@ -67,6 +70,12 @@ class MarketRulesController
             'placeholders' => $port->placeholders(),
             'missing' => array_values(array_diff($ids, $found)),
         ]);
+    }
+
+    /** GET rules/quota：商店自检用，数字和拦截都出自 RuleQuota */
+    public function quota(Request $request, RuleQuota $quota): JsonResponse
+    {
+        return MarketReply::ok($quota->state((int) $request->attributes->get('company_id')));
     }
 
     /**
@@ -184,6 +193,9 @@ class MarketRulesController
             $used = DgRule::query()->count();
             if ($used + count($prepared) > $limit) {
                 return MarketReply::fail('STATE_CONFLICT', '规则数量会超过上限', 409, ['state' => 'rule_limit', 'allowed' => [], 'limit' => $limit, 'used' => $used]);
+            }
+            if ($deny = app(RuleQuota::class)->denyPlanLimit($companyId, count($prepared))) {
+                return $deny;   // 套餐条数放不下：402
             }
             $map = DB::transaction(function () use ($prepared, $idemHash, $userId): array {
                 $map = [];

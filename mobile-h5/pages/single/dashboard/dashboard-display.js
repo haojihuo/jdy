@@ -390,9 +390,7 @@ function normalizeGlobalSettings(raw) {
 		widgetRadius: source.widgetRadius,
 		widgetShadow: source.widgetShadow,
 		themeColor: source.themeColor || '',
-		description: source.description || source.subtitle || '',
-		// 统计范围（XJ）：空 = 没设置过的老看板。只用来显示说明，规则在网关（RT3 第三轮，OB）
-		dataScope: source.dataScope ? String(source.dataScope) : ''
+		description: source.description || source.subtitle || ''
 	}
 }
 

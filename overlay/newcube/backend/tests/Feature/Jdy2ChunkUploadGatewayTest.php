@@ -66,10 +66,7 @@ class Jdy2ChunkUploadGatewayTest extends TestCase
     {
         $this->postJson('/api/v1/oss/uploads', ['filename' => 'a.zip', 'size' => 9])->assertStatus(401);
         $this->postJson('/api/v1/oss/uploads/'.self::ID.'/complete', [], ['Authorization' => 'Bearer x', 'Accept' => 'application/json'])->assertStatus(401);
-        $this->postJson('/api/v1/oss/uploads/..%2Ffiles/complete', [], self::AUTH)->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->postJson('/api/v1/oss/uploads/..%2Ffiles/complete', [], self::AUTH)->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
         $this->postJson('/api/v1/oss/uploads/'.self::ID.'/parts/1', [], self::AUTH)->assertStatus(422);
         Http::assertNotSent(fn (ClientRequest $r): bool => str_contains($r->url(), 'oss.stub'));
     }

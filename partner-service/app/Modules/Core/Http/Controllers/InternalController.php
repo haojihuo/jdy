@@ -179,6 +179,9 @@ class InternalController extends Controller
     public function holds(Request $request, PartnerLifecycle $lc, PartnerDirectory $dir): JsonResponse
     {
         $d = $request->validate(['membership_id' => 'required|integer', 'flag' => 'required|string|in:'.implode(',', Rules::FLAGS), 'on' => 'required|boolean', 'reason' => 'required|string|max:255', 'operator_id' => 'nullable|integer']);
+        if ($d['on'] && ! empty($d['operator_id']) && in_array($d['flag'], Rules::DUAL_FLAGS, true)) { // 有人点的：不能从内部口绕过双人（契约 61 §8）；系统自动打的不带操作人，照旧
+            throw new PartnerException('DUAL_REVIEW_REQUIRED', '人工冻结或清退伙伴要在平台端发起，由另一位同事批准', 409);
+        }
         $lc->setFlag((int) $d['membership_id'], $d['flag'], (bool) $d['on'], $d['reason'], $d['operator_id'] ?? null);
 
         return Api::ok($dir->membership((int) $d['membership_id']));

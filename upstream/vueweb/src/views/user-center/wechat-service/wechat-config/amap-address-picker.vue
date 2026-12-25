@@ -2,9 +2,9 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { ElMessage } from 'element-plus';
-import { amapConfig, isAmapConfigured } from '@/constants/map-sdk';
+import { amapConfig } from '@/constants/map-sdk';
 import { formatCoordinates, parseCoordinates } from '@/service/api/weixin';
-import { createGeocoder, loadAmap } from '@/utils/amap-loader';
+import { AmapNotConfiguredError, createGeocoder, loadAmap } from '@/utils/amap-loader';
 
 defineOptions({ name: 'AmapAddressPicker' });
 
@@ -26,17 +26,19 @@ const emit = defineEmits<{
 
 const t = {
   address: '\u5730\u5740',
-  mapUnconfigured:
-    '\u9AD8\u5FB7\u5730\u56FE\u672A\u914D\u7F6E\uFF1A\u8BF7\u5728 .env \u586B\u5199 VITE_AMAP_KEY \u4E0E VITE_AMAP_SECURITY_CODE',
-  mapLoadFailed: '\u9AD8\u5FB7\u5730\u56FE\u52A0\u8F7D\u5931\u8D25',
-  geocodeFailed: '\u672A\u89E3\u6790\u5230\u8BE5\u5730\u5740\u7684\u5750\u6807',
+  mapUnconfigured: '平台还没有配置高德地图，暂时不能在地图上选。地址和坐标可以直接在上面手动填，不影响保存。',
+  mapLoadFailed: '高德地图加载失败，请刷新页面再试',
+  manualTip: '地址和坐标也可以直接在上面手动填，不影响保存。',
+  geocodeError: '高德地图暂时查不了坐标，请稍后再试，或手动填写坐标',
+  geocodeFailed: '没找到这个地址的坐标，请把地址写详细一点，或手动填写坐标',
   coordsInvalid: '\u5750\u6807\u683C\u5F0F\u65E0\u6548',
 };
 
 const mapEl = ref<HTMLElement | null>(null);
 const mapLoading = ref(false);
-const configured = isAmapConfigured();
-const statusText = ref(configured ? '' : t.mapUnconfigured);
+const statusText = ref('');
+/** 加载地图时人可能已经离开这一页 */
+let alive = true;
 
 let map: AMap.Map | null = null;
 let marker: AMap.Marker | null = null;
@@ -92,15 +94,14 @@ function clearMarker() {
 }
 
 async function geocodeAddress(address: string) {
-  if (!configured || !address.trim()) return;
-  if (!map || !AMapNS) return;
+  if (!address.trim() || !map || !AMapNS) return;
 
   try {
     const geocoder = await createGeocoder();
     await new Promise<void>((resolve) => {
       geocoder.getLocation(address.trim(), (status, result) => {
         if (status !== 'complete' || !result?.geocodes?.length) {
-          ElMessage.warning(t.geocodeFailed);
+          ElMessage.warning(status === 'error' ? t.geocodeError : t.geocodeFailed);
           resolve();
           return;
         }
@@ -124,8 +125,8 @@ async function geocodeAddress(address: string) {
         resolve();
       });
     });
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : t.mapLoadFailed);
+  } catch {
+    ElMessage.warning(t.geocodeError);
   }
 }
 
@@ -134,12 +135,14 @@ const debouncedGeocode = useDebounceFn((address: string) => {
 }, amapConfig.geocodeDebounceMs);
 
 async function initMap() {
-  if (!configured || !mapEl.value || map) return;
+  if (!mapEl.value || map) return;
 
   mapLoading.value = true;
   statusText.value = '';
   try {
-    AMapNS = await loadAmap();
+    const ns = await loadAmap();
+    if (!alive || !mapEl.value) return;
+    AMapNS = ns;
     const initial = tryParseCoords(props.coordinates);
     map = new AMapNS.Map(mapEl.value, {
       zoom: amapConfig.defaultZoom,
@@ -152,10 +155,10 @@ async function initMap() {
       await geocodeAddress(props.address);
     }
     await nextTick();
-    map.resize();
+    map?.resize();
   } catch (error) {
-    statusText.value = error instanceof Error ? error.message : t.mapLoadFailed;
-    ElMessage.error(statusText.value);
+    // 没配置是正常情况，只在地图位置说明，不弹红色报错
+    statusText.value = error instanceof AmapNotConfiguredError ? t.mapUnconfigured : `${t.mapLoadFailed}。${t.manualTip}`;
   } finally {
     mapLoading.value = false;
   }
@@ -204,6 +207,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  alive = false;
   clearMarker();
   if (map) {
     map.destroy();

@@ -2,12 +2,16 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\Jdy2CounterRecover;
+use App\Console\Commands\Jdy2CounterStatus;
 use App\Console\Commands\Jdy2ReconcileInstances;
 use App\Http\Controllers\Jdy2InternalFormsController;
 use App\Http\Middleware\Jdy2DefinitionBaseGuard;
+use App\Http\Middleware\Jdy2FieldBaseRetry;
 use App\Http\Middleware\Jdy2FormAccessColumnGuard;
 use App\Http\Middleware\Jdy2InstanceIdempotency;
 use App\Http\Middleware\Jdy2InternalCallerGuard;
+use App\Jdy2Counter\Http\CounterController;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Http;
@@ -39,9 +43,29 @@ class Jdy2FormsGuardServiceProvider extends ServiceProvider
         /** @var Router $router */
         $router = $this->app->make(Router::class);
         $router->pushMiddlewareToGroup('api', Jdy2InternalCallerGuard::class);
+        $router->prependMiddlewareToGroup('api', Jdy2FieldBaseRetry::class);   // 在最外面：重来时授权、规则、留痕都要重做；只管 PATCH forms/instances
 
         Route::middleware('api')->prefix('api/v1')->group(function (): void {
             Route::get('/internal/jdy2/forms/definition-scope', [Jdy2InternalFormsController::class, 'definitionScope']);
+            // 跨表加减的设置（jdy2-counter）
+            Route::controller(CounterController::class)->prefix('forms/counters')->group(function (): void {
+                Route::get('/active', 'active');
+                Route::get('/meta', 'meta');
+                Route::get('/rules', 'index');
+                Route::post('/rules', 'store');
+                Route::get('/ledger', 'ledger');
+                Route::get('/reviews', 'reviews');
+                Route::post('/reconcile', 'reconcile');
+                Route::whereNumber('id')->group(function (): void {
+                    Route::put('/rules/{id}', 'update');
+                    Route::delete('/rules/{id}', 'destroy');
+                    Route::post('/rules/{id}/trial', 'trial');
+                    Route::post('/rules/{id}/enable', 'enable');
+                    Route::post('/rules/{id}/disable', 'disable');
+                    Route::get('/balances/{id}', 'balance');
+                    Route::post('/balances/{id}/correct', 'correct');
+                });
+            });
             Route::get('/internal/jdy2/forms/approval-payload', [Jdy2InternalFormsController::class, 'approvalPayload']);
         });
 
@@ -66,7 +90,7 @@ class Jdy2FormsGuardServiceProvider extends ServiceProvider
         $this->capFormPushTimeout();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([Jdy2ReconcileInstances::class]);
+            $this->commands([Jdy2ReconcileInstances::class, Jdy2CounterRecover::class, Jdy2CounterStatus::class]);
         }
     }
 

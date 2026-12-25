@@ -17,6 +17,7 @@ import BillingOnlinePay from './billing-online-pay.vue';
 import BillingPayMethods from './billing-pay-methods.vue';
 import {
   CHANNEL_NAMES,
+  CYCLE_NAMES,
   NO_CHANNEL_TEXT,
   ORDER_TYPE,
   type PayMethodOption,
@@ -28,7 +29,6 @@ import {
   formatDate,
   formatDateTime,
   resolveChannels,
-  withCycle,
 } from './billing-format';
 
 /**
@@ -131,7 +131,7 @@ const title = computed(() => {
   const src = order.value ?? quote.value;
   if (!src) return '';
   const t = src.title || `${ORDER_TYPE[String(src.type)] ?? ''} ${src.sku_code ?? ''}`.trim();
-  return withCycle(t, src.cycle);
+  return src.cycle ? `${t}（${CYCLE_NAMES[src.cycle] ?? src.cycle}）` : t;
 });
 
 const cash = computed(() => wallet.value?.cash_cents ?? 0);

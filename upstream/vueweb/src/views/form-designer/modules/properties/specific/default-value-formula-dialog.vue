@@ -9,13 +9,14 @@ import {
   buildDefaultValueFormulaCatalog,
   defaultValueFormulaFieldTypeLabel,
   defaultValueFormulaFnTypeLabel,
+  formulaPlaceholderError,
 } from '../../../utils/default-value-formula-catalog';
 import {
   buildSubformColumnRefLabel,
   listDefaultFormulaCandidateFields,
 } from '../../../utils/default-value-formula-runtime';
 import { readDefaultFormulaText } from '../../../utils/default-value-utils';
-import { formulaSyntaxError } from '../../../utils/formula-syntax';
+import { formulaFunctionError, formulaSyntaxError } from '../../../utils/formula-syntax';
 
 defineOptions({ name: 'DefaultValueFormulaDialog' });
 
@@ -35,10 +36,16 @@ const formulaCatalog = buildDefaultValueFormulaCatalog();
 const editor = useFormulaEditor({
   functionCatalog: formulaCatalog,
   fieldRefFormat: 'bracket',
-  defaultOpenGroups: ['常用函数', '文本函数'],
+  defaultOpenGroups: ['常用函数', '日期推算'],
   resolveFnTypeLabel: defaultValueFormulaFnTypeLabel,
   validateFormula: (payload) => {
-    const syntaxError = formulaSyntaxError(payload.formulaText);
+    const syntaxError =
+      formulaSyntaxError(payload.formulaText) ||
+      formulaFunctionError(payload.formulaText) ||
+      formulaPlaceholderError(
+        payload.formulaText,
+        listFieldOptions().map((option) => option.label),
+      );
     if (syntaxError) {
       ElMessage.warning(syntaxError);
       return false;

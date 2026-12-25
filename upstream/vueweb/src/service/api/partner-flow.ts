@@ -79,13 +79,14 @@ async function get<T>(url: string, params?: Record<string, unknown>): Promise<T>
   }
 }
 
-async function send<T>(method: 'post' | 'put' | 'delete', url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+async function send<T>(method: 'post' | 'put' | 'delete', url: string, body?: unknown, idempotencyKey?: string, timeout?: number): Promise<T> {
   try {
     const res = await axios.request({
       method,
       url: `${getServiceBaseURL()}${url}`,
       headers: headers(idempotencyKey ?? (method === 'post' ? newIdempotencyKey() : undefined)),
       data: body ?? {},
+      ...(timeout ? { timeout } : {}),
     });
     return unwrap<T>(res.data, res.status);
   } catch (e) {
@@ -824,8 +825,27 @@ export async function fetchNodePage(no: string, runId: Api.PartnerFlow.Id) {
   return nodePageOf(await get<Record<string, any>>(`${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}`));
 }
 
-export function saveNodeDraft(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number) {
-  return send<{ rev?: number }>('put', `${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}/draft`, { data, rev });
+function draftUrl(no: string, runId: Api.PartnerFlow.Id): string {
+  return `${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}/draft`;
+}
+
+/** clientId：这个页面的随机标识，回包丢了重发时后端靠它认出是同一个页面，不误报「被别人改过」 */
+export function saveNodeDraft(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number, clientId?: string) {
+  return send<{ rev?: number; saved_at?: string | null }>('put', draftUrl(no, runId), { data, rev, client_id: clientId }, undefined, 20_000);
+}
+
+/** 关闭页面那一刻用：浏览器会在后台把请求发完，但结果拿不到（内容超过 64KB 时发不出去） */
+export function saveNodeDraftOnExit(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number, clientId?: string) {
+  try {
+    void fetch(`${getServiceBaseURL()}${draftUrl(no, runId)}`, {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify({ data, rev, client_id: clientId }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // 页面正在关闭，没有地方可以提示；离开前已经提醒过
+  }
 }
 
 export function submitNode(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev: number | undefined, idempotencyKey: string) {

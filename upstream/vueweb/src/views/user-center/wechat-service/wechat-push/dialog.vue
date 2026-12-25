@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import type { FormInstance, FormRules, UploadFile } from 'element-plus';
 import { InfoFilled } from '@element-plus/icons-vue';
 import StandardDialog from '@/components/common/standard-dialog.vue';
+import { WECHAT_TEMPLATE_MESSAGE_VISIBLE } from '../wechat-features';
 
 defineOptions({ name: 'WechatPushDialog' });
 
@@ -43,6 +44,8 @@ const emit = defineEmits<{
 
 const formRef = ref<FormInstance>();
 const recipientKeyword = ref('');
+/** 打开的是以前的模板消息记录：模板消息隐藏后，这一项仍要显示，不然选中项是空的 */
+const openedAsTemplate = ref(false);
 let imageObjectUrl = '';
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -139,6 +142,7 @@ watch(visible, (open) => {
       searchTimer = null;
     }
   } else {
+    openedAsTemplate.value = formModel.value.pushMode === 'template';
     emit('search-recipients', '');
   }
 });
@@ -169,15 +173,16 @@ watch(visible, (open) => {
             <div class="wechat-push-dialog-form__push-mode">
               <ElRadioGroup v-model="formModel.pushMode">
                 <ElRadio value="customer_service">客服消息</ElRadio>
-                <ElRadio value="template">模板消息(使用订单完成通知模板)</ElRadio>
+                <ElRadio v-if="WECHAT_TEMPLATE_MESSAGE_VISIBLE" value="template">模板消息(使用订单完成通知模板)</ElRadio>
+                <ElRadio v-else-if="openedAsTemplate" value="template">模板消息（以前的记录）</ElRadio>
               </ElRadioGroup>
               <p
                 v-if="formModel.pushMode === 'customer_service'"
                 class="wechat-push-dialog-form__mode-tip"
               >
-                客服消息需用户 48 小时内与公众号有互动；超时用户已禁用勾选，可改用模板消息。
+                客服消息需用户 48 小时内与公众号有互动；超时用户已禁用勾选{{ WECHAT_TEMPLATE_MESSAGE_VISIBLE ? '，可改用模板消息' : '' }}。
               </p>
-              <p v-else class="wechat-push-dialog-form__mode-tip">
+              <p v-else-if="WECHAT_TEMPLATE_MESSAGE_VISIBLE" class="wechat-push-dialog-form__mode-tip">
                 模板消息不受 48 小时限制，但需在「微信配置」中填写有效模板
                 ID；标题/内容会映射到订单完成通知模板字段。
               </p>

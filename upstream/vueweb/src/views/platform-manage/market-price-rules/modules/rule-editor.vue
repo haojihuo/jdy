@@ -60,7 +60,7 @@ import {
  * - 锁定开关只在 L0 / L1 出现（下层只能收紧）；合并语义 G（只能全局设）的字段只在 L0 可设；
  *   LC 营销活动只能设 F 组促销字段与佣金减免，有起止时间，不能破锁；L6 单品特批可破锁，但必须写原因、有效期 ≤ 180 天、双人审批。
  * - 输入即做跨字段一致性校验（§4.3 第 4 条），保存时后端再校验（RULE_CONFLICT 等）。
- * - 发布链路：保存草稿 → 提交审批（另一位平台管理员在「双人待办」里审批）→ 到生效时间切 ACTIVE。发布前可看影响面。
+ * - 发布链路：保存草稿 → 提交审批（另一位平台管理员在「待我处理」里审批）→ 到生效时间切 ACTIVE。发布前可看影响面。
  */
 defineOptions({ name: 'MarketRuleEditor' });
 
@@ -622,7 +622,7 @@ const CATEGORY_OPTIONS = computed(() => props.categories.filter((c) => c.kind !=
     </div>
 
     <ElDialog v-model="submitOpen" title="提交审批" width="480px" append-to-body>
-      <p class="ms-sub">提交后由另一位平台管理员在「双人待办」审批；佣金上调须提前 30 天、其他变更提前 7 天通知受影响伙伴。</p>
+      <p class="ms-sub">提交后由另一位平台管理员在「待我处理」审批；佣金上调须提前 30 天、其他变更提前 7 天通知受影响伙伴。</p>
       <ElForm label-width="80px">
         <ElFormItem label="生效时间">
           <ElDatePicker v-model="submitForm.effective_from" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="不填 = 审批后立即" />
@@ -707,7 +707,7 @@ const CATEGORY_OPTIONS = computed(() => props.categories.filter((c) => c.kind !=
           <ElOption v-for="v in versions" :key="`t${v.version}`" :value="Number(v.version)" :label="`v${v.version}`" />
         </ElSelect>
         <ElButton @click="runDiff">对比</ElButton>
-        <ElInput v-model="rollbackReason" placeholder="回滚原因（回滚 = 以旧版本内容发新版本，仍需双人审批）" style="flex: 1" />
+        <ElInput v-model="rollbackReason" placeholder="回滚原因（回滚 = 以旧版本内容发新版本，仍需另一位平台人员批准）" style="flex: 1" />
       </div>
       <ElTable v-if="diffRows.length" :data="diffRows" size="small" border class="mt-2">
         <ElTableColumn label="字段" min-width="160">

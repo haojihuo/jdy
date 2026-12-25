@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElCard, ElTabPane, ElTabs } from 'element-plus';
+import { ElButton, ElCard, ElTabPane, ElTabs } from 'element-plus';
+import { partnerStage } from '@/components/partner/partner-center-menu';
+import { useRouteStore } from '@/store/modules/route';
 import { PURPOSES } from '@/service/api/partner-flow';
 import RoleCards from './components/role-cards.vue';
 import FreeApply from './components/free-apply.vue';
@@ -53,11 +55,29 @@ function back() {
   else router.replace({ query: { ...route.query, no: undefined, instance: undefined } });
 }
 
+/** 入驻中左侧栏只有「申请入驻 / 查看进度」，资料和团队从申请单里进（按网关下发的权限显示） */
+const routeStore = useRouteStore();
+const PREPARE = [
+  { name: 'partner-center_profile', label: '资料与主页' },
+  { name: 'partner-center_team', label: '团队成员' },
+];
+const prepareLinks = computed(() =>
+  partnerStage(routeStore.menus) === 'onboarding'
+    ? PREPARE.filter((x) => routeStore.hasAuthoritativeMenuRoute(x.name))
+    : [],
+);
+
 const title = computed(() => (purpose.value && purpose.value !== 'onboard' ? `伙伴${PURPOSES[purpose.value].label}` : '成为合作伙伴'));
 </script>
 
 <template>
   <div class="partner-join">
+    <div v-if="prepareLinks.length" class="pj-prepare">
+      <span>入驻期间可以先准备：</span>
+      <ElButton v-for="x in prepareLinks" :key="x.name" link type="primary" @click="router.push({ name: x.name as never })">
+        {{ x.label }}
+      </ElButton>
+    </div>
     <ElCard v-if="no" shadow="never" class="pj-card">
       <ApplicationDetail :no="no" @back="back" @changed="listRef?.reload()" />
     </ElCard>
@@ -94,6 +114,19 @@ const title = computed(() => (purpose.value && purpose.value !== 'onboard' ? `�
 
 .pj-card {
   border-radius: 10px;
+}
+
+.pj-prepare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  background: var(--el-color-primary-light-9);
 }
 
 .pj-hero {

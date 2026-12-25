@@ -79,19 +79,6 @@ class PromoVideoTest extends PromoTestCase
         $this->getJson('/api/v1/partner/admin/promo/templates', $this->gw(100))->assertStatus(403);
     }
 
-    /** F3（V1/V2）：底片超上限 / 非视频格式给明确提示；列表下发上限给前端预检 */
-    public function test_upload_limit_and_format_messages(): void
-    {
-        config(['promo.upload_mb' => 1]);
-        $this->getJson('/api/v1/partner/admin/promo/templates', $this->admin())->assertOk()->assertJsonPath('data.upload_mb', 1);
-        $big = \Illuminate\Http\UploadedFile::fake()->create('big.mp4', 2048, 'video/mp4');
-        $res = $this->withHeaders($this->admin())->post('/api/v1/partner/admin/promo/templates', ['title' => '大底片', 'aspect' => '9:16', 'video' => $big])->assertStatus(422);
-        $this->assertStringContainsString('不能超过 1MB', json_encode($res->json(), JSON_UNESCAPED_UNICODE));
-        $avi = \Illuminate\Http\UploadedFile::fake()->createWithContent('x.avi', 'RIFF....AVI LIST');
-        $res = $this->withHeaders($this->admin())->post('/api/v1/partner/admin/promo/templates', ['title' => 'avi', 'aspect' => '9:16', 'video' => $avi])->assertStatus(422);
-        $this->assertStringContainsString('转成 MP4', json_encode($res->json(), JSON_UNESCAPED_UNICODE));
-    }
-
     // ---------------------------------------------------------------- 生成、回调、拉回、复用
 
     public function test_generate_webhook_fetch_and_reuse(): void

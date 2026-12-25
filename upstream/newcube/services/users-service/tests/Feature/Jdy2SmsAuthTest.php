@@ -414,6 +414,18 @@ class Jdy2SmsAuthTest extends TestCase
         $this->postJson('/api/v1/auth/sms/reset-password', ['mobile' => self::MOBILE, 'code' => '123456', 'password' => '12'])->assertStatus(422);
     }
 
+    /** XC：弱密码检查跟开关走，缺省关；开了在验码之前拒绝，不消耗验证码 */
+    public function test_weak_password_follows_switch(): void
+    {
+        $body = ['mobile' => self::MOBILE, 'code' => '123456', 'password' => '123456'];
+        config(['jdy2.weak_password_guard' => true, 'jdy2_sms_auth.register_enabled' => true]);
+        $this->postJson('/api/v1/auth/sms/reset-password', $body)->assertStatus(422)->assertJsonPath('code', 'AUTH_PASSWORD_WEAK');
+        $this->postJson('/api/v1/auth/sms/register', ['mobile' => self::STRANGER, 'code' => '123456', 'password' => '123456'])
+            ->assertStatus(422)->assertJsonPath('code', 'AUTH_PASSWORD_WEAK');
+        config(['jdy2.weak_password_guard' => false]);
+        $this->postJson('/api/v1/auth/sms/reset-password', $body)->assertStatus(422)->assertJsonPath('code', 'SMS_CODE_INVALID');
+    }
+
     // ---------- 审计 ----------
 
     public function test_audit_rows_written_without_secrets(): void

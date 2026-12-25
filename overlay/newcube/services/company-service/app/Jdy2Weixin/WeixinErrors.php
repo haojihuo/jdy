@@ -25,7 +25,8 @@ final class WeixinErrors
         self::TEST => '回到电脑点「换一张二维码」，用微信再扫一次',
     ];
 
-    private const BASIC = '微信公众平台，在左侧找到「设置与开发」，进入「基本配置」或「开发接口管理」（找不到时可在微信后台搜索）';
+    /** 微信 2025 年起把 AppID、AppSecret、IP 白名单搬到了「微信开发者平台」；网页授权域名还在「微信公众平台」 */
+    private const BASIC = '微信开发者平台（developers.weixin.qq.com），在「我的业务」点「服务号」（订阅号点「公众号」），进入「基础信息」';
 
     public static function make(int $code, string $raw, string $during): BindException
     {
@@ -33,12 +34,12 @@ final class WeixinErrors
 
         return match (true) {
             $code === 40164 || $code === 61004 => self::ip($raw, $again),
-            $code === 40013 || $code === 41002 => self::e('APPID_INVALID', '开发者ID(AppID)不对，微信不认识它。',
-                '打开'.self::BASIC.'，重新复制「开发者ID(AppID)」，粘贴到第 2 步，再点「重新检查」。'),
-            in_array($code, [40125, 40001, 41004, 40014, 42001], true) => self::e('APPSECRET_INVALID', '开发者密码(AppSecret)不对，或者已经在微信后台重置过。',
-                '打开'.self::BASIC.'，点「重置」拿到新的「开发者密码(AppSecret)」，粘贴到第 2 步，再点「重新检查」。'),
-            $code === 40243 => self::e('APPSECRET_FROZEN', '这个开发者密码(AppSecret)在微信后台被冻结了。',
-                '打开'.self::BASIC.'，把「开发者密码(AppSecret)」解冻，再'.$again.'。'),
+            $code === 40013 || $code === 41002 => self::e('APPID_INVALID', 'AppID 不对，微信不认识它。',
+                '打开'.self::BASIC.'，重新复制「AppID」，粘贴到第 2 步，再点「重新检查」。'),
+            in_array($code, [40125, 40001, 41004, 40014, 42001], true) => self::e('APPSECRET_INVALID', 'AppSecret 不对，或者已经被重置过。',
+                '先看是不是没复制完整，重新复制、粘贴到第 2 步，再点「重新检查」。确实找不到了，才去'.self::BASIC.'重置；重置后旧的就不能用了，别的系统在用的，要先约好一起换。'),
+            $code === 40243 => self::e('APPSECRET_FROZEN', '这个 AppSecret 在微信那边被冻结了。',
+                '打开'.self::BASIC.'，把 AppSecret 解冻，再'.$again.'。'),
             in_array($code, [89501, 89503, 89506, 89507], true) => self::e('ADMIN_CONFIRM_REQUIRED', '微信要求公众号管理员先确认这次操作。',
                 '请公众号管理员打开微信，在「公众平台安全助手」的消息里点确认，再'.$again.'。'),
             in_array($code, [50002, 50004, 50007, 48004, 10004], true) => self::e('ACCOUNT_RESTRICTED', '这个公众号被微信限制使用了。',
@@ -89,15 +90,15 @@ final class WeixinErrors
         $ip = self::ipFrom($raw) ?? (config('jdy2_weixin.egress_ips', [])[0] ?? null);
 
         return self::e('IP_NOT_ALLOWED', '我们服务器的地址'.($ip !== null ? ' '.$ip : '').' 还不在公众号的「IP 白名单」里。',
-            '复制这个地址，打开'.self::BASIC.'，找到「IP 白名单」，粘贴进去并保存。等一分钟，再'.$again.'。', ['ip' => $ip, 'retryable' => true]);
+            '复制这个地址，打开'.self::BASIC.'，在「API IP白名单」右边点「编辑」。里面原来有的一个字都不要删，把这个地址加进去，点「确定」。等一分钟，再'.$again.'。', ['ip' => $ip, 'retryable' => true]);
     }
 
     private static function domain(string $again): BindException
     {
         $host = (string) parse_url((string) config('weixin.domain_verify_base_url', ''), PHP_URL_HOST);
 
-        return self::e('DOMAIN_NOT_SET', '公众号后台的「网页授权域名」还没有填，或者填得不对。',
-            '打开微信公众平台，在左侧找到「设置与开发」，进入「公众号设置」的「功能设置」，把「网页授权域名」填成 '.$host.' 并点「保存」，再'.$again.'。');
+        return self::e('DOMAIN_NOT_SET', '微信公众平台里的「网页授权域名」还没有填，或者填得不对。',
+            '打开微信公众平台（mp.weixin.qq.com），在左侧「设置与开发」里点「账号设置」，再点上方「功能设置」，在最下面的「网页授权域名」右边点「设置」，看看有没有 '.$host.'；没有就加上，已有别的域名不要改，再点「保存」（一个月最多 5 次），再'.$again.'。');
     }
 
     /** @param array<string, mixed> $extra */

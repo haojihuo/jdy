@@ -59,7 +59,7 @@ const columns = computed(() => Math.min(3, Math.max(1, props.workers.length)));
 
 const HINTS: Record<SwarmAct, string> = {
   fields: '每个智能体画一张，点任意一张看真实表单',
-  flows: '每个智能体画一条，点任意一张看真实审批流',
+  flows: '每个智能体画一条，点任意一张看真实流转',
   prints: '几个智能体一起画同一份，画完一份换下一份',
   reports: '每个智能体画一条，点任意一张看真实数据流',
 };
@@ -79,7 +79,7 @@ const waitText = computed(() => {
     case 'relations':
       return '表单都画完了，AI 正在梳理表单之间的关联';
     case 'artifacts':
-      return 'AI 正在设计审批流、打印模板和数据工厂，做好就开画';
+      return 'AI 正在设计流转、打印模板和数据工厂，做好就开画';
     default:
       return '都画完了，AI 正在做最后的检查';
   }

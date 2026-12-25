@@ -3,6 +3,7 @@
 namespace App\Docgen\Generate;
 
 use App\Docgen\Rules\FieldCatalog;
+use App\Docgen\Rules\FixedTargets;
 use App\Docgen\Rules\RuleValidator;
 use Carbon\CarbonImmutable;
 use Throwable;
@@ -29,7 +30,7 @@ final class ValueMapper
     public function map(array $mappings, FieldCatalog $src, FieldCatalog $dst, array $rootValues, ?array $row, CarbonImmutable $now, array $covered = [], array $given = [], bool $draft = false): array
     {
         // $covered：由别的办法填的目标字段 id（按规则表匹配取来的），这里不当成「必填没配」
-        // $given：[目标字段 id => 值]，要问平台才知道的值（实际办理人）由调用方先算好给进来
+        // $given：[目标字段 id => 值]，要问平台才知道的值（实际办理人、固定的人和部门）由调用方先算好给进来
         $values = [];
         $problems = [];
         $summary = [];
@@ -50,11 +51,17 @@ final class ValueMapper
                 // 要等别的字段都算完才知道是谁、再问平台他在哪个部门：由调用方（Planner）填
                 continue;
             }
+            if (FixedTargets::handles($kind) && ! isset($given[$target['id']])) {
+                // 固定的人、部门没核实过（离职了等）：原因由调用方（Planner）写明，这里不再补一句「必填是空的」
+                continue;
+            }
             if ($kind === 'now') {
-                [$value, $problem] = $this->checkTarget($now->format($this->phpDateFormat($target['format'])), $target);
+                // 和公式 EDATE、DATEDELTA 一个口径：先加月，没有那一天取当月最后一天；再加天
+                $at = $now->addMonthsNoOverflow((int) ($source['add_months'] ?? 0))->addDays((int) ($source['add_days'] ?? 0));
+                [$value, $problem] = $this->checkTarget($at->format($this->phpDateFormat($target['format'])), $target);
             } elseif ($kind === 'const') {
                 [$value, $problem] = $this->checkTarget($source['value'] ?? null, $target);
-            } elseif ($kind === 'finisher') {
+            } elseif ($kind === 'finisher' || FixedTargets::handles($kind)) {
                 [$value, $problem] = [$given[$target['id']] ?? null, null];
             } elseif ($kind === 'days') {
                 $from = $src->get((string) ($source['from'] ?? ''));

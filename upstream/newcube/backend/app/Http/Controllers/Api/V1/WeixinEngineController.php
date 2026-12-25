@@ -17,11 +17,11 @@ class WeixinEngineController extends Controller
     /**
      * Authenticated admin APIs (config, later menus/articles/...).
      */
-    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response
+    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
         if (config('atomic.mode') !== 'remote') {
             return response()->json([
-                'message' => "\u{5fae}\u{4fe1}\u{63a5}\u{53e3}\u{4ec5}\u{5728}\u{8fdc}\u{7a0b}\u{6a21}\u{5f0f}\u{4e0b}\u{53ef}\u{7528}",
+                'message' => '微信功能现在用不了，请联系平台客服。',
             ], 501);
         }
 
@@ -34,13 +34,13 @@ class WeixinEngineController extends Controller
 
         // Callback / member-bind confirm are public; do not expose via authenticated proxy.
         if ($path === '/callback' || str_starts_with($path, '/callback/')) {
-            return response()->json(['message' => "\u{8bf7}\u{4f7f}\u{7528}\u{516c}\u{5f00}\u{63a5}\u{53e3} /api/v1/weixin/callback"], 404);
+            return response()->json(['message' => '这个地址不存在'], 404);
         }
         if ($path === '/member-bind/confirm') {
-            return response()->json(['message' => "\u{8bf7}\u{4f7f}\u{7528}\u{516c}\u{5f00}\u{63a5}\u{53e3} /api/v1/weixin/member-bind/confirm"], 404);
+            return response()->json(['message' => '这个地址不存在'], 404);
         }
         if (str_starts_with($path, '/domain-verify/file/')) {
-            return response()->json(['message' => "\u{8bf7}\u{4f7f}\u{7528}\u{516c}\u{5f00}\u{63a5}\u{53e3} /api/v1/weixin/domain-verify/file/{filename}"], 404);
+            return response()->json(['message' => '这个地址不存在'], 404);
         }
 
         $url = rtrim((string) config('atomic.company_url'), '/').'/api/v1/weixin'.$path;
@@ -59,14 +59,23 @@ class WeixinEngineController extends Controller
             ->acceptJson()
             ->timeout((int) config('atomic.company_timeout', 15));
 
-        $response = match ($method) {
-            'GET' => $client->get($url),
-            'DELETE' => $client->delete($url),
-            'POST' => $client->asJson()->post($url, $request->all()),
-            'PUT' => $client->asJson()->put($url, $request->all()),
-            'PATCH' => $client->asJson()->patch($url, $request->all()),
-            default => $client->send($method, $url),
-        };
+        try {
+            $response = match ($method) {
+                'GET' => $client->get($url),
+                'DELETE' => $client->delete($url),
+                'POST' => $client->asJson()->post($url, $request->all()),
+                'PUT' => $client->asJson()->put($url, $request->all()),
+                'PATCH' => $client->asJson()->patch($url, $request->all()),
+                default => $client->send($method, $url),
+            };
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            report($e);
+
+            return response()->json(['code' => 'WEIXIN_SERVICE_UNREACHABLE', 'message' => '微信服务暂时连不上，请稍后再试。'], 502);
+        }
+        if ($plain = \App\Support\Jdy2\PlainUpstreamError::of($response, 'WEIXIN_SERVICE_ERROR', '微信服务出了点问题，请稍后再试。')) {
+            return $plain;
+        }
 
         $out = response($response->body(), $response->status());
         $contentType = $response->header('Content-Type');
@@ -80,19 +89,28 @@ class WeixinEngineController extends Controller
     /**
      * Public OA member-bind confirm (no Bearer). Validated by OAuth state ticket in company-service.
      */
-    public function memberBindConfirm(Request $request): \Illuminate\Http\Response
+    public function memberBindConfirm(Request $request): \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
         if (config('atomic.mode') !== 'remote') {
             return response()->json([
-                'message' => "\u{5fae}\u{4fe1}\u{63a5}\u{53e3}\u{4ec5}\u{5728}\u{8fdc}\u{7a0b}\u{6a21}\u{5f0f}\u{4e0b}\u{53ef}\u{7528}",
+                'message' => '微信功能现在用不了，请联系平台客服。',
             ], 501);
         }
 
         $url = rtrim((string) config('atomic.company_url'), '/').'/api/v1/weixin/member-bind/confirm';
-        $response = Http::acceptJson()
-            ->timeout((int) config('atomic.company_timeout', 15))
-            ->asJson()
-            ->post($url, $request->all());
+        try {
+            $response = Http::acceptJson()
+                ->timeout((int) config('atomic.company_timeout', 15))
+                ->asJson()
+                ->post($url, $request->all());
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            report($e);
+
+            return response()->json(['code' => 'WEIXIN_SERVICE_UNREACHABLE', 'message' => '微信服务暂时连不上，请稍后再试。'], 502);
+        }
+        if ($plain = \App\Support\Jdy2\PlainUpstreamError::of($response, 'WEIXIN_SERVICE_ERROR', '微信服务出了点问题，请稍后再试。')) {
+            return $plain;
+        }
 
         $out = response($response->body(), $response->status());
         $contentType = $response->header('Content-Type');
@@ -125,7 +143,7 @@ class WeixinEngineController extends Controller
     /**
      * Public WeChat server callback (no Bearer). Forwards query + raw body.
      */
-    public function callback(Request $request): \Illuminate\Http\Response
+    public function callback(Request $request): \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
         if (config('atomic.mode') !== 'remote') {
             return response()->json([

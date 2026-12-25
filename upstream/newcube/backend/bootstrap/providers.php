@@ -2,6 +2,9 @@
 
 return [
     App\Providers\AppServiceProvider::class,
+    App\Providers\Jdy2MobileHomeServiceProvider::class, // jdy2-mobile-home: gateway
+    App\Providers\Jdy2AdminRightsServiceProvider::class, // jdy2-xc: admin rights
+    App\Providers\Jdy2FileAccessServiceProvider::class, // jdy2-xd: file access
     App\Providers\Jdy2AggregatePageServiceProvider::class, // jdy2-g5: aggregate published
     App\Providers\Jdy2FormShareServiceProvider::class, // jdy2-g5: form share links
     App\Providers\Jdy2FlowRemindServiceProvider::class, // jdy2-r4: flow remind
@@ -22,4 +25,6 @@ return [
     App\Providers\Jdy2DelegationServiceProvider::class, // jdy2-partner-F: delegation gateway provider
     App\Providers\HardsysBridgeServiceProvider::class,
     App\Providers\AiBridgeServiceProvider::class,
+    App\Providers\Jdy2CountersServiceProvider::class, // jdy2-counter: gateway
+    App\Providers\Jdy2SystemCloseGatewayServiceProvider::class, // jdy2-close: gateway
 ];

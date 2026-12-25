@@ -39,6 +39,8 @@ use Psr\Http\Message\RequestInterface;
  *   DATAFACTORY_MENU_GUARD=enforce         enforce / log / off
  *   DATAFACTORY_MENU_ROUTE_KEY=basic-settings_data-factory
  *   DATAFACTORY_MEMBER_READ_EXEMPT=false   true = 聚合页用到的两个只读接口（GET flows、GET flows/{id}/output-data）不要求菜单
+ *   DATAFACTORY_SCOPE_GUARD=enforce        enforce / off；off = 有数据工厂菜单就能管全企业的流
+ *   MANAGE_NEED_MAINTAIN=false             true = 改数据工厂、改二维码还要「表单设计维护」权限（缺省只看可搭建范围）
  *   PRINT_WRITE_GUARD=enforce              enforce / log / off
  *   PRINT_READ_GUARD=enforce               enforce / log / off
  *   OSS_PLATFORM_CERT_READ=true            平台企业里能打开企业认证审核 / 客户管理的人，可只读客户企业的认证材料（业务域 company-cert）
@@ -92,6 +94,12 @@ class Jdy2DataPlaneGuardServiceProvider extends ServiceProvider
     {
         try {
             $target = self::authority($request->getUri()->getScheme(), $request->getUri()->getHost(), $request->getUri()->getPort());
+            // XL（RG-2）：数据工厂按可搭建范围管；一律覆盖，不认客户端带的
+            if ($target !== '' && $target === self::authorityOfUrl((string) config('atomic.data_factory_url')) && app()->bound('request')) {
+                $scope = request()->attributes->get(Jdy2DataFactoryGuard::SCOPE_ATTR);
+
+                return is_string($scope) ? $request->withHeader('X-Jdy2-Design-Scope', $scope) : $request->withoutHeader('X-Jdy2-Design-Scope');
+            }
             $oss = self::authorityOfUrl((string) config('atomic.oss_url'));
             if ($target === '' || $oss === '' || $target !== $oss) {
                 return $request;

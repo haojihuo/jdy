@@ -5,6 +5,7 @@ namespace App\Site\Render;
 use App\Site\Config\Formats;
 use App\Site\Config\HtmlSanitizer;
 use App\Site\Models\SiteAsset;
+use App\SiteLibrary\LibraryCatalog;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -24,6 +25,7 @@ class RenderHelper
         private readonly array $pages,
         private readonly array $assets,
         private readonly array $api,
+        private readonly ?LibraryCatalog $library = null,
     ) {}
 
     public function prefix(): string
@@ -111,10 +113,21 @@ class RenderHelper
         return $this->url($src);
     }
 
-    /** @return array{src: string, srcset: ?string, width: ?int, height: ?int}|null */
+    /**
+     * 平台素材（lib:<id>）另外带：mobile（手机版图地址）、text（light 白字 / dark 深色字）、focus_y（电脑端横幅上下取景，0–100）、bg（底色）；其余来源没有这几个键。
+     *
+     * @return array{src: string, srcset: ?string, width: ?int, height: ?int, mobile?: ?string, text?: string, focus_y?: int, bg?: array{pc: string, m: string}}|null
+     */
     public function img(mixed $image, ?int $width = null): ?array
     {
         $ref = is_array($image) ? ($image['src'] ?? null) : $image;
+        if (is_string($ref) && str_starts_with(trim($ref), 'lib:')) {
+            $item = $this->library?->byRef($ref);
+            $src = $item !== null ? $this->library->url($item, $width !== null && $width <= 480 ? 'thumb' : 'pc') : null;
+
+            return $src === null ? null : ['src' => $src, 'srcset' => null, 'width' => null, 'height' => null, 'mobile' => $this->library->url($item, 'm'), 'text' => $item->text, 'focus_y' => max(0, min(100, $item->focus_y ?? 50)), 'bg' => $item->bg ?? ['pc' => $item->colors[0], 'm' => $item->colors[0]],
+                'sets' => $this->library->srcsets($item)];   // 新模板按尺寸取图用；旧版式不读
+        }
         if (is_string($ref) && str_starts_with(trim($ref), 'asset:')) {
             $a = $this->assets[(int) substr(trim($ref), 6)] ?? null;
             if ($a === null) {
@@ -191,6 +204,25 @@ class RenderHelper
         $ts = is_int($value) ? $value : strtotime($value);
 
         return $ts ? date($fmt, $ts) : '';
+    }
+
+    /**
+     * 导航装不装得下（按字数估，一个汉字算 1，字母数字算 0.55）：ln 公司名长、ln2 更长；mn 菜单多、mn2 更多。
+     * 公用导航把它加在 <header> 的 class 上，样式在 themes/_kit/kit.css
+     */
+    public function navFit(mixed $name, mixed $nav): string
+    {
+        $w = static fn (mixed $s): float => is_string($s) ? mb_strlen($s) - .45 * strlen((string) preg_replace('/[^\x20-\x7e]/', '', $s)) : 0;
+        $n = $w($name);
+        $m = 0;
+        foreach (array_slice(is_array($nav) ? $nav : [], 0, 10) as $it) {
+            $m += $w(is_array($it) ? ($it['title'] ?? '') : '') + 2;
+        }
+        $mn = $m > 42 || $m + min($n, 12) > 46;
+        $c = is_array($nav) ? min(count($nav), 10) : 0;
+
+        // 折成两排时上下对齐：10 项每排 5 个，8 项每排 4 个（mc4），6 项每排 3 个（mc3）
+        return implode(' ', array_keys(array_filter(['ln' => $n > 8, 'ln2' => $n > 20, 'mn' => $mn, 'mn2' => $m > 60, 'mc4' => $m > 60 && $c > 6 && $c <= 8, 'mc3' => $m > 60 && $c <= 6])));
     }
 
     public function text(mixed $s, int $max = 120): string

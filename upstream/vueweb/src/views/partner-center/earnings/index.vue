@@ -178,7 +178,7 @@ onMounted(refreshAll);
   <div class="earnings-page">
     <div class="head">
       <div>
-        <h2>推广收益</h2>
+        <h2>推广佣金与提现</h2>
         <p class="sub">推荐来的企业在平台付款后按合作等级计提佣金；冷静期满进月度账单，平台审核后入「推广收益」钱包。</p>
       </div>
       <div class="actions">

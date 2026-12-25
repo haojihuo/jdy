@@ -2,11 +2,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import {
   ElButton,
-  ElDialog,
   ElDrawer,
-  ElForm,
-  ElFormItem,
-  ElInput,
   ElMessage,
   ElMessageBox,
   ElOption,
@@ -23,7 +19,6 @@ import { Plus, Refresh } from '@element-plus/icons-vue';
 import { formatCents, formatDateTime } from '@/components/billing/billing-format';
 import {
   JOINT_STATUS,
-  MoneyInput,
   PRODUCT_STATUS,
   SellerFeatureOff,
   SellerStatusTag,
@@ -31,31 +26,27 @@ import {
   handleSellerError,
   isFeatureOff,
   optionsOf,
-  toastDualPending,
 } from '@/components/market-seller';
 import {
   actAdminJointBundle,
   changeAdminProductStatus,
   fetchAdminJointBundles,
   fetchAdminProducts,
-  setCuratedSubsidy,
 } from '@/service/api/market-admin';
-import DualQueue from '../market-price-rules/modules/dual-queue.vue';
+import { governError, refreshTodoSummary, submitPackageless } from '@/components/market-govern';
 import CuratedEditor from './modules/curated-editor.vue';
 
 /**
- * 平台管理 · 组合与补贴（契约 §8 platform-manage_market-bundles；§7.4；M2 §3）。
+ * 平台管理 · 组合商品（契约 product/61 §12，「商品管理」里的标签）。
  *
- * - 策展组合：平台编排（MA 商品接口，bundle_kind = CURATED），上架 / 下架走自营状态流转；
- * - 联合组合协议审核：多家伙伴的联合组合各方同意后提审，平台看分成比例、各方同意时间、参与方关系风险（关联企业互相组合刷量要拦）
- *   后通过 / 驳回 / 暂停（MS2 Joint，开关 joint_bundle）；
- * - 策展补贴：平台出钱补组合折扣（开关 curated_subsidy），双人审批。
+ * - 平台组合：平台编排（MA 商品接口，bundle_kind = CURATED），上架 / 下架走自营状态流转；
+ * - 联合组合协议：只看、可终止；通过 / 驳回在「上架审核」里做，补贴后端还没有，都不显示。
  */
 defineOptions({ name: 'PlatformManageMarketBundles' });
 
 const tab = ref('curated');
 
-// ---------------- 策展组合 ----------------
+// ---------------- 平台组合 ----------------
 const cLoading = ref(false);
 const curated = ref<Api.MarketPartner.Product[]>([]);
 const cTotal = ref(0);
@@ -72,7 +63,7 @@ async function loadCurated() {
   } catch (e) {
     const f = isFeatureOff(e);
     if (f.off) cOff.value = f;
-    else handleSellerError(e, '加载策展组合失败');
+    else handleSellerError(e, '加载平台组合失败');
   } finally {
     cLoading.value = false;
   }
@@ -91,45 +82,21 @@ function onSaved(id: number) {
   loadCurated();
 }
 
+/** 新组合先提交审核，由另一位平台人员通过后才能上架 */
+async function submitReview(row: Api.MarketPartner.Product) {
+  if (await submitPackageless(row)) loadCurated();
+}
+
 async function setStatus(row: Api.MarketPartner.Product, to: 'ON_SALE' | 'OFF_SHELF') {
   try {
     const { value } = await ElMessageBox.prompt(to === 'ON_SALE' ? '上架说明' : '下架原因（下架不影响已售）', to === 'ON_SALE' ? '上架' : '下架', {
       inputValidator: (v) => Boolean(v && v.trim()) || '请填写',
     });
-    // 自营组合：先过审核态再上架（状态机只允许合法迁移，后端会拒绝跳步）
-    if (to === 'ON_SALE' && ['DRAFT', 'REJECTED'].includes(row.status)) {
-      await changeAdminProductStatus(row.id, { to: 'IN_REVIEW', reason: value.trim() });
-      await changeAdminProductStatus(row.id, { to: 'APPROVED', reason: value.trim() });
-    }
     await changeAdminProductStatus(row.id, { to, reason: value.trim() });
     ElMessage.success(to === 'ON_SALE' ? '已上架' : '已下架');
     loadCurated();
   } catch (e) {
-    if (e !== 'cancel' && e !== 'close') handleSellerError(e, '操作失败');
-  }
-}
-
-// ---------------- 策展补贴（双人） ----------------
-const subsidyOpen = ref(false);
-const subsidy = reactive({ product: null as Api.MarketPartner.Product | null, subsidy_cents: null as number | null, reason: '' });
-
-function openSubsidy(row: Api.MarketPartner.Product) {
-  subsidy.product = row;
-  subsidy.subsidy_cents = (row.subsidy_cents as number | undefined) ?? null;
-  subsidy.reason = '';
-  subsidyOpen.value = true;
-}
-
-async function submitSubsidy() {
-  if (!subsidy.product || subsidy.subsidy_cents === null || !subsidy.reason.trim()) return;
-  try {
-    await setCuratedSubsidy(subsidy.product.id, { subsidy_cents: subsidy.subsidy_cents, reason: subsidy.reason.trim() });
-    subsidyOpen.value = false;
-    toastDualPending('策展补贴');
-  } catch (e) {
-    const f = isFeatureOff(e);
-    if (f.off) ElMessage.warning(`「${featureName(f.feature) || '策展补贴'}」暂未开放`);
-    else handleSellerError(e, '发起补贴失败');
+    if (e !== 'cancel' && e !== 'close') governError(e, '操作失败');
   }
 }
 
@@ -156,23 +123,21 @@ async function loadJoints() {
   }
 }
 
-async function actJoint(row: Api.MarketPartner.JointBundle, act: 'approve' | 'reject' | 'suspend') {
-  const names = { approve: '通过', reject: '驳回', suspend: '暂停' };
+async function suspendJoint(row: Api.MarketPartner.JointBundle) {
   try {
-    let reason = '';
-    if (act === 'approve') {
-      await ElMessageBox.confirm(`确认通过联合组合「${row.title}」？通过后可上架销售。`, '通过', { type: 'warning' });
-    } else {
-      const r = await ElMessageBox.prompt(`${names[act]}原因（会通知全部参与方）`, names[act], {
-        inputValidator: (v) => Boolean(v && v.trim()) || '请填写原因',
-      });
-      reason = r.value.trim();
-    }
-    await actAdminJointBundle(row, act, reason ? { reason } : undefined);
-    ElMessage.success(`已${names[act]}`);
+    const { value } = await ElMessageBox.prompt('终止原因（会通知全部参与方）', `终止「${row.title}」`, {
+      confirmButtonText: '提交申请',
+      inputValidator: (v) => Boolean(v && v.trim()) || '请填写原因',
+    });
+    // 契约 product/61 §7：终止也由另一位平台人员批准后才生效，回 {review_id, status: 'PENDING'}
+    const r = (await actAdminJointBundle(row, 'suspend', { reason: value.trim() })) as Record<string, any> | null;
+    if (r?.review_id || r?.status === 'PENDING') {
+      ElMessage.success('已提交，等另一位平台人员在「待我处理」批准');
+      refreshTodoSummary();
+    } else ElMessage.success('已终止');
     loadJoints();
   } catch (e) {
-    if (e !== 'cancel' && e !== 'close') handleSellerError(e, `${names[act]}失败`);
+    if (e !== 'cancel' && e !== 'close') handleSellerError(e, '终止失败');
   }
 }
 
@@ -191,14 +156,14 @@ onMounted(loadCurated);
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>组合与补贴</h2>
-        <p>策展组合由平台编排；联合组合由伙伴发起、各方同意后提审；组合价一律过三条硬线，子项分摊尾差归最后一项。</p>
+        <h2>组合商品</h2>
+        <p>平台组合由平台编排；联合组合由伙伴发起、各方同意后，在「上架审核」里审核。</p>
       </div>
     </div>
 
     <ElTabs v-model="tab" @tab-change="onTab">
-      <ElTabPane label="策展组合" name="curated">
-        <SellerFeatureOff v-if="cOff.off" :feature="featureName(cOff.feature) || '策展组合'" :not-ready="cOff.notReady" @retry="loadCurated" />
+      <ElTabPane label="平台组合" name="curated">
+        <SellerFeatureOff v-if="cOff.off" :feature="featureName(cOff.feature) || '平台组合'" :not-ready="cOff.notReady" @retry="loadCurated" />
         <div v-else class="pp-card">
           <div class="ms-toolbar">
             <ElSelect v-model="cQuery.status" clearable placeholder="状态" @change="loadCurated">
@@ -206,8 +171,9 @@ onMounted(loadCurated);
             </ElSelect>
             <ElButton :icon="Refresh" :loading="cLoading" @click="loadCurated">刷新</ElButton>
             <span class="ms-toolbar__grow" />
-            <ElButton type="primary" :icon="Plus" @click="openEditor(null)">新建策展组合</ElButton>
+            <ElButton type="primary" :icon="Plus" @click="openEditor(null)">新建平台组合</ElButton>
           </div>
+          <p class="ms-sub">新组合要先提交审核，提交后由另一位同事审核，通过后才能上架。</p>
           <ElTable v-loading="cLoading" :data="curated" size="small" border>
             <ElTableColumn label="组合" min-width="220">
               <template #default="{ row }">
@@ -233,9 +199,9 @@ onMounted(loadCurated);
             <ElTableColumn label="操作" width="230" fixed="right">
               <template #default="{ row }">
                 <ElButton link type="primary" @click="openEditor(row.id)">编辑</ElButton>
-                <ElButton v-if="row.status !== 'ON_SALE'" link type="success" @click="setStatus(row, 'ON_SALE')">上架</ElButton>
-                <ElButton v-else link type="warning" @click="setStatus(row, 'OFF_SHELF')">下架</ElButton>
-                <ElButton link @click="openSubsidy(row)">补贴</ElButton>
+                <ElButton v-if="['DRAFT', 'REJECTED'].includes(row.status)" link type="success" @click="submitReview(row)">提交审核</ElButton>
+                <ElButton v-else-if="['APPROVED', 'OFF_SHELF', 'PAUSED'].includes(row.status)" link type="success" @click="setStatus(row, 'ON_SALE')">上架</ElButton>
+                <ElButton v-else-if="row.status === 'ON_SALE'" link type="warning" @click="setStatus(row, 'OFF_SHELF')">下架</ElButton>
               </template>
             </ElTableColumn>
           </ElTable>
@@ -313,11 +279,7 @@ onMounted(loadCurated);
             </ElTableColumn>
             <ElTableColumn label="操作" width="170" fixed="right">
               <template #default="{ row }">
-                <template v-if="row.status === 'IN_REVIEW' || row.status === 'PENDING_REVIEW'">
-                  <ElButton link type="primary" @click="actJoint(row, 'approve')">通过</ElButton>
-                  <ElButton link type="danger" @click="actJoint(row, 'reject')">驳回</ElButton>
-                </template>
-                <ElButton v-if="row.status === 'ACTIVE'" link type="warning" @click="actJoint(row, 'suspend')">暂停</ElButton>
+                <ElButton v-if="row.status === 'ACTIVE'" link type="warning" @click="suspendJoint(row)">终止</ElButton>
               </template>
             </ElTableColumn>
           </ElTable>
@@ -327,31 +289,12 @@ onMounted(loadCurated);
         </div>
       </ElTabPane>
 
-      <ElTabPane label="补贴双人待办" name="dual" lazy>
-        <DualQueue :kind-prefixes="['CURATED', 'BUNDLE']" title="组合补贴的双人审核" />
-      </ElTabPane>
     </ElTabs>
 
-    <ElDrawer v-model="editorOpen" :title="editingId ? '编辑策展组合' : '新建策展组合'" size="760px" destroy-on-close>
+    <ElDrawer v-model="editorOpen" :title="editingId ? '编辑平台组合' : '新建平台组合'" size="760px" destroy-on-close>
       <CuratedEditor :product-id="editingId" @saved="onSaved" />
     </ElDrawer>
 
-    <ElDialog v-model="subsidyOpen" title="策展补贴" width="460px">
-      <p class="ms-sub">平台在组合价之外补贴给买家的金额（每单），由平台承担、不冲减伙伴到手。发起后需另一位平台管理员审批。</p>
-      <ElForm label-width="80px">
-        <ElFormItem label="组合">{{ subsidy.product?.title }}</ElFormItem>
-        <ElFormItem label="每单补贴" required>
-          <MoneyInput v-model="subsidy.subsidy_cents" />
-        </ElFormItem>
-        <ElFormItem label="原因" required>
-          <ElInput v-model="subsidy.reason" type="textarea" :rows="3" maxlength="255" />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <ElButton @click="subsidyOpen = false">取消</ElButton>
-        <ElButton type="primary" :disabled="subsidy.subsidy_cents === null || !subsidy.reason.trim()" @click="submitSubsidy">发起审批</ElButton>
-      </template>
-    </ElDialog>
   </div>
 </template>
 

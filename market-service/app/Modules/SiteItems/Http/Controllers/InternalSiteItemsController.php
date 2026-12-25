@@ -77,11 +77,16 @@ final class InternalSiteItemsController extends Controller
         $row = $this->packages->forVersion($versionId) ?? throw MarketException::notFound('素材包不存在');
         $v = $this->catalog->version($versionId);
         $p = $this->catalog->product((int) $row->product_id);
-        if ($v === null || $p === null || ! in_array($v['review_status'], ['RELEASED', 'SUPERSEDED'], true)) {
+        if ($v === null || $p === null || ! in_array($v['review_status'], ['RELEASED', 'SUPERSEDED', 'YANKED'], true)) {
             throw MarketException::notFound('素材包不存在');
         }
         $cid = (int) $b['company_id'];
-        $licensed = collect($this->licenses->forCompany($cid, (string) $p['code'])['items'])->contains(fn ($i) => $i['valid']);
+        $items = collect($this->licenses->forCompany($cid, (string) $p['code'])['items']);
+        $licensed = $items->contains(fn ($i) => $i['valid']);
+        // 召回的版本：只给召回前就有授权的企业（站点可能已在用），不再给别人试穿或新装
+        if ($v['review_status'] === 'YANKED' && ! $items->contains(fn ($i) => $i['valid'] && $i['item_key'] === $row->site_key)) {
+            throw MarketException::notFound('素材包不存在');
+        }
         if (! $licensed && ! in_array($p['status'], ProductStateMachine::VISIBLE, true) && (int) $p['owner_company_id'] !== $cid) {
             throw MarketException::licenseNotFound();
         }

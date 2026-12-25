@@ -234,7 +234,7 @@ async function onUndo(blueprintId: number) {
 // ---------- 搭完以后 ----------
 
 function onOpenItem(item: FinishItem) {
-  if (item.kind === 'flow') void cubeAi.openFlow(item.columnId, item.name.replace(/的审批流$/, ''));
+  if (item.kind === 'flow') void cubeAi.openFlow(item.columnId, item.name.replace(/的(审批流|流转)$/, ''));
   else void cubeAi.openColumn(item.columnId);
 }
 
@@ -249,7 +249,7 @@ async function onPublish() {
   const flow = state.report?.checks.find((c) => !c.ok && c.action === 'flow');
   if (flow) {
     try {
-      await ElMessageBox.confirm(`${flow.text}。现在就发布的话，员工填了也交不上去。`, '先启用审批流？', {
+      await ElMessageBox.confirm(`${flow.text}。现在就发布的话，员工填了也交不上去。`, '先启用流转？', {
         confirmButtonText: '先去启用',
         cancelButtonText: '先去发布',
         distinguishCancelAndClose: true,

@@ -46,7 +46,7 @@ final class SiteLicenses
                 'update_until' => $r->update_until, 'product_status' => $r->product_status, 'latest_version' => $pkg['version'] ?? null, 'latest' => true];
             $items[] = $base;
             // Q2 每个版本一个键（pk<pid>_<key>_<n>，互不覆盖）：站点里可能还用着旧版本的键，同一授权对该商品所有过审版本的键都有效，每个键一行（Q5 按键匹配）
-            foreach ($this->releasedKeys((int) $pid) as $k => $ver) {
+            foreach ($this->releasedKeys((int) $pid, (string) $r->created_at) as $k => $ver) {
                 if ($k !== $base['item_key']) {
                     $items[] = ['item_key' => $k, 'version' => $ver, 'latest' => false] + $base;
                 }
@@ -72,11 +72,17 @@ final class SiteLicenses
         return $out;
     }
 
-    /** @return array<string, string> 站点键 → 版本号（该商品所有过审版本） */
-    private function releasedKeys(int $productId): array
+    /**
+     * 召回的版本：授权早于召回的继续有效（站点可能已经在用，要能照常发布、取包），召回之后才拿到授权的没有。
+     *
+     * @return array<string, string> 站点键 → 版本号
+     */
+    private function releasedKeys(int $productId, string $licensedAt): array
     {
         return DB::table('mks_site_packages as s')->join('mkt_product_versions as v', 'v.id', '=', 's.version_id')->where('s.product_id', $productId)
-            ->whereIn('v.review_status', ['RELEASED', 'SUPERSEDED'])->orderByDesc('v.version_no')->pluck('v.version', 's.site_key')->all();
+            ->where(fn ($q) => $q->whereIn('v.review_status', ['RELEASED', 'SUPERSEDED'])
+                ->orWhere(fn ($w) => $w->where('v.review_status', 'YANKED')->where('v.yanked_at', '>=', $licensedAt)))
+            ->orderByDesc('v.version_no')->pluck('v.version', 's.site_key')->all();
     }
 
     private function latestPackage(int $productId, ?int $currentVersionId): array

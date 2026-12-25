@@ -28,7 +28,7 @@ final class ProductStateMachine
         'ON_SALE' => ['OFF_SHELF', 'PAUSED', 'FORCE_DELISTED', 'LOCKED'],
         'PAUSED' => ['ON_SALE', 'OFF_SHELF', 'FORCE_DELISTED', 'LOCKED'],
         'OFF_SHELF' => ['ON_SALE', 'IN_REVIEW', 'ARCHIVED', 'FORCE_DELISTED', 'LOCKED'],
-        'FORCE_DELISTED' => ['DRAFT', 'LOCKED'],
+        'FORCE_DELISTED' => ['OFF_SHELF', 'DRAFT', 'LOCKED'], // → OFF_SHELF：申诉成立、双人找回 / 恢复上架（契约 61 §1.1）
         'LOCKED' => ['OFF_SHELF', 'DRAFT'],
         'ARCHIVED' => [],
     ];
@@ -65,12 +65,24 @@ final class ProductStateMachine
 
                 return;
             }
+            // 已删除的商品只跟着伙伴退出 / 恢复走（续费规则靠 LOCKED 判断），别的一律不动（契约 61 §1.2）
+            if (($p->deleted_at ?? null) !== null && $to !== 'LOCKED' && ! ($from === 'LOCKED' && in_array($to, ['OFF_SHELF', 'DRAFT'], true))) {
+                throw new MarketException('PRODUCT_DELETED', '商品已删除，请先找回', 409, ['state' => $from]);
+            }
             $allowed = self::PRODUCT[$from] ?? [];
             if (! in_array($to, $allowed, true)) {
                 throw MarketException::stateConflict($from, $allowed, '商品当前状态「'.$from.'」不能变成「'.$to.'」');
             }
             if ($to === 'ON_SALE' && ! $p->current_version_id && $p->product_type !== 'BUNDLE' && $p->product_type !== 'SERVICE' && $p->product_type !== 'ADDON') {
                 throw MarketException::stateConflict($from, $allowed, '商品还没有发布过的版本，不能上架');
+            }
+            // 违规下架只有平台的决定（处理单、申诉、找回）能改回已下架；伙伴下架、定时下架撞上刚批准的违规下架时不能把它冲掉
+            if ($from === 'FORCE_DELISTED' && $to === 'OFF_SHELF' && empty($ctx['review_id']) && empty($ctx['appeal_id']) && ($ctx['by'] ?? '') !== 'restore') {
+                throw MarketException::stateConflict($from, [], '商品已被平台违规下架');
+            }
+            // 平台限制的唯一关口：伙伴上架、定时上架、价格恢复、联合协议恢复都要过这里（契约 61 §1.3）
+            if ($to === 'ON_SALE' && DB::table('mkt_product_holds')->where('product_id', $productId)->where('status', 'ACTIVE')->exists()) {
+                throw new MarketException('SALE_HOLD', '平台已限制这个商品销售，不能上架', 409, ['product_id' => $productId]);
             }
             $upd = ['status' => $to, 'cas' => DB::raw('cas + 1'), 'updated_at' => now()];
             if ($to === 'LOCKED') {
@@ -89,11 +101,14 @@ final class ProductStateMachine
         if ($from === null) {
             return;
         }
-        MarketEvents::emit('catalog.product.status', ['product_id' => $productId, 'from' => $from, 'to' => $to, 'reason' => $reason, 'operator_id' => $operatorId, 'ctx' => $ctx],
-            'cps:'.$productId.':'.$from.':'.$to.':'.bin2hex(random_bytes(4)));
-        if ($from === 'ON_SALE' && in_array($to, ['OFF_SHELF', 'FORCE_DELISTED', 'LOCKED', 'PAUSED'], true)) {
-            $this->pauseBundlesContaining($productId, $to);
-        }
+        // 外层还有事务（处理单批准、删除、定时任务）时等它提交再发；外层回滚就不发。没有外层事务时和原来一样马上发
+        DB::afterCommit(function () use ($productId, $from, $to, $reason, $operatorId, $ctx) {
+            MarketEvents::emit('catalog.product.status', ['product_id' => $productId, 'from' => $from, 'to' => $to, 'reason' => $reason, 'operator_id' => $operatorId, 'ctx' => $ctx],
+                'cps:'.$productId.':'.$from.':'.$to.':'.bin2hex(random_bytes(4)));
+            if ($from === 'ON_SALE' && in_array($to, ['OFF_SHELF', 'FORCE_DELISTED', 'LOCKED', 'PAUSED'], true)) {
+                $this->pauseBundlesContaining($productId, $to);
+            }
+        });
     }
 
     /** 解锁（伙伴恢复）：LOCKED → 锁定前状态（在售的回到 OFF_SHELF，需要主人重新上架） */
@@ -141,8 +156,8 @@ final class ProductStateMachine
                 'reason' => mb_substr($reason, 0, 500), 'operator_id' => $operatorId, 'ctx' => Clock::json($ctx ?: null), 'created_at' => now()]);
         });
         if ($from !== null) {
-            MarketEvents::emit('catalog.version.status', ['product_id' => $productId, 'version_id' => $versionId, 'from' => $from, 'to' => $to, 'reason' => $reason, 'operator_id' => $operatorId, 'ctx' => $ctx],
-                'cvs:'.$versionId.':'.$from.':'.$to.':'.bin2hex(random_bytes(4)));
+            DB::afterCommit(static fn () => MarketEvents::emit('catalog.version.status', ['product_id' => $productId, 'version_id' => $versionId, 'from' => $from, 'to' => $to, 'reason' => $reason, 'operator_id' => $operatorId, 'ctx' => $ctx],
+                'cvs:'.$versionId.':'.$from.':'.$to.':'.bin2hex(random_bytes(4))));
         }
     }
 
@@ -151,7 +166,11 @@ final class ProductStateMachine
     {
         $bundleIds = DB::table('mkt_bundle_items')->where('child_product_id', $productId)->pluck('bundle_product_id')->all();
         foreach (DB::table('mkt_products')->whereIn('id', $bundleIds)->where('status', 'ON_SALE')->get() as $b) {
-            $this->transition((int) $b->id, 'PAUSED', '子商品 #'.$productId.' 已'.($why === 'PAUSED' ? '暂停' : '下架').'，组合暂停销售', null, ['child_product_id' => $productId]);
+            try { // 组合刚被别人下架也不能连累本次操作（这里已经在提交之后）
+                $this->transition((int) $b->id, 'PAUSED', '子商品 #'.$productId.' 已'.($why === 'PAUSED' ? '暂停' : '下架').'，组合暂停销售', null, ['child_product_id' => $productId]);
+            } catch (MarketException) {
+                continue;
+            }
             app(\App\Modules\Core\Services\Notifier::class)->notify('market.bundle.paused', [['company_id' => (int) $b->owner_company_id, 'role' => 'SUPER_ADMIN']],
                 ['title' => '组合「'.$b->title.'」已暂停销售', 'content' => '组合里有子商品下架或暂停，请替换子项或下架组合', 'link' => '/partner-center/market-products', 'ref' => 'bundle-paused:'.$b->id]);
         }

@@ -243,7 +243,7 @@ class ApprovalRules implements PrecheckRule
                 $this->category(),
                 'approval.no_members',
                 "表单「{$formName}」的节点「{$nodeName}」指定了具体审批人，但名单是空的。",
-                '导入后在审批流设计器里选人，或改成按主管层级审批。',
+                '选一个人、改成企业管理员审批，或去掉这一步。',
                 $locator,
             ));
         }

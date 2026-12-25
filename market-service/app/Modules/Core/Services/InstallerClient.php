@@ -55,9 +55,9 @@ final class InstallerClient
         return $this->send('GET', '/packages/'.rawurlencode($sha256).'/inventory');
     }
 
-    public function buildReport(int|string $buildId): array
+    public function buildReport(int|string $buildId, array $query = []): array
     {
-        return $this->send('GET', '/builds/'.rawurlencode((string) $buildId).'/report');
+        return $this->send('GET', '/builds/'.rawurlencode((string) $buildId).'/report'.($query ? '?'.http_build_query($query) : ''));
     }
 
     public function residuals(array $query = []): array

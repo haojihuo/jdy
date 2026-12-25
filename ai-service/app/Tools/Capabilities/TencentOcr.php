@@ -2,6 +2,8 @@
 
 namespace App\Tools\Capabilities;
 
+use App\Tools\Runtime\ResultChecks;
+use App\Tools\Runtime\ErrorText;
 use App\Tools\Runtime\ToolException;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -89,6 +91,57 @@ class TencentOcr
         'tax_rate' => ['税率', 'text'], 'tax' => ['税额', 'number'],
     ];
 
+    private const WARN_PARAMS = [
+        'biz_license' => ['EnableCopyWarn' => true],
+        'bank_card' => ['EnableCopyCheck' => true, 'EnableReshootCheck' => true, 'EnableBorderCheck' => true, 'EnableQualityValue' => true],
+    ];
+
+    private const COPY = '照片像是复印件，请核对原件';
+
+    private const RESHOOT = '照片像是翻拍的，请核对原件';
+
+    private const REFLECT = '照片有反光，请核对或重拍';
+
+    private const BLUR = '照片不够清楚，请核对或重拍';
+
+    private const BORDER = '证件边角没拍全，请核对或重拍';
+
+    /** 告警码在不同接口里意思不一样，按证照分开写 */
+    private const WARN_TEXT = [
+        'biz_license' => [-9102 => self::COPY, -9104 => self::RESHOOT, -9108 => '经营范围可能没认全，请核对'],
+        'vehicle_license' => [-9102 => self::COPY, -9103 => self::RESHOOT, -9104 => self::REFLECT, -9105 => self::BLUR, -9106 => self::BORDER],
+        'driver_license' => [-9102 => self::COPY, -9103 => self::RESHOOT, -9104 => self::REFLECT, -9105 => self::BLUR, -9106 => self::BORDER],
+        'bank_card' => [-9110 => '有效期可能不对，请核对', -9111 => self::BORDER, -9112 => self::REFLECT, -9113 => self::COPY, -9114 => self::RESHOOT],
+    ];
+
+    /** 照片本身的问题，重拍就行；其余（欠费、限流、密钥）是服务的问题 */
+    private const PHOTO_ERRORS = ['ImageNoText', 'ImageBlur', 'ImageDecodeFailed', 'NoBizLicense', 'ImageNoBizLicense', 'ImageNoSpecifiedCard', 'ImageNoIdCard',
+        'OcrFailed', 'RecognizeFailed', 'CardSideError', 'TooLargeFileError', 'ImageSizeTooLarge', 'NoCard', 'ErrorBankCard'];
+
+    /**
+     * @param  array<string, mixed>  $r
+     * @return list<string>
+     */
+    private static function warnings(string $template, array $r): array
+    {
+        $texts = self::WARN_TEXT[$template] ?? null;
+        if ($texts === null) {
+            return [];
+        }
+        $codes = [...(array) ($r['RecognizeWarnCode'] ?? []), ...(array) ($r['WarningCode'] ?? [])];
+        $out = [];
+        foreach ($codes as $code) {
+            if (is_numeric($code) && (int) $code !== 0) {
+                $out[] = $texts[(int) $code] ?? '识别服务提示这张照片可能有问题，请核对';
+            }
+        }
+        if ($template === 'bank_card' && is_numeric($r['QualityValue'] ?? null) && (int) $r['QualityValue'] > 0 && (int) $r['QualityValue'] < 50) {
+            $out[] = self::BLUR;
+        }
+
+        return array_values(array_unique($out));
+    }
+
     public function isConfigured(): bool
     {
         return trim((string) config('tools.ocr.secret_id', '')) !== '' && trim((string) config('tools.ocr.secret_key', '')) !== '';
@@ -96,7 +149,7 @@ class TencentOcr
 
     /**
      * @param  array{mime: string, base64: string}  $image
-     * @return array{values: array<string, mixed>, raw: array<string, mixed>}
+     * @return array{values: array<string, mixed>, raw: array<string, mixed>, warnings: list<string>}
      */
     public function recognize(string $template, array $image): array
     {
@@ -117,9 +170,15 @@ class TencentOcr
             $params['ImageBase64'] = $image['base64'];
         }
 
+        $on = ResultChecks::on();
+        if ($on) {
+            // 复印件、翻拍这些告警默认不返回，要明说才给
+            $params += self::WARN_PARAMS[$template] ?? [];
+        }
+
         $response = $this->call($action, $params);
 
-        return ['values' => $this->map($template, $response), 'raw' => $response];
+        return ['values' => $this->map($template, $response), 'raw' => $response, 'warnings' => $on ? self::warnings($template, $response) : []];
     }
 
     /**
@@ -161,7 +220,7 @@ class TencentOcr
                 ->withBody($payload, $contentType)
                 ->post('https://'.self::ENDPOINT.'/');
         } catch (Throwable $e) {
-            throw ToolException::unavailable('证照识别服务请求失败：'.$e->getMessage(), retryable: true);
+            throw ToolException::service($e, '证照识别服务请求失败：', true, ErrorText::PHOTO);
         }
 
         if (! $response->successful()) {
@@ -176,6 +235,12 @@ class TencentOcr
         if (isset($body['Error']) && is_array($body['Error'])) {
             $code = (string) ($body['Error']['Code'] ?? 'Unknown');
             $msg = (string) ($body['Error']['Message'] ?? '未知错误');
+            if (ResultChecks::on()) {
+                $tail = substr((string) strrchr('.'.$code, '.'), 1);
+                throw in_array($tail, self::PHOTO_ERRORS, true)
+                    ? ToolException::photo('照片上没有认出内容，请重拍一张清楚的')
+                    : ToolException::unavailable("证照识别服务没有办成：{$msg}（{$code}）", retryable: str_starts_with($code, 'RequestLimitExceeded') || str_starts_with($code, 'InternalError'));
+            }
             // FailedOperation.ImageNoText 之类是「图不对」，不是服务故障
             throw ToolException::badRequest("证照识别失败：{$msg}（{$code}）");
         }

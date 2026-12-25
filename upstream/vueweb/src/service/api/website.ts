@@ -33,6 +33,8 @@ export const WEBSITE_PATHS = {
   unpublish: '/unpublish',
   versions: '/versions',
   assets: '/assets',
+  /** 平台素材库（product/50，只读）：/facets、/items、/items/{id}、/sets、/resolve?ids= */
+  library: '/library',
   sources: '/sources',
   overview: '/overview',
   stats: '/stats',
@@ -294,6 +296,8 @@ export interface PreviewResult {
   /** 兜底：直接给 HTML（mock / 旧口径），iframe srcdoc */
   html?: string;
   expires_at?: string | null;
+  /** 新选的数据来源里，看预览的人没有权限的部分（没有显示出来的原因） */
+  notices?: { page: string; section: string; message: string }[];
 }
 
 export interface PublishProblem {
@@ -352,6 +356,71 @@ export interface AssetDto {
   height?: number | null;
 }
 
+/** 平台素材（product/50）：配置里存 ref（`lib:<id>`），图片所有企业共用、不占本站素材 */
+export interface LibraryItemDto {
+  id: string;
+  ref: string;
+  name: string;
+  style: string;
+  style_title: string;
+  /** light = 配白字，dark = 浅色图配深色字 */
+  text: 'light' | 'dark';
+  align: 'left' | 'center';
+  /** 建议遮罩（%） */
+  overlay: number;
+  industries: string[];
+  alt: string;
+  retired: boolean;
+  urls: { pc: string; m: string; thumb: string };
+  license: { type: string; name: string };
+}
+export interface LibrarySetDto {
+  id: string;
+  name: string;
+  style: string;
+  style_title: string;
+  text: 'light' | 'dark' | 'mixed';
+  industries: string[];
+  height: number;
+  interval: number;
+  items: LibraryItemDto[];
+}
+export interface LibraryFacet {
+  key: string;
+  title: string;
+  items: number;
+  sets: number;
+}
+export interface LibraryFacets {
+  total: { items: number; sets: number };
+  styles: LibraryFacet[];
+  industries: LibraryFacet[];
+  colors: LibraryFacet[];
+}
+export interface LibraryQuery {
+  style?: string;
+  industry?: string;
+  color?: string;
+  text?: string;
+  kind?: string;
+  q?: string;
+  page?: number;
+  per_page?: number;
+}
+export interface LibraryPage<T> {
+  items: T[];
+  total: number;
+  page: number;
+}
+export interface LibrarySource {
+  type: string;
+  page: string;
+  file: string;
+  author: string;
+  license: string;
+  license_url: string;
+}
+
 export type AiRewriteMode = 'professional' | 'concise' | 'qualification' | 'cases' | 'custom';
 
 export interface AiRewriteRequest {
@@ -390,6 +459,12 @@ export interface WebsiteApi {
   overview(): Promise<OverviewDto>;
   uploadAsset(file: File): Promise<AssetDto>;
   listAssets(): Promise<AssetDto[]>;
+  libraryFacets(): Promise<LibraryFacets>;
+  libraryItems(q: LibraryQuery): Promise<LibraryPage<LibraryItemDto>>;
+  librarySets(q: LibraryQuery): Promise<LibraryPage<LibrarySetDto>>;
+  /** 已选图片的缩略图（含已下架的） */
+  libraryResolve(ids: string[]): Promise<LibraryItemDto[]>;
+  librarySource(id: string): Promise<LibrarySource>;
   aiRewrite(req: AiRewriteRequest): Promise<AiRewriteResult>;
 }
 
@@ -406,6 +481,43 @@ function str(v: unknown, d = ''): string {
 function num(v: unknown): number | null {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/** 平台素材图片只认本平台的 /site-library/ 地址 */
+function libraryUrl(v: unknown): string {
+  const s = str(v);
+  return /^\/site-library\/[a-z0-9.-]+\.webp$/.test(s) ? s : '';
+}
+function normalizeLibraryItem(raw: unknown): LibraryItemDto | null {
+  if (!isDict(raw) || !/^lib:[a-z0-9][a-z0-9-]{1,62}$/.test(str(raw.ref))) return null;
+  const urls = isDict(raw.urls) ? raw.urls : {};
+  const license = isDict(raw.license) ? raw.license : {};
+  return {
+    id: str(raw.id),
+    ref: str(raw.ref),
+    name: str(raw.name),
+    style: str(raw.style),
+    style_title: str(raw.style_title, str(raw.style)),
+    text: raw.text === 'dark' ? 'dark' : 'light',
+    align: raw.align === 'center' ? 'center' : 'left',
+    overlay: Math.min(80, Math.max(0, num(raw.overlay) ?? 35)),
+    industries: Array.isArray(raw.industries) ? raw.industries.map((x) => str(x)).filter(Boolean) : [],
+    alt: str(raw.alt),
+    retired: raw.retired === true,
+    urls: { pc: libraryUrl(urls.pc), m: libraryUrl(urls.m), thumb: libraryUrl(urls.thumb) },
+    license: { type: str(license.type), name: str(license.name) },
+  };
+}
+function libraryItemsOf(v: unknown): LibraryItemDto[] {
+  return (Array.isArray(v) ? v : []).map(normalizeLibraryItem).filter((x): x is LibraryItemDto => x !== null);
+}
+function normalizeFacets(v: unknown): LibraryFacet[] {
+  return (Array.isArray(v) ? v : []).filter(isDict).map((f) => ({ key: str(f.key), title: str(f.title, str(f.key)), items: num(f.items) ?? 0, sets: num(f.sets) ?? 0 }));
+}
+async function getLibrary(path: string, params: Record<string, unknown> = {}): Promise<Dict> {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null));
+  const { data } = await axios.get(websiteUrl(WEBSITE_PATHS.library + path), { headers: websiteHeaders(false), params: clean });
+  return unwrapWebsite<Dict>(data) || {};
 }
 
 /** `{code,message,data}` 信封与裸 JSON 都认 */
@@ -645,7 +757,11 @@ function toPreview(body: unknown, contentType: string): PreviewResult {
     return { html: body };
   }
   const v = unwrapWebsite<Dict>(body) || {};
-  return { url: str(v.url) || undefined, html: str(v.html) || undefined, expires_at: str(v.expires_at) || null };
+  const notices = (Array.isArray(v.notices) ? v.notices : [])
+    .filter(isDict)
+    .map((n) => ({ page: str(n.page), section: str(n.section), message: str(n.message) }))
+    .filter((n) => n.message);
+  return { url: str(v.url) || undefined, html: str(v.html) || undefined, expires_at: str(v.expires_at) || null, notices };
 }
 
 function normalizeAsset(raw: unknown): AssetDto | null {
@@ -809,6 +925,41 @@ const liveApi: WebsiteApi = {
   async listAssets() {
     const { data } = await axios.get(websiteUrl(WEBSITE_PATHS.assets), { headers: websiteHeaders(false) });
     return pickList(data, 'assets', 'items').map(normalizeAsset).filter((a): a is AssetDto => a !== null);
+  },
+  async libraryFacets() {
+    const v = await getLibrary('/facets');
+    const t = isDict(v.total) ? v.total : {};
+    return { total: { items: num(t.items) ?? 0, sets: num(t.sets) ?? 0 }, styles: normalizeFacets(v.styles), industries: normalizeFacets(v.industries), colors: normalizeFacets(v.colors) };
+  },
+  async libraryItems(q) {
+    const v = await getLibrary('/items', { ...q });
+    return { items: libraryItemsOf(v.items), total: num(v.total) ?? 0, page: num(v.page) ?? 1 };
+  },
+  async librarySets(q) {
+    const v = await getLibrary('/sets', { ...q });
+    const items = (Array.isArray(v.items) ? v.items : []).filter(isDict).map(
+      (s): LibrarySetDto => ({
+        id: str(s.id),
+        name: str(s.name),
+        style: str(s.style),
+        style_title: str(s.style_title, str(s.style)),
+        text: s.text === 'dark' || s.text === 'mixed' ? s.text : 'light',
+        industries: Array.isArray(s.industries) ? s.industries.map((x) => str(x)).filter(Boolean) : [],
+        height: num(s.height) ?? 520,
+        interval: Math.min(10, Math.max(3, num(s.interval) ?? 5)),
+        items: libraryItemsOf(s.items),
+      }),
+    );
+    return { items: items.filter((s) => s.items.length > 0), total: num(v.total) ?? 0, page: num(v.page) ?? 1 };
+  },
+  async libraryResolve(ids) {
+    const v = await getLibrary('/resolve', { ids: ids.slice(0, 100).join(',') });
+    return libraryItemsOf(v.items);
+  },
+  async librarySource(id) {
+    const v = await getLibrary(`/items/${encodeURIComponent(id)}`);
+    const s = isDict(v.item) && isDict(v.item.source) ? v.item.source : {};
+    return { type: str(s.type), page: str(s.page), file: str(s.file), author: str(s.author), license: str(s.license), license_url: str(s.license_url) };
   },
   async aiRewrite(req) {
     const { data } = await axios.post(websiteUrl(WEBSITE_PATHS.aiRewrite), req, { headers: websiteHeaders(), timeout: 90_000 });

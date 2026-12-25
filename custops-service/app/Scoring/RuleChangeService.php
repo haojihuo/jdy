@@ -3,7 +3,6 @@
 namespace App\Scoring;
 
 use App\Support\CustopsException;
-use App\Support\StaffReview;
 use App\Support\Times;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +51,6 @@ final class RuleChangeService
         }
         $preview = $this->rescorer->count() <= (int) config('custops.score.rescore_limit', 5000)
             ? $this->summary($this->rescorer->preview($normalized, $active['version'] + 1)) : null;
-        StaffReview::assertRequester($userId);
         $now = Times::db(Times::now());
 
         $id = DB::transaction(function () use ($kind, $active, $rollbackTo, $title, $normalized, $diff, $preview, $reason, $userId, $now): int {
@@ -82,7 +80,6 @@ final class RuleChangeService
             if ((int) $c->submitted_by === $userId || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $c->submitted_by, $userId))) { // Y1：按员工判（packages/jdy-ops-client）
                 throw new CustopsException('TWO_PERSON_REQUIRED', '不能复核自己提交的，请另一位平台管理员复核', 403);
             }
-            StaffReview::assertPair((int) $c->submitted_by, $userId);
             $active = $this->rules->active();
             if ((int) $c->base_version !== $active['version']) {
                 throw new CustopsException('STALE_VERSION', '提交后生效规则已经变了（现在是 v'.$active['version'].'），这张单只能拒绝或撤回后重新提交', 409);

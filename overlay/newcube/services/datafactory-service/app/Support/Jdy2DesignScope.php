@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
  * app_id 有两种用法：真的系统编号；页面和 AI 搭建固定用的 1（公共空间，不代表编号为 1 的系统）。所以：
  *   - 用了表单的：看表单所在的系统，每一个都要在范围内；
  *   - 放在某个系统下的（app_id 不是公共空间）：这个系统也要在范围内；
- *   - 放在公共空间、又没用到任何表单的（空白流、上传的文件、外部数据库连接和它的数据集）：只有建的人自己和企业超管能管。
+ *   - 放在公共空间、又没用到任何表单的（空白流、上传的文件、外部数据库连接和它的数据集）：开了 DF_SHARED_OWNER_GUARD 时
+ *     只有建的人自己和企业超管能管；缺省不开，有数据工厂菜单的管理员都能管（老样子）。
  */
 final class Jdy2DesignScope
 {
@@ -146,7 +147,7 @@ final class Jdy2DesignScope
             $systems[] = $appId;
         }
         if ($systems === []) {
-            return $creator > 0 && $creator === $this->userId;
+            return ! (bool) config('jdy2_df.shared_owner_guard', false) || ($creator > 0 && $creator === $this->userId);
         }
 
         return array_filter($systems, fn (int $id): bool => ! $this->allowsSystem($id)) === [];

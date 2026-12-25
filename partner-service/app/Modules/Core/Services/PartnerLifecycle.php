@@ -55,7 +55,7 @@ class PartnerLifecycle
         }
         PartnerEvents::emit('membership.hold_changed', $this->common($changed) + ['flag' => $flag, 'on' => $on, 'reason' => $reason, 'operator_id' => $operatorId], 'membership.hold_changed:'.$membershipId.':'.($changed->revision + 1));
         if ($on && in_array($flag, ['PLATFORM_FROZEN', 'DEPOSIT_SHORTFALL', 'QUALIFICATION_EXPIRED', 'ARREARS', 'EXPELLED'], true)) {
-            $this->notifier->notify('membership.flag_on', $this->to($changed, ['SUPER_ADMIN', 'PARTNER_ADMIN']), $this->vars($changed) + ['flag' => $flag, 'flag_name' => $this->flagName($flag), 'reason' => $reason, 'ref' => 'flag:'.$membershipId.':'.$flag.':'.($changed->revision + 1)], ['inbox', 'sms']);
+            $this->notifier->notify('membership.flag_on', $this->to($changed, ['SUPER_ADMIN', 'PARTNER_ADMIN']), $this->vars($changed) + ['flag' => $flag, 'flag_name' => $this->flagName($flag), 'reason' => $reason, 'ref' => 'flag:'.$membershipId.':'.$flag], ['inbox', 'sms']);
         }
     }
 

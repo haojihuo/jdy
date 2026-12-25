@@ -45,6 +45,8 @@ const props = defineProps<{
 
 const formRef = ref<FormInstance>();
 const uploading = ref<string | null>(null);
+/** 正在上传的个数：几个字段可能同时在传 */
+const uploadCount = ref(0);
 
 const MOBILE = /^1\d{10}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -93,6 +95,7 @@ async function upload(f: Api.PartnerFlow.FormField, opts: UploadRequestOptions) 
     return;
   }
   uploading.value = f.field;
+  uploadCount.value += 1;
   try {
     const rec = await uploadOssFile(opts.file, 'partner-apply', { visibility: 'private' });
     await registerPartnerFile(rec.id, props.instanceNo);
@@ -101,6 +104,7 @@ async function upload(f: Api.PartnerFlow.FormField, opts: UploadRequestOptions) 
   } catch (e) {
     ElMessage.error(jdy2ErrorMessage(e, '上传失败'));
   } finally {
+    uploadCount.value -= 1;
     uploading.value = null;
   }
 }
@@ -115,7 +119,7 @@ async function validate(): Promise<boolean> {
   }
 }
 
-defineExpose({ validate });
+defineExpose({ validate, uploadCount });
 </script>
 
 <template>

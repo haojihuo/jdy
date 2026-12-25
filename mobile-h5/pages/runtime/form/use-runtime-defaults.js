@@ -15,7 +15,8 @@ import {
 import {
 	applyDefaultFormulasToNewSubformRows,
 	applyDefaultFormulasToRuntimeTree,
-	computeFormulaUpdates
+	computeFormulaUpdates,
+	listFormulaInputIssues
 } from '@/utils/form-runtime/formula/runtime-formulas.js'
 import { createEditFormulas } from '@/utils/form-runtime/formula/edit-formulas.js'
 
@@ -32,6 +33,7 @@ export function useRuntimeDefaults(options) {
 	let linkageRefreshTimer = null
 	let lastLinkageSignatures = new Map()
 	let editFormulas = null
+	let warnedFormulaInputIssues = ''
 	// 一开始就是「初始化中」：数据还没放进表单时不取联动值，否则晚到的结果会盖掉已存的值
 	const linkageDefaultsInitializing = ref(true)
 
@@ -70,6 +72,15 @@ export function useRuntimeDefaults(options) {
 		editFormulas?.run()
 	}
 
+	/** 日期或月数不对、推算不出来时提示一次；改对以后再错会重新提示 */
+	function notifyFormulaInputIssues(fields) {
+		const text = listFormulaInputIssues(fields, formData).join('；')
+		if (text && text !== warnedFormulaInputIssues) {
+			uni.showToast({ title: `算不出来，已留空。${text}`, icon: 'none', duration: 3000 })
+		}
+		warnedFormulaInputIssues = text
+	}
+
 	async function applyRuntimeFormulaAndLinkageDefaults() {
 		if (!shouldRunDefaults()) return
 		if (linkageDefaultsInitializing.value) return
@@ -80,6 +91,8 @@ export function useRuntimeDefaults(options) {
 		if (currentMode() !== 'edit') {
 			applyDefaultFormulasToRuntimeTree(fields, formData, { recalculate: true })
 		}
+
+		notifyFormulaInputIssues(fields)
 
 		const signatures = buildRuntimeLinkageDependencySignatures(fields, formData)
 		const changedTargets = new Set()

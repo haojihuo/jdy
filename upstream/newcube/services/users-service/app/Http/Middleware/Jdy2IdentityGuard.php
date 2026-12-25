@@ -7,14 +7,14 @@ use App\Models\PersonalAccessToken;
 use App\Models\User;
 use App\Support\Jdy2\DelegateBindGuard;
 use App\Support\Jdy2\GatewayAuthCache;
+use App\Support\Jdy2\LoginGuard;
 use App\Support\Jdy2\MeContextCache;
+use App\Support\Jdy2\OaLogin;
 use App\Support\Jdy2\PasswordPolicy;
 use App\Support\Jdy2\TokenPolicy;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -24,8 +24,7 @@ use Throwable;
  *
  *  1. Z-128：一律按 JSON 接口对待。网关调过来不带 Accept: application/json，token 无效时框架想重定向到
  *     不存在的 login 路由，结果抛 RouteNotFoundException → 500，前端收不到 401、不会走统一的登出逻辑。
- *  2. Z-033：账号维度的登录失败锁定。同一个账号在窗口内连续输错太多次，暂时拒绝再试
- *    （按 IP 的限流在网关和 nginx 做，这里补的是「换 IP 撞同一个账号」这一维）。
+ *  2. Z-033：输错密码的限制，按「账号 + 来源」数，账号总量另有较高的上限（LoginGuard）。
  *  3. Z-016：成员被冻结后，立刻删掉他在这家企业的 token（TokenPolicy 已经会拒绝，这里是把废 token 清掉）。
  *     凡是吊销 token 的地方（冻结、踢企业会话、登出、改密 / 重置密码），都顺手通知网关清它的鉴权缓存（GatewayAuthCache）。
  *  4. Z-067：成员级别 / 状态变了、企业会话被清空时，丢掉 /auth/me 用的短缓存。
@@ -50,15 +49,10 @@ class Jdy2IdentityGuard
 
         $request->headers->set('Accept', 'application/json');
 
-        $lockKey = $this->loginLockKey($request);
-        if ($lockKey !== null && RateLimiter::tooManyAttempts($lockKey, $this->maxFailures())) {
-            $minutes = max(1, (int) ceil(RateLimiter::availableIn($lockKey) / 60));
-
-            return response()->json([
-                'code' => 'AUTH_TOO_MANY_ATTEMPTS',
-                'message' => "登录失败次数过多，请 {$minutes} 分钟后再试",
-                'errors' => ['username' => ["登录失败次数过多，请 {$minutes} 分钟后再试"]],
-            ], 429);
+        $login = $this->loginGuard($request);
+        $blocked = $login?->enter();
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $denied = $this->denyMemberMobileChange($request);
@@ -66,16 +60,22 @@ class Jdy2IdentityGuard
             return $denied;
         }
 
+        $closed = $this->denyLegacySmsFlow($request);
+        if ($closed !== null) {
+            return $closed;
+        }
+
         $response = $next($request);
 
         try {
-            if ($lockKey !== null) {
-                $this->recordLoginResult($lockKey, $response);
+            $login?->leave($response);
+            if ($request->isMethod('POST') && $request->is('api/v1/auth/sms/companies', 'api/v1/auth/sms/reset-password')) {
+                LoginGuard::trustAfterSms($request, $response);
             }
             $this->afterInternalWrite($request, $response);
         } catch (Throwable $e) {
             // 收尾动作失败不能把已经成功的请求变成 500
-            Log::warning('jdy2.identity_guard.after_failed', ['path' => $request->path(), 'error' => $e->getMessage()]);
+            Log::warning('jdy2.identity_guard.after_failed', ['path' => $request->decodedPath(), 'error' => $e->getMessage()]);
         }
 
         return $response;
@@ -85,7 +85,7 @@ class Jdy2IdentityGuard
     {
         if (! (bool) config('jdy2.member_mobile_guard', true)
             || ! $request->isMethod('PATCH')
-            || preg_match('#^api/v1/users/(\d+)/mobile$#', $request->path(), $m) !== 1) {
+            || preg_match('#^api/v1/users/(\d+)/mobile$#', $request->decodedPath(), $m) !== 1) {
             return null;
         }
 
@@ -116,7 +116,7 @@ class Jdy2IdentityGuard
 
     /**
      * FD8 F2（E01 P2-1 / E10 P1-5）：强制改密 / 主动改密拒绝弱口令（123456 之类），规则见 PasswordPolicy，前端同一套。
-     * 只管 change-password；注册、短信找回密码另有各自的入口，暂不在这里收紧（见 F2 报告）。
+     * 只管 change-password；短信找回密码、短信注册在 SmsAuthService 里查，由 WEAK_PASSWORD_GUARD 控制，缺省关（XC）。
      */
     private function denyWeakPassword(Request $request): ?Response
     {
@@ -147,45 +147,34 @@ class Jdy2IdentityGuard
         if (! is_string($name) || mb_strlen(trim($name)) <= self::COMPANY_NAME_MAX) {
             return null;
         }
-        $message = '企业名称长度不能超过 '.self::COMPANY_NAME_MAX.' 个字符';
+        $message = '企业名称最多 '.self::COMPANY_NAME_MAX.' 个字，请改短一点'; // 和页面、company-service 的提示同一句
 
         return response()->json(['code' => 'VALIDATION_FAILED', 'message' => $message, 'errors' => ['name' => [$message]]], 422);
     }
 
-    private function maxFailures(): int
+    /**
+     * XC（S02 低-2）：上游老的短信注册、短信找回密码直接关掉。它们对没注册的手机号有不同提示（能试出谁注册过），
+     * 还会读固定验证码 SMS_FIXED_CODE。电脑端和手机端都已换成 /auth/sms/code 那一套；修改密码页的发码（change_password）照旧。
+     */
+    private function denyLegacySmsFlow(Request $request): ?Response
     {
-        return (int) config('jdy2.login_max_failures', 10);
-    }
-
-    private function loginLockKey(Request $request): ?string
-    {
-        if ($this->maxFailures() <= 0 || ! $request->isMethod('POST') || ! $request->is(...self::LOGIN_PATHS)) {
+        if ((bool) config('jdy2.legacy_sms_flows', false) || ! $request->isMethod('POST')) {
             return null;
         }
-        $account = $request->input($request->is(self::OA_BIND_PATH) ? 'mobile' : 'username', '');
-        // 和框架的 TrimStrings 同一种去空白：它比本中间件晚执行，会去掉首尾全角空格、零宽字符；只用 trim() 的话这些写法能登录却不计数
-        $account = is_scalar($account) ? Str::trim((string) $account) : '';
-        // 只对长得像手机号的账号计数，免得有人用海量随机串把缓存写满
-        if (preg_match('/^1\d{10}$/', $account) !== 1) {
+        $scene = $request->input('scene');
+        if (! $request->is('api/v1/auth/register', 'api/v1/auth/reset-password')
+            && ! ($request->is('api/v1/auth/sms/send') && (! is_string($scene) || trim($scene) !== 'change_password'))) {
             return null;
         }
 
-        return 'jdy2:login-fail:'.$account;
+        return response()->json(['code' => 'PUBLIC_SMS_FLOW_CLOSED', 'message' => '这个入口已停用，请在登录页使用短信验证码'], 410);
     }
 
-    private function recordLoginResult(string $lockKey, Response $response): void
+    private function loginGuard(Request $request): ?LoginGuard
     {
-        $status = $response->getStatusCode();
-        if ($status >= 200 && $status < 300) {
-            RateLimiter::clear($lockKey);
-
-            return;
-        }
-        // 只有「账号或密码错」才计数；参数不全、企业已暂停这类不算撞库
-        $body = $status === 422 ? (string) $response->getContent() : '';
-        if (str_contains($body, 'AUTH_INVALID_CREDENTIALS') || str_contains($body, 'WECHAT_MOBILE_OR_PASSWORD_WRONG')) {
-            RateLimiter::hit($lockKey, (int) config('jdy2.login_lock_minutes', 15) * 60);
-        }
+        return $request->isMethod('POST') && $request->is(...self::LOGIN_PATHS)
+            ? LoginGuard::for($request, $request->is(self::OA_BIND_PATH) ? 'mobile' : 'username')
+            : null;
     }
 
     private function afterInternalWrite(Request $request, Response $response): void
@@ -193,6 +182,25 @@ class Jdy2IdentityGuard
         $status = $response->getStatusCode();
         if ($status < 200 || $status >= 300) {
             return;
+        }
+
+        // XG：告诉网关这是公众号自动登录的会话（网关据此拒绝再出绑定二维码），业务字段不变
+        if ($request->isMethod('GET') && $request->is('api/v1/auth/me')) {
+            $body = OaLogin::isOaToken($request->user('sanctum')?->currentAccessToken()) ? json_decode((string) $response->getContent(), true) : null;
+            if (is_array($body)) {
+                $response->setContent((string) json_encode($body + ['session_scope' => 'wechat_oa'], JSON_UNESCAPED_UNICODE));
+            }
+
+            return;
+        }
+        // XG：自动登录进来的人完成首次改密，确认记录跟着更新
+        if ($request->isMethod('POST') && $request->is('api/v1/auth/change-password')) {
+            $user = $request->user('sanctum');
+            $token = $user?->currentAccessToken();
+            // 开关没开也更新：打开那天他不用再输一次
+            if ($user instanceof User && (string) ($token->name ?? '') === OaLogin::tokenName()) {
+                OaLogin::renew((int) $token->company_id, $user);
+            }
         }
 
         // 收尾（R2-04 遗留）：SSO 令牌看「我的企业」时只给申请的那一家，不暴露他在别的企业的成员关系

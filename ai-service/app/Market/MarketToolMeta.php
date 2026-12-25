@@ -12,7 +12,8 @@ use App\Models\AiTool;
  *     product_id, license_id,                 // 来自哪个商品、哪份授权
  *     imported_at, imported_version,          // 最近一次导入
  *     reads: [入参键], writes: [出参键],        // 运行时只喂 reads、只写 writes（M3 §8.4）
- *     suspended: {prev_state, at} | null,     // 被市场停用时记下原状态，启用时只按它还原
+ *     suspended: {prev_state, at, off_by_company?} | null, // 被市场停用时记下原状态，启用时只按它还原
+ *     module: {key, name, rev} | {none: true, rev},  // 归哪个功能管（拆开卖），见 ModuleWire
  *     import_keys: {<幂等键>: {hash, result}} // 导入幂等（只留最近 50 个）
  *   }
  *

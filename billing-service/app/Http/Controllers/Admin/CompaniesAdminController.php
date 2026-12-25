@@ -226,7 +226,7 @@ class CompaniesAdminController extends Controller
     {
         $in = $request->validate([
             'meter' => 'required|string|max:48',
-            'qty' => 'required|integer|min:1|max:'.\App\Billing\Support\Limits::MAX_QTY,
+            'qty' => 'required|integer|min:1',
             'expires_at' => 'sometimes|nullable|date',
             'days' => 'sometimes|nullable|integer|min:1|max:3650',
             'remark' => 'required_without:reason|nullable|string|max:255',
@@ -241,7 +241,6 @@ class CompaniesAdminController extends Controller
         if ($expires->lte(now())) {
             throw BillingException::invalid('INVALID_EXPIRES_AT', '有效期必须晚于现在');
         }
-        \App\Billing\Support\Limits::date($expires);
         $pid = DB::table('pack_instances')->insertGetId([
             'company_id' => $id, 'pack_code' => null, 'meter_key' => $m->key, 'total' => (int) $in['qty'], 'used' => 0,
             'source' => 'GRANT', 'starts_at' => now(), 'expires_at' => $expires, 'remark' => $in['remark'],

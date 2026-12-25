@@ -378,6 +378,74 @@ function evalNumeric(expr: string, row: Record<string, unknown>): number {
   return i.pos < e.length ? 0 : v;
 }
 
+/** 数字参数：里面有函数时按完整公式算，如 INT(SUM([甲],1)/3)；没有函数的算法不变 */
+function evalNumericArg(expr: string, row: Record<string, unknown>): number {
+  return /[A-Za-z_]\w*\(/.test(expr.replace(/\[[^\]]*\]/g, ''))
+    ? evaluateNumericExpr(expr, row)
+    : evalNumeric(expr, row);
+}
+
+/** 最外层（引号、[字段]、括号里面都不算）有没有函数、有没有比较；& 不分层 */
+function scanFormula(s: string): { call: boolean; compare: boolean; ampersand: boolean } {
+  const found = { call: false, compare: false, ampersand: false };
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "'" || c === '"') {
+      for (i++; i < s.length && !(s[i] === c && s[i - 1] !== '\\'); i++);
+    } else if (c === '[') {
+      const close = s.indexOf(']', i);
+      if (close > 0) i = close;
+    } else if (c === '(') {
+      if (depth === 0 && i > 0 && /\w/.test(s[i - 1])) found.call = true;
+      depth++;
+    } else if (c === ')') depth = Math.max(0, depth - 1);
+    else if (c === '&') found.ampersand = true;
+    else if (depth === 0 && (c === '>' || c === '<' || c === '=')) found.compare = true;
+  }
+  return found;
+}
+
+/** 有函数参与的比较，如 SUM([甲],1)>3：当结果用时是「是 / 否」 */
+function isCallComparison(t: string): boolean {
+  if (!['>', '<', '='].some((op) => findTopLevelOp(t, op) !== null)) return false;
+  const found = scanFormula(t);
+  return found.call && found.compare;
+}
+
+/** 刚算过的开头那个函数，紧接着算整段时直接用，不重复算 */
+let leading: { text: string; row: Record<string, unknown>; value: unknown } | null = null;
+
+/**
+ * 以函数开头、后面还接着东西的一段，如 ROUND([甲]/3,0)+1、SUM([甲],1)>3：要整段一起算，不能只算开头那个函数。
+ * 开头的函数算出来是文字或日期（不是数字）时，加减乘除没有意义，仍按原来的办法处理。
+ */
+function continuesAfterCall(t: string, row: Record<string, unknown>): boolean {
+  if (!/^[A-Za-z_]\w*\(/.test(t)) return false;
+  if (isCallComparison(t)) return true;
+  const follows = (ops: string) => {
+    const at = findLastTopLevelBinaryChar(t, ops);
+    return at !== null && at < t.length - 1;
+  };
+  if (!follows('+-') && !follows('*/')) return false;
+  let depth = 0;
+  let end = t.indexOf('(');
+  for (; end < t.length; end++) {
+    if (t[end] === '(') depth++;
+    else if (t[end] === ')' && --depth === 0) break;
+  }
+  const text = t.slice(0, end + 1);
+  const value = evaluateFormulaAtomic(text, row);
+  if (typeof value === 'string' && value.trim() !== '' && !isNumberText(value)) return false;
+  leading = { text, row, value };
+  return true;
+}
+
+function isNumberText(value: string): boolean {
+  const s = value.trim().replace(/,/g, '');
+  return Number.isFinite(Number(s.replace(/\s*[%％]$/, '') || 'x'));
+}
+
 function balancedInner(expr: string, funcName: string): string {
   const start = expr.toUpperCase().indexOf(funcName.toUpperCase());
   if (start < 0) return '';
@@ -618,8 +686,8 @@ function evalTimeCompare(expr: string, row: Record<string, unknown>): boolean {
 
 function evalNumberCompare(expr: string, row: Record<string, unknown>): boolean {
   const parts = splitTopLevelComma(balancedInner(expr, 'NUMBERCOMPARE'));
-  const a = evalNumeric((parts[0] ?? '0').trim(), row);
-  const b = evalNumeric((parts[1] ?? '0').trim(), row);
+  const a = evalNumericArg((parts[0] ?? '0').trim(), row);
+  const b = evalNumericArg((parts[1] ?? '0').trim(), row);
   return a > b;
 }
 
@@ -661,11 +729,11 @@ function evalLogicLeading(expr: string, row: Record<string, unknown>): unknown |
   if (up.startsWith('TIMECOMPARE(')) return evalTimeCompare(t, row);
   if (up.startsWith('ISEMPTY(')) {
     const inner = balancedInner(t, 'ISEMPTY').trim();
-    return isLogicEmptyValue(evalGeneric(inner, row));
+    return isLogicEmptyValue(evalLeadingCall(inner, row));
   }
   if (up.startsWith('ISNULL(')) {
     const inner = balancedInner(t, 'ISNULL').trim();
-    const v = evalGeneric(inner, row);
+    const v = evalLeadingCall(inner, row);
     return v === null || v === undefined;
   }
   if (up.startsWith('GE(')) return evalBinaryLogicCompare(t, row, 'GE', 'ge');
@@ -696,7 +764,7 @@ function evalArrayGetCell(expr: string, row: Record<string, unknown>): string {
   const inner = balancedInner(expr, 'ARRAYGET');
   const parts = splitTopLevelComma(inner);
   const raw = evalStringy((parts[0] ?? '').trim(), row);
-  const idx = Math.max(1, Math.round(evalNumeric((parts[1] ?? '1').trim(), row)));
+  const idx = Math.max(1, Math.round(evalNumericArg((parts[1] ?? '1').trim(), row)));
   try {
     const j = JSON.parse(raw) as unknown;
     if (Array.isArray(j)) {
@@ -714,19 +782,19 @@ function evalMidExpr(expr: string, row: Record<string, unknown>): string {
   const inner = balancedInner(expr, 'MID');
   const parts = splitTopLevelComma(inner);
   const s = evalStringy((parts[0] ?? '').trim(), row);
-  let start = Math.round(evalNumeric((parts[1] ?? '1').trim(), row));
+  let start = Math.round(evalNumericArg((parts[1] ?? '1').trim(), row));
   const lenPart = parts[2];
   if (start > 0) start -= 1;
   if (start < 0) start = 0;
   if (lenPart === undefined) return s.slice(start);
-  const len = Math.max(0, Math.round(evalNumeric(lenPart.trim(), row)));
+  const len = Math.max(0, Math.round(evalNumericArg(lenPart.trim(), row)));
   return s.slice(start, start + len);
 }
 
 function evalLeftExpr(expr: string, row: Record<string, unknown>): string {
   const parts = splitTopLevelComma(balancedInner(expr, 'LEFT'));
   const s = evalStringy((parts[0] ?? '').trim(), row);
-  const n = Math.max(0, Math.round(evalNumeric((parts[1] ?? '0').trim(), row)));
+  const n = Math.max(0, Math.round(evalNumericArg((parts[1] ?? '0').trim(), row)));
   const seg = Array.from(s);
   return seg.slice(0, n).join('');
 }
@@ -734,7 +802,7 @@ function evalLeftExpr(expr: string, row: Record<string, unknown>): string {
 function evalRightExpr(expr: string, row: Record<string, unknown>): string {
   const parts = splitTopLevelComma(balancedInner(expr, 'RIGHT'));
   const s = evalStringy((parts[0] ?? '').trim(), row);
-  const n = Math.max(0, Math.round(evalNumeric((parts[1] ?? '0').trim(), row)));
+  const n = Math.max(0, Math.round(evalNumericArg((parts[1] ?? '0').trim(), row)));
   const seg = Array.from(s);
   return seg.slice(Math.max(0, seg.length - n)).join('');
 }
@@ -742,8 +810,8 @@ function evalRightExpr(expr: string, row: Record<string, unknown>): string {
 function evalReplaceExpr(expr: string, row: Record<string, unknown>): string {
   const parts = splitTopLevelComma(balancedInner(expr, 'REPLACE'));
   const s = evalStringy((parts[0] ?? '').trim(), row);
-  const start1 = Math.max(1, Math.round(evalNumeric((parts[1] ?? '1').trim(), row)));
-  const n = Math.max(0, Math.round(evalNumeric((parts[2] ?? '0').trim(), row)));
+  const start1 = Math.max(1, Math.round(evalNumericArg((parts[1] ?? '1').trim(), row)));
+  const n = Math.max(0, Math.round(evalNumericArg((parts[2] ?? '0').trim(), row)));
   const newText = evalStringy((parts[3] ?? '').trim(), row);
   const seg = Array.from(s);
   const i0 = start1 - 1;
@@ -753,13 +821,13 @@ function evalReplaceExpr(expr: string, row: Record<string, unknown>): string {
 function evalReptExpr(expr: string, row: Record<string, unknown>): string {
   const parts = splitTopLevelComma(balancedInner(expr, 'REPT'));
   const s = evalStringy((parts[0] ?? '').trim(), row);
-  let n = Math.floor(evalNumeric((parts[1] ?? '0').trim(), row));
+  let n = Math.floor(evalNumericArg((parts[1] ?? '0').trim(), row));
   n = Math.max(0, Math.min(2000, n));
   return s.repeat(n);
 }
 
 function evalRmbFormatExpr(expr: string, row: Record<string, unknown>): string {
-  const n = evalNumeric(balancedInner(expr, 'RMBFORMAT'), row);
+  const n = evalNumericArg(balancedInner(expr, 'RMBFORMAT'), row);
   try {
     return new Intl.NumberFormat('zh-CN', {
       style: 'currency',
@@ -777,7 +845,7 @@ function evalSearchExpr(expr: string, row: Record<string, unknown>): number {
   const find = evalStringy((parts[0] ?? '').trim(), row);
   const within = evalStringy((parts[1] ?? '').trim(), row);
   const start1 =
-    parts[2] !== undefined ? Math.max(1, Math.round(evalNumeric(parts[2].trim(), row))) : 1;
+    parts[2] !== undefined ? Math.max(1, Math.round(evalNumericArg(parts[2].trim(), row))) : 1;
   const start0 = start1 - 1;
   const idx = within.toLowerCase().indexOf(find.toLowerCase(), start0);
   return idx < 0 ? 0 : idx + 1;
@@ -832,14 +900,29 @@ function formatYmdHms(d: Date): string {
   return `${formatYmd(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }
 
+/**
+ * 只有日期的文字（2026-03-15）按 0 时区认；在西半球会落到前一天，这时改取当地零点。
+ * 中国等东半球时区的结果不变。
+ */
+function dateFromText(text: string): Date | null {
+  const ts = Date.parse(text);
+  if (Number.isNaN(ts)) return null;
+  const d = new Date(ts);
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(text);
+  if (m && d.getDate() !== Number(m[3] ?? 1)) {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3] ?? 1));
+  }
+  return d;
+}
+
 /** 解析为本地日历时刻；纯数字：>=1e12 视为毫秒，>=1e9 视为秒 */
 function parseToDate(raw: string): Date | null {
   const s = String(raw ?? '').trim();
   if (!s) return null;
   // 支持 Excel 常见「1995/3/20」斜杠日期（与 PHP strtotime 行为对齐）
   if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s)) {
-    const ts = Date.parse(s.replace(/\//g, '-'));
-    if (!Number.isNaN(ts)) return new Date(ts);
+    const d = dateFromText(s.replace(/\//g, '-'));
+    if (d) return d;
   }
   if (/^-?\d+(\.\d+)?$/.test(s)) {
     const n = Number(s);
@@ -850,9 +933,184 @@ function parseToDate(raw: string): Date | null {
     return null;
   }
   const normalized = s.includes('T') ? s : s.replace(/^(\d{4}-\d{2}-\d{2})\s+/, '$1T');
-  const ts = Date.parse(normalized);
-  if (Number.isNaN(ts)) return null;
-  return new Date(ts);
+  return dateFromText(normalized);
+}
+
+// --- EDATE / DATEDIF：只算年月日，和时区无关；与服务端 CellFormula 逐条对应 ---
+
+/** 日期看不懂、月数不是数字这类输入问题。结果一律留空，不得 0；原因交给填表页提示 */
+class FormulaInputError extends Error {}
+
+let inputIssues: string[] | null = null;
+
+/** 运行 run，期间公式遇到的输入问题逐条返回（去重） */
+export function collectFormulaInputIssues(run: () => void): string[] {
+  const outer = inputIssues;
+  const issues: string[] = [];
+  inputIssues = issues;
+  try {
+    run();
+  } finally {
+    inputIssues = outer;
+  }
+  return [...new Set(issues)];
+}
+
+function blankOnInputError<T>(run: () => T): T | '' {
+  try {
+    return run();
+  } catch (error) {
+    if (!(error instanceof FormulaInputError)) throw error;
+    inputIssues?.push(error.message);
+    return '';
+  }
+}
+
+interface CalendarDate {
+  y: number;
+  m: number;
+  d: number;
+  /** HH:mm:ss；输入只有日期时为空 */
+  time: string;
+}
+
+const CALENDAR_TEXT =
+  /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?$/;
+const ZONED_TEXT =
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
+function daysInMonth(y: number, m: number): number {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+/** 空返回 null，看不懂抛 FormulaInputError */
+function readCalendarDate(expr: string, row: Record<string, unknown>): CalendarDate | null {
+  const s = evalStringy(expr.trim(), row).trim();
+  if (!s) return null;
+  const bad = new FormulaInputError(`日期「${s.slice(0, 30)}」不对`);
+  const m = CALENDAR_TEXT.exec(s);
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const [h, i, sec] = [Number(m[4] ?? 0), Number(m[5] ?? 0), Number(m[6] ?? 0)];
+    if (y < 1000 || mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) throw bad;
+    if (h > 23 || i > 59 || sec > 59) throw bad;
+    const time = m[4] === undefined ? '' : `${pad2(h)}:${pad2(i)}:${pad2(sec)}`;
+    return { y, m: mo, d, time };
+  }
+  if (ZONED_TEXT.test(s)) {
+    if (Number(s.slice(8, 10)) > daysInMonth(Number(s.slice(0, 4)), Number(s.slice(5, 7))))
+      throw bad;
+  } else if (!/^-?\d+(\.\d+)?$/.test(s)) {
+    throw bad;
+  }
+  const at = parseToDate(s);
+  if (!at || !(at.getFullYear() >= 1000 && at.getFullYear() <= 9999)) throw bad;
+  return {
+    y: at.getFullYear(),
+    m: at.getMonth() + 1,
+    d: at.getDate(),
+    time: `${pad2(at.getHours())}:${pad2(at.getMinutes())}:${pad2(at.getSeconds())}`,
+  };
+}
+
+/**
+ * 月数。没填返回 null，不是数字抛 FormulaInputError。
+ * 乘除有一项没填就算没填；加减里没填的当 0，都没填才算没填；IF / IFS 只看选中的那一支。
+ */
+function evalAmount(expr: string, row: Record<string, unknown>): number | null {
+  const t = stripOuterParentheses(expr.trim());
+  if (!t) return null;
+  const add = findLastTopLevelBinaryChar(t, '+-');
+  if (add !== null && t.slice(0, add).trim() && t.slice(add + 1).trim()) {
+    const l = evalAmount(t.slice(0, add), row);
+    const r = evalAmount(t.slice(add + 1), row);
+    if (l === null && r === null) return null;
+    return t[add] === '+' ? (l ?? 0) + (r ?? 0) : (l ?? 0) - (r ?? 0);
+  }
+  if ((t[0] === '-' || t[0] === '+') && t.length > 1) {
+    const v = evalAmount(t.slice(1), row);
+    return v !== null && t[0] === '-' ? -v : v;
+  }
+  const mul = findLastTopLevelBinaryChar(t, '*/');
+  if (mul !== null && t.slice(0, mul).trim() && t.slice(mul + 1).trim()) {
+    const l = evalAmount(t.slice(0, mul), row);
+    const r = evalAmount(t.slice(mul + 1), row);
+    if (l === null || r === null) return null;
+    if (t[mul] === '*') return l * r;
+    if (r === 0) throw new FormulaInputError('除数是 0');
+    return l / r;
+  }
+  const up = t.toUpperCase();
+  if (up.startsWith('IFS(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'IFS'));
+    for (let i = 0; i + 1 < parts.length; i += 2) {
+      if (evalConditionOrNumeric(parts[i].trim(), row)) return evalAmount(parts[i + 1], row);
+    }
+    return null;
+  }
+  if (up.startsWith('IF(')) {
+    const parts = splitTopLevelComma(balancedInner(t, 'IF'));
+    return evalAmount(
+      (evalConditionOrNumeric((parts[0] ?? '').trim(), row) ? parts[1] : parts[2]) ?? '',
+      row,
+    );
+  }
+  const v = evalGeneric(t, row);
+  if (isLogicEmptyValue(v)) return null;
+  const s = String(v).replace(/,/g, '').trim();
+  const n = typeof v === 'number' ? v : Number(s);
+  if (!Number.isFinite(n) || (typeof v !== 'number' && !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s))) {
+    throw new FormulaInputError(`「${String(v).slice(0, 30)}」不是数字`);
+  }
+  return n;
+}
+
+/** EDATE(日期, 月数)：往后推几个月，目标月没有这一天就取最后一天 */
+function evalEdateExpr(expr: string, row: Record<string, unknown>): string {
+  return blankOnInputError(() => {
+    const parts = splitTopLevelComma(balancedInner(expr, 'EDATE'));
+    const from = readCalendarDate(parts[0] ?? '', row);
+    const amount = evalAmount(parts[1] ?? '', row);
+    if (!from || amount === null) return '';
+    // 12*[年数] 这类乘法可能差一点点，先补回来再向零取整
+    const months = amount < 0 ? Math.ceil(amount - 1e-9) : Math.floor(amount + 1e-9);
+    const total = from.y * 12 + from.m - 1 + months;
+    const y = Math.floor(total / 12);
+    if (!(y >= 1000 && y <= 9999)) throw new FormulaInputError('推算结果超出范围');
+    const m = total - y * 12 + 1;
+    const date = `${y}-${pad2(m)}-${pad2(Math.min(from.d, daysInMonth(y, m)))}`;
+    return from.time ? `${date} ${from.time}` : date;
+  });
+}
+
+/** 从 a 到 b 满几个月，和 EDATE 同一套月底规则；b 早于 a 得负数 */
+function fullMonths(a: CalendarDate, b: CalendarDate): number {
+  const key = (x: CalendarDate) => x.y * 10000 + x.m * 100 + x.d;
+  if (key(a) > key(b)) return -fullMonths(b, a);
+  const n = (b.y - a.y) * 12 + b.m - a.m;
+  return b.d < Math.min(a.d, daysInMonth(b.y, b.m)) ? n - 1 : n;
+}
+
+/** DATEDIF(开始, 结束, "D" | "M" | "Y")：相差几天、满几个月、满几年，只看日期 */
+function evalDatedifExpr(expr: string, row: Record<string, unknown>): number | '' {
+  return blankOnInputError(() => {
+    const parts = splitTopLevelComma(balancedInner(expr, 'DATEDIF'));
+    const unit = evalStringy((parts[2] ?? '').trim(), row)
+      .trim()
+      .toUpperCase();
+    if (unit !== 'D' && unit !== 'M' && unit !== 'Y') {
+      throw new FormulaInputError('DATEDIF 的单位要写 "D"、"M" 或 "Y"');
+    }
+    const a = readCalendarDate(parts[0] ?? '', row);
+    const b = readCalendarDate(parts[1] ?? '', row);
+    if (!a || !b) return '';
+    if (unit === 'D') {
+      return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+    }
+    const months = fullMonths(a, b);
+    // || 0：-0 要当 0
+    return (unit === 'Y' ? Math.trunc(months / 12) : months) || 0;
+  });
 }
 
 function calendarDiffDays(a: Date, b: Date): number {
@@ -970,7 +1228,7 @@ function evalNetworkDaysExpr(expr: string, row: Record<string, unknown>): number
 function evalWorkdayExpr(expr: string, row: Record<string, unknown>): string {
   const parts = splitTopLevelComma(balancedInner(expr, 'WORKDAY'));
   const start = parseToDate(evalStringy((parts[0] ?? '').trim(), row));
-  const num = Math.round(evalNumeric((parts[1] ?? '0').trim(), row));
+  const num = Math.round(evalNumericArg((parts[1] ?? '0').trim(), row));
   if (!start) return '';
   const holidays = parts[2] !== undefined ? parseHolidaySet(parts[2], row) : new Set<number>();
   let cur = new Date(
@@ -1080,13 +1338,17 @@ function tryEvalDate(expr: string, row: Record<string, unknown>): unknown | null
       .replace(/M/g, () => pad2(d.getMinutes()))
       .replace(/S/g, () => pad2(d.getSeconds()));
   }
+  if (up.startsWith('EDATE(')) return evalEdateExpr(t, row);
+  if (up.startsWith('DATEDIF(')) return evalDatedifExpr(t, row);
   if (up.startsWith('DATEDELTA(')) {
     const parts = splitTopLevelComma(balancedInner(t, 'DATEDELTA'));
     const d = parseToDate(evalStringy((parts[0] ?? '').trim(), row));
     if (!d) return '';
-    const delta = Math.round(evalNumeric((parts[1] ?? '0').trim(), row));
+    const delta = Math.round(evalNumericArg((parts[1] ?? '0').trim(), row));
     const nd = new Date(d.getTime() + delta * 86400000);
-    return formatYmdHms(nd);
+    // 有夏令时的时区按 24 小时加会差出一天，这时按日历加
+    const byDay = addCalendarDays(d, delta);
+    return formatYmdHms(formatYmd(nd) === formatYmd(byDay) ? nd : byDay);
   }
   if (up.startsWith('DAYBEGIN(')) {
     const d = parseToDate(evalStringy(balancedInner(t, 'DAYBEGIN').trim(), row));
@@ -1161,9 +1423,9 @@ function tryEvalDate(expr: string, row: Record<string, unknown>): unknown | null
   }
   if (up.startsWith('TIME(')) {
     const parts = splitTopLevelComma(balancedInner(t, 'TIME'));
-    const h = Math.floor(evalNumeric((parts[0] ?? '0').trim(), row));
-    const m = Math.floor(evalNumeric((parts[1] ?? '0').trim(), row));
-    const s = Math.floor(evalNumeric((parts[2] ?? '0').trim(), row));
+    const h = Math.floor(evalNumericArg((parts[0] ?? '0').trim(), row));
+    const m = Math.floor(evalNumericArg((parts[1] ?? '0').trim(), row));
+    const s = Math.floor(evalNumericArg((parts[2] ?? '0').trim(), row));
     const sec = h * 3600 + m * 60 + s;
     return sec / 86400;
   }
@@ -1220,6 +1482,7 @@ function tryEvalText(expr: string, row: Record<string, unknown>): unknown | null
 function evalStringy(expr: string, row: Record<string, unknown>): string {
   const t = expr.trim();
   if (!t) return '';
+  if (continuesAfterCall(t, row)) return String(evaluateWithArithmetic(t, row));
   const up = t.toUpperCase();
   if (up.startsWith('CONCAT(')) {
     const inner = balancedInner(t, 'CONCAT');
@@ -1412,9 +1675,9 @@ function evalLargeSmall(inner: string, row: Record<string, unknown>, largest: bo
 function evalCeiling(expr: string, row: Record<string, unknown>): number {
   const inner = balancedInner(expr, 'CEILING');
   const parts = splitTopLevelComma(inner);
-  const x = evalNumeric((parts[0] ?? '0').trim(), row);
+  const x = evalNumericArg((parts[0] ?? '0').trim(), row);
   if (parts.length < 2) return Math.ceil(x);
-  const sig = evalNumeric((parts[1] ?? '1').trim(), row);
+  const sig = evalNumericArg((parts[1] ?? '1').trim(), row);
   if (!Number.isFinite(sig) || sig === 0) return Math.ceil(x);
   const m = Math.abs(sig);
   const ax = Math.abs(x);
@@ -1425,8 +1688,8 @@ function evalCeiling(expr: string, row: Record<string, unknown>): number {
 function evalFixed(expr: string, row: Record<string, unknown>): string {
   const inner = balancedInner(expr, 'FIXED');
   const parts = splitTopLevelComma(inner);
-  const x = evalNumeric((parts[0] ?? '0').trim(), row);
-  const dec = Math.max(0, Math.min(20, Math.round(evalNumeric((parts[1] ?? '2').trim(), row))));
+  const x = evalNumericArg((parts[0] ?? '0').trim(), row);
+  const dec = Math.max(0, Math.min(20, Math.round(evalNumericArg((parts[1] ?? '2').trim(), row))));
   if (!Number.isFinite(x)) return Number(0).toFixed(dec);
   return x.toFixed(dec);
 }
@@ -1434,10 +1697,10 @@ function evalFixed(expr: string, row: Record<string, unknown>): string {
 function evalLog(expr: string, row: Record<string, unknown>): number {
   const inner = balancedInner(expr, 'LOG');
   const parts = splitTopLevelComma(inner);
-  const x = evalNumeric((parts[0] ?? '0').trim(), row);
+  const x = evalNumericArg((parts[0] ?? '0').trim(), row);
   if (x <= 0 || !Number.isFinite(x)) return 0;
   if (parts.length < 2) return Math.log10(x);
-  const base = evalNumeric((parts[1] ?? '10').trim(), row);
+  const base = evalNumericArg((parts[1] ?? '10').trim(), row);
   if (base <= 0 || base === 1 || !Number.isFinite(base)) return 0;
   return Math.log(x) / Math.log(base);
 }
@@ -1457,30 +1720,30 @@ function evalMathVariadicCall(expr: string, row: Record<string, unknown>): unkno
   if (up.startsWith('MOD(')) {
     const parts = splitTopLevelComma(balancedInner(t, 'MOD'));
     return excelMod(
-      evalNumeric((parts[0] ?? '0').trim(), row),
-      evalNumeric((parts[1] ?? '1').trim(), row),
+      evalNumericArg((parts[0] ?? '0').trim(), row),
+      evalNumericArg((parts[1] ?? '1').trim(), row),
     );
   }
   if (up.startsWith('POWER(')) {
     const parts = splitTopLevelComma(balancedInner(t, 'POWER'));
-    return evalNumeric((parts[0] ?? '0').trim(), row) ** evalNumeric((parts[1] ?? '1').trim(), row);
+    return evalNumericArg((parts[0] ?? '0').trim(), row) ** evalNumericArg((parts[1] ?? '1').trim(), row);
   }
   if (up.startsWith('SQRT(')) {
-    const x = evalNumeric(balancedInner(t, 'SQRT'), row);
+    const x = evalNumericArg(balancedInner(t, 'SQRT'), row);
     return x < 0 || !Number.isFinite(x) ? 0 : Math.sqrt(x);
   }
   if (up.startsWith('LOG(')) return evalLog(t, row);
-  if (up.startsWith('INT(')) return Math.floor(evalNumeric(balancedInner(t, 'INT'), row));
+  if (up.startsWith('INT(')) return Math.floor(evalNumericArg(balancedInner(t, 'INT'), row));
   if (up.startsWith('CEILING(')) return evalCeiling(t, row);
   if (up.startsWith('LARGE(')) return evalLargeSmall(balancedInner(t, 'LARGE'), row, true);
   if (up.startsWith('SMALL(')) return evalLargeSmall(balancedInner(t, 'SMALL'), row, false);
   if (up.startsWith('RAND(')) return Math.random();
   if (up.startsWith('RADIANS('))
-    return (evalNumeric(balancedInner(t, 'RADIANS'), row) * Math.PI) / 180;
-  if (up.startsWith('COS(')) return Math.cos(evalNumeric(balancedInner(t, 'COS'), row));
-  if (up.startsWith('SIN(')) return Math.sin(evalNumeric(balancedInner(t, 'SIN'), row));
+    return (evalNumericArg(balancedInner(t, 'RADIANS'), row) * Math.PI) / 180;
+  if (up.startsWith('COS(')) return Math.cos(evalNumericArg(balancedInner(t, 'COS'), row));
+  if (up.startsWith('SIN(')) return Math.sin(evalNumericArg(balancedInner(t, 'SIN'), row));
   if (up.startsWith('COT(')) {
-    const x = evalNumeric(balancedInner(t, 'COT'), row);
+    const x = evalNumericArg(balancedInner(t, 'COT'), row);
     const tan = Math.tan(x);
     return !Number.isFinite(tan) || tan === 0 ? 0 : 1 / tan;
   }
@@ -1490,6 +1753,11 @@ function evalMathVariadicCall(expr: string, row: Record<string, unknown>): unkno
 
 function evalGeneric(expr: string, row: Record<string, unknown>): unknown {
   const t = expr.trim();
+  return continuesAfterCall(t, row) ? evaluateWithArithmetic(t, row) : evalLeadingCall(t, row);
+}
+
+/** 只看开头那个函数。ISEMPTY / ISNULL 判断的是它有没有值，后面接的加减乘除不参与 */
+function evalLeadingCall(t: string, row: Record<string, unknown>): unknown {
   if (!t) return null;
   const up = t.toUpperCase();
   if (up.startsWith('CONCAT(')) return evalStringy(t, row);
@@ -1614,6 +1882,7 @@ function evaluateWithArithmetic(expr: string, row: Record<string, unknown>): unk
   expr = stripOuterParentheses(expr.trim());
   if (!expr) return null;
   const t = expr.trim();
+  if (isCallComparison(t)) return evalConditionOrNumeric(t, row);
   if (t.startsWith('-') && t.length > 1 && findLastTopLevelBinaryChar(t, '+-') === null) {
     return -toNumberish(evaluateWithArithmetic(t.slice(1).trim(), row));
   }
@@ -1651,6 +1920,9 @@ function evaluateNumericExpr(e: string, row: Record<string, unknown>): number {
 
 /** 原子段：单函数、CONCAT、IF 族等（不再在整句上误匹配 YEAR( 开头） */
 function evaluateFormulaAtomic(expr: string, row: Record<string, unknown>): unknown {
+  const known = leading;
+  leading = null;
+  if (known && known.text === expr && known.row === row) return known.value;
   const up = expr.toUpperCase();
   if (up.startsWith('CONCAT(')) return evalStringy(expr, row);
   {
@@ -1690,6 +1962,10 @@ export function evaluateFormula(
   if ((rt === 'string' || rt === 'text') && isPlainTextLiteral(expr)) {
     if (expr[0] === "'" || expr[0] === '"') return stripQuotes(expr);
     return expr;
+  }
+  if (expr.includes('&') && !isPlainTextLiteral(expr) && scanFormula(expr).ampersand) {
+    inputIssues?.push('公式里不支持用 & 连接文字，请改用 CONCAT。');
+    return '';
   }
   return evaluateWithArithmetic(expr, row);
 }

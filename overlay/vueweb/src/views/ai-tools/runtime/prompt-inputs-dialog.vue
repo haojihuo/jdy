@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { ElButton, ElDialog, ElInput, ElInputNumber, ElOption, ElSelect, ElSwitch } from 'element-plus';
 import type { AiParamSpec } from '@/service/api/ai-tools';
+import NoSecret from '../shared/no-secret.vue';
 
 /**
  * 运行时输入：绑定里标成「运行时输入」的入参，在点按钮 / 提交前先弹一个小表单让填表人补一句。
@@ -105,6 +106,7 @@ function cancel() {
         @update:model-value="(v: string) => set(s.key, v)"
       />
     </div>
+    <NoSecret v-if="specs.some((s) => !['number', 'boolean', 'enum', 'multi_enum'].includes(s.type))" />
     <template #footer>
       <ElButton @click="cancel">取消</ElButton>
       <ElButton type="primary" :disabled="Boolean(missing())" @click="submit">继续</ElButton>

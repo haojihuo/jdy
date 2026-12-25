@@ -31,6 +31,7 @@ class MarketDataFactoryServiceProvider extends ServiceProvider
                 Route::get('/apps/{appId}/objects', [MarketDataFactoryController::class, 'objects']);
                 Route::get('/objects', [MarketDataFactoryController::class, 'objectsMulti']);
                 Route::get('/flows/{flowId}/output', [MarketDataFactoryController::class, 'flowOutput']);
+                Route::get('/usage', [MarketDataFactoryController::class, 'usage']);
                 Route::post('/flows/delete', [MarketDataFactoryController::class, 'deleteFlows']);
             });
     }

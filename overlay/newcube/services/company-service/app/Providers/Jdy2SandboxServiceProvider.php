@@ -15,6 +15,12 @@ use Illuminate\Support\ServiceProvider;
  */
 class Jdy2SandboxServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // jdy2-tryrun：换角色试用的几个口从这里挂上，不写进 bootstrap/providers.php。那个文件要重建配置缓存才生效，会把 .env 里别人还没生效的改动一起带上线
+        $this->app->register(Jdy2TryRunServiceProvider::class);
+    }
+
     public function boot(): void
     {
         $kernel = $this->app->make(Kernel::class);

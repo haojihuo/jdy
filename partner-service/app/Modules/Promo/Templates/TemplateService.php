@@ -51,11 +51,7 @@ final class TemplateService
             $errors['video_url'][] = '底片地址必须是 https 链接';
         }
         if ($video && ! in_array(strtolower((string) $video->getMimeType()), self::VIDEO_MIMES, true)) {
-            $errors['video'][] = '底片只支持 MP4 / MOV / WebM，AVI、MKV 等格式请先转成 MP4 再上传';
-        }
-        $maxMb = (int) config('promo.upload_mb', 20);
-        if ($video && (int) $video->getSize() > $maxMb * 1024 * 1024) {
-            $errors['video'][] = '底片不能超过 '.$maxMb.'MB，请压缩后再传，或改填底片的 https 地址';
+            $errors['video'][] = '底片只支持 MP4 / MOV / WebM';
         }
         if ($errors) {
             throw PartnerException::validation($errors);

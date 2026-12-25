@@ -3,7 +3,6 @@
 namespace App\Billing\Commission;
 
 use App\Billing\Support\BillingException;
-use App\Billing\Support\TwoPerson;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -224,7 +223,6 @@ class CommissionRules
         if ($operator <= 0) {
             throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人不能为空');
         }
-        TwoPerson::assertRequester($operator);
         $clean = $this->validate($rules);
         $change = DB::transaction(function () use ($clean, $operator, $note, $baseVersion) {
             $cur = DB::table('commission_rule_sets')->orderByDesc('version')->lockForUpdate()->first();
@@ -261,7 +259,9 @@ class CommissionRules
         $change = DB::transaction(function () use ($id, $reviewer, $note) {
             $cur = DB::table('commission_rule_sets')->orderByDesc('version')->lockForUpdate()->first();
             $c = $this->lockPending($id);
-            TwoPerson::assertPair((int) $c->requested_by, $reviewer, new BillingException('TWO_PERSON_REQUIRED', '不能复核自己提交的规则修改，请另一位平台管理员复核', 403));
+            if ((int) $c->requested_by === $reviewer || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $c->requested_by, $reviewer))) { // Y1：按员工判
+                throw new BillingException('TWO_PERSON_REQUIRED', '不能复核自己提交的规则修改，请另一位平台管理员复核', 403);
+            }
             if ((int) ($cur->version ?? 0) !== (int) $c->base_version) {
                 throw BillingException::conflict('STALE_VERSION', '提交后规则已有新版本，这份修改已过时，请拒绝后重新提交', ['current_version' => (int) ($cur->version ?? 0)]);
             }

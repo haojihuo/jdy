@@ -29,9 +29,6 @@ class PartnerOrders
 
     public const REF_TOPUP = 'PT_WALLET_TOPUP';
 
-    /** 没给名字的订单行：按类别说中文，不把内部代码当名字 */
-    private const LINE_NAMES = ['PARTNER_FEE' => '伙伴年费', 'DEPOSIT' => '保证金', 'PREPAID' => '预存款'];
-
     /** @var array<string, callable(object $order, array $callback): void> ref_type → 履约处理器（PartnerLifecycle 注册） */
     private static array $fulfillers = [];
 
@@ -90,7 +87,7 @@ class PartnerOrders
         // H.md：每行 {item, label, amount_cents, credit_to}，credit_to = REVENUE 或钱包编码（保证金 / 预存款行入账到对应钱包）
         $billingLines = array_map(static fn (array $l) => [
             'item' => mb_substr((string) ($l['item'] ?? $l['kind'] ?? 'FEE'), 0, 32),
-            'label' => mb_substr((string) ($l['label'] ?? self::LINE_NAMES[$l['kind'] ?? ''] ?? $title), 0, 64),
+            'label' => mb_substr((string) ($l['label'] ?? $l['kind'] ?? $title), 0, 64),
             'amount_cents' => (int) $l['amount_cents'],
             'credit_to' => strtoupper((string) ($l['credit_to'] ?? $l['target_wallet_type'] ?? 'REVENUE')),
         ], $lines);

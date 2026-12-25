@@ -68,6 +68,10 @@ final class SubformRows
                 $taken[$code] = $id;
             }
         }
+        // 只授权了整张子表、没写到列：列都能改（和 restrictToEditable 的「整表放行」一致），不然审批人改的行会被悄悄还原
+        if ($granted !== null && in_array($subformId, $granted, true) && array_intersect(array_map('strval', array_keys($this->columns)), $granted) === []) {
+            $granted = array_map('strval', array_keys($this->columns));
+        }
         foreach ($this->columns as $id => $f) {
             $id = (string) $id;
             // 名称和别的列的编号 / 标识撞了，认编号 / 标识
@@ -238,7 +242,7 @@ final class SubformRows
             }
             $id = self::text($f['id'] ?? null);
             if (isset($out[$id])) {
-                throw new \InvalidArgumentException('子表「'.(self::text($f['label'] ?? null) ?: $id).'」提交了两份');
+                throw new \InvalidArgumentException('同一张子表提交了两份');
             }
             $out[$id] = $rows;
         }

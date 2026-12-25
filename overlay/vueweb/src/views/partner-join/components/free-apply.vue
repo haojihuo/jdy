@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { ElAlert, ElButton, ElDialog, ElMessage, ElSkeleton, ElTag } from 'element-plus';
 import { createApplication, newIdempotencyKey, showPartnerError } from '@/service/api/partner-flow';
 import { fetchPartnerMe } from '@/service/api/partner-core';
+import { canHandleApplication, canViewApplication, rejectionEntryOf } from '@/components/partner/partner-pending';
+import { openPartnerCenter, syncPartnerEntry } from '@/components/partner/use-partner-entry';
 import {
   TIER_TAG,
   type EntitlementDef,
@@ -22,7 +23,6 @@ import {
 defineOptions({ name: 'PartnerFreeApply' });
 
 const emit = defineEmits<{ open: [no: string] }>();
-const router = useRouter();
 
 const ROLE = 'PARTNER';
 const PLAN = 'PT_BASIC';
@@ -30,6 +30,7 @@ const PLAN = 'PT_BASIC';
 const loading = ref(true);
 const catalog = ref<TierCatalogData | null>(null);
 const partner = ref<Api.PartnerCore.Membership | null>(null);
+const me = ref<Api.PartnerCore.Me | null>(null);
 const confirmVisible = ref(false);
 const submitting = ref(false);
 let key = newIdempotencyKey();
@@ -47,20 +48,33 @@ const defs = computed(() => {
 const highlight = computed(() => HIGHLIGHT.filter((k) => defs.value[k]));
 
 const OPEN = ['APPLYING', 'ONBOARDING', 'ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED', 'EXITING'];
+/** 上次被驳回：原因、何时可再申请；期限没到时不给申请按钮（能不能申请仍以后端为准） */
+const rejection = computed(() => rejectionEntryOf(me.value));
 const state = computed(() => {
   const m = partner.value;
+  if (!m && rejection.value?.cooling) return { can: false, text: `${rejection.value.until}以后可以再申请`, wait: true };
   if (!m) return { can: true, text: '' };
-  if (m.status === 'APPLYING' || m.status === 'ONBOARDING') return { can: false, text: '你的合作伙伴申请正在办理中', resume: m.current_flow_instance_no ?? null };
+  if (m.status === 'APPLYING' || m.status === 'ONBOARDING') {
+    // 普通员工打开申请详情会被后端拒绝，这里不给按钮，直接说找谁
+    if (!canViewApplication(me.value)) return { can: false, text: '本企业的合作伙伴申请正在办理中，请联系企业超级管理员办理' };
+    return {
+      can: false,
+      text: '你的合作伙伴申请正在办理中',
+      resume: m.current_flow_instance_no ?? null,
+      resumeText: canHandleApplication(me.value) ? '继续办理' : '查看办理进度',
+    };
+  }
   return { can: false, text: '你已经是合作伙伴', center: true };
 });
 
 async function load() {
   loading.value = true;
   try {
-    const [c, me] = await Promise.allSettled([fetchTierCatalog(), fetchPartnerMe()]);
+    const [c, mine] = await Promise.allSettled([fetchTierCatalog(), fetchPartnerMe()]);
     if (c.status === 'fulfilled') catalog.value = c.value;
     else showPartnerError(c.reason, '合作等级加载失败');
-    const ms = me.status === 'fulfilled' ? (me.value?.memberships ?? []) : [];
+    me.value = mine.status === 'fulfilled' ? mine.value : null;
+    const ms = me.value?.memberships ?? [];
     partner.value = ms.find((m) => m.role_type_code === ROLE && OPEN.includes(m.status)) ?? null;
   } finally {
     loading.value = false;
@@ -90,11 +104,13 @@ async function submit() {
     showPartnerError(e, '发起申请失败');
   } finally {
     submitting.value = false;
+    // 头像 / 首页入口和菜单要跟着变，否则退出去再回来就找不到入口。报错时也读一次：可能身份已建好、只是没取到流程，或早有在办的申请
+    void syncPartnerEntry();
   }
 }
 
 function goCenter() {
-  router.push({ name: 'partner-center_overview' as never }).catch(() => undefined);
+  openPartnerCenter();
 }
 </script>
 
@@ -113,12 +129,20 @@ function goCenter() {
         <div class="fa-intro__action">
           <ElButton v-if="state.can" type="primary" size="large" @click="openConfirm">免费申请</ElButton>
           <template v-else>
-            <ElTag type="success" size="large">{{ state.text }}</ElTag>
-            <ElButton v-if="state.resume" type="primary" link @click="emit('open', state.resume)">查看办理进度</ElButton>
+            <ElTag :type="state.wait ? 'info' : 'success'" size="large">{{ state.text }}</ElTag>
+            <ElButton v-if="state.resume" type="primary" link @click="emit('open', state.resume)">{{ state.resumeText }}</ElButton>
             <ElButton v-if="state.center" type="primary" link @click="goCenter">去合作伙伴中心</ElButton>
           </template>
         </div>
       </div>
+
+      <ElAlert v-if="rejection" :type="rejection.cooling ? 'error' : 'warning'" :closable="false" show-icon class="mb-16px">
+        <template #title>
+          {{ rejection.cooling ? `入驻申请未通过，${rejection.until}以后可以再申请` : '上次入驻申请未通过，现在可以重新申请' }}
+          <ElButton link type="primary" @click="emit('open', rejection.no)">查看那次申请</ElButton>
+        </template>
+        原因：{{ rejection.reason }}
+      </ElAlert>
 
       <div v-if="catalog" class="fa-grid">
         <article v-for="t in catalog.tiers" :key="t.code" class="fa-tier" :class="`is-${t.code.toLowerCase()}`">
@@ -157,7 +181,7 @@ function goCenter() {
       </ElAlert>
     </template>
 
-    <ElDialog v-model="confirmVisible" title="免费申请成为合作伙伴" width="480px" append-to-body>
+    <ElDialog v-model="confirmVisible" title="免费申请成为合作伙伴" width="min(480px, 96vw)" append-to-body>
       <p class="fa-confirm">申请流程：① 填写合作伙伴资料 → ② 阅读并签署合作协议 → ③ 平台审核。全程免费，审核通过后即为基础合作伙伴。</p>
       <template #footer>
         <ElButton @click="confirmVisible = false">取消</ElButton>
@@ -170,6 +194,7 @@ function goCenter() {
 <style scoped lang="scss">
 .fa-intro {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -177,6 +202,12 @@ function goCenter() {
   margin-bottom: 16px;
   border-radius: 10px;
   background: var(--el-color-primary-light-9);
+
+  // 手机上放不下时，按钮 / 日期换到下一行，不把说明文字挤成一窄条
+  > div:first-child {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
 
   h3 {
     margin: 0;
@@ -194,7 +225,9 @@ function goCenter() {
   &__action {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
+    max-width: 100%;
     gap: 8px;
   }
 }

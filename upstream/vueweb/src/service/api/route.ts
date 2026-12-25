@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getServiceBaseURL } from '@/utils/service';
+import { syncExtFromMenu } from '@/utils/ext-name';
 import { isUserMenuPayload } from '@/router/server-menu-access';
 import { request } from '../request';
 import { getAuthorization } from '../request/shared';
@@ -27,6 +28,7 @@ export async function fetchGetUserMenu(signal?: AbortSignal): Promise<{
       return { data: null, error: new Error('menu response is invalid') };
     }
 
+    syncExtFromMenu((response.data as App.Menu.Config).menus);
     return { data: response.data as App.Menu.Config, error: null };
   } catch (error) {
     return { data: null, error };

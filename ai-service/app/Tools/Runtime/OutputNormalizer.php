@@ -16,7 +16,7 @@ class OutputNormalizer
     /**
      * @param  array<string, mixed>  $raw  模型给的 outputs
      * @param  array<string, mixed>  $confidence  模型给的 confidence
-     * @return array{outputs: array<string, mixed>, confidence: array<string, float>, warnings: list<string>}
+     * @return array{outputs: array<string, mixed>, confidence: array<string, float|null>, warnings: list<string>}
      */
     public function normalize(ToolDefinition $def, array $raw, array $confidence = []): array
     {
@@ -30,7 +30,12 @@ class OutputNormalizer
             $value = $this->one($p, $v, $w);
             $outputs[$p->key] = $value;
             $c = $confidence[$p->key] ?? null;
-            $conf[$p->key] = $value === null ? 0.0 : (is_numeric($c) ? max(0.0, min(1.0, (float) $c)) : 0.85);
+            // 没给把握度的：总开关开着时留空（显示「请核对」），关着照旧算 0.85
+            $conf[$p->key] = match (true) {
+                $value === null => ResultChecks::on() && $c === null ? null : 0.0,
+                is_numeric($c) => max(0.0, min(1.0, (float) $c)),
+                default => ResultChecks::on() ? null : 0.85,
+            };
             foreach ($w as $msg) {
                 $warnings[] = "「{$p->label}」{$msg}";
             }

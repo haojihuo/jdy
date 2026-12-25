@@ -70,7 +70,7 @@ final class ThemeRegistry
                     'preview' => is_array($j['preview'] ?? null) ? $j['preview'] : [],
                     'css' => $css,
                     'layout' => $layout !== null && is_file($layout) ? $layout : null,
-                ];
+                ] + self::template($j, $dir);
             }
         }
         ksort($out);
@@ -110,10 +110,43 @@ final class ThemeRegistry
     public function catalog(): array
     {
         return array_values(array_map(static function (array $t): array {
-            unset($t['dir'], $t['css'], $t['layout']);
+            unset($t['dir'], $t['css'], $t['layout'], $t['sections'], $t['motion'], $t['demo']);
 
             return $t;
         }, $this->all()));
+    }
+
+    /**
+     * 官网模板（契约 74）：只认平台自己的主题写的这几个字段，合作伙伴的主题写了也不认。
+     * sections 的版式文件只能在本主题目录或共用的 _kit 里，必须是 .blade.php。
+     *
+     * @return array<string, mixed>
+     */
+    private static function template(array $j, string $dir): array
+    {
+        if (($j['owner'] ?? 'platform') !== 'platform' || ($j['template'] ?? false) !== true) {
+            return [];
+        }
+        $views = [];
+        foreach ((array) ($j['sections'] ?? []) as $type => $rel) {
+            $path = is_string($rel) && str_ends_with($rel, '.blade.php')
+                ? (self::inside($dir, $rel, $dir) ?? (is_dir($dir.'/../_kit') ? self::inside($dir, $rel, $dir.'/../_kit') : null)) : null;
+            if ($path !== null) {
+                $views[(string) $type] = $path;
+            }
+        }
+        $words = static fn (string $k): array => array_values(array_filter((array) ($j[$k] ?? []), 'is_string'));
+
+        return [
+            'template' => true,
+            'scene' => (string) ($j['scene'] ?? ''),
+            'group' => (string) ($j['group'] ?? ''),
+            'styles' => $words('styles'),
+            'effects' => $words('effects'),
+            'sections' => $views,
+            'motion' => ($j['motion'] ?? false) === true,
+            'demo' => self::inside($dir, (string) ($j['demo'] ?? ''), $dir),
+        ];
     }
 
     /** 相对路径解析，且必须落在 $root 之内（theme.json 里写 ../../etc 不认） */

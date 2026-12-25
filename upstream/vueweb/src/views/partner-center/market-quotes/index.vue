@@ -201,7 +201,7 @@ onMounted(load);
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>询价与报价</h2>
+        <h2>客户询价</h2>
         <p>买家的定制需求在这里报价；买家接受后系统生成只对他可见的专属规格，下单、履约、结算与普通商品一致。</p>
       </div>
       <div class="pp-head__actions"><ElButton :icon="Refresh" @click="load">刷新</ElButton></div>

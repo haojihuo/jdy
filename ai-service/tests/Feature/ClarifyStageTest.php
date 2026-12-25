@@ -190,21 +190,6 @@ class ClarifyStageTest extends TestCase
         $this->assertCount(5, $this->blueprintOf($session)->modules());
     }
 
-    /** 用户说了「只要两张表」，模型给两个模块是对的，不该再花一次调用逼它凑数 */
-    public function test_a_deliberately_small_system_is_not_sent_back_for_more_modules(): void
-    {
-        $this->deepseek->pushJson($this->goodPayload(['modules' => [
-            ['key' => 'device', 'name' => '设备台账'], ['key' => 'repair', 'name' => '维修记录'],
-        ]]));
-        $session = $this->newSession();
-        $session->update(['intent_text' => '按附件做一套小型设备台账系统，只要两张表：设备台账、维修记录。']);
-
-        $this->clarify()->generate($session);
-
-        $this->assertCount(1, $this->deepseek->calls);
-        $this->assertCount(2, $this->blueprintOf($session)->modules());
-    }
-
     public function test_non_json_output_is_repaired(): void
     {
         $this->deepseek

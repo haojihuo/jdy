@@ -47,7 +47,7 @@ class ReportComposer
                 [],
                 static fn () => null,
                 // 不用 max：实测 max 会把 8192 个输出 token 全花在思考上，一个字的正文都不剩；报告正文长，给双倍输出额度
-                ['reasoning_effort' => 'high', 'max_tokens' => 16384, 'thinking' => true, 'hint' => false],
+                ['reasoning_effort' => 'high', 'max_tokens' => 16384, 'thinking' => true, 'hint' => false, 'raw_answer' => true],
             );
 
             $structure = $this->parseStructure($result['answer'], $report);

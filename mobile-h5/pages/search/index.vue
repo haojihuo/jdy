@@ -69,7 +69,6 @@ import {
 	buildApprovalSystemNameMap,
 	enrichApprovalListItems,
 	loadApprovalColumnNameMap,
-	rememberApprovalColumnNames,
 	loadPlatformUserNameMap
 } from '@/utils/approval/list-display.js'
 
@@ -184,7 +183,6 @@ function listOf(payload) {
 }
 
 async function approvalRows(payload) {
-	rememberApprovalColumnNames(listOf(payload))
 	const rows = listOf(payload).map((r) => ({
 		systemId: r.system_id || '',
 		columnId: r.column_id || '',

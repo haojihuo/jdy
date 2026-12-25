@@ -25,7 +25,7 @@ const jdyHasOwn = (target, key) => Object.prototype.hasOwnProperty.call(target, 
 
 const ENTRIES = {
 	'pc-form-engine.js': `
-export { applyDefaultFormulasToRuntimeModel, applyDefaultFormulasToSubformRows, resolveDefaultFormulaValue } from '@/views/form-designer/utils/default-value-formula-runtime';
+export { applyDefaultFormulasToRuntimeModel, applyDefaultFormulasToSubformRows, listDefaultFormulaInputIssues, resolveDefaultFormulaValue } from '@/views/form-designer/utils/default-value-formula-runtime';
 export { applyStaticDefaultToRecord, hasConfiguredFieldDefault, readDefaultFormulaText, readDefaultMode } from '@/views/form-designer/utils/default-value-utils';
 export { formulaSyntaxError } from '@/views/form-designer/utils/formula-syntax';
 export { computeFormulaUpdatesForFlatModel } from '@/features/formula-editor/runtime/apply-formulas-model';
@@ -33,7 +33,7 @@ export { orderFieldDependencies } from '@/features/formula-editor/runtime/formul
 export { scanFormulaReferences } from '@/features/formula-editor/utils/formula-atoms';
 `,
 	'pc-select-data-query.js': `
-export { buildSelectDataServerQuery, collectSelectDataFilterFormFieldValues } from '@/views/form-designer/utils/select-data-runtime-utils';
+export { buildLinkageServerQuery, buildSelectDataServerQuery, collectSelectDataFilterFormFieldValues } from '@/views/form-designer/utils/select-data-runtime-utils';
 `
 }
 

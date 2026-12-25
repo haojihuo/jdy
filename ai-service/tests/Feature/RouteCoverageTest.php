@@ -62,8 +62,7 @@ class RouteCoverageTest extends TestCase
         }
         // internal/usage ×2、managed-system-ids、import-runs ×4、sync-runs ×2、demo-runs、demo-data/rows
         // + W3 客户统计 internal/customer-stats ×3（routes/customer_stats.php）
-        // + D1（契约 37）AI 搭建凭证 internal/cube/tickets ×2（routes/cube_build.php）
-        // + XH（S19 M2）外部 AI 授权只读 internal/tools/consent（page-service 调）
+        // + 契约 37 搭建凭证 internal/cube/tickets ×2，+ XH 外部 AI 授权只读 internal/tools/consent（page-service 调）
         $this->assertSame(17, $internal);
     }
 

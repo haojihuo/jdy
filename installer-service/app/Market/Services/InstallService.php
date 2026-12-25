@@ -9,6 +9,8 @@ use App\Market\Ports\PortContext;
 use App\Market\Ports\PortFactory;
 use App\Market\Support\DeptPlaceholders;
 use App\Market\Support\PackageRepository;
+use App\Market\Support\UndoScope;
+use App\Market\Support\UsageCheck;
 use App\Support\InstallerException;
 use App\Tasks\TaskContext;
 use App\Tenant\TenantConnections;
@@ -55,6 +57,11 @@ class InstallService
             throw new InstallerException('VALIDATION_FAILED', '组合包要用 bundle_install', 422);
         }
         $this->guardTarget($company, $tk, $target, $operator, (bool) ($s['sandbox'] ?? false));
+        if (empty($s['sandbox'])) {
+            // 已经拿着企业锁：这里数的就是准数，两个安装不会一起挤进来
+            $usage = app(UsageCheck::class);
+            $usage->guard($company, $usage->demand($pkg, $tk), in_array($tk, ['into_system', 'onto_form'], true) ? (int) ($target['system_id'] ?? 0) : 0);
+        }
 
         [$roleBindings, $deptBindings] = DeptPlaceholders::splitBindings((array) ($s['bindings'] ?? []));
         $deptBindings += (array) ($s['dept_bindings'] ?? []);
@@ -122,6 +129,12 @@ class InstallService
             }
             $res = (new TemplateInstaller($registry, $assets))->install($pkg, $writer, $opt, $log);
             $res += ['system_id' => (int) ($opt['system_id'] ?? 0), 'pending_publish' => []];
+        }
+
+        if (($res['status'] ?? '') === 'partial' && empty($s['sandbox']) && UsageCheck::refusedByQuota((array) ($res['errors'] ?? []))) {
+            // 检查之后数量又被别处占掉：装了一半的全部撤掉，不留占着额度的半成品
+            $rb = (new PackageInstaller($registry, $assets))->rollback((array) $res['journal'], UndoScope::limit($writer, (array) $res['journal']));
+            $res = ['status' => 'failed', 'rollback' => $rb, 'installed_keys' => []] + $res;
         }
 
         $todo = [];

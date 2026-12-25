@@ -18,7 +18,7 @@
  *   GATEWAY_URL                       本机网关（拉取 /storage/... 这类相对地址用）
  *   GATEWAY_INTERNAL_TOKEN            网关调本服务时带的内部口令（X-Gateway-Internal-Token），与网关 .env 同值
  *   GATEWAY_TOKEN_ENFORCE             false（默认）= 口令不对只记日志；true = 拒绝。等网关带上口令后再打开
- *   WEBOFFICE_ACCESS_MODE             enforce（默认）= 只有创建人、企业超管和被授权的人能看能改；log = 只记日志，沿用旧规则（应急用）
+ *   WEBOFFICE_ACCESS_MODE             log（默认）= 只记日志，行为和以前一样；enforce = 只有创建人、企业超管和被授权的人能看能改（等电脑端「分享」按钮上线、用户同意后再开）
  *   WEBOFFICE_EDIT_POLICY             只在 ACCESS_MODE=log 时有用。company（默认）= 同企业成员都可编辑；creator = 只有创建者和管理员可编辑
  *   WEBOFFICE_READONLY_EXPORT         只读 token 是否允许下载 / 复制 / 打印，默认 false
  *   WPS_REQUIRE_APP_ID_HEADER         回调必须带 X-App-Id，默认 true
@@ -47,7 +47,7 @@ return [
     'gateway_token' => (string) env('GATEWAY_INTERNAL_TOKEN', ''),
     'gateway_token_enforce' => filter_var(env('GATEWAY_TOKEN_ENFORCE', false), FILTER_VALIDATE_BOOL),
 
-    'access_mode' => strtolower(trim((string) env('WEBOFFICE_ACCESS_MODE', 'enforce'))) === 'log' ? 'log' : 'enforce',
+    'access_mode' => strtolower(trim((string) env('WEBOFFICE_ACCESS_MODE', 'log'))) === 'enforce' ? 'enforce' : 'log',
     'edit_policy' => (string) env('WEBOFFICE_EDIT_POLICY', 'company'),
     'readonly_export' => filter_var(env('WEBOFFICE_READONLY_EXPORT', false), FILTER_VALIDATE_BOOL),
 

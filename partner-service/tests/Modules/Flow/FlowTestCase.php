@@ -43,27 +43,6 @@ abstract class FlowTestCase extends CoreTestCase
         }
     }
 
-    /** 种子里的协议只有名称没有正文（等平台填）；走完整流程的用例当作平台已经填好 */
-    protected function fillAgreements(string $content = '<p>测试协议正文</p>'): void
-    {
-        foreach (DB::table('pf_flow_versions')->get() as $v) {
-            $upd = [];
-            foreach (['graph_json', 'compiled_json'] as $col) {
-                $g = json_decode((string) $v->{$col}, true);
-                if (! is_array($g)) {
-                    continue;
-                }
-                foreach ($g['nodes'] ?? [] as $k => $n) {
-                    if (! empty($n['config']['agreement'])) {
-                        $g['nodes'][$k]['config']['agreement']['content'] = $content;
-                    }
-                }
-                $upd[$col] = json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            }
-            DB::table('pf_flow_versions')->where('id', $v->id)->update($upd);
-        }
-    }
-
     /** 企业端请求（A 的网关头） */
     protected function co(string $method, string $uri, array $body = [], int $company = self::CO, int $user = 10, string $role = 'super_admin', array $headers = []): TestResponse
     {
@@ -137,33 +116,6 @@ abstract class FlowTestCase extends CoreTestCase
         $this->review($i->instance_no)->assertOk();
 
         return [$mid, $i->instance_no];
-    }
-
-    /** 恢复流程：表单 → 自建缴费单（保证金 10000）→ 审核 → 通过 */
-    protected function startCustomPayment(): string
-    {
-        $this->adm('POST', 'flows', ['flow_code' => 'T_LOST', 'name' => '测试丢单号', 'purpose' => 'reactivate'])->assertStatus(201);
-        $graph = ['nodes' => [
-            ['id' => 'start', 'type' => 'start', 'name' => '开始'],
-            ['id' => 'f', 'type' => 'form', 'name' => '原因', 'config' => ['fields' => [['id' => 'r', 'code' => 'r', 'label' => '原因', 'type' => 'input_text', 'required' => true]]]],
-            ['id' => 'pay', 'type' => 'payment', 'name' => '缴费', 'config' => ['fee_source' => 'custom', 'items' => [
-                ['fee_kind' => 'deposit', 'name' => '保证金', 'wallet_type' => 'DEPOSIT', 'amount' => ['source' => 'fixed', 'cents' => 10000]],
-            ]]],
-            ['id' => 'rv', 'type' => 'review', 'name' => '审核', 'config' => ['post_code' => 'PARTNER_REVIEW', 'mode' => 'any']],
-            ['id' => 'end', 'type' => 'end_pass', 'name' => '通过'],
-        ], 'edges' => [
-            ['source' => 'start', 'target' => 'f'], ['source' => 'f', 'target' => 'pay'], ['source' => 'pay', 'target' => 'rv', 'port' => 'paid'],
-            ['source' => 'rv', 'target' => 'end', 'port' => 'pass'],
-        ]];
-        $this->adm('PUT', 'flows/T_LOST/draft', ['graph' => $graph])->assertOk();
-        $this->adm('POST', 'flows/T_LOST/publish')->assertOk();
-        $this->adm('PUT', 'bindings', ['items' => [['role_type_code' => 'SW_SP', 'purpose' => 'reactivate', 'flow_code' => 'T_LOST']]])->assertOk();
-        $mid = $this->activeMembership(self::CO);
-        DB::table('pt_memberships')->where('id', $mid)->update(['status' => 'SUSPENDED']);
-        $no = (string) $this->co('POST', 'flow/applications', ['purpose' => 'reactivate', 'role_type_code' => 'SW_SP', 'membership_id' => $mid])->assertStatus(201)->json('data.instance_no');
-        $this->submitCurrent($no, ['values' => ['r' => '恢复']])->assertOk();
-
-        return $no;
     }
 
     protected function tick(): array

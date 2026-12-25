@@ -27,3 +27,8 @@ test('余额退回客户：线上渠道原路退，对公的要财务线下打�
     assert.match(refundDoneText(row, '¥1.00'), /请财务线下转回/);
   }
 });
+
+test('汇付扫码也是线上渠道；老版本接口不返回 kind 时按余额退回处理', () => {
+  assert.match(refundConfirmText({ kind: 'PAYOUT', channel: 'HUIFU' }, '甲', '¥1.00'), /原路退回客户付款用的扫码支付/);
+  assert.match(refundConfirmText({ channel: 'ALIPAY' }, '甲', '¥1.00'), /原路退回客户付款用的支付宝。已开通的套餐和资源包不受影响/);
+});

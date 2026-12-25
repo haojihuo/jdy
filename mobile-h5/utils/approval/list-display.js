@@ -95,16 +95,6 @@ export async function loadPlatformUserNameMap(cache = {}) {
 const systemColumnPayloadCache = new Map()
 /** @type {Map<string, Promise<any>>} */
 const systemColumnFetchInflight = new Map()
-/** 审批接口随单据带回来的栏目名。有它就不必再查栏目列表——那个接口普通员工没权限，每次都白回一个 403 */
-const knownColumnNames = new Map()
-
-/** 记下审批接口返回里的栏目名（待办、已办、我发起的、详情都带 column_name） */
-export function rememberApprovalColumnNames(rows = []) {
-	for (const row of rows) {
-		const name = String(row?.column_name ?? '').trim()
-		if (name && row.system_id && row.column_id) knownColumnNames.set(`${row.system_id}:${row.column_id}`, name)
-	}
-}
 
 // 换人 / 换企业：人名和栏目名都不能沿用上一个人的
 onSessionReset(() => {
@@ -113,7 +103,6 @@ onSessionReset(() => {
 	platformUserNameMapPromise = null
 	systemColumnPayloadCache.clear()
 	systemColumnFetchInflight.clear()
-	knownColumnNames.clear()
 })
 
 async function fetchSystemColumnsCached(systemId) {
@@ -154,7 +143,6 @@ export async function loadApprovalColumnNameMap(pairs = [], cache = {}) {
 		const columnId = String(pair.columnId ?? '')
 		if (!systemId || !columnId) continue
 		const key = `${systemId}:${columnId}`
-		if (!map[key] && knownColumnNames.has(key)) map[key] = knownColumnNames.get(key)
 		if (map[key]) continue
 		if (!bySystem.has(systemId)) bySystem.set(systemId, new Set())
 		bySystem.get(systemId).add(columnId)

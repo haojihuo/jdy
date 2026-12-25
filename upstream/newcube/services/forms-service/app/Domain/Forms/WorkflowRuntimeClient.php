@@ -180,6 +180,8 @@ class WorkflowRuntimeClient
         int $systemId,
         string $formInstanceId,
         array $formData,
+        bool $resync = false, // jdy2-base: 不是这个人改的，只是把审批里的旧值补成单子上的
+        array $serverFields = [], // jdy2-auto: 由服务端算出来的公式字段，审批人没有权限也要同步
     ): array {
         $baseUrl = rtrim((string) config('services.workflow.url', ''), '/');
         if ($baseUrl === '') {
@@ -199,7 +201,7 @@ class WorkflowRuntimeClient
                     'system_id' => $systemId,
                     'form_instance_id' => $formInstanceId,
                     'form_data' => $formData,
-                ]);
+                ] + ($resync ? ['resync' => true] : []) + ($serverFields !== [] ? ['server_field_ids' => $serverFields] : []));
 
             if (! $response->successful()) {
                 Log::warning('workflow_runtime.sync_form_data_failed', [

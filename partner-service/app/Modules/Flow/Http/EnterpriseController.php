@@ -145,9 +145,10 @@ class EnterpriseController extends FlowController
     {
         $i = $this->ownInstance($r, $no);
         $this->requireInstanceStaff($r, $i, self::WRITE_ROLES);
-        $in = $r->validate(['data' => 'present|array', 'rev' => 'required|integer|min:0']);
+        // client_id：这个页面的随机标识，只用来认出「上次其实存上了、页面没收到回包」的重发
+        $in = $r->validate(['data' => 'present|array', 'rev' => 'required|integer|min:0', 'client_id' => 'nullable|string|max:64']);
 
-        return Api::ok($this->engine->saveDraft($i, $runId, $in['data'], (int) $in['rev'], $this->actor($r)));
+        return Api::ok($this->engine->saveDraft($i, $runId, $in['data'], (int) $in['rev'], $this->actor($r), $in['client_id'] ?? null));
     }
 
     public function submit(Request $r, string $no, int $runId): JsonResponse

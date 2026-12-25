@@ -21,6 +21,7 @@ final class Renewals
 
     public function renew(object $l, int $userId, ?int $skuId = null, int $qty = 1): array
     {
+        \App\Modules\Refund\Services\RefundPrep::assertNotHolding([(int) $l->id]);
         if (! in_array($l->state, ['ACTIVE', 'GRACE', 'READONLY', 'SUSPENDED', 'TRIAL_FROZEN', 'EXPIRED'], true) || ! in_array($l->type, ['SUBSCRIPTION', 'TRIAL'], true)) {
             throw MarketException::stateConflict((string) $l->state, ['ACTIVE', 'GRACE', 'READONLY', 'SUSPENDED', 'TRIAL_FROZEN'], '只有订阅 / 试用授权能续费');
         }

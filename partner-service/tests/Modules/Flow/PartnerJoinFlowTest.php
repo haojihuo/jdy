@@ -9,7 +9,6 @@ class PartnerJoinFlowTest extends FlowTestCase
 {
     public function test_free_join_flow_activates_basic_partner_without_payment(): void
     {
-        $this->fillAgreements();
         $r = $this->co('POST', 'memberships', ['role_type_code' => 'PARTNER', 'plan_code' => 'PT_BASIC'])->assertStatus(201);
         $mid = (int) $r->json('data.membership.id');
         $i = DB::table('pf_instances')->where('membership_id', $mid)->first();

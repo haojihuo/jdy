@@ -331,7 +331,24 @@ function buildSelectDataServerQuery(ctx) {
     }
   };
 }
+function buildLinkageServerQuery(ctx) {
+  var _a;
+  const { sourceItem, ...rest } = ctx;
+  const label = String((_a = sourceItem.label) != null ? _a : "");
+  const column = { key: serverFieldKey(sourceItem), label, fieldItem: sourceItem };
+  const subformFieldId = sourceItem.subform_field_id;
+  return buildSelectDataServerQuery({
+    ...rest,
+    groups: [
+      subformFieldId ? { kind: "subform", label, subformFieldId, columns: [column] } : { kind: "root", column }
+    ],
+    // 不指定排序字段时，服务端按创建先后倒序
+    sortField: "",
+    sortOrder: "desc"
+  });
+}
 export {
+  buildLinkageServerQuery,
   buildSelectDataServerQuery,
   collectSelectDataFilterFormFieldValues
 };

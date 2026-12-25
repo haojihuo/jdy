@@ -21,6 +21,9 @@ import PropertyRow from '../shared/property-row.vue';
 import PropertySwitch from '../shared/property-switch.vue';
 import DefaultValueFormulaDialog from './default-value-formula-dialog.vue';
 import DefaultValueLinkageDialog from './default-value-linkage-dialog.vue';
+import FormulaAssistDialog from '@/views/formula-assist/formula-assist-dialog.vue';
+import { supportsFormulaAssist } from '@/views/formula-assist/samples';
+import type { CreateFieldAfterFn } from '../property-types';
 
 defineOptions({ name: 'PropDefaultValue' });
 
@@ -29,6 +32,7 @@ const props = defineProps<{
   allFields: FieldSchema[];
   updateValue: (path: string, value: unknown) => void;
   systemId?: number;
+  createFieldAfter?: CreateFieldAfterFn;
   columnId?: number;
 }>();
 
@@ -40,6 +44,7 @@ const modeOptions: Array<{ label: string; value: DefaultValueMode }> = [
 
 const linkageDialogOpen = ref(false);
 const formulaDialogOpen = ref(false);
+const assistOpen = ref(false);
 
 const mode = computed<DefaultValueMode>({
   get: () => {
@@ -149,6 +154,11 @@ function onFormulaConfirm(formulaText: string): void {
   // 存储收敛到 defaultFormulaText，遗留字段清空避免两处并存
   props.updateValue('specialSettings.formulaText', '');
 }
+
+function onAssistConfirm(formulaText: string): void {
+  if (mode.value !== 'formula') mode.value = 'formula';
+  onFormulaConfirm(formulaText);
+}
 </script>
 
 <template>
@@ -163,6 +173,17 @@ function onFormulaConfirm(formulaText: string): void {
         />
       </ElSelect>
     </PropertyRow>
+
+    <div v-if="supportsFormulaAssist(field)">
+    <ElButton
+      class="prop-default-value__action-btn prop-default-value__assist"
+      type="primary"
+      plain
+      @click="assistOpen = true"
+    >
+      用一句话设置
+    </ElButton>
+    </div>
 
     <template v-if="mode === 'custom'">
       <PropertyRow v-if="showTextInput" label="" layout="stacked">
@@ -250,6 +271,15 @@ function onFormulaConfirm(formulaText: string): void {
       :system-id="systemId"
       :column-id="columnId"
       @confirm="onLinkageConfirm"
+    />
+
+    <FormulaAssistDialog
+      v-if="supportsFormulaAssist(field)"
+      v-model="assistOpen"
+      :field="field"
+      :all-fields="allFields"
+      :create-field-after="createFieldAfter"
+      @confirm="onAssistConfirm"
     />
 
     <DefaultValueFormulaDialog

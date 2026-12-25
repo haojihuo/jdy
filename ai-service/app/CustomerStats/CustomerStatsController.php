@@ -282,11 +282,11 @@ class CustomerStatsController
     private function buildTool(int $cid, int $id): JsonResponse
     {
         if (! $this->db->has('ai_tools')) {
-            return StatsApi::error('NOT_FOUND', '小工具不存在', 404);
+            return StatsApi::error('NOT_FOUND', \App\Extensions\Wording::of('小工具不存在'), 404);
         }
         $tool = DB::table('ai_tools')->where('company_id', $cid)->where('id', $id)->first();
         if ($tool === null) {
-            return StatsApi::error('NOT_FOUND', '小工具不存在', 404);
+            return StatsApi::error('NOT_FOUND', \App\Extensions\Wording::of('小工具不存在'), 404);
         }
         $raw = null;
         $from = 'draft';

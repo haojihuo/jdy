@@ -37,5 +37,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        \App\Support\Jdy2\UpstreamDown::register($exceptions); // jdy2: 上游连不上、超时统一给中文提示
     })->create();

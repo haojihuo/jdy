@@ -4,10 +4,6 @@
 			<view class="widget-loading__line" />
 			<view class="widget-loading__line widget-loading__line--short" />
 		</view>
-		<view v-else-if="state.error && state.refused" class="widget-error widget-error--refused">
-			<text class="widget-head__title">{{ widget.title || '未命名组件' }}</text>
-			<text class="widget-error__text">{{ state.error }}</text>
-		</view>
 		<view v-else-if="state.error" class="widget-error" @click="emit('retry')">
 			<text class="widget-error__text">{{ state.error }}</text>
 			<text class="widget-error__retry">点击重试</text>
@@ -144,8 +140,6 @@
 			<text class="widget-head__title">{{ widget.title }}</text>
 			<text class="widget-empty">移动端暂不支持该组件</text>
 		</template>
-		<!-- 网关说明有些数没显示（只给总合计等），和电脑端图表下的提示一样 -->
-		<text v-if="state.notice && !state.loading && !state.error" class="widget-notice">{{ state.notice }}</text>
 	</view>
 </template>
 
@@ -523,24 +517,6 @@ onUnmounted(() => {
 	margin-top: 8rpx;
 	font-size: 26rpx;
 	color: #2563eb;
-}
-
-.widget-error--refused {
-	text-align: left;
-	padding-top: 0;
-}
-
-.widget-error--refused .widget-head__title {
-	display: block;
-	margin-bottom: 12rpx;
-}
-
-.widget-notice {
-	display: block;
-	margin-top: 12rpx;
-	font-size: 22rpx;
-	line-height: 1.5;
-	color: #94a3b8;
 }
 
 .metric-body {

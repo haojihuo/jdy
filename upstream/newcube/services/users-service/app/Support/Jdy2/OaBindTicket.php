@@ -17,6 +17,12 @@ final class OaBindTicket
 {
     private const MAX_TRIES = 5;
 
+    /** 取走票据。Cache::pull 是先读后删，两个人同时交同一张会都拿到（XG）；抢不到锁的当票据已用掉 */
+    public static function take(string $cacheKey): mixed
+    {
+        return Cache::lock($cacheKey.':take', 10)->get(static fn (): mixed => Cache::pull($cacheKey)) ?: null;
+    }
+
     /**
      * @template T
      *

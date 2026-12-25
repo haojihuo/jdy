@@ -189,8 +189,15 @@ export function rejectTransfer(no: string, reason: string) {
   return post<unknown>(`/transfers/${encodeURIComponent(no)}/reject`, { reason });
 }
 
+/** toBalance：套餐 / 资源包的订单退款是不是退到企业余额并收回权益（平台开关；老版本计费服务不返回 = 不是） */
 export async function fetchRefunds(query: ReviewQuery) {
-  return paged<BillingRefund>(await get('/refunds', query));
+  const raw = await get<{ order_refund_to_balance?: boolean }>('/refunds', query);
+  return { ...paged<BillingRefund>(raw), toBalance: raw?.order_refund_to_balance === true };
+}
+
+/** 套餐 / 资源包订单退款试算 */
+export function fetchOrderRefundPreview(companyId: number, orderNo: string) {
+  return get<Api.BillingAdmin.OrderRefundPreview>('/refunds/order-preview', { company_id: companyId, order_no: orderNo });
 }
 
 export function createRefund(input: Api.BillingAdmin.RefundInput) {
@@ -319,6 +326,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   f_page_assist: '页面助手',
   f_data_factory: '数据工厂',
   f_docgen: '单据生成',
+  f_docgen_custom: '自建生成规则',
+  f_df_external: '外部数据源（连数据库、传文件）',
   f_weboffice: '在线文档',
   f_survey: '问卷',
   f_message_push: '消息推送',

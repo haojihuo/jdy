@@ -218,8 +218,7 @@ class SafetyProductionAcceptanceTest extends TestCase
      */
     private function baselineForms(string $user): array
     {
-        // 标准档（「一套系统」）给的是完整蓝本；精简档给的是第一期那几张
-        $section = explode('行业蓝本给出的表单清单', $user)[1] ?? explode('第一期这个模块要建的表单', $user)[1] ?? '';
+        $section = explode('行业蓝本给出的表单清单', $user)[1] ?? '';
         $section = explode('同一套系统里的其他模块', $section)[0];
 
         // flow_form 那一行写的是「（flow_form（带审批））」，括号是嵌套的，别用 [^）]
@@ -320,7 +319,6 @@ class SafetyProductionAcceptanceTest extends TestCase
         // ① 一句话建会话，路由当场就把它交给了安全生产专家
         $created = $this->withHeaders($this->headers())
             ->postJson('/api/v1/ai/sessions', [
-                // 改造前的原句（product/45）：没说「完整」，要的是一套系统，就按行业完整体系建
                 'intent_text' => '我是一家化工厂，要一套安全生产管理系统',
                 'mode' => 'studio',
             ])
@@ -376,7 +374,7 @@ class SafetyProductionAcceptanceTest extends TestCase
             ->json('data');
         $this->assertContains('say', array_column($messages, 'kind'));
         $this->assertContains('thinking', array_column($messages, 'kind'));
-        $this->assertNotEmpty(array_filter($messages, static fn (array $m): bool => str_contains((string) $m['content'], '目录排好了')));
+        $this->assertNotEmpty(array_filter($messages, static fn (array $m): bool => str_contains((string) $m['content'], '目录已生成完毕')));
 
         $this->withHeaders($this->headers())
             ->postJson("/api/v1/ai/sessions/{$id}/confirm")

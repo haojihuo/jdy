@@ -4,6 +4,9 @@ import { ElAlert, ElButton, ElDialog, ElIcon, ElInput, ElMessage, ElUpload, type
 import { Close, MagicStick, Plus } from '@element-plus/icons-vue';
 import { type AiToolDraftResult, draftAiTool, toolErrorMessage } from '@/service/api/ai-tools';
 import { sendKeyHint, trySend } from '@/utils/jdy2-send-key';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '../shared/no-secret.vue';
+import { SAMPLE_ACCEPT, SAMPLE_MAX_COUNT, useSamplePhotos } from '../shared/sample-image';
 
 /**
  * 「AI 生成」小工具：说一句话（可附 1～3 张样例图）→ 后端生成一份定义 → 交给搭建器让人改完再保存。
@@ -19,11 +22,10 @@ const emit = defineEmits<{
   (e: 'drafted', result: AiToolDraftResult): void;
 }>();
 
-type ImgItem = { name: string; dataUrl: string };
-
 const brief = ref('');
 const outputsHint = ref('');
-const images = ref<ImgItem[]>([]);
+/** 样例图先传文件，只把地址发给后台（整张图的编码后台不收） */
+const { photos: images, add: addImages, upload: retryImage, remove: removeImage, clear: clearImages } = useSamplePhotos(() => SAMPLE_MAX_COUNT);
 const generating = ref(false);
 const errorText = ref('');
 
@@ -34,7 +36,7 @@ const EXAMPLES = [
   '上传现场照片，描述隐患、判断类别和风险等级、给出整改建议',
 ];
 
-const canGo = computed(() => brief.value.trim().length >= 4 && !generating.value);
+const canGo = computed(() => brief.value.trim().length >= 4 && !generating.value && images.value.every((i) => i.state === 'done'));
 
 watch(
   () => props.visible,
@@ -47,17 +49,8 @@ watch(
 );
 
 function onPick(file: UploadFile) {
-  const raw = file.raw;
-  if (!raw) return;
-  if (raw.size > 10 * 1024 * 1024) {
-    ElMessage.warning('图片超过 10MB');
-    return;
-  }
-  const reader = new FileReader();
-  reader.onload = () => {
-    images.value = [...images.value, { name: raw.name, dataUrl: String(reader.result) }].slice(0, 3);
-  };
-  reader.readAsDataURL(raw);
+  const problem = file.raw ? addImages([file.raw]) : '';
+  if (problem) ElMessage.warning(problem);
 }
 
 async function generate() {
@@ -67,14 +60,14 @@ async function generate() {
   try {
     const result = await draftAiTool({
       brief: brief.value.trim(),
-      sample_images: images.value.map((i) => i.dataUrl),
+      sample_images: images.value.map((i) => i.url),
       outputs_hint: outputsHint.value.trim() || undefined,
     });
     emit('drafted', result);
     emit('update:visible', false);
     brief.value = '';
     outputsHint.value = '';
-    images.value = [];
+    clearImages();
   } catch (error) {
     errorText.value = toolErrorMessage(error, '生成失败');
   } finally {
@@ -84,7 +77,7 @@ async function generate() {
 </script>
 
 <template>
-  <ElDialog :model-value="visible" title="AI 生成小工具" width="640px" :close-on-click-modal="!generating" destroy-on-close @update:model-value="emit('update:visible', $event)">
+  <ElDialog :model-value="visible" :title="extName.talk" width="640px" :close-on-click-modal="!generating" destroy-on-close @update:model-value="emit('update:visible', $event)">
     <p class="ad-tip">
       说清楚三件事：使用者会<b>给什么</b>（拍什么照片、填什么文字）、AI 要<b>做什么</b>、结果要<b>填到哪些字段</b>。生成的是一份草稿，打开搭建器后还能调整字段、对话修改，确认无误再发布。
     </p>
@@ -99,7 +92,10 @@ async function generate() {
       placeholder="例如：拍灭火器铭牌和压力表，读出规格型号、有效期，判断压力是否正常"
       @keydown="(e: Event) => trySend(e, generate)"
     />
-    <div class="ad-keytip">{{ sendKeyHint() }}</div>
+    <div class="ad-under">
+      <NoSecret />
+      <div class="ad-keytip">{{ sendKeyHint() }}</div>
+    </div>
 
     <div class="ad-examples">
       <span class="ad-examples__label">试试：</span>
@@ -114,11 +110,13 @@ async function generate() {
     <div class="ad-row">
       <div class="ad-row__label">样例图<span>（选填，最多 3 张；给了图，字段就按图上实际有的来定）</span></div>
       <div class="ad-images">
-        <div v-for="(img, idx) in images" :key="idx" class="ad-image">
-          <img :src="img.dataUrl" :alt="img.name" />
-          <button type="button" class="ad-image__rm" :disabled="generating" :aria-label="`移除「${img.name}」`" @click="images.splice(idx, 1)"><ElIcon><Close /></ElIcon></button>
+        <div v-for="img in images" :key="img.uid" class="ad-image">
+          <img :src="img.preview" :alt="img.name" />
+          <span v-if="img.state === 'uploading'" class="ad-image__state" role="status">上传中…</span>
+          <button v-else-if="img.state === 'failed'" type="button" class="ad-image__state" @click="retryImage(img.uid)">没传上，点这里重传</button>
+          <button type="button" class="ad-image__rm" :disabled="generating" :aria-label="`移除「${img.name}」`" @click="removeImage(img.uid)"><ElIcon><Close /></ElIcon></button>
         </div>
-        <ElUpload v-if="images.length < 3" :auto-upload="false" :show-file-list="false" accept="image/*" :disabled="generating" :on-change="onPick">
+        <ElUpload v-if="images.length < SAMPLE_MAX_COUNT" :auto-upload="false" :show-file-list="false" :accept="SAMPLE_ACCEPT" :disabled="generating" :on-change="onPick">
           <div class="ad-image ad-image--add">
             <ElIcon><Plus /></ElIcon>
             选择图片
@@ -149,6 +147,13 @@ async function generate() {
     font-weight: 500;
     color: #1a2233;
   }
+}
+
+.ad-under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  justify-content: space-between;
 }
 
 .ad-keytip {
@@ -267,7 +272,22 @@ async function generate() {
   }
 }
 
+.ad-image__state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: #fff;
+  background: rgb(16 24 40 / 55%);
+  border: none;
+}
+
 .ad-image__rm {
+  z-index: 1;
   position: absolute;
   top: 4px;
   right: 4px;

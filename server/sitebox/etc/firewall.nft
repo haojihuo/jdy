@@ -1,0 +1,64 @@
+#!/usr/sbin/nft -f
+# 官网机防火墙（由 install.sh 生成，别手改）。只管自己这张表，不清别人的规则。
+table inet sitebox
+delete table inet sitebox
+table inet sitebox {
+    # CDN 回源 IP 名单：由 sitebox-activate 按平台下发的名单更新。空 = 80 / 443 谁都进不来
+    set cdn4 { type ipv4_addr; flags interval; auto-merge; }
+    set cdn6 { type ipv6_addr; flags interval; auto-merge; }
+    set ssh4 { type ipv4_addr; flags interval; auto-merge; @SSH4@ }
+    set probe4 { type ipv4_addr; flags interval; auto-merge; @PROBE4@ }
+    set ssh6 { type ipv6_addr; flags interval; auto-merge; @SSH6@ }
+    # 平台自己的地址：除了下面写明的那一个「转发目标:端口」，一律不许主动去连
+    set platform4 { type ipv4_addr; flags interval; auto-merge; @PLATFORM4@ }
+    set private4 { type ipv4_addr; flags interval; auto-merge; elements = { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } }
+    set private6 { type ipv6_addr; flags interval; auto-merge; elements = { fc00::/7, fe80::/10, ff00::/8 } }
+    set dns4 { type ipv4_addr; @DNS4@ }
+    set dns6 { type ipv6_addr; @DNS6@ }
+    # 内网里的系统更新源（云厂商镜像自带的那种）：装机时查出来的，只给 root 和 apt 用
+    set mirror4 { type ipv4_addr; @MIRROR4@ }
+
+    counter web_seen { }
+
+    chain from_outside {
+        type filter hook input priority filter; policy drop;
+        iif lo accept
+        ct state established,related accept
+        ct state invalid drop
+        meta l4proto ipv6-icmp accept
+        icmp type { echo-request, destination-unreachable, time-exceeded, parameter-problem } limit rate 20/second accept
+        udp sport 67 udp dport 68 accept
+        ip saddr @ssh4 tcp dport @SSH_PORT@ accept
+        ip6 saddr @ssh6 tcp dport @SSH_PORT@ accept
+        # 只计数：外面连不上时，看这里有没有增加就知道包到没到这台机器（install.sh probe）
+        tcp dport @WEB_PORTS@ tcp flags & (syn | ack) == syn counter name web_seen
+        # 平台「测试连接」敲端口用：nginx 那边仍按 CDN 名单断开，拿不到内容
+        ip saddr @probe4 tcp dport @WEB_PORTS@ accept
+        ip saddr @cdn4 tcp dport @WEB_PORTS@ accept
+        ip6 saddr @cdn6 tcp dport @WEB_PORTS@ accept
+    }
+    chain pass_through { type filter hook forward priority filter; policy drop; }
+    chain to_outside {
+        type filter hook output priority filter; policy drop;
+        ct state established,related accept
+        # 规则第一次生效时，已经开着的 SSH（正在装机的这一条）还没被跟踪，回包会被当成「新连接」：放行回包，但不放行主动发起（纯 SYN）
+        ip daddr @ssh4 tcp sport @SSH_PORT@ tcp flags & (syn | ack) != syn accept
+        ip6 daddr @ssh6 tcp sport @SSH_PORT@ tcp flags & (syn | ack) != syn accept
+        # 转发员：只能连平台的那一个地址和端口
+        meta skuid "sitebox-relay" ip daddr @RELAY_IP@ tcp dport @RELAY_PORT@ accept
+        # 网站程序、收货员、同步账号：任何主动连接都不许（连本机的 DNS 都不行）
+        meta skuid { "www-data", "sitebox-relay", "sitebox-apply", "sitebox-sync" } drop
+        oif lo accept
+        meta l4proto ipv6-icmp accept
+        udp sport 68 udp dport 67 meta skuid { 0, "systemd-network" } accept
+        ip daddr @dns4 meta l4proto { tcp, udp } th dport { 53, 853 } accept
+        ip6 daddr @dns6 meta l4proto { tcp, udp } th dport { 53, 853 } accept
+        ip daddr @mirror4 tcp dport { 80, 443 } meta skuid { 0, "_apt" } accept
+        ip daddr @private4 counter drop
+        ip6 daddr @private6 counter drop
+        ip daddr @platform4 counter drop
+        udp dport 123 accept
+        tcp dport { 80, 443 } meta skuid { 0, "_apt" } accept
+        counter drop
+    }
+}

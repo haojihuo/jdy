@@ -124,7 +124,8 @@ class FieldRules implements PrecheckRule
 
         foreach ($subforms as $label => $same) {
             if (count($same) > 1) {
-                $report->add(PrecheckIssue::error(
+                // 平台照样能建、数据也不会串，只是不好认：提醒，不拦发布
+                $report->add(PrecheckIssue::warning(
                     $this->category(),
                     'field.subform_duplicate',
                     "表单「{$formName}」里有 ".count($same)." 张都叫「{$label}」的明细表，填的人分不清该填哪张。",
@@ -160,7 +161,8 @@ class FieldRules implements PrecheckRule
         }
 
         if ($dataBearing < self::MIN_FIELDS) {
-            $report->add(PrecheckIssue::error(
+            // 小系统的单子可以就两三项，提醒就够，不拦发布
+            $report->add(PrecheckIssue::warning(
                 $this->category(),
                 'field.too_few',
                 "表单「{$formName}」只有 {$dataBearing} 个可录入字段，不足以支撑业务。",
@@ -300,7 +302,9 @@ class FieldRules implements PrecheckRule
         $options = $field['specialSettings']['options'] ?? [];
 
         if (! is_array($options) || count($options) < 2) {
-            $report->add(PrecheckIssue::error(
+            // 一个选项还能填（只是没得选）；一个都没有，必填时单子就交不上来
+            $level = is_array($options) && count($options) === 1 ? 'warning' : 'error';
+            $report->add(PrecheckIssue::{$level}(
                 $this->category(),
                 'field.options_missing',
                 "表单「{$formName}」的选项字段「{$label}」只有 ".(is_array($options) ? count($options) : 0).' 个选项。',

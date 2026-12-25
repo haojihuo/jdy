@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { ElAlert, ElButton, ElCard, ElMessage, ElResult, ElSkeleton, ElTag } from 'element-plus';
 import { isWebsiteMockMode } from '@/service/api/website';
 import { useWebsite } from './use-website';
+import { useReleaseStore } from '@/store/modules/data-release'; // jdy2-release: site import
 import { WEBSITE_ROUTES } from './website-view';
 
 /**
@@ -22,6 +23,7 @@ const banner = computed<{ type: 'error' | 'warning' | 'info'; text: string } | n
   const s = state.site;
   if (!s) return null;
   if (s.offline) return { type: 'error', text: `官网已被平台下线，公开访问已失效${s.offline_reason ? `：${s.offline_reason}` : ''}。如有疑问请联系平台。` };
+  if (s.maintenance && useReleaseStore().me) return { type: 'warning', text: `官网显示「维护中」${s.maintenance_reason ? `（${s.maintenance_reason}）` : ''}：企业停用或欠费，恢复后自动上线。` };
   if (s.maintenance) return { type: 'warning', text: `官网显示「维护中」${s.maintenance_reason ? `（${s.maintenance_reason}）` : ''}：企业停用或欠费，恢复后自动上线，数据不会删除。` };
   if (s.review_status === 'pending') return { type: 'info', text: '最近一次发布正在等平台内容审核，审核通过后自动上线。' };
   if (s.review_status === 'rejected') return { type: 'warning', text: `最近一次发布未通过平台审核${s.review_reason ? `：${s.review_reason}` : ''}。改好后重新发布即可。` };

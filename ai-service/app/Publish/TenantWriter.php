@@ -823,6 +823,7 @@ class TenantWriter
                 $this->failureMessage($response),
                 $response->status(),
                 is_string($response->json('code')) ? $response->json('code') : null,
+                is_array($response->json('data')) ? $response->json('data') : [],
             );
         }
 

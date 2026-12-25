@@ -84,9 +84,8 @@ const localRows = computed<CheckRow[]>(() => {
   return rows;
 });
 
-// 服务端的 message 已是中文，放在标题里；code（required、invalid 这类）是给程序看的英文代码，不显示（RT3 第三轮，OB 交接单第十四节）
 const serverRows = computed<CheckRow[]>(() =>
-  (check.value?.problems || []).map((p) => ({ title: p.message || '有一项没通过，请按「去处理」检查', level: p.level === 'warn' ? 'warn' : 'fail', message: '', fix: fixRouteFor(p.path || '') })),
+  (check.value?.problems || []).map((p) => ({ title: p.message, level: p.level === 'warn' ? 'warn' : 'fail', message: p.code, fix: fixRouteFor(p.path || '') })),
 );
 
 /** 服务端说的为准：同一件事本地也报了（ICP / 留言），只留服务端那条 */
@@ -377,7 +376,7 @@ function go(name: string): void {
           </div>
           <p class="pb-muted">
             {{ state.site.status === 'published' ? '已上线，访客现在能打开。' : '还没上线：发布后这个地址才能访问。' }}
-            当前只提供平台地址，绑定自有域名在二期开放。
+            想用自己的网址，请到「官网 → 域名」绑定。
           </p>
           <template v-if="!slugEditing">
             <div class="pb-slug">

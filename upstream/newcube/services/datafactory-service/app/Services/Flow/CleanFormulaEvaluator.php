@@ -50,6 +50,9 @@ final class CleanFormulaEvaluator
         return $out;
     }
 
+    /** @var array{0: string, 1: array<string, mixed>, 2: mixed}|null 刚算过的开头那个函数，紧接着算整段时直接用，不重复算 */
+    private ?array $leading = null;
+
     private int $pos = 0;
 
     private string $str = '';
@@ -71,7 +74,107 @@ final class CleanFormulaEvaluator
             return $expr;
         }
 
+        if (self::usesAmpersand($expr) && ! $this->isPlainTextLiteral($expr)) {
+            return ''; // 保存、发布、运行前都会提示；这里和表单一样留空，不算出错数
+        }
+
         return $this->evaluateWithArithmetic($expr, $row);
+    }
+
+    /** 公式里用了 & 连接文字（引号和 [字段] 里的不算） */
+    public static function usesAmpersand(string $expression): bool
+    {
+        return str_contains($expression, '&') && self::scanFormula($expression)['ampersand'];
+    }
+
+    /**
+     * 最外层（引号、[字段]、括号里面都不算）有没有函数、有没有比较；& 不分层
+     *
+     * @return array{call: bool, compare: bool, ampersand: bool}
+     */
+    private static function scanFormula(string $s): array
+    {
+        $found = ['call' => false, 'compare' => false, 'ampersand' => false];
+        $depth = 0;
+        $n = strlen($s);
+        for ($i = 0; $i < $n; $i++) {
+            $c = $s[$i];
+            if ($c === "'" || $c === '"') {
+                for ($i++; $i < $n && ! ($s[$i] === $c && $s[$i - 1] !== '\\'); $i++);
+            } elseif ($c === '[') {
+                $i = strpos($s, ']', $i) ?: $i;
+            } elseif ($c === '(') {
+                $found['call'] = $found['call'] || ($depth === 0 && $i > 0 && preg_match('/\w/', $s[$i - 1]) === 1);
+                $depth++;
+            } elseif ($c === ')') {
+                $depth = max(0, $depth - 1);
+            } elseif ($c === '&') {
+                $found['ampersand'] = true;
+            } elseif ($depth === 0 && ($c === '>' || $c === '<' || $c === '=')) {
+                $found['compare'] = true;
+            }
+        }
+
+        return $found;
+    }
+
+    /** 有函数参与的比较，如 SUM([甲],1)>3：当结果用时是「是 / 否」 */
+    private function isCallComparison(string $t): bool
+    {
+        if ($this->findTopLevelOp($t, '>') === null && $this->findTopLevelOp($t, '<') === null && $this->findTopLevelOp($t, '=') === null) {
+            return false;
+        }
+        $found = self::scanFormula($t);
+
+        return $found['call'] && $found['compare'];
+    }
+
+    /**
+     * 以函数开头、后面还接着东西的一段，如 ROUND([甲]/3,0)+1、SUM([甲],1)>3：要整段一起算，不能只算开头那个函数。
+     * 开头的函数算出来是文字或日期（不是数字）时，加减乘除没有意义，仍按原来的办法处理。
+     */
+    private function continuesAfterCall(string $t, array $row): bool
+    {
+        if (preg_match('/^[A-Za-z_]\w*\(/', $t) !== 1 || strpbrk($t, '+-*/<>=') === false) {
+            return false;
+        }
+        if ($this->isCallComparison($t)) {
+            return true;
+        }
+        $last = strlen($t) - 1;
+        if (($this->findLastTopLevelBinaryChar($t, '+-') ?? $last) >= $last && ($this->findLastTopLevelBinaryChar($t, '*/') ?? $last) >= $last) {
+            return false;
+        }
+        $text = $this->leadingCallText($t);
+        $value = $this->evaluateAtomic($text, $row);
+        if (is_string($value) && trim($value) !== '' && ! is_numeric(str_replace(',', '', (string) preg_replace('/\s*[%％]$/u', '', trim($value))))) {
+            return false;
+        }
+        $this->leading = [$text, $row, $value];
+
+        return true;
+    }
+
+    /** 开头那个函数，到它自己的右括号为止 */
+    private function leadingCallText(string $t): string
+    {
+        $depth = 0;
+        for ($end = (int) strpos($t, '('), $last = strlen($t) - 1; $end < $last; $end++) {
+            $depth += $t[$end] === '(' ? 1 : ($t[$end] === ')' ? -1 : 0);
+            if ($depth === 0) {
+                break;
+            }
+        }
+
+        return substr($t, 0, $end + 1);
+    }
+
+    /** 数字参数：里面有函数时按完整公式算，如 INT(SUM([甲],1)/3)；没有函数的算法不变 */
+    private function evalNumericArg(string $expr, array $row): float
+    {
+        return preg_match('/[A-Za-z_]\w*\(/', (string) preg_replace('/\[[^\]]*\]/', '', $expr)) === 1
+            ? $this->evaluateNumericExpr($expr, $row)
+            : $this->evalNumeric($expr, $row);
     }
 
     private function isPlainTextLiteral(string $expr): bool
@@ -236,6 +339,9 @@ final class CleanFormulaEvaluator
             return null;
         }
         $t = trim($expr);
+        if ($this->isCallComparison($t)) {
+            return $this->evalConditionOrNumeric($t, $row);
+        }
         if ($t !== '' && $t[0] === '-' && strlen($t) > 1 && $this->findLastTopLevelBinaryChar($t, '+-') === null) {
             $rest = trim(substr($t, 1));
             if ($rest !== '') {
@@ -309,6 +415,10 @@ final class CleanFormulaEvaluator
     private function evaluateAtomic(string $expr, array $row): mixed
     {
         $expr = trim($expr);
+        [$known, $this->leading] = [$this->leading, null];
+        if ($known !== null && $known[0] === $expr && $known[1] === $row) {
+            return $known[2];
+        }
         if ($expr === '') {
             return null;
         }
@@ -417,7 +527,7 @@ final class CleanFormulaEvaluator
                 return \App\Support\Jdy2DataFactoryLimits::businessNow();
             case 'ISEMPTY':
                 $a = trim($inner());
-                $v = preg_match('/^\[[^\]]+\]$/', $a) ? $this->rowGet($row, trim($a, '[]')) : $str($a);
+                $v = preg_match('/^\[[^\]]+\]$/', $a) ? $this->rowGet($row, trim($a, '[]')) : ($a === '' ? '' : $this->evalLeadingText(preg_match('/^[A-Za-z_]\w*\(/', $a) === 1 ? $this->leadingCallText($a) : $a, $row));
 
                 return $v === null || (is_string($v) && trim($v) === '') || (is_array($v) && $v === []);
             case 'VALUE':
@@ -609,6 +719,9 @@ final class CleanFormulaEvaluator
         if ($t === '') {
             return null;
         }
+        if ($this->continuesAfterCall($t, $row)) {
+            return $this->evaluateWithArithmetic($t, $row);
+        }
         $up = strtoupper($t);
         if (str_starts_with($up, 'CONCAT(')) {
             return $this->evalConcat($t, $row);
@@ -630,7 +743,7 @@ final class CleanFormulaEvaluator
         if (preg_match('/^\[[^\]]+\]$/', $t)) {
             return $this->rowGet($row, trim($t, '[]'));
         }
-        if (preg_match('/\[[^\]]+\]/', $t) || preg_match('/^[\d.+\-*/()\s]+$/', $t)) {
+        if (preg_match('/\[[^\]]+\]/', $t) || preg_match('#^[\d.+\-*/()\s]+$#', $t)) {
             return $this->evaluate($t, $row);
         }
 
@@ -643,6 +756,21 @@ final class CleanFormulaEvaluator
         if ($t === '') {
             return '';
         }
+        if ($this->continuesAfterCall($t, $row)) {
+            return $this->resultText($this->evaluateWithArithmetic($t, $row));
+        }
+
+        return $this->evalLeadingText($t, $row);
+    }
+
+    private function resultText(mixed $v): string
+    {
+        return is_bool($v) ? ($v ? 'true' : 'false') : ($v === -0.0 ? '0' : (string) $v);
+    }
+
+    /** 只看开头那个函数。ISEMPTY 判断的是它有没有值，后面接的加减乘除不参与 */
+    private function evalLeadingText(string $t, array $row): string
+    {
         $up = strtoupper($t);
         if (str_starts_with($up, 'CONCAT(')) {
             return $this->evalConcat($t, $row);
@@ -680,7 +808,7 @@ final class CleanFormulaEvaluator
             return (string) $t;
         }
 
-        return (string) $this->evaluate($t, $row);
+        return $this->resultText($this->evaluate($t, $row));
     }
 
     private function evalSubstring(string $expr, array $row): string
@@ -1133,7 +1261,7 @@ final class CleanFormulaEvaluator
             return $this->evalPowerFunc($t, $row);
         }
         if (str_starts_with($up, 'SQRT(')) {
-            $x = $this->evalNumeric($this->balancedInner($t, 'SQRT'), $row);
+            $x = $this->evalNumericArg($this->balancedInner($t, 'SQRT'), $row);
 
             return ($x < 0.0 || ! is_finite($x)) ? 0.0 : sqrt($x);
         }
@@ -1141,7 +1269,7 @@ final class CleanFormulaEvaluator
             return $this->evalLogFunc($t, $row);
         }
         if (str_starts_with($up, 'INT(')) {
-            return (float) (int) floor($this->evalNumeric($this->balancedInner($t, 'INT'), $row));
+            return (float) (int) floor($this->evalNumericArg($this->balancedInner($t, 'INT'), $row));
         }
         if (str_starts_with($up, 'CEILING(')) {
             return $this->evalCeilingFunc($t, $row);
@@ -1156,16 +1284,16 @@ final class CleanFormulaEvaluator
             return (float) mt_rand() / (float) mt_getrandmax();
         }
         if (str_starts_with($up, 'RADIANS(')) {
-            return deg2rad($this->evalNumeric($this->balancedInner($t, 'RADIANS'), $row));
+            return deg2rad($this->evalNumericArg($this->balancedInner($t, 'RADIANS'), $row));
         }
         if (str_starts_with($up, 'COS(')) {
-            return cos($this->evalNumeric($this->balancedInner($t, 'COS'), $row));
+            return cos($this->evalNumericArg($this->balancedInner($t, 'COS'), $row));
         }
         if (str_starts_with($up, 'SIN(')) {
-            return sin($this->evalNumeric($this->balancedInner($t, 'SIN'), $row));
+            return sin($this->evalNumericArg($this->balancedInner($t, 'SIN'), $row));
         }
         if (str_starts_with($up, 'COT(')) {
-            $x = $this->evalNumeric($this->balancedInner($t, 'COT'), $row);
+            $x = $this->evalNumericArg($this->balancedInner($t, 'COT'), $row);
             $tan = tan($x);
 
             return ($tan == 0.0 || ! is_finite($tan)) ? 0.0 : 1.0 / $tan;
@@ -1327,10 +1455,10 @@ final class CleanFormulaEvaluator
         if (count($parts) < 2) {
             return 0.0;
         }
-        $k = max(1, (int) round($this->evalNumeric(trim($parts[count($parts) - 1]), $row)));
+        $k = max(1, (int) round($this->evalNumericArg(trim($parts[count($parts) - 1]), $row)));
         $vals = [];
         for ($i = 0; $i < count($parts) - 1; $i++) {
-            $x = $this->evalNumeric(trim($parts[$i]), $row);
+            $x = $this->evalNumericArg(trim($parts[$i]), $row);
             if (is_finite($x)) {
                 $vals[] = $x;
             }
@@ -1360,16 +1488,16 @@ final class CleanFormulaEvaluator
         $parts = $this->splitTopLevelComma($this->balancedInner($expr, 'MOD'));
 
         return $this->excelMod(
-            $this->evalNumeric(trim($parts[0] ?? '0'), $row),
-            $this->evalNumeric(trim($parts[1] ?? '1'), $row)
+            $this->evalNumericArg(trim($parts[0] ?? '0'), $row),
+            $this->evalNumericArg(trim($parts[1] ?? '1'), $row)
         );
     }
 
     private function evalPowerFunc(string $expr, array $row): float
     {
         $parts = $this->splitTopLevelComma($this->balancedInner($expr, 'POWER'));
-        $a = $this->evalNumeric(trim($parts[0] ?? '0'), $row);
-        $b = $this->evalNumeric(trim($parts[1] ?? '1'), $row);
+        $a = $this->evalNumericArg(trim($parts[0] ?? '0'), $row);
+        $b = $this->evalNumericArg(trim($parts[1] ?? '1'), $row);
 
         return $a ** $b;
     }
@@ -1377,14 +1505,14 @@ final class CleanFormulaEvaluator
     private function evalLogFunc(string $expr, array $row): float
     {
         $parts = $this->splitTopLevelComma($this->balancedInner($expr, 'LOG'));
-        $x = $this->evalNumeric(trim($parts[0] ?? '0'), $row);
+        $x = $this->evalNumericArg(trim($parts[0] ?? '0'), $row);
         if ($x <= 0.0 || ! is_finite($x)) {
             return 0.0;
         }
         if (count($parts) < 2) {
             return log10($x);
         }
-        $base = $this->evalNumeric(trim($parts[1]), $row);
+        $base = $this->evalNumericArg(trim($parts[1]), $row);
         if ($base <= 0.0 || $base == 1.0 || ! is_finite($base)) {
             return 0.0;
         }
@@ -1395,11 +1523,11 @@ final class CleanFormulaEvaluator
     private function evalCeilingFunc(string $expr, array $row): float
     {
         $parts = $this->splitTopLevelComma($this->balancedInner($expr, 'CEILING'));
-        $x = $this->evalNumeric(trim($parts[0] ?? '0'), $row);
+        $x = $this->evalNumericArg(trim($parts[0] ?? '0'), $row);
         if (count($parts) < 2) {
             return ceil($x);
         }
-        $sig = $this->evalNumeric(trim($parts[1] ?? '1'), $row);
+        $sig = $this->evalNumericArg(trim($parts[1] ?? '1'), $row);
         if (! is_finite($sig) || $sig == 0.0) {
             return ceil($x);
         }
@@ -1413,8 +1541,8 @@ final class CleanFormulaEvaluator
     private function evalFixedFunc(string $expr, array $row): string
     {
         $parts = $this->splitTopLevelComma($this->balancedInner($expr, 'FIXED'));
-        $x = $this->evalNumeric(trim($parts[0] ?? '0'), $row);
-        $dec = max(0, min(20, (int) round($this->evalNumeric(trim($parts[1] ?? '2'), $row))));
+        $x = $this->evalNumericArg(trim($parts[0] ?? '0'), $row);
+        $dec = max(0, min(20, (int) round($this->evalNumericArg(trim($parts[1] ?? '2'), $row))));
         if (! is_finite($x)) {
             $x = 0.0;
         }

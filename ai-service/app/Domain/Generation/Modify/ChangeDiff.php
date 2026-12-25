@@ -371,7 +371,7 @@ final class ChangeDiff
         $newAi = $new['specialSettings']['aiBindings'] ?? null;
 
         if ($oldAi !== $newAi) {
-            $this->add('field_ai', $at.($newAi ? '挂上了 AI 小工具' : '取下了 AI 小工具'), null, $formName, $names);
+            $this->add('field_ai', $at.(\App\Domain\Generation\ExtWords::of($newAi ? '挂上了 AI 小工具' : '取下了 AI 小工具')), null, $formName, $names);
         }
     }
 
@@ -807,7 +807,7 @@ final class ChangeDiff
         try {
             $built = (new ApprovalFlowBuilder)->build($pattern, is_array($flow['params'] ?? null) ? $flow['params'] : [], $blueprint->fields($formKey), self::formName($blueprint, $formKey));
 
-            return array_values($built['flow']['nodes'] ?? []);
+            return \App\Domain\Generation\Followthrough\StepDefaults::preview($blueprint, $formKey, array_values($built['flow']['nodes'] ?? []));
         } catch (Throwable) {
             return [];
         }
@@ -846,7 +846,7 @@ final class ChangeDiff
             'deptLeader' => ((int) ($approver['deptLeaderLevel'] ?? 1)) <= 1 ? '提交人的直属上级' : '提交人的第 '.(int) $approver['deptLeaderLevel'].' 级上级',
             'memberField' => '单子上填的「'.($approver['memberFieldLabel'] ?? '').'」',
             'initiator' => '提交人自己',
-            'member' => '指定的人',
+            'member' => \App\Domain\Composer\MentionApprover::describe($approver),
             default => '审批人',
         };
     }

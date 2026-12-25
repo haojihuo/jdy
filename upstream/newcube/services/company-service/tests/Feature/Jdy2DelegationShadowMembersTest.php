@@ -75,6 +75,10 @@ class Jdy2DelegationShadowMembersTest extends TestCase
             $t->timestamp('joined_at')->nullable();
             $t->timestamps();
         });
+        $s->create('system_apps', function ($t) {
+            $t->bigIncrements('id');
+            $t->string('name');
+        });
         $s->create('sys_app_access_member', function ($t) {
             $t->bigIncrements('id');
             $t->unsignedBigInteger('company_id');
@@ -145,11 +149,11 @@ class Jdy2DelegationShadowMembersTest extends TestCase
         // 上游 PUT access-members 是整表删了重插：行 id 变了
         DB::connection(self::T)->table('sys_app_access_member')->delete();
         DB::connection(self::T)->table('sys_app_access_member')->insert(['company_id' => self::COMPANY, 'system_app_id' => 11, 'iam_user_id' => $iam, 'created_at' => now(), 'updated_at' => now()]);
-        // 客户自己另给这个人开的系统 99：不在委托范围里，不归委托单撤（影子软删后它也随人失效）
+        // 客户自己另给这个人开的系统 99：不在委托范围里。XC：人被移除时一并收回，免得下次委托恢复同一行时又生效
         DB::connection(self::T)->table('sys_app_access_member')->insert(['company_id' => self::COMPANY, 'system_app_id' => 99, 'iam_user_id' => $iam, 'created_at' => now(), 'updated_at' => now()]);
 
         $this->withHeaders(['X-Internal-Service-Token' => 'itok'])->deleteJson('/api/v1/internal/jdy2/delegate-members?company_id=100&delegation_id=1')->assertOk();
-        $this->assertSame([99], DB::connection(self::T)->table('sys_app_access_member')->pluck('system_app_id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([], DB::connection(self::T)->table('sys_app_access_member')->pluck('system_app_id')->map(fn ($v) => (int) $v)->all());
         $this->assertNull($this->iamOf(7));
     }
 

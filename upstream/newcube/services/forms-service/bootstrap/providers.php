@@ -2,6 +2,8 @@
 
 return [
     App\Providers\AppServiceProvider::class,
+    App\Providers\Jdy2MobileHomeServiceProvider::class, // jdy2-mobile-home: forms
+    App\Providers\Jdy2SystemCloseFormsServiceProvider::class, // jdy2-close: provider
     App\Providers\Jdy2FormHistoryServiceProvider::class, // jdy2-z3: form history (forms)
     App\Providers\Jdy2FormRulesServiceProvider::class, // jdy2-z2: form rules (forms)
     App\Providers\Jdy2FormsIoServiceProvider::class, // jdy2-z1: forms import export (forms)

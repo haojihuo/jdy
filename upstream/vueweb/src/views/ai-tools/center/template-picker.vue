@@ -2,10 +2,12 @@
 import { computed, ref, watch } from 'vue';
 import { ElButton, ElDialog, ElInput, ElMessage, vLoading } from 'element-plus';
 import { Search } from '@element-plus/icons-vue';
+import { extName } from '@/utils/ext-name';
 import { AI_TOOL_CATEGORY_LABELS, type AiTool, type AiToolTemplate, type AiToolsMeta, createAiTool, fetchAiToolTemplates, toolErrorMessage } from '@/service/api/ai-tools';
 
 /**
  * 从内置模板建工具：选一个 → 立刻生成草稿（可选「直接发布」）→ 打开搭建器。
+ * 总开关开着时没有「直接发布」：从模板建的也要先试过，确认都对才能发布（后台也拦）。
  */
 
 defineOptions({ name: 'TemplatePicker' });
@@ -109,8 +111,11 @@ async function use(t: AiToolTemplate, publish: boolean) {
         <div class="tp-card__actions">
           <span v-if="unavailable(t)" class="tp-unavailable">{{ unavailable(t) }}，暂时不能使用</span>
           <template v-else>
-            <ElButton :loading="creating === t.key" @click="use(t, false)">创建草稿并编辑</ElButton>
-            <ElButton type="primary" :loading="creating === t.key" @click="use(t, true)">直接启用</ElButton>
+            <ElButton v-if="extName.enabled" type="primary" :loading="creating === t.key" :disabled="Boolean(creating) && creating !== t.key" @click="use(t, false)">建草稿，去试一次</ElButton>
+            <template v-else>
+              <ElButton :loading="creating === t.key" @click="use(t, false)">创建草稿并编辑</ElButton>
+              <ElButton type="primary" :loading="creating === t.key" @click="use(t, true)">直接启用</ElButton>
+            </template>
           </template>
         </div>
       </article>

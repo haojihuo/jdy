@@ -2,7 +2,6 @@
 
 namespace App\Modules\Core\Services;
 
-use App\Modules\Flow\Support\AgreementText;
 use App\Support\PartnerException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -152,19 +151,12 @@ final class LaunchService
             ->orderBy('m.id')->get(['m.user_id', 'm.user_name'])->map(fn ($m) => ['user_id' => (int) $m->user_id, 'name' => (string) ($m->user_name ?: '用户 '.$m->user_id)])->all();
         $people = [];
         $system = (int) config('partner.system_operator_id', 1);
-        $unknown = [];
-        foreach ($members as $m) { // 同一个员工的两个账号只算一个人；没登记为员工的不能审，不算数
-            if (SameStaff::problem($m['user_id']) !== null) {
-                $unknown[] = $m['name'];
-            } else {
-                $people['s'.SameStaff::staffOf($m['user_id'])][] = $m['user_id'];
-            }
+        foreach ($members as $m) { // 同一个员工的两个账号只算一个人
+            $people[SameStaff::staffOf($m['user_id']) !== null ? 's'.SameStaff::staffOf($m['user_id']) : 'u'.$m['user_id']][] = $m['user_id'];
         }
-        $note = $unknown === [] ? '' : implode('、', $unknown).' 没有登记为平台员工或已停用，不能审核，请先到员工管理里处理。';
         $canReview = count(array_filter($people, fn (array $ids) => array_diff($ids, [$system]) !== []));
         $state = match (true) {
             $members === [] => 'EMPTY',
-            ! SameStaff::available() => 'PROBLEM',
             count($people) < 2 => 'UNTESTED',
             $canReview < 1 => 'PROBLEM',
             default => 'OK',
@@ -172,9 +164,9 @@ final class LaunchService
 
         return [
             'item' => 'REVIEWER', 'state' => $state, 'version' => 0, 'fields' => [], 'members' => $members, 'people' => count($people), 'system_operator_id' => $system,
-            'message' => $members !== [] && ! SameStaff::available() ? SameStaff::message(SameStaff::UNAVAILABLE).'。' : $note.match ($state) {
+            'message' => match ($state) {
                 'EMPTY' => '审核岗里还没有人，退保证金这类操作现在做不了。',
-                'UNTESTED' => '审核岗里能审核的只有 '.count($people).' 个人，还差 '.(2 - count($people)).' 个。同一个人的两个账号只算一个人。',
+                'UNTESTED' => '审核岗里只有 1 个人，还差 1 个。同一个人的两个账号只算一个人。',
                 'PROBLEM' => '审核岗里的人都是系统操作账号，它不能复核资金操作，请再加一位。',
                 default => $canReview >= 2 ? '审核岗已有 '.count($people).' 个人，可以正常双人审核。'
                     : '审核岗已有 '.count($people).' 个人，其中 1 个是系统操作账号：它能发起、不能复核。系统自动发起的退款要两个人复核，建议再加 1 位。',
@@ -227,21 +219,6 @@ final class LaunchService
         }
 
         return $this->reviewers();
-    }
-
-    // ---------------- 合作伙伴协议 ----------------
-
-    /** 只读：协议正文在「伙伴流程」里填，这里只说还差哪几份 @return array<string, mixed> */
-    public function agreements(): array
-    {
-        $r = AgreementText::audit();
-        $list = implode('、', array_map(static fn (array $m): string => '《'.$m['title'].'》（'.$m['flow_name'].'）', $r['missing']));
-
-        return [
-            'item' => 'AGREEMENT', 'state' => $r['missing'] === [] ? 'OK' : 'EMPTY', 'version' => 0, 'fields' => [],
-            'message' => $r['missing'] === [] ? ($r['total'] > 0 ? '协议正文都已经填好。' : '现在的流程里没有要签的协议。') : '还没有正文：'.$list.'。申请人走到签协议这一步会停住，补好并发布后刷新就能继续。',
-            'updated_at' => null, 'updated_by_name' => null, 'tested_at' => null, 'code' => null, 'pending_change' => false, 'disabled' => false, 'hosts' => [],
-        ];
     }
 
     // ---------------- 校验 ----------------

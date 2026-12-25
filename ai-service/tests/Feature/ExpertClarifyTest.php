@@ -183,8 +183,8 @@ class ExpertClarifyTest extends TestCase
 
         $system = $this->deepseek->calls[0]['messages'][0]['content'];
 
-        // 通用版才有的措辞：让模型自己想模块。要的是「一套系统」，按完整体系列 8~14 个（product/45 S6）
-        $this->assertStringContainsString('数量 8~14 个', $system);
+        // 通用版才有的措辞：让模型自己想 6~12 个模块
+        $this->assertStringContainsString('数量 6~12 个', $system);
         $this->assertSame(0, (int) $session->refresh()->clarify_round);
     }
 
@@ -298,9 +298,9 @@ class ExpertClarifyTest extends TestCase
         $blueprint = $this->blueprintOf($session);
 
         $this->assertSame(['industry' => ['a'], 'permit_types' => ['a']], $blueprint->answers());
-        // 采用推荐不该顺手改掉模块勾选：推荐勾的还是推荐勾的（化工厂默认勾上危险化学品管理，product/45 S6）
+        // 采用推荐不该顺手改掉模块勾选：推荐勾的还是推荐勾的
         $this->assertSame(
-            ['risk_control', 'hazard_investigation', 'hazchem_management'],
+            ['risk_control', 'hazard_investigation'],
             $blueprint->selectedModuleKeys(),
         );
         // 默认不确认，用户还要回头改那几道他真有主意的题

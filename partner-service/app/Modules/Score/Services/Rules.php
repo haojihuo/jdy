@@ -87,7 +87,7 @@ class Rules
         return $s;
     }
 
-    /** 运营确认（FORCE_EXIT：第一人确认 → CONFIRMED，第二人复核才执行） */
+    /** 运营确认（清退、冻结：第一人确认 → CONFIRMED，第二人复核才执行） */
     public function confirm(int $id, int $userId, ?string $note): object
     {
         $s = DB::table('ps_suggestions')->where('id', $id)->first();
@@ -104,14 +104,13 @@ class Rules
         if ($s->status === 'SHADOW' && $this->settings->inShadow() && ! $rule->shadow_exempt) {
             throw PartnerException::stateConflict('SHADOW', ['OPEN'], '影子期内分数类处罚不执行');
         }
-        if ($rule->action === 'FORCE_EXIT') {
+        if ($rule->action === 'FORCE_EXIT' || ($rule->action === 'SET_FLAG' && \App\Modules\Core\Services\NewPages::live() && in_array($rule->flag, \App\Modules\Core\Services\Rules::DUAL_FLAGS, true))) {
             if ($s->status !== 'CONFIRMED') {
-                \App\Modules\Core\Services\DualReview::assertStaff($userId, false);
                 DB::table('ps_suggestions')->where('id', $id)->update(['status' => 'CONFIRMED', 'confirmed_by' => $userId, 'note' => $note, 'updated_at' => now()]);
 
                 return DB::table('ps_suggestions')->where('id', $id)->first();
             }
-            \App\Modules\Core\Services\DualReview::assertTwoPeople((int) $s->confirmed_by, $userId);
+            \App\Modules\Core\Services\DualReview::assertReviewers((int) $s->confirmed_by, $userId, false); // 同一个人、同一员工的另一个账号都不行
         }
         $this->execute($rule, (int) $s->subject_id, $s->membership_id ? (int) $s->membership_id : null, $rule->name.'（'.$s->trigger.'）'.($note ? '：'.$note : ''), $userId);
         DB::table('ps_suggestions')->where('id', $id)->update(['status' => 'EXECUTED', 'handled_by' => $userId, 'open_key' => null, 'note' => $note ?? $s->note, 'updated_at' => now()]);

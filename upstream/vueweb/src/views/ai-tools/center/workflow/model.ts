@@ -19,6 +19,7 @@ import type {
   AiWorkflow,
 } from '@/service/api/ai-tools';
 import { compactParamSpec } from '../param-types';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 工作流（logic.workflow）在前端的全部「不带界面」的逻辑：
@@ -46,13 +47,17 @@ export interface WfNodeMeta {
 }
 
 export const WF_NODE_METAS: Record<AiWfNodeType, WfNodeMeta> = {
-  start: { type: 'start', label: '开始', hint: '工具的输入从这里进来', icon: VideoPlay, prefix: 'start', addable: false },
+  start: { type: 'start', label: '开始', get hint() {
+    return `${extName.tool}的输入从这里进来`;
+  }, icon: VideoPlay, prefix: 'start', addable: false },
   llm: { type: 'llm', label: '大模型', hint: '看图、理解文字、提取、判断、写内容', icon: MagicStick, prefix: 'llm', addable: true },
   ocr: { type: 'ocr', label: '标准证照识别', hint: '发票、行驶证这类固定版式，更准更省', icon: Postcard, prefix: 'ocr', addable: true },
   knowledge: { type: 'knowledge', label: '知识检索', hint: '取企业专家库里的资料，交给后面的大模型参考', icon: Reading, prefix: 'kb', addable: true },
   condition: { type: 'condition', label: '条件判断', hint: '按规则分情况走不同的路，不花额度', icon: Share, prefix: 'cond', addable: true },
   transform: { type: 'transform', label: '变量处理', hint: '算日期、算数、拼文字、按条件取值，不花额度', icon: Operation, prefix: 'calc', addable: true },
-  end: { type: 'end', label: '结束', hint: '把结果交给工具的输出', icon: Finished, prefix: 'end', addable: false },
+  end: { type: 'end', label: '结束', get hint() {
+    return `把结果交给${extName.tool}的输出`;
+  }, icon: Finished, prefix: 'end', addable: false },
 };
 
 export const WF_ADDABLE_TYPES: AiWfNodeType[] = ['llm', 'ocr', 'knowledge', 'condition', 'transform'];
@@ -333,7 +338,7 @@ export function varGroups(ctx: WfContext, nodeId: string, assignIndex?: number):
     if (!node || !vars.length) return;
     groups.push({
       nodeId: id,
-      title: node.type === 'start' ? '工具的输入' : nodeTitle(node),
+      title: node.type === 'start' ? `${extName.tool}的输入` : nodeTitle(node),
       type: node.type,
       vars: vars.map((spec) => ({ ref: `${id}.${spec.key}`, spec })),
     });

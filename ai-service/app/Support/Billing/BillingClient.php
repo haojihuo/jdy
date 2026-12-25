@@ -248,7 +248,6 @@ class BillingClient
             return null;
         }
         $id = $r->data['reservation_id'] ?? null;
-        $this->forget($companyId);
 
         return $id === null || $id === '' ? null : (string) $id;
     }
@@ -283,8 +282,6 @@ class BillingClient
         ], static fn ($v): bool => $v !== null);
 
         $r = $this->send('POST', '/commit', $payload, $companyId, $userId);
-        // 用量记上了：缓存的快照里的已用、剩余都过时了（RT4-6）
-        $this->forget($companyId);
         if ($r->isUnavailable()) {
             // W3：委托归属跟着待补账一起存，补交时照样带上（补交在定时任务里跑，那时没有入站请求）
             $delegate = DelegateAttribution::current();
@@ -303,8 +300,6 @@ class BillingClient
             return;
         }
         $this->send('POST', '/release', ['reservation_id' => $reservationId], $companyId, $userId);
-        // 预占变了：缓存的快照里「还能用多少」已经不对，下一次读额度去拿新的（RT4-6）
-        $this->forget($companyId);
     }
 
     /**

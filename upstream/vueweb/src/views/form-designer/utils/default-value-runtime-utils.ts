@@ -7,6 +7,7 @@ import {
   getFormDesignerDisplayFields,
   getFormInstanceDetail,
   getFormInstancePage,
+  queryFormInstances,
 } from '@/service/api/form-designer';
 import type { FieldSchema } from '../types/schema';
 import { getSubformRowId } from './subform-row-identity';
@@ -21,6 +22,7 @@ import {
 } from './default-value-utils';
 import {
   type SelectDataFilterEvalContext,
+  buildLinkageServerQuery,
   extractFieldValueFromDetail,
   indexDisplayFieldItems,
   instanceMatchesSelectDataFilters,
@@ -226,6 +228,38 @@ function findMatchingLinkageDetail(
   );
 }
 
+/** 最近一页里没有匹配、源表又不止一页时，让服务端在全部数据里按条件找最近创建的一条 */
+async function queryMatchingLinkageDetail(
+  source: {
+    linkage: DefaultLinkageConfig;
+    definitionId: number;
+    sourceItem: FormDesignerDisplayFieldItem;
+  },
+  ctxBase: Omit<SelectDataFilterEvalContext, 'detail'>,
+): Promise<Pick<FormInstanceDetailRes, 'root_values' | 'subform_values'> | undefined> {
+  const { linkage, definitionId, sourceItem } = source;
+  const plan = buildLinkageServerQuery({
+    sourceItem,
+    filters: ctxBase.filters,
+    filterMatchMode: ctxBase.matchMode,
+    fieldById: ctxBase.fieldById,
+    fieldByPath: ctxBase.fieldByPath,
+    currentFormModel: ctxBase.currentFormModel,
+    dialogFieldBySchemaId: ctxBase.dialogFieldBySchemaId,
+  });
+  if (plan.kind === 'empty') return undefined;
+  const res = await queryFormInstances({
+    ...plan.query,
+    definition_id: definitionId,
+    system_id: linkage.sourceSystemId,
+    column_id: linkage.sourceColumnId,
+    page: 1,
+    per_page: 1,
+  });
+  const item = res.items?.[0];
+  return item && { root_values: item.root_values ?? {}, subform_values: item.subform_values ?? {} };
+}
+
 /** 查询完成后写回目标字段。keep 表示配置无效或筛选条件已变，不能拿来清空。请求失败会抛出，同样不写回。 */
 export type LinkageApplyResult = { action: 'write'; value: unknown } | { action: 'keep' };
 
@@ -301,8 +335,15 @@ export async function resolveDefaultLinkageValue(input: {
     currentFormModel: input.currentFormModel,
     dialogFieldBySchemaId,
   };
-  const matched = findMatchingLinkageDetail(details, ctxBase);
-  if (!matched && !complete) return { action: 'keep' };
+  let matched: Pick<FormInstanceDetailRes, 'root_values' | 'subform_values'> | undefined =
+    findMatchingLinkageDetail(details, ctxBase);
+  if (!matched && !complete) {
+    matched = await queryMatchingLinkageDetail(
+      { linkage, definitionId: resolvedDefId, sourceItem },
+      ctxBase,
+    );
+    if (!filtersStillCurrent()) return { action: 'keep' };
+  }
   const raw = matched ? extractFieldValueFromDetail(matched, sourceItem) : undefined;
   return {
     action: 'write',

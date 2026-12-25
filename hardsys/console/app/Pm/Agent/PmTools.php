@@ -155,7 +155,7 @@ final class PmTools
             return json_encode(['error' => '标准号为空'], JSON_UNESCAPED_UNICODE);
         }
         $std = $this->terms->standardNumbers($no);
-        $term = $std[0] ?? trim($no, '《》');
+        $term = $std[0] ?? (preg_replace('/^[《》]+|[《》]+\z/u', '', $no) ?? $no);
         $kind = $std !== [] ? 'standard' : 'regulation';
         $card = HsResearchCard::query()->where('session_id', $s->id)->where('term', $term)->first();
         if ($card === null) {

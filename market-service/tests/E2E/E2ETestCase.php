@@ -147,10 +147,6 @@ abstract class E2ETestCase extends TestCase
             if ($pending === 0 && $events === 0) {
                 return;
             }
-            if ($events > 0) {
-                // 投递失败过一次的事件要退避 2 分钟起才重投，这里几轮加起来只有几秒，等不到：把「到点」提前（= 时间流逝），次数和错误留在表里可查
-                $this->exec('installer', "UPDATE ins_task_events SET next_at = '2000-01-01 00:00:00' WHERE status = 'PENDING'");
-            }
         }
     }
 

@@ -65,7 +65,7 @@ export interface OpsStaff {
   enrolled_via: string;
   created_at: string | null;
   pending_change_id: number | null;
-  /** R18：证件登记（只回提示，不回证件号）。没登记的员工不能参加任何双人审核 */
+  /** R18：证件登记（只回提示，不回证件号）。老版本 ops-service 不返回，页面不显示证件 */
   identity?: { registered: boolean; hint: string | null; set_at: string | null; via: string | null };
 }
 
@@ -212,12 +212,20 @@ export async function disableTotp(code: string) {
 }
 
 // ------------------------------------------------------------------ 员工
+/** R18：平台超管当面核对证件后登记（提交变更单，另一位登记过证件的超管复核；只存摘要） */
+export const submitStaffIdentity = (
+  id: number,
+  body: { id_type: 'id_card' | 'passport' | 'hk_mo_tw' | 'other'; id_number: string; note?: string },
+  verify: Record<string, string>,
+) => call<unknown>('post', `/staff/${id}/identity`, body, verify);
+
 export const fetchStaffList = (params: { status?: StaffStatus | ''; q?: string } = {}) => {
   const q = new URLSearchParams();
   if (params.status) q.set('status', params.status);
   if (params.q) q.set('q', params.q);
   const s = q.toString();
-  return call<{ items: OpsStaff[]; total: number }>('get', `/staff${s ? `?${s}` : ''}`);
+  /** review_strict：双审严格模式开着时，没登记证件的员工不能审核（老版本不返回 = 没开） */
+  return call<{ items: OpsStaff[]; total: number; review_strict?: boolean }>('get', `/staff${s ? `?${s}` : ''}`);
 };
 export const fetchStaff = (id: number) => call<OpsStaffDetail>('get', `/staff/${id}`);
 export const createStaff = (body: { linked_user_id: number; name: string; note?: string | null; expires_at?: string | null }) =>
@@ -237,13 +245,6 @@ export const submitStaffRoles = (
   body: { role_ids: number[]; note?: string; sod_override_reason?: string },
   verify: Record<string, string>,
 ) => call<unknown>('post', `/staff/${id}/roles`, body, verify);
-
-/** R18：平台超管当面核对证件后登记（提交变更单，另一位登记过证件的超管复核；只存摘要） */
-export const submitStaffIdentity = (
-  id: number,
-  body: { id_type: 'id_card' | 'passport' | 'hk_mo_tw' | 'other'; id_number: string; note?: string },
-  verify: Record<string, string>,
-) => call<unknown>('post', `/staff/${id}/identity`, body, verify);
 
 // ------------------------------------------------------------------ 角色（新建 / 修改 / 删除都是变更单）
 export const fetchRoles = () => call<{ items: OpsRole[]; perm_total: number }>('get', '/roles');

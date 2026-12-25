@@ -66,6 +66,9 @@ export default defineConfig((configEnv) => {
       // jdy2-audit: Z-005 define —— 就算 .env 里还留着 MQTT 共享账号口令（上游 .env 就带着），也不让它进产物
       'import.meta.env.VITE_MQTT_USERNAME': '""',
       'import.meta.env.VITE_MQTT_PASSWORD': '""',
+      // jdy2-amap: define —— 高德的 Key 和安全密钥不许进产物
+      'import.meta.env.VITE_AMAP_KEY': '""',
+      'import.meta.env.VITE_AMAP_SECURITY_CODE': '""',
     },
     server: {
       host: '0.0.0.0',

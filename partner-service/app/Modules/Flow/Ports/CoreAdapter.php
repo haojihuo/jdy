@@ -2,7 +2,6 @@
 
 namespace App\Modules\Flow\Ports;
 
-use App\Modules\Core\Services\NotifyRef;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -149,7 +148,7 @@ class CoreAdapter implements CorePort
 
     public function notify(string $event, array $to, array $vars, array $channels = ['inbox']): void
     {
-        $this->svc(self::NOTIFIER)?->notify($event, $to, NotifyRef::fill($vars), $channels);
+        $this->svc(self::NOTIFIER)?->notify($event, $to, $vars, $channels);
     }
 
     public function todo(string $kind, int $companyId, ?int $userId, string $title, string $link, ?string $dueAt = null, ?string $refKey = null): void

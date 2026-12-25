@@ -287,6 +287,23 @@ declare namespace Api {
       /** 微信 / 支付宝原路退款的进度说明 */
       channel_status?: string | null;
       channel_error?: string | null;
+      reason_code?: string | null;
+      evidence_note?: string | null;
+      /** ORDER = 套餐 / 资源包订单退到企业余额；PAYOUT = 从余额退回客户付款方式（老版本不返回 = PAYOUT） */
+      kind?: 'ORDER' | 'PAYOUT';
+      entitlement_action?: 'REVOKE' | 'KEEP' | 'GONE' | 'MANUAL' | null;
+      entitlement_note?: string | null;
+    }
+
+    interface OrderRefundPreview {
+      order_no: string;
+      paid_cents: number;
+      refunded_cents: number;
+      refundable_cents: number;
+      unused_cents: number;
+      suggested_cents: number;
+      entitlement: 'REVOKE' | 'GONE' | 'MANUAL';
+      entitlement_note: string;
     }
 
     interface RefundInput {
@@ -294,6 +311,10 @@ declare namespace Api {
       amount_cents: number;
       reason: string;
       order_no?: string | null;
+      /** 套餐不能自动收回时，财务确认已人工处理 */
+      entitlement_handled?: boolean;
+      reason_code?: string | null;
+      evidence_note?: string | null;
     }
 
     // ---------------- 报表 ----------------

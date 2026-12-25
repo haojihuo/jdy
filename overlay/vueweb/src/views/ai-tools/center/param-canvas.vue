@@ -6,6 +6,7 @@ import { VueDraggable } from 'vue-draggable-plus';
 import { type AiParamSpec, type AiParamType, type AiToolDefinition, isJudgementParam } from '@/service/api/ai-tools';
 import { PARAM_TYPE_METAS, PARAM_TYPE_META_MAP, type ParamTypeMeta, newParamSpec, nextParamKey } from './param-types';
 import ParamPropPanel from './param-prop-panel.vue';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 搭建器「输入与输出」：左侧字段组件库，中间输入 / 输出两张字段列表（按内容高度排），右侧选中字段的设置。
@@ -70,8 +71,8 @@ const paletteGroups = computed(() => {
 
 /** 不能加到某个区的原因；能加返回空串 */
 function blockedReason(zone: Zone, type: AiParamType): string {
-  if (zone === 'inputs') return props.inputsLocked ? `这个工具的输入由${props.lockedBy || '处理方式'}决定，不能增减` : '';
-  if (props.outputsLocked) return props.lockedBy ? `这个工具的输出由${props.lockedBy}决定，不能增减` : '标准证照 OCR 的输出由证照类型决定';
+  if (zone === 'inputs') return props.inputsLocked ? `这个${extName.tool}的输入由${props.lockedBy || '处理方式'}决定，不能增减` : '';
+  if (props.outputsLocked) return props.lockedBy ? `这个${extName.tool}的输出由${props.lockedBy}决定，不能增减` : '标准证照 OCR 的输出由证照类型决定';
   if (def.value.dynamic_outputs) return '已开启动态出参，输出在挂到表单时决定';
   if (!PARAM_TYPE_META_MAP[type]?.outputOk) return `「${PARAM_TYPE_META_MAP[type]?.label ?? type}」只能作为输入`;
   return '';

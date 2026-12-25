@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElEmpty, ElIcon, ElSkeleton, ElTabPane, ElTabs, ElTag, ElTooltip } from 'element-plus';
+import { ElAlert, ElButton, ElDropdown, ElDropdownItem, ElDropdownMenu, ElEmpty, ElIcon, ElSkeleton, ElTabPane, ElTabs, ElTag, ElTooltip } from 'element-plus';
 import { ArrowDown, ArrowLeft, Check, Iphone, Loading, Share, Warning } from '@element-plus/icons-vue';
 import ShareDialog from '@/views/survey/list/modules/share-dialog.vue';
+import ImportDialog from '@/views/survey/shared/import-dialog.vue';
+import { askExportQuestions } from '@/views/survey/shared/export-questions';
 import { STATUS_META } from '@/views/survey/shared/question-types';
 import { useEditor } from './composables/use-editor';
 import Canvas from './modules/canvas.vue';
@@ -35,6 +37,9 @@ const focus = ref<Focus>('question');
 const tab = ref<'question' | 'logic' | 'survey'>('question');
 const previewOpen = ref(true);
 const shareVisible = ref(false);
+const importVisible = ref(false);
+/** 这次打开页面后刚导入过：顶部给一条可撤销的提示 */
+const justImported = ref(false);
 
 watch(
   () => editor.selectedId.value,
@@ -69,6 +74,8 @@ const saveLabel = computed(() => {
       return '保存中…';
     case 'saved':
       return editor.lastSavedAt.value ? `已保存 ${editor.lastSavedAt.value.toLocaleTimeString().slice(0, 5)}` : '已保存';
+    case 'conflict':
+      return '在别处改过了，已停止保存';
     case 'error':
       return `保存失败：${saveError.value}`;
     default:
@@ -84,6 +91,24 @@ const publishLabel = computed(() => {
 
 function onStatusCommand(cmd: string | number | object) {
   if (cmd === 'pause' || cmd === 'resume' || cmd === 'end') void editor.transition(cmd);
+}
+
+async function onIoCommand(cmd: string | number | object) {
+  if (cmd === 'undo') {
+    await editor.undoImport();
+    if (!survey.value?.last_import) justImported.value = false;
+    return;
+  }
+  // 导入和导出都以服务器上的草稿为准，先把手上的改动存好
+  await editor.flush();
+  if (editor.saveBlocked()) return;
+  if (cmd === 'import') importVisible.value = true;
+  if (cmd === 'export' && survey.value) await askExportQuestions(survey.value, Boolean(schema.exam?.enabled));
+}
+
+async function onImported() {
+  await editor.load();
+  justImported.value = true;
 }
 
 async function onPublish() {
@@ -126,16 +151,30 @@ watch(
       <div class="ed__center">
         <span class="ed__save" :class="`is-${saveState}`">
           <ElIcon v-if="saveState === 'saving'" class="is-loading"><Loading /></ElIcon>
-          <ElIcon v-else-if="saveState === 'error'"><Warning /></ElIcon>
+          <ElIcon v-else-if="saveState === 'error' || saveState === 'conflict'"><Warning /></ElIcon>
           <ElIcon v-else-if="saveState === 'saved' || saveState === 'idle'"><Check /></ElIcon>
           {{ saveLabel }}
         </span>
         <ElButton v-if="saveState === 'error' || saveState === 'dirty'" text size="small" type="primary" @click="editor.flush()">立即保存</ElButton>
+        <ElButton v-if="saveState === 'conflict'" text size="small" type="primary" @click="editor.askReload()">刷新</ElButton>
       </div>
       <div class="ed__right">
         <ElTooltip :content="previewOpen ? '收起手机预览' : '展开手机预览'">
           <ElButton :icon="Iphone" :type="previewOpen ? 'primary' : 'default'" plain @click="previewOpen = !previewOpen" />
         </ElTooltip>
+        <ElDropdown v-if="survey && editor.me.value?.features?.import" trigger="click" @command="onIoCommand">
+          <ElButton>
+            导入 / 导出
+            <ElIcon class="ml-4px"><ArrowDown /></ElIcon>
+          </ElButton>
+          <template #dropdown>
+            <ElDropdownMenu>
+              <ElDropdownItem command="import">从 Excel 导入题目</ElDropdownItem>
+              <ElDropdownItem command="export">导出题目</ElDropdownItem>
+              <ElDropdownItem v-if="survey.last_import" command="undo" divided>撤销最近一次导入（{{ survey.last_import.count }} 题）</ElDropdownItem>
+            </ElDropdownMenu>
+          </template>
+        </ElDropdown>
         <ElButton :icon="Share" :disabled="!survey" @click="shareVisible = true">分享</ElButton>
         <ElDropdown v-if="survey && survey.status !== 'draft'" trigger="click" @command="onStatusCommand">
           <ElButton>
@@ -156,6 +195,13 @@ watch(
         </ElButton>
       </div>
     </header>
+
+    <ElAlert v-if="justImported && survey?.last_import" type="success" class="ed__imported" @close="justImported = false">
+      <template #title>
+        刚从 Excel 导入了 {{ survey.last_import.count }} 题，现在还是草稿，发布后才对外生效。
+        <ElButton link type="primary" size="small" @click="onIoCommand('undo')">撤销这次导入</ElButton>
+      </template>
+    </ElAlert>
 
     <!-- 主体 -->
     <ElSkeleton v-if="editor.loading.value" :rows="10" animated class="p-24px" />
@@ -194,6 +240,7 @@ watch(
     </div>
 
     <ShareDialog v-if="survey" v-model="shareVisible" :survey="survey" />
+    <ImportDialog v-if="survey" v-model="importVisible" :survey="survey" @imported="onImported" />
   </div>
 </template>
 
@@ -214,6 +261,10 @@ watch(
   border-bottom: 1px solid var(--el-border-color-lighter);
   background: var(--el-bg-color);
   flex-shrink: 0;
+}
+.ed__imported {
+  flex-shrink: 0;
+  border-radius: 0;
 }
 .ed__left,
 .ed__right {
@@ -254,7 +305,8 @@ watch(
   &.is-idle {
     color: var(--el-color-success);
   }
-  &.is-error {
+  &.is-error,
+  &.is-conflict {
     color: var(--el-color-danger);
   }
 }

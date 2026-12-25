@@ -83,6 +83,11 @@ class Jdy2OssGuard
             return $next($request);
         }
 
+        // 编号写成 1abc 时控制器会因为类型不对报 500（S06-13）
+        if (preg_match('/^\d{1,18}$/', (string) $request->route('id')) !== 1) {
+            return response()->json(['message' => 'File not found'], 404);
+        }
+
         $mode = (string) config('jdy2_dataplane.oss_ownership_guard', 'enforce');
         if ($mode === 'off') {
             return $next($request);

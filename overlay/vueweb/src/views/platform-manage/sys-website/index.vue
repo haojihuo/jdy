@@ -5,6 +5,7 @@ import SitesTab from './components/sites-tab.vue';
 import SafetyTab from './components/safety-tab.vue';
 import LibraryTab from './components/library-tab.vue';
 import IndustryTab from './components/industry-tab.vue';
+import SiteDomainTab from './components/site-domain/site-domain-tab.vue';
 import { WEBSITE_ADMIN_TABS, type WebsiteAdminTab } from './components/website-admin-view';
 
 /**
@@ -39,6 +40,7 @@ function onTab(name: string | number) {
           <LibraryTab v-else-if="t.key === 'themes'" mode="themes" />
           <LibraryTab v-else-if="t.key === 'sections'" mode="sections" />
           <IndustryTab v-else-if="t.key === 'industries'" />
+          <SiteDomainTab v-else-if="t.key === 'domains'" />
         </template>
       </ElTabPane>
     </ElTabs>

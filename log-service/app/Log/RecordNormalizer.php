@@ -27,7 +27,8 @@ final class RecordNormalizer
 
     public const LOGIN_METHODS = ['password', 'sms', 'wechat_oa', 'wechat_open', 'wechat_mp', 'sso', 'delegate', 'token', 'other'];
 
-    public const SIDES = ['tenant', 'platform', 'delegate', 'system'];
+    // Y3：support = 平台员工只读代查看会话里的逐请求审计（网关写）
+    public const SIDES = ['tenant', 'platform', 'delegate', 'system', 'support'];
 
     public const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 

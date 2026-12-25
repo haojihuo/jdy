@@ -347,7 +347,7 @@ export const overviewFlows: BizFlow[] = [
         col: 4,
         kind: 'end',
         title: '企业收到退款',
-        desc: '应用退款按原路退回；套餐、资源包的订单退款退到企业余额；充值退款走银行转账的，由平台财务线下打款。',
+        desc: '应用退款按原路退回；充值退款走银行转账的，由平台财务线下打款。',
         where: '费用中心 → 钱包 → 收支明细',
         warn: '只退现金，平台赠送的金额不退。',
         sources: ['billing.refund', 'market.after-sales'],

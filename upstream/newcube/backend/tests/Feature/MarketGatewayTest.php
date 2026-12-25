@@ -157,7 +157,7 @@ class MarketGatewayTest extends TestCase
     {
         $this->fakeDownstream();
         $this->withHeaders(self::AUTH)->getJson('/api/v1/market/internal/menu-context')->assertStatus(404);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/market/a/%2e%2e/b')->assertStatus(404);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/market/a/%2e%2e/b')->assertStatus(400);
         $this->assertSame([], $this->forwards());
 
         config(['jdy2_market.gateway_token' => '']);

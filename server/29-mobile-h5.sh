@@ -123,7 +123,7 @@ if [[ "$MODE" == all || "$MODE" == nginx ]]; then
   #   Permissions-Policy：摄像头（扫码）、定位只给本站，麦克风、支付等一律关。
   m_csp="object-src 'none'; base-uri 'self'; form-action 'self'"
   m_csp_ro="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
-  m_pp="camera=(self), geolocation=(self), microphone=(), payment=(), usb=()"
+  m_pp="camera=(self), geolocation=(self), microphone=(self), payment=(), usb=()"
   mhdr="add_header Content-Security-Policy \"$m_csp\" always;
     add_header Content-Security-Policy-Report-Only \"$m_csp_ro\" always;
     add_header Permissions-Policy \"$m_pp\" always;"

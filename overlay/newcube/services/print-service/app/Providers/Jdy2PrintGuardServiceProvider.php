@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Http\Middleware\Jdy2PrintServiceGuard;
-use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -48,20 +47,6 @@ class Jdy2PrintGuardServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Route::pushMiddlewareToGroup('api', Jdy2PrintServiceGuard::class);
-
-        // 单元格、合并、绑定写错格式时渲染会报类型错误（S06-13）：照样记日志，但告诉用户是内容格式不对，不回 500
-        $this->callAfterResolving(ExceptionHandler::class, function ($handler): void {
-            if (! method_exists($handler, 'renderable')) {
-                return;
-            }
-            $handler->renderable(function (\Throwable $e, $request) {
-                $bad = ($e instanceof \TypeError || $e instanceof \ErrorException)
-                    && (str_ends_with($e->getFile(), 'TemplateRenderService.php') || str_ends_with($e->getFile(), 'Jdy2PrintLimits.php'));
-
-                return $bad && str_starts_with((string) $request->route()?->uri(), 'api/v1/print-templates/{id}/export')
-                    ? response()->json(['message' => '打印模板或数据的格式不对，请检查模板后重试'], 422) : null;
-            });
-        });
 
         Http::globalRequestMiddleware(static function (RequestInterface $request): RequestInterface {
             try {

@@ -12,12 +12,14 @@
 return [
     'enabled' => filter_var(env('JDY2_ENTERPRISE_MENU_ARRANGE', true), FILTER_VALIDATE_BOOLEAN),
     'hide_website' => filter_var(env('JDY2_WEBSITE_MENU_HIDDEN', true), FILTER_VALIDATE_BOOLEAN),
+    // 扩展中心总开关（product/76 第 1 节）：开着叫「扩展中心」，关着和原来一样叫「AI 小工具」。网关里别处的叫法也看这一项
+    'ext_center' => filter_var(env('EXT_CENTER_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
 
     'hidden' => ['website'],
 
     // 一级 → 某一级菜单下的二级栏目
     'nest' => [
-        'ai-tools' => ['parent' => 'basic-settings', 'after' => 'basic-settings_cube-system', 'title' => 'AI小工具设置'],
+        'ai-tools' => ['parent' => 'basic-settings', 'after' => 'basic-settings_cube-system', 'title' => filter_var(env('EXT_CENTER_ENABLED', false), FILTER_VALIDATE_BOOLEAN) ? '扩展中心' : 'AI小工具设置'],
     ],
 
     // 改名（title 生效时把 i18nKey 置空，前端显示 title）

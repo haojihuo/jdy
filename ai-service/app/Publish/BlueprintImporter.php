@@ -41,6 +41,9 @@ class BlueprintImporter
     /** 数据工厂额度已经撞墙了。后面报表页建不出来都是它的连带，标成同一个原因 */
     private bool $quotaWall = false;
 
+    /** @var array<string, true> 被套餐挡下没建的数据流：用它的报表页也跟着没建 */
+    private array $planShort = [];
+
     /** @var array<string, mixed> */
     private array $idMap = [];
 
@@ -68,6 +71,7 @@ class BlueprintImporter
         $this->fieldTypes = PageSchemaBuilder::fieldTypes($blueprint);
         $this->sinceLastReport = 0;
         $this->quotaWall = false;
+        $this->planShort = [];
 
         $columns = $this->orderedColumns($blueprint);
         $forms = is_array($blueprint['forms'] ?? null) ? $blueprint['forms'] : [];
@@ -482,6 +486,10 @@ class BlueprintImporter
                 if ($flowId <= 0) {
                     $flowId = $writer->createApprovalFlow($appId, $columnId, $flow['flow'], $columnKey);
                     $this->remember('flows', $columnKey, ['id' => $flowId, 'enabled' => false]);
+                } elseif ($this->isStale($existing)) {
+                    // 上次启用被退回、之后改过：先把新内容存进那份草稿，否则永远拿旧内容去启用
+                    $writer->saveApprovalFlow($appId, $columnId, $flowId, $flow['flow'], $columnKey);
+                    $this->remember('flows', $columnKey, ['id' => $flowId, 'enabled' => false]);
                 }
 
                 $writer->enableApprovalFlow($appId, $flowId, $columnKey);
@@ -554,13 +562,13 @@ class BlueprintImporter
 
             try {
                 // 上一次存下来了但没发布成功：直接补发布，别再建一条占额度
-                if ($flowId <= 0) {
+                if ($flowId <= 0 || $this->isStale($existing)) {
                     $flowId = $writer->saveDataFlow(
                         $dataFactoryAppId,
                         $name,
                         $binder->bind($flow),
                         DataFlowBinder::edgesOf($flow),
-                        null,
+                        $flowId > 0 ? $flowId : null,
                         $patternCode,
                     );
                     $this->remember('data_flows', $patternCode, ['id' => $flowId, 'published' => false]);
@@ -579,6 +587,13 @@ class BlueprintImporter
                         $e->httpStatus,
                         ImportFailure::SOURCE_EMPTY,
                     ));
+
+                    continue;
+                }
+
+                if (($limit = PlanLimits::refusal($e, '报表「'.$name.'」', $writer->companyId())) !== null) {
+                    $this->planShort[$patternCode] = true;
+                    $this->progress->fail($limit);
 
                     continue;
                 }
@@ -699,7 +714,7 @@ class BlueprintImporter
                 // 发布失败不记 id_map：续传时会再存一版并重试发布，总比留一张永远空白的页好。
                 $writer->publishPage($appId, $columnId, $definitionId, $name);
             } catch (ImportFailure $e) {
-                $this->progress->fail($e);
+                $this->progress->fail(PlanLimits::refusal($e, '报表页「'.$name.'」', $writer->companyId()) ?? $e);
 
                 continue;
             }
@@ -769,6 +784,12 @@ class BlueprintImporter
         $patternCode = (string) ($page['pattern_code'] ?? '');
         $flow = $this->mapOf('data_flows')[$patternCode] ?? null;
         $flowId = (int) (is_array($flow) ? ($flow['id'] ?? 0) : $flow);
+
+        if ($flowId <= 0 && isset($this->planShort[$patternCode])) {
+            $this->progress->fail(PlanLimits::skipped('pages', (string) ($page['__columnKey'] ?? ''), '报表页「'.$name.'」', '它要用的报表受套餐限制没有建成，报表补上它就跟着补上'));
+
+            return 0;
+        }
 
         if ($flowId <= 0) {
             // 额度截断是最常见的原因，而且它连带的失败必须标成同一个业务码：
@@ -1036,9 +1057,12 @@ class BlueprintImporter
             return;
         }
 
+        $planOff = $docgen->planOff();
+
         foreach ($rules as $rule) {
             $key = (string) ($rule['key'] ?? '');
             $entry = $this->mapOf('doc_rules')[$key] ?? null;
+            $what = '单据生成规则'.PlanLimits::ruleName($bp, $rule);
 
             if (is_array($entry) && (int) ($entry['id'] ?? 0) > 0 && ($entry['enabled'] ?? false) === true) {
                 $this->progress->advance('doc_rules', skipped: true);
@@ -1050,6 +1074,12 @@ class BlueprintImporter
             if (is_array($rule['missing'] ?? null) && $rule['missing'] !== []) {
                 $this->progress->advance('doc_rules', skipped: true);
                 $this->progress->note(\App\Domain\Generation\DocRules\DocRules::missingText($bp, \App\Domain\Generation\DocRules\DocRules::normalize($bp, $rule)).'。');
+
+                continue;
+            }
+
+            if ($planOff !== null && (int) ($entry['id'] ?? 0) <= 0) {
+                $this->progress->fail(PlanLimits::skipped('doc_rules', $key, $what, $planOff, 403));
 
                 continue;
             }
@@ -1069,10 +1099,13 @@ class BlueprintImporter
                     $ruleId = $docgen->create($key, $payload);
                     // 建好就记：下面启用失败，续传也不该再建一条
                     $this->remember('doc_rules', $key, ['id' => $ruleId, 'enabled' => false]);
+                } elseif ($this->isStale($entry)) {
+                    $docgen->update($key, $ruleId, $payload);
+                    $this->remember('doc_rules', $key, ['id' => $ruleId, 'enabled' => false]);
                 }
                 $docgen->enable($key, $ruleId);
             } catch (ImportFailure $e) {
-                $this->progress->fail($e);
+                $this->progress->fail(PlanLimits::refusal($e, $what, $writer->companyId()) ?? $e);
 
                 continue;
             }
@@ -1084,6 +1117,12 @@ class BlueprintImporter
 
         $this->progress->finish('doc_rules');
         $this->pushReport();
+    }
+
+    /** 平台上留着草稿、但蓝图后来改过（ImportRunService 续传时标的，见 AsBuilt） */
+    private function isStale(mixed $entry): bool
+    {
+        return is_array($entry) && ($entry['stale'] ?? false) === true;
     }
 
     private function docgen(TenantWriter $writer): DocgenClient

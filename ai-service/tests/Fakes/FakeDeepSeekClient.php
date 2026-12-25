@@ -137,11 +137,6 @@ class FakeDeepSeekClient extends DeepSeekClient
         $results = [];
 
         foreach ($requests as $key => $request) {
-            if (\App\Infrastructure\Llm\DispatchGate::closed()) {
-                $results[$key] = DeepSeekException::notDispatched(); // 和真实客户端一样：没派的不回调
-
-                continue;
-            }
             try {
                 $results[$key] = $this->chatJson($request['messages'], $request['options'] ?? []);
             } catch (DeepSeekException $e) {
@@ -263,11 +258,6 @@ class FakeDeepSeekClient extends DeepSeekClient
         $pieces = [];
 
         foreach ($requests as $key => $request) {
-            if (\App\Infrastructure\Llm\DispatchGate::closed()) {
-                $results[$key] = DeepSeekException::notDispatched(); // 和真实客户端一样：没派的不回调
-
-                continue;
-            }
             try {
                 $results[$key] = $this->chatJson($request['messages'], $request['options'] ?? []);
                 $pieces[$key] = mb_str_split($results[$key]->content, max(1, $this->streamChunkChars));

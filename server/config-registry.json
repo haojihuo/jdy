@@ -419,8 +419,6 @@
       "id": "billing", "title": "计费套餐 / 钱包 / 支付", "group": "commerce", "kind": "env",
       "keys": [
         { "k": "conf:JDY2_BILLING_ENFORCE", "label": "计费强制", "type": "bool" },
-        { "k": "billing:BILLING_UPGRADE_QUOTA_MODE", "label": "升级当期月度额度", "type": "enum", "values": ["full", "prorated"], "default": "full" },
-        { "k": "billing:BILLING_GRACE_NEW_MODE", "label": "宽限期内重新购买起算日", "type": "enum", "values": ["from_now", "from_expiry"], "default": "from_now" },
         { "k": "billing:BILLING_BANK_ACCOUNT_NAME", "label": "对公户名", "type": "mask4" },
         { "k": "billing:BILLING_BANK_ACCOUNT_NO", "label": "对公账号", "secret": true },
         { "k": "billing:BILLING_BANK_NAME", "label": "开户行", "type": "mask4" },
@@ -615,9 +613,6 @@
       "id": "storage", "title": "存储与上传 OSS", "group": "infra", "kind": "env", "page": "sys-storage",
       "keys": [
         { "k": "conf:JDY2_OSS_OWNERSHIP_GUARD", "label": "文件归属守卫", "type": "enum", "values": ["enforce", "log", "off"] },
-        { "k": "conf:JDY2_GW_FILE_ACCESS", "label": "附件查看权限", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
-        { "k": "conf:JDY2_GW_FILE_REFS", "label": "附件引用核对", "type": "enum", "values": ["enforce", "log", "off"], "default": "log" },
-        { "k": "conf:JDY2_OSS_LINK_MODE", "label": "附件地址签名", "type": "enum", "values": ["enforce", "log"], "default": "log" },
         { "k": "conf:JDY2_OSS_UPLOAD_ALLOWLIST_ENFORCE", "label": "扩展名白名单强制", "type": "bool" },
         { "k": "conf:JDY2_OSS_UPLOAD_ALLOWED_EXTENSIONS", "label": "允许的扩展名", "type": "csv_word" },
         { "k": "conf:JDY2_OSS_UPLOAD_MAX_KB", "label": "单文件上限 KB", "type": "int" },
@@ -721,8 +716,6 @@
         { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE", "label": "服务间口令强制", "type": "bool", "default": "false" },
         { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES", "label": "分批强制的服务", "type": "csv_word" },
         { "k": "gw:INTERNAL_TOKEN_ENFORCE", "label": "网关 .env 服务间口令强制", "type": "bool" },
-        { "k": "conf:JDY2_INTERNAL_GUARD_MODE", "label": "12 个服务的入站口令检查", "type": "enum", "values": ["log", "enforce", "off"], "default": "log" },
-        { "k": "conf:JDY2_INTERNAL_GUARD_MODES", "label": "入站口令检查（单独定档的服务）" },
         { "k": "conf:JDY2_GW_PLATFORM_GUARD", "label": "平台路由守卫", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
         { "k": "conf:JDY2_GW_THROTTLE", "label": "登录 / 短信限流", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
         { "k": "conf:JDY2_GW_MUST_CHANGE_PASSWORD", "label": "强制改初始密码", "type": "enum", "values": ["enforce", "log", "off"], "default": "enforce" },
@@ -743,7 +736,6 @@
         { "level": "red", "when": { "k": "conf:JDY2_GW_PLATFORM_GUARD", "eq": "off" }, "msg": "平台路由守卫关着" },
         { "level": "yellow", "when": { "not": { "k": "conf:JDY2_GATEWAY_TOKEN_ENFORCE", "eq": "true" } }, "msg": "网关口令强制没开" },
         { "level": "yellow", "when": { "all": [ { "not": { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE", "eq": "true" } }, { "k": "conf:JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES", "state": "UNSET" } ] }, "msg": "服务间口令强制没开" },
-        { "level": "yellow", "when": { "not": { "k": "conf:JDY2_INTERNAL_GUARD_MODE", "eq": "enforce" } }, "msg": "12 个服务的入站口令检查还没切到拦截" },
         { "level": "yellow", "when": { "k": "conf:JDY2_FORMS_SCOPE_GUARD", "eq": "off" }, "msg": "表单数据范围守卫关着" }
       ],
       "configure": { "how": "SSH 改 jdy2.conf 后重跑 apply-overlay.sh backend（开强制前先看三天日志，见上线手册 §5）；第二波改为变更单", "script": "apply-overlay.sh", "link": null }
@@ -829,7 +821,7 @@
       "rules": [
         { "level": "red", "when": { "p": "ops-up", "ok": false }, "msg": "ops-service 不通（shadow 下只记日志；on 下平台接口全 503）" },
         { "level": "red", "when": { "p": "cron-ops", "ok": false }, "msg": "员工映射定时任务没装（重跑 36）" },
-        { "level": "yellow", "when": { "p": "ops-staff-map", "gt": 10 }, "msg": "员工映射超过 10 分钟没刷新（正常每分钟一次；满 30 分钟后所有双人审核都会被拒绝，请查 /etc/cron.d/jdy2-ops 和 ops 库）" },
+        { "level": "yellow", "when": { "p": "ops-staff-map", "gt": 15 }, "msg": "员工映射超过 15 分钟没刷新（各服务「同一员工不能自审」退回按 user_id）" },
         { "level": "yellow", "when": { "not": { "k": "gw:JDY2_OPS_RBAC_ENFORCE", "same": "conf:JDY2_OPS_RBAC_ENFORCE" } }, "msg": "网关的权限点档位与 jdy2.conf 不一致（重跑 36）" },
         { "level": "yellow", "when": { "k": "gw:OPS_VERIFY_SECRET", "state": "UNSET" }, "msg": "网关没有二次验证签名密钥（重跑 36）" },
         { "level": "yellow", "when": { "p": "cron-config-executor", "ok": false }, "msg": "配置变更执行器没装（37-config-executor.sh install）" },

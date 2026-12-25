@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, inject, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import {
@@ -14,6 +14,8 @@ import {
 import { systemManagePageKey } from '@/views/cube/system-manage/service/system-manage-page-key';
 import DocgenRecordViewDialog from './record-view-dialog.vue';
 import './docgen.scss';
+
+const DocgenRulesDialog = defineAsyncComponent(() => import('./rules-dialog.vue'));
 
 defineOptions({ name: 'DocgenLinksPanel' });
 
@@ -51,7 +53,22 @@ let seq = 0;
 /** 挂在数据列表的单据对话框里时拿得到列表页；审批中心、关联单据的查看窗口里拿不到 */
 const page = inject(systemManagePageKey, null);
 
-const hasAny = computed(() => data.value !== null && (data.value.up.length > 0 || data.value.down.length > 0 || data.value.hidden > 0));
+/** 这张单据提交后该自动做、但没做成的 */
+const autoFailed = computed(() => data.value?.auto_failed ?? []);
+const rulesVisible = ref(false);
+const rulesFocus = ref<{ ruleId: number; triggerId: number } | null>(null);
+
+function openRuns(ruleId: number, triggerId = 0) {
+  rulesFocus.value = { ruleId, triggerId };
+  rulesVisible.value = true;
+}
+
+/** 处理完关掉以后，提示可能已经不成立了 */
+watch(rulesVisible, (shown) => {
+  if (!shown) load();
+});
+
+const hasAny = computed(() => data.value !== null && (autoFailed.value.length > 0 || data.value.up.length > 0 || data.value.down.length > 0 || data.value.hidden > 0));
 const mergedFrom = computed(() => (data.value?.up ?? []).some((l) => l.merged));
 const groups = computed(() => [
   { key: 'up', title: '来源单据', hint: mergedFrom.value ? '这张单据由它们合并生成，一条占一行' : '这张单据由它生成', items: data.value?.up ?? [] },
@@ -230,6 +247,12 @@ defineExpose({ reload: load });
       </span>
     </header>
     <p v-if="followNote" class="dg-links__note" :class="`dg-links__note--${followNote.tone}`" role="status">{{ followNote.text }}</p>
+    <ul v-if="autoFailed.length" class="dg-links__failed" role="status">
+      <li v-for="(f, i) in autoFailed" :key="i">
+        <span>「{{ f.rule_name }}」：{{ f.message || '没有生成，已通知管理员' }}</span>
+        <ElButton v-if="f.rule_id" link type="primary" @click="openRuns(f.rule_id, f.trigger_id)">看原因</ElButton>
+      </li>
+    </ul>
     <template v-for="g in groups" :key="g.key">
       <div v-if="g.items.length" class="dg-links__group">
         <div class="dg-links__group-title">
@@ -276,5 +299,6 @@ defineExpose({ reload: load });
       :title="`${viewing.column_name} · ${viewing.title}`"
       :depth="depth + 1"
     />
+    <DocgenRulesDialog v-if="rulesFocus" v-model:visible="rulesVisible" :system-id="systemId" :column-id="columnId" column-name="这张表单" :focus="rulesFocus" />
   </section>
 </template>

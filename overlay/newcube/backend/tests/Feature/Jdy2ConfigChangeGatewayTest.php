@@ -74,26 +74,12 @@ class Jdy2ConfigChangeGatewayTest extends TestCase
         $this->writeRegistry();
         $this->writeSnapshot(['JDY2_CUSTOMER_CENTER_ENABLED' => 'true', 'JDY2_AI_WORKERS' => '2']);
         $this->bind2fa(true);
-        config(['jdy2_ops.staff_map' => $this->dir.'/staff-map.json']);
-        $this->writeStaffMap(array_combine(range(1, 50), range(1, 50)));
-    }
-
-    /** @param array<int, int>|null $users null = 没有对照表 */
-    private function writeStaffMap(?array $users, int $age = 0, array $off = [], ?array $people = null, array $past = []): void
-    {
-        \App\Support\Jdy2\OpsStaff::flush();
-        @unlink($this->dir.'/staff-map.json');
-        if ($users !== null) {
-            file_put_contents($this->dir.'/staff-map.json', json_encode(['v' => 1, 'at' => date(DATE_ATOM, time() - $age), 'users' => (object) $users, 'off' => $off,
-                'people' => (object) ($people ?? array_map(static fn (int $s): string => 'staff-'.$s, $users)), 'past' => (object) $past]));
-        }
     }
 
     protected function tearDown(): void
     {
         Schema::dropIfExists('ops_config_changes');
-        // setUp 没走完时 dir 是空串，不能 glob('/*')：会删掉系统根目录下的 /bin 等链接
-        foreach ($this->dir === '' ? [] : (glob($this->dir.'/*') ?: []) as $f) {
+        foreach (glob($this->dir.'/*') ?: [] as $f) {
             @unlink($f);
         }
         @rmdir($this->dir);
@@ -232,10 +218,7 @@ class Jdy2ConfigChangeGatewayTest extends TestCase
 
         $this->fakeDownstream('企业超级管理员', false, 12);
         $this->who(5)->getJson('/api/v1/ops/config-changes/catalog')->assertStatus(403);
-        $this->who(5)->getJson('/api/v1/ops//config-changes')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->assertContains($this->who(5)->getJson('/api/v1/ops//config-changes')->status(), [403, 404]);   // 双斜杠变体（FD4）
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
         $this->submit()->assertStatus(403);
         $this->assertSame(0, DB::table('ops_config_changes')->count());
     }
@@ -551,81 +534,5 @@ class Jdy2ConfigChangeGatewayTest extends TestCase
         $g = array_search(Jdy2PlatformMenuGrouper::class, $api, true);
         $this->assertNotFalse($i);
         $this->assertGreaterThan($g, $i, '先注入、后分组');
-    }
-
-    // ------------------------------------------------------------------ RT1：认不出人一律拒绝
-
-    public function test_unregistered_people_cannot_submit_or_review(): void
-    {
-        $this->fakeDownstream();
-        $all = array_combine(range(1, 50), range(1, 50));
-        $codes = ['STAFF_NOT_REGISTERED', 'REQUESTER_NOT_REGISTERED', 'REVIEWER_NOT_REGISTERED', 'STAFF_MAP_UNAVAILABLE'];
-        $codes[] = 'STAFF_IDENTITY_MISSING';
-        $codes[] = 'REQUESTER_IDENTITY_MISSING';
-        $bad = fn (int ...$missing): array => [[array_diff_key($all, array_flip($missing)), 0], [null, 0], [$all, 7200]];
-        $refused = function (array $cases, callable $go) use ($all, $codes): void {
-            foreach ($cases as $i => [$map, $age]) {
-                $this->writeStaffMap($map, $age);
-                $r = $go();
-                $this->assertSame(409, $r->status(), '第 '.$i.' 种 '.$r->getContent());
-                $this->assertContains($r->json('code'), $codes);
-            }
-            $this->writeStaffMap($all);
-        };
-        $refused($bad(5), fn () => $this->submit(5));
-        $this->assertSame(0, DB::table('ops_config_changes')->count());
-        $id = $this->submit(5)->assertStatus(201)->json('data.id');
-        $go = fn (int $u) => $this->who($u)->postJson("/api/v1/ops/config-changes/{$id}/approve");
-        $refused([...$bad(6), ...$bad(5)], fn () => $go(6));
-        $go(6)->assertOk()->assertJsonPath('data.meta.approvals', 1);
-        $refused([...$bad(7), ...$bad(5), ...$bad(6)], fn () => $go(7));
-        $this->assertSame('pending', DB::table('ops_config_changes')->value('status'));
-        $this->writeStaffMap($all, 0, [7]);
-        $go(7)->assertStatus(409)->assertJsonPath('code', 'STAFF_INACTIVE');
-        $this->writeStaffMap(array_diff_key($all, [7 => 1]));
-        $go(7)->assertJsonPath('message', '该账号没有登记为平台员工，不能审核，请联系平台超管在员工管理里登记');
-        // 查不到提交人的旧单子可以拒绝
-        $this->who(7)->postJson("/api/v1/ops/config-changes/{$id}/reject", ['reason' => '提交人没登记'])->assertOk()->assertJsonPath('data.status', 'rejected');
-    }
-
-    /** R18：同一个人的两个账号登记成两位员工（证件摘要相同）不能凑成两个人；没登记证件的不能提交、不能复核 */
-    public function test_same_person_and_missing_identity(): void
-    {
-        $this->fakeDownstream();
-        $all = array_combine(range(1, 50), range(1, 50));
-        $people = array_map(static fn (int $s): string => 'staff-'.$s, $all);
-        $this->writeStaffMap($all, 0, [], array_diff_key($people, [5 => 1]));
-        $this->submit(5)->assertStatus(409)->assertJsonPath('code', 'STAFF_IDENTITY_MISSING');
-        $this->writeStaffMap($all);
-        $id = $this->submit(5)->assertStatus(201)->json('data.id');
-        $go = fn (int $u) => $this->who($u)->postJson("/api/v1/ops/config-changes/{$id}/approve");
-        $this->writeStaffMap($all, 0, [], [6 => 'zhang-san-0001', 5 => 'zhang-san-0001'] + $people);
-        $go(6)->assertStatus(403)->assertJsonPath('code', 'TWO_PERSON_REQUIRED');
-        $this->writeStaffMap($all, 0, [], array_diff_key($people, [6 => 1]));
-        $go(6)->assertStatus(409)->assertJsonPath('code', 'STAFF_IDENTITY_MISSING');
-        $this->writeStaffMap($all, 0, [], array_diff_key($people, [5 => 1]));
-        $go(6)->assertStatus(409)->assertJsonPath('code', 'REQUESTER_IDENTITY_MISSING');
-        $this->writeStaffMap($all);
-        $go(6)->assertOk()->assertJsonPath('data.meta.approvals', 1);
-        $this->writeStaffMap($all, 0, [], [7 => 'li-si-00000001', 6 => 'li-si-00000001'] + $people);
-        $go(7)->assertStatus(403)->assertJsonPath('code', 'ALREADY_REVIEWED');
-        $this->assertSame('pending', DB::table('ops_config_changes')->value('status'));
-        $this->writeStaffMap($all);
-        $go(7)->assertOk()->assertJsonPath('data.status', 'approved');
-    }
-
-    /** R18 第二包补丁：5 发起后把证件换了，换下来的旧证件登记给了 8：8 仍然被认作 5 本人，审不了；别人照常 */
-    public function test_past_identity_still_counts_as_the_same_person(): void
-    {
-        $this->fakeDownstream();
-        $all = array_combine(range(1, 50), range(1, 50));
-        $people = array_map(static fn (int $s): string => 'staff-'.$s, $all);
-        $this->writeStaffMap($all);
-        $id = $this->submit(5)->assertStatus(201)->json('data.id');
-        $go = fn (int $u) => $this->who($u)->postJson("/api/v1/ops/config-changes/{$id}/approve");
-        $this->writeStaffMap($all, 0, [], [5 => 'n2-new-card-0001', 8 => 'staff-5'] + $people, [5 => ['staff-5']]);
-        $go(8)->assertStatus(403)->assertJsonPath('code', 'TWO_PERSON_REQUIRED');
-        $this->assertSame('pending', DB::table('ops_config_changes')->value('status'));
-        $go(6)->assertOk()->assertJsonPath('data.meta.approvals', 1);
     }
 }

@@ -97,8 +97,8 @@ class Jdy2DataFactoryGuard
                 return $scope;
             }
             $request->attributes->set(self::SCOPE_ATTR, $scope);
-            // 改动和运行（运行会扣算力用量）还要表单设计器的维护权限，和设计器保存一致（XL / R18 扫描）
-            if ($scope !== 'all' && $this->isChange($request, $normalized) && ! $this->hasMaintain($request, $companyId, $userId)) {
+            // 开关 MANAGE_NEED_MAINTAIN（缺省关）：改动和运行还要表单设计器的维护权限，和设计器保存一致（XL / R18 扫描）
+            if ($scope !== 'all' && (bool) config('jdy2_dataplane.manage_need_maintain', false) && $this->isChange($request, $normalized) && ! $this->hasMaintain($request, $companyId, $userId)) {
                 Log::warning('jdy2.datafactory_guard.maintain_denied', ['company_id' => $companyId, 'user_id' => $userId, 'method' => $request->method(), 'path' => $path]);
 
                 return response()->json(['message' => '没有维护权限，不能修改或运行数据工厂'], 403);

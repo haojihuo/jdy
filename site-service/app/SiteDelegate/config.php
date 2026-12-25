@@ -34,6 +34,7 @@ return [
         'publish' => '*',
         'versions' => '*',
         'assets' => '*',
+        'library' => 'GET',   // 平台素材库（product/50）：只读
         'sources' => '*',
         'overview' => 'GET',
         'stats' => 'GET',

@@ -23,6 +23,7 @@ import {
   rejectPendingAction,
 } from '@/service/api/ai-actions';
 import type {
+  AiOutlineSize,
   AiStudioCaps,
   AiStudioChatOutcome,
   AiStudioChatResult,
@@ -68,6 +69,12 @@ import {
   rejectStudioProposal,
   renameStudioSession,
   revertStudio,
+  acceptExtSuggest,
+  dismissExtSuggest,
+  dismissStudioReview,
+  fixStudioReview,
+  restoreStudioReview,
+  skipStudioBroken,
   seedStudioDemoData,
   clearStudioDemoData,
   fetchStudioDemoSummary,
@@ -186,7 +193,7 @@ const TURN_ACTIVITY: Record<string, StudioActivity> = {
 const STAGE_PROGRESS: Record<string, string> = {
   fields: '正在设计表单字段',
   relations: '正在打通表单之间的关联',
-  artifacts: '正在配置审批流与打印模板',
+  artifacts: '正在配置流转与打印模板',
   precheck: '正在自检',
   import: '准备就绪',
   done: '已完成',
@@ -707,6 +714,11 @@ export function useStudio(sessionId: number) {
     await runTurn('outlining', '规划目录失败', () => generateStudioOutline(sessionId));
   }
 
+  /** 目录确认卡上换规模档（精简 / 标准 / 完整）：按这一档重新规划目录 */
+  async function replanOutline(size: AiOutlineSize) {
+    await runTurn('outlining', '重新规划目录失败', () => generateStudioOutline(sessionId, size));
+  }
+
   /**
    * 确认目录，之后整条流水线自己跑完。
    *
@@ -1215,6 +1227,8 @@ export function useStudio(sessionId: number) {
     if (quota) return quotaBlocked.value;
     const code = aiErrorCode(error);
     if (code === 'TURN_RUNNING') return '上一句还没处理完，等它结束再发';
+    // 万一其实收到了：重发带同一个 client_id，后台认得，不会做两遍
+    if (code === 'AI_SERVICE_UNREACHABLE') return 'AI 现在连不上，刚才那句没有发出去，请稍后再试。';
     if (onSyncIncomplete(error, false)) return SYNC_INCOMPLETE_TEXT;
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (!status) return '网络不通，没有发出去';
@@ -1949,15 +1963,81 @@ export function useStudio(sessionId: number) {
   }
 
   async function revert(blueprintId: number) {
+    // 口径和「就这样做」一致（拍板 2026-12-17，计划模式真实试用 L5）：
+    // 「先看方案」下撤回只改工作台，客户点顶栏「同步到系统」才改在用系统；「直接改」照旧自动同步
+    const planMode = planModeNow();
     const ok = await guard('modifying', '撤回失败', async () => {
       await revertStudio(sessionId, blueprintId);
       await reloadAll();
       return true;
     });
 
-    if (ok && published.value) {
-      await sync();
+    if (!ok || !published.value) return;
+    if (planMode) {
+      ElMessage.info('已撤回到之前的样子。正在用的系统还没变，点「同步到系统」才会更新。');
+      return;
     }
+    await sync();
+  }
+
+  // ---------- 检查建议 ----------
+
+  /** 程序直接改，不扣点；存成新的一版，对话里那条能撤回。在用的系统要再点同步 */
+  async function fixReview(keys: string[]) {
+    const out = await guard('modifying', '没改成', async () => {
+      const done = await fixStudioReview(sessionId, keys);
+      await reloadAll();
+      return done;
+    });
+    if (out && !out.fixed) ElMessage.info('这几处已经改过了');
+  }
+
+  /** 有问题的先不建；拿掉以后能不能发布以服务端重新检查的结果为准 */
+  async function skipBroken() {
+    const out = await guard('modifying', '没改成', async () => {
+      const done = await skipStudioBroken(sessionId);
+      await reloadAll();
+      return done;
+    });
+    return Boolean(out);
+  }
+
+  async function dismissReview(keys: string[]) {
+    await guard('modifying', '没记住', async () => {
+      await dismissStudioReview(sessionId, keys);
+      await refresh();
+    });
+  }
+
+  async function restoreReview() {
+    await guard('modifying', '没找回来', async () => {
+      await restoreStudioReview(sessionId);
+      await refresh();
+    });
+  }
+
+  // ---------- 可以加的扩展 ----------
+
+  /** 返回 trial = 企业还没有这个扩展，要先试一次；null = 没加成（原因已经提示） */
+  async function acceptExt(key: string, toolId?: number) {
+    return guard('modifying', '没加上', async () => {
+      try {
+        const done = await acceptExtSuggest(sessionId, key, toolId);
+        if (done.next !== 'trial') await reloadAll();
+        return done;
+      } catch (error) {
+        // 表单改过了、别的窗口已经加了：把卡片换成最新的，原因照常提示
+        await refresh().catch(() => undefined);
+        throw error;
+      }
+    });
+  }
+
+  async function dismissExt(key: string) {
+    await guard('modifying', '没记住', async () => {
+      await dismissExtSuggest(sessionId, key);
+      await refresh();
+    });
   }
 
   // ---------- 发布与同步 ----------
@@ -2328,6 +2408,7 @@ export function useStudio(sessionId: number) {
     adoptRecommended,
     askAgain,
     runOutline,
+    replanOutline,
     confirmOutline,
     runPipeline,
     stop,
@@ -2389,6 +2470,12 @@ export function useStudio(sessionId: number) {
     regeneratePlan,
     syncIncomplete,
     revert,
+    fixReview,
+    skipBroken,
+    dismissReview,
+    restoreReview,
+    acceptExt,
+    dismissExt,
     publish,
     sync,
     demoSummary,

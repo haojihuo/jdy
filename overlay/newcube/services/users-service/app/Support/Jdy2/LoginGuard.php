@@ -23,9 +23,9 @@ use Throwable;
  *  - 失败次数按「账号 + 来源」数。来源 = 本人登录过的设备（网关发的随机设备号），没有就是 IP（IPv6 按 /64）。
  *  - 换很多 IP 猜同一个账号，另有一个高得多的账号总量。满了只挡「没见过的设备和网络」：
  *    本人 90 天内登录过的设备、30 天内登录过的网段不受影响；短信登录、找回密码不经过这里，也不受影响。
- *  - 平台企业的成员更严：没见过的来源错 5 次、总量到一个低得多的数之后，对方拿正确密码来也只会得到「账号或密码错误」。
- *    故意不另给提示，免得从提示看出这是平台账号；代价是本人用新设备时也会这样，要用常用设备，或请运维执行 jdy2:login-unlock。
- *    平台账号不认网段，只认设备。
+ *  - 平台企业的成员更严：没见过的来源错 5 次就锁；所有陌生来源合计另有一个低得多的数。两样都只锁一个窗口（15 分钟），到点自动解除，
+ *    锁着的时候再试不会延长。锁住以后先回「次数过多」，不验密码，所以密码对不对回的都一样。
+ *    平台账号不认网段，只认本人 90 天内登录过的设备、30 天内登录过的那个 IP；这两样不受外人输错影响。急用可由运维执行 jdy2:login-unlock。
  *  - 上限（N = login_max_failures，缺省 10，15 分钟窗口）：没见过的来源每个 IP N 次；本人登录过的设备 3N 次、一天 10N 次；
  *    本人登录过的网段（没带那台设备的人，比如同一办公室）2N 次、一天 5N 次。设备和网段各算各的，同网段的人锁不到本人的设备。
  *  - 本机地址（127.0.0.1、::1）永远不算「登录过的网段」：那说明 users 服务没拿到网关转来的真实地址，人人都是这个地址（RT3）。
@@ -49,8 +49,6 @@ final class LoginGuard
 
     /** @var list<string> 成功后清零的键 */
     private array $own = [];
-
-    private bool $refused = false;
 
     private function __construct(
         private readonly Request $request,
@@ -84,7 +82,8 @@ final class LoginGuard
     {
         try {
             $knownDevice = $this->device !== '' && $this->trusted('dev:'.$this->device);
-            $strict = $this->user !== null && self::isStrict($this->user);
+            $strictMax = (int) config('jdy2.login_strict_max_failures', 5);
+            $strict = $strictMax > 0 && $this->user !== null && self::isStrict($this->user);
             $loopback = self::isLoopback($this->ip);
             if ($loopback && Cache::add(self::PREFIX.'loopback-warned', 1, 3600)) {
                 Log::warning('jdy2.login_guard.no_client_ip', ['hint' => 'users 服务看到的登录来源是本机地址：网关没转真实地址，或内部令牌不一致。按 IP 和网段的限制会合成一个']);
@@ -97,26 +96,28 @@ final class LoginGuard
                 // 本人登录过的设备：别人填满的来源锁管不到它；拿着这台设备猜也有上限（RT3：原来 5 倍太宽）
                 $this->hold('dev:'.$this->device, $window, 3 * $max, true);
                 $this->hold('dev:'.$this->device, 86400, 10 * $max, true);
+            } elseif ($knownNet && $strict) {
+                $this->hold('ip-known:'.$this->ip, $window, 2 * $strictMax, true);
             } elseif ($knownNet) {
                 // 本人登录过的网络：陌生来源的按 IP 锁不连累它；网络本身另有一个较宽的上限，自己登录成功会清零
                 $this->hold('net:'.self::net($this->ip), $window, 2 * $max, true);
                 $this->hold('net:'.self::net($this->ip), 86400, 5 * $max, true);
+            } elseif ($strict) {
+                // 平台账号的陌生来源：两样都只锁一个窗口，不做一整天的锁
+                $this->hold('ip:'.$this->ip, $window, $strictMax, true);
+                $this->hold('all', $window, (int) config('jdy2.login_strict_account_max', 20));
             } else {
                 // 没见过的来源：这个 IP 自己的次数 + 整个账号所有陌生来源合计
-                $tries = $this->hold('ip:'.$this->ip, $window, $max, true);
-                $total = 0;
-                foreach ((array) config('jdy2.login_account_limits', []) as $i => [$seconds, $limit]) {
-                    $total = $this->hold('all', (int) $seconds, (int) $limit);
-                    $tight = (int) (config('jdy2.login_strict_account_limits', [])[$i] ?? 0);
-                    $this->refused = $this->refused || ($strict && $tight > 0 && $total > $tight);
-                }
-                $this->refused = $this->refused || ($strict && $tries > (int) config('jdy2.login_strict_max_failures', 5));
-                if ($this->refused) {
-                    $this->refuseQuietly();
+                $this->hold('ip:'.$this->ip, $window, $max, true);
+                foreach ((array) config('jdy2.login_account_limits', []) as [$seconds, $limit]) {
+                    $this->hold('all', (int) $seconds, (int) $limit);
                 }
             }
         } catch (LoginGuardFull $full) {
             $this->release();
+            if (($strict ?? false) && Cache::add(self::PREFIX.'alerted:'.$this->account, 1, 3600)) {
+                Log::critical('jdy2.login_guard.platform_account_guarded', ['user_id' => $this->user?->id, 'ip' => $this->ip, 'hint' => '平台账号输错次数过多，已锁一会儿，到点自动解除；本人着急可用常用设备登录，或执行 jdy2:login-unlock']);
+            }
             Log::warning('jdy2.login_guard.blocked', ['scope' => Str::before($full->scope, ':'), 'ip' => $this->ip, 'user_id' => $this->user?->id, 'retry_after' => $full->retryAfter]);
 
             return $this->tooMany($full->retryAfter);
@@ -218,29 +219,16 @@ final class LoginGuard
         $this->held = [];
     }
 
-    /** 换成一个肯定不对的密码再往下走：返回的内容、花的时间和真输错一样 */
-    private function refuseQuietly(): void
-    {
-        // 公众号绑定入口对密码格式有要求，格式不对的照原样让它报格式错
-        if ($this->field === 'mobile' && preg_match('/^\w{6,18}$/', (string) $this->request->input('password')) !== 1) {
-            return;
-        }
-        $this->request->merge(['password' => Str::random(18)]);
-        if (Cache::add(self::PREFIX.'alerted:'.$this->account, 1, 3600)) {
-            Log::critical('jdy2.login_guard.platform_account_guarded', ['user_id' => $this->user?->id, 'ip' => $this->ip, 'hint' => '平台账号输错次数过多，没见过的设备暂时一律按密码错误处理；本人用常用设备登录，或执行 jdy2:login-unlock']);
-        }
-    }
-
     private function tooMany(int $seconds): JsonResponse
     {
         $minutes = (int) ceil($seconds / 60);
         $wait = $minutes > 90 ? ceil($minutes / 60).' 小时' : $minutes.' 分钟';
         $ways = array_keys(array_filter([
-            '用短信验证码登录' => (bool) config('jdy2_sms_auth.login_enabled', false),
+            '用短信登录' => (bool) config('jdy2_sms_auth.login_enabled', false),
             '点「忘记密码」重新设置' => (bool) config('jdy2_sms_auth.reset_enabled', false),
         ]));
-        $ways[] = '换成平时登录用的手机或电脑';
-        $message = "密码输错次数过多，请 {$wait}后再试。着急的话，可以".implode('，或者', $ways).'；还是不行请联系企业管理员';
+        $ways[] = '换平时登录用的手机或电脑';
+        $message = "登录失败次数过多，请过 {$wait}再试".'，或'.implode('，或', $ways);
 
         return new JsonResponse([
             'code' => 'AUTH_TOO_MANY_ATTEMPTS', 'message' => $message, 'retry_after' => $seconds, 'errors' => [$this->field => [$message]],
@@ -260,6 +248,7 @@ final class LoginGuard
             }
             if (! self::isLoopback($ip)) {
                 Cache::put(self::trustKey($user, 'net:'.self::net($ip)), 1, self::NET_TRUST);
+                Cache::put(self::trustKey($user, 'ip:'.$ip), 1, self::NET_TRUST);
             }
         } catch (Throwable $e) {
             self::unavailable($e);

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Support\Jdy2\PlainUpstreamError;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
@@ -23,7 +25,7 @@ class DocgenBridgeController extends Controller
 {
     private const TIMEOUT = 60;
 
-    public function proxy(Request $request, ?string $path = null): Response
+    public function proxy(Request $request, ?string $path = null): Response|JsonResponse
     {
         // 入站口令：优先网关 .env 的 DOCGEN_GATEWAY_TOKEN，没配回退 DOCGEN_INTERNAL_TOKEN（config/jdy2_guard.php 里已做回退）；
         // 再退一步读旧的 atomic.docgen_internal_token，是防 jdy2_guard.php 没叠上时整块不可用。
@@ -74,6 +76,10 @@ class DocgenBridgeController extends Controller
         }
         if ($response === null) {
             return response()->json(['code' => 'HTTP_405', 'message' => '不支持的请求方式'], 405);
+        }
+
+        if ($plain = PlainUpstreamError::of($response, 'DOCGEN_SERVICE_ERROR', '单据生成服务出了点问题，请稍后再试。')) {
+            return $plain;
         }
 
         $out = response($response->body(), $response->status())->header('Content-Type', 'application/json');

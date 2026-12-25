@@ -41,7 +41,7 @@ class FixedCharge
             ]);
             Cache::forget(QuotaService::usedCacheKey($ctx->companyId, QuotaService::period($now)));
         } catch (Throwable $e) {
-            Log::error('ai_tool.fixed_charge_failed', ['run_id' => $run->id, 'model' => $model, 'error' => $e->getMessage()]);
+            Log::error('ai_tool.fixed_charge_failed', ['run_id' => $run->id, 'model' => $model, 'error' => ErrorText::log($e)]);
         }
     }
 }

@@ -59,7 +59,7 @@ declare namespace Api {
       | 'REFUNDED'
       | 'PART_REFUNDED'
       | 'CLOSED';
-    type AfterSaleKind = 'UNUSED_REFUND' | 'BUNDLE_PARTIAL' | 'MANAGED_NO_REASON' | 'QUALITY' | 'SUB_CANCEL' | 'INSTALL_FAILED';
+    type AfterSaleKind = 'UNUSED_REFUND' | 'BUNDLE_PARTIAL' | 'MANAGED_NO_REASON' | 'QUALITY' | 'SUB_CANCEL' | 'INSTALL_FAILED' | 'UNAVAILABLE' | 'REPAIR';
     type AfterSaleStatus =
       | 'PARTNER_HANDLING'
       | 'REPAIRING'
@@ -258,9 +258,34 @@ declare namespace Api {
       data?: AnyRec | null;
     }
 
+    /** 安装前用量自检：逐项需要 / 已用 / 上限；limit = -1 不限；per_app = 按每个应用算（表单） */
+    interface UsageRow {
+      key: string;
+      name: string;
+      unit: string;
+      per_app: boolean;
+      need: number;
+      used: number | null;
+      limit: number;
+      remain: number | null;
+      ok: boolean;
+      short: number;
+    }
+
+    interface Usage {
+      ok: boolean;
+      plan: string | null;
+      rows: UsageRow[];
+      missing: { key: string; name: string }[];
+      advice: string | null;
+      upgrade_to?: { code: string; name: string } | null;
+      [k: string]: any;
+    }
+
     interface Precheck {
       ok: boolean;
       items: PrecheckItem[];
+      usage?: Usage | null;
     }
 
     /** MI：target {kind, system_id?, parent_column_id?（into_system 放在哪个栏目下）, column_id?（onto_form 的目标表单栏目）, add_missing?（对不上的字段自动补建）} */
@@ -560,6 +585,7 @@ declare namespace Api {
     interface WizardResult {
       ok: boolean;
       items: PrecheckItem[];
+      usage?: Usage | null;
       wizard: InstallWizard;
     }
 
@@ -631,6 +657,9 @@ declare namespace Api {
       as_no: string;
       order_no: string;
       kind: AfterSaleKind;
+      /** 真正的类型和中文名；kind 是给旧页面看的写法，接口层已经换好 */
+      kind_code?: AfterSaleKind;
+      kind_name?: string;
       status: AfterSaleStatus;
       line_nos: number[] | null;
       reason: string;

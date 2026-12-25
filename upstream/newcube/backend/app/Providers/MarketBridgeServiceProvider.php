@@ -82,6 +82,7 @@ class MarketBridgeServiceProvider extends ServiceProvider
         });
         Route::middleware(['api'])->prefix('api/v1')->group(function (): void {
             Route::get('/internal/market/platform-info', [MarketBridgeController::class, 'internalPlatformInfo']);
+            Route::get('/internal/market/platform-staff', [MarketBridgeController::class, 'platformStaff']);
             Route::post('/internal/market/cache-bust', [MarketBridgeController::class, 'cacheBust']);
         });
 

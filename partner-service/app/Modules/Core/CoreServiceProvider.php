@@ -31,6 +31,7 @@ final class CoreServiceProvider extends ServiceProvider
             $this->app->scopedIf($c);
         }
         $this->app->bindIf(ApplicationGate::class, NullApplicationGate::class);
+        $this->app->scopedIf(\App\Modules\Core\Services\MenuNotifier::class);
         // V2 合作等级（product/20 §3：N2 读 PartnerTier::tierAt）
         $this->app->scopedIf(\App\Modules\Core\Services\TierCatalog::class);
         $this->app->scopedIf(\App\Modules\Core\Services\TierEngine::class);
@@ -62,6 +63,28 @@ final class CoreServiceProvider extends ServiceProvider
 
             return ['membership_id' => (int) $p['membership_id'], 'flag' => $p['flag'], 'on' => false];
         });
+        // 契约 61 §8：冻结 / 停用会锁住伙伴全部商品，两个人才执行。已是目标状态算成功；等审批期间身份已退出 → 单子记「执行失败」并关闭
+        $live = static function (int $mid): object {
+            $m = \Illuminate\Support\Facades\DB::table('pt_memberships')->where('id', $mid)->first(['status']);
+            if ($m === null || ! in_array($m->status, \App\Modules\Core\Services\Rules::DEPOSIT_COUNTED, true)) {
+                throw new \RuntimeException('这个伙伴身份已经不在合作中（'.($m->status ?? '不存在').'），没有执行');
+            }
+
+            return $m;
+        };
+        DualReview::executor('FLAG_ON', static function (array $p, object $req) use ($live): array {
+            $live((int) $p['membership_id']);
+            app(PartnerLifecycle::class)->setFlag((int) $p['membership_id'], (string) $p['flag'], true, (string) $req->reason, (int) $req->requested_by);
+
+            return ['membership_id' => (int) $p['membership_id'], 'flag' => $p['flag'], 'on' => true];
+        });
+        DualReview::executor('DEACTIVATE', static function (array $p, object $req) use ($live): array {
+            if ($live((int) $p['membership_id'])->status !== 'DEACTIVATED') {
+                app(PartnerLifecycle::class)->deactivate((int) $p['membership_id'], (string) $req->reason, (int) $req->requested_by);
+            }
+
+            return ['membership_id' => (int) $p['membership_id'], 'status' => 'DEACTIVATED'];
+        });
         DualReview::executor('WALLET_REFUND', fn (array $p, object $req) => app(\App\Modules\Core\Services\WalletRefunds::class)->approve($p, (int) $req->reviewer_id));
         DualReview::executor('DEPOSIT_REFUND', fn (array $p, object $req) => app(\App\Modules\Core\Services\ExitSettlement::class)->approveDepositRefund($p, (int) $req->reviewer_id));
         // B 的「恢复」流程结束：CoreAdapter 见到 reactivate() 会直接调；旧版 B 只发 flow.reactivate_approved，这里兜底订阅（reactivate 对已生效幂等）
@@ -81,6 +104,10 @@ final class CoreServiceProvider extends ServiceProvider
         // W5（Y §4）：已退出主体的违约金撤销退回保证金后，自动发起 WALLET_REFUND 双人审核单（只发起、不执行；幂等）
         \App\Modules\Core\Events\PartnerEvents::on('billing.penalty_reversed', [\App\Modules\Core\Services\ExitedPenaltyRefunds::class, 'handle']);
         DualReview::executor('ROLE_FORCE_CAPS',fn (array $p) => CatalogAdminController::publish((int) $p['role_type_id'], true));
+
+        // 身份有任何变化（申请、入驻中、通过、驳回、撤回、超时、标记、退出……）→ 让网关作废这家企业的菜单缓存。
+        // 审核、超时是平台或定时任务触发的，网关从请求里看不出是哪家企业，所以由这里推
+        \App\Modules\Core\Events\PartnerEvents::on('membership.*', fn (\App\Modules\Core\Events\PartnerEvent $e) => app(\App\Modules\Core\Services\MenuNotifier::class)->companyChanged((int) ($e->payload['company_id'] ?? 0)));
 
         // V2 合作等级：平台手工指定等级 / 修改分成比例，都要另一位平台管理员复核才执行（发起人 = 第一位审核人）
         DualReview::executor('TIER_ASSIGN', fn (array $p, object $req) => app(\App\Modules\Core\Services\TierEngine::class)

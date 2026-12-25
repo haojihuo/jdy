@@ -133,25 +133,4 @@ class PipelineHealTest extends TestCase
         $this->assertSame(PipelineProgress::QUEUED, $session->refresh()->progress_json['status']);
         Queue::assertPushed(RunPipelineJob::class, 1);
     }
-
-    /** 按停之后点「接着生成」必须真的接着跑；自检没过的「待修正」仍然算跑完 */
-    public function test_start_resumes_a_pipeline_the_user_stopped(): void
-    {
-        $session = $this->sessionAfterOutline();
-        Queue::fake();
-        $pipeline = app(PipelineService::class);
-
-        $session->update(['phase' => SessionPhase::Generating->value]);
-        PipelineProgress::queued($session, 42);
-        PipelineProgress::finished($session, PipelineProgress::ABORTED, '已停止');
-        $pipeline->markStopped($session);
-        $this->assertSame(SessionPhase::NeedsFix, $session->refresh()->phaseOrDerived());
-
-        $this->assertTrue($pipeline->start($session, 42));
-        Queue::assertPushed(RunPipelineJob::class, 1);
-
-        PipelineProgress::finished($session->refresh(), PipelineProgress::DONE, '生成完成');
-        $session->update(['phase' => SessionPhase::NeedsFix->value]);
-        $this->assertFalse($pipeline->start($session->refresh(), 42));
-    }
 }

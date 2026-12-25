@@ -280,7 +280,7 @@ class BindAiToolPatchTest extends TestCase
     {
         $result = $this->patcher([])->apply($this->blueprint(), [['op' => 'bind_ai_tool', 'formKey' => 'f_dev', 'toolId' => 3]]);
         $this->assertSame(0, $result['applied']);
-        $this->assertStringContainsString('现在不能往表单上挂 AI 小工具', $result['validation']->toArray()['issues'][0]['message']);
+        $this->assertStringContainsString('还没有已发布的 AI 小工具', $result['validation']->toArray()['issues'][0]['message']);
     }
 
     public function test_dynamic_tool_binds_listed_targets(): void

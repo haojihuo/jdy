@@ -242,6 +242,8 @@ php "$CT_PATCH_DIR/billing-apply-patches.php" "$CT_ROOT" --conf="$JDY2_CONF" || 
 # 由 24-partner-service.sh 生成；还没有时不生成，接口一律 403）。不计 billing 的 messages（平台系统通知）。
 [[ -f "$CT_PATCH_DIR/partner-notify-apply-patches.php" ]] || die "缺 $CT_PATCH_DIR/partner-notify-apply-patches.php"
 php "$CT_PATCH_DIR/partner-notify-apply-patches.php" "$CT_ROOT" --conf="$JDY2_CONF" || die "crontab 合作伙伴站内信接口没装上（见上面的输出）"
+# 2.9 应用功能拆开卖（契约 80）：没开通的功能，消息任务不能启用、到点不发。
+php "$CT_PATCH_DIR/modlock-apply-patches.php" "$CT_ROOT" || die "crontab 功能锁补丁没打上（见上面的输出）"
 # 守卫用到的部署值。数据工厂定时任务只允许回调本机网关的数据工厂接口（前缀必须以 / 结尾）；
 # 多个前缀用逗号分隔写在 jdy2.conf 的 JDY2_CRONTAB_FACTORY_URL_PREFIXES 里。
 CT_PLATFORM_CID=${JDY2_PLATFORM_COMPANY_ID:-1}

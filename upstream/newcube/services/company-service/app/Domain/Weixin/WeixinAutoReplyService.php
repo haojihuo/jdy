@@ -290,7 +290,7 @@ class WeixinAutoReplyService
         }
 
         if (array_key_exists('content', $input)) {
-            $content = (string) ($input['content'] ?? '');
+            $content = \App\Support\RichHtmlSanitizer::clean((string) ($input['content'] ?? '')); // jdy2-xa: auto reply content
             $out['content'] = trim($content) === '' ? null : $content;
         } elseif (! $partial) {
             $out['content'] = null;

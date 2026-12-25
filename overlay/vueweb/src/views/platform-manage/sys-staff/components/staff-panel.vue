@@ -33,8 +33,8 @@ import {
   opsErrorMessage,
   resetStaffTotp,
   setStaffStatus,
-  submitStaffRoles,
   submitStaffIdentity,
+  submitStaffRoles,
   updateStaff,
   updateStaffScopes,
   withOpsVerify,
@@ -61,6 +61,7 @@ async function load() {
   try {
     const [s, r] = await Promise.all([fetchStaffList({ status: status.value, q: q.value.trim() }), roles.value.length ? null : fetchRoles()]);
     items.value = s.items;
+    reviewStrict.value = s.review_strict === true;
     if (r) roles.value = r.items;
   } catch (e) {
     error.value = opsErrorMessage(e, '加载失败');
@@ -208,6 +209,10 @@ async function submitRoles() {
 
 // ------------------------------------------------------------------ 证件登记（R18：双审按「人」判断）
 const idDialog = ref(false);
+/** 后端支持登记证件才显示这一列（老版本 ops-service 不返回 identity） */
+const hasIdentity = computed(() => items.value.some(s => s.identity !== undefined));
+/** 双审严格模式：开着时没登记证件的员工不能审核 */
+const reviewStrict = ref(false);
 const idTarget = ref<OpsStaff | null>(null);
 /** 已登记过证件：这次是更换，不是第一次登记 */
 const idChanging = computed(() => Boolean(idTarget.value?.identity?.registered));
@@ -317,10 +322,10 @@ async function saveScopes() {
           <ElTag size="small" :type="row.totp_enabled ? 'success' : 'info'">{{ row.totp_enabled ? '已开' : '未开' }}</ElTag>
         </template>
       </ElTableColumn>
-      <ElTableColumn label="证件" width="130">
+      <ElTableColumn v-if="hasIdentity" label="证件" width="150">
         <template #default="{ row }">
           <ElTag v-if="row.identity?.registered" size="small" type="success">{{ row.identity.hint }}</ElTag>
-          <ElTag v-else size="small" type="warning">未登记（不能审核）</ElTag>
+          <ElTag v-else size="small" :type="reviewStrict ? 'warning' : 'info'">{{ reviewStrict ? '未登记（不能审核）' : '未登记' }}</ElTag>
         </template>
       </ElTableColumn>
       <ElTableColumn label="到期" width="110">
@@ -332,7 +337,7 @@ async function saveScopes() {
             <ElButton v-if="props.canGrant && !self(row) && !row.pending_change_id && (props.isSuper || !row.is_super)" size="small" link type="primary" @click="openRoles(row)">
               授角色
             </ElButton>
-            <ElButton v-if="props.isSuper && !self(row) && !row.pending_change_id" size="small" link type="primary" @click="openIdentity(row)">
+            <ElButton v-if="hasIdentity && props.isSuper && !self(row) && !row.pending_change_id" size="small" link type="primary" @click="openIdentity(row)">
               {{ row.identity?.registered ? '改证件' : '登记证件' }}
             </ElButton>
             <ElButton v-if="touchable(row)" size="small" link @click="openEdit(row)">修改</ElButton>
@@ -350,10 +355,7 @@ async function saveScopes() {
       <ElForm label-width="90px">
         <ElFormItem label="登录用户 ID" required>
           <ElInputNumber v-model="form.linked_user_id" :min="1" :controls="false" :disabled="Boolean(editingId)" class="w-200px" />
-          <div class="text-12px text-gray-400">必须是平台企业的在职成员（在「组织权限 → 内部组织」里能看到用户 ID），否则会被拒绝</div>
-          <div v-if="!editingId" class="text-12px text-gray-400">
-            新员工还没有登录密码时：到「组织权限 → 内部组织」他的成员行点「重置密码」，把一次性临时密码告诉他本人（首次登录须改密）。
-          </div>
+          <div class="text-12px text-gray-400">必须是平台企业的成员（在「成员管理」里能看到用户 ID）</div>
         </ElFormItem>
         <ElFormItem label="姓名" required>
           <ElInput v-model="form.name" maxlength="64" />
@@ -411,7 +413,7 @@ async function saveScopes() {
         title="请当面核对本人证件后录入。系统只保存加密摘要和末四位，用来识别同一个人的多个账号；提交后由另一位登记过证件的超级管理员复核才生效。优先用身份证。"
       />
       <ElAlert v-if="idChanging" type="warning" :closable="false" class="mb-3" :title="`现在登记的是「${idTarget?.identity?.hint || '已登记的证件'}」`">
-        换证件也要另一位登记过证件的超级管理员复核。复核通过前仍按旧证件算，这位员工照常参加两人审核；通过后旧证件作废，只认新证件（约 1 分钟后各服务生效）；复核被拒绝就还是旧证件。和现在登记的证件相同的不用提交。
+        换证件也要另一位登记过证件的超级管理员复核。复核通过前仍按旧证件算；通过后旧证件作废，只认新证件（约 1 分钟后各服务生效）；复核被拒绝就还是旧证件。和现在登记的证件相同的不用提交。
       </ElAlert>
       <ElFormItem label="证件类型">
         <ElSelect v-model="idForm.id_type" class="w-200px">

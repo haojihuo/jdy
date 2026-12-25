@@ -6,7 +6,7 @@
  */
 import { computed, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import StandardDialog from '@/components/common/standard-dialog.vue';
+import { fetchCounterActive } from '@/service/api/counters';
 import {
   type FormShareItem,
   buildFormShareUrl,
@@ -16,6 +16,7 @@ import {
   formShareErrorMessage,
   setFormShareEnabled,
 } from '@/service/api/jdy2-form-share';
+import StandardDialog from '@/components/common/standard-dialog.vue';
 
 defineOptions({ name: 'Jdy2ShareLinkDialog' });
 
@@ -38,6 +39,23 @@ const items = ref<FormShareItem[]>([]);
 const expiresDays = ref(30);
 /** 最多收几份，0 = 不限 */
 const maxSubmissions = ref(0);
+
+/** 这张表单有启用中的自动加减：外面的人填了会被拦，先说清楚 */
+const counterActive = ref(false);
+
+async function agreeCounter(): Promise<boolean> {
+  if (!counterActive.value) return true;
+  try {
+    await ElMessageBox.confirm('这张表单设了「自动加减」，外面的人通过链接填的单子会提交不了。要收外部填写的，请另建一张表单。', '链接打得开，但是提交不了', {
+      type: 'warning',
+      confirmButtonText: '仍然继续',
+      cancelButtonText: '取消',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const scopeReady = computed(
   () => Number(props.systemAppId) > 0 && Number(props.columnId) > 0,
@@ -78,6 +96,7 @@ async function load(): Promise<void> {
 
 async function create(): Promise<void> {
   if (!scopeReady.value || creating.value) return;
+  if (!(await agreeCounter())) return;
   creating.value = true;
   try {
     const item = await createFormShare(Number(props.systemAppId), Number(props.columnId), {
@@ -104,6 +123,7 @@ async function copy(item: FormShareItem): Promise<void> {
 }
 
 async function toggle(item: FormShareItem): Promise<void> {
+  if (!item.enabled && !(await agreeCounter())) return;
   try {
     const next = await setFormShareEnabled(item.id, !item.enabled);
     items.value = items.value.map((i) => (i.id === item.id ? next : i));
@@ -135,7 +155,14 @@ async function remove(item: FormShareItem): Promise<void> {
 watch(
   () => visible.value,
   (open) => {
-    if (open) load().catch(() => undefined);
+    if (!open) return;
+    load().catch(() => undefined);
+    counterActive.value = false;
+    if (scopeReady.value) {
+      fetchCounterActive(Number(props.systemAppId), Number(props.columnId)).then((on) => {
+        counterActive.value = on;
+      });
+    }
   },
 );
 </script>
@@ -153,6 +180,8 @@ watch(
       拿到链接的人不用登录就能填写提交。提交的记录以生成链接的人名义保存，修改历史里来源显示「分享链接」。
       选成员、选部门、选择数据、附件、图片这类需要登录的字段，链接里不显示。
     </p>
+
+    <ElAlert v-if="counterActive" type="warning" show-icon :closable="false" class="mb-3" title="这张表单设了「自动加减」，外面的人填了会提交不了" description="要收外部填写的，请另建一张没有自动加减的表单。" />
 
     <div v-if="loadError" class="jdy2-share-link-dialog__error">{{ loadError }}</div>
     <template v-else>

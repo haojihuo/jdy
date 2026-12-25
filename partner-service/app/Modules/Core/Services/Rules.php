@@ -18,6 +18,9 @@ final class Rules
     /** 计入保证金应缴的状态（P1 §6.2） */
     public const DEPOSIT_COUNTED = ['ACTIVE', 'GRACE', 'SUSPENDED', 'DEACTIVATED'];
 
+    /** 会让伙伴商品全部锁定的标记：人工打上、解除都要两个人（契约 61 §8） */
+    public const DUAL_FLAGS = ['PLATFORM_FROZEN', 'EXPELLED'];
+
     public const FLAGS = ['PLATFORM_FROZEN', 'DEPOSIT_SHORTFALL', 'QUALIFICATION_EXPIRED', 'PENALTY_APPEALING', 'ARREARS', 'OUTREACH_BLOCKED', 'EXPELLED'];
 
     public const SUBJECT_TYPES = ['ENTERPRISE', 'INDIVIDUAL_BUSINESS', 'NATURAL_PERSON'];

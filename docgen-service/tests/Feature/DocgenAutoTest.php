@@ -509,7 +509,7 @@ class DocgenAutoTest extends TestCase
         // 手工、自动都没开
         $bad(FakePlatform::rectifyToCheck(['config' => ['auto' => ['enabled' => false]]]), '至少要开一个');
         // 触发时机只有两种
-        $bad(FakePlatform::rectifyToCheck(['config' => ['auto' => ['on' => 'revoked']]]), '流程通过时或流程被拒绝时');
+        $bad(FakePlatform::rectifyToCheck(['config' => ['auto' => ['on' => 'revoked']]]), '流程通过时、流程被拒绝时，或表单提交后');
         // 以谁的名义：要选成员字段
         $bad(FakePlatform::rectifyToCheck(['config' => ['actor' => ['field' => 'title']]]), '成员字段');
         // 必须有值的字段、生成条件：字段要在来源表单的主表里；选项要对得上；成员字段只能判断空不空

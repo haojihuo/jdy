@@ -33,6 +33,7 @@
 #       （JDY2_PROMO_UPLOAD_MB>20 时）/etc/php-fpm.d/jdy2-partner.conf 与 /etc/nginx/conf.d/jdy2-partner.conf 的上传 / 超时几行；
 #       库：jdy2_partner 迁移、jdy2_partner_ro 的列级 SELECT。nginx / php-fpm 只 -t + reload；不碰现网。
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/strip-hook.sh"   # 公网入口清头，见该文件
 need_code_host   # jdy2-multihost: 只有应用机、任务机放代码
 [[ "$(id -u)" == 0 ]] || die "要 root"
 MODE=all
@@ -237,7 +238,6 @@ mkt_env "$f" PROMO_ZHENYIN_WEBHOOK_SECRET "${JDY2_PROMO_ZHENYIN_WEBHOOK_SECRET:-
 mkt_env "$f" PROMO_CALLBACK_BASE "$CB_BASE"
 mkt_env "$f" PROMO_EDITOR_RETURN_URL "$RET_URL"
 mkt_env "$f" PROMO_DAILY_RENDER_LIMIT "${JDY2_PROMO_DAILY_RENDER_LIMIT:-10}"
-mkt_env "$f" PROMO_UPLOAD_MB "$UPLOAD_MB"   # F3：前端 / 接口按同一上限先校验（>20 时下面第 6 步同时放大 partner 池 / 站点）
 mkt_env "$f" PROMO_STORAGE "${JDY2_PROMO_STORAGE:-local}"
 mkt_env "$f" PROMO_RETENTION_DAYS "${JDY2_PROMO_RETENTION_DAYS:-90}"
 # 可选键：jdy2.conf 写了才写（JDY2_<名字> → <名字>），不写用代码默认值（config/promo.php、config/referral.php）
@@ -334,6 +334,7 @@ fi   # MODE == all
 log "7) nginx：/r/、/api/v1/partner-public/{referral,promo}/、底片上传口"
 rl_key='$jdy2_rl_ip'
 grep -qs 'jdy2_rl_ip' "$NGX_DIR/jdy2-00-security.conf" || { rl_key='$binary_remote_addr'; warn "   jdy2-00-security.conf 里没有 \$jdy2_rl_ip（旧版 04），限速按 \$binary_remote_addr"; }
+if (( ! MKT_DRY )); then strip_snap "$NGX_DIR"; fi
 mkt_put "$PROMO_ZONES" 644 root:root <<EOF
 # jdy2 服务商推广公开入口的限速区（http 级）。由 /opt/jdy2/bin/30-partner-promo.sh 生成，别手改。
 # 扫码 / 落地页：每个来源地址每分钟 60 次（应用内另有按 IP、按码限流）；回调 / 成片下载：每秒 10 次。
@@ -358,9 +359,6 @@ PROXY_HDRS='proxy_http_version 1.1;
         proxy_set_header X-Company-Role "";
         proxy_set_header X-Delegate-Id "";'
 up_mb=${UPLOAD_MB:-20}
-# 这一段经网关：身份头和内部口令头照 04 的同一份清单清掉（S19 M3）；04 还是旧版、没生成这个文件时不写
-STRIP_INC=""
-[[ ! -f "$(dirname "$PROMO_INC")/jdy2-strip-headers.inc" ]] || STRIP_INC="    include $(dirname "$PROMO_INC")/jdy2-strip-headers.inc;"$'\n'
 mkt_put "$PROMO_INC" 644 root:root <<EOF
 # jdy2 服务商推广的公开入口（契约 product/19 §2；PR.md §3、PV.md §3、RP-review.md）。被 jdy2-front.conf（5174）和 jdy2-domain.conf（域名）各 include 一次。
 # 由 /opt/jdy2/bin/30-partner-promo.sh 生成，别手改；04-fpm-nginx.sh 重渲染站点时会保留 include 这一行。
@@ -404,7 +402,7 @@ location = /api/v1/partner/admin/promo/templates {
     proxy_set_header X-Forwarded-Proto \$scheme;
     proxy_set_header X-Forwarded-Host \$http_host;
     proxy_set_header Connection "";
-$STRIP_INC    proxy_read_timeout 600s;
+    proxy_read_timeout 600s;
     proxy_send_timeout 600s;
     proxy_request_buffering off;
 }
@@ -438,7 +436,8 @@ for conf in "$NGX_DIR/jdy2-front.conf" "$NGX_DIR/jdy2-domain.conf"; do
   touched+=("$conf")
   log "   $(basename "$conf")：加了推广那一行（原文件在 $bak）"
 done
-if (( ! MKT_DRY )) && (( INC_CHANGED || ZONES_CHANGED || ${#touched[@]} || ${SITE_CHANGED:-0} )); then
+if (( ! MKT_DRY )); then strip_run "$NGX_DIR"; fi
+if (( ! MKT_DRY )) && (( INC_CHANGED || ZONES_CHANGED || ${#touched[@]} || ${SITE_CHANGED:-0} || STRIP_CHANGED )); then
   if ! nginx -t >/dev/null 2>&1; then
     nginx -t 2>&1 | tail -5
     for conf in "${touched[@]}"; do cat "$bak/$(basename "$conf")" > "$conf"; done
@@ -447,6 +446,7 @@ if (( ! MKT_DRY )) && (( INC_CHANGED || ZONES_CHANGED || ${#touched[@]} || ${SIT
   systemctl reload nginx; sleep 1
   log "   nginx 已 reload"
 fi
+strip_done
 
 # ---- 8/9. 收尾 + 自检 ---------------------------------------------------------------------------------------------
 if (( MKT_DRY )); then

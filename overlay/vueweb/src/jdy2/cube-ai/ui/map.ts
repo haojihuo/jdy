@@ -95,9 +95,9 @@ export function toPlan(list: CubeChecklist, speed: CubeAiSpeed, limit: number): 
       })),
       ...flows.map((f) => ({
         key: `flow:${f.form}`,
-        name: /审批/.test(f.name) ? f.name : `${f.name}的审批流`,
+        name: /审批/.test(f.name) ? f.name : `${f.name}的流转`,
         kind: 'flow' as const,
-        detail: f.note || (f.nodes ? `${f.nodes} 个节点` : '审批流'),
+        detail: f.note || (f.nodes ? `${f.nodes} 个节点` : '流转'),
       })),
     ],
     forms: forms.length,
@@ -132,7 +132,7 @@ export function toReport(sum: CubeSummary, planned: Record<string, string> = {},
         const waiting = flow && todo('approval', b.column_id);
         return {
           key: b.batch_id,
-          name: flow && !/审批/.test(b.name) ? `${b.name}的审批流` : b.name.replace(' · ', '的'),
+          name: flow && !/审批/.test(b.name) ? `${b.name}的流转` : b.name.replace(' · ', '的'),
           kind: flow ? ('flow' as const) : ('form' as const),
           columnId: b.column_id,
           detail: flow ? (waiting ? '等你启用' : '已启用') : planned[b.name] || '已保存',

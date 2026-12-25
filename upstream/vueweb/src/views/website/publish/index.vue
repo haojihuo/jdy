@@ -376,7 +376,7 @@ function go(name: string): void {
           </div>
           <p class="pb-muted">
             {{ state.site.status === 'published' ? '已上线，访客现在能打开。' : '还没上线：发布后这个地址才能访问。' }}
-            当前只提供平台地址，绑定自有域名在二期开放。
+            想用自己的网址，请到「官网 → 域名」绑定。
           </p>
           <template v-if="!slugEditing">
             <div class="pb-slug">
@@ -549,6 +549,14 @@ function go(name: string): void {
   font-size: 13px;
 }
 .pb-check__t {
+  /* 服务端的检查项（数据来源、隐藏字段、草稿等）整句放在标题里，可能很长：允许换行，不再撑出卡片被截断（XK） */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.pb-check > .el-tag,
+.pb-check > .el-button {
   flex-shrink: 0;
 }
 .pb-check__m {

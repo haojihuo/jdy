@@ -35,24 +35,22 @@ import {
   isFeatureOff,
   labelOf,
   refLabel,
+  resolveSellerError,
 } from '@/components/market-seller';
-import { TenantDiff } from '@/components/tenant-diff';
 import SiteReviewPanel from '../site-items/site-review-panel.vue'; // Q1：官网素材预览
 import { isSiteItem } from '@/views/app-market/site-items/api';
 import {
   approveReviewTask,
-  escalateReviewTask,
   rerunReviewTask,
   retrySignReviewTask,
-  fetchReviewDiff,
-  fetchReviewDiffNode,
   fetchReviewTask,
   rejectReviewTask,
 } from '@/service/api/market-admin';
 
 /**
- * 审核详情（M2 §2.4、契约 §7.3）：审核进度、机审报告、试装 / 冒烟、与上一版差异、相似商品、定价校验、作品同意记录，
- * 底部操作：通过 / 驳回（标准原因 + 定位到机审条目）/ 转复核。
+ * 审核详情（M2 §2.4、契约 §7.3）：审核进度、机审报告、试装 / 冒烟、相似商品、定价校验、作品同意记录，
+ * 底部操作：通过 / 驳回（标准原因 + 定位到机审条目）。
+ * 「与上一版差异」「转复核」后端还没有，先不显示（契约 product/61 §12）。
  *
  * 「进审核沙箱」按钮本轮不渲染：它依赖委托身份 target_kind=review（users-service 归委托第二批 W 包），
  * 契约 §0.2 开关 MARKET_REVIEW_ENTER_SANDBOX 默认关、总控要求本轮隐藏；委托第二批完成后另派小包补回。
@@ -60,23 +58,18 @@ import {
 defineOptions({ name: 'MarketReviewDetail' });
 
 const props = defineProps<{ taskId: number | null }>();
-const emit = defineEmits<{ done: [] }>();
+const emit = defineEmits<{ done: []; stale: [] }>();
 
 const loading = ref(false);
 const task = ref<Api.MarketAdmin.ReviewTask | null>(null);
 const off = ref<{ off: boolean; feature?: string; notReady?: boolean }>({ off: false });
 const tab = ref('machine');
 
-const diff = ref<{ tree: any[] } | null>(null);
-const diffLoading = ref(false);
-const diffLoaded = ref(false);
 
 async function load() {
   if (!props.taskId) return;
   loading.value = true;
   off.value = { off: false };
-  diff.value = null;
-  diffLoaded.value = false;
   try {
     task.value = await fetchReviewTask(props.taskId);
   } catch (e) {
@@ -90,30 +83,6 @@ async function load() {
 }
 
 watch(() => props.taskId, load, { immediate: true });
-
-async function loadDiff() {
-  if (!props.taskId || diffLoaded.value) return;
-  diffLoading.value = true;
-  try {
-    const d = await fetchReviewDiff(props.taskId);
-    diff.value = d && Array.isArray((d as any).tree) ? (d as { tree: any[] }) : { tree: Array.isArray(d) ? (d as any[]) : [] };
-    diffLoaded.value = true;
-  } catch (e) {
-    if (!isFeatureOff(e).off) handleSellerError(e, '差异加载失败');
-  } finally {
-    diffLoading.value = false;
-  }
-}
-
-watch(tab, (t) => {
-  if (t === 'diff') loadDiff();
-});
-
-/** 差异节点详情：按需取（审核页对象可能几百个字段，不一次全拉） */
-async function loadNodeDetail(node: any): Promise<Record<string, any> | null> {
-  if (!props.taskId) return null;
-  return fetchReviewDiffNode(props.taskId, String(node?.key ?? ''));
-}
 
 /** 机审报告扁平成条目，给「驳回 → 定位」多选 */
 const machineIssues = computed<Api.MarketPartner.ScanIssue[]>(() => {
@@ -159,8 +128,6 @@ const REJECT_REASONS: { code: string; label: string }[] = [
 const acting = ref(false);
 const rejectOpen = ref(false);
 const rejectForm = reactive<{ reason_code: string; reason: string; locate: number[] }>({ reason_code: '', reason: '', locate: [] });
-const escalateOpen = ref(false);
-const escalateNote = ref('');
 
 async function approve() {
   if (!task.value) return;
@@ -170,6 +137,8 @@ async function approve() {
     emit('done');
   } catch (e) {
     handleSellerError(e, '审核通过失败');
+    // 提审后安装包被换过：这张审核单已作废，关掉并刷新列表
+    if (resolveSellerError(e)?.data?.state === 'PACKAGE_CHANGED') emit('stale');
   } finally {
     acting.value = false;
   }
@@ -192,20 +161,6 @@ async function reject() {
     emit('done');
   } catch (e) {
     handleSellerError(e, '驳回失败');
-  } finally {
-    acting.value = false;
-  }
-}
-
-async function escalate() {
-  if (!task.value || !escalateNote.value.trim()) return;
-  acting.value = true;
-  try {
-    await escalateReviewTask(task.value.id, { note: escalateNote.value.trim() });
-    escalateOpen.value = false;
-    emit('done');
-  } catch (e) {
-    handleSellerError(e, '转复核失败');
   } finally {
     acting.value = false;
   }
@@ -294,11 +249,6 @@ function issueLabel(i: number) {
             <pre v-if="smoke.log" class="review-detail__log">{{ smoke.log }}</pre>
           </template>
         </ElTabPane>
-        <ElTabPane label="与上一版差异" name="diff">
-          <ElSkeleton v-if="diffLoading" :rows="6" animated />
-          <ElEmpty v-else-if="isFirst && !diff?.tree?.length" description="首个版本，没有上一版可对比" :image-size="64" />
-          <TenantDiff v-else :diff="diff" :load-detail="loadNodeDetail" :height="460" />
-        </ElTabPane>
         <ElTabPane :label="`相似商品 ${similar.length || ''}`" name="similar">
           <ElEmpty v-if="!similar.length" description="结构指纹没有命中相似商品" :image-size="64" />
           <ElTable v-else :data="similar" size="small" border>
@@ -361,7 +311,6 @@ function issueLabel(i: number) {
         <!-- 「进审核沙箱」按钮本轮不渲染（见文件头注释：MARKET_REVIEW_ENTER_SANDBOX） -->
         <ElButton type="primary" :loading="acting" @click="approve">审核通过</ElButton>
         <ElButton type="danger" plain :disabled="acting" @click="rejectOpen = true">驳回</ElButton>
-        <!-- MKI：MB 没有「转复核」口（人审单人决定），按钮不渲染；escalate() 保留待后端补 -->
       </div>
       <div v-else-if="canRerun || canRetrySign" class="review-detail__actions">
         <ElButton v-if="canRerun" :loading="acting" @click="pipelineAct('rerun')">重跑当前阶段</ElButton>
@@ -391,14 +340,6 @@ function issueLabel(i: number) {
       </template>
     </ElDialog>
 
-    <ElDialog v-model="escalateOpen" title="转复核" width="480px" append-to-body>
-      <p class="ms-sub">转给另一位审核员复核（拿不准、涉及抄袭裁定或大客户时）。</p>
-      <ElInput v-model="escalateNote" type="textarea" :rows="3" maxlength="500" placeholder="写明需要复核的点" />
-      <template #footer>
-        <ElButton @click="escalateOpen = false">取消</ElButton>
-        <ElButton type="primary" :disabled="!escalateNote.trim()" :loading="acting" @click="escalate">转复核</ElButton>
-      </template>
-    </ElDialog>
   </div>
 </template>
 

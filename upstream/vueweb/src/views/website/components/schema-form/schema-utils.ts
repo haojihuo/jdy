@@ -265,11 +265,12 @@ export function isSafeLink(v: string): boolean {
   return false;
 }
 
-/** 图片 / 文件引用（S1-接口 §2.1 format=image）：asset:<素材id>、static:<路径>、https://… */
+/** 图片 / 文件引用（S1-接口 §2.1 format=image）：asset:<素材id>、lib:<平台素材id>、static:<路径>、https://… */
 export function isSafeImage(v: string): boolean {
   const s = v.trim();
   if (s === '') return true;
   if (/^asset:[A-Za-z0-9_-]{1,64}$/.test(s)) return true;
+  if (/^lib:[a-z0-9][a-z0-9-]{1,62}$/.test(s)) return true;
   if (/^static:[A-Za-z0-9_\-./]{1,300}$/.test(s) && !s.includes('..')) return true;
   return /^https:\/\/[^\s<>"'\\]+$/i.test(s);
 }
@@ -289,6 +290,7 @@ export function isSafeSiteLink(v: string): boolean {
 /** format = media（S2 区块，对齐 S1）：图片的全部写法 + 站内路径 + static:…mp4/webm */
 export function isSafeMedia(v: string): boolean {
   const s = v.trim();
+  if (s.startsWith('lib:')) return false; // 平台素材只有图片，视频 / 文件参数不认
   if (isSafeImage(s) || isSitePath(s)) return true;
   return /^static:(themes|sections)\/[a-z0-9][a-z0-9_-]{0,40}\/[A-Za-z0-9_\-/]{1,160}\.(mp4|webm)$/.test(s) && !s.includes('/.');
 }

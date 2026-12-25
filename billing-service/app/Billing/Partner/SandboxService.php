@@ -31,7 +31,7 @@ class SandboxService
         // X1（R1 P1-4）：只能登记「新开的空企业」为沙箱——已有付费订单、或订阅已是 FREE / SANDBOX 以外版本的企业一律拒绝，
         // 防止拿到口令的人把真实客户改成 SANDBOX 版、再把它的用量记到别家头上。
         $sub0 = $this->subscriptions->find($sid);
-        $hasPaid = DB::table('orders')->where('company_id', $sid)->whereIn('status', ['PAID', 'REFUNDED'])->exists();
+        $hasPaid = DB::table('orders')->where('company_id', $sid)->where('status', 'PAID')->exists();
         if ($hasPaid || ($sub0 !== null && ! in_array((string) $sub0->edition_code, ['SANDBOX', 'FREE'], true))) {
             throw BillingException::conflict('SANDBOX_TARGET_INVALID', '这家企业不是新开的沙箱企业（已有付费订单或在用其他版本），不能登记为沙箱', ['sandbox_company_id' => $sid]);
         }

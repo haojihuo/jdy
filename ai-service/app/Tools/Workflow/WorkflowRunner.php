@@ -8,6 +8,7 @@ use App\Models\AiToolRunStep;
 use App\Tools\Definition\ParamSpec;
 use App\Tools\Definition\ToolDefinition;
 use App\Tools\Definition\ToolLogic;
+use App\Tools\Runtime\ErrorText;
 use App\Tools\Runtime\InputResolver;
 use App\Tools\Runtime\KnowledgeRefs;
 use App\Tools\Runtime\ModelRouter;
@@ -15,6 +16,7 @@ use App\Tools\Runtime\OcrStep;
 use App\Tools\Runtime\OutputNormalizer;
 use App\Tools\Runtime\OutputSchema;
 use App\Tools\Runtime\PromptStep;
+use App\Tools\Runtime\ResultChecks;
 use App\Tools\Runtime\ResolvedInputs;
 use App\Tools\Runtime\RunContext;
 use App\Tools\Runtime\ToolException;
@@ -92,7 +94,7 @@ class WorkflowRunner
                 continue;
             }
             if (microtime(true) > $deadline) {
-                throw ToolException::unavailable("工作流超过了总时长上限（{$limit} 秒），已停止。可以减少大模型节点，或换快一些的档位");
+                throw ToolException::own("工作流超过了总时长上限（{$limit} 秒），已停止。可以减少大模型节点，或换快一些的档位");
             }
             $port = $this->step($run, ++$seq, $node, $spec, $def, $resolved, $ctx, $st);
             if ($node->type === 'condition') {
@@ -277,7 +279,7 @@ class WorkflowRunner
             };
             $maxKb = max(16, (int) config('tools.workflow.max_step_output_kb', 200));
             if (strlen((string) json_encode($r['outputs'], JSON_UNESCAPED_UNICODE)) > $maxKb * 1024) {
-                throw ToolException::unavailable("输出超过了 {$maxKb} KB，请减少这一步要输出的内容");
+                throw ToolException::own("输出超过了 {$maxKb} KB，请减少这一步要输出的内容");
             }
             $row->fill([
                 'status' => AiToolRunStep::STATUS_SUCCEEDED,
@@ -290,18 +292,20 @@ class WorkflowRunner
 
             return $r['port'] ?? null;
         } catch (Throwable $e) {
+            // 总开关开着时服务的原话换成人话（原话只进日志）；关着时原样
+            $e = ErrorText::wrap($e, $node->type === 'ocr' ? ErrorText::PHOTO : ErrorText::USE, ['run_id' => $run->id, 'step' => $seq]);
             $row->fill([
                 'status' => AiToolRunStep::STATUS_FAILED,
-                'error' => mb_substr($e->getMessage(), 0, 1000),
+                'error' => mb_substr(ErrorText::show($e), 0, 1000),
                 'points' => max(0, round($run->ledgerPoints() - $before, 4)),
                 'duration_ms' => $elapsed(),
             ])->save();
             $at = "「{$node->name}」这一步失败：";
             if ($e instanceof ToolException) {
-                throw new ToolException($at.$e->getMessage(), $e->errorCode, $e->status, $e->retryable, $e->extra);
+                throw $e->after($at);
             }
             if ($e instanceof DeepSeekException) {
-                throw ToolException::unavailable($at.'模型调用失败：'.$e->getMessage(), $e->retryable);
+                throw ToolException::service($e, $at.'模型调用失败：', $e->retryable);
             }
             throw $e;
         }
@@ -415,7 +419,13 @@ class WorkflowRunner
             // 没有列定义的表格（通用表格识别）原样留着；其余按类型收口（「2019年03月05日」→ 2019-03-05）
             $v = $p->type === 'table' && $p->item === [] ? (is_array($raw) ? $raw : []) : $this->normalizer->one($p, $raw, $w);
             $values[$p->key] = $v;
-            $st->pool->set($node->id, $p->key, $v, VarPool::isEmpty($v) ? null : 0.95, null, 'ocr');
+            // 证照接口不给逐项把握度：总开关开着时如实留空并定级，关着照旧 0.95
+            $on = ResultChecks::on();
+            $st->pool->set($node->id, $p->key, $v, $on || VarPool::isEmpty($v) ? null : 0.95, null, 'ocr', null,
+                $on ? ResultChecks::ocr((string) $node->config['ocr_template'], $p->key, $v) : null);
+        }
+        foreach ($r['warnings'] as $w) {
+            $st->warnings[] = $node->name.'：'.$w;
         }
         $st->models[] = $r['model'];
 
@@ -472,7 +482,9 @@ class WorkflowRunner
             $inherit = $r['source'] !== null && $a['type'] === null;
             $v = $inherit || $p === null ? $r['value'] : RuleEvaluator::coerce($p->type, $r['value']);
             if ($r['source'] !== null) {
-                $st->pool->set($node->id, $a['key'], $v, $r['source']['confidence'], $r['source']['evidence'] ?? $r['explain'], $r['source']['origin'], $r['source']['node']);
+                $st->pool->set($node->id, $a['key'], $v, $r['source']['confidence'], $r['source']['evidence'] ?? $r['explain'], $r['source']['origin'], $r['source']['node'],
+                    // 值没变才能沿用原来的定级；转过类型的只说请核对
+                    ($r['source']['check'] ?? null) === null || $v === $r['source']['value'] ? ($r['source']['check'] ?? null) : ResultChecks::UNKNOWN);
             } else {
                 $st->pool->set($node->id, $a['key'], $v, VarPool::isEmpty($v) ? null : 1.0, $r['explain'], 'rule');
             }
@@ -487,7 +499,7 @@ class WorkflowRunner
     private function finish(WorkflowSpec $spec, ToolDefinition $def, WorkflowState $st): array
     {
         $end = $spec->endNode();
-        $outputs = $confidence = $evidence = $origins = [];
+        $outputs = $confidence = $evidence = $origins = $checks = [];
         foreach ($def->outputs as $o) {
             $outputs[$o->key] = null;
             foreach ($end?->mapping[$o->key] ?? [] as $op) {
@@ -500,6 +512,12 @@ class WorkflowRunner
                 if ($entry !== null) {
                     // 填表人自己填的输入、专家库原文：不是模型猜的，把握按 1 算
                     $confidence[$o->key] = $entry['confidence'] ?? 1.0;
+                    if (ResultChecks::on() && $entry['confidence'] === null && in_array($entry['origin'], ['ocr', 'llm'], true)) {
+                        $confidence[$o->key] = null;
+                    }
+                    if (($entry['check'] ?? null) !== null) {
+                        $checks[$o->key] = $entry['check'];
+                    }
                     if ($entry['evidence'] !== null) {
                         $evidence[$o->key] = $entry['evidence'];
                     }
@@ -513,10 +531,10 @@ class WorkflowRunner
             }
         }
 
-        return $this->outcome($st, $outputs, $confidence, $evidence, $origins);
+        return $this->outcome($st, $outputs, $confidence, $evidence, $origins, $checks);
     }
 
-    private function outcome(WorkflowState $st, array $outputs, array $confidence, array $evidence, array $origins): array
+    private function outcome(WorkflowState $st, array $outputs, array $confidence, array $evidence, array $origins, array $checks = []): array
     {
         $models = array_values(array_unique($st->models));
 
@@ -530,7 +548,7 @@ class WorkflowRunner
             'warnings' => array_values(array_unique($st->warnings)),
             'repair_rounds' => $st->repairRounds,
             'origins' => $origins,
-        ];
+        ] + ($checks !== [] ? ['checks' => $checks] : []);
     }
 
     private static function clip(string $s, int $max): string

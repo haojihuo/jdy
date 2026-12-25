@@ -2,6 +2,8 @@
 
 namespace App\Market;
 
+use App\Docgen\Rules\FixedTargets;
+use App\Docgen\Rules\RuleConfig;
 use App\Models\DgRule;
 
 /**
@@ -41,6 +43,8 @@ final class RulePortability
         } elseif (array_key_exists('user_id', $actor)) {
             $config['actor']['user_id'] = 0;
         }
+
+        $config = self::withoutPeople($config);
 
         $refs = [];
         foreach (is_array($config['lookups'] ?? null) ? $config['lookups'] : [] as $i => $l) {
@@ -82,6 +86,7 @@ final class RulePortability
     {
         $config = is_array($rule->config) ? $rule->config : [];
         unset($config[self::MARKER], $config[self::SUSPEND_MARKER]);
+        $config = self::withoutPeople($config);
 
         return [
             'id' => (int) $rule->id,
@@ -109,6 +114,33 @@ final class RulePortability
         }
 
         return $out;
+    }
+
+    /**
+     * 「发通知」里指定的人和部门、字段取值里固定的人和部门，都是本企业的编号，不能带到别的企业：去掉。
+     * 字段取值去掉以后，那个字段是必填的话，启用时会提示管理员重新选。
+     * 去掉以后一个收件人都不剩的，把通知关掉（装好以后由管理员重新选人再打开），其余收件方式照旧。
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private static function withoutPeople(array $config): array
+    {
+        if (is_array($config['mappings'] ?? null)) {
+            $config['mappings'] = array_values(array_filter($config['mappings'], static fn ($m): bool => ! FixedTargets::handles((string) ($m['source']['kind'] ?? ''))));
+        }
+        if (! is_array($config['notify'] ?? null)) {
+            return $config;
+        }
+        $notify = RuleConfig::notify($config);
+        $notify['to']['users'] = [];
+        $notify['to']['depts'] = [];
+        if ($notify['to']['roles'] === [] && ! $notify['to']['submitter'] && $notify['to']['fields'] === []) {
+            $notify['enabled'] = false;
+        }
+        $config['notify'] = $notify;
+
+        return $config;
     }
 
     private function placeholder(int $userId, int $ruleId, string $path): string
@@ -157,6 +189,8 @@ final class RulePortability
             $config = [];
         }
         unset($config[self::MARKER], $config[self::SUSPEND_MARKER]);
+
+        $config = self::withoutPeople($config);
 
         $actor = is_array($config['actor'] ?? null) ? $config['actor'] : null;
         if ($actor !== null && array_key_exists('user_id', $actor)) {

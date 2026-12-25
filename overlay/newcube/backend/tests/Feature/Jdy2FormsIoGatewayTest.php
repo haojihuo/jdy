@@ -27,8 +27,6 @@ class Jdy2FormsIoGatewayTest extends TestCase
     /** @var list<int> */
     private array $designable = [];
 
-    private string $maintain = 'edit';
-
     private int $formsStatus = 200;
 
     private string $spool = '';
@@ -75,9 +73,6 @@ class Jdy2FormsIoGatewayTest extends TestCase
                 return $this->effectiveStatus === 200
                     ? Http::response($this->effective, 200)
                     : Http::response(['message' => 'no'], $this->effectiveStatus);
-            }
-            if (str_contains($url, 'company.stub/api/v1/form-designer/maintain-access')) {
-                return Http::response(['access' => $this->maintain], 200);
             }
             if (str_contains($url, 'company.stub/api/v1/system-apps/designable')) {
                 return Http::response(['items' => array_map(static fn (int $id): array => ['id' => $id], $this->designable)], 200);
@@ -222,14 +217,6 @@ class Jdy2FormsIoGatewayTest extends TestCase
         $actions = array_map(static fn (array $a): string => $a['action'].':'.($a['diff']['stage'] ?? ''), $this->audits());
         sort($actions);
         $this->assertSame(['forms.export_scope_change:', 'forms.import:finish', 'forms.import:start'], $actions);
-    }
-
-    /** S05-11：只能查看设计的管理员不能改「谁能导出」 */
-    public function test_export_scope_needs_designer_edit_right(): void
-    {
-        $this->maintain = 'view';
-        $this->withHeaders(self::AUTH)->putJson('/api/v1/forms/instances/io-settings', ['definition_id' => 900, 'export_scope' => 'readers'])->assertForbidden();
-        $this->assertSame([], $this->formsCalls());
     }
 
     public function test_delegated_partner_session_is_refused(): void

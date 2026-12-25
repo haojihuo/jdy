@@ -40,7 +40,7 @@ final class AutoFixer
     public function fixConfig(array $c): array
     {
         $out = ['schema' => 1];
-        $themes = $this->validator->themes();
+        $themes = $this->validator->draftThemes();
         $out['theme'] = in_array($c['theme'] ?? null, $themes, true) ? $c['theme'] : ($themes[0] ?? 'steady-blue');
         $out['brand'] = $this->prune(is_array($c['brand'] ?? null) ? $c['brand'] : [], $this->validator->brandSchema()) ?? [];
 
@@ -318,7 +318,7 @@ final class AutoFixer
         switch ($format) {
             case 'image':
                 // AI 不许编图片地址：只认这次给它的素材
-                return in_array($v, $this->assets, true) && SchemaCheck::imageOk($v) ? $v : null;
+                return in_array($v, $this->assets, true) && (SchemaCheck::imageOk($v) || \App\Site\Config\Formats::library($v)) ? $v : null;
             case 'site-link':
             case 'link':
                 $v = trim($v);

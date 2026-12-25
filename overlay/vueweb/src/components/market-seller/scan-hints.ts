@@ -48,7 +48,7 @@ export const SCAN_HINTS: Record<string, ScanHint> = {
   ROLE_UNUSED: H('声明了没用到的角色', 'G1', '去掉多余的角色声明。'),
   APPROVER_ROLE_MODE: H('审批人不是角色模式', 'G1', '审批节点请改为「按角色」指定审批人。'),
   CONDITION_FIELD_MISSING: H('审批条件字段缺失', 'G1', '条件里用到的字段已删除，请修改审批条件。'),
-  FLOW_FORM_WITHOUT_FLOW: H('流程表单没有流程', 'G1', '给该流程表单配置审批流，或改为普通表单。'),
+  FLOW_FORM_WITHOUT_FLOW: H('流程表单没有流程', 'G1', '给该流程表单配置流转，或改为普通表单。'),
   FIELD_CODE_DUPLICATE: H('字段编码重复', 'G1', '修改重复的字段编码。'),
   FIELD_CODE_INVALID: H('字段编码不合法', 'G1', '字段编码只能用字母、数字、下划线。'),
   PRINT_OUT_OF_BOUNDS: H('打印元素超出纸张', 'G1', '在打印模板设计里把元素移回纸张范围内。'),

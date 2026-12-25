@@ -17,4 +17,14 @@ class InternalGuardTest extends TestCase
     {
         return 'installer-service';
     }
+
+    /** 计费来问实时用量，带的是计费那把口令；安装器自己的口令在这个接口上不算数，反过来也一样 */
+    public function test_live_usage_takes_the_billing_token_only(): void
+    {
+        $ask = fn (string $path, string $header): string => $this->code('GET', '/api/v1/internal/installer/'.$path, [$header => $this->guardToken]);
+        $this->assertSame('PASSED', $ask('live-usage', 'X-Billing-Internal-Token'));
+        $this->assertSame('INTERNAL_TOKEN_REQUIRED', $ask('live-usage', 'X-Installer-Internal-Token'));
+        config(['installer_market.billing.token' => '']);
+        $this->assertSame('INTERNAL_TOKEN_REQUIRED', $ask('live-usage', 'X-Billing-Internal-Token'));
+    }
 }

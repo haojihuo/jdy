@@ -50,7 +50,7 @@ class Jdy2ManageScopeController extends Controller
                 return $enter;
             }
 
-            return response()->json($out + ['enter_ids' => $enter, 'maintain' => $super || Jdy2FormsGuardSupport::hasDesignerMaintain($request)]);
+            return response()->json($out + ['enter_ids' => $enter, 'maintain' => $super || ! (bool) config('jdy2_dataplane.manage_need_maintain', false) || Jdy2FormsGuardSupport::hasDesignerMaintain($request)]);
         }
 
         return response()->json($out + [

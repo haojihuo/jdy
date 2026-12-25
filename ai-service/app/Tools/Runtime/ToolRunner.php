@@ -2,6 +2,7 @@
 
 namespace App\Tools\Runtime;
 
+use App\Billing\ChargeScope;
 use App\Billing\UsageContext;
 use App\Infrastructure\DeepSeek\DeepSeekException;
 use App\Models\AiTool;
@@ -23,7 +24,8 @@ use Throwable;
  *   workflow  按节点和连线分步跑（Workflow\WorkflowRunner），每个节点另记一行 ai_tool_run_steps
  *
  * 计费：模型调用由 DeepSeekClient::onUsage → UsageRecorder 自动落账（ref_type=tool_run, ref_id=运行记录 id），
- * 跑完按 ref 汇总出本次点数；OCR 按固定点直接记一行。失败时已经调用成功的那几步照实记点，没跑到的不记。
+ * 跑完按 ref 汇总出本次点数；OCR 按固定点直接记一行。失败时已经调用成功的那几步照实记点，没跑到的不记；
+ * 扩展中心总开关开着时，没做成的一点都不扣（ChargeScope）。
  *
  * 工作流默认异步：控制器先 queue() 建一条「排队中」的运行记录，队列任务再拿着这条记录调 run()。
  */
@@ -51,13 +53,19 @@ class ToolRunner
      */
     public function run(AiTool $tool, int $version, ToolDefinition $def, array $rawInputs, RunContext $ctx, ?AiToolRun $run = null, ?string $onlyNode = null, array $seed = []): ToolResult
     {
+        return ChargeScope::guard(fn (): ToolResult => $this->execute($tool, $version, $def, $rawInputs, $ctx, $run, $onlyNode, $seed));
+    }
+
+    /** @throws ToolException */
+    private function execute(AiTool $tool, int $version, ToolDefinition $def, array $rawInputs, RunContext $ctx, ?AiToolRun $run, ?string $onlyNode, array $seed): ToolResult
+    {
         $rawInputs = \App\Market\MarketToolPolicy::beforeRun($tool, $def, $rawInputs, $ctx, $run); // 市场工具：授权 / 禁联网 / 只喂 reads[]
         if ($def->dynamicOutputs || $def->outputs === []) {
             throw ToolException::needOutputs();
         }
         $workflow = $def->logic->mode === 'workflow';
         if ($onlyNode !== null && ! $workflow) {
-            throw ToolException::badRequest('只有工作流方式的工具才能试运行单个节点');
+            throw ToolException::badRequest('只有工作流方式的'.\App\Domain\Generation\ExtWords::tool().'才能试运行单个节点');
         }
 
         $started = hrtime(true);
@@ -109,6 +117,12 @@ class ToolRunner
             $outcome = \App\Market\MarketToolPolicy::afterRun($tool, $def, $outcome); // 市场工具：只写 writes[]、剥 URL
 
             $normalized = $this->normalizer->normalize($def, $outcome['outputs'], $outcome['confidence']);
+            if (ResultChecks::on() && ResultChecks::nothing($def->logic->mode, $normalized['outputs'])) {
+                throw $resolved->hasImages()
+                    ? ToolException::photo('照片上没有认出内容，请重拍一张清楚的')
+                    : ToolException::unavailable('这次没有得到能用的结果，请换个说法或稍后再试', true);
+            }
+            $checks = ResultChecks::on() ? ResultChecks::build($def, $outcome, $normalized['outputs'], $normalized['confidence']) : [];
             $evidence = $this->schema->evidence($def, $outcome['evidence'] ?? null, $normalized['outputs']);
             $warnings = array_values(array_unique([...$resolved->warnings, ...$outcome['warnings'], ...$normalized['warnings']]));
             $points = $run->ledgerPoints();
@@ -127,6 +141,9 @@ class ToolRunner
                 'judgement' => array_keys(array_filter($def->judgementMap())),
                 'repair_rounds' => $outcome['repair_rounds'],
             ];
+            if ($checks !== []) {
+                $stored['checks'] = $checks;
+            }
             if ($workflow) {
                 $stored['origins'] = $origins;
             }
@@ -141,22 +158,25 @@ class ToolRunner
             return new ToolResult(
                 $run->id, $normalized['outputs'], $normalized['confidence'], $warnings, $outcome['notes'], $outcome['model'],
                 $points, $duration, $outcome['repair_rounds'], $evidence, $sources, $origins,
-                $workflow ? AiToolRunStep::listFor((int) $run->id) : null,
+                $workflow ? AiToolRunStep::listFor((int) $run->id) : null, $checks,
             );
         } catch (ToolException $e) {
-            $this->fail($run, $started, $e->getMessage(), $e->errorCode);
+            $e = $this->notDone($def, $e, $run);
+            $this->fail($run, $started, ErrorText::show($e), $e->errorCode);
             throw $e;
         } catch (\App\Support\Billing\BillingDenied|\App\Billing\QuotaException $e) {
             // 额度 / 功能 / 计费不可用：billing 的回包原样透给前端（契约 §5.1），不包成 500
-            $this->fail($run, $started, $e->getMessage(), $e instanceof \App\Billing\QuotaException ? $e->errorCode : $e->errorCode());
+            $this->fail($run, $started, ErrorText::show($e), $e instanceof \App\Billing\QuotaException ? $e->errorCode : $e->errorCode());
             throw $e;
         } catch (DeepSeekException $e) {
-            $this->fail($run, $started, '模型调用失败：'.$e->getMessage(), 'TOOL_UPSTREAM');
-            throw ToolException::unavailable('模型调用失败：'.$e->getMessage(), $e->retryable);
+            $e = $this->notDone($def, $e, $run) ?? ToolException::service($e, '模型调用失败：', $e->retryable);
+            $this->fail($run, $started, ErrorText::show($e), $e->errorCode);
+            throw $e;
         } catch (Throwable $e) {
-            $this->fail($run, $started, '工具运行出错：'.$e->getMessage(), 'TOOL_INTERNAL');
-            Log::error('ai_tool.run_failed', ['tool_id' => $tool->id, 'run_id' => $run->id, 'error' => $e->getMessage()]);
-            throw ToolException::internal('工具运行出错：'.$e->getMessage());
+            Log::error('ai_tool.run_failed', ['tool_id' => $tool->id, 'run_id' => $run->id, 'error' => ErrorText::log($e)]);
+            $e = $this->notDone($def, $e, $run) ?? ToolException::internal(ErrorText::show($e, \App\Domain\Generation\ExtWords::tool().'运行出错：'));
+            $this->fail($run, $started, ErrorText::show($e), $e->errorCode);
+            throw $e;
         }
     }
 
@@ -319,11 +339,27 @@ class ToolRunner
         $values = $r['values'];
         $conf = [];
         foreach ($def->outputs as $p) {
-            $conf[$p->key] = isset($values[$p->key]) && $values[$p->key] !== null && $values[$p->key] !== [] ? 0.95 : 0.0;
+            // 证照接口不给逐项把握度：总开关开着时如实留空，由 ResultChecks 标「请核对」；关着照旧 0.95
+            $conf[$p->key] = ResultChecks::on() ? null : (isset($values[$p->key]) && $values[$p->key] !== null && $values[$p->key] !== [] ? 0.95 : 0.0);
         }
-        $warnings = count($resolved->images) > 1 ? ['标准证照识别只处理第一张图片'] : [];
+        $warnings = [...$r['warnings'], ...(count($resolved->images) > 1 ? ['标准证照识别只处理第一张图片'] : [])];
 
         return ['outputs' => $values, 'confidence' => $conf, 'evidence' => [], 'sources' => [], 'notes' => '', 'model' => $r['model'], 'warnings' => $warnings, 'repair_rounds' => 0];
+    }
+
+    /**
+     * 总开关开着时，没做成的话要说两件事：现在怎么办、没有扣点。服务那边的原话只进日志，不给填表的人看，也不存库。
+     * 关着时不改：ToolException 原样还回去，别的返回 null，由外面照旧处理。
+     */
+    private function notDone(ToolDefinition $def, Throwable $e, AiToolRun $run): ?ToolException
+    {
+        if (ResultChecks::on()) {
+            $e = ErrorText::wrap($e, $def->hasImageInput() ? ErrorText::PHOTO : ErrorText::USE, ['run_id' => $run->id]);
+
+            return $e instanceof ToolException ? $e->notCharged() : null;
+        }
+
+        return $e instanceof ToolException ? $e : null;
     }
 
     private function fail(AiToolRun $run, int $started, string $error, string $code): void

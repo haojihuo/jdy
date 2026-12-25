@@ -5,7 +5,6 @@ namespace App\Billing\Partner;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\TwoPerson;
 use App\Billing\WalletService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -218,11 +217,9 @@ class TypedWalletService
         $exitRefund = $op === 'refund-to-cash' && strtoupper((string) ($in['reason_code'] ?? '')) === 'EXIT';
         // 双人：deduct 一律要；其他按钱包类型配置的 dual_review（既认操作名，也认平台配置页的业务名，见 DUAL_REVIEW_ALIASES）
         if ($op === 'deduct' || $exitRefund || in_array($op, self::dualReviewOps((array) ($rules['dual_review'] ?? [])), true)) {
-            $same = BillingException::conflict('DUAL_REVIEW_REQUIRED', '这个操作需要另一个人审核（approver_id 必须填且不同于 operator_id）', ['op' => $op]);
-            if ($operator <= 0 || $approver <= 0) {
-                throw $same;
+            if ($operator <= 0 || $approver <= 0 || $operator === $approver) {
+                throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '这个操作需要另一个人审核（approver_id 必须填且不同于 operator_id）', ['op' => $op]);
             }
-            TwoPerson::assertPair($operator, $approver, $same, TwoPerson::isSystem($operator));
         }
 
         $code = $t->code;

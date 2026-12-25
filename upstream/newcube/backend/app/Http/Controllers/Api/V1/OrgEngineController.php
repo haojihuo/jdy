@@ -17,7 +17,7 @@ class OrgEngineController extends Controller
 {
     use ForwardsServiceAuthorization;
 
-    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response
+    public function proxy(Request $request, ?string $path = null): \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
     {
         if (config('atomic.mode') !== 'remote') {
             return response()->json([

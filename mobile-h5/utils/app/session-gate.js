@@ -1,6 +1,7 @@
 import { getSubscription } from '@/api/company.js'
 import { getAccessibleSystems } from '@/api/system.js'
 import { useSubscriptionStore } from '@/store/subscription.js'
+import { useUserStore } from '@/store/user.js'
 import { useSystemStore } from '@/store/system.js'
 
 /** @returns {'invalid'|'frozen'|'expired'|null} */
@@ -47,8 +48,9 @@ export function getSubscriptionGraceModal(subscription) {
 }
 
 export async function refreshSubscription() {
+	const { companyId } = useUserStore()
 	const subscription = await getSubscription()
-	useSubscriptionStore().setSubscription(subscription)
+	useSubscriptionStore().setSubscription(subscription, companyId === useUserStore().companyId)
 	return subscription
 }
 

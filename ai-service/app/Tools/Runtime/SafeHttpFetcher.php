@@ -61,8 +61,9 @@ class SafeHttpFetcher
                 $response = Http::timeout($timeout)->withOptions($options)->get($current);
             } catch (Throwable $e) {
                 // 不把底层错误原文（可能带内网地址、端口探测结果）回给调用者
-                report($e);
-                throw ToolException::unavailable('下载'.$what.'失败，请稍后重试', retryable: true);
+                // 扩展中心开着：底层错误里有整个地址（可能带签名、令牌），日志只记哪台主机、哪种错
+                report(\App\Extensions\ExtName::enabled() ? new \RuntimeException('下载'.$what.'失败：'.$target['host'].' '.$e::class) : $e);
+                throw ToolException::own('下载'.$what.'失败，请稍后重试', retryable: true);
             }
 
             $status = $response->status();
@@ -118,8 +119,8 @@ class SafeHttpFetcher
         } catch (ToolException $e) {
             throw $e;
         } catch (Throwable $e) {
-            report($e);
-            throw ToolException::unavailable('下载'.$what.'失败，请稍后重试', retryable: true);
+            report(ErrorText::wrap($e));
+            throw ToolException::own('下载'.$what.'失败，请稍后重试', retryable: true);
         } finally {
             $stream->close();
         }

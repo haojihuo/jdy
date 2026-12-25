@@ -77,7 +77,7 @@ class CompanyCertController extends Controller
             'action' => 'required|in:first_cert,update_info',
             'source' => 'required|in:recognized,manual',
             'license_file_id' => 'required|integer|min:1',
-            'company_name' => 'required|string|max:255',
+            'company_name' => ['required', 'string', \App\Support\Jdy2\CompanyNameLimit::rule($request->input('company_name'), \App\Models\Company::query()->find($companyId))], // jdy2-xq: name limit
             'credit_code' => [
                 'required',
                 'string',
@@ -100,6 +100,7 @@ class CompanyCertController extends Controller
                 'max:512',
             ],
         ], [
+            ...\App\Support\Jdy2\CompanyNameLimit::MESSAGES,
             'credit_code.max' => '营业执照编号最多18位',
             'credit_code.regex' => '营业执照编号格式不正确（应为18位统一社会信用代码或15位工商注册号）',
             'legal_phone.string' => '法人手机号须为11位数字',

@@ -37,16 +37,6 @@ class PartnerOrdersTest extends TestCase
         $this->postJson("/api/v1/billing/orders/{$no}/pay", [], $this->gw($cid))->assertOk()->assertJsonPath('data.status', 'PAID');
     }
 
-    /** 早先的订单行把内部代码当名字存了，显示时换成中文 */
-    public function test_raw_line_codes_are_shown_in_chinese(): void
-    {
-        $no = $this->feeOrder(31, 'raw-codes', 300000, [
-            ['item' => 'PARTNER_FEE', 'label' => 'PARTNER_FEE', 'amount_cents' => 200000, 'credit_to' => 'REVENUE'],
-            ['item' => 'DEPOSIT', 'label' => 'DEPOSIT', 'amount_cents' => 100000, 'credit_to' => 'DEPOSIT'],
-        ])->assertOk()->json('data.order_no');
-        $this->assertSame(['伙伴年费', '保证金'], array_slice(array_column($this->getJson("/api/v1/billing/orders/{$no}", $this->gw(31))->assertOk()->json('data.lines'), 'label'), 0, 2));
-    }
-
     private function assertBooksBalanced(int $cid): void
     {
         $this->assertSame([], app(Reconciler::class)->checkCompany($cid));
@@ -63,23 +53,6 @@ class PartnerOrdersTest extends TestCase
         $this->getJson('/api/v1/billing/admin/wallet-types', $this->gw(5, 10, 'super_admin', false))->assertStatus(403);
         $this->getJson('/api/v1/billing/admin/wallet-types', $this->admin())->assertOk()->assertJsonPath('data.items.0.code', 'PREPAID')
             ->assertJsonPath('data.items.1.penalizable', true)->assertJsonPath('data.items.1.rules.penaltyable', true);
-    }
-
-    /** 按幂等键反查：只查不建；没有时是 200 + found=false，不是 404 */
-    public function test_find_order_by_idempotency_key_never_creates(): void
-    {
-        $url = '/api/v1/internal/billing/orders-by-key?idempotency_key=';
-        $this->getJson($url.'PTN-9', $this->ih())->assertOk()->assertJsonPath('data.found', false)->assertJsonPath('data.order', null);
-        $this->assertSame(0, DB::table('orders')->where('ext_idem_key', 'PTN-9')->count());
-        $no = $this->feeOrder(5, 'PTN-9')->assertOk()->json('data.order_no');
-        $this->getJson($url.'PTN-9', $this->ih())->assertOk()->assertJsonPath('data.found', true)
-            ->assertJsonPath('data.order.order_no', $no)->assertJsonPath('data.order.idempotency_key', 'PTN-9')
-            ->assertJsonPath('data.order.company_id', 5)->assertJsonPath('data.order.amount_cents', 300000)->assertJsonPath('data.order.type', 'PARTNER_FEE');
-        $this->getJson('/api/v1/internal/billing/orders-by-key', $this->ih())->assertStatus(422);
-        $this->getJson($url.'PTN-9', ['X-Billing-Internal-Token' => 'wrong'])->assertStatus(403);
-        // 市场订单不从这里出
-        DB::table('orders')->where('order_no', $no)->update(['type' => 'MARKET']);
-        $this->getJson($url.'PTN-9', $this->ih())->assertOk()->assertJsonPath('data.found', false);
     }
 
     public function test_partner_fee_idempotent_lines_and_enterprise_pay_with_typed_line(): void

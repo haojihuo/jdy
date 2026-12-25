@@ -5,6 +5,7 @@ namespace App\Modules\AfterSale\Services;
 use App\Modules\Core\Services\DualReview;
 use App\Modules\Core\Services\Sequence;
 use App\Modules\Trade\Services\Orders;
+use App\Modules\Refund\Services\RefundSwitches;
 use App\Support\Clock;
 use App\Support\MarketException;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ final class Compensations
     public function request(Request $r, array $in, int $operatorId): array
     {
         $order = DB::table('mkt_orders')->where('order_no', (string) $in['order_no'])->first() ?? throw MarketException::orderNotFound();
+        RefundSwitches::assert('compensation', $order->paid_at, '先行赔付现在走平台特批退款');
         $lines = array_map(fn ($x) => ['line_no' => (int) $x['line_no'], 'amount_cents' => (int) $x['amount_cents']], (array) $in['lines']);
         $amount = array_sum(array_column($lines, 'amount_cents'));
         if ($amount <= 0) {
@@ -54,7 +56,7 @@ final class Compensations
         }
         $order = DB::table('mkt_orders')->where('order_no', $c->order_no)->first();
         try {
-            $res = $this->orders->refund($order, Clock::decode($c->recovery)['lines'] ?? [], '平台先行赔付 '.$c->comp_no.'：'.$c->reason, 'cp:'.$c->comp_no, 'COMPENSATION', $id, (int) $c->created_by, 'PARTNER', $reviewerId);
+            $res = $this->orders->refund($order, Clock::decode($c->recovery)['lines'] ?? [], '平台先行赔付 '.$c->comp_no.'：'.$c->reason, 'cp:'.$c->comp_no, 'COMPENSATION', $id, (int) $c->created_by, 'PARTNER', $reviewerId, 'compensation');
         } catch (MarketException $e) {
             if ($e->errorCode === 'UPSTREAM_UNAVAILABLE') {
                 return ['compensation_id' => $id, 'refund' => ['status' => 'PENDING', 'note' => 'billing 暂不可用，兜底任务会重提']];

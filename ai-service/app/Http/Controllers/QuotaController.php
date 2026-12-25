@@ -137,7 +137,7 @@ class QuotaController extends Controller
             'id' => (int) $r->id,
             'period' => (string) $r->period,
             'scene' => (string) $r->scene,
-            'scene_label' => UsageContext::SCENE_LABELS[$r->scene] ?? UsageContext::SCENE_LABELS[UsageContext::SCENE_OTHER],
+            'scene_label' => UsageContext::sceneLabels()[$r->scene] ?? UsageContext::SCENE_LABELS[UsageContext::SCENE_OTHER],
             'ref_type' => $r->ref_type,
             'ref_id' => $r->ref_id !== null && ! ($r->ref_type === 'gen_session' && in_array((int) $r->ref_id, $hidden, true)) ? (int) $r->ref_id : null,
             'title' => $r->ref_type === 'gen_session' && in_array((int) $r->ref_id, $hidden, true) ? null : ($titles[$r->ref_type.'#'.$r->ref_id] ?? null),
@@ -222,7 +222,7 @@ class QuotaController extends Controller
     private function present(int $companyId, bool $detail): array
     {
         $summary = $this->quota->summary($companyId, $detail);
-        $summary['scene_labels'] = UsageContext::SCENE_LABELS;
+        $summary['scene_labels'] = UsageContext::sceneLabels();
         if ($detail) {
             $summary['months'] = $this->quota->months($companyId, 6);
         }

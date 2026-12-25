@@ -3,6 +3,7 @@
 namespace App\Modules\Catalog;
 
 use App\Modules\Catalog\Services\ProductStateMachine;
+use App\Modules\Catalog\Services\VersionRecall;
 use App\Modules\Core\Services\DualReview;
 use App\Modules\Core\Services\MarketEvents;
 use Illuminate\Support\Facades\DB;
@@ -28,9 +29,8 @@ final class CatalogServiceProvider extends ServiceProvider
             return ['product_id' => (int) $p['product_id'], 'status' => 'FORCE_DELISTED'];
         });
         DualReview::executor('PRODUCT_RECALL', static function (array $p, object $req) {
-            app(ProductStateMachine::class)->versionTransition((int) $p['version_id'], 'YANKED', (string) $req->reason, (int) $req->reviewer_id, ['review_id' => (int) $req->id]);
-
-            return ['version_id' => (int) $p['version_id'], 'review_status' => 'YANKED'];
+            return app(VersionRecall::class)->run((int) $p['product_id'], (int) $p['version_id'], (string) $req->reason, (int) $req->reviewer_id, ['review_id' => (int) $req->id],
+                ! empty($p['stop_sale']), isset($p['public_reason']) ? (string) $p['public_reason'] : null);
         });
     }
 }

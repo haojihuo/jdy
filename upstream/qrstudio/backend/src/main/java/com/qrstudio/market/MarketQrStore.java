@@ -53,5 +53,8 @@ public interface MarketQrStore {
     /** 该配置最近一条操作日志（按 id 倒序），没有返回 null。 */
     QrConfigOperationLog latestOperationLog(long configId);
 
+    /** 功能没开通而锁着（{@link QrModuleLock}）。 */
+    boolean moduleLocked(long configId);
+
     void recordOperation(long configId, String action, String operatorId, String operatorName, String summary);
 }

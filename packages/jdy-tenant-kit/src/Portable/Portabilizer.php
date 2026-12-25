@@ -28,6 +28,7 @@ use Jdy2\TenantKit\Support\OssRefs;
  *   mode            ExportScope::PUBLISH（上架）| MIRROR（升级时转客户现状，无损）
  *   package         {id, name, version, summary, publisher:{partner_id, name}}
  *   previous_keys   业务键 → 源逻辑键（上一版 keys.json；再导出时传安装后的 installedKeys）
+ *   own_by_id       bool：previous_keys 里没有的对象按真实编号发键，不按名字（升级读客户现状时用）
  *   roles           [{key: 'role:safety_admin', name, hint?, required?, min?, default?: 'installer', members: [iam_user_id]}]
  *   anchor          模板的锚点栏目逻辑键（template.form 子树根；template.approval / print / dataflow 的目标表单栏目）
  *   prints          template.print 要导出的打印模板逻辑键（默认锚点栏目下全部）
@@ -59,6 +60,9 @@ final class Portabilizer
         }
         $report = new Report();
         $alloc = new KeyAllocator((array) ($opt['previous_keys'] ?? []));
+        if (! empty($opt['own_by_id'])) {
+            $alloc->ownById();
+        }
         $memberRoles = [];
         foreach ((array) ($opt['roles'] ?? []) as $r) {
             foreach ((array) ($r['members'] ?? []) as $m) {

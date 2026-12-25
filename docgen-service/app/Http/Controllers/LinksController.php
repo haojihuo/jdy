@@ -37,15 +37,19 @@ class LinksController extends Controller
             $follow = $state === null ? null : ['available' => $state['available'], 'reason' => $state['reason'], 'rule_name' => $state['rule_name']];
         }
 
-        // 「作废关联」按钮给不给：没有关联的不用问；对面那个系统他管不管得着，点的时候再核对
+        // XL：「作废关联」按钮给不给。没有关联的不用问；对面那个系统他管不管得着，点的时候再核对
         $canVoid = ($result['up'] !== [] || $result['down'] !== []) && $request->attributes->get('is_admin') === true
             && $this->gate->deny($request, [$systemId], '作废关联') === null;
+        // 原因只有管理员在执行记录里看；这里管理员多给编号，好直接跳过去
+        $admin = $request->attributes->get('is_admin') === true;
+        $failed = array_map(static fn (array $f): array => $admin ? $f : ['rule_name' => $f['rule_name'], 'message' => $f['message']], $result['failed']);
+        unset($result['failed']);
 
-        return response()->json($result + ['can_void' => $canVoid, 'follow' => $follow]);
+        return response()->json($result + ['auto_failed' => $failed, 'can_void' => $canVoid, 'follow' => $follow]);
     }
 
     /**
-     * 作废一条关系（企业管理员，要有维护权限，来源和目标两个系统都在他的搭建范围里）。只是把「来源这一行已经生成过」这个记号去掉，之后可以重新生成；
+     * 作废一条关系（企业管理员，来源和目标两个系统都要在他的搭建范围里）。只是把「来源这一行已经生成过」这个记号去掉，之后可以重新生成；
      * 已经生成出来的那张单据不动，要不要删由管理员自己到目标表单里处理。
      */
     public function void(Request $request, int $id): JsonResponse

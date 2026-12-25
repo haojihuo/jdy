@@ -6,6 +6,7 @@ use App\Domain\Auth\AuthConstants;
 use App\Domain\Auth\AuthService;
 use App\Models\User;
 use App\Support\Jdy2\GatewayAuthCache;
+use App\Support\Jdy2\PasswordPolicy;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -222,6 +223,7 @@ final class SmsAuthService
     public function resetPassword(string $mobile, string $code, string $password, array $req): array
     {
         $this->assertEnabled(self::SCENE_RESET);
+        $this->assertPassword($password);
         $user = $this->verify($mobile, self::SCENE_RESET, $code, $req);
 
         // 平台企业成员（运营账号）不允许只凭短信改密码：验证码已经过了才说（不会被拿来探测号码），请走人工流程
@@ -257,6 +259,7 @@ final class SmsAuthService
     public function register(string $mobile, string $code, string $password, ?string $username, array $req): array
     {
         $this->assertEnabled(self::SCENE_REGISTER);
+        $this->assertPassword($password);
         $username = ($username === null || trim($username) === '') ? $mobile : trim($username);
         $ctx = ['scene' => self::SCENE_REGISTER, 'mobile' => $mobile] + $this->ctx($req);
         // 用户名占用在验码之前说（不消耗验证码）；手机号是否已注册只在验码之后说（已注册的号码拿不到真码，不会成为探测口）。
@@ -538,6 +541,15 @@ final class SmsAuthService
         }
 
         return inet_ntop(substr($bin, 0, 8).str_repeat("\0", 8)).'/64';
+    }
+
+    /** 密码太简单就拒绝，在验码之前说（不消耗验证码）。开关 WEAK_PASSWORD_GUARD，缺省关（XC，S02 低-1） */
+    private function assertPassword(string $password): void
+    {
+        $reason = (bool) config('jdy2.weak_password_guard', false) ? PasswordPolicy::check($password) : null;
+        if ($reason !== null) {
+            throw new SmsAuthError('AUTH_PASSWORD_WEAK', $reason, 422, 'password');
+        }
     }
 
     private function assertEnabled(string $scene): void

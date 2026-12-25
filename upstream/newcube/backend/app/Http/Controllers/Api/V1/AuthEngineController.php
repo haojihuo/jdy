@@ -32,7 +32,7 @@ class AuthEngineController extends Controller
 
     private function usersHttp(int $timeout = 15): \Illuminate\Http\Client\PendingRequest
     {
-        $pending = Http::acceptJson()->timeout($timeout);
+        $pending = Http::acceptJson()->timeout($timeout)->withHeaders(\App\Support\Jdy2\LoginSource::headers(request())); // jdy2-xg: login source
         $acceptLanguage = request()->header('Accept-Language');
         if (is_string($acceptLanguage) && $acceptLanguage !== '') {
             $pending = $pending->withHeaders(['Accept-Language' => $acceptLanguage]);

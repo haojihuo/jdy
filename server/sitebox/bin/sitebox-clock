@@ -1,0 +1,50 @@
+#!/usr/bin/python3 -I
+"""官网机：对时。机房的 UDP 123 出不去、NTP 用不了时，从几家大网站的 https 响应头取时间（证书照常核对），取中位数。
+NTP 正常时什么都不做。  sitebox-clock 对时；sitebox-clock --offset 只打印差几秒（正数 = 本机慢了），不改时间。"""
+import email.utils, http.client, ssl, statistics, subprocess, sys, time
+
+HOSTS = ("mirrors.tuna.tsinghua.edu.cn", "www.aliyun.com", "www.qq.com", "www.baidu.com")
+
+
+def one(h):
+    c = http.client.HTTPSConnection(h, timeout=6, context=ssl.create_default_context())
+    try:
+        t0 = time.time()
+        c.request("HEAD", "/", headers={"User-Agent": "Mozilla/5.0", "Cache-Control": "no-cache"})
+        d = c.getresponse().getheader("Date")
+        t1 = time.time()
+        return email.utils.parsedate_to_datetime(d).timestamp() + 0.5 - (t0 + t1) / 2
+    finally:
+        c.close()
+
+
+def main():
+    only = "--offset" in sys.argv
+    if not only:
+        r = subprocess.run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"], capture_output=True, text=True)
+        if r.stdout.strip() == "yes":
+            return 0
+    got = []
+    for h in HOSTS:
+        try:
+            got.append(one(h))
+        except (OSError, ValueError, TypeError, http.client.HTTPException):
+            pass
+    if len(got) < 2:
+        print("取不到网络时间", file=sys.stderr)
+        return 1
+    off = statistics.median(got)
+    if only:
+        print(round(off))
+        return 0
+    if sum(abs(x - off) < 5 for x in got) < 2:
+        print("几家的时间对不上，不改", file=sys.stderr)
+        return 1
+    if abs(off) >= 2:
+        time.clock_settime(time.CLOCK_REALTIME, time.time() + off)
+        print("时间已校准：调整了 %.1f 秒" % off)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

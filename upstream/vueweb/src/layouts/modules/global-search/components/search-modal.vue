@@ -6,6 +6,7 @@ import type { InputInstance } from 'element-plus';
 import { useRouteStore } from '@/store/modules/route';
 import { useAppStore } from '@/store/modules/app';
 import { $t } from '@/locales';
+import { partnerSearchAlias } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider
 import SearchResult from './search-result.vue';
 import SearchFooter from './search-footer.vue';
 
@@ -31,7 +32,8 @@ function search() {
   resultOptions.value = routeStore.searchMenus.filter((menu) => {
     const trimKeyword = keyword.value.toLocaleLowerCase().trim();
     const title = (menu.i18nKey ? $t(menu.i18nKey) : menu.label).toLocaleLowerCase();
-    return trimKeyword && title.includes(trimKeyword);
+    // jdy2-partner-sider: 伙伴中心改过名的页面，输入旧名字也能找到
+    return trimKeyword && (title.includes(trimKeyword) || partnerSearchAlias(menu.key).toLocaleLowerCase().includes(trimKeyword));
   });
 
   activePath.value = resultOptions.value[0]?.routePath ?? '';

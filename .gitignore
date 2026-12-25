@@ -1,5 +1,8 @@
 # ---- 依赖与构建产物（各子项目自己的 .gitignore 仍然生效）----
 **/vendor/
+!/upstream/vueweb/src/vendor/
+!/overlay/vueweb/src/vendor/
+!/upstream/qrstudio/frontend/vendor/
 **/node_modules/
 **/dist/
 **/.phpunit.cache/
@@ -64,7 +67,8 @@ promo-video/**/*.wav
 # 安全扫描原始回包（体积大，可能含会话信息）
 product/security-round/扫描结果/**/*.jsonl
 # 上游项目的运行时 / 依赖
-upstream/**/runtime/
+# 只排除消息中心的运行目录；上游前端 / 工作流里叫 runtime 的是源码，以前被误挡在外面
+/upstream/crontab/runtime/
 upstream/qrstudio/.m2/
 upstream/qrstudio/.mvnw/
 upstream/**/releases/
@@ -73,3 +77,20 @@ upstream/**/releases/
 .claude/worktrees/
 hardsys/workspaces/*.env
 upstream/qrstudio/conf/*.env
+
+# ---- 2026-12-25 快照补充：发布过程材料、正式环境细节、真实数据一律不进仓库 ----
+*.jsonl
+*.sqlite
+*.sqlite3
+*.jks
+*.keystore
+*.p8
+*.crt
+upstream/crontab/configs/db.php
+upstream/crontab/mqtt/config.php
+/pic/
+/video/
+/hardsys/build/
+.jdy2-build
+# 上游的编辑器聊天记录，里面有别人贴的线上数据库连接
+/upstream/newcube/.cursor/*.md

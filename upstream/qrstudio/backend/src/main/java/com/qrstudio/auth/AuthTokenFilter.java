@@ -45,7 +45,7 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
-        return AuthPathMatcher.isPublic(request.getRequestURI());
+        return AuthPathMatcher.isPublic(request);
     }
 
     @Override

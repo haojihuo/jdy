@@ -21,10 +21,17 @@ final class SchemaValidator
     /** @var (callable(string, string): ?string)|null 额外的格式检查（例如 asset:<id> 必须是本站素材），返回错误说明或 null */
     private $extraCheck;
 
-    /** @param  (callable(string, string): ?string)|null  $extraCheck */
-    public function __construct(?callable $extraCheck = null)
+    /** @var (callable(string): bool)|null 平台素材 lib:<id> 是否真实存在；没给 = 一律不认 lib:（服务商主题包就是这样） */
+    private $libraryCheck;
+
+    /**
+     * @param  (callable(string, string): ?string)|null  $extraCheck
+     * @param  (callable(string): bool)|null  $libraryCheck
+     */
+    public function __construct(?callable $extraCheck = null, ?callable $libraryCheck = null)
     {
         $this->extraCheck = $extraCheck;
+        $this->libraryCheck = $libraryCheck;
     }
 
     /**
@@ -175,6 +182,15 @@ final class SchemaValidator
         }
         if ($format === 'richtext') {
             return HtmlSanitizer::clean($value);
+        }
+        if ($format === 'image' && $this->libraryCheck !== null && str_starts_with($value, 'lib:')) {
+            if (! Formats::library($value) || ! ($this->libraryCheck)($value)) {
+                $errors[] = self::err($path, 'bad_image', '平台素材不存在');
+
+                return null;
+            }
+
+            return $value;
         }
         if ($format !== '' && ! Formats::check($format, $value)) {
             $errors[] = self::err($path, 'bad_'.$format, match ($format) {

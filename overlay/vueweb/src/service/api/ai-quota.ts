@@ -3,6 +3,8 @@ import axios from 'axios';
 import { router } from '@/router';
 import { getAuthorization } from '@/service/request/shared';
 import { getServiceBaseURL } from '@/utils/service';
+import { handleBillingError } from '@/components/billing/billing-guard'; // jdy2-billing: E ai-quota import
+import { fetchBillingAiQuota } from './billing';
 
 /**
  * 套餐 AI 额度（点 / 月）。
@@ -61,7 +63,22 @@ export function notifyQuotaChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(AI_QUOTA_CHANGED));
 }
 
-export async function fetchAiQuota(): Promise<AiQuotaSummary> {
+/**
+ * jdy2-billing: E ai-quota fetch —— 额度改由 billing 统一记账（契约 §3 ai_points，对用户叫「算力点」）：
+ * 先读 /api/v1/billing/overview（20 秒缓存，和首页卡片共用一次请求）；billing 没部署 / 不可用时回落 ai-service 的老接口。
+ * 写成 const 箭头函数：和上面被改名的原签名不同，第二遍跑补丁时 replaceOnce 才不会把它当成原函数再改一次。
+ */
+export const fetchAiQuota = async (): Promise<AiQuotaSummary> => {
+  try {
+    const fromBilling = await fetchBillingAiQuota();
+    if (fromBilling) return fromBilling;
+  } catch {
+    // 回落老接口
+  }
+  return fetchAiQuotaLegacy();
+};
+
+async function fetchAiQuotaLegacy(): Promise<AiQuotaSummary> { // jdy2-billing: E ai-quota legacy
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const Authorization = getAuthorization();
   if (Authorization) headers.Authorization = Authorization;
@@ -106,6 +123,12 @@ let dialogOpen = false;
  * 返回 true 表示这是额度错误且已处理，调用方不必再 toast。
  */
 export function handleQuotaError(error: unknown): boolean {
+  // jdy2-billing: E ai-quota handle —— ai-service 改调 billing 后原样透传 QUOTA_EXCEEDED 等码：
+  // 统一对话框（同一个错误对象只弹一次）已经说明，这里返回 true，调用方就不会再 toast 一遍
+  if (handleBillingError(error)) {
+    notifyQuotaChanged();
+    return true;
+  }
   const body = resolveQuotaError(error);
   if (!body) return false;
   notifyQuotaChanged();
@@ -124,7 +147,7 @@ export function handleQuotaError(error: unknown): boolean {
     exceeded ? '本月 AI 额度已用完' : '当前套餐不包含 AI 能力',
     {
       type: 'warning',
-      confirmButtonText: '去套餐中心',
+      confirmButtonText: '去费用中心', // jdy2-billing: E rename
       cancelButtonText: '我知道了',
       customStyle: { whiteSpace: 'pre-line' },
     },

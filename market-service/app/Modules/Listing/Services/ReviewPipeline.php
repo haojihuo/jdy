@@ -12,7 +12,6 @@ use App\Modules\Core\Services\Sequence;
 use App\Modules\Listing\Support\Fingerprint;
 use App\Support\Clock;
 use App\Support\MarketException;
-use App\Support\StaffReview;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -49,14 +48,12 @@ final class ReviewPipeline
     public function open(array $p, ?array $version, array $judge, int $userId, bool $firstListing, array $extra = []): array
     {
         $kind = $version === null ? 'LISTING' : 'PACKAGE';
-        if ((int) $p['owner_partner_id'] === 0) {
-            StaffReview::assertRequester($userId);
-        }
         $no = app(Sequence::class)->next('RV');
         $id = (int) DB::table('mkl_reviews')->insertGetId(['review_no' => $no, 'product_id' => (int) $p['id'], 'version_id' => $version['id'] ?? null,
             'owner_partner_id' => (int) $p['owner_partner_id'], 'owner_company_id' => (int) $p['owner_company_id'], 'kind' => $kind, 'level' => $judge['level'],
             'diff_score' => $judge['diff_score'], 'stage' => $kind === 'LISTING' ? 'MANUAL_REVIEW' : 'MACHINE_REVIEW', 'status' => $kind === 'LISTING' ? 'MANUAL' : 'RUNNING',
-            'reports' => Clock::json(['judge' => $judge] + array_filter($extra)), 'flags' => Clock::json([]), 'submitted_by' => $userId, 'open_key' => 1,
+            // 钉住提审时的包：批准、签名时都要还是这一个（见 swapped）
+            'reports' => Clock::json(['judge' => $judge] + ($version !== null ? ['submitted' => ['package_sha256' => strtolower((string) $version['package_sha256'])]] : []) + array_filter($extra)), 'flags' => Clock::json([]), 'submitted_by' => $userId, 'open_key' => 1,
             'created_at' => now(), 'updated_at' => now()]);
         $this->log($id, 'SUBMIT', 'submitted', ['level' => $judge['level'], 'reasons' => $judge['reasons'], 'first_listing' => $firstListing], $userId);
         if ($firstListing) {
@@ -126,8 +123,14 @@ final class ReviewPipeline
         if ($r->status !== 'MANUAL') {
             throw MarketException::stateConflict((string) $r->status, ['MANUAL'], '只有待人审的单子能通过');
         }
-        // 服务商提审的，提审人本来就不是平台员工；平台自营的两个人都要登记过、且不是同一人
-        StaffReview::assertPair((int) $r->submitted_by, $reviewerId, (int) $r->owner_partner_id > 0);
+        // 平台自营：提审人不能自己审，用同一员工的另一个账号也不行
+        if ($reviewerId <= 0 || $reviewerId === (int) $r->submitted_by || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $r->submitted_by, $reviewerId))) {
+            throw MarketException::dualReviewRequired();
+        }
+        if ($r->version_id && $this->swapped($r)) {
+            $this->void($r, '提审之后安装包被换过，这次审核作废，请重新提审', $reviewerId);
+            throw MarketException::stateConflict('PACKAGE_CHANGED', ['MANUAL'], '提审之后安装包被换过，这次审核已作废，请重新提审');
+        }
         $p = $this->catalog->product((int) $r->product_id) ?? throw MarketException::productNotFound();
         if ($p['source_type'] === 'sandbox_work' && $r->version_id) {
             // M2 §2.4 ⑧：人审通过前再按包哈希校验一次客户同意（客户可能中途撤回 / 包被换）
@@ -137,24 +140,74 @@ final class ReviewPipeline
                 throw MarketException::validation(['source' => ['客户同意已失效：'.($chk['reason'] ?? '')]], '来源不合法，不能通过');
             }
         }
-        DB::table('mkl_reviews')->where('id', $id)->update(['reviewer_id' => $reviewerId, 'updated_at' => now()]);
-        $this->log($id, 'MANUAL_REVIEW', 'approved', ['note' => $note], $reviewerId);
-        if ($r->kind === 'LISTING') {
-            if ($p['status'] === 'IN_REVIEW') {
-                $this->sm->transition((int) $p['id'], 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
+        // 两个人同时点批准：锁住审核单再看一次状态，只有一个能往下走
+        $sign = DB::transaction(function () use ($id, $r, $p, $reviewerId, $note): bool {
+            $now = DB::table('mkl_reviews')->where('id', $id)->lockForUpdate()->first();
+            if ($now->status !== 'MANUAL') {
+                throw MarketException::stateConflict((string) $now->status, ['MANUAL'], '只有待人审的单子能通过');
             }
-            $this->close($id, 'APPROVED', 'DONE');
-            $this->tellOwner($r, '「'.$p['title'].'」审核通过', '可以在「商品管理」上架了', 'rv-ok:'.$id);
+            DB::table('mkl_reviews')->where('id', $id)->update(['reviewer_id' => $reviewerId, 'updated_at' => now()]);
+            $this->log($id, 'MANUAL_REVIEW', 'approved', ['note' => $note], $reviewerId);
+            if ($r->kind === 'LISTING') {
+                if ($p['status'] === 'IN_REVIEW') {
+                    $this->sm->transition((int) $p['id'], 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
+                }
+                $this->close($id, 'APPROVED', 'DONE');
+                $this->tellOwner($r, '「'.$p['title'].'」审核通过', '可以在「商品管理」上架了', 'rv-ok:'.$id);
 
-            return $this->shape($id);
-        }
-        $this->sm->versionTransition((int) $r->version_id, 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
-        if (\App\Modules\SiteItems\Services\SiteReview::handles($p)) { // Q1：官网素材没有签名，人审通过即发布
-            return app(\App\Modules\SiteItems\Services\SiteReview::class)->release($this->row($id), $reviewerId);
-        }
-        $this->requestSign($r);
+                return false;
+            }
+            $this->sm->versionTransition((int) $r->version_id, 'APPROVED', '人审通过', $reviewerId, ['review_id' => $id]);
+            if (\App\Modules\SiteItems\Services\SiteReview::handles($p)) { // Q1：官网素材没有签名，人审通过即发布
+                app(\App\Modules\SiteItems\Services\SiteReview::class)->release($this->row($id), $reviewerId);
+
+                return false;
+            }
+            DB::table('mkl_reviews')->where('id', $id)->update(['stage' => 'SIGNING', 'status' => 'SIGNING', 'sign_task_id' => null, 'updated_at' => now()]);
+
+            return true;
+        });
+        $sign && $this->requestSign($r); // 没来得及发出去：reconcile 看到「签名中、没有任务号」会补发
 
         return $this->shape($id);
+    }
+
+    /** 现在的包还是不是提审时那一个。$signed：签名后会换成签名包的校验值，这也算对 */
+    private function swapped(object $r, ?string $signed = null): bool
+    {
+        $pin = $this->pinned($r);
+
+        return $pin !== '' && ! in_array(strtolower((string) DB::table('mkt_product_versions')->where('id', $r->version_id)->value('package_sha256')), array_filter([$pin, $signed]), true);
+    }
+
+    /** 提审时的包校验值。这次改动之前提的单子没有记，用最后一次打包的结果代替 */
+    private function pinned(object $r): string
+    {
+        return strtolower((string) (Clock::decode($r->reports)['submitted']['package_sha256']
+            ?? DB::table('mkl_builds')->where('version_id', $r->version_id)->where('status', 'DONE')->orderByDesc('id')->value('package_sha256') ?? ''));
+    }
+
+    /** 审核作废：版本退回，首次上架的商品回到已驳回，要重新提审 */
+    private function void(object $r, string $why, int $operatorId = 0): void
+    {
+        DB::transaction(function () use ($r, $why, $operatorId): void {
+            DB::table('mkl_reviews')->where('id', $r->id)->update(['reason_code' => 'INFO_MISMATCH', 'reason' => $why, 'updated_at' => now()]);
+            $this->log((int) $r->id, (string) $r->stage, 'rejected', ['code' => 'INFO_MISMATCH', 'reason' => $why], $operatorId);
+            $from = (string) DB::table('mkt_product_versions')->where('id', $r->version_id)->value('review_status');
+            $to = $from === 'APPROVED' ? 'WITHDRAWN' : 'REJECTED';
+            if (in_array($to, ProductStateMachine::VERSION[$from] ?? [], true)) {
+                $this->sm->versionTransition((int) $r->version_id, $to, $why, $operatorId ?: null, ['review_id' => (int) $r->id]);
+            }
+            $p = $this->catalog->product((int) $r->product_id);
+            if ($p !== null && $p['status'] === 'IN_REVIEW') {
+                $this->sm->transition((int) $r->product_id, 'REJECTED', $why, $operatorId ?: null, ['review_id' => (int) $r->id]);
+                if (empty($p['first_listed_at'])) {
+                    $this->quota->release((int) $r->product_id, 'rejected');
+                }
+            }
+            $this->close((int) $r->id, 'REJECTED', 'DONE');
+            $this->tellOwner($r, '「'.($p['title'] ?? '').'」审核作废', $why, 'rv-no:'.$r->id);
+        });
     }
 
     /** 签名任务（人审通过后；签名失败可由平台重试） */
@@ -227,6 +280,9 @@ final class ReviewPipeline
                         $this->requestSign($r);
                         $out['resent']++;
                     }
+                } elseif ($r->status === 'SIGNING' && (string) $task === '') {
+                    $this->requestSign($r);
+                    $out['resent']++;
                 } elseif ((string) $task !== '' && $this->catchUp($kind, (string) $task)) {
                     $out['replayed']++;
                 } elseif ($r->status === 'SIGNING' && (string) $task !== '') {
@@ -490,6 +546,13 @@ final class ReviewPipeline
         }
         // 签名改变 sha（MI §3③）：版本换成签名包的 sha，未签名 sha 留在打包记录；客户安装 / 升级 / 验签都按签名包
         $signed = strtolower((string) $d['package_sha256']);
+        $unsigned = strtolower((string) ($d['unsigned_sha256'] ?? ''));
+        $pin = $this->pinned($r);
+        if ($this->swapped($r, $signed) || ($unsigned !== '' && $pin !== '' && $unsigned !== $pin)) {
+            $this->void($r, '签名的包不是审核通过的那一个，这次审核作废，请重新提审');
+
+            return;
+        }
         DB::table('mkt_product_versions')->where('id', $r->version_id)->update(['package_sha256' => $signed, 'signed_at' => now(),
             'key_id' => isset($d['key_id']) ? mb_substr((string) $d['key_id'], 0, 64) : null, 'is_major' => $r->level === 'MAJOR', 'updated_at' => now()]);
         $bq = fn () => DB::table('mkl_builds')->where('version_id', $r->version_id)->where('package_sha256', strtolower((string) ($d['unsigned_sha256'] ?? '')));
@@ -629,7 +692,7 @@ final class ReviewPipeline
     {
         if ((int) $r->owner_company_id > 0) {
             $this->notifier->notify('market.listing.review', [['company_id' => (int) $r->owner_company_id, 'role' => 'SUPER_ADMIN']],
-                ['title' => $title, 'content' => mb_substr($content, 0, 300), 'link' => '/partner-center/market-works?product='.$r->product_id, 'ref' => $ref]);
+                ['title' => $title, 'content' => mb_substr($content, 0, 300), 'link' => '/partner-center/works?product='.$r->product_id, 'ref' => $ref]);
         }
     }
 

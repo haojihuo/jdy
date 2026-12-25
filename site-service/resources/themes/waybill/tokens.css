@@ -1,0 +1,10 @@
+:root{
+  --p:#14294b;--pd:#0b1a33;--a:#d6402b;--bg:#ead9bc;--bg2:#dfc9a3;--tx:#14294b;--tx2:#4b4f5a;--r:4px;--on-p:#fff;--on-a:#fff;--card:#fffaf0;--line:#b79f78;--nav-bg:#14294b;--nav-tx:#ffffff;--foot-bg:#0b1a33;--foot-tx:#a9b4c9;--foot-h:#fff;--foot-line:#283a5a;--shadow:0 12px 30px rgba(60,40,10,.18);--w:1340px;--pad:104px;
+  --hf:-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;--bf:var(--hf);--mf:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;--bar:repeating-linear-gradient(90deg,var(--tx) 0 2px,transparent 2px 5px,var(--tx) 5px 9px,transparent 9px 11px,var(--tx) 11px 12px,transparent 12px 16px,var(--tx) 16px 19px,transparent 19px 21px,var(--tx) 21px 22px,transparent 22px 27px)
+}
+@media (max-width:1100px){:root{--nav-bg:#14294b}}
+@media (max-width:768px){:root{--pad:64px}}
+/* 主色、辅色当文字用时的深浅；客户换了颜色由程序重算。--pd 跟着主色变 */
+/* --al 浅底上的辅色线条，--pu 深底上的主色线条 */
+:root{--al:var(--a);--pu:var(--p);--pt:#14294b;--ac:#9a2e1f}
+@supports (color:oklch(from red l c h)){:root{--al:oklch(from var(--a) min(l,.76) c h);--pu:oklch(from var(--p) max(l,.55) c h);--pd:oklch(from var(--p) calc(l*.84) c h)}}

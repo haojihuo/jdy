@@ -119,6 +119,15 @@ function jdy2_formtask_source_gone(PDO $pdo, array $task)
             if ((int)$stmt->fetchColumn() === 0) {
                 return true;
             }
+            // jdy2-close: closed system
+            $has = $pdo->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'system_apps' AND column_name = 'closed_at'");
+            if ((int)$has->fetchColumn() > 0) {
+                $stmt = $pdo->prepare('SELECT COUNT(*) FROM system_apps WHERE id = :id AND closed_at IS NOT NULL');
+                $stmt->execute([':id' => $sid]);
+                if ((int)$stmt->fetchColumn() > 0) {
+                    return true;
+                }
+            }
         }
         if ($col > 0) {
             $tables = $sid > 0 ? ['system_' . $sid . '_columns', 'system_columns'] : ['system_columns'];

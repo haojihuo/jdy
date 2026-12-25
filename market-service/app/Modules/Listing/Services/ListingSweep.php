@@ -25,7 +25,7 @@ final class ListingSweep
         $now = Clock::now();
         $ts = Clock::ts($now);
         $out = ['on' => 0, 'off' => 0, 'released' => 0, 'archived' => 0, 'failed' => 0];
-        foreach (DB::table('mkt_products')->whereIn('status', ['APPROVED', 'OFF_SHELF'])->whereNotNull('on_sale_from')->where('on_sale_from', '<=', $ts)->get() as $p) {
+        foreach (DB::table('mkt_products')->whereIn('status', ['APPROVED', 'OFF_SHELF'])->whereNull('deleted_at')->whereNotNull('on_sale_from')->where('on_sale_from', '<=', $ts)->get() as $p) {
             try {
                 $this->listings->goLive((array) $p, null, '定时上架');
                 DB::table('mkt_products')->where('id', $p->id)->update(['on_sale_from' => null, 'updated_at' => now()]);
@@ -36,13 +36,19 @@ final class ListingSweep
                 $out['failed']++;
             }
         }
-        foreach (DB::table('mkt_products')->whereIn('status', ['ON_SALE', 'PAUSED'])->whereNotNull('on_sale_to')->where('on_sale_to', '<=', $ts)->get() as $p) {
-            $this->sm->transition((int) $p->id, 'OFF_SHELF', '定时下架', null, ['by' => 'schedule']);
+        foreach (DB::table('mkt_products')->whereIn('status', ['ON_SALE', 'PAUSED'])->whereNull('deleted_at')->whereNotNull('on_sale_to')->where('on_sale_to', '<=', $ts)->get() as $p) {
+            try { // 查出来以后刚被别人改了状态：跳过这一个，别中断整批
+                $this->sm->transition((int) $p->id, 'OFF_SHELF', '定时下架', null, ['by' => 'schedule']);
+            } catch (MarketException $e) {
+                Log::info('listing.schedule_off_skip', ['product_id' => $p->id, 'error' => $e->getMessage()]);
+
+                continue;
+            }
             DB::table('mkt_products')->where('id', $p->id)->update(['on_sale_to' => null, 'updated_at' => now()]);
             $out['off']++;
         }
         $soon = Clock::ts($now->addDay());
-        foreach (DB::table('mkt_products')->where('owner_partner_id', '>', 0)->where(fn ($q) => $q->whereBetween('on_sale_from', [$ts, $soon])->orWhereBetween('on_sale_to', [$ts, $soon]))->get() as $p) {
+        foreach (DB::table('mkt_products')->where('owner_partner_id', '>', 0)->whereNull('deleted_at')->where(fn ($q) => $q->whereBetween('on_sale_from', [$ts, $soon])->orWhereBetween('on_sale_to', [$ts, $soon]))->get() as $p) {
             $this->tell($p, '「'.$p->title.'」将在 24 小时内定时'.($p->on_sale_from && $p->on_sale_from <= $soon ? '上架' : '下架'), '如需调整请到「商品管理」修改', 'sched-remind:'.$p->id.':'.substr((string) ($p->on_sale_from ?? $p->on_sale_to), 0, 10));
         }
         $d30 = Clock::ts($now->subDays(30));
@@ -50,7 +56,7 @@ final class ListingSweep
             ->where('p.off_shelf_at', '<=', $d30)->pluck('p.id') as $id) {
             $out['released'] += $this->quota->release((int) $id, 'off_shelf_30d') ? 1 : 0;
         }
-        foreach (DB::table('mkt_products')->where('owner_partner_id', '>', 0)->where('status', 'OFF_SHELF')->where('off_shelf_at', '<=', Clock::ts($now->subDays(180)))->pluck('id') as $id) {
+        foreach (DB::table('mkt_products')->where('owner_partner_id', '>', 0)->whereNull('deleted_at')->where('status', 'OFF_SHELF')->where('off_shelf_at', '<=', Clock::ts($now->subDays(180)))->pluck('id') as $id) {
             try {
                 $this->sm->transition((int) $id, 'ARCHIVED', '下架满 180 天自动归档');
                 $out['archived']++;
@@ -65,7 +71,7 @@ final class ListingSweep
     private function tell(object $p, string $title, string $content, string $ref): void
     {
         if ((int) $p->owner_company_id > 0) {
-            $this->notifier->notify('market.listing.schedule', [['company_id' => (int) $p->owner_company_id, 'role' => 'SUPER_ADMIN']], ['title' => $title, 'content' => $content, 'link' => '/partner-center/market-products', 'ref' => $ref]);
+            $this->notifier->notify('market.listing.schedule', [['company_id' => (int) $p->owner_company_id, 'role' => 'SUPER_ADMIN']], ['title' => $title, 'content' => $content, 'link' => '/partner-center/products', 'ref' => $ref]);
         }
     }
 }

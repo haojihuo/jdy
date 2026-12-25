@@ -28,14 +28,13 @@ import {
 import { fetchCategories, fetchPriceExceptions, fetchPriceRules, fetchRuleFields } from '@/service/api/market-admin';
 import RuleEditor from './modules/rule-editor.vue';
 import RuleSimulator from './modules/rule-simulator.vue';
-import DualQueue from './modules/dual-queue.vue';
 import { scopeSummary } from './modules/rule-utils';
 
 /**
  * 平台管理 · 定价规则（契约 §8 platform-manage_market-price-rules；M2 §4、§4.6）。
  *
  * 规则：左栏层级树（L0 全局 → L6 单品特批 + LC 营销活动，节点显示规则数与冲突红点）、中栏规则列表、右栏按字段注册表动态渲染的编辑表单。
- * 另有试算器、伙伴视角预览、单品特批队列、双人审核待办四个标签。
+ * 另有试算器、伙伴视角预览、单品特批队列三个标签；审批统一在「待我处理」。
  * 规则引擎、字段注册表、版本与双人审批在 MB（market-service Pricing 模块，第 2 波并行开发）；注册表接口不可用时用 seller-dict 的兜底表渲染。
  */
 defineOptions({ name: 'PlatformManageMarketPriceRules' });
@@ -162,7 +161,7 @@ onMounted(() => {
     <div class="pp-head">
       <div>
         <h2>定价规则</h2>
-        <p>8 层作用域逐字段合并：上层锁定后下层只能收紧，只有单品特批可破锁（双人）。规则发布、回滚、停用都需另一位平台管理员审批。</p>
+        <p>8 层作用域逐字段合并：上层锁定后下层只能收紧，只有单品特批可破锁。规则发布、回滚和单品特批都由另一位平台人员在「待我处理」批准后生效。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" :loading="loading" @click="load">刷新</ElButton>
@@ -290,9 +289,6 @@ onMounted(() => {
         </div>
       </ElTabPane>
 
-      <ElTabPane label="双人待办" name="dual" lazy>
-        <DualQueue :kind-prefixes="['PRICE']" title="定价相关的双人审核" @changed="load" />
-      </ElTabPane>
     </ElTabs>
   </div>
 </template>

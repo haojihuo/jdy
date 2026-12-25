@@ -27,7 +27,8 @@ final class Upgrader
 {
     /**
      * @param  array<string, string>  $installed  业务键 → 真实逻辑键（ins_objects）
-     * @param  array<string, mixed>  $opt  {decisions, require_decisions?: bool, bindings, assets, tag, installer_iam_user_id}
+     * @param  array<string, mixed>  $opt  {decisions, require_decisions?: bool, bindings, assets, tag, installer_iam_user_id,
+     *                                      own_keys?: array<string, string> 传了 = $ours 是客户现状：现状里每个对象的业务键 → 真实逻辑键}
      * @return array{status: string, merge: array<string, mixed>, installed_keys: array<string, string>, journal: list<array<string, mixed>>, changes: list<string>, errors: list<array<string, mixed>>, undecided: list<string>}
      */
     public function upgrade(PortablePackage $old, PortablePackage $new, PortablePackage $ours, array $installed, LogicalPackage $prodNow, ProductionWriter $w, array $opt = [], ?callable $log = null): array
@@ -47,16 +48,26 @@ final class Upgrader
             return ['status' => 'needs_decision'] + $result;
         }
         $merged = $m['merged'];
+        // 客户自己建的（没登记成应用的）：给出真实编号，不然会当成新的再建一份，引用它们的地方也会跟着改指过去
+        $own = isset($opt['own_keys']) ? array_filter(array_diff_key((array) $opt['own_keys'], $installed), static fn ($l): bool => $prodNow->has((string) $l)) : [];
         try {
-            $plan = (new Localizer())->rehydrate($merged, $installed, $opt);
+            $plan = (new Localizer())->rehydrate($merged, $installed + $own, $opt);
         } catch (LocalizeException $e) {
             return ['status' => 'failed', 'errors' => [['step' => 'localize', 'object_key' => $e->ref, 'message' => $e->getMessage(), 'http_status' => 0]]] + $result;
         }
 
         $target = new LogicalPackage($prodNow->meta);
         $target->objects = $prodNow->objects;
+        $keep = [];
+        if (isset($opt['own_keys'])) { // 按客户现状合并的：这次没有合进新内容的，一个字都不重写（转一圈再写回去，会多存一版，关联到已删除表单的也会丢编号）
+            foreach (array_diff(array_keys($merged->objects), $m['changed']) as $biz) {
+                $keep[(string) ($installed[$biz] ?? $own[$biz] ?? '')] = true;
+            }
+        }
         foreach ($plan->target->objects as $k => $o) {
-            $target->objects[$k] = $o;
+            if (! isset($keep[$k]) || ! $prodNow->has((string) $k)) {
+                $target->objects[$k] = $o;
+            }
         }
         foreach ($old->objects as $biz => $o) {
             $real = $installed[$biz] ?? null;
@@ -82,7 +93,8 @@ final class Upgrader
         if (in_array($merge['status'], ['failed', 'rejected'], true)) {
             return ['status' => 'failed', 'journal' => $journal, 'changes' => $changes, 'errors' => $errors] + $result;
         }
-        $installed = $plan->installedKeys($merge['id_map']) + $installed;
+        $all = $plan->installedKeys($merge['id_map']) + $installed;
+        $installed = array_filter($all, static fn ($biz): bool => ! isset($own[$biz]) || $new->get((string) $biz) !== null, ARRAY_FILTER_USE_KEY); // 客户自己的不登记成应用的
 
         $scope = new InstallScope($plan->keyMap, (array) ($opt['bindings'] ?? []), [], (array) ($opt['assets'] ?? []), InstallScope::LOGICAL);
         $only = array_values(array_intersect($m['changed'], array_merge(array_keys($plan->deferred), array_keys($plan->publish), $plan->resaveForms)));

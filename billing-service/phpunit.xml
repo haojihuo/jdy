@@ -38,9 +38,6 @@
         <env name="BILLING_PARTNER_CALLER_TOKEN" value="test-partner-token"/>
         <env name="BILLING_MARKET_CALLER_TOKEN" value="test-market-token"/>
         <env name="BILLING_PARTNER_CALLBACK_TOKEN" value="test-callback-token"/>
-        <env name="BILLING_BANK_ACCOUNT_NAME" value="测试收款户"/>
-        <env name="BILLING_BANK_ACCOUNT_NO" value="000111"/>
-        <env name="BILLING_PUBLIC_BASE_URL" value="https://pay.example.test"/>
         <env name="BILLING_ENFORCE" value="true"/>
         <env name="BILLING_PLATFORM_COMPANY_IDS" value="1"/>
         <env name="BILLING_BRIDGE_COMPANY_IDS" value="77"/>
@@ -48,5 +45,7 @@
         <env name="BILLING_AUTO_PROVISION_CHECK_UPSTREAM" value="false"/>
         <env name="BILLING_UPSTREAM_SYNC" value="false"/>
         <env name="BILLING_UPSTREAM_TIMEOUT" value="1"/>
+        <!-- 老用例多半不写原因；要写原因的情形由 RefundGroundsTest 单独开着测 -->
+        <env name="BILLING_REFUND_REASON_REQUIRED" value="false"/>
     </php>
 </phpunit>

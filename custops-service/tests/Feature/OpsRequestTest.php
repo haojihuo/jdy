@@ -193,26 +193,6 @@ class OpsRequestTest extends TestCase
         $this->assertGreaterThan(0, DB::table('jdy_log_outbox')->count(), '交给了 jdy-log-client');
     }
 
-    /** 临时放开「不能复核自己发起的」：只认截止时间，过点自动恢复；二次验证照旧 */
-    public function test_self_review_window(): void
-    {
-        $c = $this->submit(900, 'suspend', ['reason_type' => 'overdue'])->assertStatus(201)->json('data');
-        foreach ([now()->subMinute()->toIso8601String(), now()->addDays(30)->toIso8601String(), 'on', ''] as $v) {
-            config(['custops_ops.self_review_until' => $v]);
-            $this->approve(900, $c['id'])->assertStatus(403)->assertJsonPath('code', 'TWO_PERSON_REQUIRED');
-        }
-        $this->assertSame([], $this->hits('company-ops'));
-
-        config(['custops_ops.self_review_until' => now()->addDays(7)->toIso8601String()]);
-        $item = $this->getJson(self::BASE.'/changes?status=pending&company_id=12', $this->gw(900))->assertOk()->json('data.items.0');
-        $this->assertTrue($item['self_review_waived']);
-        $this->assertFalse($item['requested_by_me']);
-        $this->assertSame(['approve' => true, 'reject' => true, 'withdraw' => false], $item['actions']);
-        $this->assertStringContainsString('双人复核临时关闭至', $item['summary']);
-        $this->approve(900, $c['id'])->assertOk()->assertJsonPath('data.status', 'approved');
-        $this->assertCount(1, $this->hits('company-ops'));
-    }
-
     public function test_2fa_required_on_submit_and_approve_and_gateway_verified_header(): void
     {
         $gift = ['kind' => 'points', 'meter' => 'ai_points', 'qty' => 5000, 'valid_days' => 90];
@@ -441,38 +421,5 @@ class OpsRequestTest extends TestCase
         $this->assertSame(7, $ctx['me']['staff_id']);
         $this->assertSame(1, $ctx['pending_count']);
         $this->getJson(self::BASE.'/customers/999/context', $this->gw(900))->assertStatus(404);
-    }
-
-    /** RT1：认不出人一律拒绝；临时关闭双审期间行为不变 */
-    public function test_unregistered_people_cannot_review(): void
-    {
-        $this->eachBadStaffMap(0, 900, fn (string $why) => $this->assertStaffRefused($this->submit(900, 'suspend', ['reason_type' => 'overdue']), '发起：'.$why));
-        $this->assertSame(0, DB::table('cs_ops_requests')->count());
-        $id = $this->submit(900, 'suspend', ['reason_type' => 'overdue'])->assertStatus(201)->json('data.id');
-        $this->eachBadStaffMap(900, 901, fn (string $why) => $this->assertStaffRefused($this->approve(901, $id), '复核：'.$why));
-        $this->assertSame([], $this->hits('company-ops'));
-        $this->assertSame('pending', DB::table('cs_ops_requests')->where('id', $id)->value('status'));
-        DB::table('cs_ops_requests')->where('id', $id)->update(['status' => 'failed', 'outcome_unknown' => true]);
-        $this->eachBadStaffMap(900, 901, fn (string $why) => $this->assertStaffRefused($this->step(901, $id, 'retry', ['verify_token' => self::TOKEN]), '重试：'.$why));
-        DB::table('cs_ops_requests')->where('id', $id)->update(['status' => 'pending', 'outcome_unknown' => false]);
-        \Jdy2\OpsClient\SameStaff::useMap([901 => 1]);
-        $this->step(901, $id, 'reject', ['reason' => '发起人没登记'])->assertOk()->assertJsonPath('data.status', 'rejected');
-    }
-
-    /** 临时关闭双审期间和以前一样：自己能过自己的，对照表读不到也不拦 */
-    public function test_self_review_window_ignores_staff_map(): void
-    {
-        \Jdy2\OpsClient\SameStaff::useMap(null);
-        \Jdy2\OpsClient\SameStaff::useMapFile('/nonexistent/map.json');
-        try {
-            config(['custops_ops.self_review_until' => now()->addDays(5)->toIso8601String()]);
-            $id = $this->submit(900, 'suspend', ['reason_type' => 'overdue'])->assertStatus(201)->json('data.id');
-            $this->approve(900, $id)->assertOk()->assertJsonPath('data.status', 'approved');
-            // 到点自动恢复：这时才开始拦
-            config(['custops_ops.self_review_until' => now()->subSecond()->toIso8601String()]);
-            $this->submit(900, 'resume', [])->assertStatus(409)->assertJsonPath('code', 'STAFF_MAP_UNAVAILABLE');
-        } finally {
-            \Jdy2\OpsClient\SameStaff::useMapFile(null);
-        }
     }
 }

@@ -53,7 +53,8 @@ class AuthConcurrentSessionTest extends TestCase
         $user = $this->seedMember('13800138502');
         $passwordToken = $this->passwordLogin('13800138502');
 
-        $this->fakeOaLoginHttp($user->id);
+        $this->fakeOaLoginHttp((int) $user->id); // jdy2-xg: confirmed first
+        \App\Support\Jdy2\OaLogin::confirm(self::COMPANY_ID, $user, 'o-concurrent-openid');
 
         $oa = $this->postJson('/api/v1/auth/wechat/oa-login', [
             'company_id' => self::COMPANY_ID,
@@ -167,7 +168,8 @@ class AuthConcurrentSessionTest extends TestCase
     {
         $user = $this->seedMember('13800138508');
         $this->passwordLogin('13800138508', 'pc');
-        $this->fakeOaLoginHttp($user->id);
+        $this->fakeOaLoginHttp((int) $user->id); // jdy2-xg: confirmed first
+        \App\Support\Jdy2\OaLogin::confirm(self::COMPANY_ID, $user, 'o-concurrent-openid');
 
         $this->postJson('/api/v1/auth/wechat/oa-login', [
             'company_id' => self::COMPANY_ID,

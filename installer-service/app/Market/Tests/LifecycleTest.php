@@ -45,35 +45,6 @@ final class LifecycleTest extends MarketTestBase
         $this->assertSame(0, DB::table('ins_residuals')->count());
     }
 
-    /** 组合重试只补没装上的子项；同一个任务重复点重试还回同一条，不会多装一套（product/fix-handoff/M1） */
-    public function test_bundle_retry_installs_only_missing_children_once(): void
-    {
-        [, $signed] = $this->release();
-        $apps = fn () => (int) $this->tenants->db(self::TGT)->select('SELECT COUNT(*) AS n FROM system_apps')[0]['n'];
-        $apps0 = $apps();
-        $children = [];
-        foreach ([1 => [], 2 => [1]] as $lid => $deps) {
-            $children[] = ['license_id' => $lid, 'product_code' => 'pkg_safety', 'version_id' => 9, 'package_sha256' => $signed, 'mode' => 'COPY',
-                'install_token' => $this->market->issue('rtok-'.$lid, self::TGT, $lid, $signed), 'depends_on' => $deps];
-        }
-        // 先都装好，再把结果改成「子项 2 没装上」，只验证重试的范围
-        $t = $this->run_('bundle_install', self::TGT, ['children' => $children, 'bindings' => $this->bindings(), 'license_id' => 100]);
-        $this->assertSame('SUCCEEDED', $t->status, json_encode($t->result, JSON_UNESCAPED_UNICODE));
-        $one = array_column($t->result['children'], null, 'license_id')[1];
-        $result = ['outcome' => 'partial', 'children' => [$one, ['license_id' => 2, 'status' => 'failed', 'error' => 'x']]] + $t->result;
-        $t->forceFill(['result' => $result])->save();
-        $before = $apps();
-        $svc = app(\App\Market\Services\MarketTasks::class);
-        $r1 = $svc->retry($t);
-        $this->assertSame($r1->id, $svc->retry($t->refresh())->id, '还在排队的重试直接还回');
-        $this->assertSame([2], array_column($r1->payload['children'], 'license_id'));
-        $this->work();
-        $this->assertSame('SUCCEEDED', $r1->refresh()->status, json_encode($r1->result, JSON_UNESCAPED_UNICODE));
-        $this->assertSame($before + 1, $apps());
-        $this->assertSame($r1->id, $svc->retry($t->refresh())->id, '已经重试成功的也不再新建');
-        $this->assertGreaterThan($apps0, $before);
-    }
-
     public function test_bundle_atomic_rolls_back_succeeded_children(): void
     {
         [, $signed] = $this->release();

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { ElTag } from 'element-plus';
 import { OP_LABEL, SYSTEM_MODE_LABEL } from './delegation-dict';
+import { extName } from '@/utils/ext-name';
 
 /** 委托范围只读展示（企业详情、伙伴详情、平台详情共用） */
 defineOptions({ name: 'DelegationScopeView' });
@@ -13,7 +14,7 @@ const objects = computed(() => {
   return [
     { key: 'publish_config', label: '发布配置', on: o.publish_config },
     { key: 'data_factory', label: '数据工厂', on: o.data_factory },
-    { key: 'ai_tools', label: 'AI 小工具', on: o.ai_tools },
+    { key: 'ai_tools', label: extName.center, on: o.ai_tools },
     { key: 'ai_studio', label: 'AI 生成系统', on: o.ai_studio },
   ].filter((x) => x.on);
 });

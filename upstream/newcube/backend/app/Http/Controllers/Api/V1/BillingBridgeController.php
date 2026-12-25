@@ -53,6 +53,9 @@ class BillingBridgeController extends Controller
         if ($path === null) {
             return $this->error(404, 'HTTP_404', '资源不存在');
         }
+        if (Jdy2ReleaseExportController::isPartPath($path)) {
+            return $this->error(404, 'HTTP_404', '资源不存在'); // 整包导出的下载只走专用的分段转发
+        }
         // 路由上 admin 在前面先匹配；这里再兜一道（大小写、重复斜杠之类的变体不许绕进平台端）
         if (strtolower(explode('/', $path, 2)[0]) === 'admin') {
             return $this->admin($request, substr($path, 5));

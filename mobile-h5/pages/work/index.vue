@@ -95,7 +95,8 @@
 					</view>
 					<view class="sys-body">
 						<text class="sys-name">{{ item.name }}</text>
-						<text class="sys-desc">{{ item.code ? `编码 ${item.code}` : '企业业务系统' }} · 点击进入栏目</text>
+						<text v-if="systemTodos[item.id]" class="sys-desc sys-desc--todo">您有 {{ systemTodos[item.id] }} 件事要做</text>
+						<text v-else class="sys-desc">{{ item.code ? `编码 ${item.code}` : '企业业务系统' }} · 点击进入栏目</text>
 					</view>
 					<view class="sys-enter">
 						<text class="sys-enter-text">进入</text>
@@ -123,6 +124,7 @@ import { getCloudApiUrl } from '@/utils/core/config.js'
 import { findAccessibleSystem } from '@/utils/app/session-gate.js'
 import { buildUniappPageUrl } from '@/utils/core/entry-url.js'
 import { loadApprovalNavBadges, peekApprovalHomeBadgeSeed } from '@/utils/approval/nav-badges.js'
+import { todoCountsFor } from '@/utils/app/product-todos.js'
 import AppTabBar from '@/components/app-tab-bar/app-tab-bar.vue'
 
 const userStore = useUserStore()
@@ -171,6 +173,9 @@ const onIconError = (item) => {
 	failedIcons.value = { ...failedIcons.value, [item.id]: true }
 }
 
+/** 每个系统有几件要做的（只有开了产品首页的系统才有） */
+const systemTodos = ref({})
+
 const loadBadges = async () => {
 	if (!userStore.token || !userStore.companyId) return
 	const seed = peekApprovalHomeBadgeSeed()
@@ -190,6 +195,7 @@ const loadBadges = async () => {
 onShow(() => {
 	uiStore.closeAiSheet()
 	loadBadges()
+	if (userStore.token && userStore.companyId) todoCountsFor(systems.value).then((n) => { systemTodos.value = n })
 	ensureAiAccess()
 })
 
@@ -462,6 +468,10 @@ const go = (url) => uni.navigateTo({ url })
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+.sys-desc--todo {
+	color: #dc2626;
+	font-weight: 600;
 }
 
 .sys-enter {

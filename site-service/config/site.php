@@ -17,9 +17,6 @@ return [
     'gateway_token' => trim((string) env('SITE_GATEWAY_TOKEN', '')),
     'platform_company_ids' => $ids((string) (env('SITE_PLATFORM_COMPANY_IDS') ?: env('PLATFORM_COMPANY_ID', '1'))) ?: [1],
 
-    // 附件地址签名的钥匙（和 oss-service、网关同一个，由 40 脚本从 JDY2_OSS_RAW_TOKEN 推出来写入）；空 = 不签，文件服务切到强制后官网图片会打不开
-    'file_link_key' => trim((string) env('JDY2_OSS_LINK_KEY', '')),
-
     // H1 访问地址
     'base_domain' => strtolower(trim((string) env('SITE_BASE_DOMAIN', ''), " .\t")),
     'public_base' => rtrim((string) env('SITE_PUBLIC_BASE', ''), '/'),

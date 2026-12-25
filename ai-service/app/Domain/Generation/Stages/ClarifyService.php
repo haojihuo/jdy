@@ -770,7 +770,7 @@ class ClarifyService
                 'domain' => $this->normalizeDomain($json['domain'] ?? null),
                 // 平台 system_apps.name 上限 50
                 'app' => ['name' => $appName !== '' ? mb_substr($appName, 0, 50) : '新建应用'],
-                'summary' => mb_substr(trim((string) ($json['summary'] ?? '')), 0, 200),
+                'summary' => self::summaryOf($json),
                 'modules' => $modules,
                 'questions' => $questions,
                 // 复测 F17：模型兜底抽出的审批分档 / 生成规则（只认问过的那几句）
@@ -778,6 +778,25 @@ class ClarifyService
             ],
             'validation' => $validation,
         ];
+    }
+
+    /** 模型有时把摘要写进 app 里、最外层是空的；太长时停在一句话说完的地方，不从中间切断 */
+    private static function summaryOf(array $json): string
+    {
+        foreach ([$json['summary'] ?? null, data_get($json, 'app.summary')] as $summary) {
+            $summary = is_scalar($summary) ? trim((string) $summary) : '';
+            if ($summary === '') {
+                continue;
+            }
+            if (mb_strlen($summary) <= 200) {
+                return $summary;
+            }
+            $head = mb_substr($summary, 0, 200);
+
+            return preg_match('/^(.{20,}[。！？!?])/su', $head, $m) === 1 ? $m[1] : \App\Domain\Generation\Turn\TurnStream::endSentence($summary, 200);
+        }
+
+        return '';
     }
 
     private function normalizeDomain(mixed $domain): string

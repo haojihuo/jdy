@@ -73,7 +73,7 @@ async function submit() {
       <p class="mud__confirm">输入应用名「{{ title }}」确认：</p>
       <ElInput v-model="confirmText" :placeholder="title" />
     </template>
-    <p class="mud__note">卸载不会退款；未安装过的授权可以在订单里申请「未使用退款」。</p>
+    <p class="mud__note">卸载不会退款。</p>
     <template #footer>
       <ElButton @click="open = false">取消</ElButton>
       <ElButton :type="mode === 'delete_now' ? 'danger' : 'primary'" :disabled="!canSubmit" :loading="saving" @click="submit">确认卸载</ElButton>

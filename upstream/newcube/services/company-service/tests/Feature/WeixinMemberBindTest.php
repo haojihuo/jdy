@@ -21,6 +21,7 @@ class WeixinMemberBindTest extends TestCase
 
     private function prepareTenantSqlite(): void
     {
+        config(['weixin.domain_verify_base_url' => 'https://app.example.com']); // jdy2-xg: own site
         config(['database.connections.'.TenantConnectionManager::MYSQL_CONNECTION => [
             'driver' => 'sqlite',
             'database' => ':memory:',

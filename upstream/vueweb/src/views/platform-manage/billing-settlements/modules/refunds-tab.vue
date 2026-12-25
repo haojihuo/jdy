@@ -1,24 +1,47 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElAlert, ElButton, ElEmpty, ElInput, ElInputNumber, ElMessage, ElMessageBox, ElRadioButton, ElRadioGroup, ElTable, ElTableColumn } from 'element-plus';
 import { Refresh, Search } from '@element-plus/icons-vue';
 import { formatCents, formatDateTime } from '@/components/billing/billing-format';
 import { REFUND_STATUS, SellerStatusTag, handleSellerError } from '@/components/market-seller';
+import { fetchRefundNotes, retryRefundClean } from '@/service/api/market-refund';
+import type { RefundNote, RefundStuck } from '@/service/api/market-refund';
 import { approveMarketRefund, fetchMarketRefunds, rejectMarketRefund } from '@/service/api/market-settlement';
 
 /**
  * 市场退款审批（MH3 market_refunds）。
- * 售后单人退款（无理由、伙伴同意、超时视同同意、平台仲裁）和安装失败 48h 自动退款都停在这里待平台另一人审核（总控已定，不放行）；
- * 先行赔付已在 market 双人审过，billing 直接执行，不会出现在待审里。
- * 退款按支付构成原路退：现金回现金、钱包回原钱包、赠送金回赠送金；审批人 ≠ 发起人（409 DUAL_REVIEW_REQUIRED）；驳回必须写原因。
+ * 客户申请的退款和安装失败 48 小时自动退款都停在这里，待平台另一人审核；特批和先行赔付已在市场那边双人批过，直接执行，不会出现在待审里。
+ * 要收回授权的，先卸载干净才能批；卡住的在「来源」下面写明卡在哪、能做什么（契约 69）。
+ * 钱退到企业余额：现金回现金、钱包回原钱包、赠送金回赠送金；审批人 ≠ 发起人（409 DUAL_REVIEW_REQUIRED）；驳回必须写原因。
  */
 defineOptions({ name: 'SettlementRefundsTab' });
 
+const router = useRouter();
 const loading = ref(false);
 const rows = ref<Api.MarketSettlement.MarketRefund[]>([]);
 const q = reactive({ status: 'PENDING', order_no: '', company_id: undefined as number | undefined });
 
-const REASON_KINDS: Record<string, string> = { AFTERSALE: '售后', COMPENSATION: '先行赔付', AUTO: '安装失败自动退' };
+const REASON_KINDS: Record<string, string> = { AFTERSALE: '售后', COMPENSATION: '先行赔付', AUTO: '安装失败自动退', SPECIAL: '特批' };
+
+/** 待审退款要提醒的话，按市场那边的退款编号对上 */
+const notes = ref<Record<string, RefundNote>>({});
+const busy = ref('');
+const noteOf = (r: Api.MarketSettlement.MarketRefund) => notes.value[String(r.idempotency_key ?? '')];
+
+async function loadNotes() {
+  const keys = rows.value.filter((r) => r.status === 'PENDING' && r.idempotency_key).map((r) => String(r.idempotency_key));
+  if (!keys.length) {
+    notes.value = {};
+    return;
+  }
+  try {
+    notes.value = Object.fromEntries((await fetchRefundNotes(keys)).map((n) => [n.refund_key, n]));
+  } catch (e) {
+    notes.value = {};
+    handleSellerError(e, '退款提醒没取到，批准前请刷新');
+  }
+}
 
 async function load() {
   loading.value = true;
@@ -28,6 +51,7 @@ async function load() {
       order_no: q.order_no.trim() || undefined,
       company_id: q.company_id || undefined,
     });
+    await loadNotes();
   } catch (e) {
     handleSellerError(e, '加载退款失败');
   } finally {
@@ -35,10 +59,37 @@ async function load() {
   }
 }
 
+/** 卡住时能点的：重新核对 / 去残留清理 / 改走只退钱特批；驳回用右边的按钮 */
+async function doStuck(r: Api.MarketSettlement.MarketRefund, act: RefundStuck['can'][number]['do']) {
+  const n = noteOf(r);
+  if (!n) return;
+  if (act === 'RESIDUALS') {
+    router.push({ path: '/platform-manage/market-settings', query: { tab: 'installs', sub: 'residuals' } });
+    return;
+  }
+  if (act === 'MONEY_ONLY') {
+    router.push({ path: '/platform-manage/market-trade', query: { tab: 'after-sales', sub: 'special', order: r.market_order_no ?? r.order_no, mode: 'MONEY_ONLY' } });
+    return;
+  }
+  busy.value = n.refund_key;
+  try {
+    const p = await retryRefundClean(n.id);
+    if (p.stuck) ElMessage.warning('还没卸载干净，看看写明的原因');
+    else ElMessage.success('已重新核对');
+    await loadNotes();
+  } catch (e) {
+    handleSellerError(e, '重新核对失败');
+  } finally {
+    busy.value = '';
+  }
+}
+
+const STUCK_BTN: Record<string, string> = { RETRY: '重新核对', RESIDUALS: '去残留清理', MONEY_ONLY: '改走只退钱特批' };
+
 async function approve(r: Api.MarketSettlement.MarketRefund) {
   try {
     const { value } = await ElMessageBox.prompt(
-      `批准退款 ${formatCents(r.amount_cents)}（现金 ${formatCents(r.to.cash_cents)} / 赠送金 ${formatCents(r.to.gift_cents)} / 钱包 ${formatCents(r.to.typed_cents)}）？批准后立即原路退回。`,
+      `批准退款 ${formatCents(r.amount_cents)}（现金 ${formatCents(r.to.cash_cents)} / 赠送金 ${formatCents(r.to.gift_cents)} / 钱包 ${formatCents(r.to.typed_cents)}）？批准后立即退到企业余额。${noteOf(r)?.restored?.text ?? ''}`,
       '批准退款',
       { inputPlaceholder: '审批意见（可选）', confirmButtonText: '批准退款' },
     );
@@ -76,7 +127,7 @@ defineExpose({ load });
       :closable="false"
       show-icon
       class="mb-12px"
-      title="售后退款、安装失败自动退款要在这里由另一位平台管理员审核一次才执行；自己发起的不能自己批。"
+      title="客户申请的退款、安装失败自动退款，要由另一位平台管理员在这里批准才执行，钱退到企业余额；自己发起的不能自己批。"
     />
     <div class="ms-toolbar">
       <ElRadioGroup v-model="q.status" size="small" @change="load">
@@ -101,16 +152,30 @@ defineExpose({ load });
         </template>
       </ElTableColumn>
       <ElTableColumn label="企业" prop="company_id" width="70" />
-      <ElTableColumn label="来源" width="120">
+      <ElTableColumn label="来源" min-width="240">
         <template #default="{ row }">
           {{ REASON_KINDS[row.reason_kind ?? ''] ?? row.reason_kind ?? '—' }}
           <div v-if="row.after_sale_no" class="ms-sub">{{ row.after_sale_no }}</div>
+          <template v-if="noteOf(row)">
+            <div v-if="noteOf(row)?.restored" class="rt-note">{{ noteOf(row)?.restored?.text }}</div>
+            <div v-if="noteOf(row)?.stuck" class="rt-note">
+              {{ noteOf(row)?.stuck?.at }}
+              <ul>
+                <li v-for="(c, i) in noteOf(row)?.stuck?.can ?? []" :key="i">
+                  {{ c.text }}
+                  <ElButton v-if="c.do && STUCK_BTN[c.do]" link type="primary" size="small" :loading="c.do === 'RETRY' && busy === noteOf(row)?.refund_key" @click="doStuck(row, c.do)">
+                    {{ STUCK_BTN[c.do] }}
+                  </ElButton>
+                </li>
+              </ul>
+            </div>
+          </template>
         </template>
       </ElTableColumn>
       <ElTableColumn label="金额" width="110" align="right">
         <template #default="{ row }"><b class="pp-money">{{ formatCents(row.amount_cents) }}</b></template>
       </ElTableColumn>
-      <ElTableColumn label="原路构成" min-width="170">
+      <ElTableColumn label="退到余额" min-width="170">
         <template #default="{ row }">
           <span class="ms-sub">
             现金 {{ formatCents(row.to.cash_cents) }} · 赠送 {{ formatCents(row.to.gift_cents) }}
@@ -154,6 +219,18 @@ defineExpose({ load });
 <style scoped lang="scss">
 @use '@/components/partner/partner-page.scss' as *;
 @use '@/components/market-seller/seller.scss' as *;
+
+.rt-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--el-color-warning-dark-2);
+
+  ul {
+    margin: 2px 0 0;
+    padding-left: 16px;
+  }
+}
 
 .ms-toolbar .el-input-number {
   width: 120px;

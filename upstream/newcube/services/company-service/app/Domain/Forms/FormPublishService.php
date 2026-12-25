@@ -416,6 +416,7 @@ class FormPublishService
         );
 
         $definitionId = $this->resolveDefinitionId($payload);
+        $definitionSent = array_key_exists('definition_id', $payload); // jdy2-aggpub
 
         $formKey = array_key_exists('form_key', $payload)
             ? (is_string($payload['form_key']) ? trim($payload['form_key']) : null)
@@ -430,7 +431,7 @@ class FormPublishService
         $publishedBy = $this->resolvePublishedBy($companyId, $publishedByPlatformUserId);
 
         $publishId = (int) DB::connection(TenantConnectionManager::MYSQL_CONNECTION)->transaction(
-            function () use ($companyId, $systemAppId, $columnId, $scopes, $definitionId, $formKey, $publishedBy) {
+            function () use ($companyId, $systemAppId, $columnId, $scopes, $definitionId, $definitionSent, $formKey, $publishedBy) {
                 if ($definitionId !== null) {
                     $this->assertDefinitionBelongsToColumn(
                         $systemAppId,
@@ -438,6 +439,10 @@ class FormPublishService
                         $definitionId,
                         $this->columnNodeType($systemAppId, $columnId)
                     );
+                } elseif (! $definitionSent && $this->columnNodeType($systemAppId, $columnId) === SystemColumn::TYPE_AGGREGATE) {
+                    // jdy2-aggpub：发布弹窗发布聚合页时不带编号，以前存成空，员工一直看到「尚未发布」。这里钉住此刻最新保存的一版。
+                    // 明着传 null 照旧清空；表单的空编号表示跟着最新版走，不动；看板自己会带编号，不动。
+                    $definitionId = $this->latestAggregateDefinitionId($systemAppId, $columnId);
                 }
 
                 /** @var FormPublish|null $existing */
@@ -748,6 +753,19 @@ class FormPublishService
         if (! $found) {
             throw new InvalidArgumentException('定义不属于当前栏目');
         }
+    }
+
+    /** jdy2-aggpub：聚合页最新保存的一版（口径同 AggregateDefinitionService::getLatest）；一版都没存过返回 null */
+    private function latestAggregateDefinitionId(int $systemAppId, int $columnId): ?int
+    {
+        $id = AggregateDefinition::query()
+            ->where('system_app_id', $systemAppId)
+            ->where('column_id', $columnId)
+            ->orderByDesc('version')
+            ->orderByDesc('id')
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     private function formDefinitionExists(string $conn, int $systemAppId, int $columnId, int $definitionId): bool

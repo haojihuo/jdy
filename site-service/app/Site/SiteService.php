@@ -2,6 +2,7 @@
 
 namespace App\Site;
 
+use App\Site\Access\BindingGuard;
 use App\Site\Catalog\SectionRegistry;
 use App\Site\Catalog\ThemeRegistry;
 use App\Site\Config\ConfigValidator;
@@ -31,6 +32,7 @@ class SiteService
         private readonly ThemeRegistry $themes,
         private readonly SectionRegistry $sections,
         private readonly PublishFs $fs,
+        private readonly BindingGuard $bindings,
     ) {}
 
     public function forCompany(int $companyId): ?Site
@@ -140,6 +142,7 @@ class SiteService
             }
         }
         $clean = $this->validator->validate($config, $this->validateOptions(null, $actor));
+        $this->bindings->onSave(null, $actor, $companyId, [], $clean);
         try {
             $site = DB::transaction(function () use ($actor, $companyId, $slug, $clean): Site {
                 $site = new Site([
@@ -192,9 +195,14 @@ class SiteService
             $locked->revision = (int) $locked->revision + 1;
             $locked->updated_by = $actor->userId;
             $locked->theme_source = $this->themeSource($clean['theme']);
-            if ($actor->isTenant() && $actor->userId > 0 && (($before['lead_form'] ?? null) != ($clean['lead_form'] ?? null) || $locked->owner_user_id <= 0 || $this->sourcesChanged($before, $clean))) {
-                // 读表单 / 写留言用的身份 = 最后一次绑定数据源的企业管理员（有这个系统的设计权限）
-                $locked->owner_user_id = $actor->userId;
+            $bound = $this->bindings->onSave($locked, $actor, (int) $locked->company_id, $before, $clean);
+            if ($actor->isTenant() && $actor->userId > 0 && ($bound || $locked->owner_user_id <= 0)) {
+                // 读表单 / 写留言用的身份：要读得到官网用着的全部表单（XK：以前是谁最后改过来源就换成谁，换成没权限的人官网就不更新了）
+                $o = $this->bindings->owner($locked, $actor, $clean);
+                if ($o['lost']) {
+                    throw new SiteException(422, 'SITE_SOURCE_OWNER', '官网上还用着别的表单，你没有那张表单所在系统的搭建权限，和现在的站点负责人凑不齐。请让能搭建这些系统的管理员（例如超级管理员）来接这张表单');
+                }
+                $locked->owner_user_id = $o['owner'] > 0 ? $o['owner'] : $actor->userId;
             }
             if ($actor->isOperator() && $locked->built_by === 'self') {
                 $locked->built_by = $actor->builtBy();
@@ -318,25 +326,6 @@ class SiteService
         $owner = (string) ($this->themes->get($theme)['owner'] ?? 'platform');
 
         return preg_match('/^(platform|partner:\d+)$/', $owner) === 1 ? $owner : 'custom';
-    }
-
-    private function sourcesChanged(array $before, array $after): bool
-    {
-        $collect = static function (array $c): array {
-            $out = [];
-            foreach ((array) ($c['pages'] ?? []) as $p) {
-                foreach ((array) ($p['sections'] ?? []) as $s) {
-                    if (isset($s['source'])) {
-                        $out[] = [$s['source']['system_id'] ?? 0, $s['source']['column_id'] ?? 0];
-                    }
-                }
-            }
-            sort($out);
-
-            return $out;
-        };
-
-        return $collect($before) !== $collect($after);
     }
 
     private function autoSlug(int $companyId): string

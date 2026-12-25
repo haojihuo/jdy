@@ -53,7 +53,7 @@ class SiteTick extends Command
                 $reason = $life->shouldMaintain($site);
                 if ($reason !== null) {
                     $on = $reason !== '';
-                    if ($on !== (bool) $site->maintenance) {
+                    if ($on !== (bool) $site->maintenance || ($reason === 'company_frozen' && $site->maintenance_reason !== $reason)) {
                         $life->setMaintenance($site, $on, $reason, $system);
                         $m++;
                     }

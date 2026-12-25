@@ -30,6 +30,13 @@ final class DiscoveryEvents
         }
     }
 
+    /** 资料、规格、价格改了。出错往外抛：MarketEvents 会记日志、标 FAILED，由 market:outbox 每分钟重试；不影响已经存好的资料 */
+    public function productUpdated(string $type, array $p, string $uid): void
+    {
+        $pid = (int) ($p['product_id'] ?? 0);
+        $pid > 0 && $this->index->reindex($pid);
+    }
+
     public function versionStatus(string $type, array $p, string $uid): void
     {
         if (($p['to'] ?? null) !== 'RELEASED') {

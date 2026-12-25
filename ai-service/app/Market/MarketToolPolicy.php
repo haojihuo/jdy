@@ -16,7 +16,7 @@ use Throwable;
  *
  * 为什么要限制：市场工具的提示词是伙伴写的、客户看不全，提示词注入 / 数据外泄无法 100% 机审（M3 R9），
  * 所以运行时兜底：
- *   1. 授权：运行前查 market 的 tool-license（ToolLicenseGate）；
+ *   1. 授权：运行前查 market 的 tool-license（ToolLicenseGate），再看所属的功能买了没有（ModuleGate）；
  *   2. 禁联网：一期不允许任何会让工具自己访问外部地址的处理方式（当前工具体系里没有这类节点，
  *      这里按名单拦，防止以后加了节点类型却忘了市场工具）；
  *   3. 只喂 reads[]：不在 reads 里的入参在进模型之前就丢掉；
@@ -46,11 +46,12 @@ final class MarketToolPolicy
         }
         try {
             if ($ctx->companyId > 0) {
-                ToolLicenseGate::assertCanRun($tool, $ctx->companyId);
+                $license = ToolLicenseGate::assertCanRun($tool, $ctx->companyId);
+                ModuleGate::assertOpen($tool, $ctx->companyId, $license);
             }
             $hit = self::networkUse($def->toArray());
             if ($hit !== null) {
-                throw new ToolException("市场来源的 AI 小工具不能联网（{$hit}）", 'MARKET_TOOL_NETWORK_FORBIDDEN', 403);
+                throw new ToolException(\App\Extensions\Wording::of('市场来源的 AI 小工具不能联网')."（{$hit}）", 'MARKET_TOOL_NETWORK_FORBIDDEN', 403);
             }
         } catch (ToolException $e) {
             if ($run !== null) {
@@ -62,6 +63,18 @@ final class MarketToolPolicy
         $allowed = self::readKeys($tool, $def);
 
         return array_intersect_key($rawInputs, array_flip($allowed));
+    }
+
+    /**
+     * 启用、发布、开一批之前：归某个功能管的工具，功能没开通就不让做。没有这种标记的直接过，一次都不查。
+     *
+     * @throws ToolException
+     */
+    public static function assertModuleOpen(AiTool $tool, int $companyId): void
+    {
+        if (MarketToolMeta::isMarket($tool) && $companyId > 0 && ModuleWire::owned($tool)) {
+            ModuleGate::assertOpen($tool, $companyId, ToolLicenseGate::verdict((int) $tool->id, $companyId));
+        }
     }
 
     /**
@@ -194,7 +207,7 @@ final class MarketToolPolicy
         try {
             $run->fill([
                 'status' => AiToolRun::STATUS_FAILED,
-                'error' => mb_substr($e->getMessage(), 0, 1000),
+                'error' => mb_substr(\App\Tools\Runtime\ErrorText::show($e), 0, 1000),
                 'error_code' => mb_substr($e->errorCode, 0, 32),
             ])->save();
         } catch (Throwable) {

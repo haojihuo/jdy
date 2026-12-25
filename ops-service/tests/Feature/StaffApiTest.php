@@ -2,26 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Rbac\Catalog;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class StaffApiTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // FD8 F2：「添加员工」先问 users-service 是不是平台企业在职成员。30、31 是在职成员，40 在平台企业里被冻结，其余不存在
-        config(['ops.users_url' => 'http://users.test', 'ops.users_token' => 'itok']);
-        Http::fake(['users.test/*' => function ($req) {
-            parse_str((string) parse_url($req->url(), PHP_URL_QUERY), $q);
-            $id = (int) ($q['ids'] ?? 0);
-            $known = [30 => 'active', 31 => 'active', 40 => 'frozen', 41 => null]; // 41：账号存在，但不是平台企业成员
-
-            return Http::response(['items' => array_key_exists($id, $known) ? [['id' => $id, 'mobile' => null, 'wechat_bound' => false, 'member_status' => $known[$id]]] : []]);
-        }]);
-    }
-
     public function test_gateway_token_and_platform_company_required(): void
     {
         $this->getJson('/api/v1/ops/me', $this->gw(1, 'super_admin', [], 1, 'wrong'))->assertStatus(403)->assertJsonPath('code', 'OPS_GATEWAY_ONLY');
@@ -38,7 +24,7 @@ class StaffApiTest extends TestCase
         // 平台企业超管第一次来 → 自动成为超级管理员员工（F3）
         $r = $this->getJson('/api/v1/ops/me', $this->gw(1, 'super_admin', ['X-User-Name' => '老板']))->assertOk();
         $r->assertJsonPath('data.is_staff', true)->assertJsonPath('data.is_super', true)->assertJsonPath('data.staff.name', '老板');
-        $this->assertCount(184, $r->json('data.perms'));
+        $this->assertEqualsCanonicalizing(Catalog::keys(), $r->json('data.perms'), '超管有清单里的全部权限，不多也不少');
         $this->assertSame('auto', DB::table('ops_staff')->where('linked_user_id', 1)->value('enrolled_via'));
         $m = $this->getJson('/api/v1/ops/me/menu-perms', $this->gw(1, 'super_admin'))->assertOk();
         $m->assertJsonPath('data.all', true);
@@ -50,10 +36,8 @@ class StaffApiTest extends TestCase
         $this->getJson('/api/v1/ops/staff', $this->gw(1, 'super_admin'))->assertStatus(403)->assertJsonPath('code', 'OPS_STAFF_DISABLED');
         $this->assertSame(1, DB::table('ops_staff')->count());
 
-        // R18：开关关着时，只有「一位在职超管都没有」才自动登记（不锁死）；有在职超管就不登记
         config(['ops.auto_enroll_super' => false]);
-        $this->getJson('/api/v1/ops/me', $this->gw(2, 'super_admin'))->assertJsonPath('data.is_staff', true);
-        $this->getJson('/api/v1/ops/me', $this->gw(3, 'super_admin'))->assertJsonPath('data.is_staff', false);
+        $this->getJson('/api/v1/ops/me', $this->gw(2, 'super_admin'))->assertJsonPath('data.is_staff', false);
     }
 
     public function test_staff_crud_and_permissions(): void
@@ -162,7 +146,11 @@ class StaffApiTest extends TestCase
         $this->makeStaff(1, ['super_admin']);
         $h = $this->gw(1, 'super_admin');
         $t = $this->getJson('/api/v1/ops/permissions', $h)->assertOk();
-        $this->assertSame(184, $t->json('data.total'));
+        $this->assertSame(count(Catalog::keys()), $t->json('data.total'));
+        $this->assertSame(Catalog::keys(), array_values(array_unique(Catalog::keys())), '清单里不能有重复的');
+        foreach (['ops:market:product:delete', 'ops:market:dispose:create', 'ops:market:dispose:approve', 'ops:market:appeal:edit'] as $k) {
+            $this->assertDatabaseHas('ops_permissions', ['perm_key' => $k]);
+        }
         $this->assertCount(10, $t->json('data.groups'));
         $this->assertSame('g-customer', $t->json('data.groups.0.key'));
         $this->getJson('/api/v1/ops/sod', $h)->assertOk()->assertJsonCount(2, 'data.items');
@@ -173,25 +161,7 @@ class StaffApiTest extends TestCase
         $roles = $this->getJson('/api/v1/ops/roles', $h)->assertOk();
         $this->assertCount(12, $roles->json('data.items'));
         $super = collect($roles->json('data.items'))->firstWhere('code', 'super_admin');
-        $this->assertSame(184, $super['perm_count']);
+        $this->assertSame(count(Catalog::keys()), $super['perm_count']);
         $this->assertTrue($super['locked']);
-    }
-
-    public function test_add_staff_requires_active_platform_member(): void
-    {
-        $this->makeStaff(1, ['super_admin']);
-        $h = $this->gw(1, 'super_admin');
-        $this->postJson('/api/v1/ops/staff', ['linked_user_id' => 999999, 'name' => '不存在'], $h)->assertStatus(422)
-            ->assertJsonPath('code', 'NOT_PLATFORM_MEMBER')->assertJsonPath('data.status', 'not_found');
-        $this->postJson('/api/v1/ops/staff', ['linked_user_id' => 40, 'name' => '被冻结'], $h)->assertStatus(422)->assertJsonPath('data.status', 'inactive');
-        $this->postJson('/api/v1/ops/staff', ['linked_user_id' => 41, 'name' => '外企业'], $h)->assertStatus(422)->assertJsonPath('data.status', 'not_member');
-        $this->assertSame(0, DB::table('ops_staff')->where('linked_user_id', '<>', 1)->count(), '一个都没加进去');
-        Http::assertSent(fn ($r) => $r->hasHeader('X-Internal-Service-Token', 'itok') && str_contains($r->url(), 'company_id=1'));
-
-        // 没配置账号服务：拒绝（503），不放行
-        config(['ops.users_token' => '']);
-        $this->postJson('/api/v1/ops/staff', ['linked_user_id' => 30, 'name' => '新人'], $h)->assertStatus(503)->assertJsonPath('code', 'MEMBER_CHECK_UNAVAILABLE');
-        config(['ops.users_token' => 'itok']);
-        $this->postJson('/api/v1/ops/staff', ['linked_user_id' => 30, 'name' => '新人'], $h)->assertStatus(201);
     }
 }

@@ -31,7 +31,7 @@ final class SecretInput
                 $input['appsecret'] = null; // AppID 清掉了，密钥留着没有意义
             } elseif ($appid !== (string) $now['appid'] && (string) $now['appsecret'] !== '') {
                 throw ValidationException::withMessages([
-                    'appsecret' => ['换了「开发者ID(AppID)」，请把「开发者密码(AppSecret)」也重新填一次，再保存。'],
+                    'appsecret' => ['换了 AppID，请把 AppSecret 也重新填一次，再保存。'],
                 ]);
             } else {
                 $input['appsecret'] = $now['appsecret'];

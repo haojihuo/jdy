@@ -1,9 +1,11 @@
 <template>
-	<view class="fl-page" :style="pageStyle">
-		<view v-if="loadError" class="fl-state">
-			<text class="fl-state__text">{{ loadError }}</text>
-			<view v-if="canRetry" class="fl-state__btn" @click="reload"><text class="fl-state__btn-text">重试</text></view>
-		</view>
+	<view class="fl-page" :class="{ 'fl-page--large': largeFont }" :style="pageStyle">
+		<column-state v-if="loadError" :system-id="route.systemId" :column-id="route.columnId" :kind="errorKind" :message="loadError" @retry="reload">
+			<view class="fl-state">
+				<text class="fl-state__text">{{ loadError }}</text>
+				<view v-if="canRetry" class="fl-state__btn" @click="reload"><text class="fl-state__btn-text">重试</text></view>
+			</view>
+		</column-state>
 		<template v-else>
 			<view class="fl-tools">
 				<view class="fl-search">
@@ -42,7 +44,17 @@
 				@refresherrefresh="onRefresh"
 				@scrolltolower="loadMore"
 			>
-				<view v-if="ready && !loading && !items.length" class="fl-state fl-state--inline">
+				<column-state
+					v-if="ready && !loading && !items.length && !keyword && !status"
+					:system-id="route.systemId"
+					:column-id="route.columnId"
+					:kind="emptyInfo.kind"
+					:info="emptyInfo"
+					@create="createRecord"
+				>
+					<view class="fl-state fl-state--inline"><text class="fl-state__text">{{ emptyText }}</text></view>
+				</column-state>
+				<view v-else-if="ready && !loading && !items.length" class="fl-state fl-state--inline">
 					<text class="fl-state__text">{{ emptyText }}</text>
 					<view v-if="keyword" class="fl-state__btn fl-state__btn--ghost" @click="clearSearch">
 						<text class="fl-state__btn-text">看全部</text>
@@ -84,7 +96,7 @@
 				</view>
 			</scroll-view>
 
-			<view v-if="ready && access.canCreate" class="fl-fab" @click="createRecord">
+			<view v-if="ready && access.canCreate && !madeByRule" class="fl-fab" @click="createRecord">
 				<text class="fl-fab__text">＋ 新增</text>
 			</view>
 		</template>
@@ -110,15 +122,24 @@ import { fetchMyInstances } from '@/api/approval.js'
 import { fetchSystemColumnList } from '@/api/system-column.js'
 import { fetchAllMembersCached } from '@/utils/org/org-service.js'
 import { buildUniappPageUrl, mergeLaunchOptionsFromHash, normalizeQueryValue } from '@/utils/core/entry-url.js'
+import ColumnState from '@/components/column-state/column-state.vue'
+import { useUiModeStore } from '@/store/ui-mode.js'
+import { kindOfError } from '@/utils/app/page-state.js'
+import { findHomeColumn, isProductHomeOn } from '@/utils/app/product-home.js'
 import { cardFields, keywordFields, formatCardValue, formatRowTime, readAccess, rowActions, rowStatus } from '@/utils/app/form-list.js'
 
 const PER_PAGE = 20
+const uiMode = useUiModeStore()
 
 const route = reactive({ systemId: '', columnId: '', title: '', formType: '' })
 const formTitle = ref('')
 const definitionId = ref('')
 const fields = ref([])
-const access = reactive({ canCreate: false, canRead: false, canMutate: false })
+const access = reactive({ canCreate: false, canRead: false, canMutate: false, scope: '' })
+/** 开了新首页才有：这张表是不是程序自动生成的、从哪来 */
+const homeColumn = ref(null)
+const largeFont = ref(false)
+const errorKind = ref('')
 const items = ref([])
 const page = ref(0)
 const lastPage = ref(1)
@@ -159,6 +180,22 @@ const emptyText = computed(() => {
 	if (keyword.value) return `没有找到含「${keyword.value}」的数据`
 	if (status.value === 'draft') return '没有草稿'
 	return access.canCreate ? '还没有数据，点右下角「新增」填第一条' : '还没有数据'
+})
+
+const madeByRule = computed(() => homeColumn.value?.kind === 'auto')
+
+/** 空列表：自动生成的说从哪来；只能看自己的说清楚；能填的给「开始填」 */
+const emptyInfo = computed(() => {
+	const c = homeColumn.value
+	const own = !!access.scope && access.scope !== 'manage_all'
+	const auto = c?.kind === 'auto' || (c?.made_by_rule && !access.canCreate)
+	return {
+		kind: auto ? 'auto' : own && !access.canCreate ? 'scoped' : access.canCreate ? (own ? 'scoped' : 'first') : 'view',
+		scope: access.scope,
+		canCreate: access.canCreate,
+		sources: c?.sources || [],
+		sourceHidden: c?.source_hidden === true
+	}
 })
 
 const footText = computed(() => {
@@ -204,7 +241,8 @@ const rows = computed(() =>
 	})
 )
 
-function fail(message, retry = true) {
+function fail(message, retry = true, kind = '') {
+	errorKind.value = kind
 	loadError.value = message
 	canRetry.value = retry
 }
@@ -232,6 +270,12 @@ async function ensureFormType() {
 	}
 }
 
+async function loadHomeInfo() {
+	if (!(await isProductHomeOn(route.systemId))) return
+	largeFont.value = uiMode.largeFontMode
+	homeColumn.value = await findHomeColumn(route.systemId, route.columnId).catch(() => null)
+}
+
 async function prepare() {
 	Object.assign(access, readAccess(await fetchColumnEffectiveAccess(route.systemId, route.columnId)))
 	if (!access.canRead && !access.canCreate) {
@@ -239,14 +283,14 @@ async function prepare() {
 		err.statusCode = 403
 		throw err
 	}
-	const [payload] = await Promise.all([fetchFormDefinition(route.systemId, route.columnId), ensureFormType()])
+	const [payload] = await Promise.all([fetchFormDefinition(route.systemId, route.columnId), ensureFormType(), loadHomeInfo()])
 	const parsed = parseDefinitionPayload(payload)
 	definitionId.value = parsed.definitionId ? String(parsed.definitionId) : ''
 	fields.value = Array.isArray(parsed.fieldSchema) ? parsed.fieldSchema : []
 	formTitle.value = route.title || parsed.title || '数据列表'
 	uni.setNavigationBarTitle({ title: formTitle.value })
 	if (!definitionId.value) {
-		fail('这个栏目还没有做好表单，请联系管理员', false)
+		fail('这个栏目还没有做好表单，请联系管理员', false, 'unready')
 		return false
 	}
 	return true
@@ -325,7 +369,7 @@ async function loadPage(next, perPage = PER_PAGE) {
 		loadFlows(list, mySeq)
 	} catch (e) {
 		if (mySeq !== seq) return
-		if (next === 1 && !items.value.length) fail(explain(e, '没加载出来，请重试'))
+		if (next === 1 && !items.value.length) fail(explain(e, '没加载出来，请重试'), true, kindOfError(e))
 		else uni.showToast({ title: explain(e, '没加载出来，请重试'), icon: 'none' })
 	} finally {
 		if (mySeq === seq) loading.value = false
@@ -339,7 +383,7 @@ async function reload() {
 		if (!definitionId.value && !(await prepare())) return
 		await loadPage(1)
 	} catch (e) {
-		fail(explain(e, '没加载出来，请重试'), e?.statusCode !== 403 && e?.statusCode !== 404)
+		fail(explain(e, '没加载出来，请重试'), e?.statusCode !== 403 && e?.statusCode !== 404, kindOfError(e))
 	} finally {
 		if (loadError.value) loading.value = false
 	}
@@ -490,6 +534,18 @@ onUnload(() => {
 	background: #f5f7fb;
 	position: relative;
 }
+/* 大字版（开了新首页的系统才有）：卡片和按钮的字放大 */
+.fl-page--large .fl-card__title,
+.fl-page--large .fl-fab__text,
+.fl-page--large .fl-search__input,
+.fl-page--large .fl-tab__text { font-size: 36rpx; }
+.fl-page--large .fl-card__line,
+.fl-page--large .fl-card__btn-text,
+.fl-page--large .fl-card__wait,
+.fl-page--large .fl-card__time,
+.fl-page--large .fl-foot__text { font-size: 32rpx; }
+.fl-page--large .fl-card__status { font-size: 28rpx; }
+.fl-page--large .fl-card__label { width: 220rpx; }
 .fl-scroll {
 	flex: 1;
 	min-height: 0;

@@ -125,9 +125,6 @@ class ScoreEvents
         if (abs($points) < 0.01 || abs($points) > 50 || trim($reason) === '') {
             throw PartnerException::validation(['points' => ['分值 0.01–50，且必须写原因']]);
         }
-        if (abs($points) >= 5) {
-            \App\Modules\Core\Services\DualReview::assertStaff($userId);
-        }
         $now = S::now();
         $model = $this->models->active((string) $m->role_type_code);
         $full ??= 90;
@@ -155,7 +152,9 @@ class ScoreEvents
         if ($e->status !== 'PENDING_APPROVAL') {
             throw PartnerException::stateConflict((string) $e->status, ['PENDING_APPROVAL']);
         }
-        \App\Modules\Core\Services\DualReview::assertTwoPeople((int) $e->created_by, $userId);
+        if ((int) $e->created_by === $userId) {
+            throw PartnerException::dualReviewRequired();
+        }
         DB::table('ps_score_events')->where('id', $id)->update(['status' => 'ACTIVE', 'approved_by' => $userId, 'updated_at' => now()]);
         $this->afterChange((int) $e->subject_id, $e->membership_id ? (int) $e->membership_id : null, 'EVENT', (string) $id);
 

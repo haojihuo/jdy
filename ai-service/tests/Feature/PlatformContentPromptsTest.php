@@ -325,40 +325,4 @@ class PlatformContentPromptsTest extends TestCase
         $this->assertSame($orig['user'], $lib['user']);
         $this->assertSame($orig['system'], $lib['system']);
     }
-
-    /** RT1：认不出人一律拒绝；查不到提交人的旧单子可以驳回 */
-    public function test_unregistered_people_cannot_review(): void
-    {
-        $id = $this->draft('clarify', '新版');
-        $pub = fn () => $this->postJson(self::BASE."/clarify/versions/{$id}/publish", ['company_ids' => null, 'note' => '试跑过，效果更好'], $this->admin(900));
-        $this->eachBadStaffMap(0, 900, fn (string $why) => $this->assertStaffRefused($pub(), '提交：'.$why));
-        $c = $this->publish('clarify', $id);
-        $this->eachBadStaffMap(900, 901, fn (string $why) => $this->assertStaffRefused($this->approve($c), '复核：'.$why));
-        $this->assertFalse((bool) AiPromptTemplate::query()->find($id)->is_active);
-        \Jdy2\OpsClient\SameStaff::useMap([901 => 1]);
-        $this->postJson(self::BASE."/changes/{$c}/reject", ['reason' => '提交人没登记'], $this->admin(901))->assertOk();
-    }
-
-    /** 库里有一行不认识的阶段值：列表、详情、版本、生成都照常，那一行跳过；写入时直接拒绝 */
-    public function test_unknown_stage_row_does_not_break_pages_and_cannot_be_written(): void
-    {
-        $good = $this->draft('clarify', '好的');
-        $bad = DB::table('ai_prompt_templates')->insertGetId(['code' => 'old_stage', 'stage' => 'no_such_stage', 'variant' => '', 'version' => 7, 'name' => '旧的', 'system_prompt' => 'x', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
-        $this->getJson(self::BASE, $this->admin())->assertOk()->assertJsonCount(6, 'data.slots');
-        $this->getJson(self::BASE.'/clarify', $this->admin())->assertOk();
-        $this->getJson(self::BASE.'/changes?status=all', $this->admin())->assertOk();
-        $this->postJson(self::BASE."/clarify/versions/{$bad}/publish", ['company_ids' => null, 'note' => '试跑过，效果更好'], $this->admin())->assertStatus(404);
-        $this->assertNull(AiPromptTemplate::query()->find($bad)->stage);
-        $this->assertSame(Stage::Clarify, AiPromptTemplate::query()->find($good)->stage);
-        $this->assertIsArray(AiPromptTemplate::query()->get()->toArray());
-        foreach (['no_such_stage', '', null, 5] as $v) {
-            try {
-                AiPromptTemplate::query()->create(['code' => 'x', 'stage' => $v, 'version' => 1, 'name' => 'x', 'system_prompt' => 'x']);
-                $this->fail('不认识的阶段不应该写得进去');
-            } catch (\InvalidArgumentException|\ValueError|\TypeError $e) {
-                $this->assertStringContainsString('阶段不对', $e->getMessage());
-            }
-        }
-        $this->assertSame('outline', AiPromptTemplate::query()->create(['code' => 'x', 'stage' => 'outline', 'version' => 1, 'name' => 'x', 'system_prompt' => 'x'])->refresh()->stage->value);
-    }
 }

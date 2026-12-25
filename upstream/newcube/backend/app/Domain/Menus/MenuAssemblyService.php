@@ -37,6 +37,10 @@ class MenuAssemblyService
 
         if ($templates->isEmpty()) {
             Log::warning('menu_assembly.empty_template_fallback');
+            // jdy2: menu fallback closed —— 备用菜单不带权限规则，只给企业超管
+            if (! $this->isCurrentCompanySuperAdmin($companyId, (int) $platformUserId)) {
+                return [];
+            }
 
             return $this->fallbackHardcodedTree();
         }

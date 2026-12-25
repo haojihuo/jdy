@@ -22,6 +22,7 @@ import {
 } from 'element-plus';
 import { confirmMarketInstallation, fetchInstallWizard, fetchMarketLicense, fetchMarketProduct, installMarketLicense } from '@/service/api/market';
 import MarketBindingsEditor from '@/components/market/market-bindings-editor.vue';
+import MarketPrecheckCard from '@/components/market/market-precheck-card.vue';
 import MarketStatusTag from '@/components/market/market-status-tag.vue';
 import { fieldTypeText, isTaskOk, licenseStateMeta, productKindText } from '@/components/market/market-dict';
 import { toIds, toInstallerBindings } from '@/components/market/market-utils';
@@ -149,7 +150,7 @@ async function loadWizard() {
     });
     if (my !== seq) return;
     wizard.value = r.wizard;
-    checks.value = { ok: r.ok, items: r.items };
+    checks.value = { ok: r.ok, items: r.items, usage: r.usage ?? null };
     Object.keys(fieldPick).forEach((k) => delete fieldPick[k]);
     (r.wizard.field_match?.requires ?? []).forEach((q) => {
       fieldPick[q.key] = r.wizard.field_match?.map[q.key]?.id ?? '';
@@ -376,6 +377,7 @@ const KIND_TEXT: Record<string, string> = {
           </template>
         </div>
 
+        <MarketPrecheckCard v-if="checks && blocking.length" :result="checks" title="现在还不能装" class="mt-16px" />
         <div class="mki__nav">
           <ElButton :disabled="limited || blocking.length > 0" :loading="installing" @click="install(true)">全部默认，直接装</ElButton>
           <ElButton type="primary" :disabled="!targetReady() || unmatchedRequired > 0" @click="next">下一步</ElButton>
@@ -472,9 +474,7 @@ const KIND_TEXT: Record<string, string> = {
             <template v-else>无</template>
           </dd>
         </dl>
-        <ul v-if="checks?.items.length" class="mki__checks">
-          <li v-for="(i, n) in checks.items" :key="n" :class="`is-${i.level}`">{{ i.msg }}</li>
-        </ul>
+        <MarketPrecheckCard v-if="checks" :result="checks" title="够不够用" />
         <div class="mki__nav">
           <ElButton @click="prev">上一步</ElButton>
           <ElButton type="primary" :loading="installing" :disabled="limited || blocking.length > 0" @click="install(false)">开始安装</ElButton>
@@ -488,7 +488,7 @@ const KIND_TEXT: Record<string, string> = {
         <template v-if="finished">
           <ElResult v-if="isTaskOk(finished.status)" icon="success" title="安装完成">
             <template #sub-title>
-              <p class="mk-muted">打开一次就算确认交付；售后期从确认交付起算。</p>
+              <p class="mk-muted">打开一次就算确认交付；用着有问题，可以在订单里报修。</p>
             </template>
             <template #extra>
               <div v-if="todos.length" class="mki__todo">
@@ -573,25 +573,6 @@ const KIND_TEXT: Record<string, string> = {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-    }
-  }
-
-  &__checks {
-    margin: 0;
-    padding-left: 18px;
-    font-size: 13px;
-    line-height: 1.9;
-
-    .is-error {
-      color: var(--el-color-danger);
-    }
-
-    .is-warn {
-      color: var(--el-color-warning);
-    }
-
-    .is-info {
-      color: var(--el-text-color-secondary);
     }
   }
 

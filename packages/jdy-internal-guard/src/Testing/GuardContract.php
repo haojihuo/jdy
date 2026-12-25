@@ -93,33 +93,29 @@ trait GuardContract
     }
 
     /**
-     * 对照表认的口令，必须和路由自己那道口令检查认的是同一把，否则拦截档会把合法的调用方挡掉。
-     * 看中间件源码里写的请求头和配置键；2026-12-16 业务链路里就是这样漏了安装器的市场接口。
+     * 对照表认的口令，必须和接口自己那道口令检查认的是同一把，否则拦截档会把合法的调用方挡掉。
+     * 看中间件和控制器方法的源码里读了哪个口令头、哪个配置键；对照表里根本没登记的口令头也算对不上。
+     * 漏过两回：2026-12-16 安装器的市场接口；2026-12-23 安装器的实时用量（口令在控制器里验）、计费的成本接口、官网的签名转发。
      */
-    public function test_route_tokens_agree_with_the_service_own_middleware(): void
+    public function test_route_tokens_agree_with_the_service_own_checks(): void
     {
         $spec = InternalGuard::spec();
-        $heads = array_map(static fn ($t) => strtolower($t[0]), $spec['tokens']);
         $keys = array_merge(...array_values(array_map(static fn ($t) => array_slice($t, 1), $spec['tokens'])));
-        $alias = $this->app->make('router')->getMiddleware();
+        $also = array_map('strtolower', array_keys($spec['also'] ?? []));
         $bad = [];
         foreach ($this->routes(false) as [$method, , $route]) {
             $creds = InternalGuard::credentials($route, $spec);
             $agree = [];
-            foreach ((array) $route->middleware() as $name) {
-                $class = is_string($name) ? ($alias[explode(':', $name, 2)[0]] ?? explode(':', $name, 2)[0]) : '';
-                $file = is_string($class) && class_exists($class) ? (string) (new \ReflectionClass($class))->getFileName() : '';
-                if ($file === '' || str_contains($file, '/vendor/') || class_basename($class) === 'AiAccessControl') { // 它管的是角色，内部口令那段只对内部分组生效
-                    continue;
-                }
-                $src = (string) preg_replace('~/\*.*?\*/|//[^\n]*~s', '', (string) file_get_contents($file));
+            foreach ($this->ownChecks($route) as $src) {
                 preg_match_all('/[\'"](X-[A-Za-z0-9-]+-Token)[\'"]/', $src, $m);
-                $own = array_intersect(array_map('strtolower', $m[1]), $heads);
+                $own = array_diff(array_map('strtolower', $m[1]), $also);
                 $ownKeys = array_filter($keys, static fn ($k) => str_contains($src, "'".$k."'"));
-                if ($own === [] && $ownKeys === []) {
-                    continue; // 不验口令的中间件
+                $signed = str_contains($src, 'hash_equals') && preg_match('/[\'"][\w-]*Sign(ature)?[\'"]/', $src) === 1;
+                if ($own === [] && $ownKeys === [] && ! $signed) {
+                    continue; // 不验口令的
                 }
-                $agree[] = ($own === [] || array_intersect($own, array_map(static fn ($c) => strtolower($c[0]), $creds)) !== [])
+                $agree[] = ! ($signed && $own === [] && $ownKeys === []) // 只验签名的接口，调用方没有口令可带：该进白名单
+                    && ($own === [] || array_intersect($own, array_map(static fn ($c) => strtolower($c[0]), $creds)) !== [])
                     && ($ownKeys === [] || array_intersect($ownKeys, array_column($creds, 1)) !== []);
             }
             // 有的接口自己要两把口令，这层只验其中一把，所以对上一道就行
@@ -127,7 +123,63 @@ trait GuardContract
                 $bad[] = $method.' '.$route->uri();
             }
         }
-        $this->assertSame([], array_values(array_unique($bad)));
+        $this->assertSame([], array_values(array_unique($bad)), '这些接口自己认的口令和对照表不一致');
+    }
+
+    /** @return list<string> 这条路由自己的中间件，以及控制器方法（含同一个类里被它调用的方法）的源码，去掉注释 */
+    private function ownChecks(\Illuminate\Routing\Route $route): array
+    {
+        $strip = static fn (string $s): string => (string) preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $s);
+        $alias = $this->app->make('router')->getMiddleware();
+        $out = [];
+        foreach ((array) $route->middleware() as $name) {
+            $name = is_string($name) ? explode(':', $name, 2)[0] : '';
+            $class = $alias[$name] ?? $name;
+            $file = is_string($class) && class_exists($class) ? (string) (new \ReflectionClass($class))->getFileName() : '';
+            if ($file !== '' && ! str_contains($file, '/vendor/') && class_basename($class) !== 'AiAccessControl') { // 它管的是角色，内部口令那段只对内部分组生效
+                $out[] = $strip((string) file_get_contents($file));
+            }
+        }
+        [$class, $method] = array_pad(explode('@', $route->getActionName(), 2), 2, '__invoke');
+        $todo = [$method];
+        $seen = [];
+        $src = '';
+        while (class_exists($class) && ($one = array_pop($todo)) !== null) {
+            if (isset($seen[$one]) || ! method_exists($class, $one)) {
+                continue;
+            }
+            $seen[$one] = true;
+            $r = new \ReflectionMethod($class, $one);
+            $file = (string) $r->getFileName();
+            if ($file === '' || str_contains($file, '/vendor/')) {
+                continue;
+            }
+            $body = $strip(implode('', array_slice((array) file($file), $r->getStartLine() - 1, $r->getEndLine() - $r->getStartLine() + 1)));
+            $src .= $body;
+            preg_match_all('/(?:\$this->|self::|static::)(\w+)\(/', $body, $m);
+            array_push($todo, ...$m[1]);
+        }
+
+        return $src === '' ? $out : [...$out, $src];
+    }
+
+    /** 单独登记的接口：路由真的存在，写的口令名也在 tokens 里（写错名字会在请求时报错） */
+    public function test_registry_names_are_real(): void
+    {
+        $spec = InternalGuard::spec();
+        $labels = [];
+        foreach (Route::getRoutes() as $route) {
+            foreach ($route->methods() as $m) {
+                $labels[$m.' '.$route->uri()] = true;
+            }
+        }
+        foreach ($spec['routes'] ?? [] as $label => $names) {
+            $this->assertArrayHasKey($label, $labels, '单独登记的接口已经不存在');
+        }
+        foreach ([$spec['default'], ...array_values($spec['by'] ?? []), ...array_values($spec['routes'] ?? [])] as $names) {
+            $this->assertNotSame([], $names);
+            $this->assertSame([], array_diff($names, array_keys($spec['tokens'])));
+        }
     }
 
     public function test_public_list_matches_real_routes_and_stays_open(): void
@@ -154,5 +206,48 @@ trait GuardContract
         config(['internal_guard.mode' => 'enforce', 'internal_guard.service' => 'nobody-service']);
         $this->assertSame('INTERNAL_TOKEN_REQUIRED', $this->code($method, $path));
         $this->assertTrue($this->app->make(Kernel::class)->hasMiddleware(InternalGuard::class), '没挂成全局中间件');
+    }
+
+    /** 只记录档：放行；同类只记一条；整个服务有总数上限；日志里没有口令值、请求内容和企业用户编号 */
+    public function test_log_mode_lets_through_and_keeps_the_log_small_and_clean(): void
+    {
+        config(['internal_guard.mode' => 'log', 'internal_guard.log_max' => 5]);
+        \Illuminate\Support\Facades\Cache::flush();
+        $lines = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Log\Events\MessageLogged::class, static function ($e) use (&$lines): void {
+            if (str_starts_with($e->message, 'internal_guard.')) {
+                $lines[] = $e->message.' '.json_encode($e->context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            }
+        });
+        [$method, $path, $route] = $this->routes(false)[0];
+        [$header] = InternalGuard::credentials($route, InternalGuard::spec())[0];
+        for ($i = 0; $i < 20; $i++) {
+            $this->assertSame('PASSED', $this->code($method, $path.'?secret=body-7788', [$header => 'wrong-token-5566', 'X-Service-Name' => 'caller-a']));
+        }
+        $this->assertCount(1, $lines, '同类只记一条');
+        $this->assertStringStartsWith('internal_guard.mismatch ', $lines[0]);
+        $this->assertStringContainsString('caller-a', $lines[0]);
+        $this->assertStringContainsString($route->uri(), $lines[0]);
+        for ($i = 0; $i < 50; $i++) { // 调用方名字每次都换，也刷不爆
+            $this->assertSame('PASSED', $this->code($method, $path, ['X-Service-Name' => 'flood-'.$i]));
+        }
+        $this->assertCount(5, $lines, '总数上限');
+        $this->assertStringContainsString('more_hidden', $lines[4]);
+        foreach (['wrong-token-5566', 'body-7788', $this->guardToken] as $secret) {
+            $this->assertStringNotContainsString($secret, implode("\n", $lines));
+        }
+        $this->assertSame(['service', 'route', 'caller', 'agent', 'ip', 'mode'], array_keys(json_decode(substr($lines[0], strpos($lines[0], '{')), true)));
+    }
+
+    /** 只记录档：缓存坏了、日志写不进去，请求照样放行 */
+    public function test_log_mode_never_breaks_a_request(): void
+    {
+        config(['internal_guard.mode' => 'log']);
+        [$method, $path] = $this->routes(false)[0];
+        \Illuminate\Support\Facades\Cache::shouldReceive('get')->andThrow(new \RuntimeException('cache down'));
+        \Illuminate\Support\Facades\Log::shouldReceive('warning')->andThrow(new \RuntimeException('disk full'));
+        for ($i = 0; $i < 300; $i++) {
+            $this->assertSame('PASSED', $this->code($method, $path));
+        }
     }
 }

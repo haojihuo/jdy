@@ -200,7 +200,7 @@ onMounted(async () => {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>公海池与线索</h2>
+        <h2>客户线索</h2>
         <p>线索信息均已脱敏；企业点「有意向」后才显示企业名称。请勿私下索要联系方式。</p>
       </div>
       <div v-if="quota" class="pcp-quota">

@@ -14,6 +14,7 @@ import {
 import { Refresh } from '@element-plus/icons-vue';
 import { formatDateTime } from '@/components/billing/billing-format';
 import { SellerFeatureOff, featureName, handleSellerError, isFeatureOff, toastDualPending } from '@/components/market-seller';
+import { refreshTodoSummary } from '@/components/market-govern';
 import {
   fetchMarketplaceOnboarding,
   fetchMarketplaceStatus,
@@ -23,12 +24,12 @@ import {
 } from '@/service/api/market-admin';
 
 /**
- * 平台管理 · 应用市场 · 撮合制（契约 §8 platform-manage_market-marketplace；MZ3；后端 MS2 Marketplace）。
+ * 平台管理 · 应用市场 · 伙伴直接收款（契约 §8 platform-manage_market-marketplace；MZ3；后端 MS2 Marketplace）。
  *
- * 撮合制（持牌分账、服务商直接开票）本期**只做数据模型、流程和开关，不接真实分账通道**：分账走 SplitGateway，只交付
+ * 伙伴直接收款（持牌分账、服务商直接开票）本期**只做数据模型、流程和开关，不接真实分账通道**：分账走 SplitGateway，只交付
  * NullSplitGateway（调用即 FEATURE_DISABLED {feature:'marketplace'}）。开关要 market 的 MARKET_MARKETPLACE_ENABLED 与
  * billing 的 BILLING_MARKETPLACE_ENABLED 都开才生效，默认都关——关时本页整页只读（只能看伙伴进件状态与历史切换单）。
- * 商品从经销制（RESALE）切到撮合制（MARKETPLACE）是双人操作（§7.7），存量订单仍按 RESALE 结完。
+ * 商品从经销制（RESALE）切到伙伴直接收款（MARKETPLACE）是双人操作（§7.7），存量订单仍按 RESALE 结完。
  */
 defineOptions({ name: 'PlatformManageMarketMarketplace' });
 
@@ -39,6 +40,8 @@ const off = ref<{ off: boolean; feature?: string; notReady?: boolean }>({ off: f
 const status = ref<{ enabled: boolean | null; billing_enabled: boolean | null }>({ enabled: null, billing_enabled: null });
 const readonly = computed(() => status.value.enabled === false || status.value.billing_enabled === false);
 
+const MODE: Record<string, string> = { RESALE: '平台代收', MARKETPLACE: '伙伴直接收款' };
+const SWITCH_STATUS: Record<string, string> = { SUBMITTED: '待处理', IN_REVIEW: '待审批', APPROVED: '已切换', REJECTED: '已驳回', WITHDRAWN: '已撤回' };
 const ONBOARD_STATUS: Record<string, { label: string; type: 'info' | 'warning' | 'success' | 'danger' }> = {
   NONE: { label: '未进件', type: 'info' },
   SUBMITTED: { label: '进件中', type: 'warning' },
@@ -94,14 +97,17 @@ async function reviewOnboard(row: Record<string, any>, decision: 'approve' | 're
   }
 }
 
-/** 审切换申请（伙伴发起）：通过 = 发起双人，另一位平台管理员在「市场订单 → 双人审核」批准后执行 */
+/** 审切换申请（伙伴发起）：通过 = 发起审批，另一位平台管理员在「待我处理」批准后执行 */
 async function reviewSwitch(row: Record<string, any>, decision: 'approve' | 'reject') {
   try {
-    const { value } = await ElMessageBox.prompt(decision === 'approve' ? '通过说明（进入双人审核）' : '驳回原因（伙伴可见）', decision === 'approve' ? '通过切换' : '驳回切换', {
+    const { value } = await ElMessageBox.prompt(decision === 'approve' ? '通过说明（之后由另一位平台人员批准）' : '驳回原因（伙伴可见）', decision === 'approve' ? '通过切换' : '驳回切换', {
       inputValidator: (v) => Boolean(v && v.trim()) || '请填写',
     });
     await reviewMarketplaceSwitch(String(row.request_no), decision, value.trim());
-    if (decision === 'approve') toastDualPending('结算模式切换');
+    if (decision === 'approve') {
+      toastDualPending('结算模式切换');
+      refreshTodoSummary();
+    }
     else ElMessage.success('已驳回');
     load();
   } catch (e) {
@@ -119,18 +125,18 @@ onMounted(async () => {
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>撮合制</h2>
-        <p>伙伴支付进件状态与商品结算模式切换（经销制 ⇄ 撮合制）。</p>
+        <h2>伙伴直接收款</h2>
+        <p>伙伴支付进件状态与商品结算模式切换（平台代收 ⇄ 伙伴直接收款）。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" @click="load">刷新</ElButton>
       </div>
     </div>
 
-    <ElAlert v-if="readonly" type="info" :closable="false" show-icon title="撮合制未开启，本页只读">
+    <ElAlert v-if="readonly" type="info" :closable="false" show-icon title="伙伴直接收款还没开启，本页只读">
       <template #default>
         本期只建好数据模型、流程与开关，<b>不接真实分账通道</b>（分账走空实现，调用即返回「功能未开放」）。
-        要 market 与 billing 两边的撮合开关都打开才生效；在此之前所有商品按经销制（平台收款、平台开票）结算。
+        要 market 与 billing 两边的开关都打开才生效；在此之前所有商品按经销制（平台收款、平台开票）结算。
       </template>
     </ElAlert>
 
@@ -140,7 +146,7 @@ onMounted(async () => {
         <ElTabPane label="商品切换" name="switches" />
       </ElTabs>
 
-      <SellerFeatureOff v-if="off.off" :feature="off.feature ? featureName(off.feature) : '撮合制'" :not-ready="off.notReady" @retry="load" />
+      <SellerFeatureOff v-if="off.off" :feature="off.feature ? featureName(off.feature) : '伙伴直接收款'" :not-ready="off.notReady" @retry="load" />
 
       <ElTable v-else-if="tab === 'onboarding'" v-loading="loading" :data="onboarding" size="small">
         <ElTableColumn label="伙伴" min-width="160">
@@ -158,7 +164,7 @@ onMounted(async () => {
             <span class="ms-mono">{{ row.psp_sub_merchant_id || '—' }}</span>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="撮合商品数" width="100">
+        <ElTableColumn label="直接收款商品数" width="100">
           <template #default="{ row }">{{ row.marketplace_products ?? 0 }}</template>
         </ElTableColumn>
         <ElTableColumn label="更新时间" width="150">
@@ -179,13 +185,13 @@ onMounted(async () => {
           <template #default="{ row }">{{ row.product_title || `#${row.product_id}` }}</template>
         </ElTableColumn>
         <ElTableColumn label="切换" width="200">
-          <template #default="{ row }">{{ row.from ?? 'RESALE' }} → {{ row.to }}</template>
+          <template #default="{ row }">{{ MODE[row.from ?? 'RESALE'] ?? row.from }} → {{ MODE[row.to] ?? row.to }}</template>
         </ElTableColumn>
         <ElTableColumn prop="reason" label="原因" min-width="200" />
         <ElTableColumn label="状态" width="110">
           <template #default="{ row }">
-            <ElTag v-if="row.dual_pending" size="small" type="warning">待双人审批</ElTag>
-            <ElTag v-else size="small">{{ row.status ?? '—' }}</ElTag>
+            <ElTag v-if="row.dual_pending" size="small" type="warning">待审批</ElTag>
+            <ElTag v-else size="small">{{ SWITCH_STATUS[row.status] ?? row.status ?? '—' }}</ElTag>
           </template>
         </ElTableColumn>
         <ElTableColumn label="时间" width="150">
@@ -200,7 +206,7 @@ onMounted(async () => {
           </template>
         </ElTableColumn>
       </ElTable>
-      <p v-if="tab === 'switches'" class="ms-sub">切换由伙伴申请；这里通过后进入双人审核，由另一位平台管理员在「市场订单 → 双人审核」批准才执行；存量订单仍按经销制结完。</p>
+      <p v-if="tab === 'switches'" class="ms-sub">切换由伙伴申请；这里通过后还要由另一位平台管理员在「待我处理」批准才执行；存量订单仍按经销制结完。</p>
     </div>
 
   </div>

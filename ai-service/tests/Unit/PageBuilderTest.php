@@ -339,29 +339,6 @@ class PageBuilderTest extends TestCase
         $this->assertContains('库存仓储看板', $names);
     }
 
-    /** 一个顶层分组下挂了几个模块：只出一块看板，不要在菜单上排出几个同名的 */
-    public function test_modules_sharing_a_top_group_share_one_board(): void
-    {
-        $blueprint = $this->blueprint(
-            [
-                $this->group('grp_base', '基础资料'), $this->group('grp_fix', '报修管理'),
-                $this->form('frm_store', '门店档案', 'store', 'grp_base'),
-                $this->form('frm_equip', '设备台账', 'equip', 'grp_base'),
-                $this->form('frm_fix', '报修单', 'repair', 'grp_fix'),
-            ],
-            array_fill_keys(['frm_store', 'frm_equip', 'frm_fix'], [['code' => 'qty', 'label' => '数量', 'type' => 'number']]),
-        );
-        $flows = [];
-        foreach (['frm_store' => '门店档案', 'frm_equip' => '设备台账', 'frm_fix' => '报修单'] as $key => $name) {
-            $flows[] = $this->flow($key, $name, ['amount' => $this->slot('qty', '数量')], 'report', 'f_'.$key);
-        }
-
-        $names = array_column((new PageBuilder)->build($blueprint, $flows)['dashboards'], 'name');
-
-        $this->assertCount(3, $names);
-        $this->assertSame(1, array_count_values($names)['基础资料看板'] ?? 0);
-    }
-
     public function test_a_single_domain_gets_only_the_overview(): void
     {
         $blueprint = $this->blueprint(

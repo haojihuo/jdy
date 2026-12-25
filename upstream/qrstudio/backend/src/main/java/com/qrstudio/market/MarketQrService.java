@@ -453,6 +453,13 @@ public class MarketQrService {
      */
     @Transactional
     public Map<String, Object> suspend(List<Long> ids) {
+        return suspend(ids, null);
+    }
+
+    /** reason=module：功能没买。除了停用还要留记号，本来就停着的也留，不然管理员一点启用就又能扫了。 */
+    @Transactional
+    public Map<String, Object> suspend(List<Long> ids, String reason) {
+        boolean module = isModule(reason);
         List<Long> wanted = requireIds(ids);
         Map<Long, QrConfig> byId = index(store.findConfigsByIds(wanted));
         List<Map<String, Object>> suspended = new ArrayList<>();
@@ -465,12 +472,19 @@ public class MarketQrService {
             }
             String prev = c.getStatus();
             boolean changed = false;
+            boolean marked = module && store.moduleLocked(id);
+            boolean byMarket = "disabled".equals(prev) && suspendedByMarket(id);
             if ("enabled".equals(prev)) {
                 changeStatus(c, "disabled");
-                store.recordOperation(id, ConfigOperationLogService.ACTION_DISABLE, OPERATOR_ID, OPERATOR_NAME,
-                        SUSPEND_SUMMARY);
                 changed = true;
-            } else if ("disabled".equals(prev) && suspendedByMarket(id)) {
+            }
+            if (module ? !marked || changed : changed) {
+                // 本来就停着的记成 update：以后恢复时分得清是不是市场停的
+                store.recordOperation(id, changed || byMarket ? ConfigOperationLogService.ACTION_DISABLE
+                        : ConfigOperationLogService.ACTION_UPDATE, OPERATOR_ID, OPERATOR_NAME,
+                        module ? QrModuleLock.LOCK_SUMMARY : SUSPEND_SUMMARY);
+            }
+            if (byMarket) {
                 prev = "enabled";
             }
             Map<String, Object> one = new LinkedHashMap<>();
@@ -491,6 +505,12 @@ public class MarketQrService {
      */
     @Transactional
     public Map<String, Object> resume(List<ResumeItem> items, List<Long> ids) {
+        return resume(items, ids, null);
+    }
+
+    @Transactional
+    public Map<String, Object> resume(List<ResumeItem> items, List<Long> ids, String why) {
+        boolean module = isModule(why);
         Map<Long, String> wanted = new LinkedHashMap<>();
         if (items != null) {
             for (ResumeItem item : items) {
@@ -519,6 +539,8 @@ public class MarketQrService {
             Long id = e.getKey();
             QrConfig c = byId.get(id);
             String reason = null;
+            boolean locked = c != null && store.moduleLocked(id);
+            boolean unlock = module && locked;
             if (c == null) {
                 reason = "NOT_FOUND";
             } else if (!"enabled".equals(e.getValue())) {
@@ -527,16 +549,24 @@ public class MarketQrService {
                 reason = "ALREADY_ENABLED";
             } else if (!"disabled".equals(c.getStatus())) {
                 reason = "STATE_" + String.valueOf(c.getStatus()).toUpperCase(Locale.ROOT);
-            } else if (!suspendedByMarket(id)) {
+            } else if (!module && locked) {
+                reason = "MODULE_LOCKED"; // 整套续费了，可这个功能没买
+            } else if (!unlock && !suspendedByMarket(id)) {
                 reason = "CHANGED_BY_USER";
             }
             if (reason != null) {
+                if (unlock) {
+                    // 只解开、不启用（本来就停着，或整套授权还停着）
+                    store.recordOperation(id, suspendedByMarket(id) ? ConfigOperationLogService.ACTION_DISABLE
+                            : ConfigOperationLogService.ACTION_UPDATE, OPERATOR_ID, OPERATOR_NAME,
+                            QrModuleLock.UNLOCK_SUMMARY);
+                }
                 skipped.add(Map.of("id", id, "reason", reason));
                 continue;
             }
             changeStatus(c, "enabled");
             store.recordOperation(id, ConfigOperationLogService.ACTION_ENABLE, OPERATOR_ID, OPERATOR_NAME,
-                    RESUME_SUMMARY);
+                    unlock ? QrModuleLock.UNLOCK_SUMMARY : RESUME_SUMMARY);
             resumed.add(id);
         }
         Map<String, Object> data = new LinkedHashMap<>();
@@ -562,6 +592,8 @@ public class MarketQrService {
                 skipped.add(Map.of("id", id, "reason", "ALREADY_ENABLED"));
             } else if (!"disabled".equals(c.getStatus())) {
                 skipped.add(Map.of("id", id, "reason", "STATE_" + String.valueOf(c.getStatus()).toUpperCase(Locale.ROOT)));
+            } else if (store.moduleLocked(id)) {
+                skipped.add(Map.of("id", id, "reason", "MODULE_LOCKED"));
             } else {
                 changeStatus(c, "enabled");
                 store.recordOperation(id, ConfigOperationLogService.ACTION_ENABLE, OPERATOR_ID, OPERATOR_NAME,
@@ -796,7 +828,11 @@ public class MarketQrService {
         return last != null
                 && ConfigOperationLogService.ACTION_DISABLE.equals(last.getAction())
                 && OPERATOR_ID.equals(last.getOperatorId())
-                && SUSPEND_SUMMARY.equals(last.getChangeSummary());
+                && Set.of(SUSPEND_SUMMARY, QrModuleLock.LOCK_SUMMARY, QrModuleLock.UNLOCK_SUMMARY).contains(last.getChangeSummary());
+    }
+
+    private static boolean isModule(String reason) {
+        return reason != null && (reason.equals("module") || reason.startsWith("module:"));
     }
 
     private void changeStatus(QrConfig c, String status) {

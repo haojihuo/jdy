@@ -51,7 +51,7 @@ import { fetchOssFileAccessUrl, uploadOssFile } from '@/service/api/oss';
  * 合作伙伴中心 · 作品 / 商品资料编辑器（隐藏页 partner-center_market-work-editor，?id=商品 id；M2 §2.3 提审必填项）。
  *
  * 字段：标题、副标题、类目（白名单内）、行业 / 场景标签 ≤ 5、截图 3~10 张、详细说明（禁外链与脚本，机审 G4 再扫）、
- * 支持承诺（结构化标签）、售后天数、知识产权声明（勾选留痕）、上架角色、是否参与平台策展（含底价）、是否接受联合组合邀请、
+ * 支持承诺（结构化标签）、售后天数、知识产权声明（勾选留痕）、上架角色、是否参与平台组合（含底价）、是否接受联合组合邀请、
  * 限时上下架、AI 生成标识。保存只存草稿，价格与规格在「商品管理」，打包提审在「作品与上架」。
  *
  * 原价 / 划线价不让填（K10：系统按近 30 天最低成交价算）。离开时有未保存修改会提示（共用 use-unsaved-guard）。
@@ -416,11 +416,11 @@ onMounted(() => {
 
         <section class="pp-card">
           <h3 class="pp-card__title">组合与上下架</h3>
-          <ElFormItem label="参与平台策展">
+          <ElFormItem label="参与平台组合">
             <ElSwitch v-model="form.allow_curated" />
-            <span class="ms-sub we-after">允许平台把本商品放进策展组合（按组合分摊，不低于你设的底价）</span>
+            <span class="ms-sub we-after">允许平台把本商品放进平台组合（按组合分摊，不低于你设的底价）</span>
           </ElFormItem>
-          <ElFormItem v-if="form.allow_curated" label="策展底价">
+          <ElFormItem v-if="form.allow_curated" label="组合底价">
             <MoneyInput v-model="form.curated_floor_cents" />
             <span class="ms-sub we-after">组合分摊到本商品的金额不低于此价</span>
           </ElFormItem>

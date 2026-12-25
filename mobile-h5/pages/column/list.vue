@@ -1,5 +1,7 @@
 ﻿<template>
-	<view id="app">
+	<product-home v-if="mode === 'new'" ref="homeRef" :system-id="paramSystemId" :system-name="paramSystemName" @off="useOldTree" />
+	<column-state v-else-if="shut" :system-id="paramSystemId" :kind="shut" />
+	<view v-else id="app">
 		<scroll-view
 			scroll-y
 			class="container"
@@ -21,7 +23,7 @@
 				>清除</text>
 			</view>
 			<view class="tree-menu">
-				<view v-if="loading" class="tree-menu-empty">
+				<view v-if="loading || !mode" class="tree-menu-empty">
 					<text class="tree-menu-empty-text">加载中…</text>
 				</view>
 				<template v-else-if="displayTree.length > 0">
@@ -47,14 +49,23 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { onLoad, onBackPress } from '@dcloudio/uni-app'
+import { ref, computed, nextTick } from 'vue'
+import { onLoad, onShow, onBackPress } from '@dcloudio/uni-app'
 import TreeNode from './tree-node.vue'
+import ProductHome from '@/components/product-home/product-home.vue'
+import ColumnState from '@/components/column-state/column-state.vue'
+import { kindOfError } from '@/utils/app/page-state.js'
+import { isProductHomeOn } from '@/utils/app/product-home.js'
 import { fetchVisibleSystemColumnTree } from '@/api/system-column.js'
 import { mapSystemColumnTreeToUi } from '@/utils/app/system-column.js'
-import { resolveSystemName } from '@/utils/app/session-gate.js'
+import { findAccessibleSystem, refreshAccessibleSystems, resolveSystemName } from '@/utils/app/session-gate.js'
 import { normalizeRouteOptions, syncNormalizedHashToUrl } from '@/utils/core/entry-url.js'
 
+/** ''还不知道 / new 产品首页 / old 原来的栏目树（没开新首页，契约 product/79） */
+const mode = ref('')
+const homeRef = ref(null)
+/** closed 系统关了 / deleted 删了；开没开新首页都一样说清楚 */
+const shut = ref('')
 const paramSystemId = ref('')
 const paramSystemName = ref('')
 
@@ -139,6 +150,11 @@ const getTreeData = async () => {
 		}
 	} catch (e) {
 		rawTreeData.value = []
+		const kind = kindOfError(e)
+		if (kind === 'closed' || kind === 'deleted') {
+			shut.value = kind
+			return
+		}
 		if (e?.statusCode === 403) {
 			emptyHint.value = '暂无权限访问该系统'
 			uni.showToast({ title: '暂无权限访问该系统', icon: 'none' })
@@ -159,11 +175,21 @@ const handleGetBack = () => {
 }
 
 onBackPress(() => {
+	// 新首页前面有页面就正常退回去，扫码直接进来的才回平台首页
+	if (mode.value === 'new' && getCurrentPages().length > 1) return false
 	handleGetBack()
 	return true
 })
 
-onLoad((options) => {
+const useOldTree = () => {
+	mode.value = 'old'
+	getTreeData()
+}
+
+/** 从别的页面回来也重新取一遍，刚办完的事不再挂着 */
+onShow(() => homeRef.value?.refresh())
+
+onLoad(async (options) => {
 	const normalized = normalizeRouteOptions(options)
 	paramSystemId.value = normalized.systemId || normalized.menuId || normalized.mId || ''
 	const fallbackName = normalized.systemName || normalized.menuTitle || ''
@@ -171,7 +197,18 @@ onLoad((options) => {
 	syncNormalizedHashToUrl()
 
 	applyNavigationTitle()
-	getTreeData()
+	if (!(await isProductHomeOn(paramSystemId.value))) {
+		useOldTree()
+		return
+	}
+	mode.value = 'new'
+	await nextTick()
+	homeRef.value?.refresh()
+	// 从链接、二维码直接进来时还没有系统列表，标题先用链接里带的，取到真名再换。
+	// 启动时也在取，可能这时刚好取到了，所以不管是谁取的，标题都重新定一遍
+	if (!findAccessibleSystem(paramSystemId.value)) await refreshAccessibleSystems().catch(() => null)
+	paramSystemName.value = resolveSystemName(paramSystemId.value, paramSystemName.value)
+	applyNavigationTitle()
 })
 </script>
 

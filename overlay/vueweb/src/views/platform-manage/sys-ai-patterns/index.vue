@@ -40,7 +40,7 @@ import {
 defineOptions({ name: 'PlatformSysAiPatterns' });
 
 const KINDS: { key: PatternKind; label: string }[] = [
-  { key: 'approval_flow', label: '审批流骨架' },
+  { key: 'approval_flow', label: '流转骨架' },
   { key: 'print_template', label: '打印模板骨架' },
 ];
 
@@ -195,7 +195,7 @@ async function reset(row: AiPatternItem) {
     <div class="mb-3">
       <div class="text-16px font-600">AI 模式库</div>
       <div class="text-12px text-[var(--el-text-color-secondary)]">
-        AI 生成审批流、打印模板时先从这里挑骨架再填参数。保存前按与初始化数据同一套规则校验；改动下一次生成起作用。
+        AI 生成流转、打印模板时先从这里挑骨架再填参数。保存前按与初始化数据同一套规则校验；改动下一次生成起作用。
       </div>
     </div>
     <ElAlert v-if="error" type="error" :title="error" :closable="false" class="mb-3" />

@@ -8,6 +8,9 @@ namespace App\Domain\Forms\MessagePush;
  */
 class FormMessageFieldHelper
 {
+    /** jdy2：只有日期、没有时分的字段，提醒按当天几点算（北京时间）。要改用 .env 的 JDY2_DATE_REMIND_AT */
+    public const DAY_REMIND_AT = '09:00';
+
     /**
      * @param  array<string, mixed>  $fields
      */
@@ -630,11 +633,58 @@ class FormMessageFieldHelper
         if ($datefield === '') {
             return '';
         }
-        if (array_key_exists($datefield, $fields)) {
-            return $this->stringifyDate($fields[$datefield]);
+        $value = array_key_exists($datefield, $fields) ? $fields[$datefield] : $this->fieldRaw($fields, $datefield);
+
+        // 按小时、分钟提前或推后的，几点发是规则里定好的，照旧从当天 0 点算（例如「之后 9 小时」就是早上 9 点）
+        [$mode, $num, $unit] = $this->resolveRemindOffset($task, $meta);
+        $clock = $mode !== 'current' && $num > 0 && ! in_array($unit, ['day', '天'], true);
+
+        return $this->atRemindTime($this->stringifyDate($value), $value, $this->dateFormat($datefield, $fieldSchema), $clock);
+    }
+
+    /**
+     * jdy2：字段只有日期、没有时分时，提醒从当天早上 9 点算，不从半夜 0 点算；带时分的字段原样。
+     * 「年月日」字段的老数据里可能是公式算的「2027-01-18 08:00:00」，和手工选的「2027-01-18」一样算。
+     *
+     * @param  string  $date  stringifyDate 的结果
+     * @param  string|null  $format  字段的日期格式；null = 不是日期字段或找不到这个字段
+     * @param  bool  $clock  规则按小时、分钟提前或推后：从 0 点算
+     */
+    private function atRemindTime(string $date, mixed $value, ?string $format, bool $clock): string
+    {
+        if ($format === null || in_array($format, ['YYYY-MM-DD HH:mm', 'YYYY-MM-DD HH:mm:ss'], true)
+            || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $date) !== 1) {
+            return $date;
+        }
+        // 格式没写的（很老的表单）：值里自己带了时分就照它；08:00:00 是公式算日期时带出来的，不算
+        if ($format === '' && preg_match('/\d:\d{2}/', is_array($value) ? $date : (string) $value) === 1 && ! str_ends_with($date, ' 00:00:00') && ! str_ends_with($date, ' 08:00:00')) {
+            return $date;
+        }
+        if ($clock) {
+            return substr($date, 0, 10).' 00:00:00';
+        }
+        $at = trim((string) (function_exists('app') && app()->bound('config') ? config('jdy2_audit.date_remind_at', '') : ''));
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $at) !== 1) {
+            $at = self::DAY_REMIND_AT;
         }
 
-        return $this->stringifyDate($this->fieldRaw($fields, $datefield));
+        return substr($date, 0, 10).' '.$at.':00';
+    }
+
+    /** jdy2：日期字段的格式，没写是空串；不是日期字段、表单里找不到，返回 null */
+    private function dateFormat(string $key, array $fieldSchema): ?string
+    {
+        foreach (['id', 'code', 'name', 'label'] as $by) {
+            foreach ($fieldSchema as $field) {
+                if (is_array($field) && trim((string) ($field[$by] ?? '')) === $key) {
+                    $settings = is_array($field['specialSettings'] ?? null) ? $field['specialSettings'] : [];
+
+                    return ($field['type'] ?? '') === 'date_time' ? trim((string) ($settings['format'] ?? '')) : null;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -40,9 +40,10 @@ final class OrderController extends Controller
     public function submit(Request $r): JsonResponse
     {
         Ctx::requireFinance($r);
-        $b = $r->validate(['submit_token' => 'required|string|max:64', 'invoice' => 'nullable|array', 'install_now' => 'nullable|boolean']);
+        $b = $r->validate(['submit_token' => 'required|string|max:64', 'invoice' => 'nullable|array', 'install_now' => 'nullable|boolean',
+            'refund_terms' => 'nullable|array', 'refund_terms.version' => 'nullable|string|max:32', 'refund_terms.agreed' => 'nullable|boolean']);
 
-        return Api::ok($this->orders->submit($b['submit_token'], Ctx::companyId($r), Ctx::userId($r), ['invoice' => $b['invoice'] ?? null, 'install_now' => (bool) ($b['install_now'] ?? false)]));
+        return Api::ok($this->orders->submit($b['submit_token'], Ctx::companyId($r), Ctx::userId($r), ['invoice' => $b['invoice'] ?? null, 'install_now' => (bool) ($b['install_now'] ?? false), 'refund_terms' => $b['refund_terms'] ?? null]));
     }
 
     public function index(Request $r): JsonResponse

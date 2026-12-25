@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { getServiceBaseURL } from '@/utils/service';
 import { getAuthorization } from '../request/shared';
+import { type ExtMeta, extName, syncExtFromMeta } from '@/utils/ext-name';
 
 /**
  * AI 小工具（ai-service /tools*，网关 /api/v1/ai-generator 透传）。
@@ -253,6 +254,15 @@ export interface AiTool {
   stats?: AiToolStats;
   /** 列表（搭建面）带的正式运行次数 */
   run_count?: number;
+  /** 总开关开着才有：当前草稿试成功过没有。ok = false 时发布会被后台拦（never 从没试过 / changed 试过又改了） */
+  trial?: { required: boolean; ok: boolean; reason: 'never' | 'changed' | null } | null;
+  /** 列表带的使用情况；哪一项没有数据就是 null，页面写「暂时没有」，不估 */
+  usage?: {
+    forms: number | null;
+    steps: number | null;
+    month_runs: number | null;
+    month_ok: number | null;
+  } | null;
 }
 
 export interface AiToolTemplate {
@@ -296,6 +306,8 @@ export interface AiToolsMeta {
   can_grant_consent?: boolean;
   /** 搭建面：按来源（builtin / custom / ai / form）看工具数与采纳率 */
   source_stats?: Record<string, { tools: number; runs: number; accept_rate: number | null }>;
+  /** 扩展中心的开关和叫法；旧后台没有，按关着处理 */
+  ext?: ExtMeta;
 }
 
 /** 企业外部 AI 五项授权（业务方案 §7.2） */
@@ -323,12 +335,22 @@ export interface AiConsentMeta {
   current_providers: string[];
 }
 
+/** 识别结果每一项的检查结论（总开关开着、证照识别才有）；没有就照旧看 confidence */
+export type AiToolCheckLevel = 'ok' | 'unknown' | 'review' | 'missing';
+
+export interface AiToolCheck {
+  level: AiToolCheckLevel;
+  text: string;
+}
+
 export interface AiToolRunResult {
   run_id: number;
   tool_id: number;
   tool_version: number;
   outputs: Record<string, unknown>;
-  confidence: Record<string, number>;
+  /** 服务没给把握度的是 null */
+  confidence: Record<string, number | null>;
+  checks?: Record<string, AiToolCheck>;
   /** 出参 key → 原文依据 / 引用的资料名 */
   evidence?: Record<string, string>;
   /** 本次喂给模型的企业参考资料（来源追溯） */
@@ -427,6 +449,8 @@ export interface AiToolResolved {
   version: number | null;
   current_version?: number;
   definition: AiToolDefinition | null;
+  /** 每次大约几点，显示在按钮旁边 */
+  price?: { points: number | null; text: string } | null;
 }
 
 export interface AiToolErrorBody {
@@ -435,8 +459,8 @@ export interface AiToolErrorBody {
   retryable?: boolean;
   errors?: string[];
   reason?: string;
-  /** TOOL_CONSENT_REQUIRED：缺哪几项授权 */
-  missing?: string[];
+  /** TOOL_CONSENT_REQUIRED：缺哪几项授权（EXT_CONSENT_REQUIRED 带名称） */
+  missing?: (string | { key: string; label: string })[];
   provider?: string;
   /** 工作流里几个节点要用到的外部服务 */
   providers?: string[];
@@ -446,7 +470,19 @@ export interface AiToolErrorBody {
 
 /** 是不是「企业未授权外部 AI」这种要找超管的错误 */
 export function isConsentError(error: unknown): boolean {
-  return resolveToolError(error)?.code === 'TOOL_CONSENT_REQUIRED';
+  const code = resolveToolError(error)?.code;
+  return code === 'TOOL_CONSENT_REQUIRED' || code === 'EXT_CONSENT_REQUIRED';
+}
+
+/** 没用当前内容试成功过，后台不让发布 */
+export function isTrialError(error: unknown): boolean {
+  const code = resolveToolError(error)?.code;
+  return code === 'EXT_TRIAL_REQUIRED' || code === 'EXT_TRIAL_STALE';
+}
+
+/** 照片本身的问题（没字、不是这种证照）：请用户重拍，重试同一张没有用 */
+export function isPhotoError(error: unknown): boolean {
+  return resolveToolError(error)?.reason === 'photo';
 }
 
 // ---------- 传输 ----------
@@ -505,7 +541,7 @@ function friendlyUnavailable(code: string, message: string): string | null {
   return null;
 }
 
-export function toolErrorMessage(error: unknown, fallback = 'AI 小工具调用失败'): string {
+export function toolErrorMessage(error: unknown, fallback = `${extName.full}调用失败`): string {
   const body = resolveToolError(error);
   const friendly = body ? friendlyUnavailable(String(body.code || ''), String(body.message || '')) : null;
   if (friendly) return friendly;
@@ -518,11 +554,13 @@ export function toolErrorMessage(error: unknown, fallback = 'AI 小工具调用�
 
 export async function fetchAiToolTemplates() {
   const res = await get<AiToolTemplate[]>('/templates');
+  syncExtFromMeta(res.meta);
   return { templates: res.data, meta: res.meta as AiToolsMeta };
 }
 
 export async function fetchAiTools(params: { include_drafts?: boolean; status?: AiToolStatus; category?: string; q?: string } = {}) {
   const res = await get<AiTool[]>('', { ...params, include_drafts: params.include_drafts ? 1 : undefined });
+  syncExtFromMeta(res.meta);
   return { tools: res.data, meta: res.meta as AiToolsMeta };
 }
 
@@ -560,6 +598,11 @@ export async function deleteAiTool(id: number) {
 
 export async function publishAiTool(id: number, note?: string) {
   return (await post<AiTool>(`/${id}/publish`, { note })).data;
+}
+
+/** 试跑完由人说「都对 / 有不对的」。都对才算试成功，之后才能发布 */
+export async function confirmAiToolTrial(id: number, runId: number, body: { ok: boolean; wrong_keys?: string[] }) {
+  await post<unknown>(`/${id}/trials/${runId}/confirm`, body);
 }
 
 export async function setAiToolStatus(id: number, status: 'published' | 'disabled') {
@@ -700,6 +743,7 @@ export async function fetchAiToolRuns(id: number, params: { page?: number; per_p
 
 export async function resolveAiTools(refs: { tool_id: number; version?: number | null }[]) {
   const res = await post<AiToolResolved[]>('/resolve', { refs });
+  syncExtFromMeta(res.meta as AiToolsMeta | undefined);
   return { resolved: res.data, meta: res.meta as unknown as AiToolsMeta };
 }
 
@@ -756,7 +800,8 @@ export interface AiToolBatchItemResult {
   status: 'queued' | 'running' | 'succeeded' | 'failed' | 'skipped';
   run_id: number | null;
   outputs: Record<string, unknown> | null;
-  confidence: Record<string, number> | null;
+  confidence: Record<string, number | null> | null;
+  checks?: Record<string, AiToolCheck> | null;
   evidence: Record<string, string> | null;
   warnings: string[];
   must_confirm: boolean;

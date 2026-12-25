@@ -8,7 +8,7 @@ export const WEBSITE_ADMIN_PAGE = {
   localIcon: 'menu-product-listing',
 } as const;
 
-export type WebsiteAdminTab = 'sites' | 'safety' | 'themes' | 'sections' | 'industries';
+export type WebsiteAdminTab = 'sites' | 'safety' | 'themes' | 'sections' | 'industries' | 'domains';
 
 export const WEBSITE_ADMIN_TABS: Array<{ key: WebsiteAdminTab; label: string }> = [
   { key: 'sites', label: '站点管理' },
@@ -16,6 +16,7 @@ export const WEBSITE_ADMIN_TABS: Array<{ key: WebsiteAdminTab; label: string }> 
   { key: 'themes', label: '主题库' },
   { key: 'sections', label: '区块库' },
   { key: 'industries', label: '行业起稿模板' },
+  { key: 'domains', label: 'CDN 与域名' },
 ];
 
 type TagType = 'success' | 'warning' | 'danger' | 'info' | 'primary';

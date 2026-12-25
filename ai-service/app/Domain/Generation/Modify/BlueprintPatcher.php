@@ -370,7 +370,7 @@ class BlueprintPatcher
             ]))),
             'remove_field' => '不要「'.$named($op['fieldId'] ?? '').'」',
             'reorder_fields' => '填写顺序：'.implode('、', array_map($named, array_slice(is_array($op['fieldIds'] ?? null) ? $op['fieldIds'] : [], 0, 15))),
-            'bind_ai_tool' => '「'.trim((string) ($op['hostLabel'] ?? $named($op['hostFieldId'] ?? '') ?: '图片')).'」上传后要用 AI 小工具识别',
+            'bind_ai_tool' => '「'.trim((string) ($op['hostLabel'] ?? $named($op['hostFieldId'] ?? '') ?: '图片')).\App\Domain\Generation\ExtWords::of('」上传后要用 AI 小工具识别'),
             'unbind_ai_tool' => '',
             default => Ops\FormOps::describeDeferred($name, $op, $named),
         };
@@ -389,7 +389,7 @@ class BlueprintPatcher
         }
 
         $what = $name === 'bind_ai_tool'
-            ? '新单据「'.($column['name'] ?? $formKey).'」的填写项还没生成，AI 小工具要等填写项生成后再挂：生成完说一句「把识别工具挂到'.trim((string) ($op['hostLabel'] ?? '照片')).'上」就行。'
+            ? '新单据「'.($column['name'] ?? $formKey).'」的填写项还没生成，'.\App\Domain\Generation\ExtWords::of('AI 小工具').'要等填写项生成后再挂：生成完说一句「把识别工具挂到'.trim((string) ($op['hostLabel'] ?? '照片')).'上」就行。'
             : '新单据「'.($column['name'] ?? $formKey).'」的填写项会在生成时按这条要求建：'.$want.'。';
         $this->note($name === 'bind_ai_tool' ? 'warning' : 'info', 'modify.op_deferred', $what);
 
@@ -828,7 +828,7 @@ class BlueprintPatcher
             // 判断类工具锁版本（业务方案 §7.4）：升级要人确认，不跟随最新
             'toolVersion' => ! empty($tool['has_judgement']) ? (int) $tool['version'] : null,
             'toolName' => (string) $tool['name'],
-            'label' => trim((string) ($op['label'] ?? '')) ?: ($primary->isImage() ? 'AI 识别' : 'AI 填写'),
+            'label' => trim((string) ($op['label'] ?? '')) ?: ($primary->isImage() ? (\App\Domain\Generation\ExtWords::on() ? '识别并填写' : 'AI 识别') : 'AI 填写'),
             'trigger' => $trigger,
             // 一律先预览再写：直接写入是人在设计器里有意识打开的开关，不该由模型替他开
             'confirm' => 'preview',
@@ -888,10 +888,10 @@ class BlueprintPatcher
         }
 
         if ($removed === 0) {
-            throw PatchRejectedException::of('表单「'.($column['name'] ?? $formKey).'」'.($fieldId !== '' ? "的字段 {$fieldId} " : '').'上没有挂着的 AI 小工具。');
+            throw PatchRejectedException::of('表单「'.($column['name'] ?? $formKey).'」'.($fieldId !== '' ? "的字段 {$fieldId} " : '').\App\Domain\Generation\ExtWords::of('上没有挂着的 AI 小工具。'));
         }
 
-        $this->note('info', 'modify.ai_tool_unbound', '表单「'.($column['name'] ?? $formKey)."」：摘掉了 {$removed} 个 AI 小工具绑定。");
+        $this->note('info', 'modify.ai_tool_unbound', '表单「'.($column['name'] ?? $formKey)."」：摘掉了 {$removed} ".\App\Domain\Generation\ExtWords::of('个 AI 小工具绑定。'));
         $this->formsChanged[$formKey] = true;
 
         return $this->putFields($blueprint, $formKey, $fields);
@@ -902,10 +902,10 @@ class BlueprintPatcher
     {
         $toolId = (int) ($op['toolId'] ?? 0);
         if ($this->tools === []) {
-            throw PatchRejectedException::of('现在不能往表单上挂 AI 小工具。', '去掉 bind_ai_tool 这条操作，其它操作不变；reply 里不要说已经挂好。');
+            throw PatchRejectedException::of(\App\Domain\Generation\ExtWords::of('现在不能往表单上挂 AI 小工具。'), '去掉 bind_ai_tool 这条操作，其它操作不变；reply 里不要说已经挂好。');
         }
         if ($toolId <= 0 || ! isset($this->tools[$toolId])) {
-            throw PatchRejectedException::of("没有 toolId={$toolId} 这个 AI 小工具。", 'toolId 只能取可用工具清单里的：'.implode('、', array_map(static fn (array $t): string => $t['id'].'='.$t['name'], $this->tools)).'。');
+            throw PatchRejectedException::of(\App\Domain\Generation\ExtWords::of("没有 toolId={$toolId} 这个 AI 小工具。"), 'toolId 只能取可用工具清单里的：'.implode('、', array_map(static fn (array $t): string => $t['id'].'='.$t['name'], $this->tools)).'。');
         }
 
         return $this->tools[$toolId];
@@ -2777,6 +2777,13 @@ class BlueprintPatcher
             return $config;
         }
 
+        if ($mode === 'member') {
+            // E4：指定到人只认用户 @ 过的（和这一步原来就有的），模型编的人名 / 编号驳回
+            $config['members'] = \App\Domain\Composer\MentionApprover::members($approver, $current);
+
+            return $config;
+        }
+
         if ($mode !== 'memberField') {
             return $config;
         }
@@ -3661,9 +3668,9 @@ class BlueprintPatcher
     }
 
     /** @param array<int, array> $fields */
-    public function opsApprover(array $approver, array $fields): array
+    public function opsApprover(array $approver, array $fields, array $current = []): array
     {
-        return $this->buildApprover($approver, $fields, []);
+        return $this->buildApprover($approver, $fields, $current);
     }
 
     public function opsSourceConfig(string $mode): array

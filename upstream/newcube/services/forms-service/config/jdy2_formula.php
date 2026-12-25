@@ -15,6 +15,9 @@ return [
     // 先给个别企业开拦截：逗号分隔的企业编号。总开关是 off 时不起作用
     'enforce_companies' => env('JDY2_FORMULA_ENFORCE_COMPANIES', ''),
 
+    // 审批人改了字段后，用到它的公式由服务端重算一起存；false = 不重算（合计会停在旧值）
+    'approver_refresh' => filter_var(env('JDY2_FORMULA_APPROVER_REFRESH', true), FILTER_VALIDATE_BOOL),
+
     // 浏览器所在时区。企业在别的时区办公时，只有日期的文字会差一天，改这里
     'timezone' => env('JDY2_FORMULA_TIMEZONE', 'Asia/Shanghai'),
 

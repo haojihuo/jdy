@@ -164,7 +164,6 @@ set_env() {   # set_env <file> <KEY> <VALUE>
   # 替换时写同目录临时文件，带上原文件的权限和属主再 mv 覆盖；所有 KEY= / #KEY= 行都换成 KEY=值（同原先 sed 的行为）。
   local f="$1" k="$2" v="$3" tmp line wrote=1
   guard_path "$f"
-  [[ "${f##*/}" != .env ]] || env_tighten "$f" || return 1     # 新建的 .env 是从样例复制来的 644：先收紧再写口令
   if grep -qE "^#?\s*$k=" "$f"; then
     tmp=$(mktemp "$f.XXXXXX") || return 1
     if chmod --reference="$f" "$tmp" && chown --reference="$f" "$tmp" &&
@@ -177,21 +176,6 @@ set_env() {   # set_env <file> <KEY> <VALUE>
   else
     printf '%s=%s\n' "$k" "$v" >> "$f"
   fi
-}
-# env_tighten <.env 文件>：别人（other）能读就收成 640 root:运行组（S19 L1）。php-fpm、队列、计划任务都用运行组的账号跑，照样读得到；
-# artisan 由 root 跑。已经收紧过的（含写死系统自己的用户组）不动。
-env_tighten() {
-  local f="$1" m
-  [[ -f "$f" && ! -L "$f" && "$(id -u)" == 0 ]] || return 0
-  m=$(stat -c '%a' "$f" 2>/dev/null) || return 0
-  (( (8#$m & 7) == 0 )) && return 0
-  guard_path "$f"
-  case "$f" in "$JDY2_ROOT"/hardsys/*) chmod o-rwx "$f" ;; *) chown "root:$RUN_GROUP" "$f" && chmod 640 "$f" ;; esac
-}
-# env_tighten_all：网关、上游各服务、自研服务的 .env 全部过一遍
-env_tighten_all() {
-  local f
-  for f in "$JDY2_BE/backend/.env" "$JDY2_BE"/services/*/.env "$JDY2_ROOT"/*-service/.env; do env_tighten "$f" || warn "$f 的权限收不紧"; done
 }
 
 weixin_write_env() {   # weixin_write_env <company-service 的 .env>：公众号向导给用户抄的「IP 白名单」地址（jdy2.conf 的 JDY2_WEIXIN_EGRESS_IPS）。03 和 apply-overlay.sh 共用
@@ -884,44 +868,3 @@ JDY2_INNER_PORT=$(_mh_conf JDY2_INNER_PORT); JDY2_INNER_PORT=${JDY2_INNER_PORT:-
 
 # app_hosts：应用机内网地址，一行一个（入口机的 upstream、发布脚本用）。
 app_hosts() { local h; for h in ${JDY2_APP_HOSTS//,/ }; do printf '%s\n' "$h"; done; }
-
-# ======================== 内部口令检查（S19 M2，共用包 packages/jdy-internal-guard） ========================
-# 12 个服务的入站检查：请求必须来自网关或合法的内部服务。档位 off / log / enforce，默认 log（只记录）。
-#   jdy2.conf：JDY2_INTERNAL_GUARD_MODE=log                         全部服务的档位
-#              JDY2_INTERNAL_GUARD_MODES=oss:enforce,print:enforce   单独改某几个（优先于上一行）
-# 用 41-internal-guard.sh 看状态、看日志、切换。users / company / rules / forms / workflow 是另一套开关（JDY2_INTERNAL_TOKEN_ENFORCE*）。
-GUARD_SERVICES=(oss datafactory print ai billing market page site installer survey docgen weboffice)
-guard_root() { case "$1" in oss|datafactory|print) printf '%s' "$JDY2_BE/services/$1-service" ;; *) printf '%s' "$JDY2_ROOT/$1-service" ;; esac; }
-guard_loaded() { [[ -f "$JDY2_ROOT/packages/jdy-internal-guard/load.php" ]] && grep -q 'jdy-internal-guard/load.php' "$(guard_root "$1")/bootstrap/app.php" 2>/dev/null; }   # 共用包在、服务也接上了
-guard_mode() {   # guard_mode <服务>：算出这个服务该是哪一档；写法不对就停
-  local all="${JDY2_INTERNAL_GUARD_MODE:-log}" list="${JDY2_INTERNAL_GUARD_MODES:-}" one
-  [[ "$all" =~ ^(off|log|enforce)$ ]] || die "JDY2_INTERNAL_GUARD_MODE 只能是 off / log / enforce"
-  [[ -z "$list" || "$list" =~ ^[a-z]+:(off|log|enforce)(,[a-z]+:(off|log|enforce))*$ ]] || die "JDY2_INTERNAL_GUARD_MODES 写法不对（例：oss:enforce,print:enforce）"
-  local known=" ${GUARD_SERVICES[*]} " IFS=,
-  for one in $list; do
-    [[ "$known" == *" ${one%%:*} "* ]] || die "JDY2_INTERNAL_GUARD_MODES 里有不认识的服务：${one%%:*}"
-    [[ "${one%%:*}" != "$1" ]] || all=${one##*:}
-  done
-  printf '%s' "$all"
-}
-# guard_write_env：把档位写进本机已装的各服务 .env；开了配置缓存的重新缓存。幂等，没变化就不动。
-guard_write_env() {
-  local svc root mode cur since="$JDY2_ROOT/run/internal-guard"
-  mkdir -p "$since"
-  for svc in "${GUARD_SERVICES[@]}"; do
-    root=$(guard_root "$svc"); [[ -f "$root/.env" ]] || continue
-    mode=$(guard_mode "$svc") || exit 1
-    cur=$(grep -E '^INTERNAL_GUARD_MODE=' "$root/.env" | tail -1 | cut -d= -f2 || true)
-    if [[ "$cur" != "$mode" ]]; then
-      set_env "$root/.env" INTERNAL_GUARD_MODE "$mode"
-      log "内部口令检查：$svc ${cur:-（没写过）} → $mode"
-    fi
-    # 配置缓存里是旧值 / 还没有这一项：重新缓存
-    if [[ -f "$root/bootstrap/cache/config.php" ]] && { [[ "$cur" != "$mode" ]] || ! grep -q "'internal_guard'" "$root/bootstrap/cache/config.php"; }; then
-      artisan "$root" config:cache >/dev/null || { warn "$svc config:cache 失败（档位要等下次缓存才生效）"; continue; }
-      fix_runtime_perms "$root"
-    fi
-    # 从哪天开始有记录：41-internal-guard.sh ready 用它算「只记录」够不够天数
-    if [[ "$mode" == off ]] || ! guard_loaded "$svc"; then rm -f "$since/$svc.since"; elif [[ ! -f "$since/$svc.since" ]]; then date '+%F %T' > "$since/$svc.since"; fi
-  done
-}

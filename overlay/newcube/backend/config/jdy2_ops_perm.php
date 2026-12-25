@@ -10,7 +10,8 @@
  *   4. 路径落在 platform_prefixes 里却没有任何点 → 记为 unmapped：shadow 记日志，on 模式只放超级管理员。
  *
  * 每条：['m' => 'R'（GET/HEAD/OPTIONS）| 'W'（其余方法）| '*', 'p' => 相对 api/v1/ 的正则（自动加 ^ 与 i 标志）,
- *        'perm' => '权限点'（多个用 | 分隔 = 任一即可）, 'stepup' => 'always'（可选：写请求一律要 2FA 凭证，不看 L3 开关）]
+ *        'perm' => '权限点'（多个用 | 分隔 = 任一即可）, 'stepup' => 'always'（可选：写请求一律要 2FA 凭证，不看 L3 开关）,
+ *        'enforce' => true（可选：这一行不看 JDY2_OPS_RBAC_ENFORCE，一律拦；平台超级管理员放行，规则见 Jdy2OpsPerm 说明第 3 条）]
  *
  * 共享文件：Y2–Y5 只追加行（放在自己模块的段里、兜底行之前），改前重读。
  */
@@ -55,6 +56,10 @@ return [
         // FD7：读整份草稿（代客调整入口）也要敏感点；2FA 由 site-service 在读时再判（网关的 2FA 只拦写）
         ['m' => $R, 'p' => 'website-admin/sites/[0-9]+/assist/config$', 'perm' => 'ops:content:website-assist:sensitive'],
         ['m' => $W, 'p' => 'website-admin/safety(/|$)', 'perm' => 'ops:content:website-safety:edit'],
+        // 官网自有域名 / CDN（product/51）：控制器只认平台超级管理员。测试连接只读账号信息，不要二次验证
+        ['m' => $R, 'p' => 'website-admin/cdn(/|$)', 'perm' => 'ops:content:website-domain:view'],
+        ['m' => $W, 'p' => 'website-admin/cdn/test$', 'perm' => 'ops:content:website-domain:view'],
+        ['m' => $W, 'p' => 'website-admin/cdn(/|$)', 'perm' => 'ops:content:website-domain:edit', 'stepup' => 'always'],
         ['m' => $R, 'p' => 'website-admin(/|$)', 'perm' => 'ops:content:website:view'],
         ['m' => $W, 'p' => 'website-admin(/|$)', 'perm' => 'ops:content:website-safety:edit'],
 
@@ -176,10 +181,6 @@ return [
         ['m' => $W, 'p' => 'partner/admin/flow/interventions/[^/]+/[^/]+$', 'perm' => 'ops:partner:flow:approve'],
         ['m' => $R, 'p' => 'partner/admin/flow/(condition-sets|threshold-sets|thresholds|threshold-bindings)(/|$)', 'perm' => 'ops:partner:flow:view|ops:partner:condition:view'],
         ['m' => $R, 'p' => 'partner/admin/flow(/|$)', 'perm' => 'ops:partner:flow:view'],
-        // R18 / RT1 补测：资金审核岗（伙伴提现、保证金退回、违约金冲回的复核人名单）的成员只能由能批退款的人维护，
-        // 否则过渡角色可以把自己加进岗位去批提现。岗位编码和 partner 的 PARTNER_DUAL_REVIEW_POST 同值（缺省 PARTNER_REVIEW）
-        ['m' => $W, 'p' => 'partner/admin/flow/review-posts/'.preg_quote(trim((string) env('JDY2_PARTNER_DUAL_REVIEW_POST', 'PARTNER_REVIEW')) ?: 'PARTNER_REVIEW', '#').'/*$',
-            'perm' => 'ops:finance:refund:approve'],
         ['m' => $W, 'p' => 'partner/admin/flow(/|$)', 'perm' => 'ops:partner:flow:edit'],
         ['m' => $R, 'p' => 'partner/admin/(plans|role-types|capabilities|entitlement-keys|gift-bundles)(/|$)', 'perm' => 'ops:partner:role:view'],
         ['m' => $W, 'p' => 'partner/admin/(plans|role-types|capabilities|entitlement-keys|gift-bundles)(/|$)', 'perm' => 'ops:partner:role:edit'],
@@ -211,6 +212,17 @@ return [
         ['m' => $W, 'p' => 'partner/admin(/|$)', 'perm' => 'ops:partner:misc:edit'],
 
         // ---------------------------------------------------------------- 应用市场（market/admin/*）
+        // 应用市场管理（product/61 §3）。带 enforce 的一律拦；紧急暂停不设点，market-service 自己只认平台超级管理员
+        ['m' => $W, 'p' => 'market/admin/product-board/[^/]+/emergency-pause$', 'perm' => 'ops:market:product:edit'],
+        ['m' => $W, 'p' => 'market/admin/product-board/[^/]+/notify-partner$', 'perm' => 'ops:market:dispose:create', 'enforce' => true],
+        ['m' => $W, 'p' => 'market/admin/product-board(/|$)', 'perm' => 'ops:market:product:delete', 'enforce' => true],
+        ['m' => $R, 'p' => 'market/admin/product-board(/|$)', 'perm' => 'ops:market:product:view'],
+        ['m' => $W, 'p' => 'market/admin/product-requests/[^/]+/(approve|reject|execute-delete)$', 'perm' => 'ops:market:dispose:approve', 'enforce' => true],
+        ['m' => $W, 'p' => 'market/admin/product-requests(/|$)', 'perm' => 'ops:market:dispose:create', 'enforce' => true],
+        ['m' => $R, 'p' => 'market/admin/product-requests(/|$)', 'perm' => 'ops:market:dispose:create|ops:market:dispose:approve', 'enforce' => true],
+        ['m' => $W, 'p' => 'market/admin/product-appeals(/|$)', 'perm' => 'ops:market:appeal:edit', 'enforce' => true],
+        ['m' => $R, 'p' => 'market/admin/product-appeals(/|$)', 'perm' => 'ops:market:appeal:edit|ops:market:dispose:approve', 'enforce' => true],
+        ['m' => $R, 'p' => 'market/admin/todo-summary$', 'perm' => 'ops:market:product:view'],
         ['m' => $W, 'p' => 'market/admin/dual-reviews(/|$)', 'perm' => 'ops:market:dual:approve'],
         ['m' => $R, 'p' => 'market/admin/dual-reviews(/|$)', 'perm' => 'ops:market:product:view|ops:market:price:view|ops:market:order:view'],
         ['m' => $R, 'p' => 'market/admin/reviews(/|$)', 'perm' => 'ops:market:review:view'],
@@ -300,6 +312,7 @@ return [
         'ops:promo:referral:approve',
         'ops:promo:commission:approve',
         'ops:market:dual:approve',
+        'ops:market:dispose:approve', // product/61
         'ops:market:price:edit',
         'ops:market:order:edit',
         'ops:market:aftersale:edit',
@@ -313,5 +326,6 @@ return [
         'ops:content:website-status:edit',
         'ops:content:website-status:approve',
         'ops:content:website-assist:sensitive',
+        'ops:content:website-domain:edit', // product/51
     ],
 ];

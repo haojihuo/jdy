@@ -6,8 +6,12 @@ use App\Http\Middleware\MarketContext as Ctx;
 use App\Modules\Catalog\Services\Catalog;
 use App\Modules\Catalog\Services\ProductEditor;
 use App\Modules\Catalog\Services\ProductStateMachine;
+use App\Modules\Catalog\Services\VersionRecall;
 use App\Modules\Catalog\Support\Types;
 use App\Modules\Core\Services\DualReview;
+use App\Modules\Core\Services\NewPages;
+use App\Modules\Listing\Services\Listings;
+use App\Modules\Listing\Services\ReviewPipeline;
 use App\Support\Api;
 use App\Support\AuditLogger;
 use App\Support\MarketException;
@@ -119,15 +123,17 @@ final class AdminCatalogController extends Controller
 
     public function updateProduct(Request $r, int $id): JsonResponse
     {
+        $old = $this->editable($id);
         $b = $r->validate($this->productRules(false));
         $this->editor->updateProduct($id, $b);
-        $this->audit->log($r, 'catalog.product.update', 'product', $id, null, $b);
+        $this->audit->log($r, 'catalog.product.update', 'product', $id, array_intersect_key($old, $b), $b);
 
         return $this->product($id);
     }
 
     public function saveSku(Request $r, int $id, ?int $skuId = null): JsonResponse
     {
+        $this->editable($id);
         $b = $r->validate(['name' => 'nullable|string|max:64', 'sku_code' => 'nullable|string|max:64|unique:mkt_skus,sku_code', 'spec' => 'nullable|array',
             'pricing_mode' => ($skuId ? 'nullable' : 'required').'|in:'.implode(',', Types::PRICING_MODES), 'install_mode' => 'nullable|in:COPY,MANAGED',
             'period_months' => 'nullable|integer|min:1|max:120', 'seats' => 'nullable|integer|min:1', 'version_policy' => 'nullable|array', 'update_months' => 'nullable|integer|min:0|max:120',
@@ -136,6 +142,7 @@ final class AdminCatalogController extends Controller
             'expect_list_price_cents' => 'nullable|integer|min:0']);
         $expect = $b['expect_list_price_cents'] ?? null;
         unset($b['expect_list_price_cents']);
+        $old = $skuId !== null ? (array) DB::table('mkt_skus')->where('id', $skuId)->where('product_id', $id)->first() : [];
         // 可选的前置条件（AI 配置助手用）：行锁内比对原价，变了就不改；页面不传就和原来一样
         $sid = DB::transaction(function () use ($id, $b, $skuId, $expect): int {
             if ($expect !== null && $skuId !== null && (int) DB::table('mkt_skus')->where('id', $skuId)->where('product_id', $id)->lockForUpdate()->value('list_price_cents') !== (int) $expect) {
@@ -144,13 +151,14 @@ final class AdminCatalogController extends Controller
 
             return $this->editor->saveSku($id, $b, $skuId);
         });
-        $this->audit->log($r, 'catalog.sku.save', 'sku', $sid, null, $b);
+        $this->audit->log($r, 'catalog.sku.save', 'sku', $sid, array_intersect_key($old, $b) ?: null, $b);
 
         return Api::ok($this->catalog->sku($sid));
     }
 
     public function saveBundleItems(Request $r, int $id): JsonResponse
     {
+        $this->editable($id);
         $b = $r->validate(['items' => 'required|array|min:2|max:20', 'items.*.child_product_id' => 'required|integer', 'items.*.child_sku_id' => 'required|integer']);
         $items = $this->editor->saveBundleItems($id, $r->input('items'));
         $this->audit->log($r, 'catalog.bundle.save', 'product', $id, null, $r->input('items'));
@@ -168,6 +176,7 @@ final class AdminCatalogController extends Controller
 
     public function createVersion(Request $r, int $id): JsonResponse
     {
+        $this->editable($id);
         $b = $r->validate(['version' => 'required|string|max:32', 'edition' => 'nullable|string|max:32', 'package_sha256' => 'nullable|string|size:64', 'package_kind' => 'nullable|string|max:16',
             'manifest' => 'nullable|array', 'inventory' => 'nullable|array', 'build_id' => 'nullable|integer', 'channel' => 'nullable|string|max:16', 'is_major' => 'nullable|boolean', 'changelog' => 'nullable|string']);
         $vid = $this->editor->createVersion($id, $b);
@@ -179,23 +188,66 @@ final class AdminCatalogController extends Controller
     public function versionStatus(Request $r, int $id, int $vid): JsonResponse
     {
         $b = $r->validate(['to' => 'required|string|max:16', 'reason' => 'required|string|max:500']);
+        if (NewPages::live() && ! in_array($b['to'], ['WITHDRAWN', 'DRAFT', 'YANKED'], true)) { // 往前走（审核中、已批准、已发布）只能走审核单，由另一个人批准
+            throw new MarketException('REVIEW_REQUIRED', '版本要提交审核、由另一位同事批准后才能发布，不能直接改状态', 409);
+        }
         if ((int) DB::table('mkt_product_versions')->where('id', $vid)->value('product_id') !== $id) {
             throw MarketException::notFound('版本不存在');
         }
         $this->guardSelfRun($id);
-        $this->sm->versionTransition($vid, $b['to'], $b['reason'], Ctx::userId($r));
+        if ($b['to'] === 'YANKED') { // 召回不只是改状态：当前版本、组合、已装企业都要处理
+            app(VersionRecall::class)->run($id, $vid, $b['reason'], Ctx::userId($r));
+        } elseif (in_array($b['to'], ['WITHDRAWN', 'DRAFT'], true) && DB::table('mkl_reviews')->where('version_id', $vid)->where('open_key', 1)->exists()) {
+            app(ReviewPipeline::class)->withdraw($id, Ctx::userId($r)); // 审核单和版本一起撤，不留下空挂的审核单
+        } else {
+            $this->sm->versionTransition($vid, $b['to'], $b['reason'], Ctx::userId($r));
+        }
+        $this->audit->log($r, 'catalog.version.status', 'version', $vid, null, ['to' => $b['to']], reason: $b['reason']);
 
         return Api::ok($this->catalog->version($vid));
     }
 
-    /** 自营商品状态流转（平台既是主人也是审核方）；伙伴商品走 MB 审核 / 下架流程，平台只能强制下架（双人） */
+    /** 自营商品上下架；审核的结论（审核中、已批准、已驳回）只能由审核单给，不能在这里改。伙伴商品走 MB 审核 / 下架流程，平台只能强制下架（双人） */
     public function status(Request $r, int $id): JsonResponse
     {
         $b = $r->validate(['to' => 'required|in:IN_REVIEW,APPROVED,REJECTED,ON_SALE,PAUSED,OFF_SHELF,ARCHIVED,DRAFT', 'reason' => 'required|string|max:500']);
         $this->guardSelfRun($id);
-        $this->sm->transition($id, $b['to'], $b['reason'], Ctx::userId($r));
+        if (NewPages::live() && in_array($b['to'], ['IN_REVIEW', 'APPROVED', 'REJECTED'], true)) {
+            throw new MarketException('REVIEW_REQUIRED', '商品要提交审核、由另一位同事批准，不能直接改成这个状态', 409);
+        }
+        if ($b['to'] === 'ON_SALE' && NewPages::live()) {
+            $this->goLive($r, $id, $b['reason']);
+        } elseif ($b['to'] === 'DRAFT' && DB::table('mkl_reviews')->where('product_id', $id)->where('open_key', 1)->exists()) {
+            app(ReviewPipeline::class)->withdraw($id, Ctx::userId($r));
+        } else {
+            $this->sm->transition($id, $b['to'], $b['reason'], Ctx::userId($r));
+        }
+        $this->audit->log($r, 'catalog.product.status', 'product', $id, null, ['to' => $b['to']], reason: $b['reason']);
 
         return $this->product($id);
+    }
+
+    /** 和提审同一套资料、类目、价格校验，再走 Listings::goLive。平台内置官网素材没有截图，只查价格 */
+    private function goLive(Request $r, int $id, string $reason): void
+    {
+        $p = $this->catalog->product($id) ?? throw MarketException::productNotFound();
+        if ($p['status'] === 'ON_SALE') {
+            return;
+        }
+        if (! in_array('ON_SALE', ProductStateMachine::PRODUCT[$p['status']] ?? [], true)) {
+            throw MarketException::stateConflict((string) $p['status'], ['APPROVED', 'OFF_SHELF', 'PAUSED'], '商品当前状态不能上架');
+        }
+        $listings = app(Listings::class);
+        if (! DB::table('mks_site_packages')->where('product_id', $id)->where('builtin', '1')->exists()) {
+            $errors = [];
+            foreach ($listings->readiness($p, ['subject_id' => 0, 'company_id' => Ctx::companyId($r), 'platform' => true, 'categories_allowed' => []]) as $x) {
+                $errors[$x['field']][] = $x['message'];
+            }
+            if ($errors !== []) {
+                throw MarketException::validation($errors, '还不能上架：'.implode('；', array_merge(...array_values($errors))));
+            }
+        }
+        $listings->goLive($p, Ctx::userId($r), $reason);
     }
 
     public function forceDelist(Request $r, int $id): JsonResponse
@@ -206,15 +258,30 @@ final class AdminCatalogController extends Controller
         return Api::ok(['review_id' => $this->dual->request($r, 'PRODUCT_FORCE_DELIST', 'product', (string) $id, ['product_id' => $id], $b['reason']), 'status' => 'PENDING']);
     }
 
-    /** 召回：把版本标 YANKED（新装不再用它；已装的升级 / 修复由 MB 安全更新编排） */
+    /** 召回（双人）：新下单、新安装、升级都不再用它，见 VersionRecall；stop_sale = 同时停售 */
     public function recall(Request $r, int $id): JsonResponse
     {
-        $b = $r->validate(['version_id' => 'required|integer', 'reason' => 'required|string|max:500']);
-        if ((int) DB::table('mkt_product_versions')->where('id', $b['version_id'])->value('product_id') !== $id) {
-            throw MarketException::notFound('版本不存在');
+        $b = $r->validate(['version_id' => 'required|integer', 'reason' => 'required|string|max:500', 'stop_sale' => 'nullable|boolean']);
+        $v = DB::table('mkt_product_versions')->where('id', $b['version_id'])->where('product_id', $id)->first() ?? throw MarketException::notFound('版本不存在');
+        if (! in_array($v->review_status, ['RELEASED', 'SUPERSEDED'], true)) {
+            throw MarketException::stateConflict((string) $v->review_status, ['RELEASED', 'SUPERSEDED'], $v->review_status === 'YANKED' ? '这个版本已经召回了' : '只能召回发布过的版本');
         }
 
-        return Api::ok(['review_id' => $this->dual->request($r, 'PRODUCT_RECALL', 'version', (string) $b['version_id'], ['product_id' => $id, 'version_id' => (int) $b['version_id']], $b['reason']), 'status' => 'PENDING']);
+        return Api::ok(['review_id' => $this->dual->request($r, 'PRODUCT_RECALL', 'version', (string) $b['version_id'], ['product_id' => $id, 'version_id' => (int) $b['version_id'], 'stop_sale' => ! empty($b['stop_sale'])], $b['reason']), 'status' => 'PENDING']);
+    }
+
+    /** 平台只能改自己的商品；伙伴的商品（资料、价格、组合项、版本）只能由伙伴改。拦在这里，伙伴自己保存走别的控制器，不受影响 */
+    private function editable(int $id): array
+    {
+        $p = $this->catalog->product($id) ?? throw MarketException::productNotFound();
+        if ((int) $p['owner_partner_id'] !== 0 && NewPages::live()) {
+            throw new MarketException('PARTNER_PRODUCT_READONLY', '伙伴的商品只能由伙伴自己改，可以给伙伴发通知', 409);
+        }
+        if (! empty($p['deleted_at'])) {
+            throw new MarketException('PRODUCT_DELETED', '商品已删除，请先找回', 409);
+        }
+
+        return $p;
     }
 
     private function guardSelfRun(int $id): void

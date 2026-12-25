@@ -81,7 +81,7 @@ final class FormulaGate
             throw new \InvalidArgumentException($why);
         }
         if (! ($ctx['draft'] ?? false)) {
-            self::assertRulesUsable($companyId, $schema, $ctx, $storedRoot, $storedSubforms(), $r->root, $r->subforms, ! ($ctx['submit'] ?? false));
+            self::assertRulesUsable($companyId, $schema, $ctx, $storedRoot, $storedSubforms(), $r->root, $r->subforms, ! ($ctx['submit'] ?? false), $hiddenIds);
         }
 
         return [$r->root, $r->subforms];
@@ -93,7 +93,7 @@ final class FormulaGate
      *
      * @throws \InvalidArgumentException
      */
-    private static function assertRulesUsable(int $companyId, array $schema, array $ctx, array $storedRoot, array $storedSubforms, ?array $root, ?array $subforms, bool $changedOnly): void
+    private static function assertRulesUsable(int $companyId, array $schema, array $ctx, array $storedRoot, array $storedSubforms, ?array $root, ?array $subforms, bool $changedOnly, array $hiddenIds = []): void
     {
         $bad = [];
         try {
@@ -113,7 +113,8 @@ final class FormulaGate
             self::failed($companyId, 'rules', $e);
         }
         if ($bad !== []) {
-            throw new \InvalidArgumentException('「'.$bad[0]->title().'」的公式没有办法由服务端核对，而这张表单的校验规则用到了它，不能保存。请联系管理员修改公式或校验规则');
+            $title = in_array((string) $bad[0]->id, array_map('strval', $hiddenIds), true) ? \App\Jdy2Rules\ApproverEditRules::UNSEEN : '「'.$bad[0]->title().'」';
+            throw new \InvalidArgumentException($title.'的公式没有办法由服务端核对，而这张表单的校验规则用到了它，不能保存。请联系管理员修改公式或校验规则');
         }
     }
 

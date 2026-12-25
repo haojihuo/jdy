@@ -162,7 +162,7 @@ class DocumentController extends Controller
         // 身份标记由网关盖，且只在网关口令校验通过时才认，见 RequireGatewayContext
         $admin = $this->access->enforced() ? $this->isSuperAdmin($request) : $this->isAdmin($request);
         if ($file->creator_id !== $this->userId($request) && ! $admin) {
-            return response()->json(['code' => 'FORBIDDEN', 'message' => '只有文档创建者或企业超级管理员可以删除'], 403);
+            return response()->json(['code' => 'FORBIDDEN', 'message' => $this->access->enforced() ? '只有文档创建者或企业超级管理员可以删除' : '只有文档创建者或企业管理员可以删除'], 403);
         }
         $this->registry->delete($file);
         $this->access->forget($file);
@@ -339,6 +339,8 @@ class DocumentController extends Controller
 
     private function present(Request $request, WebOfficeFile $f): array
     {
+        $enforced = $this->access->enforced();
+
         return [
             'file_id' => $f->file_id,
             'name' => $f->name,
@@ -346,8 +348,8 @@ class DocumentController extends Controller
             'office_type_name' => WpsCallbackController::officeTypeName($f->office_type),
             'source_type' => $f->source_type,
             // 标识拿到手就能去碰那份文档，只给自己登记的人看；别人登记的另一份副本后缀也去掉
-            'can_share' => $f->creator_id === $this->userId($request) || $this->isSuperAdmin($request),
-            'dedupe_key' => $f->creator_id === $this->userId($request) && $f->dedupe_key !== null ? preg_replace('/#u\d+$/', '', $f->dedupe_key) : null,
+            'can_share' => $enforced && ($f->creator_id === $this->userId($request) || $this->isSuperAdmin($request)),
+            'dedupe_key' => ! $enforced ? $f->dedupe_key : ($f->creator_id === $this->userId($request) && $f->dedupe_key !== null ? preg_replace('/#u\d+$/', '', $f->dedupe_key) : null),
             'lock_footer' => (bool) (($f->source ?? [])['lock_footer'] ?? false),
             'version' => $f->version,
             'size' => $f->size,

@@ -747,12 +747,16 @@ export async function fetchPartnerSale(no: string): Promise<{ order_no: string; 
   return mkGet(`${MP}/sales/${encodeURIComponent(no)}`);
 }
 
+/** 服务端的 kind 是给旧页面看的写法，真正的类型在 kind_code；这里换好，页面只看 kind */
+const realKind = <T extends { kind?: any; kind_code?: any }>(r: T): T => ({ ...r, kind: r.kind_code ?? r.kind });
+
 export async function fetchPartnerAfterSales(params?: Q): Promise<P<Api.MarketPartner.AfterSale>> {
-  return toMkPaged(await mkGet(`${MP}/after-sales`, params));
+  const d = toMkPaged<Api.MarketPartner.AfterSale>(await mkGet(`${MP}/after-sales`, params));
+  return { ...d, items: d.items.map(realKind) };
 }
 
 export async function fetchPartnerAfterSale(id: number): Promise<Api.MarketPartner.AfterSale> {
-  return mkGet(`${MP}/after-sales/${id}`);
+  return realKind(await mkGet<Api.MarketPartner.AfterSale>(`${MP}/after-sales/${id}`));
 }
 
 /** agree 同意退款 / repair 承诺修复 / reject 不同意（买家可申请平台介入） */

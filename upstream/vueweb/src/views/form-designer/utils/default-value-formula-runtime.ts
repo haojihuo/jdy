@@ -1,4 +1,7 @@
-import { evaluateFormula } from '@/views/basic-settings/data-factory/utils/cleanNodePreview';
+import {
+  collectFormulaInputIssues,
+  evaluateFormula,
+} from '@/views/basic-settings/data-factory/utils/cleanNodePreview';
 import {
   rewriteFormulaReferences,
   scanFormulaAtoms,
@@ -758,6 +761,59 @@ function applyDefaultFormulasToSubformRow(input: {
       }
     }
   }
+}
+
+const DATE_INPUT_FUNCTIONS = /\b(EDATE|DATEDIF)\s*\(/i;
+
+/**
+ * EDATE、DATEDIF 因为日期或月数不对而算不出来的字段，供填表页提示。
+ * 每条形如「到期日：日期「abc」不对」，没有问题返回空数组。
+ */
+export function listDefaultFormulaInputIssues(
+  fields: FieldSchema[],
+  model: Record<string, unknown>,
+): string[] {
+  const out: string[] = [];
+  const isTarget = (field: FieldSchema) =>
+    readDefaultMode(field.specialSettings) === 'formula' &&
+    DATE_INPUT_FUNCTIONS.test(readDefaultFormulaText(field.specialSettings));
+  const add = (label: string, run: () => void) => {
+    for (const issue of collectFormulaInputIssues(run)) out.push(`${label}：${issue}`);
+  };
+
+  const targets: FieldSchema[] = [];
+  walkSchemaDefaultFormulaFields(fields, targets);
+  for (const field of targets.filter(isTarget)) {
+    add(String(field.label || field.id), () =>
+      resolveDefaultFormulaValue({
+        formulaText: readDefaultFormulaText(field.specialSettings),
+        targetFieldType: field.type,
+        model,
+        dialogFields: [],
+        schemaFields: fields,
+        excludeFieldId: field.id,
+      }),
+    );
+  }
+
+  const subforms: SubformDefaultFormulaTarget[] = [];
+  walkSubformDefaultFormulaTargets(fields, subforms);
+  for (const { subform, columns } of subforms) {
+    const rows = model[subform.id];
+    if (Array.isArray(rows) && columns.some(isTarget)) {
+      rows.forEach((row, index) => {
+        if (!row || typeof row !== 'object') return;
+        add(`${subform.label}第 ${index + 1} 行`, () =>
+          applyDefaultFormulasToSubformRows(
+            fields,
+            { ...model, [subform.id]: [{ ...row }] },
+            { recalculate: true },
+          ),
+        );
+      });
+    }
+  }
+  return out;
 }
 
 export async function applyDefaultFormulasToDialogModel(input: {

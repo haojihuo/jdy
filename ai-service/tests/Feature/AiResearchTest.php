@@ -63,8 +63,7 @@ class AiResearchTest extends TestCase
         $auto = $ctx->autoResearch($s->id, '危化品仓库');
         $this->assertFalse($auto['searched']);
         $this->assertSame('unavailable', $auto['reason']);
-        // 契约 30 · 需求 8：自动联网搜不了就安静跳过，不拿原因打扰用户
-        $this->assertNull($auto['message']);
+        $this->assertStringContainsString('未配置 Kimi', (string) $auto['message']);
         $this->assertCount(0, $this->legacy->calls);
 
         $out = $ctx->research($s->id, '危化品 仓库 规范');

@@ -52,7 +52,7 @@ class ReportsController extends Controller
 
     /**
      * 收入：from / to 为日期（YYYY-MM-DD，默认最近 30 天），group_by = day | month。
-     * revenue = 平台收入科目贷方（订单 + 按量续用）− 订单退款；recharge = 充值到账（不含后台入账）；refund = 已批准退款。
+     * revenue = 平台收入科目贷方（订单 + 按量续用）；recharge = 充值到账（不含后台入账）；refund = 已批准退款。
      */
     public function revenue(Request $request): JsonResponse
     {
@@ -78,21 +78,13 @@ class ReportsController extends Controller
             }
             $byType[$r->biz_type] = ($byType[$r->biz_type] ?? 0) + (int) $r->amount_cents;
         }
-        // S13-5：订单退款从平台收入退回企业余额，要从收入里减掉
-        foreach (DB::table('wallet_entries')->where('account', Accounts::REVENUE)->where('direction', 'D')->where('biz_type', 'ORDER_REFUND')->whereBetween('created_at', [$start, $end])->get(['amount_cents', 'created_at']) as $r) {
-            $k = $key($r->created_at);
-            if (isset($series[$k])) {
-                $series[$k]['revenue_cents'] -= (int) $r->amount_cents;
-            }
-            $byType['ORDER_REFUND'] = ($byType['ORDER_REFUND'] ?? 0) - (int) $r->amount_cents;
-        }
         foreach (DB::table('payments')->where('biz_type', 'RECHARGE')->where('status', 'PAID')->where('channel', '!=', 'ADMIN_CREDIT')->whereBetween('paid_at', [$start, $end])->get(['amount_cents', 'paid_at']) as $r) {
             $k = $key($r->paid_at);
             if (isset($series[$k])) {
                 $series[$k]['recharge_cents'] += (int) $r->amount_cents;
             }
         }
-        foreach (DB::table('refunds')->where('kind', '<>', 'ORDER')->where('status', 'APPROVED')->whereBetween('reviewed_at', [$start, $end])->get(['amount_cents', 'reviewed_at']) as $r) {
+        foreach (DB::table('refunds')->where('status', 'APPROVED')->whereBetween('reviewed_at', [$start, $end])->get(['amount_cents', 'reviewed_at']) as $r) {
             $k = $key($r->reviewed_at);
             if (isset($series[$k])) {
                 $series[$k]['refund_cents'] += (int) $r->amount_cents;
@@ -105,7 +97,7 @@ class ReportsController extends Controller
             }
         }
         $series = array_values($series);
-        $typeNames = ['ORDER_PAY' => '订单', 'OVERAGE' => '按量续用', 'ORDER_REFUND' => '订单退款'];
+        $typeNames = ['ORDER_PAY' => '订单', 'OVERAGE' => '按量续用'];
 
         return Api::ok([
             'from' => $start->toDateString(),
@@ -120,6 +112,16 @@ class ReportsController extends Controller
         ]);
     }
 
+    /**
+     * 平台报表只看真客户：沙箱（伙伴试装、市场审核、AI 试用间）不算。拆掉的沙箱订阅仍是 SANDBOX 版，一样排除。
+     * 没有订阅的企业照旧算进来。
+     */
+    private static function withoutSandboxes(\Illuminate\Database\Query\Builder $q): \Illuminate\Database\Query\Builder
+    {
+        return $q->whereNotExists(fn ($s) => $s->select(DB::raw(1))->from('subscriptions')
+            ->whereColumn('subscriptions.company_id', 'usage_monthly.company_id')->where('subscriptions.edition_code', 'SANDBOX'));
+    }
+
     /** 用量排行：month=YYYY-MM，meter 可选，limit 默认 50 → 列表 {company_id, company_name, meter, qty, overage_cents} */
     public function usage(Request $request): JsonResponse
     {
@@ -129,7 +131,7 @@ class ReportsController extends Controller
             'limit' => 'sometimes|integer|min:1|max:200',
         ]);
         $month = $this->month($in['month'] ?? null);
-        $q = DB::table('usage_monthly')->where('month', $month)->where('used', '>', 0);
+        $q = self::withoutSandboxes(DB::table('usage_monthly')->where('month', $month))->where('used', '>', 0);
         if (! empty($in['meter'])) {
             $q->where('meter_key', $in['meter']);
         }
@@ -157,7 +159,7 @@ class ReportsController extends Controller
     {
         $in = $request->validate(['month' => ['sometimes', 'nullable', 'regex:/^\d{4}-?\d{2}$/']]);
         $month = $this->month($in['month'] ?? null);
-        $rows = DB::table('usage_monthly')->where('month', $month)->groupBy('meter_key')
+        $rows = self::withoutSandboxes(DB::table('usage_monthly')->where('month', $month))->groupBy('meter_key')
             ->select('meter_key', DB::raw('SUM(used) as used'), DB::raw('SUM(overage_micros) as overage_micros'))->get();
         $items = [];
         foreach ($rows as $r) {
@@ -172,8 +174,6 @@ class ReportsController extends Controller
         }
         $start = Carbon::createFromFormat('Ym', $month)->startOfMonth();
         $orderRevenue = (int) DB::table('wallet_entries')->where('account', Accounts::REVENUE)->where('direction', 'C')->where('biz_type', 'ORDER_PAY')
-            ->whereBetween('created_at', [$start, $start->copy()->endOfMonth()])->sum('amount_cents');
-        $orderRevenue -= (int) DB::table('wallet_entries')->where('account', Accounts::REVENUE)->where('direction', 'D')->where('biz_type', 'ORDER_REFUND')
             ->whereBetween('created_at', [$start, $start->copy()->endOfMonth()])->sum('amount_cents');
         $cost = array_sum(array_column($items, 'cost_cents'));
         $overage = array_sum(array_column($items, 'revenue_cents'));

@@ -2,11 +2,13 @@
 
 namespace App\Modules\Score\Http\Controllers;
 
+use App\Modules\Core\Services\NewPages;
 use App\Modules\Core\Services\Notifier;
 use App\Modules\Score\Services\Appeals;
 use App\Modules\Score\Services\Complaints;
 use App\Modules\Score\Services\Models;
 use App\Modules\Score\Services\PenaltyBills;
+use App\Modules\Score\Services\PenaltyGate;
 use App\Modules\Score\Services\Relations;
 use App\Modules\Score\Services\Reviews;
 use App\Modules\Score\Services\Rules;
@@ -50,10 +52,20 @@ class AdminController
             throw PartnerException::validation(['penalty_deduct_order' => ['扣款顺序只能是 CASH / DEPOSIT']]);
         }
         unset($in['shadow_until'], $in['shadow_active']);
+        $gate = app(PenaltyGate::class);
+        if (NewPages::live() && $gate->settingsTighten($in)) {
+            return $this->pending($gate->requestSettings($r, $in));
+        }
         $s->put($in, Ctx::user($r));
         $this->audit->log($r, 'score.settings', 'score_settings', null, $before, $s->all());
 
         return Api::ok($s->view());
+    }
+
+    /** 要另一位同事批准才生效（形状同其他双人操作） */
+    private function pending(int $id): JsonResponse
+    {
+        return Api::ok(['admin_request_id' => $id, 'status' => 'PENDING_REVIEW', 'review' => \App\Modules\Core\Services\DualReview::shape($id)], 'ok', 202);
     }
 
     // ---------------- 模型 ----------------
@@ -132,7 +144,6 @@ class AdminController
         $models->validate($models->config($m));
         $immediate = (bool) $r->input('immediate', false);
         if ($immediate) {
-            \App\Modules\Core\Services\DualReview::assertStaff(Ctx::user($r));
             DB::table('ps_models')->where('id', $id)->update(['status' => 'PENDING_APPROVAL', 'immediate' => true, 'published_by' => Ctx::user($r), 'updated_at' => now()]);
         } else {
             $at = S::parse($r->input('effective_at'));
@@ -153,7 +164,9 @@ class AdminController
         if ($m->status !== 'PENDING_APPROVAL') {
             throw PartnerException::stateConflict((string) $m->status, ['PENDING_APPROVAL']);
         }
-        \App\Modules\Core\Services\DualReview::assertTwoPeople((int) $m->published_by, Ctx::user($r));
+        if ((int) $m->published_by === Ctx::user($r)) {
+            throw PartnerException::dualReviewRequired();
+        }
         DB::table('ps_models')->where('id', $id)->update(['status' => 'SCHEDULED', 'effective_at' => now(), 'approved_by' => Ctx::user($r), 'updated_at' => now()]);
         $models->activateDue();
         $this->notifyModel($m, S::now()->toDateString());
@@ -226,6 +239,10 @@ class AdminController
                 throw PartnerException::validation(['flag' => ['未知的限制标记']]);
             }
             $upd['flag'] = $flag;
+        }
+        $gate = app(PenaltyGate::class);
+        if (NewPages::live() && $gate->ruleTightens($row, $upd)) {
+            return $this->pending($gate->requestRule($r, $row, $upd));
         }
         DB::table('ps_penalty_rules')->where('code', $code)->update($upd + ['updated_at' => now()]);
         $this->audit->log($r, 'score.rule.update', 'score_rule', $code, $rules->view($row), $upd);

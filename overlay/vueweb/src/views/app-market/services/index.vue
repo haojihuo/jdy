@@ -145,7 +145,7 @@ async function run(act: 'cancel' | 'start' | 'terminate' | 'respond-terminate' |
 }
 
 async function cancelOrder() {
-  const reason = await askReason('取消服务', '服务还没开始，取消后全额退款（平台审核后原路退回）。说一下原因：');
+  const reason = await askReason('取消服务', '服务还没开始，取消后全额退款（平台审核后退到企业余额）。说一下原因：');
   if (reason) run('cancel', { reason }, '已取消，退款等平台审核');
 }
 

@@ -33,21 +33,13 @@ class DocgenClient
     }
 
     /**
-     * 这家企业此刻能不能写生成规则：接没接上、套餐里有没有「单据生成」（f_docgen，基础版及以上；网关对浏览器的写操作也按它拦，
-     * 本服务直连 docgen 不经网关，所以自己查一遍）。能写返回 null，不能写返回给人看的原因。billing 问不到时放行（同 PlanGate）。
+     * 这家企业此刻能不能写生成规则：接没接上、这个人能不能配。能写返回 null，不能写返回给人看的原因。
+     * 套餐许不许自己新建规则另外问（planOff），那种要逐条告诉用户，不能只提一句。
      */
     public function unavailable(int $systemId = 0): ?string
     {
         if (! self::configured()) {
             return '单据生成服务还没接上（ai-service 没配 docgen 地址或口令），自动生成单据的规则这次没有写进平台';
-        }
-
-        try {
-            app(\App\Support\Billing\BillingClient::class)->feature($this->companyId, 'f_docgen', $this->userId);
-        } catch (\App\Support\Billing\BillingDenied) {
-            return '当前套餐没有「单据生成」（基础版及以上才有），自动生成单据的规则这次没有写进平台；升级后再同步一次就会写上';
-        } catch (\Throwable) {
-            // billing 问不到：放行（同 PlanGate）
         }
 
         // 只读探一次：连不连得上、这个人能不能配生成规则（平台只许企业管理员配）
@@ -61,6 +53,12 @@ class DocgenClient
         }
 
         return null;
+    }
+
+    /** 套餐不许自己新建生成规则（f_docgen_custom）时返回原因；已经有的规则照常能改 */
+    public function planOff(): ?string
+    {
+        return PlanLimits::rulesOff($this->companyId, $this->userId);
     }
 
     /**
@@ -175,7 +173,7 @@ class DocgenClient
             }
 
             throw new ImportFailure($step, $objectKey, '单据生成规则：'.($message !== '' ? $message : 'HTTP '.$response->status()), $response->status(),
-                is_string($response->json('code')) ? $response->json('code') : null);
+                is_string($response->json('code')) ? $response->json('code') : null, is_array($response->json('data')) ? $response->json('data') : []);
         }
 
         return $response;

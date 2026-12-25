@@ -132,7 +132,13 @@ class HttpProductionWriter implements ProductionWriter, UndoCapableWriter, Produ
         }
         // K1：发布配置是整份替换，不带 definition_id 时 company-service 会把它置空；docgen 建 / 启用规则按「已发布定义」认表单
         // （publishedDefinitionId 为空 → 「来源表单还没有发布」），装出来的单据转换规则全部启用失败。带上本栏目最新一版定义（同设计器发布）
-        $def = $this->latestDefinitionId($app, $column);
+        $this->publishVersion($app, $column, $scopes, $this->latestDefinitionId($app, $column));
+    }
+
+    /** 发布指定的那一版（收回、放回填写权限用：不能顺手把客户后来存的草稿发布出去） */
+    public function publishVersion(int $app, int $column, array $scopes, ?int $def): void
+    {
+        $path = '/api/v1/system-apps/'.$app.'/columns/'.$column.'/publish';
         $this->send('publish', (string) $column, fn (PendingRequest $c) => $c->put($this->url('company', $path), ['form_key' => (string) $column, 'scopes' => $scopes]
             + ($def !== null ? ['definition_id' => $def] : [])));
     }
@@ -346,6 +352,8 @@ class HttpProductionWriter implements ProductionWriter, UndoCapableWriter, Produ
             'X-Operator-Id' => (string) $this->userId,
             'X-Internal-Service-Token' => $token !== '' ? $token : null,
             'X-Service-Name' => 'installer-service',
+            'X-Jdy2-Undo-Systems' => \App\Market\Support\GoneSystems::undoHeader($this->companyId), // jdy2-close: undo systems
+            'X-Installer-Undo-Token' => \App\Market\Support\GoneSystems::undoToken($this->companyId),
         ]));
     }
 

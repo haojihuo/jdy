@@ -252,7 +252,7 @@ class AuthController extends Controller
     public function createEnterprise(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['bail', 'required', 'string', 'max:255', new CompanyNameSafeRule()],
+            'name' => ['bail', 'required', 'string', 'max:128', new CompanyNameSafeRule()],
             'code' => 'required|string|max:64',
             'contact' => 'sometimes|nullable|string|max:255',
             'address' => 'sometimes|nullable|string|max:512',
@@ -260,7 +260,7 @@ class AuthController extends Controller
             'plan_id' => 'sometimes|nullable|integer|min:1',
         ], [
             'name.required' => '请输入企业名称',
-            'name.max' => '企业名称长度不能超过 255 个字符',
+            'name.max' => '企业名称最多 128 个字，请改短一点',
         ]);
 
         /** @var \App\Models\User $user */

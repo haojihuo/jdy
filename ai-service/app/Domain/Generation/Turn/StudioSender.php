@@ -2,6 +2,7 @@
 
 namespace App\Domain\Generation\Turn;
 
+use App\Domain\Generation\Publishing\PublishChat;
 use App\Domain\Attachments\AiSessionAttachment;
 use App\Domain\Attachments\AttachmentScope;
 use App\Domain\Generation\Blueprint\BlueprintRepository;
@@ -213,6 +214,11 @@ class StudioSender
         if ($blank) {
             return $step('clarify', '理解需求', 'clarify', ['intent_text' => $text]
                 + ($session->name_locked ? [] : ['title' => mb_substr(preg_replace('/\s+/u', ' ', $text) ?? $text, 0, 60)]), ['first' => true]);
+        }
+
+        // E3：需求 / 目录阶段说「发布吧」「怎么发不了」是在问发布，不是补充需求，别并进需求里再跑一遍
+        if (! $hasAttachments && PublishChat::asks($session, $text) !== null) {
+            return $step('chat', '正在查看发布状态', 'chat');
         }
 
         // 会话被生成流程之外的动作占着（导入等）时 stage 早过了目录，下面两段只管目录之前

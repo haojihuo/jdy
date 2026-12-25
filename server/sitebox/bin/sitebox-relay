@@ -1,0 +1,205 @@
+#!/usr/bin/python3 -I
+"""官网机：转发员。只做一件事：把「提交留言」「访问统计」两种 POST 签名后送到平台的专用端口。
+目标地址、端口、证书、路径全部写死在配置里，不看请求里的任何主机名，也不跟随跳转。只听本机的 unix 套接字（只有 nginx 能连）。
+签名密钥（每个站点一把）只有本程序的账号能读；拿到它也只能冒充「有人提交留言 / 打开页面」，登录不了平台。"""
+import hashlib, hmac, http.client, http.server, ipaddress, json, os, re, secrets, socket, socketserver, ssl, sys, threading, time
+
+SOCK = "/run/sitebox/relay.sock"
+R_PATH = re.compile(r"/site-api/v1/s/[a-z0-9]{20}/(leads|visit)")
+TARGET = {"leads": "/site-api/v1/origin/leads", "visit": "/site-api/v1/origin/visit"}      # 平台上只有这两个地址
+SITES = "/etc/sitebox/relay-sites.json"       # 域名 → 站点编号和签名密钥，由 sitebox-activate 写
+R_HOST = re.compile(r"[a-z0-9.-]{4,253}")
+MAX_BODY = 64 << 10
+MAX_RESP = 128 << 10
+# 平台收留言的程序一共只有 12 个工位，还要留给登录进来的客户用；它最慢可能要 30 多秒才回。所以：
+# 同时最多转 8 个（留言 5、统计 3，统计再多也挤不掉留言）；同一个站点最多占 留言 3、统计 2，一家被刷不影响别家
+SLOTS = {"leads": (5, 3), "visit": (3, 2)}
+WAIT = {"leads": 3, "visit": 1}       # 没有空位时最多等几秒
+MAX_WAITING = 40                      # 排队的也有上限，再多直接请他稍后再试
+TYPES = ("application/json", "application/x-www-form-urlencoded")
+
+
+def conf():
+    c = {}
+    with open("/etc/sitebox/relay.conf") as f:
+        for line in f:
+            k, sep, v = line.strip().partition("=")
+            if sep and not k.startswith("#"):
+                c[k] = v
+    ipaddress.ip_address(c["RELAY_IP"])
+    return c
+
+
+_cache = {"id": None, "sites": {}}
+
+
+def site_of(host):
+    """站点表变了就重新读（切换时整个文件换掉）。"""
+    st = os.stat(SITES)
+    if (st.st_ino, st.st_mtime_ns) != _cache["id"]:
+        with open(SITES) as f:
+            _cache["sites"] = json.load(f)
+        _cache["id"] = (st.st_ino, st.st_mtime_ns)
+    return _cache["sites"].get(host)
+
+
+C = conf()
+CTX = ssl.create_default_context(cafile="/etc/sitebox/relay-ca.pem")
+CTX.minimum_version = ssl.TLSVersion.TLSv1_2
+
+
+class Up(http.client.HTTPConnection):
+    """连写死的 IP 和端口；证书按写死的名字核对。"""
+
+    def connect(self):
+        s = socket.create_connection((C["RELAY_IP"], int(C["RELAY_PORT"])), timeout=5)
+        try:
+            self.sock = CTX.wrap_socket(s, server_hostname=C["RELAY_NAME"])
+        except Exception:
+            s.close()
+            raise
+        self.sock.settimeout(35)       # 等平台回话；连接（5 秒）和读访客请求（15 秒）的时限不跟着放宽
+
+
+class Gate:
+    def __init__(self):
+        self.cv, self.busy, self.site, self.waiting = threading.Condition(), {"leads": 0, "visit": 0}, {}, 0
+
+    def enter(self, kind, site):
+        total, each = SLOTS[kind]
+        free = lambda: self.busy[kind] < total and self.site.get((kind, site), 0) < each
+        with self.cv:
+            if not free():
+                if self.waiting >= MAX_WAITING:
+                    return False
+                self.waiting += 1
+                try:
+                    if not self.cv.wait_for(free, WAIT[kind]):
+                        return False
+                finally:
+                    self.waiting -= 1
+            self.busy[kind] += 1
+            self.site[(kind, site)] = self.site.get((kind, site), 0) + 1
+            return True
+
+    def leave(self, kind, site):
+        with self.cv:
+            self.busy[kind] -= 1
+            self.site[(kind, site)] -= 1
+            if not self.site[(kind, site)]:
+                del self.site[(kind, site)]
+            self.cv.notify_all()
+
+
+GATE = Gate()
+
+
+def sign(key, path, site, host, ip, ts, nonce, body):
+    text = "\n".join(["v1", "POST", path, site, host, ip, ts, nonce, hashlib.sha256(body).hexdigest()])
+    return hmac.new(key.encode(), text.encode(), hashlib.sha256).hexdigest()
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.0"
+    timeout = 15
+
+    def log_message(self, *a):
+        pass
+
+    def address_string(self):
+        return "unix"
+
+    def reply(self, code, body=b"", ctype="application/json; charset=utf-8", extra=()):
+        self.send_response_only(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in extra:
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def fail(self, code, msg):
+        self.reply(code, ('{"code":"SITE_RELAY","message":"%s","data":null}' % msg).encode())
+
+    def do_GET(self):
+        # 健康检查用：只握手，不发请求
+        if self.path != "/healthz":
+            return self.fail(404, "没有这个地址")
+        try:
+            u = Up("relay")
+            u.connect()
+            u.close()
+            self.reply(200, b'{"ok":true}')
+        except Exception as e:
+            self.reply(503, ('{"ok":false,"error":"%s"}' % type(e).__name__).encode())
+
+    def do_POST(self):
+        h = self.headers
+        host, site, ip = h.get("X-SB-Host", ""), h.get("X-SB-Site", ""), h.get("X-SB-Client", "")
+        try:
+            size = int(h.get("Content-Length") or "0")
+            ip = str(ipaddress.ip_address(ip))
+        except ValueError:
+            return self.fail(400, "请求不对")
+        pm = R_PATH.fullmatch(self.path)
+        row = site_of(host) if pm and R_HOST.fullmatch(host) else None
+        if not row or str(row["site"]) != site:
+            return self.fail(404, "没有这个地址")
+        path = TARGET[pm.group(1)]
+        if size < 0 or size > MAX_BODY:
+            return self.fail(413, "内容太大")
+        body = self.rfile.read(size)
+        if len(body) != size:
+            return self.fail(400, "请求不完整")
+        if not GATE.enter(pm.group(1), site):
+            return self.fail(503, "现在提交的人太多，请稍后再试")
+        try:
+            ts, nonce = str(int(time.time())), secrets.token_hex(16)
+            ctype = (h.get("Content-Type") or "").split(";")[0].strip().lower()
+            hd = {"Host": C["RELAY_NAME"], "Content-Type": ctype if ctype in TYPES else "application/json",
+                  "Accept": "application/json" if "json" in (h.get("Accept") or "") else "text/html",
+                  "User-Agent": "sitebox-relay", "Connection": "close",
+                  "X-Site-Origin-Version": "1", "X-Site-Origin-Site": site, "X-Site-Origin-Host": host, "X-Site-Origin-Ip": ip,
+                  "X-Site-Origin-Ts": ts, "X-Site-Origin-Nonce": nonce,
+                  "X-Site-Origin-Sign": sign(row["key"], path, site, host, ip, ts, nonce, body)}
+            u = Up("relay")
+            try:
+                u.request("POST", path, body=body, headers=hd)
+                r = u.getresponse()
+                data = r.read(MAX_RESP + 1)
+            finally:
+                u.close()
+            if len(data) > MAX_RESP or 300 <= r.status < 400 or r.status < 200:
+                return self.fail(502, "平台返回不正常")
+            if r.status == 204:
+                self.send_response_only(204)
+                self.end_headers()
+                return
+            html = (r.headers.get("Content-Type") or "").startswith("text/html")
+            self.reply(r.status, data, "text/html; charset=utf-8" if html else "application/json; charset=utf-8")
+        except (OSError, http.client.HTTPException) as e:
+            print("转发失败：%s" % type(e).__name__, flush=True)
+            self.fail(502, "暂时提交不了，请稍后再试")
+        finally:
+            GATE.leave(pm.group(1), site)
+
+
+class S(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+    request_queue_size = 128
+
+    def get_request(self):
+        c, _ = self.socket.accept()
+        return c, ("unix", 0)
+
+
+if __name__ == "__main__":
+    try:
+        os.unlink(SOCK)
+    except FileNotFoundError:
+        pass
+    os.umask(0o117)         # 660：本账号 + www-data 组
+    srv = S(SOCK, H)
+    print("转发到 %s:%s" % (C["RELAY_IP"], C["RELAY_PORT"]), flush=True)
+    srv.serve_forever()

@@ -30,7 +30,7 @@ final class MenuContext
         'platform-manage_market-products' => null, 'platform-manage_market-reviews' => null, 'platform-manage_market-categories' => null, 'platform-manage_market-slots' => null,
         'platform-manage_market-bundles' => null, 'platform-manage_market-price-rules' => null, 'platform-manage_market-orders' => null, 'platform-manage_market-after-sales' => null,
         'platform-manage_market-feedback' => null, 'platform-manage_market-search' => null, 'platform-manage_market-promo' => null, 'platform-manage_market-installs' => null,
-        'platform-manage_market-supervision' => null, 'platform-manage_market-applications' => 'self_apply', 'platform-manage_market-quotes' => 'quote',
+        'platform-manage_market-supervision' => null, 'platform-manage_market-applications' => null, 'platform-manage_market-quotes' => 'quote',
         'platform-manage_market-marketplace' => null, 'platform-manage_market-reports' => null, 'platform-manage_billing-settlements' => null,
     ];
 

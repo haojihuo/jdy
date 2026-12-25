@@ -9,7 +9,6 @@ use App\Support\Api;
 use App\Support\AuditLogger;
 use App\Support\PartnerException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -94,23 +93,14 @@ final class PartnerController
         }
         $in = $r->validate(['amount_cents' => 'required|integer|min:1', 'idempotency_key' => 'sometimes|nullable|string|max:64']);
         $code = (string) config('commission.wallet_code', 'PROMO_EARNINGS');
-        $amount = (int) $in['amount_cents'];
+        $wallets = $this->billing->typedWallets($cid);
+        $available = (int) ($wallets[$code]['available_cents'] ?? 0);
+        if ((int) $in['amount_cents'] > $available) {
+            throw new PartnerException('INSUFFICIENT_BALANCE', '推广收益余额不足', 402, ['available_cents' => $available]);
+        }
         $key = 'commission-withdraw:'.$sid.':'.($in['idempotency_key'] ?? Str::uuid()->toString());
-        // R18：提现申请要先占住额度。同一主体的申请排队（锁主体行），可用 = billing 钱包可用 − 还没处理完的提现（待复核单 + 补偿队列），
-        // 不够就不让建单。真正扣钱在复核通过时由 billing 在钱包锁里再核一次余额，不够就失败，不会超付。
-        [$res, $available, $pending] = DB::transaction(function () use ($sid, $cid, $code, $amount, $key, $refunds): array {
-            DB::table('pt_subjects')->where('id', $sid)->lockForUpdate()->first();
-            $wallets = $this->billing->typedWallets($cid);
-            $available = (int) ($wallets[$code]['available_cents'] ?? 0);
-            $pending = WalletRefunds::pendingCents($cid, $code, $key);
-            if ($amount > $available - $pending) {
-                throw new PartnerException('INSUFFICIENT_BALANCE', $pending > 0 ? '推广收益余额不足：还有 '.number_format($pending / 100, 2).' 元的提现在等平台复核' : '推广收益余额不足', 402,
-                    ['available_cents' => $available, 'pending_cents' => $pending, 'withdrawable_cents' => max(0, $available - $pending)]);
-            }
-
-            return [$refunds->refund($cid, $code, $amount, $key, '推广收益提现到企业余额（伙伴主体 '.$sid.'）', $sid), $available, $pending];
-        });
-        $audit->log($r, 'commission.withdraw_requested', 'subject', $sid, ['available_cents' => $available, 'pending_cents' => $pending], ['amount_cents' => $amount, 'result' => $res['status'] ?? null]);
+        $res = $refunds->refund($cid, $code, (int) $in['amount_cents'], $key, '推广收益提现到企业余额（伙伴主体 '.$sid.'）', $sid);
+        $audit->log($r, 'commission.withdraw_requested', 'subject', $sid, ['available_cents' => $available], ['amount_cents' => (int) $in['amount_cents'], 'result' => $res['status'] ?? null]);
 
         return Api::ok(['status' => $res['status'] ?? 'UNKNOWN', 'admin_request_id' => $res['admin_request_id'] ?? null, 'amount_cents' => (int) $in['amount_cents']]);
     }

@@ -110,6 +110,7 @@ function isSafeRichTextAttrUrl(attr: string, value: string): boolean {
 
 /**
  * 富文本（wangEditor）内容里危险地址的定点清除（Z-172）。
+ * 已停用：富文本一律改用 ./jdy2-rich-html 的 jdy2SanitizeRichHtml（S05-03），这里只为方便回退而保留，不要再引用。
  *
  * 为什么不整段过 DOMPurify：编辑器对 v-model 是双向的，整段重排后的 HTML 和编辑器自己吐出来的
  * 不一定逐字相同，会来回触发更新。这里只在「确实有危险地址」时才改字符串，改完就不再命中，

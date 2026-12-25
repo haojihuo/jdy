@@ -154,14 +154,6 @@ class Jdy2OpsPermGatewayTest extends TestCase
         $this->assertSame(['ops:system:staff:edit', false], Jdy2OpsPerm::lookup('ops/staff/4/disable', false));
         $this->assertSame([Jdy2OpsPerm::UNMAPPED, false], Jdy2OpsPerm::lookup('platform/zz-not-registered', true));
         $this->assertSame([null, false], Jdy2OpsPerm::lookup('forms/1', true), '业务接口不归 ops.perm 管');
-        // R18 / RT1 补测：资金审核岗的成员只有能批退款的人能改（过渡角色不能把自己加进去批提现）；别的岗位照旧
-        $this->assertSame(['ops:finance:refund:approve', false], Jdy2OpsPerm::lookup('partner/admin/flow/review-posts/PARTNER_REVIEW', false));
-        $this->assertSame(['ops:finance:refund:approve', false], Jdy2OpsPerm::lookup('partner/admin/flow/review-posts/partner_review/', false));
-        $this->assertSame(['ops:partner:flow:edit', false], Jdy2OpsPerm::lookup('partner/admin/flow/review-posts/CERT_REVIEW', false));
-        $this->assertSame(['ops:partner:flow:edit', false], Jdy2OpsPerm::lookup('partner/admin/flow/review-posts/PARTNER_REVIEW_X', false));
-        $this->assertSame(['ops:partner:flow:view', false], Jdy2OpsPerm::lookup('partner/admin/flow/review-posts/PARTNER_REVIEW', true));
-        $this->assertSame(['ops:finance:refund:approve', false], Jdy2OpsPerm::lookup('billing/admin/refunds/9/approve', false));
-        $this->assertSame(['ops:finance:transfer:approve', false], Jdy2OpsPerm::lookup('billing/admin/transfers/BT1/approve', false));
 
         $r = Request::create('/api/v1/zz/whatever');
         $r->attributes->set('jdy2_ops_rule_perm', 'ops:system:log:view');
@@ -362,10 +354,7 @@ class Jdy2OpsPermGatewayTest extends TestCase
         $this->opsReply = ['status' => 422, 'body' => ['code' => 'LAST_SUPER', 'message' => 'x']];
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/me')->assertStatus(422)->assertJsonPath('code', 'LAST_SUPER');
         $this->opsReply = ['status' => 200, 'body' => ['code' => 'OK']];
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/staff/..%2Fx')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/staff/..%2Fx')->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/staff/..%2Fx')->assertStatus(400);
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/nope')->assertStatus(404);
         config(['jdy2_ops.gateway_token' => '']);
         $this->withHeaders(self::AUTH)->getJson('/api/v1/ops/me')->assertStatus(503);

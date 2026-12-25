@@ -8,6 +8,7 @@ use App\Models\AiGenBlueprint;
 use App\Publish\Sync\SyncIncompleteException;
 use App\Models\AiGenSession;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -59,6 +60,35 @@ class BlueprintRepository
 
         // 正式版本一落库，半成品就没有存在的理由了
         $this->clearWorking($session);
+
+        return $record;
+    }
+
+    /** 「平台真实样子」快照占用的版本号：每个会话最多一份，不进版本历史，永远不会被当成最新一版 */
+    public const SNAPSHOT_VERSION = 0;
+
+    /**
+     * 存「平台真实样子」的快照（见 Import\AsBuilt）。
+     *
+     * 它不是客户改出来的一版，所以不走 save()：不占版本号、不清工作蓝图、撤回也碰不到它。
+     *
+     * @param  array<string, mixed>  $blueprint
+     */
+    public function saveSnapshot(AiGenSession $session, array $blueprint, ?int $createdBy = null): AiGenBlueprint
+    {
+        $record = AiGenBlueprint::query()->updateOrCreate(
+            ['session_id' => $session->id, 'version' => self::SNAPSHOT_VERSION],
+            [
+                'stage' => Stage::Import->value,
+                'source' => 'system',
+                'blueprint_json' => $blueprint,
+                'diff_json' => null,
+                'confirmed' => false,
+                'created_by' => $createdBy,
+            ],
+        );
+        // 系统卡片的摘要按蓝图编号缓存，这一份会原地更新
+        Cache::forget('ai:system-card:'.$record->id);
 
         return $record;
     }
@@ -153,6 +183,7 @@ class BlueprintRepository
     {
         return AiGenBlueprint::query()
             ->where('session_id', $session->id)
+            ->where('version', '>', self::SNAPSHOT_VERSION)
             ->orderByDesc('version')
             ->get(['id', 'stage', 'version', 'source', 'confirmed', 'diff_json', 'created_by', 'created_at']);
     }

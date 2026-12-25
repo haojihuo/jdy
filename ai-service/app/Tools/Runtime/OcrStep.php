@@ -24,7 +24,7 @@ class OcrStep
 
     /**
      * @param  array{mime: string, base64: string}  $image
-     * @return array{values: array<string, mixed>, model: string}
+     * @return array{values: array<string, mixed>, model: string, warnings: list<string>}
      *
      * @throws ToolException
      */
@@ -35,14 +35,19 @@ class OcrStep
          * OCR 没配置 / 调用失败时预留被释放，等于「只预留不计」。billing 不可用时放行，用量记待补账。
          */
         $r = $ctx->companyId > 0
-            ? $this->billing->metered($ctx->companyId, 'ocr_calls', 1.0, 'ocr:'.$run->id.':'.bin2hex(random_bytes(8)),
+            ? \App\Billing\ChargeScope::metered($this->billing, $ctx->companyId, 'ocr_calls', 1.0, 'ocr:'.$run->id.':'.bin2hex(random_bytes(8)),
                 fn (): array => $this->ocr->recognize($template, ['mime' => $image['mime'], 'base64' => $image['base64']]),
                 false, $ctx->userId, ['ref_type' => 'tool_run', 'ref_id' => $run->id, 'detail' => ['template' => $template]])
             : $this->ocr->recognize($template, ['mime' => $image['mime'], 'base64' => $image['base64']]);
         $model = 'tencent-ocr:'.$template;
         $this->charge($ctx, $run, $model);
 
-        return ['values' => $r['values'], 'model' => $model];
+        if (ResultChecks::on() && array_filter($r['values'], static fn ($v): bool => ! ResultChecks::empty($v)) === []) {
+            // 一项都没认出来 = 没做成，刚记的账由 ChargeScope 冲回
+            throw ToolException::photo('照片上没有认出内容，请重拍一张清楚的');
+        }
+
+        return ['values' => $r['values'], 'model' => $model, 'warnings' => $r['warnings'] ?? []];
     }
 
     private function charge(RunContext $ctx, AiToolRun $run, string $model): void
@@ -71,7 +76,7 @@ class OcrStep
             ]);
             Cache::forget(QuotaService::usedCacheKey($ctx->companyId, QuotaService::period($now)));
         } catch (Throwable $e) {
-            Log::error('ai_tool.ocr_charge_failed', ['run_id' => $run->id, 'error' => $e->getMessage()]);
+            Log::error('ai_tool.ocr_charge_failed', ['run_id' => $run->id, 'error' => ErrorText::log($e)]);
         }
     }
 }

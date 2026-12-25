@@ -40,8 +40,7 @@ export function getSubformSpecialSettings(field) {
 		addable: ss.addable !== false,
 		deletable: ss.deletable !== false,
 		addButtonText: String(ss.addButtonText ?? '').trim() || '新增一行',
-		// 控件自带的默认提示（拖拽左侧控件到这里…）是给设计人员看的，填单人不该看到
-		emptyText: String(ss.emptyText ?? '').trim().replace(/^拖拽左侧控件[\s\S]*$/, '') || '暂无子表数据',
+		emptyText: String(ss.emptyText ?? '').trim() || '暂无子表数据',
 		defaultRows: Math.max(1, Math.floor(toOptionalNumber(ss.defaultRows) ?? 1)),
 		minRows: Math.max(1, Math.floor(toOptionalNumber(ss.minRows) ?? 1)),
 		maxRows: (() => {

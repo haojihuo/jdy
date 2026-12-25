@@ -26,6 +26,12 @@ return [
     'external_connect_timeout' => max(1, (int) env('DF_EXTERNAL_CONNECT_TIMEOUT', 5)),
     'connection_test_per_minute' => max(1, (int) env('DF_CONNECTION_TEST_PER_MINUTE', 20)),
 
+    // 公共空间的 app_id：数据工厂页面（VITE_DF_APP_ID）和 AI 搭建（DF_APP_ID）固定用的那个，三处要一致
+    'shared_app_id' => max(1, (int) env('DF_SHARED_APP_ID', 1)),
+    // XL：公共空间里没用到任何表单的东西（空白流、上传的文件、外部连接）只给建的人和企业超管。
+    // 会让现在能用的一部分管理员看不到，所以缺省关（老样子：有数据工厂菜单的管理员都能用）
+    'shared_owner_guard' => filter_var(env('DF_SHARED_OWNER_GUARD', false), FILTER_VALIDATE_BOOL),
+
     // 定时刷新最小间隔（分钟）
     'schedule_min_minutes' => max(1, (int) env('DF_SCHEDULE_MIN_MINUTES', 5)),
     // 公式长度 / 括号嵌套深度上限

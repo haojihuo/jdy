@@ -43,7 +43,7 @@ class InstanceWriteState
                 ->where('version', $readVersion)
                 ->update([
                     'version' => DB::raw('`version` + 1'),
-                    'updated_at' => now(),
+                    'updated_at' => GuardedInstanceWrite::nextUpdatedAt($conn), // jdy2-auto: 只往前走，不会拨回到别人手里拿着的那一秒
                 ]);
         } catch (\Throwable $e) {
             Log::warning('forms.instance_version_claim_failed', ['table' => $indexTable, 'error' => $e->getMessage()]);
@@ -52,6 +52,21 @@ class InstanceWriteState
         }
 
         return $affected > 0;
+    }
+
+    /**
+     * jdy2-rowver：不走整单保存、单独改内容的（加 / 改 / 删一行明细、文档回写），动手之前先把版本号加一。
+     *
+     * 整单保存是先读单子、检查、再抢版本：这中间有人单独改了一行，版本号不变就抢得到，接着用打开时的明细把那一行盖掉。
+     * 要在写内容之前加：加在后面，写完到加上之间还是抢得到。updated_at 一起往前走，写完以后调用方照旧再走一次。
+     */
+    public static function bump(string $conn, string $indexTable, object $idx): void
+    {
+        $set = ['updated_at' => GuardedInstanceWrite::nextUpdatedAt($conn)];
+        if (property_exists($idx, 'version') || self::addVersionColumn($conn, $indexTable)) {
+            $set['version'] = DB::raw('`version` + 1');
+        }
+        DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update($set);
     }
 
     private static function addVersionColumn(string $conn, string $indexTable): bool

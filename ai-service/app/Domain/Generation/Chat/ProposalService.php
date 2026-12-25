@@ -1160,6 +1160,8 @@ class ProposalService
         foreach (self::summaryOnly($proposal, $planItems, $after) as $line) {
             $kept[] = $line;
         }
+        // E4：@ 了人却没设成审批人 / 抄送人的，照实说
+        array_push($kept, ...\App\Domain\Composer\MentionWishes::unmet((int) $proposal->session_id, (string) $proposal->instruction, $after));
         $report['reply'] = self::rewriteUnmet((string) $report['reply'], $kept);
         $report['audit']['unmet'] = array_values(array_unique($kept));
         $report['audit']['promises_unmet'] = array_values(array_filter($kept, static fn (string $l): bool => str_starts_with($l, '方案里答应的「') || (str_starts_with($l, '方案里的「') && $nothing)));

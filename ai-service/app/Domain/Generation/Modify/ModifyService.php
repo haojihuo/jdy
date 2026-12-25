@@ -525,7 +525,8 @@ class ModifyService
         return [
             'instruction' => $instruction,
             // 已发布的系统：转审批这类改栏目类型的操作补丁器会直接拦，提示词按这个说清楚
-            'published' => $session->phaseOrDerived()->isPublished(),
+            'published' => self::built($session),
+            'publish_facts' => \App\Domain\Generation\Publishing\PublishFacts::forPrompt($session),
             'ai_tools_text' => ToolCatalog::promptText($tools ?? $this->toolsFor($session)),
             'app_name' => $current->appName(),
             'columns_text' => $this->columnsText($current),
@@ -1012,6 +1013,15 @@ class ModifyService
         $approvers = \App\Domain\Generation\Followthrough\ApproverFields::requireTopLevel($patched['blueprint'], $current);
         // 复测 F22（HK22 · 审批不可绕过）：没有新设必填、只是关掉「默认本人 / 可选自己」或分档项设必填时，也要收下
         $patched['blueprint'] = $approvers['blueprint'];
+        // 2026-12-25：首次生成时打过标记的系统，对话里新加的审批步骤也补上可填项、暂停、退回；以前生成的系统原样返回
+        $steps = \App\Domain\Generation\Followthrough\StepDefaults::apply($patched['blueprint'], $current);
+        $patched['blueprint'] = $steps['blueprint'];
+        foreach ($steps['notes'] as $n) {
+            if ($n['level'] === \App\Domain\Generation\Contract\ValidationIssue::WARNING) {
+                $programNotes = trim($programNotes."\n".$n['message']);
+                $reply = trim($reply."\n".$n['message']);
+            }
+        }
         if ($approvers['labels'] !== []) {
             $line = '审批改成按单子上选的人审，「'.implode('」「', $approvers['labels']).'」设成了必填：空着的话平台会自动跳过这一步（等于没人审就通过）。';
             $programNotes = trim($programNotes."\n".$line);
@@ -1195,7 +1205,14 @@ class ModifyService
 
     private function published(): bool
     {
-        return $this->bound?->phaseOrDerived()->isPublished() ?? false;
+        return $this->bound !== null && self::built($this->bound);
+    }
+
+    /** 已发布，或发布到一半（表单已经建进系统了）：都不能再把普通单据转成要审批的 */
+    private static function built(AiGenSession $session): bool
+    {
+        return $session->phaseOrDerived()->isPublished()
+            || \App\Domain\Generation\Publishing\PublishGap::of($session) !== null;
     }
 
     // ---------- 硬要求核对 ----------
@@ -1854,6 +1871,7 @@ class ModifyService
                 'deptLeader' => '第 '.($approver['deptLeaderLevel'] ?? 1).' 级主管',
                 'memberField' => '人员字段「'.($approver['memberFieldLabel'] ?? '').'」',
                 'initiator' => '发起人',
+                'member' => '指定成员：'.\App\Domain\Composer\MentionApprover::describe($approver),
                 default => $mode,
             };
 

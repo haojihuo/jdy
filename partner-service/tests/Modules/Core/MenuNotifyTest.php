@@ -71,6 +71,63 @@ class MenuNotifyTest extends CoreTestCase
         $this->assertNotContains('partner-center_pool', $items);
     }
 
+    /** 刚申请 / 撤回 / 分工变化后立即重拉菜单，不能拿到 60 秒内的旧结果；别的企业的缓存不受影响 */
+    public function test_menu_cache_follows_membership_and_staff_changes(): void
+    {
+        $this->assertFalse($this->menu(100, 10)['partner_center']['visible']);   // 先进缓存
+        $this->assertFalse($this->menu(200, 20)['partner_center']['visible']);
+        $lc = app(\App\Modules\Core\Services\PartnerLifecycle::class);
+        $sid = $lc->ensureSubject(100, null, 'ENTERPRISE', '测试企业');
+        $mid = $lc->createApplication($sid, 'PARTNER', 'PT_BASIC', ['operator_id' => 10]);
+
+        $items = $this->menu(100, 10)['partner_center']['items'];
+        $this->assertContains('partner-center_overview', $items);
+        $this->assertNotContains('partner-center_score', $items, '入驻中不能给已入驻才有的页面');
+        // 普通员工仍然看不到；被指派后立刻看到；撤掉后立刻看不到
+        $this->assertFalse($this->menu(100, 77, 'member')['partner_center']['visible']);
+        DB::table('pt_company_staff')->insert(['company_id' => 100, 'user_id' => 77, 'role' => 'PARTNER_ADMIN', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertTrue($this->menu(100, 77, 'member')['partner_center']['visible']);
+        DB::table('pt_company_staff')->where('company_id', 100)->delete();
+        $this->assertFalse($this->menu(100, 77, 'member')['partner_center']['visible']);
+
+        // 别的企业还在用自己的缓存（没有重算）
+        $before = DB::table('pt_subjects')->count();
+        DB::enableQueryLog();
+        $this->assertFalse($this->menu(200, 20)['partner_center']['visible']);
+        $this->assertLessThanOrEqual(3, count(DB::getQueryLog()), '命中缓存时只查指纹');
+        DB::disableQueryLog();
+        $this->assertSame($before, DB::table('pt_subjects')->count());
+
+        $lc->withdraw($mid, '测试撤回', 10);
+        $this->assertFalse($this->menu(100, 10)['partner_center']['visible'], '撤回后伙伴中心立即收回');
+    }
+
+    public function test_gateway_is_told_only_about_the_changed_company(): void
+    {
+        config(['delegation.gateway_url' => 'http://gw.test']);
+        Http::fake(['gw.test/*' => Http::response(['code' => 'OK'])]);
+        $lc = app(\App\Modules\Core\Services\PartnerLifecycle::class);
+        $mid = $lc->createApplication($lc->ensureSubject(100, null, 'ENTERPRISE', '测试企业'), 'PARTNER', 'PT_BASIC', ['operator_id' => 10]);
+        $lc->withdraw($mid, '测试撤回', 10);
+        $sent = Http::recorded(fn ($r) => str_contains($r->url(), 'gw.test/api/v1/internal/jdy2/partner/menu-changed'));
+        $this->assertGreaterThanOrEqual(2, $sent->count(), '申请、撤回各至少一次');
+        foreach ($sent as [$r]) {
+            $this->assertSame(['company_id' => 100], $r->data());
+            $this->assertTrue($r->hasHeader('X-Partner-Internal-Token', 'test-internal-token'));
+        }
+    }
+
+    public function test_gateway_down_does_not_break_application(): void
+    {
+        config(['delegation.gateway_url' => 'http://gw.test']);
+        Http::fake(['gw.test/*' => fn () => throw new \Illuminate\Http\Client\ConnectionException('down')]);
+        $lc = app(\App\Modules\Core\Services\PartnerLifecycle::class);
+        $mid = $lc->createApplication($lc->ensureSubject(100, null, 'ENTERPRISE', '测试企业'), 'PARTNER', 'PT_BASIC', ['operator_id' => 10]);
+        $this->assertGreaterThan(0, $mid);
+        $this->assertSame(0, DB::table('pt_events')->where('type', 'like', 'membership.%')->where('status', 'FAILED')->count());
+        $this->assertTrue($this->menu(100, 10)['partner_center']['visible']);
+    }
+
     public function test_notify_merge_and_unconfigured_channels(): void
     {
         $n = app(Notifier::class);
@@ -93,70 +150,6 @@ class MenuNotifyTest extends CoreTestCase
         $this->artisan('partner:notify-dispatch')->assertSuccessful();
         $this->assertSame('SENT', DB::table('pt_notify_outbox')->value('status'));
         Http::assertSent(fn ($r) => str_contains($r->url(), 'crontab.test/inbox') && $r->hasHeader('X-Internal-Service-Token'));
-    }
-
-    /** 收件箱接口的校验规则（server/crontab-patches/partner-notify-files）：标题、正文非空，链接为空或以 / 开头 */
-    private function assertInboxAccepts(object $row): void
-    {
-        $this->assertNotSame('', trim((string) $row->title), $row->event);
-        $this->assertNotSame('', trim((string) $row->content), $row->event);
-        $this->assertNotSame($row->event, $row->title);
-        $this->assertStringNotContainsString('{', $row->title.$row->content, $row->event);
-        $this->assertDoesNotMatchRegularExpression('#^[^/]|^//|[\s\\\\]#', (string) $row->link, $row->event);
-    }
-
-    /** 代码里用到的每个事件（不带 title / content、也没有模板时）都要有能发出去的专属文案 */
-    public function test_every_event_has_deliverable_default_text(): void
-    {
-        $events = ['flow.approved', 'flow.rejected', 'flow.withdrawn', 'flow.terminated', 'flow.expired', 'flow.discarded', 'coop.accepted', 'coop.rejected', 'coop.need_info', 'coop.declined', 'coop.confirmed'];
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path('Modules/Coop'), \FilesystemIterator::SKIP_DOTS)) as $f) {
-            preg_match_all("/(?:toPartner|toCompany|->notify)\\([^;]*?'((?:coop|chat)\\.[a-z_]+)'/s", (string) file_get_contents($f->getPathname()), $m);
-            $events = array_merge($events, $m[1]);
-        }
-        $events = array_diff(array_unique($events), ['coop.homepage_draft_ready']);
-        $this->assertGreaterThan(30, count($events));
-        foreach ($events as $e) {
-            app(Notifier::class)->notify($e, [['company_id' => 100, 'user_id' => 10]], ['link' => 'partner-join?no=1', 'reason' => '', 'ref' => $e]);
-        }
-        $rows = DB::table('pt_notify_outbox')->get();
-        $this->assertCount(count($events), $rows);
-        foreach ($rows as $r) {
-            $this->assertInboxAccepts($r);
-            $this->assertNotSame('合作伙伴通知', $r->title, $r->event.' 缺默认文案');
-            $this->assertSame('/partner-join?no=1', $r->link);
-        }
-    }
-
-    public function test_default_text_uses_vars_and_links_are_normalised(): void
-    {
-        $D = \App\Modules\Core\Services\NotifyDefaults::class;
-        $this->assertStringContainsString('示例公司', $D::text('coop.new_lead_assigned', ['company_name' => '示例公司', 'due_at' => '2026-12-13 15:29:00'])[1]);
-        $this->assertSame('伙伴主页审核未通过', $D::text('coop.profile_review_result', ['result' => 'rejected', 'reasons' => ['logo' => '不清晰']])[0]);
-        $this->assertStringContainsString('不清晰', $D::text('coop.profile_review_result', ['result' => 'rejected', 'reasons' => ['logo' => '不清晰']])[1]);
-        $this->assertSame('/partner-center/memberships?id=3', $D::link('partner-center_memberships?id=3'));
-        $this->assertSame('/partner-center/pool?tab=new_x', $D::link('/partner-center/pool?tab=new_x'));
-        $this->assertSame('/platform-manage/partner-reviews?instance=A_B', $D::link('platform-manage_partner-reviews?instance=A_B'));
-        foreach (['https://evil.example/x', '//evil.example', 'javascript:alert(1)', "/a b", '/a\\b', ''] as $bad) {
-            $this->assertSame('', $D::link($bad), $bad);
-        }
-    }
-
-    public function test_user_with_several_roles_gets_one_copy(): void
-    {
-        config(['partner.notify.inbox_url' => 'http://crontab.test/inbox']);
-        Http::fake(['crontab.test/*' => Http::response(['ok' => true])]);
-        foreach (['COOP_MANAGER', 'PARTNER_ADMIN'] as $role) {
-            DB::table('pt_company_staff')->insert(['company_id' => 100, 'user_id' => 88, 'role' => $role, 'created_at' => now(), 'updated_at' => now()]);
-        }
-        $to = [['company_id' => 100, 'role' => 'COOP_MANAGER'], ['company_id' => 100, 'role' => 'PARTNER_ADMIN']];
-        app(Notifier::class)->notify('coop.new_lead_recalled', $to, ['lead_id' => 1, 'ref' => 'l1']);
-        app(Notifier::class)->notify('coop.new_lead_recalled', $to, ['lead_id' => 2, 'ref' => 'l2']);
-        $this->artisan('partner:notify-dispatch')->assertSuccessful();
-        $users = DB::table('pt_notify_outbox')->whereNotNull('parent_id')->get()->groupBy('user_id');
-        $this->assertNotEmpty($users);
-        foreach ($users as $rows) {
-            $this->assertCount(2, $rows); // 两条不同的线索各一条，不因身兼两个角色翻倍
-        }
     }
 
     public function test_todo_lifecycle_via_api(): void

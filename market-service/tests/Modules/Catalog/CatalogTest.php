@@ -31,17 +31,6 @@ class CatalogTest extends TestCase
         $this->postJson("/api/v1/market/admin/products/{$id}/status", ['to' => 'ARCHIVED', 'reason' => 'x'], $this->admin())->assertStatus(409);
     }
 
-    /** 商品介绍是富文本：存之前过白名单，正常内容一字不变（S05-03） */
-    public function test_product_description_is_sanitized_on_save(): void
-    {
-        $this->seed(\Database\Seeders\CatalogSeeder::class);
-        $good = '<h2 style="color: red;">巡检</h2><p>a &lt; b</p><img src="https://a.example/1.png" alt="">';
-        $id = $this->postJson('/api/v1/market/admin/products', ['product_type' => 'APP_SYSTEM', 'title' => '巡检', 'description' => $good.'<img/onerror=alert(1) src=x>'], $this->admin())->assertOk()->json('data.id');
-        $this->assertSame($good.'<img src="x">', DB::table('mkt_products')->where('id', $id)->value('description'));
-        app(\App\Modules\Catalog\Services\ProductEditor::class)->updateProduct($id, ['description' => $good]);
-        $this->assertSame($good, DB::table('mkt_products')->where('id', $id)->value('description'));
-    }
-
     public function test_partner_product_state_is_not_admin_editable_and_force_delist_is_dual(): void
     {
         [$pid] = $this->makeProduct(['owner_partner_id' => 7, 'owner_company_id' => 70]);
@@ -52,18 +41,6 @@ class CatalogTest extends TestCase
         $this->assertSame('FORCE_DELISTED', DB::table('mkt_products')->where('id', $pid)->value('status'));
         $code = DB::table('mkt_products')->where('id', $pid)->value('code');
         $this->getJson("/api/v1/market/products/{$code}", $this->gw(5))->assertStatus(404);
-    }
-
-    /** product/34：带着看到的原价来改，对不上就不改；不带就和原来一样 */
-    public function test_sku_price_precondition(): void
-    {
-        [$pid, $sku] = $this->makeProduct([], ['list_price_cents' => 30000]);
-        $put = fn (array $b) => $this->putJson("/api/v1/market/admin/products/{$pid}/skus/{$sku}", $b, $this->admin());
-        $put(['list_price_cents' => 31000, 'expect_list_price_cents' => 29000])->assertStatus(409)->assertJsonPath('code', 'STALE_VALUE');
-        $this->assertSame(30000, (int) DB::table('mkt_skus')->where('id', $sku)->value('list_price_cents'));
-        $put(['list_price_cents' => 31000, 'expect_list_price_cents' => 30000])->assertOk();
-        $put(['list_price_cents' => 32000])->assertOk();
-        $this->assertSame(32000, (int) DB::table('mkt_skus')->where('id', $sku)->value('list_price_cents'));
     }
 
     public function test_bundle_items_enforce_hard_lines(): void

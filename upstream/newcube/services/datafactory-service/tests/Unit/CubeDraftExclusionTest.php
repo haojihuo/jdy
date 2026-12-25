@@ -15,6 +15,7 @@ class CubeDraftExclusionTest extends TestCase
     {
         config(['datafactory.forms_url' => 'http://forms.test']);
         Http::fake([
+            '*/system-apps/states' => Http::response(['closed' => [], 'gone' => []]),
             'forms.test/api/v1/forms/designer/definitions*' => Http::response([
                 'definition' => ['id' => 9, 'title' => '订单'],
                 'schema' => ['fieldSchema' => [

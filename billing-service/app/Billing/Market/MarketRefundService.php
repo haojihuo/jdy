@@ -5,27 +5,34 @@ namespace App\Billing\Market;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\TwoPerson;
 use App\Billing\WalletService;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 /**
  * 市场订单退款（product/15 MH3；M1 §5.3、§5.6；14 §3.10）。
  *
  *   - 按行部分退：请求给 lines[{line_no, amount_cents}]（或只给 amount_cents，按各行剩余可退额比例拆）；每行累计退款 ≤ 该行实付分摊。
- *   - 按支付构成原路退：每行付款时已经记了「现金 / 赠送金 / 钱包」三份，退款按该行剩余的三份比例拆（最大余数法），
+ *   - 按支付构成退回企业余额：每行付款时已经记了「现金 / 赠送金 / 钱包」三份，退款按该行剩余的三份比例拆（最大余数法），
  *     现金回现金、赠送金回赠送金、预存款回预存款（不会变成现金）。
  *   - 双人审核（沿用退款双人，M1 §5.6「billing 退款双人审核通过」）：发起（market 带 operator_id）→ 另一个人审批。
  *     · market 已在自己那边做完双人（带了 approver_id 且 ≠ operator_id）：建单即执行；
  *     · 否则挂 PENDING，平台在 billing 端 /billing/admin/market-refunds/{no}/approve 审批（审批人 ≠ 发起人，系统发起的也要人批）。
+ *   - 售后退款和自动退款，批准时、记账前各去 market 核对一次（按「安装失败」退的要重查安装记录）；核对不通过或问不到，单子留在待审、不动钱。驳回不用核对。
  *   - 审批通过才记账：借 平台收入 贷 企业现金 / 赠送金 / 类型化钱包（biz_type = MARKET_REFUND），并回调 market REFUNDED（带行号）。
  *     结算冲回不在这里做：是否冲伙伴（平台 / 安装器原因不冲）由 market 判断后调 settlement-items/reverse。
  *   - 幂等：idempotency_key 唯一，重放返回同一张（换金额 409 IDEMPOTENCY_CONFLICT）。
  */
 class MarketRefundService
 {
+    /** 要去 market 核对的退款来源：售后、安装失败自动退款、平台特批、先行赔付（后两种要核对应用已经卸载干净） */
+    private const VERIFY_KINDS = ['AFTERSALE', 'AUTO', 'SPECIAL', 'COMPENSATION'];
+
+    private const VERIFY_TIMEOUT = 20;
+
     public function __construct(
         private readonly WalletService $wallets,
         private readonly MarketOrderService $orders,
@@ -43,8 +50,8 @@ class MarketRefundService
         if ($existing !== null) {
             return $this->replay($existing, $order, $in);
         }
-        if ($approver > 0) { // 带审批人的是平台两个人在市场端审过的：两个人都要登记过；系统发起（0）的只有审批人
-            TwoPerson::assertPair($operator, $approver, BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人'), $operator === 0);
+        if ($approver > 0 && self::samePerson($approver, $operator)) {
+            throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
         }
         try {
             $refund = DB::transaction(function () use ($order, $in, $idem, $operator) {
@@ -191,6 +198,12 @@ class MarketRefundService
         if ($reviewer <= 0) {
             throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '审批人不能为空');
         }
+        if ($approve) {
+            $pre = DB::table('market_refunds')->where('refund_no', $refundNo)->first();
+            if ($pre !== null && $pre->status === 'PENDING' && ! self::samePerson((int) $pre->requested_by, $reviewer)) {
+                $this->verifyWithMarket($pre);
+            }
+        }
         $refund = DB::transaction(function () use ($refundNo, $approve, $reviewer, $note) {
             $f = DB::table('market_refunds')->where('refund_no', $refundNo)->lockForUpdate()->first();
             if ($f === null) {
@@ -202,17 +215,14 @@ class MarketRefundService
                 }
                 throw BillingException::conflict('STATE_CONFLICT', '退款单已处理', ['state' => $f->status, 'allowed' => ['PENDING']]);
             }
-            // 发起人可能是买家、服务商或系统，不要求是员工；平台的人发起（裁定、终止）时，market-service 在发起那一步已经要求登记过
-            $same = BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
-            if ($approve) {
-                TwoPerson::assertPair((int) $f->requested_by, $reviewer, $same, true);
-            } elseif (TwoPerson::same((int) $f->requested_by, $reviewer)) {
-                throw $same;
+            if (self::samePerson((int) $f->requested_by, $reviewer)) {
+                throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '发起人和审批人必须是不同的人');
             }
             $o = DB::table('orders')->where('order_no', $f->order_no)->lockForUpdate()->first();
             $parts = json_decode((string) $f->lines, true) ?: [];
             $txn = null;
             if ($approve) {
+                $this->verifyWithMarket($f); // 等锁的时候情况可能又变了：动钱前再查一次，不通过就整笔回滚
                 $legs = [[Accounts::REVENUE, 'D', (int) $f->amount_cents], [Accounts::CASH, 'C', (int) $f->cash_cents], [Accounts::GIFT, 'C', (int) $f->gift_cents]];
                 if ((int) $f->typed_cents > 0) {
                     // MD 安全复核（资金口径，P1）：预存款付款时用到的「钱包赠送子余额」(TYPED_GIFT) 必须退回赠送子余额，
@@ -254,6 +264,41 @@ class MarketRefundService
         $this->outbox->flush($refund->order_no);
 
         return $this->present($refund, false);
+    }
+
+    /** 按员工判断，不只比账号：同一个人有两个员工编号也认得出来（packages/jdy-ops-client） */
+    private static function samePerson(int $a, int $b): bool
+    {
+        return $a === $b || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same($a, $b));
+    }
+
+    /** 问 market 这笔退款现在还能不能退；只有明确回答「可以」才放行 */
+    private function verifyWithMarket(object $f): void
+    {
+        if (! in_array((string) $f->reason_kind, self::VERIFY_KINDS, true)) {
+            return;
+        }
+        $base = MarketOutbox::marketBase();
+        $token = (string) config('billing.market.callback_token');
+        $down = static fn () => new BillingException('REFUND_VERIFY_UNAVAILABLE', '现在核对不了这笔退款，单子还在待审，请稍后再批', 503, ['refund_no' => $f->refund_no]);
+        if ($base === '' || $token === '') {
+            throw $down();
+        }
+        try {
+            $res = Http::timeout(self::VERIFY_TIMEOUT)->connectTimeout(3)->acceptJson()->withHeaders(['X-Market-Internal-Token' => $token])
+                ->post($base.'/api/v1/internal/market/refunds/verify', ['refund_key' => (string) $f->idempotency_key, 'amount_cents' => (int) $f->amount_cents]);
+        } catch (ConnectionException) {
+            throw $down();
+        }
+        $j = $res->json();
+        $d = is_array($j) && is_array($j['data'] ?? null) ? $j['data'] : [];
+        if ($res->successful() && ($d['ok'] ?? false) === true && ($d['refund_key'] ?? null) === $f->idempotency_key && (int) ($d['amount_cents'] ?? 0) === (int) $f->amount_cents) {
+            return;
+        }
+        if ($res->status() === 409 && is_string($j['code'] ?? null)) {
+            throw BillingException::conflict((string) $j['code'], '不能批准：'.mb_substr((string) ($j['message'] ?? '核对没有通过'), 0, 300), ['refund_no' => $f->refund_no]);
+        }
+        throw $down();
     }
 
     /**

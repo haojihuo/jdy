@@ -8,7 +8,6 @@ use App\Modules\Flow\Ports\CorePort;
 use App\Modules\Flow\Runtime\Engine;
 use App\Modules\Flow\Runtime\PaymentService;
 use App\Modules\Flow\Runtime\ReviewService;
-use App\Modules\Flow\Support\AgreementText;
 use App\Modules\Flow\Support\J;
 use Illuminate\Support\Facades\DB;
 
@@ -45,7 +44,6 @@ class InstancePresenter
             'instance_no' => $i->instance_no, 'purpose' => $i->purpose, 'purpose_name' => NodeTypes::PURPOSES[$i->purpose] ?? $i->purpose,
             'role_type_code' => $i->role_type_code, 'role_type_name' => $this->core->roleType((string) $i->role_type_code)['name'] ?? $i->role_type_code,
             'from_plan_code' => $i->from_plan_code, 'to_plan_code' => $i->to_plan_code,
-            'from_plan_name' => $i->from_plan_code ? ($this->core->plan((string) $i->from_plan_code)['name'] ?? $i->from_plan_code) : null,
             'to_plan_name' => $i->to_plan_code ? ($this->core->plan((string) $i->to_plan_code)['name'] ?? $i->to_plan_code) : null, 'membership_id' => $i->membership_id ? (int) $i->membership_id : null,
             'company_id' => (int) $i->company_id, 'flow_code' => $i->flow_code, 'flow_version' => (int) $i->flow_version,
             'status' => $i->status, 'status_name' => self::STATUS_NAMES[$i->status] ?? $i->status,
@@ -78,6 +76,7 @@ class InstancePresenter
             'set_code' => $snap['set_code'] ?? null, 'set_name' => $snap['set_name'] ?? null, 'passed' => (bool) ($snap['passed'] ?? true),
             'evaluated_at' => $snap['evaluated_at'] ?? null, 'items' => $snap['items'] ?? [],
         ];
+        $out['reject_comment'] = $i->status === 'rejected' ? self::rejectComment((int) $i->id) : null;
         $out['can_withdraw'] = in_array($i->status, ['draft', 'running', 'suspended'], true);
         $out['company'] = $this->company($i);
         $out['applicant'] = $i->applicant_user_id ? ['id' => (int) $i->applicant_user_id, 'name' => $this->userNames([(int) $i->applicant_user_id])[(int) $i->applicant_user_id] ?? null] : null;
@@ -101,6 +100,33 @@ class InstancePresenter
         }
 
         return $out;
+    }
+
+    /** 审核人驳回时写的意见（平台端填写框注明「企业可见」）；超时自动驳回等没有意见的返回 null */
+    public static function rejectComment(int $instanceId): ?string
+    {
+        $c = trim((string) DB::table('pf_tasks')->where('instance_id', $instanceId)->where('action', 'reject')->orderByDesc('acted_at')->orderByDesc('id')->value('comment'));
+
+        return $c === '' ? null : $c;
+    }
+
+    /**
+     * 企业最近一次被驳回的申请：原因 + 何时可再申请，给头像入口、申请页提前说明。
+     * 冷却按「企业 + 角色 + 用途」算（Engine::start），这里只看首次入驻，同一口径。
+     *
+     * @return array{instance_no:string, role_type_code:string, reason:?string, reapply_at:?string, cooling:bool}|null
+     */
+    public static function lastRejection(int $companyId): ?array
+    {
+        $i = DB::table('pf_instances')->where('company_id', $companyId)->where('purpose', 'onboard')->orderByDesc('id')->first();
+        if ($i === null || $i->status !== 'rejected') {
+            return null;
+        }
+        $until = $i->cooldown_until ? strtotime((string) $i->cooldown_until) : null;
+
+        return ['instance_no' => (string) $i->instance_no, 'role_type_code' => (string) $i->role_type_code,
+            'reason' => self::rejectComment((int) $i->id) ?? ($i->end_reason ?: null),
+            'reapply_at' => $until === null ? null : date('Y-m-d H:i:s', $until), 'cooling' => $until !== null && $until > time()];
     }
 
     /** 步骤条：按主路径展示，人工节点 + 缴费 + 结束；状态 done / current / todo / skipped / returned */
@@ -135,20 +161,30 @@ class InstancePresenter
         $c = J::dec($i->compiled_snapshot);
         $node = $c['nodes'][$run->node_id] ?? ['config' => [], 'name' => $run->node_name, 'type' => $run->node_type];
         $cfg = (array) ($node['config'] ?? []);
-        if ($run->node_type === 'self_check' && ! empty($cfg['agreement'])) {
-            $a = AgreementText::forInstance($i, ['id' => $run->node_id] + $node);
-            $cfg['agreement'] = $a + ['ready' => AgreementText::ready($a)];
-        }
         if (! $platform) {
             $cfg = array_intersect_key($cfg, array_flip(self::PUBLIC_CONFIG[$run->node_type] ?? ['description']));
         }
+        $draft = J::dec($run->draft);
+        $meta = (array) ($draft[Engine::DRAFT_META] ?? []);
+        unset($draft[Engine::DRAFT_META]);
         $out = [
             'run_id' => (int) $run->id, 'node_id' => $run->node_id, 'type' => $run->node_type, 'name' => $node['name'] ?? $run->node_name,
             'actor' => $run->actor, 'status' => $run->status, 'attempt' => (int) $run->attempt, 'rev' => (int) $run->rev,
             'entered_at' => $this->t($run->entered_at), 'due_at' => $this->t($run->due_at), 'notice' => J::dec($run->notice) ?: null,
-            'config' => $cfg, 'draft' => J::dec($run->draft) ?: null, 'data' => J::dec($run->data) ?: null, 'prefill' => $this->prefill($i, $run),
+            'config' => $cfg, 'draft' => $draft ?: null, 'draft_saved_at' => $meta['at'] ?? null, 'data' => J::dec($run->data) ?: null, 'prefill' => $this->prefill($i, $run),
             'editable' => $run->actor === 'E' && in_array($run->status, ['active', 'waiting'], true) && in_array($i->status, ['draft', 'running'], true),
         ];
+        if (! empty($meta['by'])) {
+            $out['draft_saved_by'] = $this->userNames([(int) $meta['by']])[(int) $meta['by']] ?? null;
+        }
+        if ($run->node_type === 'self_check' && ! empty($node['config']['agreement'])) {
+            $out['agreement_source'] = Engine::agreementSource((array) $node['config']['agreement']);
+        }
+        if ($run->node_type === 'self_check' && $out['editable']) {
+            // 提交时按节点进入时间卡最短阅读时长（Engine::checkSelfCheck）；剩几秒由服务端算，不受电脑时间不准影响
+            $min = (int) ($node['config']['agreement']['min_read_seconds'] ?? 0);
+            $out['read_remaining_seconds'] = $min > 0 ? max(0, strtotime((string) $run->entered_at) + $min - time()) : 0;
+        }
         if ($run->node_type === 'payment') {
             $out['payment'] = app(PaymentService::class)->info($i, $run);
         }

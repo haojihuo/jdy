@@ -242,6 +242,13 @@ class SiteSourceAccessTest extends TestCase
         $n = count($this->queries());
         $this->assertSame(0, app(ContentRefresher::class)->refreshSite(Site::query()->first())['errors']);
         $this->assertSame([null], array_values(array_unique(array_slice($status(), $n))));
+
+        // 自有域名变了要重新生成：以前发布的版本内容不能悄悄变少
+        $n = count($this->queries());
+        $rerender = app(\App\SiteDomain\Services\Rerender::class);
+        $rerender->request((int) Site::query()->value('id'));
+        $this->assertSame(1, $rerender->runPending());
+        $this->assertSame([null], array_values(array_unique(array_slice($status(), $n))));
     }
 
     public function test_publishing_works_when_there_are_more_rows_than_shown(): void

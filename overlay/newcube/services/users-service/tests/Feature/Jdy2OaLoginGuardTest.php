@@ -39,6 +39,7 @@ class Jdy2OaLoginGuardTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['jdy2.oa_login_confirm' => true]);
         config(['services.company.url' => 'http://company.test', 'services.internal.token' => 'xg-token', 'jdy2.gateway_url' => 'http://gw1.test', 'jdy2.internal_write_guard' => 'enforce',
             'auth.default_provision_password' => '123456', 'wechat.open_platform.app_id' => 'wxopen', 'wechat.open_platform.secret' => 's']);
         Http::fake(function (Request $r) {
@@ -261,8 +262,20 @@ class Jdy2OaLoginGuardTest extends TestCase
         $this->travel(3)->days();
         $fresh->refresh();
         $login($fresh)->assertOk(); // 登录过的不管
-        // 管理员重置密码 = 重新激活
-        $temp = (string) $this->withHeaders(self::TOKEN)->postJson('/api/v1/internal/jdy2/member-password-reset', ['user_id' => (int) $old->id, 'company_id' => self::CID, 'operator_user_id' => (int) $this->user->id])->assertOk()->json('temp_password');
-        $login($old, $temp)->assertOk();
+    }
+
+    /** 开关缺省关：和以前一样有绑定就能进，令牌不受限；同时记下本人输过密码，打开后不用再输 */
+    public function test_switch_off_keeps_old_behaviour_and_prepares_confirmation(): void
+    {
+        config(['jdy2.oa_login_confirm' => false]);
+        $u = $this->member('13800138799', 'Abcd_9871');
+        $this->assertTrue(\App\Support\Jdy2\OaLogin::allows(self::CID, ['user_id' => $u->id], 'nobody-confirmed'));
+        $this->assertFalse(\App\Support\Jdy2\OaLogin::allows(self::CID, null, 'x'));
+        $this->assertSame(['*'], \App\Support\Jdy2\OaLogin::abilitiesFor(\App\Support\Jdy2\OaLogin::tokenName()));
+        $this->assertFalse(\App\Support\Jdy2\OaLogin::isOaToken((object) ['name' => \App\Support\Jdy2\OaLogin::tokenName()]));
+        \App\Support\Jdy2\OaLogin::confirm(self::CID, $u, 'mine');
+        config(['jdy2.oa_login_confirm' => true]);
+        $this->assertTrue(\App\Support\Jdy2\OaLogin::allows(self::CID, ['user_id' => $u->id], 'mine'));
+        $this->assertFalse(\App\Support\Jdy2\OaLogin::allows(self::CID, ['user_id' => $u->id], 'someone-else'));
     }
 }

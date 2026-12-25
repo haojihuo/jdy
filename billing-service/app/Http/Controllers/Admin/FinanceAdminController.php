@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Billing\AuditLogger;
 use App\Billing\FinanceService;
-use App\Billing\OrderRefundService;
 use App\Billing\Support\Api;
 use App\Billing\Support\BillingException;
 use App\Billing\Upstream\UpstreamClient;
-use App\Billing\Upstream\UpstreamSync;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -245,18 +243,7 @@ class FinanceAdminController extends Controller
         return Api::ok($this->page($request, $this->filtered($request, 'refunds'), fn ($f) => $this->finance->presentRefund($f)));
     }
 
-    /** 订单退款试算：?company_id=&order_no= → 能退多少、没用掉多少、权益会怎么处理（S13-5） */
-    public function previewOrderRefund(Request $request): JsonResponse
-    {
-        $in = $request->validate(['company_id' => 'required|integer|min:1', 'order_no' => 'required|string|max:40']);
-
-        return Api::ok(app(OrderRefundService::class)->preview((int) $in['company_id'], trim((string) $in['order_no'])));
-    }
-
-    /**
-     * {company_id, amount_cents, reason, order_no?, recharge_no?, entitlement_handled?}
-     * order_no 是套餐 / 资源包订单号时退到企业余额并收回权益；不能自动收回的要带 entitlement_handled=true（财务确认已人工处理）。
-     */
+    /** {company_id, amount_cents, reason, order_no?, recharge_no?, reason_code?, evidence_note?} */
     public function requestRefund(Request $request): JsonResponse
     {
         $in = $request->validate([
@@ -265,9 +252,10 @@ class FinanceAdminController extends Controller
             'reason' => 'required|string|max:255',
             'recharge_no' => 'sometimes|nullable|string|max:40',
             'order_no' => 'sometimes|nullable|string|max:40',
-            'entitlement_handled' => 'sometimes|boolean',
+            'reason_code' => 'sometimes|nullable|string|max:32',
+            'evidence_note' => 'sometimes|nullable|string|max:1000',
         ]);
-        $r = $this->finance->requestRefund((int) $in['company_id'], (int) $in['amount_cents'], $in['reason'], $in['recharge_no'] ?? null, $this->uid($request), $in['order_no'] ?? null, (bool) ($in['entitlement_handled'] ?? false));
+        $r = $this->finance->requestRefund((int) $in['company_id'], (int) $in['amount_cents'], $in['reason'], $in['recharge_no'] ?? null, $this->uid($request), $in['order_no'] ?? null, $in['reason_code'] ?? null, $in['evidence_note'] ?? null);
         $this->audit->log($request, 'admin.refund.request', 'refund', $r['id'], null, $r);
 
         return Api::ok($r);
@@ -278,9 +266,6 @@ class FinanceAdminController extends Controller
         $note = $this->note($request);
         $before = DB::table('refunds')->where('id', $id)->first();
         $r = $this->finance->reviewRefund($id, true, $this->uid($request), $note);
-        if (($r['kind'] ?? '') === 'ORDER' && $r['entitlement_action'] === 'REVOKE') {
-            app(UpstreamSync::class)->syncCompany((int) $r['company_id']); // 套餐变了：写回上游，失败由 billing:settle 重试
-        }
         $this->audit->log($request, 'admin.refund.approve', 'refund', $id, $before, $r);
 
         return Api::ok($r);

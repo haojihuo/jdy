@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Docgen\Platform\BuildGate;
 use App\Docgen\Platform\CompanyClient;
+use App\Docgen\Platform\TableGate;
 use App\Docgen\Rules\RuleConfig;
 use App\Models\DgRule;
 use App\Models\DgWriteback;
-use App\Docgen\Platform\BuildGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
  */
 class WritebacksController extends Controller
 {
-    public function __construct(private readonly CompanyClient $company, private readonly BuildGate $gate) {}
+    public function __construct(private readonly CompanyClient $company, private readonly BuildGate $gate, private readonly TableGate $tables) {}
 
     public function index(Request $request, int $id): JsonResponse
     {
@@ -26,7 +27,11 @@ class WritebacksController extends Controller
             return $deny;
         }
         $rule = DgRule::query()->find($id);
-        if ($rule === null) {
+        $see = $this->tables->see($request, TableGate::ofRule($rule));
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
+        if ($rule === null || $see === TableGate::NONE) {
             return response()->json(['code' => 'DOCGEN_RULE_NOT_FOUND', 'message' => '规则不存在'], 404);
         }
         $limit = min(100, max(1, (int) $request->query('limit', 30)));
@@ -65,7 +70,7 @@ class WritebacksController extends Controller
             ],
             'writebacks' => $entries,
             'failed_count' => DgWriteback::query()->where('rule_id', $rule->id)->where('status', DgWriteback::STATUS_FAILED)->count(),
-            'items' => $query->limit($limit)->get()->map(static fn (DgWriteback $w): array => [
+            'items' => $query->limit($limit)->get()->map(fn (DgWriteback $w): array => $this->shown($request, $rule, $w) + [
                 'id' => (int) $w->id,
                 'key' => (string) $w->wb_key,
                 'event' => (string) $w->event,
@@ -77,8 +82,9 @@ class WritebacksController extends Controller
                 'event_at' => $w->event_at?->format('Y-m-d H:i:s'),
                 'updated_at' => $w->updated_at?->format('Y-m-d H:i:s'),
                 // 写了哪几张上游单据：[{record_id, set: {字段 code: 值}, changed: [真的改了的字段], note?}]
-                'written' => is_array($w->result) ? $w->result : [],
+                'written' => array_map(static fn ($x) => is_array($x) ? array_diff_key($x, ['at' => 0]) : $x, is_array($w->result) ? $w->result : []),
                 'can_retry' => $w->status === DgWriteback::STATUS_FAILED,
+                'hidden' => false,
             ])->values(),
         ]);
     }
@@ -93,11 +99,16 @@ class WritebacksController extends Controller
             return $deny;
         }
         $writeback = DgWriteback::query()->find($id);
-        if ($writeback === null) {
+        $rule = $writeback === null ? null : DgRule::withTrashed()->find($writeback->rule_id);
+        $see = $writeback === null ? TableGate::NONE : $this->seeRow($request, $rule, $writeback);
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
+        // 牵涉到的表有一张没有设计权限，就当没有这一条（不说有没有）
+        if ($writeback === null || $see !== TableGate::ALL || ($rule === null && $request->attributes->get('level') !== 'super_admin')) {
             return response()->json(['code' => 'DOCGEN_WRITEBACK_NOT_FOUND', 'message' => '这条记录不存在'], 404);
         }
-        // XL：重试是改动，和改规则同一个口径（维护权限 + 牵涉的系统都在搭建范围里）
-        $rule = DgRule::withTrashed()->find($writeback->rule_id);
+        // XL：重试是改动，规则牵涉的系统都要在搭建范围里
         if ($deny = $this->gate->deny($request, $rule === null ? [PHP_INT_MAX] : BuildGate::ofRule($rule), '重试回写')) {
             return $deny;
         }
@@ -112,6 +123,38 @@ class WritebacksController extends Controller
         ])->save();
 
         return response()->json(['ok' => true, 'writeback' => ['id' => (int) $writeback->id, 'status' => (string) $writeback->status]]);
+    }
+
+    /**
+     * 有一张表他没有设计权限（或者一时核对不了）：只留「有这么一条、成没成、什么时候」，内容隐去，也不给重试。
+     *
+     * @return array<string, mixed>
+     */
+    private function shown(Request $request, DgRule $rule, DgWriteback $w): array
+    {
+        return $this->seeRow($request, $rule, $w) === TableGate::ALL ? [] : [
+            'reason' => TableGate::HIDDEN, 'record_id' => '', 'record_title' => '', 'written' => [], 'can_retry' => false, 'hidden' => true,
+        ];
+    }
+
+    /**
+     * 这一条牵涉的表：触发它的单据、规则现在的来源目标和回写对象，加上当时真的写进去的那几张（result 里的 at）。
+     * 以前的记录没存 at：这条记录建出来以后规则动过的话，说不清当时写的是哪张表，按没有权限算（超级管理员照常）。
+     * 和 created_at 比，不和 updated_at 比：重试、排队再试都会改 updated_at，一改旧内容又露出来。
+     */
+    private function seeRow(Request $request, ?DgRule $rule, DgWriteback $w): string
+    {
+        $tables = [[(int) $w->dst_system_id, (int) $w->dst_column_id], ...TableGate::ofRule($rule)];
+        foreach (is_array($w->result) ? $w->result : [] as $one) {
+            $at = is_array($one) ? ($one['at'] ?? null) : null;
+            if (is_array($at)) {
+                $tables[] = [(int) ($at[0] ?? 0), (int) ($at[1] ?? 0)];
+            } elseif ($rule === null || $rule->updated_at === null || $w->created_at === null || $rule->updated_at->gte($w->created_at)) {
+                $tables[] = [0, 0];   // 说不清是哪张：谁都不算有权限
+            }
+        }
+
+        return $this->tables->see($request, $tables);
     }
 
     private function denyUnlessAdmin(Request $request): ?JsonResponse

@@ -5,6 +5,7 @@ namespace App\Site\Config;
 use App\Site\Catalog\SectionRegistry;
 use App\Site\Catalog\ThemeRegistry;
 use App\Site\Support\SiteException;
+use App\SiteLibrary\LibraryCatalog;
 
 /**
  * 站点配置校验器（H7 保存即校验；S1-接口 §2）。企业端保存、AI 起稿输出（S4）、平台代客调整、发布前检查都走这一个。
@@ -12,7 +13,6 @@ use App\Site\Support\SiteException;
  *   $clean = $validator->validate($config, ['publish' => false, 'operator' => false, 'asset' => fn (int $id): bool => …]);
  *
  * 选项：
- *   strict_links  true = 链到不存在页面（dead_link）算错误；默认只告警，用 deadLinks() 取告警
  *   publish   true = 发布口径（ICP 必填、有留言区块就必须绑定留言表单）
  *   operator  true = 平台 / 服务商身份（可以写 custom_css）
  *   keep_css  企业端保存时原来的 custom_css（企业端可以原样带回，不能改）
@@ -75,7 +75,7 @@ final class ConfigValidator
             }
 
             return null;
-        });
+        }, static fn (string $ref): bool => app(LibraryCatalog::class)->exists($ref));
 
         $size = strlen((string) json_encode($config, JSON_UNESCAPED_UNICODE));
         if ($size > (int) config('site.max_config_bytes', 524288)) {
@@ -329,11 +329,8 @@ final class ConfigValidator
             $errors[] = SchemaValidator::err('pages', 'home_required', '必须有首页（key = home）');
         }
 
-        // 站内链接指向不存在的页面：默认只告警（deadLinks()，编辑器 / 发布前检查提示），不阻断整站保存；
-        // strict_links = true 时才算错误（E09 P1-1：新加区块的示例链接不该让整站存不上）
-        if ((bool) ($opt['strict_links'] ?? false)) {
-            $this->checkLinks($out, $keys, $errors);
-        }
+        // 站内链接必须指向存在的页面
+        $this->checkLinks($out, $keys, $errors);
 
         if ($publish && $hasLead && ! isset($out['lead_form'])) {
             $errors[] = SchemaValidator::err('lead_form', 'required', '页面里有留言区块，发布前要先绑定留言写入的表单');
@@ -486,50 +483,6 @@ final class ConfigValidator
         }
 
         return array_filter(['system_id' => $sys, 'column_id' => $col, 'filter' => $filters, 'sort' => $sort, 'limit' => $limit, 'map' => $map], static fn ($v) => $v !== null);
-    }
-
-    /**
-     * 告警：链到不存在页面的站内链接（不阻断保存 / 发布；渲染时这类链接出 #）。
-     * $only 给了就只看指向这些页面键的链接（删页面时用）。
-     *
-     * @param  array<string, mixed>  $config
-     * @param  list<string>|null  $only
-     * @return list<array{path: string, code: string, message: string}>
-     */
-    public function deadLinks(array $config, ?array $only = null): array
-    {
-        $keys = [];
-        $pages = is_array($config['pages'] ?? null) ? $config['pages'] : [];
-        foreach ($pages as $k => $p) {
-            $key = is_array($p) && is_string($p['key'] ?? null) ? $p['key'] : (is_string($k) ? $k : null);
-            if ($key !== null) {
-                $keys[$key] = true;
-            }
-        }
-        $norm = ['pages' => []];
-        foreach (['nav', 'header', 'footer'] as $k) {
-            if (isset($config[$k])) {
-                $norm[$k] = $config[$k];
-            }
-        }
-        foreach (array_values($pages) as $p) {
-            $norm['pages'][] = ['sections' => is_array($p) && is_array($p['sections'] ?? null) ? $p['sections'] : []];
-        }
-        $found = [];
-        $this->checkLinks($norm, $keys, $found);
-        if ($only !== null) {
-            $found = array_values(array_filter($found, static function (array $e) use ($only): bool {
-                foreach ($only as $k) {
-                    if (str_ends_with($e['message'], '：'.$k)) {
-                        return true;
-                    }
-                }
-
-                return false;
-            }));
-        }
-
-        return $found;
     }
 
     /**

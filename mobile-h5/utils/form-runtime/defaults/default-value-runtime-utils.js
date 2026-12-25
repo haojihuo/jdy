@@ -5,7 +5,8 @@
 import {
 	fetchFormDesignerDisplayFields,
 	fetchFormInstanceDetail,
-	fetchFormInstanceList
+	fetchFormInstanceList,
+	queryFormInstances
 } from '../../../api/form.js'
 import {
 	extractFieldValueFromDetail,
@@ -21,6 +22,7 @@ import {
 import { walkRootAndTabsFields, walkRuntimeTree } from '../schema/runtime-field-walk.js'
 import { getSubformRowId } from '../schema/subform-row-identity.js'
 import { applyStaticDefaultToRecord } from '../generated/pc-form-engine.js'
+import { buildLinkageServerQuery } from '../generated/pc-select-data-query.js'
 
 export { coerceDefaultValueByFieldType, hasEffectiveModelValueForCustomDefault }
 export { walkRootAndTabsFields, walkRuntimeTree } from '../schema/runtime-field-walk.js'
@@ -130,7 +132,11 @@ async function loadLinkageInstanceItems(linkage, definitionId, cache) {
 		definitionId,
 		page: 1,
 		per_page: 100
-	}).then((res) => res?.items ?? res?.data?.items ?? [])
+	}).then((res) => {
+		const items = res?.items ?? res?.data?.items ?? []
+		const total = Number((res?.pagination ?? res?.data?.pagination)?.total ?? items.length)
+		return { items, complete: items.length < 100 || total <= items.length }
+	})
 	cache?.instances.set(key, task)
 	return task
 }
@@ -147,12 +153,13 @@ function linkageNeedsSubformValues(input) {
 
 async function fetchLinkageCandidateDetails(input) {
 	const resolvedDefId = input.definitionId ?? input.linkage.sourceDefinitionId
-	if (!resolvedDefId || resolvedDefId <= 0) return []
-	const items = await loadLinkageInstanceItems(input.linkage, resolvedDefId, input.cache)
-	if (!input.needsSubformValues) return items.map((item) => itemToDetailShape(item))
+	if (!resolvedDefId || resolvedDefId <= 0) return { details: [], complete: true }
+	const { items, complete } = await loadLinkageInstanceItems(input.linkage, resolvedDefId, input.cache)
+	if (!input.needsSubformValues) return { details: items.map((item) => itemToDetailShape(item)), complete }
 	const key = linkageSourceKey(input.linkage, resolvedDefId)
 	const cached = input.cache?.details.get(key)
-	if (cached) return cached
+	const allLoaded = complete && items.length <= 30
+	if (cached) return { details: await cached, complete: allLoaded }
 	const task = Promise.all(
 		items.slice(0, 30).map(async (item) => {
 			try {
@@ -168,7 +175,7 @@ async function fetchLinkageCandidateDetails(input) {
 		})
 	)
 	input.cache?.details.set(key, task)
-	return task
+	return { details: await task, complete: allLoaded }
 }
 
 function findMatchingLinkageDetail(details, ctxBase) {
@@ -178,6 +185,23 @@ function findMatchingLinkageDetail(details, ctxBase) {
 			detail
 		})
 	)
+}
+
+/** 最近一页里没有匹配、源表又不止一页时，让服务端在全部数据里按条件找最近创建的一条 */
+async function queryMatchingLinkageDetail(linkage, definitionId, sourceItem, ctxBase) {
+	const { matchMode, ...ctx } = ctxBase
+	const plan = buildLinkageServerQuery({ ...ctx, sourceItem, filterMatchMode: matchMode })
+	if (plan.kind === 'empty') return undefined
+	const res = await queryFormInstances({
+		systemId: linkage.sourceSystemId,
+		columnId: linkage.sourceColumnId,
+		definitionId,
+		page: 1,
+		per_page: 1,
+		conditions: plan.query
+	})
+	const item = (res?.items ?? res?.data?.items ?? [])[0]
+	return item && { root_values: item.root_values ?? {}, subform_values: item.subform_values ?? {} }
 }
 
 export async function resolveDefaultLinkageValue(input) {
@@ -200,7 +224,7 @@ export async function resolveDefaultLinkageValue(input) {
 		(linkage.sourceFieldId ? byId.get(linkage.sourceFieldId) : undefined) ||
 		(linkage.sourceDisplayPath ? byPath.get(linkage.sourceDisplayPath) : undefined)
 	if (!sourceItem) return undefined
-	const details = await fetchLinkageCandidateDetails({
+	const { details, complete } = await fetchLinkageCandidateDetails({
 		linkage,
 		definitionId,
 		needsSubformValues: linkageNeedsSubformValues({ linkage, sourceItem, byId, byPath }),
@@ -215,7 +239,16 @@ export async function resolveDefaultLinkageValue(input) {
 		dialogFieldBySchemaId
 	}
 	if (filterSnapshot() !== startedWith) return undefined
-	const matched = findMatchingLinkageDetail(details, ctxBase)
+	let matched = findMatchingLinkageDetail(details, ctxBase)
+	if (!matched && !complete) {
+		matched = await queryMatchingLinkageDetail(
+			linkage,
+			definitionId ?? linkage.sourceDefinitionId,
+			sourceItem,
+			ctxBase
+		)
+		if (filterSnapshot() !== startedWith) return undefined
+	}
 	if (!matched) return undefined
 	const raw = extractFieldValueFromDetail(matched, sourceItem)
 	return coerceDefaultValueByFieldType(raw, input.targetFieldType)

@@ -346,7 +346,8 @@ class GenerationRunner
                         $turn->hint(null);
                     }
 
-                    $turn->flush();
+                    // 只收这一个模块的尾巴：别的模块还在说
+                    $turn->flush((string) $key);
 
                     if ($splitters[$key]->hadThinking()) {
                         $thinking[$key] = $splitters[$key]->thinking();

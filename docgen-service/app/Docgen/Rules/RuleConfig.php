@@ -8,7 +8,10 @@ namespace App\Docgen\Rules;
  *
  *   mappings     字段对应：[{target: 目标字段 id, source: {kind: root|row|const|now, field?, value?}}]
  *   manual       {enabled: bool}                         手工生成（列表上的「生成单据」）
- *   auto         {enabled: bool, on: approved|rejected}  自动生成：来源单据的审批流程通过 / 被拒绝时
+ *   auto         {enabled: bool, on: approved|rejected|submitted}  自动：来源单据的审批流程通过 / 被拒绝时；submitted = 普通表单首次提交
+ *   generate     {enabled: bool}                         要不要生成单据（缺省要）；false = 只发通知，目标系统、栏目、定义号都是 0
+ *   notify       {enabled, title, content, to: {users, roles, depts, submitter, fields}, link: source|target}  发站内信，只和 submitted 一起用
+ *                标题、正文里的 {{来源主表字段 id}} 换成字段的值；怎么发见 App\Docgen\Notify\RuleNotifier
  *   conditions   生成条件：[{field: 来源主表字段 id, op: eq|ne|empty|not_empty, value?}]，全部满足才生成
  *   require      必须有值的来源主表字段 id：有一个空着就不生成，并记成「没成」
  *   actor        {mode: trigger|source_creator|member|field, user_id?, field?}  以谁的名义生成
@@ -53,6 +56,12 @@ final class RuleConfig
     public const ON_APPROVED = 'approved';
 
     public const ON_REJECTED = 'rejected';
+
+    /** 自动化：普通表单首次提交（审批触发的规则只有上面两种） */
+    public const ON_SUBMITTED = 'submitted';
+
+    /** 发通知能选的「角色」：平台只有这两种管理员身份，没有自定义角色 */
+    public const NOTIFY_ROLES = ['super_admin', 'admin'];
 
     /** 回写的时机多一种：目标单据生成出来时 */
     public const ON_GENERATED = 'generated';
@@ -154,7 +163,48 @@ final class RuleConfig
     /** @param  array<string, mixed>|null  $config */
     public static function autoOn(?array $config): string
     {
-        return ($config['auto']['on'] ?? '') === self::ON_REJECTED ? self::ON_REJECTED : self::ON_APPROVED;
+        $on = $config['auto']['on'] ?? '';
+
+        return $on === self::ON_REJECTED || $on === self::ON_SUBMITTED ? $on : self::ON_APPROVED;
+    }
+
+    /** 是不是「普通表单首次提交后」自动做的规则 */
+    public static function onSubmit(?array $config): bool
+    {
+        return self::autoEnabled($config) && self::autoOn($config) === self::ON_SUBMITTED;
+    }
+
+    /** 要不要生成单据。老规则没有这一项，都是要的；只发通知的规则是 false（没有目标表单） */
+    public static function generates(?array $config): bool
+    {
+        return (bool) ($config['generate']['enabled'] ?? true);
+    }
+
+    /**
+     * 发通知的设置。
+     *
+     * @return array{enabled: bool, title: string, content: string, to: array{users: list<int>, roles: list<string>, depts: list<int>, submitter: bool, fields: list<string>}, link: string}
+     */
+    public static function notify(?array $config): array
+    {
+        $n = is_array($config['notify'] ?? null) ? $config['notify'] : [];
+        $to = is_array($n['to'] ?? null) ? $n['to'] : [];
+        $ids = static fn (mixed $v): array => array_values(array_unique(array_filter(
+            array_map(static fn ($x): int => is_numeric($x) ? (int) $x : 0, is_array($v) ? $v : []), static fn (int $x): bool => $x > 0)));
+
+        return [
+            'enabled' => (bool) ($n['enabled'] ?? false),
+            'title' => is_scalar($n['title'] ?? null) ? trim((string) $n['title']) : '',
+            'content' => is_scalar($n['content'] ?? null) ? trim((string) $n['content']) : '',
+            'to' => [
+                'users' => $ids($to['users'] ?? null),
+                'roles' => array_values(array_intersect(self::NOTIFY_ROLES, is_array($to['roles'] ?? null) ? $to['roles'] : [])),
+                'depts' => $ids($to['depts'] ?? null),
+                'submitter' => (bool) ($to['submitter'] ?? false),
+                'fields' => array_values(array_unique(array_filter(is_array($to['fields'] ?? null) ? $to['fields'] : [], static fn ($x): bool => is_string($x) && $x !== ''))),
+            ],
+            'link' => ($n['link'] ?? '') === 'target' ? 'target' : 'source',
+        ];
     }
 
     /**

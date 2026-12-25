@@ -36,7 +36,8 @@ final class ResolvedInputs
     {
         $parts = [];
         foreach ($this->texts as $k => $t) {
-            $parts[] = $k.'='.mb_substr($t, 0, 120);
+            // 扩展中心开着：像密钥的不进运行记录
+            $parts[] = $k.'='.mb_substr(\App\Extensions\ExtName::enabled() ? \App\Extensions\SecretScanner::mask($t) : $t, 0, 120);
         }
         foreach ($this->images as $img) {
             $parts[] = $img['key'].'=image:'.$img['bytes'].'B:'.substr(sha1($img['base64']), 0, 12);

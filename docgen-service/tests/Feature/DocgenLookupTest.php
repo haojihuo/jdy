@@ -376,9 +376,9 @@ class DocgenLookupTest extends TestCase
 
         $this->assertSame('pending', $this->triggers($ruleId)[0]['status']);
 
-        // 规则表太大：不硬读
+        // 规则表大到按条件找也不行：不硬读，也不猜
         $this->platform->listDown = false;
-        config(['docgen.lookup_max_records' => 2]);
+        config(['docgen.lookup_max_records' => 2, 'docgen.lookup_scan_max' => 2]);
         $this->travel(40)->seconds();
         $this->tick();
         $this->assertCount(0, $this->platform->creates);
@@ -419,5 +419,95 @@ class DocgenLookupTest extends TestCase
         // 要写进目标单据的值不给浏览器
         $this->assertArrayNotHasKey('values', $preview['items'][0]);
         $this->assertArrayNotHasKey('subform_values', $preview['items'][0]);
+    }
+
+    // ---------- 规则表太大（超过 lookup_max_records）：不整张读，按条件到表单服务里找 ----------
+
+    /** 表里 $rules 条规则，一次最多带 2 条；来一张「一般」隐患的上报，跑一趟。返回规则编号 */
+    private function reportAgainstBigTable(array $rules): int
+    {
+        config(['docgen.lookup_max_records' => 2]);
+        foreach (array_values($rules) as $i => $rule) {
+            $this->platform->addAssignRule(1, 'f'.str_pad((string) $i, 23, '0', STR_PAD_LEFT), $rule + ['rule_name' => '规则'.$i, 'assignees' => [$this->member(103)]]);
+        }
+        $ruleId = $this->enabledRule(FakePlatform::reportToDispatch());
+        $this->platform->addReport(1, self::S1, 2, [$this->row('配电箱门敞开', '一般')]);
+        $this->platform->finishFlow(1, 4, 196, self::S1);
+        $this->tick();
+
+        return $ruleId;
+    }
+
+    public function test_big_table_nothing_matches_uses_the_fallback(): void
+    {
+        $this->reportAgainstBigTable([['levels' => ['重大']], ['levels' => ['较大']], ['enabled' => '停用'], ['depts' => [['id' => '7', 'name' => '仓储部']]]]);
+
+        $this->assertCount(1, $this->platform->lookupCalls);
+        $this->assertCount(1, $this->platform->creates);
+        $root = $this->platform->creates[0]['root_values'];
+        // 一条都对不上：处理人用规则里设的兜底，别的项空着
+        $this->assertSame([$this->member(101)], $root['dispatchers']);
+        $this->assertArrayNotHasKey('matched_rule', $root);
+        $this->assertArrayNotHasKey('limit_days', $root);
+    }
+
+    public function test_big_table_one_match_is_used(): void
+    {
+        $this->reportAgainstBigTable([['levels' => ['重大'], 'priority' => 9], ['levels' => ['较大'], 'priority' => 8], ['rule_name' => '一般隐患分派', 'levels' => ['一般'], 'assignees' => [$this->member(102)], 'limit_days' => 5], ['enabled' => '停用', 'priority' => 99]]);
+
+        $this->assertCount(1, $this->platform->creates);
+        $root = $this->platform->creates[0]['root_values'];
+        $this->assertSame(['一般隐患分派', [$this->member(102)], 5], [$root['matched_rule'], $root['dispatchers'], $root['limit_days']]);
+        // 问的是本企业、这张规则表、这张单据的值
+        $call = $this->platform->lookupCalls[0];
+        $this->assertSame([1, 4, 2], [$call['company_id'], $call['system_id'], $call['max']]);
+        $this->assertSame([['启用'], ['一般'], ['5']], array_column($call['queries'][0], 'given'));
+    }
+
+    public function test_big_table_two_matches_use_the_heavier_one(): void
+    {
+        $this->reportAgainstBigTable([['rule_name' => '重的', 'levels' => ['一般'], 'priority' => 50], ['rule_name' => '轻的', 'priority' => 10], ['levels' => ['重大'], 'priority' => 99]]);
+
+        $this->assertCount(1, $this->platform->creates);
+        $this->assertSame('重的', $this->platform->creates[0]['root_values']['matched_rule']);
+    }
+
+    public function test_big_table_too_many_matches_generates_nothing_and_says_why(): void
+    {
+        $ruleId = $this->reportAgainstBigTable([[], ['levels' => ['一般']], ['priority' => 5], ['levels' => ['重大']]]);
+
+        $this->assertCount(0, $this->platform->creates);
+        $t = $this->triggers($ruleId)[0];
+        $this->assertSame('failed', $t['status']);
+        $this->assertStringContainsString('符合这些条件的记录超过 2 条', $t['reason']);
+    }
+
+    public function test_big_table_lookup_error_waits_and_then_generates(): void
+    {
+        $this->platform->lookupStatus = 503;
+        $ruleId = $this->reportAgainstBigTable([['rule_name' => '一般隐患分派', 'levels' => ['一般']], ['levels' => ['重大']], ['levels' => ['较大']]]);
+        $this->assertCount(0, $this->platform->creates);
+        $this->assertSame('pending', $this->triggers($ruleId)[0]['status']);
+        $this->assertStringContainsString('暂时连不上平台服务', $this->triggers($ruleId)[0]['reason']);
+
+        // 接口好了：自己再试，只生成一张
+        $this->platform->lookupStatus = null;
+        $this->travel(40)->seconds();
+        $this->tick();
+        $this->tick();
+        $this->assertCount(1, $this->platform->creates);
+        $this->assertSame('一般隐患分派', $this->platform->creates[0]['root_values']['matched_rule']);
+    }
+
+    public function test_big_table_lookup_refused_generates_nothing(): void
+    {
+        $this->platform->lookupStatus = 403;
+        $ruleId = $this->reportAgainstBigTable([['levels' => ['一般']], ['levels' => ['重大']], ['levels' => ['较大']]]);
+
+        // 没权限再试也没用：停下、说清不能匹配，不拿兜底的人顶上
+        $this->assertCount(0, $this->platform->creates);
+        $t = $this->triggers($ruleId)[0];
+        $this->assertSame('failed', $t['status']);
+        $this->assertStringContainsString('不能用来匹配', $t['reason']);
     }
 }

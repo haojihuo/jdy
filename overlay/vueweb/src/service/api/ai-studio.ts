@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { getServiceBaseURL } from '@/utils/service';
 import { getAuthorization } from '../request/shared';
+import { withApproverCheck, withMentions } from './ai-composer'; // E4：@ 的人、发布前核实审批人
+import type { ApproverGap } from '@/views/ai-studio/modules/chat/capability/mention-text';
 import type { AiAttachment } from './ai-context';
 import type {
   AiApprovalFlowSummary,
@@ -215,6 +217,81 @@ export interface AiStudioPublishGap {
   items?: Array<{ step: string; step_label: string; name: string; kind: string; reason: string }>;
 }
 
+/** 对话里发布卡上的按钮：publish 首次发布、resume 接着上一趟、sync 同步改动、fix 让 AI 修自检问题 */
+export interface AiStudioPublishAction {
+  key: 'publish' | 'resume' | 'sync' | 'fix' | 'publish_skip';
+  label: string;
+}
+
+/** 发布的真实状态（服务端按记录现算），对话里的按钮只看它 */
+export interface AiStudioPublishFacts {
+  state:
+    | 'not_built'
+    | 'building'
+    | 'blocked'
+    | 'ready'
+    | 'publishing'
+    | 'syncing'
+    | 'failed'
+    | 'half'
+    | 'published_gap'
+    | 'published'
+    | 'published_dirty'
+    | 'sync_incomplete'
+    | 'archived';
+  headline: string;
+  built: string[];
+  missing: string[];
+  errors: number;
+  warnings: number;
+  unpublished: boolean;
+  actions: AiStudioPublishAction[];
+  /** 没有审批人的步骤：输入框上面给「选一个人 / 管理员审批 / 去掉」 */
+  approver_steps?: ApproverGap[];
+  /** 有问题、可以先不建的内容，逐条带原因 */
+  skippable?: Array<{ name: string; reason: string }>;
+}
+
+/** 检查器的一条建议。fix：program = 程序改（先给看改什么）、ask = 把话填进输入框由人自己发 */
+export interface AiStudioReviewItem {
+  key: string;
+  keys: string[];
+  rule: string;
+  group: 'todo' | 'flow' | 'link';
+  text: string;
+  confirm: boolean;
+  places: { form: string; name: string; field: string }[];
+  fix: { type: 'program' | 'ask'; label: string; preview?: string[]; ask?: string } | null;
+}
+
+export interface AiStudioReview {
+  items: AiStudioReviewItem[];
+  total: number;
+  dismissed: number;
+}
+
+/** 搭完可以加的一个扩展。tool_id 为空 = 企业还没有，要先试一次再加 */
+export interface AiStudioExtSuggestItem {
+  key: string;
+  form: string;
+  form_name: string;
+  template: string;
+  tool_id: number | null;
+  name: string;
+  /** 会填进表里的几项 */
+  fills: string[];
+  /** 表里没有照片项，会新加一个 */
+  new_photo: boolean;
+  price: { points: number | null; text: string };
+  personal_data: boolean;
+  consent_ok: boolean;
+}
+
+export interface AiStudioExtSuggest {
+  items: AiStudioExtSuggestItem[];
+  total: number;
+}
+
 /** `AiSession` 里那几个只有工作台才读的字段，收在这里避免到处写可选链 */
 export interface AiStudioSession extends AiSession {
   mode: 'wizard' | 'studio';
@@ -227,6 +304,12 @@ export interface AiStudioSession extends AiSession {
   has_unpublished_changes: boolean;
   /** 系统已发布但还差几张报表（套餐额度打满）。不缺就是 null */
   publish_gap: AiStudioPublishGap | null;
+  /** 老服务端没有；绑定了手建系统的会话是 null */
+  publish_facts?: AiStudioPublishFacts | null;
+  /** 生成后的检查：只提醒，不影响发布；没生成好时是 null */
+  review?: AiStudioReview | null;
+  /** 可以加的扩展：总开关关着时没有这个键，没有建议是 null */
+  ext_suggest?: AiStudioExtSuggest | null;
   /** 没匹配上专家就是 null，这时走的是通用生成 */
   expert: AiStudioExpert | null;
   clarify: AiStudioClarifyRounds;
@@ -354,6 +437,33 @@ export interface AiOutlineEstimate {
   enough: boolean;
 }
 
+export type AiOutlineSize = 'lite' | 'standard' | 'full';
+
+/** 目录规模的一档：建几张表单、生成后约几个页面（含看板和统计页）、约多少点、几分钟 */
+export interface AiOutlineScaleOption {
+  size: AiOutlineSize;
+  label: string;
+  forms: number;
+  pages: number;
+  dashboards: number;
+  aggregates: number;
+  points: number;
+  minutes: number;
+  enough: boolean;
+}
+
+/** 目录确认卡上的规模三档；客户说死了张数、老向导、生成过字段时服务端给 null */
+export interface AiOutlineScale {
+  /** 当前目录是哪一档 */
+  current: AiOutlineSize;
+  /** 客户在卡上选过的；null = 按原话定的 */
+  chosen: AiOutlineSize | null;
+  /** 没按标准档建的原因（例如点数不够），没有是空串 */
+  reason: string;
+  remaining: number | null;
+  options: AiOutlineScaleOption[];
+}
+
 /** 画布要渲染的全部内容，一次拉齐 */
 export interface AiStudioView {
   session: AiStudioSession;
@@ -366,6 +476,10 @@ export interface AiStudioView {
   later?: AiLaterModule[];
   /** 确认目录前的点数预估；服务端算不出来就没有这个字段 */
   estimate?: AiOutlineEstimate | null;
+  /** 照现在的套餐建不出来的几样，逐条写明原因 */
+  plan_notes?: string[];
+  /** 规模三档（精简 / 标准 / 完整）；没有就不显示 */
+  scale?: AiOutlineScale | null;
   relations: AiRelation[];
   approval_flows: AiApprovalFlowSummary[];
   print_templates: AiPrintTemplateSummary[];
@@ -772,9 +886,11 @@ export function adoptStudioRecommended(sessionId: number, confirm: boolean) {
   );
 }
 
-export function generateStudioOutline(sessionId: number) {
+/** 规划目录；size 是目录确认卡上换的规模档，只重新规划目录这一段 */
+export function generateStudioOutline(sessionId: number, size?: AiOutlineSize) {
   return post<AiStudioTurnStart & { version: number | null; outline: { columns: AiColumn[] } | null }>(
     `/sessions/${sessionId}/outline`,
+    size ? { size } : undefined,
   );
 }
 
@@ -1090,10 +1206,8 @@ export interface AiStudioChatInput {
 export type AiStudioChatAccepted = AiStudioChatStart & { message?: AiStudioMessage | null };
 
 export function chatStudio(sessionId: number, input: AiStudioChatInput) {
-  return post<AiStudioChatAccepted>(
-    `/sessions/${sessionId}/chat?async=1`,
-    input as unknown as Record<string, unknown>,
-    90 * 1000,
+  return withMentions(input.text ?? '', (extra) =>
+    post<AiStudioChatAccepted>(`/sessions/${sessionId}/chat?async=1`, { ...input, ...extra } as Record<string, unknown>, 90 * 1000),
   );
 }
 
@@ -1121,9 +1235,8 @@ export function refineStudioProposal(
   input: string | { text: string; formKey?: string },
 ) {
   const { text, formKey } = typeof input === 'string' ? { text: input, formKey: '' } : input;
-  return post<AiStudioChatStart>(
-    `/sessions/${sessionId}/proposals/${proposalId}/refine`,
-    formKey ? { text, form_key: formKey } : { text },
+  return withMentions(text, (extra) =>
+    post<AiStudioChatStart>(`/sessions/${sessionId}/proposals/${proposalId}/refine`, { ...(formKey ? { text, form_key: formKey } : { text }), ...extra }),
   );
 }
 
@@ -1152,6 +1265,38 @@ export function revertStudio(sessionId: number, blueprintId: number) {
   );
 }
 
+// ---------- 检查建议（都不扣点） ----------
+
+export function dismissStudioReview(sessionId: number, keys: string[]) {
+  return post<{ review: AiStudioReview | null }>(`/sessions/${sessionId}/review/dismiss`, { keys }, 30 * 1000);
+}
+
+export function restoreStudioReview(sessionId: number) {
+  return post<{ review: AiStudioReview | null }>(`/sessions/${sessionId}/review/restore`, {}, 30 * 1000);
+}
+
+/** 「加上」一个扩展。还没有的不会建，返回 next=trial：先去试一次，发布后带着 toolId 再调 */
+export function acceptExtSuggest(sessionId: number, key: string, toolId?: number) {
+  return post<{ added?: boolean; next?: 'trial'; template_key?: string }>(
+    `/sessions/${sessionId}/ext-suggest/accept`,
+    toolId ? { key, tool_id: toolId } : { key },
+    60 * 1000,
+  );
+}
+
+export function dismissExtSuggest(sessionId: number, key: string) {
+  return post<{ ext_suggest: AiStudioExtSuggest | null }>(`/sessions/${sessionId}/ext-suggest/dismiss`, { key }, 30 * 1000);
+}
+
+/** 有问题的先不建：从这一版里拿掉、逐条记下来，之后还能单独补。不会发布 */
+export function skipStudioBroken(sessionId: number) {
+  return post<{ removed: string[] }>(`/sessions/${sessionId}/review/skip`, {}, 60 * 1000);
+}
+
+export function fixStudioReview(sessionId: number, keys: string[]) {
+  return post<{ fixed: number }>(`/sessions/${sessionId}/review/fix`, { keys }, 60 * 1000);
+}
+
 // ---------- 发布与同步 ----------
 
 /**
@@ -1162,21 +1307,25 @@ export function revertStudio(sessionId: number, blueprintId: number) {
  * 表单里填几行演示数据。
  */
 export function publishStudio(sessionId: number, options: { demo_data?: boolean } = {}) {
-  return axios
-    .post<{
-      data: { run: AiImportRun; session: AiStudioSession; queued?: boolean };
-    }>(url(`/sessions/${sessionId}/publish`), options, { headers: headers(), timeout: 60 * 1000 })
-    .then((res) => res.data.data);
+  return withApproverCheck(sessionId, (extra) =>
+    axios
+      .post<{
+        data: { run: AiImportRun; session: AiStudioSession; queued?: boolean };
+      }>(url(`/sessions/${sessionId}/publish`), { ...options, ...extra }, { headers: headers(), timeout: 60 * 1000 })
+      .then((res) => res.data.data),
+  );
 }
 
 /** 发布之后的每一次改动，按蓝图差异推下去。同样是 202 + 轮询 */
 export function syncStudio(sessionId: number) {
-  return axios
-    .post<{
-      /** message：上次同步没完成、这次是接着做时的说明（契约 43 · 7.4） */
-      data: { run: AiStudioSyncRun; session: AiStudioSession; queued?: boolean; message?: string };
-    }>(url(`/sessions/${sessionId}/sync`), {}, { headers: headers(), timeout: 60 * 1000 })
-    .then((res) => res.data.data);
+  return withApproverCheck(sessionId, (extra) =>
+    axios
+      .post<{
+        /** message：上次同步没完成、这次是接着做时的说明（契约 43 · 7.4） */
+        data: { run: AiStudioSyncRun; session: AiStudioSession; queued?: boolean; message?: string };
+      }>(url(`/sessions/${sessionId}/sync`), extra, { headers: headers(), timeout: 60 * 1000 })
+      .then((res) => res.data.data),
+  );
 }
 
 /**
@@ -1331,7 +1480,7 @@ export type AiStudioPlanFieldStatus =
   | 'affected'
   | 'invalid'
   | 'same';
-export type AiStudioPlanLinkStatus = 'added' | 'changed' | 'removed' | 'unchanged' | 'moved';
+export type AiStudioPlanLinkStatus = 'added' | 'changed' | 'removed' | 'unchanged' | 'moved' | 'unmet';
 
 export interface AiStudioPlanImpact {
   status: 'pending' | 'known' | 'unknown' | 'none' | 'not_applicable';

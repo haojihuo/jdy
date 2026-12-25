@@ -130,7 +130,7 @@ class Jdy2ChunkUploadController extends Controller
         if ((int) $file->getSize() !== $meta['size']) {
             return $this->fail(422, '文件没有传完整，请重新上传');
         }
-        if (($denied = Jdy2OssUploadPolicy::check($file, $meta['enterprise_id'], $meta['biz_domain'])) !== null) {
+        if (($denied = Jdy2OssUploadPolicy::check($file, $meta['enterprise_id'])) !== null) {
             return $denied;
         }
         try {

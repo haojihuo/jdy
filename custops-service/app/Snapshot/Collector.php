@@ -91,6 +91,11 @@ final class Collector
             }
         }
         $prev = DB::table('cs_customer_snapshot')->where('company_id', $companyId)->first();
+        if ($meta !== null && self::isGoneSandbox($meta)) {
+            $this->markGone([$companyId]);   // 已拆的沙箱：不再采集、不再记每日统计，只回库里留着的那行
+
+            return $prev ? array_merge((array) $prev, ['company_status' => 'cancelled']) : null;
+        }
         if ($meta === null) {
             if ($prev === null) {
                 return null;
@@ -101,7 +106,9 @@ final class Collector
         $rows = $this->collectBatch([$companyId => $meta], $failed);
         // 分布：库里现有快照（不含本家）+ 本家
         $pop = ['records_30d' => [], 'ai_points_month' => []];
-        foreach (DB::table('cs_customer_snapshot')->where('company_id', '<>', $companyId)->get(['records_30d', 'ai_points_month']) as $r) {
+        $others = DB::table('cs_customer_snapshot')->where('company_id', '<>', $companyId)
+            ->where(fn ($q) => $q->whereNull('hidden_kind')->orWhere('hidden_kind', '<>', 'sandbox'));   // 沙箱不参与分位
+        foreach ($others->get(['records_30d', 'ai_points_month']) as $r) {
             foreach ($pop as $k => $_) {
                 if ($r->{$k} !== null) {
                     $pop[$k][] = (float) $r->{$k};
@@ -109,6 +116,9 @@ final class Collector
             }
         }
         foreach ($rows as $row) {
+            if ($row['hidden_kind'] === 'sandbox') {
+                continue;
+            }
             foreach ($pop as $k => $_) {
                 if ($row[$k] !== null) {
                     $pop[$k][] = (float) $row[$k];
@@ -144,12 +154,18 @@ final class Collector
             }
             $items = array_values(array_filter((array) ($res['list']['data']['items'] ?? []), fn ($it) => is_array($it) && (int) ($it['id'] ?? 0) > 0));
             $batch = [];
+            $gone = [];
             foreach ($items as $it) {
                 $cid = (int) $it['id'];
+                if (self::isGoneSandbox($it)) {
+                    $gone[] = $cid;
+                    continue;
+                }
                 if ($only === null || in_array($cid, $only, true)) {
                     $batch[$cid] = $it;
                 }
             }
+            $this->markGone($gone);
             if ($batch !== []) {
                 yield $batch;
             }
@@ -162,7 +178,8 @@ final class Collector
         if (! $listOk) {
             // 名单拿不到：用快照里已有的企业（名称等沿用上次）
             $note = $after === 0 ? 'company_list_unavailable' : 'company_list_partial';
-            $q = DB::table('cs_customer_snapshot')->where('company_id', '>', $after)->orderBy('company_id');
+            $q = DB::table('cs_customer_snapshot')->where('company_id', '>', $after)->orderBy('company_id')
+                ->where(fn ($w) => $w->whereNull('hidden_kind')->orWhere('hidden_kind', '<>', 'sandbox')->orWhere('company_status', '<>', 'cancelled'));
             if ($only !== null) {
                 $q->whereIn('company_id', $only);
             }
@@ -238,6 +255,9 @@ final class Collector
     {
         $pop = ['records_30d' => [], 'ai_points_month' => []];
         foreach ($rows as $row) {
+            if ($row['hidden_kind'] === 'sandbox') {
+                continue;   // 沙箱（伙伴试装、市场审核、AI 试用间）不参与真客户的分位
+            }
             foreach ($pop as $k => $_) {
                 if ($row[$k] !== null) {
                     $pop[$k][] = (float) $row[$k];
@@ -284,6 +304,22 @@ final class Collector
                 }
                 $this->health->put((int) $cid, $s, $day, $now);
             });
+        }
+    }
+
+    /** 已拆的沙箱：名单上标着沙箱、企业已注销。真客户注销的不算。 @param array<string, mixed> $meta */
+    private static function isGoneSandbox(array $meta): bool
+    {
+        return ($meta['is_sandbox'] ?? false) === true && strtolower((string) ($meta['status'] ?? '')) === 'cancelled';
+    }
+
+    /** 留着的旧行标成已注销，免得名单取不到时又按旧行去采集。旧行、旧的每日统计都不删。 @param list<int> $ids */
+    private function markGone(array $ids): void
+    {
+        if ($ids !== []) {
+            DB::table('cs_customer_snapshot')->whereIn('company_id', $ids)
+                ->where(fn ($q) => $q->where('company_status', '<>', 'cancelled')->orWhereNull('hidden_kind'))
+                ->update(['company_status' => 'cancelled', 'hidden_kind' => 'sandbox']);
         }
     }
 

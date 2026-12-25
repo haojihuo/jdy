@@ -79,6 +79,8 @@ public final class MarketQrDtos {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class IdsRequest {
         public List<Long> ids;
+        /** module = 功能没买而停；不给 = 整套授权停用 */
+        public String reason;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -90,6 +92,8 @@ public final class MarketQrDtos {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class ResumeRequest {
+        /** 和停用时给的一致 */
+        public String reason;
         /** 停用接口返回、installer 存进 ins_suspend_log 的原样清单。 */
         public List<ResumeItem> items;
         /** 也可以只给 id：是否恢复仍以「最后一次操作是不是市场停用」为准。 */

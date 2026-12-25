@@ -4,7 +4,10 @@ import { ElMessage } from 'element-plus';
 
 /** 手机端入口：本企业 H5 地址、二维码、可打印的二维码图片（顶栏弹层和「手机端入口」页共用） */
 
+/** 微信公众平台：网页授权域名、自定义菜单 */
 export const WECHAT_PLATFORM_URL = 'https://mp.weixin.qq.com';
+/** 微信开发者平台：AppID、AppSecret、IP 白名单（微信 2025 年起从公众平台搬过来的） */
+export const WECHAT_DEVELOPER_URL = 'https://developers.weixin.qq.com/';
 
 /** 顶栏点「绑定公众号」时加一，已经打开的微信服务页据此切回「手机端入口」并打开向导 */
 export const bindGuideRequest = ref(0);

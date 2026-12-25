@@ -5,7 +5,7 @@
  * 业务代码一律用 config('jdy2_weixin.xxx') 读，不直接 env()，config:cache 之后也取得到。
  */
 return [
-    // 本站调微信接口时的出口 IP（逗号分隔），向导第 2 步给用户复制进微信后台的「IP 白名单」。
+    // 本站调微信接口时的出口 IP（逗号分隔），向导第 2 步给用户复制进微信开发者平台的「API IP白名单」。
     // 来源：jdy2.conf 的 JDY2_WEIXIN_EGRESS_IPS → apply-overlay.sh / 03-backend.sh 写成这里的 WEIXIN_EGRESS_IPS。
     'egress_ips' => array_values(array_unique(array_filter(
         array_map('trim', explode(',', (string) env('WEIXIN_EGRESS_IPS', ''))),

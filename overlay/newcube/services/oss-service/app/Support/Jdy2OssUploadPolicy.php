@@ -28,7 +28,6 @@ final class Jdy2OssUploadPolicy
         'html', 'htm', 'xhtml', 'shtml', 'xht', 'svg', 'svgz',
         'js', 'mjs', 'cjs', 'jsp', 'jspx', 'asp', 'aspx', 'cgi',
         'htaccess', 'htpasswd', 'exe', 'dll', 'bat', 'cmd', 'com', 'msi', 'jar', 'war', 'swf',
-        'mht', 'mhtml', 'hta', // 网页存档，双击就在浏览器里打开
     ];
 
     private const DANGEROUS_MIMES = [
@@ -73,7 +72,7 @@ final class Jdy2OssUploadPolicy
     /**
      * 上传前检查。返回 null 表示放行；返回响应表示拒绝。
      */
-    public static function check(UploadedFile $file, int $enterpriseId, ?string $bizDomain = null): ?JsonResponse
+    public static function check(UploadedFile $file, int $enterpriseId): ?JsonResponse
     {
         $ext = self::normalizedExtension($file);
         $mime = self::detectMime($file);
@@ -85,11 +84,6 @@ final class Jdy2OssUploadPolicy
             Log::warning('jdy2.oss_upload.rejected_dangerous', $context + ['reason' => $reason]);
 
             return self::reject('不支持上传该类型的文件');
-        }
-
-        // 审批签名只能是图片：它会直接显示在审批记录和打印件里
-        if ($bizDomain === 'approval-signature' && ! in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) {
-            return self::reject('签名只能是 PNG、JPG 或 WEBP 图片');
         }
 
         // 2) 白名单与一致性（默认只记日志）
@@ -209,34 +203,9 @@ final class Jdy2OssUploadPolicy
                 && preg_match('#<(?:[a-z0-9_-]+:)?(?:script|svg|html|iframe|object|embed)\b|www\.w3\.org/(?:1999/xhtml|2000/svg)#i', $head) === 1) {
                 return 'content:markup';
             }
-            // 前面垫空白能骗过 finfo，浏览器却照样当网页；只看第一个非空白内容，正文里提到标签的文本不受影响（S06-13）
-            if (preg_match('#^(?:<!--.*?-->\s*)*<(?:!doctype\s+html|html|head|body|script|svg|iframe)\b#is', self::firstContent($path)) === 1) {
-                return 'content:padded-markup';
-            }
         }
 
         return null;
-    }
-
-    /** 跳过开头的空白（最多 2MB）和 BOM，取后面 4KB */
-    private static function firstContent(string $path): string
-    {
-        $h = @fopen($path, 'rb');
-        if ($h === false) {
-            return '';
-        }
-        try {
-            for ($i = 0; $i < 32 && ! feof($h); $i++) {
-                $rest = ltrim((string) fread($h, 65536), " \t\n\r\0\x0B\x0C\xEF\xBB\xBF");
-                if ($rest !== '') {
-                    return substr($rest.(string) fread($h, 4096), 0, 4096);
-                }
-            }
-        } finally {
-            fclose($h);
-        }
-
-        return '';
     }
 
     private static function reject(string $message): JsonResponse

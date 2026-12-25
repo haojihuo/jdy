@@ -76,7 +76,7 @@ class GuideEvaluator
         $not = array_values((array) ($case['must_not'] ?? []));
         $label = GuidePrompt::SUPPORT_LABEL;
         $text = '结论：'.$label[$verdict['support']].'。'.$verdict['summary']."\n".implode("\n", array_map(static fn (array $p): string => '- '.$p['name'].'：'.$label[$p['support']].'。'.$p['note'], $verdict['points']))
-            .(empty($verdict['plan']) ? '' : "\n建议版本：".['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '旗舰版'][$verdict['plan']['edition']].'。'.$verdict['plan']['why'])
+            .(empty($verdict['plan']) ? '' : "\n建议版本：".['free' => '免费版', 'basic' => '基础版', 'pro' => '专业版', 'flagship' => '高阶版'][$verdict['plan']['edition']].'。'.$verdict['plan']['why'])
             .implode('', array_map(static fn (array $q): string => "\n反问：".$q['q'].' '.implode(' / ', $q['options']), $verdict['questions'] ?? []))."\n".$answer;
         $prompt = "你是阅卷人。只按「标准」判断，不要用自己的知识。\n【题目】".implode(' / ', [...($case['turns'] ?? []), $case['question']])
             ."\n【必须说到】（意思对就算，不要求原话）\n".implode("\n", array_map(static fn ($i, $s): string => ($i + 1).'. '.$s, array_keys($must), $must))

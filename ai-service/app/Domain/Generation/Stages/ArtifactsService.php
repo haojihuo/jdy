@@ -21,6 +21,7 @@ use App\Domain\Generation\Contract\ValidationIssue;
 use App\Domain\Generation\Contract\ValidationResult;
 use App\Domain\Generation\Exceptions\BlueprintValidationException;
 use App\Domain\Generation\Exceptions\StageConflictException;
+use App\Domain\Generation\Followthrough\StepDefaults;
 use App\Domain\Generation\GenerationFailedException;
 use App\Domain\Generation\GenerationRunner;
 use App\Domain\Generation\Pipeline\PipelineProgress;
@@ -152,7 +153,9 @@ class ArtifactsService
         $blueprint = $current->withMerge($outcome['value']);
         // 复测 F11 · 阻塞②：客户点名的审批角色 / 金额档位，第一次展开后照原话补进审批流
         $blueprint = $this->namedApprovals($session, $current, $blueprint, $catalog);
+        $blueprint = $this->mentionApprovals($session, $blueprint, $catalog); // E4：@ 了谁审批 / 抄送给谁，照原话设上
         $blueprint = self::approverFields($blueprint);
+        $blueprint = self::stepDefaults($current, $blueprint);
         $blueprint = $this->dashboardDesigner?->design($session, $blueprint) ?? $blueprint;
         $this->announceItems($session, $outcome['value']);
 
@@ -321,7 +324,9 @@ class ArtifactsService
 
         $blueprint = $current->withMerge($value);
         $blueprint = $this->namedApprovals($session, $current, $blueprint, $catalog);
+        $blueprint = $this->mentionApprovals($session, $blueprint, $catalog); // E4：@ 了谁审批 / 抄送给谁，照原话设上
         $blueprint = self::approverFields($blueprint);
+        $blueprint = self::stepDefaults($current, $blueprint);
         $blueprint = $this->dashboardDesigner?->design($session, $blueprint) ?? $blueprint;
         $this->announceItems($session, $value);
 
@@ -590,7 +595,8 @@ class ArtifactsService
             throw BlueprintValidationException::of($interpreted['validation']);
         }
 
-        $blueprint = $current->withMerge($interpreted['value']);
+        // 首次生成时打过标记的系统：重新展开出来的审批步骤同样补上可填项、暂停、退回；没标记的原样返回
+        $blueprint = StepDefaults::applyWithNotes($current->withMerge($interpreted['value']), $current);
         $record = $this->blueprints->save($session, Stage::Artifacts, $blueprint, 'human', $userId);
 
         if ($confirm) {
@@ -634,7 +640,7 @@ class ArtifactsService
         $value = $interpreted['value'];
         $value['approval_flows'] = $this->preserveFrozenFlows($current, $value['approval_flows']);
 
-        $blueprint = $current->withMerge($value);
+        $blueprint = StepDefaults::applyWithNotes($current->withMerge($value), $current);
 
         return $this->sessions->completeGeneration($session, Stage::Artifacts, $blueprint, $userId);
     }
@@ -736,6 +742,21 @@ class ArtifactsService
 
     // ---------- 内部 ----------
 
+    /** E4：用户在输入框里 @ 的审批人、抄送人，首次生成就按原话设好；设不上的由发布前核实（ApproverCheck）说清楚 */
+    private function mentionApprovals(AiGenSession $session, Blueprint $blueprint, PatternCatalog $catalog): Blueprint
+    {
+        $r = \App\Domain\Composer\MentionWishes::enforce($session, $blueprint, new \App\Domain\Generation\Modify\BlueprintPatcher($catalog));
+        if ($r['notes'] === []) {
+            return $r['blueprint'];
+        }
+        $notes = is_array($r['blueprint']->get('artifact_notes')) ? $r['blueprint']->get('artifact_notes') : [];
+        foreach ($r['notes'] as $n) {
+            $notes[] = ['level' => ValidationIssue::INFO, 'code' => 'approval.named_by_mention', 'message' => $n, 'path' => 'approval_flows', 'hint' => null];
+        }
+
+        return $r['blueprint']->with('artifact_notes', $notes);
+    }
+
     /**
      * 复测 F11 · 阻塞②（生成侧）：建系统第一次展开产物后，客户第一句点名的审批角色、金额档位要真的落进审批流。
      * 只补蓝本里确定没有的；补不了的不硬补，由完成回复里的「还没做到」照实说。
@@ -794,6 +815,15 @@ class ArtifactsService
         }
 
         return $r['blueprint']->with('artifact_notes', $notes);
+    }
+
+    /**
+     * 审批步骤的可填项、找不到人时暂停、退回（2026-12-25）：只给第一次展开的系统打标记并补上，
+     * 以前生成的系统再走到这里（重新生成产物）也和原来一样。
+     */
+    private static function stepDefaults(Blueprint $current, Blueprint $blueprint): Blueprint
+    {
+        return StepDefaults::applyWithNotes(self::infersDocRules($current, true) ? StepDefaults::mark($blueprint) : $blueprint, $current);
     }
 
     /**

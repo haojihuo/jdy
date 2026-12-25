@@ -201,6 +201,23 @@ function patchReplaceAll({ file, marker, search, replacement, expect }) {
   console.log(`  + 已打上  ${file}（${count} 处）`);
 }
 
+// jdy2-undo: 分文件补丁可以另外导出 undo(ctx)，重铺前按文件名倒序先还原自己那一层，后面再照常打上。
+// 只有改到别的补丁写进去的内容时才需要；没有导出 undo 的不受影响，干净的上游上什么都不做。
+if (newcube || vueweb) {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'patches.d');
+  const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => /^\d\d[a-z]?-[a-z0-9-]+\.mjs$/.test(n)).sort().reverse() : [];
+  for (const name of names) {
+    const full = path.join(dir, name);
+    if (!/^export function undo\(/m.test(fs.readFileSync(full, 'utf8'))) continue;
+    try {
+      const mod = await import(pathToFileURL(full).href);
+      mod.undo({ newcube, vueweb, path, fs, read, write });
+    } catch (e) {
+      failures.push(`${full}: 还原出错 ${e && e.message ? e.message : e}`);
+    }
+  }
+}
+
 // ---------- 网关（newcube/backend） ----------
 if (newcube) {
   // 微信小程序：网关 AuthEngineController 对 client 的校验写死 in:pc,h5（prelogin-session / login / wechat/login 三处），

@@ -338,6 +338,8 @@ declare namespace Api {
       can_withdraw?: boolean;
       withdraw_hint?: string | null;
       end_reason?: string | null;
+      /** 审核人驳回时写的意见（企业可见） */
+      reject_comment?: string | null;
       end_text?: string | null;
       reapply_at?: string | null;
       threshold_snapshot?: EvalResult | null;
@@ -493,6 +495,13 @@ declare namespace Api {
         benefits?: string[];
         next_steps?: { text: string; route?: string | null }[];
       };
+      /** 草稿上次保存的时间、保存的人 */
+      draft_saved_at?: string | null;
+      draft_saved_by?: string | null;
+      /** 协议节点：还要等几秒才能提交（服务端按进入时间算） */
+      read_remaining_seconds?: number;
+      /** 协议节点：content 有正文 / url 外部链接 / none 平台还没提供（服务端判断，空标签不算正文） */
+      agreement_source?: 'content' | 'url' | 'none';
       /** 预填 / 已提交的数据 */
       data?: Record<string, unknown> | null;
       exam?: ExamState | null;

@@ -83,7 +83,7 @@ class ApprovalFlowEngineController extends Controller
             'flow.settings' => 'sometimes|array',
         ]);
 
-        $r = $this->client($request)->post($this->url(), $validated);
+        $r = $this->client($request)->withHeaders(['X-Jdy2-Flow-Check' => '1'])->post($this->url(), $validated); // jdy2-xe: flow check on save
 
         return response()->json($r->json(), $r->status());
     }

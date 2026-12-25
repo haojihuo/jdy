@@ -68,6 +68,8 @@ const router = useRouter();
 const features = useMarketFeatures();
 
 const code = computed(() => (typeof route.query.code === 'string' ? route.query.code : ''));
+/** 安装前用量自检的结果（徽标查一次，明细共用） */
+const precheck = ref<Api.Market.Precheck | null>(null);
 const loading = ref(true);
 const failed = ref('');
 const d = ref<Api.Market.ProductDetail | null>(null);
@@ -344,7 +346,7 @@ function openChild(c: Api.Market.ProductBase) {
             <span v-else class="mk-muted">评价不足 3 条，暂不显示评分</span>
             <span v-if="installs >= 5">{{ installs }} 家在用</span>
             <span v-if="d.version">当前版本 {{ d.version.version }}</span>
-            <span v-if="d.after_sale_days">售后期 {{ d.after_sale_days }} 天</span>
+            <span v-if="d.product_type !== 'SERVICE'">装不上可退款，装好后可报修</span>
           </div>
           <div v-if="counts" class="mkd__counts">
             <span><b>{{ counts.forms }}</b> 张表单</span>
@@ -422,8 +424,9 @@ function openChild(c: Api.Market.ProductBase) {
 
             <div v-if="installable && skuId" class="mkd__price-row">
               <span class="mkd__label">预检</span>
-              <MarketPrecheckCard :code="code" :sku-id="skuId" badge />
+              <MarketPrecheckCard :code="code" :sku-id="skuId" badge @checked="(r) => (precheck = r)" />
             </div>
+            <MarketPrecheckCard v-if="installable && precheck?.usage" :result="precheck" title="需要多少用量" class="mt-8px" />
 
             <ElAlert v-if="servicePending" type="info" :closable="false" show-icon class="mt-8px">
               <template #title>

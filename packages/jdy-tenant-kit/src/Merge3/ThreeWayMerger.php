@@ -3,6 +3,7 @@
 namespace Jdy2\TenantKit\Merge3;
 
 use Jdy2\TenantKit\Diff\FieldTypes;
+use Jdy2\TenantKit\Portable\DashboardDefaults;
 use Jdy2\TenantKit\Portable\PortablePackage;
 use Jdy2\TenantKit\Support\Canonical;
 
@@ -21,6 +22,8 @@ use Jdy2\TenantKit\Support\Canonical;
  *       page       → 保留客户的；厂商版本放在一个新的看板栏目里（col:slug_v1_2_0 + page:slug_v1_2_0），记 kept
  *       system / column → 按属性三方合并，冲突保留客户的（名称、图标、位置都算展示属性）
  *       其他（消息、单据转换、AI 工具…）→ decide（默认客户的）
+ *
+ * 看板没写统计范围的，企业服务第一次保存会补上：客户现状只比旧版多这一项的，算客户没改（DashboardDefaults）。只影响比较，合并结果里放的始终是原对象，不带补出来的值。
  *
  * 表单字段级（按字段 code 对齐，code 在实例内唯一且稳定，04 §4.2）：
  *   - 厂商新增字段 → 加（追加在它在新版里前一个字段之后）；字段 id 撞了客户的字段 → 换一个不冲突的 id 并报告；
@@ -60,6 +63,7 @@ final class ThreeWayMerger
         $merged->keys = $ours->keys;
         $merged->assets = $ours->assets + $theirs->assets;
         $side = [];
+        $notices = [];
         $changed = [];
 
         $keys = array_unique(array_merge(array_keys($ours->objects), array_keys($theirs->objects), array_keys($base->objects)));
@@ -93,7 +97,9 @@ final class ThreeWayMerger
 
                 continue;
             }
-            if ($ho === $hb) {                 // 客户没改 → 厂商的
+            $widens = $this->widens($b, $t, $o);
+            $untouched = ! $widens && ($ho === $hb || ($b !== null && $o !== null && $ht !== $ho && DashboardDefaults::untouched($b, $o)));
+            if ($untouched) {                  // 客户没改 → 厂商的
                 if ($t !== null) {
                     $merged->objects[$k] = $this->withMeta($t, $o);
                     $changed[] = $k;
@@ -108,7 +114,7 @@ final class ThreeWayMerger
 
                 continue;
             }
-            if ($ht === $ho) {                 // 两边改成一样
+            if ($ht === $ho || ($t !== null && $o !== null && DashboardDefaults::untouched($t, $o))) { // 两边改成一样
                 $merged->objects[$k] = $this->withMeta($o, $t);
 
                 continue;
@@ -151,11 +157,12 @@ final class ThreeWayMerger
                         $cd = $col['data'];
                         $cd['name'] = (string) ($cd['name'] ?? $col['name']).'（'.$version.'）';
                         $merged->put('col:'.$slug, 'column', (string) $cd['name'], $col['parent'], $cd, (array) $col['meta']);
-                        $merged->put('page:'.$slug, 'page', $t['name'].'（'.$version.'）', 'col:'.$slug, $t['data'], ['published' => false] + (array) $t['meta']);
+                        $merged->put('page:'.$slug, 'page', $t['name'].'（'.$version.'）', 'col:'.$slug, $t['data'], ['published' => false, 'audience' => 'admins'] + (array) $t['meta']);
+                        $notices['page:'.$slug] = self::sideNotice((string) $cd['name'], DashboardDefaults::scope($t) === 'all');
                         $changed[] = 'col:'.$slug;
                         $changed[] = 'page:'.$slug;
                     }
-                    $this->item('kept', $k, $type, null, '看板「'.$o['name'].'」两边都改了：保留客户的，新版放在新栏目「'.($col['name'] ?? '').'（'.$version.'）」里');
+                    $this->item('kept', $k, $type, null, '看板「'.$o['name'].'」'.($widens ? '新版改成按全部数据统计，现在是按查看人的数据权限' : '两边都改了').'：保留客户的，新版放在新栏目「'.($col['name'] ?? '').'（'.$version.'）」里'.(isset($notices['page:'.$slug]) ? '，'.$notices['page:'.$slug] : ''));
                     break;
                 case 'system':
                 case 'column':
@@ -182,7 +189,7 @@ final class ThreeWayMerger
             }
         }
 
-        return ['merged' => $merged, 'items' => $this->items, 'side' => $side, 'undecided' => $undecided, 'changed' => array_values(array_unique($changed)), 'stats' => $stats];
+        return ['merged' => $merged, 'items' => $this->items, 'side' => $side, 'notices' => $notices, 'undecided' => $undecided, 'changed' => array_values(array_unique($changed)), 'stats' => $stats];
     }
 
     /**
@@ -197,7 +204,7 @@ final class ThreeWayMerger
             $o = $ours->get($k);
             if ($o === null) {
                 $out[] = ['key' => $k, 'type' => $b['type'], 'name' => $b['name'], 'op' => 'removed'];
-            } elseif (PortablePackage::objectHash($o) !== PortablePackage::objectHash($b)) {
+            } elseif (! DashboardDefaults::untouched($b, $o)) {
                 $out[] = ['key' => $k, 'type' => $b['type'], 'name' => $o['name'], 'op' => 'modified'];
             }
         }
@@ -208,6 +215,16 @@ final class ThreeWayMerger
         }
 
         return $out;
+    }
+
+    /**
+     * 新版明写「按全部数据」、客户现在不是（按查看人，或没写过——没写过的，普通员工也只算自己能看的数据）。
+     * 直接换成新版，员工一升级就看到原来看不到的数据，所以不管客户动没动过都当成两边都改了：保留客户的，新版另放、只给系统管理员看。
+     */
+    private function widens(?array $b, ?array $t, ?array $o): bool
+    {
+        return $b !== null && $t !== null && $o !== null && DashboardDefaults::applies($t)
+            && DashboardDefaults::scope($t) === 'all' && DashboardDefaults::scope($o) !== 'all';
     }
 
     private function form(string $k, array $b, array $t, array $o): array
@@ -490,5 +507,11 @@ final class ThreeWayMerger
         }
 
         return $out;
+    }
+
+    /** 另放的新看板给谁看：预览时说打算怎么做，升级完按真发到的人说 */
+    public static function sideNotice(string $name, bool $allData, string $who = '只给系统管理员看'): string
+    {
+        return '「'.$name.'」'.$who.'。'.($allData ? '新看板能看到全部数据，' : '').'要给谁看请自己设';
     }
 }

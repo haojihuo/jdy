@@ -25,6 +25,9 @@ use Throwable;
  */
 class SessionExpert
 {
+    /** 没选过专家的样子，和刚建的空白会话一样：说第一句话时自动挑 */
+    public const UNPICKED = ['expert_id' => null, 'expert_pack_version' => null, 'routing_json' => null];
+
     /** 路由时带上的附件摘要最长多少字 */
     private const ATTACHMENT_CHARS = 1500;
 
@@ -130,6 +133,30 @@ class SessionExpert
             'source' => 'manual',
             'members' => ExpertTeam::members($session),
         ]);
+    }
+
+    /** 自动挑、还没挑。选过「不用专家」的不算（那也是主专家空、子专家空，页面靠这个分） */
+    public static function isAuto(AiGenSession $session): bool
+    {
+        return $session->expert_id === null && ($session->routing_json ?? []) === [];
+    }
+
+    /** 改回「自动挑专家」。只给还没说过话的会话用：说第一句时已经挑过了，再清掉就没人接着做 */
+    public function auto(AiGenSession $session): AiGenSession
+    {
+        $this->assertStudio($session);
+
+        return $this->locked($session, function (AiGenSession $fresh): void {
+            // 第一句刚好先到、正在处理：和换专家一样报正忙
+            $this->assertIdle($fresh);
+
+            if (! $fresh->isBlank() || $fresh->messages()->exists()) {
+                throw new StageConflictException('已经说过需求了，不能再改回自动挑专家，可以直接换一位专家。', 409);
+            }
+
+            $fresh->update(self::UNPICKED);
+            $fresh->unsetRelation('expert');
+        });
     }
 
     /**

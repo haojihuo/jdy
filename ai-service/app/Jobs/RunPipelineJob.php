@@ -176,6 +176,7 @@ class RunPipelineJob implements ShouldQueue
             count($after->printTemplates()),
             $after->precheckPassed(),
             \App\Domain\Generation\Plan\EditMode::published($session),
+            (\App\Domain\Generation\Publishing\PublishFacts::forClient($session)['state'] ?? '') === \App\Domain\Generation\Publishing\PublishFacts::HALF,
         );
 
         try {

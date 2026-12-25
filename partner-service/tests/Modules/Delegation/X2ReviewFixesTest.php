@@ -187,36 +187,4 @@ class X2ReviewFixesTest extends DelegationTestCase
         $this->travel(5)->minutes();
         $redeem($t2, 'revert')->assertStatus(403);
     }
-
-    /** C5：审核、撤回、提交跟「客户同时终止」抢输时，提交记录不能留下没生效的结果（用旧的委托单对象复现） */
-    public function test_losing_race_leaves_no_half_applied_submission(): void
-    {
-        $id = $this->accepted();
-        DB::table('dlg_delegations')->where('id', $id)->update(['status' => 'IN_PROGRESS']);
-        $working = $this->svc()->find($id);
-        $this->postJson("/api/v1/partner/delegations/workbench/$id/submit", [], $this->gw(600, 61))->assertOk();
-        $sid = (int) DB::table('dlg_submissions')->where('delegation_id', $id)->value('id');
-
-        // 连点两次提交：慢的那次 409，不多出一条待审
-        $this->assertConflict(fn () => $this->svc()->submit($working, 61, ''));
-        $this->assertSame(1, DB::table('dlg_submissions')->where('delegation_id', $id)->count());
-
-        $submitted = $this->svc()->find($id);
-        DB::table('dlg_delegations')->where('id', $id)->update(['status' => 'TERMINATED']);
-        $this->assertConflict(fn () => $this->svc()->review($submitted, $sid, 50, true, ['comment' => '', 'items' => []]));
-        $this->assertConflict(fn () => $this->svc()->review($submitted, $sid, 50, false, ['comment' => '不行', 'items' => []]));
-        $this->assertConflict(fn () => $this->svc()->withdraw($submitted, 61));
-        $sub = DB::table('dlg_submissions')->find($sid);
-        $this->assertSame(['pending', null], [$sub->status, $sub->reviewer_user_id]);
-    }
-
-    private function assertConflict(callable $fn): void
-    {
-        try {
-            $fn();
-        } catch (\App\Support\PartnerException) {
-            return;
-        }
-        $this->fail('应当因状态冲突被拒');
-    }
 }

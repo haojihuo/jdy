@@ -66,10 +66,9 @@ class BillingClient
     {
         $op = (int) ($body['operator_id'] ?? 0);
         $ap = (int) ($body['approver_id'] ?? 0);
-        if ($op <= 0) {
+        if ($op <= 0 || $ap <= 0 || $op === $ap) {
             throw PartnerException::dualReviewRequired();
         }
-        DualReview::assertTwoPeople($op, $ap, $op === (int) config('partner.system_operator_id', 1));
 
         return $this->send('POST', '/penalties', $companyId, ['company_id' => $companyId] + $body, $op);
     }

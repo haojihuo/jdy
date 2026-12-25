@@ -108,10 +108,7 @@ declare namespace Env {
     readonly VITE_WECHAT_OPEN_APP_ID?: string;
     /** 扫码绑定 redirect_uri 的 origin，须与开放平台授权回调域一致 */
     readonly VITE_WECHAT_OPEN_REDIRECT_ORIGIN?: string;
-    /** 高德地图 Web 端 (JS API) Key */
-    readonly VITE_AMAP_KEY?: string;
-    /** 高德地图安全密钥 securityJsCode（JS API 2.0 必填） */
-    readonly VITE_AMAP_SECURITY_CODE?: string;
+    // jdy2-amap: 高德的 Key 和安全密钥不放环境变量，在平台管理里填，见 utils/amap-loader.ts
   }
 }
 

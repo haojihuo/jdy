@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Schema;
  */
 class ApprovalFlowService
 {
+    use \App\Jdy2\ActiveFlowSaveCheck; // jdy2-xe: an active version is checked like enabling
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_ACTIVE = 'active';
@@ -131,7 +133,7 @@ class ApprovalFlowService
             }
 
             if ($target) {
-                DB::connection($conn)->table($table)->where('id', $target->id)->update($payload);
+                $this->jdy2SaveInto($conn, $table, $systemId, $columnId, (int) $target->id, $payload); // jdy2-xe: save into version
                 $rowId = (int) $target->id;
             } else {
                 $nextVersion = $this->nextVersion($conn, $table, $systemId, $columnId);
@@ -360,6 +362,7 @@ class ApprovalFlowService
             throw new \InvalidArgumentException('流程还没有任何节点，请先添加审批节点并保存后再启用');
         }
 
+        $this->jdy2AssertFlowShape($nodes); // jdy2-xe: flow shape
         $errors = $this->collectNodeErrors($nodes);
         if ($errors !== []) {
             throw new \InvalidArgumentException('无法启用：'.implode('；', $errors));

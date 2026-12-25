@@ -47,7 +47,7 @@ const title = computed(() => {
   return `正在搭「${e.name}」`;
 });
 const total = computed(() => totalOf(state.planned, e.kind, e.total));
-const count = computed(() => (e.total && e.index ? (e.kind === 'flow' ? `审批流第 ${e.index} 条，共 ${total.value} 条` : `第 ${e.index} 张，共 ${total.value} 张`) : ''));
+const count = computed(() => (e.total && e.index ? (e.kind === 'flow' ? `流转第 ${e.index} 条，共 ${total.value} 条` : `第 ${e.index} 张，共 ${total.value} 张`) : ''));
 const eta = computed(() => etaOf(state.planned, e.speed, { kind: e.kind, index: e.index, total: e.total, eta: e.etaSeconds }));
 
 /** 插进来的一句话（「你改了名字，后面都按这个叫」）搭的时候只显示几秒，再让给「正在做什么」 */

@@ -111,8 +111,48 @@ class ServiceFlowTest extends TestCase
         $this->assertSame([], $this->settlementItems());
     }
 
+    /** 新规则：开工后不能自助终止；工单状态不能动；平台裁定照旧能终止 */
+    public function test_terminate_is_closed_for_new_orders_but_platform_can_decide(): void
+    {
+        [, $sid] = $this->serviceProduct();
+        $no = $this->buy(5, [['sku_id' => $sid]]);
+        $this->pay($no);
+        $this->outbox();
+        $wo = $this->wo($no);
+        $this->seller(7);
+        $p = "/api/v1/market/partner/service-orders/{$wo->wo_no}";
+        $b = "/api/v1/market/services/{$wo->wo_no}";
+        $this->postJson("$p/accept", [], $this->gw(70))->assertOk();
+        $this->postJson("$p/start", [], $this->gw(70))->assertOk();
+        $this->postJson("$b/cancel", ['reason' => 'x'], $this->gw(5))->assertStatus(409);
+        $this->postJson("$b/terminate", ['ratio_bp' => 5000, 'reason' => 'x'], $this->gw(5))->assertStatus(403)->assertJsonPath('code', 'REFUND_CLOSED');
+        $this->postJson("$p/terminate", ['ratio_bp' => 5000, 'reason' => 'x'], $this->gw(70))->assertStatus(403);
+        $this->assertSame('IN_SERVICE', $this->wo($no)->status);
+        $this->assertSame(0, DB::table('mkt_refunds')->count());
+        $this->postJson("$b/intervene", ['reason' => '谈不拢'], $this->gw(5))->assertOk();
+        $this->postJson("/api/v1/market/admin/services/{$wo->wo_no}/arbitrate", ['decision' => 'terminate', 'ratio_bp' => 2000, 'note' => '各让一步'], $this->admin())->assertOk()->assertJsonPath('data.status', 'TERMINATED');
+        $this->assertSame('service_terminate', DB::table('mkt_refunds')->value('category'));
+    }
+
+    /** 没开工那一类也关掉时：取消、拒单、超时都不改工单，超时告诉平台 */
+    public function test_not_started_switch_off_leaves_work_order_untouched(): void
+    {
+        DB::table('mkt_settings')->insert(['key' => 'refund_switch.service_not_started', 'value' => 'off', 'updated_at' => now()]);
+        [, $sid] = $this->serviceProduct();
+        $no = $this->buy(5, [['sku_id' => $sid]]);
+        $this->pay($no);
+        $wo = $this->wo($no);
+        $this->seller(7);
+        $this->postJson("/api/v1/market/services/{$wo->wo_no}/cancel", ['reason' => 'x'], $this->gw(5))->assertStatus(403)->assertJsonPath('code', 'REFUND_CLOSED');
+        $this->postJson("/api/v1/market/partner/service-orders/{$wo->wo_no}/reject", ['reason' => 'x'], $this->gw(70))->assertStatus(403);
+        DB::table('mkv_work_orders')->update(['accept_due_at' => '2020-01-01 00:00:00']);
+        app(\App\Modules\Service\Services\WorkOrders::class)->sweep();
+        $this->assertSame(['PENDING_ACCEPT', 0], [$this->wo($no)->status, DB::table('mkt_refunds')->count()]);
+    }
+
     public function test_terminate_by_agreement_keeps_ratio_and_balances_settlement(): void
     {
+        DB::table('mkt_settings')->where('key', 'refund_rules.effective_at')->update(['value' => '2099-01-01 00:00:00']); // 改规则以前的订单，按旧规则
         [, $sid] = $this->serviceProduct();
         $no = $this->buy(5, [['sku_id' => $sid]]);
         $this->pay($no);

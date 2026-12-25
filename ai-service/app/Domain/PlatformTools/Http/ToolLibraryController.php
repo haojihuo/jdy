@@ -53,7 +53,7 @@ class ToolLibraryController extends Controller
     public function createTemplate(Request $request): JsonResponse
     {
         return $this->guard($request, function () use ($request) {
-            $reason = $this->l2($request, '小工具模板对所有企业可见');
+            $reason = $this->l2($request, \App\Extensions\Wording::of('小工具模板对所有企业可见'));
             [$tpl] = $this->templates->create($this->templateBody($request), $this->actorId($request), $this->actorName($request), $reason);
             $this->auditTemplate($request, 'ai.tool_template.create', $tpl, $reason, null);
 
@@ -64,7 +64,7 @@ class ToolLibraryController extends Controller
     public function reviseTemplate(Request $request, string $key): JsonResponse
     {
         return $this->guard($request, function () use ($request, $key) {
-            $reason = $this->l2($request, '小工具模板对所有企业可见');
+            $reason = $this->l2($request, \App\Extensions\Wording::of('小工具模板对所有企业可见'));
             [$tpl, $before] = $this->templates->revise($key, $this->templateBody($request), $this->actorId($request), $this->actorName($request), $reason);
             $this->auditTemplate($request, 'ai.tool_template.revise', $tpl, $reason, $before);
 
@@ -75,7 +75,7 @@ class ToolLibraryController extends Controller
     public function retireTemplate(Request $request, string $key): JsonResponse
     {
         return $this->guard($request, function () use ($request, $key) {
-            $reason = $this->l2($request, '下架后所有企业都不能再从这个模板创建工具');
+            $reason = $this->l2($request, \App\Extensions\Wording::of('下架后所有企业都不能再从这个模板创建工具'));
             [$tpl, $before] = $this->templates->setStatus($key, TemplateRegistry::STATUS_RETIRED, $this->actorId($request), $this->actorName($request), $reason);
             $this->auditTemplate($request, 'ai.tool_template.retire', $tpl, $reason, $before);
 
@@ -86,7 +86,7 @@ class ToolLibraryController extends Controller
     public function restoreTemplate(Request $request, string $key): JsonResponse
     {
         return $this->guard($request, function () use ($request, $key) {
-            $reason = $this->l2($request, '重新上架后所有企业都能从这个模板创建工具');
+            $reason = $this->l2($request, \App\Extensions\Wording::of('重新上架后所有企业都能从这个模板创建工具'));
             [$tpl, $before] = $this->templates->setStatus($key, TemplateRegistry::STATUS_ACTIVE, $this->actorId($request), $this->actorName($request), $reason);
             $this->auditTemplate($request, 'ai.tool_template.restore', $tpl, $reason, $before);
 

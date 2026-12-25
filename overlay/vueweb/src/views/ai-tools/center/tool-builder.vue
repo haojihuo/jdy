@@ -14,6 +14,7 @@ import {
   type AiToolsMeta,
   createAiTool,
   fetchAiTool,
+  isTrialError,
   publishAiTool,
   setAiToolStatus,
   toolErrorMessage,
@@ -27,6 +28,9 @@ import HistoryPanel from './history-panel.vue';
 import RefinePanel from './refine-drawer.vue';
 import { compactWorkflow, findNode, nodeVars, validateWorkflow, wfContext } from './workflow/model';
 import '../shared/ui.scss';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '../shared/no-secret.vue';
+import { WRONG_WHY } from '../shared/checks';
 
 /**
  * 搭建器：全屏对话框。顶部是名称 / 状态 / 保存与发布，下面四个页签 ——
@@ -46,6 +50,8 @@ const props = defineProps<{
   meta: AiToolsMeta | null;
   /** AI 生成的草稿（新建、未落库）：打开时用它填画布 */
   prefill?: AiToolDraftResult | null;
+  /** 打开时先到哪个页签 */
+  initialTab?: TabKey;
 }>();
 
 const emit = defineEmits<{
@@ -91,6 +97,7 @@ const historyRef = ref<InstanceType<typeof HistoryPanel> | null>(null);
 
 /** 上次保存时的样子。必须是 ref：保存以后定义本身没变，只有它变了，「有未保存的修改」要跟着消失 */
 const savedSnapshot = ref('');
+const savedDefinition = ref('');
 
 const isWorkflow = computed(() => definition.logic.mode === 'workflow');
 
@@ -172,7 +179,8 @@ function reset(tool: AiTool | null, prefill: AiToolDraftResult | null = null) {
   setDefinition(cloneDef(tool?.draft ?? tool?.definition ?? prefill?.definition ?? null));
   definitionErrors.value = [];
   lastSteps.value = null;
-  tab.value = 'params';
+  tab.value = (tool && props.initialTab) || 'params';
+  savedDefinition.value = JSON.stringify(payloadDefinition());
   savedSnapshot.value = snapshot();
   if (prefill) {
     // AI 生成的还没落库：标成未保存，提醒用户看完要存
@@ -210,7 +218,7 @@ const outputsLocked = computed(() => definition.logic.mode === 'ocr' || isHazard
 /** 本地快速体检（后端还会再校验一遍）；tab = 去哪个页签处理 */
 const localProblems = computed<{ text: string; tab: TabKey | null }[]>(() => {
   const out: { text: string; tab: TabKey | null }[] = [];
-  if (!form.name.trim()) out.push({ text: '工具还没有名称', tab: null });
+  if (!form.name.trim()) out.push({ text: `${extName.tool}还没有名称`, tab: null });
   if (!definition.inputs.length) out.push({ text: '至少要有一个输入字段', tab: 'params' });
   if (isWorkflow.value) {
     if (!definition.outputs.length) out.push({ text: '至少要有一个输出字段', tab: 'params' });
@@ -242,7 +250,7 @@ function goFix(target: TabKey | null) {
 
 async function save(silent = false): Promise<AiTool | null> {
   if (!form.name.trim()) {
-    ElMessage.warning('先给工具起个名字');
+    ElMessage.warning(`先给${extName.tool}起个名字`);
     nameInput.value?.focus();
     return null;
   }
@@ -255,6 +263,7 @@ async function save(silent = false): Promise<AiTool | null> {
     current.value = res.tool;
     definitionErrors.value = res.definitionErrors;
     savedSnapshot.value = snapshot();
+    savedDefinition.value = JSON.stringify(payloadDefinition());
     emit('saved', res.tool);
     if (!silent) ElMessage.success(res.definitionErrors.length ? '草稿已保存，但还有问题需要处理' : '草稿已保存');
     return res.tool;
@@ -267,12 +276,42 @@ async function save(silent = false): Promise<AiTool | null> {
 }
 
 async function saveForRefine(done: (id: number | null) => void) {
-  if (!form.name.trim()) form.name = '未命名工具';
+  if (!form.name.trim()) form.name = `未命名${extName.tool}`;
   const t = await save(true);
   done(t?.id ?? null);
 }
 
+/** 总开关开着：没用现在的内容试过、确认都对，就不能发布（后台也拦）。返回原因，能发布是空串 */
+/** 刚在「测试」里说了有不对的：记下当时的内容，改过、换了一个就不算了 */
+const doubt = ref('');
+const trialWhy = computed(() => {
+  if (!extName.enabled) return '';
+  const t = current.value?.trial;
+  if (t && !t.required) return '';
+  if (!toolId.value || !t) return '还没试过，试一次、确认都对再发布';
+  if (JSON.stringify(payloadDefinition()) !== savedDefinition.value) return '内容改过了，再试一次、确认都对再发布';
+  if (doubt.value === savedDefinition.value) return WRONG_WHY;
+  if (t.ok) return '';
+  return t.reason === 'changed' ? '内容改过了，再试一次、确认都对再发布' : '还没试过，试一次、确认都对再发布';
+});
+
+/** 试过并确认都对：取一次最新的发布资格。正在改的内容不动 */
+async function onConfirmed() {
+  if (!toolId.value) return;
+  try {
+    current.value = await fetchAiTool(toolId.value);
+    emit('saved', current.value);
+  } catch (error) {
+    ElMessage.warning(toolErrorMessage(error, '已经记下了，但没取到最新状态，请关掉再打开'));
+  }
+}
+
 async function publish() {
+  if (trialWhy.value) {
+    ElMessage.warning(`还不能发布：${trialWhy.value}`);
+    tab.value = 'test';
+    return;
+  }
   const problem = localProblems.value[0];
   if (problem) {
     ElMessage.warning(`还不能发布：${problem.text}`);
@@ -305,6 +344,10 @@ async function publish() {
     historyRef.value?.reload();
   } catch (error) {
     ElMessage.error(toolErrorMessage(error, '发布失败'));
+    if (isTrialError(error)) {
+      tab.value = 'test';
+      await onConfirmed();
+    }
   } finally {
     publishing.value = false;
   }
@@ -315,7 +358,7 @@ async function toggleStatus() {
   const disable = current.value.status === 'published';
   try {
     if (disable) {
-      await ElMessageBox.confirm('停用后表单里的按钮会提示「工具已停用」，不会再扣额度。可随时重新启用。', '停用工具', { type: 'warning', confirmButtonText: '停用' });
+      await ElMessageBox.confirm(`停用后表单里的按钮会提示「${extName.tool}已停用」，不会再扣额度。可随时重新启用。`, `停用${extName.tool}`, { type: 'warning', confirmButtonText: '停用' });
     }
     const t = await setAiToolStatus(current.value.id, disable ? 'disabled' : 'published');
     current.value = t;
@@ -380,18 +423,18 @@ function onMore(command: string) {
       <div class="tb-head">
         <button type="button" class="tb-back" @click="close">
           <ElIcon><ArrowLeft /></ElIcon>
-          AI 小工具
+          {{ extName.center }}
         </button>
 
         <div class="tb-id">
           <div class="tb-id__row">
-            <span class="tb-grow tb-grow--name" :data-value="form.name || '未命名工具'">
-              <input ref="nameInput" v-model="form.name" class="tb-name" maxlength="64" placeholder="未命名工具" aria-label="工具名称" />
+            <span class="tb-grow tb-grow--name" :data-value="form.name || `未命名${extName.tool}`">
+              <input ref="nameInput" v-model="form.name" class="tb-name" maxlength="64" :placeholder="`未命名${extName.tool}`" :aria-label="`${extName.tool}名称`" />
             </span>
             <span class="atx-status" :class="status.cls">{{ status.text }}</span>
           </div>
           <div class="tb-id__row tb-id__row--meta">
-            <input v-model="form.description" class="tb-desc" maxlength="500" placeholder="一句话说明这个工具做什么、给谁用" aria-label="用途说明" />
+            <input v-model="form.description" class="tb-desc" maxlength="500" :placeholder="`一句话说明这个${extName.tool}做什么、给谁用`" aria-label="用途说明" />
             <ElSelect v-model="form.category" size="small" class="tb-meta-select" aria-label="分类">
               <ElOption v-for="(label, key) in AI_TOOL_CATEGORY_LABELS" :key="key" :label="label" :value="key" />
             </ElSelect>
@@ -416,14 +459,18 @@ function onMore(command: string) {
             对话修改
           </button>
           <ElButton :loading="saving" @click="save()">保存草稿</ElButton>
-          <ElButton type="primary" :loading="publishing" @click="publish">{{ hasPublished ? '发布新版本' : '发布' }}</ElButton>
+          <span v-if="trialWhy" class="tb-why">
+            {{ trialWhy }}
+            <button v-if="tab !== 'test'" type="button" class="atx-link" @click="tab = 'test'">去试</button>
+          </span>
+          <ElButton type="primary" :loading="publishing" :disabled="Boolean(trialWhy)" @click="publish">{{ hasPublished ? '发布新版本' : '发布' }}</ElButton>
           <ElDropdown v-if="hasPublished" trigger="click" placement="bottom-end" @command="onMore">
             <button type="button" class="atx-icon-btn tb-more" aria-label="更多操作">
               <ElIcon><MoreFilled /></ElIcon>
             </button>
             <template #dropdown>
               <ElDropdownMenu>
-                <ElDropdownItem command="toggle">{{ current?.status === 'published' ? '停用工具' : '重新启用' }}</ElDropdownItem>
+                <ElDropdownItem command="toggle">{{ current?.status === 'published' ? `停用${extName.tool}` : '重新启用' }}</ElDropdownItem>
               </ElDropdownMenu>
             </template>
           </ElDropdown>
@@ -447,6 +494,7 @@ function onMore(command: string) {
             {{ t.label }}
           </button>
         </div>
+        <NoSecret class="tb-safe" />
         <span class="tb-save" :class="`is-${saveState.tone}`" role="status">
           <ElIcon v-if="saveState.tone === 'ok'"><Check /></ElIcon>
           {{ saveState.text }}
@@ -485,7 +533,7 @@ function onMore(command: string) {
               </li>
             </ul>
           </div>
-          <TestBench v-else :tool-id="toolId" :definition="definition" :meta="meta" :dirty="dirty" @save-first="onSaveFirst" @steps="(s) => (lastSteps = s)" @locate="locateNode" />
+          <TestBench v-else :tool-id="toolId" :definition="definition" :meta="meta" :dirty="dirty" @save-first="onSaveFirst" @steps="(s) => (lastSteps = s)" @locate="locateNode" @confirmed="onConfirmed" @doubt="(on: boolean) => (doubt = on ? savedDefinition : '')" />
         </div>
         <div v-if="tab === 'history' && toolId" class="tb-pane" role="tabpanel">
           <HistoryPanel ref="historyRef" :tool-id="toolId" :current-version="current?.version ?? 0" :label-of="stepVarLabel" @restored="afterRestore" />
@@ -530,6 +578,13 @@ function onMore(command: string) {
 </style>
 
 <style scoped lang="scss">
+.tb-why {
+  max-width: 280px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--at-amber, #b54708);
+}
+
 .tb-head {
   display: flex;
   gap: 16px;
@@ -759,6 +814,11 @@ function onMore(command: string) {
   }
 }
 
+/* 顶栏不随内容滚动：名称、用途和下面各页的输入框都由这一句管着 */
+.tb-safe {
+  margin: 0 0 0 auto;
+}
+
 .tb-save {
   display: inline-flex;
   gap: 4px;
@@ -825,6 +885,32 @@ function onMore(command: string) {
     padding: 10px 0;
     font-size: 14px;
     border-top: 1px solid var(--at-line-soft);
+  }
+}
+
+@media (max-width: 768px) {
+  .tb-nav:has(.tb-safe) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 6px;
+
+    .tb-tabs {
+      flex-basis: 100%;
+    }
+
+    .tb-tab {
+      padding: 0 8px;
+      white-space: nowrap;
+
+      &::after {
+        right: 8px;
+        left: 8px;
+      }
+    }
+  }
+
+  .tb-safe {
+    margin-left: 8px;
   }
 }
 

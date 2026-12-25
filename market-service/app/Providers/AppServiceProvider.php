@@ -31,11 +31,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // 企业 / 伙伴 / 平台端按 (企业, 用户) 限流；内部调用按「调用方服务名 + 企业」限流，一家刷不掉别家的额度
+        // 企业 / 伙伴 / 平台端按 (企业, 用户) 限流；内部调用按调用方服务名限流
         RateLimiter::for('market-api', fn (Request $r) => Limit::perMinute((int) config('market.rate.api', 300))
             ->by('u:'.$r->attributes->get('company_id', 0).':'.$r->attributes->get('user_id', $r->ip())));
         RateLimiter::for('market-internal', fn (Request $r) => Limit::perMinute((int) config('market.rate.internal', 12000))
-            ->by('s:'.($r->attributes->get('service') ?: $r->ip()).':'.(int) ($r->headers->get('X-Company-Id') ?: $r->input('company_id', 0))));
+            ->by('s:'.($r->attributes->get('service') ?: $r->ip())));
 
         if ($this->app->runningInConsole()) {
             $this->commands($this->moduleCommands());

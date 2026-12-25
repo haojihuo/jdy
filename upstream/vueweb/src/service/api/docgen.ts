@@ -3,24 +3,41 @@ import { getServiceBaseURL } from '@/utils/service';
 import { getAuthorization } from '../request/shared';
 
 /**
- * 单据生成（docgen-service，网关 /api/v1/docgen/* 转发）。
+ * 自动化 / 单据生成（docgen-service，网关 /api/v1/docgen/* 转发）。
  *
  * 规则 = 「来源表单 → 目标表单」的一套字段对应；一条来源记录（或它子表里的一行）生成一张目标单据。
+ * 普通表单首次提交时触发的规则还可以发站内通知，也可以只发通知、不生成单据。
  * 配规则要企业管理员；点「生成」要对来源表单有查看权限；上查下查只返回本人看得到的单据。
  */
 
 /** group = 几条来源记录合成一张（并单）：一条来源占目标子表的一行 */
 export type DocgenSplitMode = 'record' | 'row' | 'group';
-export type DocgenSourceKind = 'root' | 'row' | 'const' | 'now';
+/** member / dept = 固定的人 / 固定的部门 */
+export type DocgenSourceKind = 'root' | 'row' | 'const' | 'now' | 'member' | 'dept';
 
 export interface DocgenMapping {
   target: string;
-  source: { kind: DocgenSourceKind; field?: string; value?: string | number };
+  source: {
+    kind: DocgenSourceKind;
+    field?: string;
+    value?: string | number;
+    /** 固定的人：组织成员号（成员字段里存的就是它），不是平台用户号 */
+    members?: number[];
+    /** 固定的部门 */
+    depts?: number[];
+    /** 固定的人、部门的名称，只在读规则时有，顺序和编号一样 */
+    names?: string[];
+    /** 生成时的时间往后推几个月、几天：先加月再加天 */
+    add_months?: number;
+    add_days?: number;
+  };
 }
 
 export type DocgenActorMode = 'trigger' | 'source_creator' | 'member' | 'field';
-export type DocgenAutoOn = 'approved' | 'rejected';
-export type DocgenConditionOp = 'eq' | 'ne' | 'empty' | 'not_empty';
+/** submitted = 普通表单首次提交；approved / rejected = 流程表单的审批流程通过 / 被拒绝 */
+export type DocgenAutoOn = 'approved' | 'rejected' | 'submitted';
+/** 比大小的四种（gt / gte / lt / lte）只能用在数字字段上 */
+export type DocgenConditionOp = 'eq' | 'ne' | 'empty' | 'not_empty' | 'gt' | 'gte' | 'lt' | 'lte';
 
 export interface DocgenCondition {
   field: string;
@@ -85,6 +102,53 @@ export interface DocgenMergeConfig {
   follow: { enabled: boolean; stop: Array<{ field: string; op: string; value: string }> };
 }
 
+/** 发站内通知：标题、正文里的 {{字段 id}} 换成来源单据主表字段的内容；收件人没权限看这张单据时那一处显示「（无权查看）」 */
+export interface DocgenNotifyConfig {
+  enabled: boolean;
+  title: string;
+  content: string;
+  to: {
+    /** 平台用户号（和 actor.user_id 同一种，不是组织成员号） */
+    users: number[];
+    roles: string[];
+    /** 部门，含下级部门 */
+    depts: number[];
+    submitter: boolean;
+    /** 来源主表的成员字段 */
+    fields: string[];
+  };
+  /** 点开通知看哪张：触发的单 / 生成出来的单 */
+  link: 'source' | 'target';
+}
+
+/** 自动化（提交后触发、发通知、试运行）开没开，以及设置页要用的几个上限 */
+export interface DocgenAutomationMeta {
+  enabled: boolean;
+  max_depth: number;
+  notify: {
+    title_max: number;
+    content_max: number;
+    max_users: number;
+    max_depts: number;
+    max_fields: number;
+    /** 一条通知最多发给多少人 */
+    max_recipients?: number;
+    roles: Array<{ value: string; label: string }>;
+  };
+  notices: string[];
+  /** 后端支持的新功能；没有的项页面上不出现 */
+  features?: Array<'fixed_target' | 'now_add_days' | 'recipient_access' | 'confirm_chain' | 'retry_all' | 'row_changed' | 'plan_state'>;
+  /** paused = 先记着，恢复后补做；off = 不执行，也不补 */
+  state?: 'on' | 'paused' | 'off';
+  state_message?: string;
+  /** 最近一段关闭的时间 */
+  gap?: { from: string; to: string | null; message: string } | null;
+  /** 套餐到期或降级：自己新建的规则先停 */
+  plan?: { stopped: boolean; message: string } | null;
+  /** 排队太多时有说明 */
+  queue?: { waiting: number; full: boolean; message: string } | null;
+}
+
 export interface DocgenRuleConfig {
   mappings: DocgenMapping[];
   lookups?: DocgenLookup[];
@@ -93,7 +157,7 @@ export interface DocgenRuleConfig {
   merge?: DocgenMergeConfig | null;
   /** 手工生成：数据列表里勾选记录、点「生成单据」 */
   manual: { enabled: boolean };
-  /** 自动生成：来源单据的审批流程通过 / 被拒绝时 */
+  /** 自动触发：来源单据提交时（普通表单），或审批流程通过 / 被拒绝时（流程表单） */
   auto: { enabled: boolean; on: DocgenAutoOn };
   /** 生成条件：来源单据主表字段，全部满足才生成 */
   conditions: DocgenCondition[];
@@ -103,6 +167,10 @@ export interface DocgenRuleConfig {
   submit_mode: 'submit' | 'draft';
   max_items: number;
   lock_target: boolean;
+  /** 要不要生成单据；没有这一项就是要 */
+  generate?: { enabled: boolean };
+  /** 发站内通知；没有这一项就是不发 */
+  notify?: DocgenNotifyConfig | null;
 }
 
 export interface DocgenRule {
@@ -119,19 +187,24 @@ export interface DocgenRule {
   split_mode: DocgenSplitMode;
   source_subform_id: string | null;
   config: DocgenRuleConfig;
-  /** 自动生成从什么时候起算（这之前结束的流程不补）；没开自动生成或没启用时是 null */
+  /** 自动执行从什么时候起算（更早的单据不补）；没开自动执行或没启用时是 null */
   auto_since: string | null;
-  /** 有几条自动生成没成、等人处理 */
+  /** 有几条自动执行没成功、等人处理 */
   auto_failed: number;
   /** 「流程通过 / 被拒绝时」的回写从什么时候起算；没有这类回写或没启用时是 null */
   writeback_since: string | null;
-  /** 有几条回写没成、等人处理 */
+  /** 有几条回写没成功、等人处理 */
   writeback_failed: number;
   /** 并单的规则：开没开「跟随来源」 */
   follow_enabled?: boolean;
-  /** 有几条跟随更新没成、等人处理 */
+  /** 有几条跟随更新没成功、等人处理 */
   follow_failed?: number;
   updated_at: string;
+  trigger_kind?: 'manual' | 'flow' | 'submitted';
+  /** 设置人要知道的事，比如以谁的身份读写 */
+  notices?: string[];
+  /** 已启用、但现在不会执行时的说明 */
+  auto_notice?: string | null;
 }
 
 export type DocgenRuleInput = Pick<
@@ -273,6 +346,8 @@ export interface DocgenLinks {
   can_void: boolean;
   /** 这张单据是并单出来的：能不能「按来源更新」，不能的话为什么；不是并单出来的是 null */
   follow?: { available: boolean; reason: string; rule_name: string } | null;
+  /** 这张单据有自动执行失败、还没处理的；企业管理员才有后两个编号 */
+  auto_failed?: Array<{ rule_name: string; message: string; rule_id?: number; trigger_id?: number }>;
 }
 
 /** 一次「按来源更新」的结果：每条来源记录对应的行怎么样了、哪几个汇总数变了 */
@@ -292,9 +367,11 @@ export interface DocgenFollowResult {
 /** 一次跟随更新：来源单据被回写（或有人点了「按来源更新」）以后，把并单出来的单据更新的那一回 */
 export interface DocgenFollow {
   id: number;
+  /** 牵涉到他没有设计权限的表：单据和内容已隐去，不能点开、不能重试 */
+  hidden?: boolean;
   /** writeback 来源单据变了 / manual 有人点了「按来源更新」 / create 合并刚建成时补写汇总数 */
   origin: 'writeback' | 'manual' | 'create';
-  /** pending 等处理 / done 已更新 / skipped 不用更新 / failed 没成，要人看 */
+  /** pending 等处理 / done 已更新 / skipped 不用更新 / failed 没成功，要人看 */
   status: 'pending' | 'done' | 'skipped' | 'failed';
   reason: string | null;
   /** 被更新的那张单据（并单出来的） */
@@ -311,10 +388,10 @@ export interface DocgenFollowList {
   items: DocgenFollow[];
 }
 
-/** 一次自动生成：来源单据的审批流程结束时按规则触发的那一回 */
+/** 一次自动执行：来源单据提交、或审批流程结束时按规则触发的那一回 */
 export interface DocgenTrigger {
   id: number;
-  /** pending 等处理 / queued 正在生成 / done 已生成 / skipped 不用生成 / failed 没成，要人看 */
+  /** pending 等处理 / queued 正在生成 / done 已生成 / skipped 不用生成 / failed 没成功，要人看 */
   status: 'pending' | 'queued' | 'done' | 'skipped' | 'failed';
   flow_status: DocgenAutoOn;
   record_id: string;
@@ -328,6 +405,11 @@ export interface DocgenTrigger {
   can_retry: boolean;
   /** 上一次有单据「建没建成不确定」：重试前要先确认它们没有生成 */
   needs_confirm: boolean;
+  kind?: 'flow' | 'submitted';
+  /** 这张来源单据是怎么来的：user 页面或接口 / share 分享链接 / docgen 别的规则生成 / recovered 系统补记 */
+  source?: 'user' | 'share' | 'docgen' | 'recovered' | null;
+  stage?: 'generate' | 'notify' | null;
+  notify?: { status: 'sent' | 'failed' | 'pending' | 'skipped'; count: number; note: string } | null;
 }
 
 export interface DocgenTriggerList {
@@ -343,15 +425,54 @@ export interface DocgenTriggerList {
   };
   failed_count: number;
   items: DocgenTrigger[];
+  /** 还有更早的：下一页从这一条往前；没有了是 null */
+  next_before_id?: number | null;
+}
+
+/** 试运行里的一个收件人；can_view_* 是 null = 没查或查不到 */
+export interface DocgenDryRunRecipient {
+  user_id: number;
+  name: string;
+  /** 来源单据看不看得到 */
+  can_view_source?: boolean | null;
+  /** 通知点开的那张看不看得到 */
+  can_view_link?: boolean | null;
+  /** 他实际会收到的内容 */
+  title?: string;
+  content?: string;
+}
+
+/** 试运行的结果：什么都不会真的写，也不会真的发 */
+export interface DocgenDryRun {
+  dry_run: true;
+  outcome: 'go' | 'skip' | 'fail';
+  message: string;
+  record_title: string;
+  items: Array<Pick<DocgenPlanItem, 'key' | 'row_no' | 'status' | 'problems' | 'summary'>>;
+  notify: {
+    title: string;
+    content: string;
+    recipients: DocgenDryRunRecipient[];
+    recipient_count: number;
+    note: string;
+    /** 实际会打开哪张 */
+    link?: 'source' | 'target';
+    checked_count?: number;
+    blocked_count?: number;
+    /** 谁看不到哪张表单的单据、去哪里改 */
+    blocked?: Array<{ side: 'source' | 'target'; form_name: string; names: string[]; count: number; message: string }>;
+  } | null;
 }
 
 /** 一次回写：这条规则生成的一张单据生成出来 / 流程通过 / 被拒绝时，往上游单据上写的那一回 */
 export interface DocgenWriteback {
   id: number;
+  /** 牵涉到他没有设计权限的表：单据和内容已隐去，不能点开、不能重试 */
+  hidden?: boolean;
   /** 规则里哪一条回写 */
   key: string;
   event: DocgenWritebackOn;
-  /** pending 等处理 / done 已写 / skipped 不用写 / failed 没成，要人看 */
+  /** pending 等处理 / done 已写 / skipped 不用写 / failed 没成功，要人看 */
   status: 'pending' | 'done' | 'skipped' | 'failed';
   reason: string | null;
   /** 触发这次回写的那张单据（规则生成出来的目标单据） */
@@ -419,7 +540,7 @@ function fallbackMessage(status: number, axiosCode: string | undefined, write: b
   if (status === 0) return '网络不通，请检查网络后重试';
   if (status === 401) return '登录已过期，请重新登录';
   if (status === 429) return '操作太频繁，请稍后再试';
-  if (status >= 500) return '单据生成服务暂时不可用，请稍后再试';
+  if (status >= 500) return '自动化服务暂时不可用，请稍后再试';
   return '操作没有成功，请稍后再试';
 }
 
@@ -470,12 +591,13 @@ export function createDocgenRule(input: DocgenRuleInput) {
   return call<{ rule: DocgenRule; warnings: string[] }>('post', '/rules', { data: input });
 }
 
-export function updateDocgenRule(id: number, input: DocgenRuleInput) {
-  return call<{ rule: DocgenRule; warnings: string[] }>('put', `/rules/${id}`, { data: input });
+export function updateDocgenRule(id: number, input: DocgenRuleInput, confirmChain = false) {
+  return call<{ rule: DocgenRule; warnings: string[] }>('put', `/rules/${id}`, { data: confirmChain ? { ...input, confirm_chain: true } : input });
 }
 
-export function enableDocgenRule(id: number) {
-  return call<{ rule: DocgenRule; warnings?: string[] }>('post', `/rules/${id}/enable`, { data: {} });
+/** 会互相触发、又按明细拆成多张的规则，要带 confirmChain 才放行（没带时回 DOCGEN_CONFIRM_CHAIN） */
+export function enableDocgenRule(id: number, confirmChain = false) {
+  return call<{ rule: DocgenRule; warnings?: string[] }>('post', `/rules/${id}/enable`, { data: confirmChain ? { confirm_chain: true } : {} });
 }
 
 export function disableDocgenRule(id: number) {
@@ -494,16 +616,69 @@ export function fetchDocgenColumns(systemId: number) {
   return call<{ items: DocgenColumn[] }>('get', '/meta/columns', { params: { system_id: systemId } });
 }
 
-// ---------- 自动生成的记录（企业管理员） ----------
+const AUTOMATION_OFF: DocgenAutomationMeta = {
+  enabled: false,
+  max_depth: 0,
+  notify: { title_max: 50, content_max: 500, max_users: 100, max_depts: 20, max_fields: 10, roles: [] },
+  notices: [],
+};
 
-export function fetchDocgenTriggers(ruleId: number, onlyFailed = false) {
-  return call<DocgenTriggerList>('get', `/rules/${ruleId}/triggers`, { params: onlyFailed ? { status: 'failed', limit: 50 } : { limit: 50 } });
+/** 自动化开没开。后端还是老版本（没有这个接口）时按没开算，页面和以前一样用 */
+export async function fetchDocgenAutomationMeta(): Promise<DocgenAutomationMeta> {
+  try {
+    return await call<DocgenAutomationMeta>('get', '/meta/automation');
+  } catch (e) {
+    if (e instanceof DocgenError && e.status === 404) return AUTOMATION_OFF;
+    throw e;
+  }
 }
 
-export function retryDocgenTrigger(triggerId: number, confirmNotCreated = false) {
-  return call<{ ok: boolean }>('post', `/triggers/${triggerId}/retry`, {
-    data: confirmNotCreated ? { confirm_not_created: true } : {},
+/** 还能不能自己新建规则：套餐不含、或者数量满了时 can_create 是 false，message 是给人看的原因 */
+export interface DocgenRuleQuota {
+  can_create: boolean;
+  reason: 'PLAN' | 'LIMIT' | null;
+  message: string;
+  used: number;
+  limit: number;
+  remaining: number;
+}
+
+/** 问不到（老后端没有这个接口、一时不通）时返回 null，按不限处理：真超了保存时后端还会拦 */
+export async function fetchDocgenRuleQuota(): Promise<DocgenRuleQuota | null> {
+  try {
+    return await call<DocgenRuleQuota>('get', '/meta/rule-quota');
+  } catch {
+    return null;
+  }
+}
+
+/** 试运行：拿一张真实单据看会生成什么、通知谁；不写数据、不发通知 */
+export function dryRunDocgenRule(ruleId: number, recordId: string) {
+  return call<DocgenDryRun>('post', `/rules/${ruleId}/dry-run`, { data: { record_id: recordId } });
+}
+
+// ---------- 自动执行的记录（企业管理员） ----------
+
+export function fetchDocgenTriggers(ruleId: number, opts: { onlyFailed?: boolean; beforeId?: number } = {}) {
+  return call<DocgenTriggerList>('get', `/rules/${ruleId}/triggers`, {
+    params: { limit: 50, ...(opts.onlyFailed ? { status: 'failed' } : {}), ...(opts.beforeId ? { before_id: opts.beforeId } : {}) },
   });
+}
+
+export interface DocgenRetryConfirm {
+  /** 已确认上一次没有生成出来 */
+  confirm_not_created?: true;
+  /** 已知道有的行生成过、后来又改了内容 */
+  confirm_row_changed?: true;
+}
+
+export function retryDocgenTrigger(triggerId: number, confirm: DocgenRetryConfirm = {}) {
+  return call<{ ok: boolean }>('post', `/triggers/${triggerId}/retry`, { data: confirm });
+}
+
+/** 把没成功的一次放回去重新执行；做了多少、剩多少都在 message 里 */
+export function retryFailedDocgenTriggers(ruleId: number) {
+  return call<{ ok: boolean; message: string }>('post', `/rules/${ruleId}/triggers/retry-failed`);
 }
 
 // ---------- 回写的记录（企业管理员） ----------
@@ -604,6 +779,7 @@ export const DOCGEN_TYPE_LABELS: Record<string, string> = {
   member_picker: '成员',
   member_multi: '成员（多选）',
   department_picker: '部门',
+  department_multi: '部门（多选）',
   image_upload: '图片',
   file_upload: '附件',
   serial_number: '流水号',
@@ -640,6 +816,10 @@ export function docgenComparable(type: string): boolean {
 
 export function docgenIsMemberField(type: string): boolean {
   return type === 'member_picker' || type === 'member_multi';
+}
+
+export function docgenIsDeptField(type: string): boolean {
+  return type === 'department_picker' || type === 'department_multi';
 }
 
 export function docgenConstAllowed(targetType: string): boolean {

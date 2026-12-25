@@ -8,6 +8,8 @@ import {
   formatTime,
   showPartnerError,
 } from '@/service/api/partner-flow';
+import { usePartnerEntry } from '@/components/partner/use-partner-entry';
+import { canHandleApplication } from '@/components/partner/partner-pending';
 import FlowStatusTag from './flow-status-tag.vue';
 
 /** 我的申请（P2 §8.1）：全部 / 待我办理 / 平台处理中 / 已结束 */
@@ -34,11 +36,25 @@ async function load() {
   }
 }
 
+const entry = usePartnerEntry();
+/** 轮到企业办理：新申请是 draft，第一步提交后才 running，两种都要办 */
+function myTurn(r: Api.PartnerFlow.ApplicationRow) {
+  return r.current_actor === 'E' && ['draft', 'running'].includes(r.status);
+}
+/** 只能看的人（财务等）不写「去办理」；本人的自然人申请由本人办 */
+function canHandle() {
+  const me = entry.me.value;
+  return canHandleApplication(me) || Boolean(me?.person_memberships?.length);
+}
+
 watch(tab, () => {
   page.value = 1;
   load();
 });
-onMounted(load);
+onMounted(() => {
+  load();
+  entry.load();
+});
 
 defineExpose({ reload: load });
 </script>
@@ -67,7 +83,7 @@ defineExpose({ reload: load });
       <ElTableColumn label="当前步骤" min-width="160">
         <template #default="{ row }">
           <span>{{ row.current_node_name || '-' }}</span>
-          <ElTag v-if="row.current_actor === 'E' && row.status === 'running'" size="small" type="warning" class="ml-6px">待我办理</ElTag>
+          <ElTag v-if="myTurn(row)" size="small" type="warning" class="ml-6px">待我办理</ElTag>
           <span v-else-if="row.current_actor" class="pma-muted ml-6px">{{ ACTOR_LABEL[row.current_actor as Api.PartnerFlow.Actor] }}</span>
         </template>
       </ElTableColumn>
@@ -80,7 +96,7 @@ defineExpose({ reload: load });
       <ElTableColumn label="操作" width="90" fixed="right">
         <template #default="{ row }">
           <ElButton link type="primary" @click.stop="emit('open', row.instance_no)">
-            {{ row.current_actor === 'E' && row.status === 'running' ? '去办理' : '查看' }}
+            {{ myTurn(row) && canHandle() ? '去办理' : '查看' }}
           </ElButton>
         </template>
       </ElTableColumn>

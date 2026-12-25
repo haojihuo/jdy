@@ -198,6 +198,9 @@ class FormDesignerDefinitionsController extends Controller
             return response()->json(['message' => 'query failed', 'error' => $e->getMessage()], 500);
         }
 
-        return response()->json($result);
+        // jdy2-counter: 由系统加减的数，页面上只读；没有就不带这一项
+        $computed = \App\Jdy2Counter\CounterGuard::fieldIds($companyId, (int) ($result['definition']['system_id'] ?? 0), (int) ($result['definition']['column_id'] ?? 0));
+
+        return response()->json($result + ($computed === [] ? [] : ['counter_fields' => $computed]));
     }
 }

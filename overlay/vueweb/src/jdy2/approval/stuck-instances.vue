@@ -1,9 +1,8 @@
 <script setup lang="ts">
-/** 审批流设置 · 走不动的单子（P4 审批兜底）：没有就不显示，有就给管理员两条出路 */
+/** 流转设置 · 走不动的单子（P4 审批兜底）：没有就不显示，有就给管理员两条出路 */
 import { onMounted, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { formatPlatformUserName } from '@/service/api/org-user-names';
-import { formatApprovalDateTime } from '@/views/approval-app/utils/datetime';
 import { type StuckInstance, fetchStuckInstances, resolveStuckInstance } from './stuck';
 
 const props = defineProps<{ systemId: number; columnId: number; userNames: Map<number, string> }>();
@@ -77,9 +76,7 @@ onMounted(load);
             {{ formatPlatformUserName(userNames, row.initiator_id) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="提交时间" width="170">
-          <template #default="{ row }">{{ formatApprovalDateTime(row.started_at) }}</template>
-        </ElTableColumn>
+        <ElTableColumn label="提交时间" prop="started_at" width="170" />
         <ElTableColumn label="为什么停住">
           <template #default="{ row }">{{ reasonText(row as StuckInstance) }}</template>
         </ElTableColumn>

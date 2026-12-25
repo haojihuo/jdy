@@ -167,11 +167,6 @@ class TierEngineTest extends CoreTestCase
         $this->putJson('/api/v1/partner/admin/tiers/CORE', ['min_effective_clients' => 40], $this->admin(901))->assertStatus(422);
         $this->putJson('/api/v1/partner/admin/tiers/CORE', ['min_effective_clients' => 160], $this->admin(901))->assertOk()->assertJsonPath('data.status', 'APPLIED');
         $this->assertTrue(DB::table('pt_audit_logs')->where('action', 'tier.update')->exists());
-        // 带前置版本：对不上就不改
-        $v = (int) DB::table('pt_tiers')->where('code', 'CORE')->value('version');
-        $this->putJson('/api/v1/partner/admin/tiers/CORE', ['description' => 'k1', 'expect_version' => $v - 1], $this->admin(901))->assertStatus(409)->assertJsonPath('code', 'STALE_VALUE');
-        $this->assertNotSame('k1', DB::table('pt_tiers')->where('code', 'CORE')->value('description'));
-        $this->putJson('/api/v1/partner/admin/tiers/CORE', ['description' => 'k1', 'expect_version' => $v], $this->admin(901))->assertOk();
 
         // 内部接口（billing 计提用）：要内部口令
         $this->assertContains($this->getJson('/api/v1/internal/partner/tiers/at?subject_id='.$sid)->status(), [401, 403]);

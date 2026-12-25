@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * 当前操作人（网关转发来的平台企业用户）→ 员工画像。同一请求只算一次（请求属性 ops_actor）。
- * 平台企业超管：缺省不再自动登记（R18），只有全平台没有在职超管时才自动登记，见 Directory::enrollIfSuper。
+ * 平台企业超管第一次来时按 F3 自动登记为超级管理员（Directory::enrollIfSuper）。
  */
 final class Actor
 {

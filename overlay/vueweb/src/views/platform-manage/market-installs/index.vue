@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import {
   ElAlert,
   ElButton,
@@ -50,7 +51,8 @@ function statusMeta(s?: string) {
   return TASK_STATUS[s ?? ''] ?? { label: s ?? '—', type: 'info' as const };
 }
 
-const tab = ref('tasks');
+const route = useRoute();
+const tab = ref(['review', 'residuals'].includes(String(route.query.sub)) ? String(route.query.sub) : 'tasks');
 
 // ---------- 任务 / 审核通道（同一个接口，审核通道固定 lane=review 且只读） ----------
 interface Box {
@@ -150,6 +152,7 @@ function onTab(name: string | number) {
   if (name === 'residuals' && !res.loaded) loadResiduals();
 }
 loadMain();
+onTab(tab.value);
 </script>
 
 <template>

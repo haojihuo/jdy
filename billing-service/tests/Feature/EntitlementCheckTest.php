@@ -48,7 +48,7 @@ class EntitlementCheckTest extends TestCase
         $this->check(5, ['meter' => 'f_weboffice'])->assertStatus(403)
             ->assertJsonPath('code', 'FEATURE_NOT_IN_PLAN')->assertJsonPath('data.feature', 'f_weboffice')->assertJsonPath('data.upgrade_to', 'PRO');
         // feature 字段也认
-        $this->check(5, ['feature' => 'f_docgen'])->assertStatus(403)->assertJsonPath('data.upgrade_to', 'BASIC');
+        $this->check(5, ['feature' => 'f_docgen_custom'])->assertStatus(403)->assertJsonPath('data.upgrade_to', 'BASIC');
         $this->check(5, ['feature' => 'f_survey'])->assertOk()->assertJsonPath('data.allowed', true);
         // strict=false：200 + allowed=false
         $this->check(5, ['meter' => 'f_weboffice', 'strict' => false])->assertOk()

@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -56,6 +59,8 @@ class AiBridgeController extends Controller
         '#^/insight/sessions/[^/]+/chat$#',
         '#^/insight/systems/[^/]+/semantics/refresh$#',
         '#^/insight/reports(/[^/]+/regenerate)?$#',
+        // 扩展中心的说话生成：建会话、说一句、试一次都可能同步等模型或证照识别
+        '#^/tools/build-sessions(/[^/]+/(messages|trial))?$#',
         // 平台教程问答（product/guide）：非流式提问、重建资料库、改资料后重算检索数据
         // 平台 AI 配置助手：执行时要回调平台接口再回读核对
         '#^/platform-content/guide/(cards/[0-9]+/approve|config/changes/[0-9]+/approve|sessions/[0-9]+/attachments)$#',
@@ -68,11 +73,11 @@ class AiBridgeController extends Controller
         '#^/sessions/[^/]+/import$#',
     ];
 
-    public function proxy(Request $request, ?string $path = null): Response
+    public function proxy(Request $request, ?string $path = null): Response|JsonResponse
     {
         $path = $path === null || $path === '' ? '' : '/'.trim($path, '/');
         if ($this->pathRejected($request, $path)) {
-            return response()->json(['code' => 'BAD_PATH', 'message' => '请求路径不合法'], 400);
+            return response()->json(['code' => 'BAD_PATH', 'message' => '页面地址不对，请刷新后再试。'], 400);
         }
         $url = $this->upstream($request, $path);
         $method = strtoupper($request->method());
@@ -90,8 +95,8 @@ class AiBridgeController extends Controller
                 'PATCH' => $client->asJson()->patch($url, $request->all()),
                 default => $client->send($method, $url),
             };
-        } catch (ConnectionException) {
-            return response()->json(['code' => 'AI_SERVICE_UNREACHABLE', 'message' => 'AI 服务不可达。'], 502);
+        } catch (ConnectionException $e) {
+            return $this->noAnswer($e, $method, $path, 'AI 现在连不上，请稍后再试。');
         }
 
         $out = response($response->body(), $response->status())
@@ -108,24 +113,24 @@ class AiBridgeController extends Controller
         return $out;
     }
 
-    public function streamPipeline(Request $request, int $session): StreamedResponse|Response
+    public function streamPipeline(Request $request, int $session): StreamedResponse|Response|JsonResponse
     {
         return $this->streamEvents($request, "/sessions/{$session}/pipeline/stream", 'POST');
     }
 
-    public function streamTurnEvents(Request $request, int $session): StreamedResponse|Response
+    public function streamTurnEvents(Request $request, int $session): StreamedResponse|Response|JsonResponse
     {
         return $this->streamEvents($request, "/sessions/{$session}/events/stream", 'GET');
     }
 
     /** AI 问数：带 JSON 请求体（question）的 SSE */
-    public function streamInsightChat(Request $request, int $session): StreamedResponse|Response
+    public function streamInsightChat(Request $request, int $session): StreamedResponse|Response|JsonResponse
     {
         return $this->streamEvents($request, "/insight/sessions/{$session}/chat/stream", 'POST', $request->all());
     }
 
     /** 平台教程问答：带 JSON 请求体（question）的 SSE；平台管理员判定由 Jdy2PlatformRouteGuard（platform-content 前缀）与 ai-service 各做一次 */
-    public function streamGuideAsk(Request $request, int $session): StreamedResponse|Response
+    public function streamGuideAsk(Request $request, int $session): StreamedResponse|Response|JsonResponse
     {
         return $this->streamEvents($request, "/platform-content/guide/sessions/{$session}/ask/stream", 'POST', $request->only(['question', 'mode', 'attachment_ids']));
     }
@@ -133,7 +138,7 @@ class AiBridgeController extends Controller
     /**
      * @param  array<string, mixed>|null  $payload  POST 时的 JSON 请求体
      */
-    private function streamEvents(Request $request, string $path, string $method, ?array $payload = null): StreamedResponse|Response
+    private function streamEvents(Request $request, string $path, string $method, ?array $payload = null): StreamedResponse|Response|JsonResponse
     {
         $url = $this->upstream($request, $path);
         $maxSeconds = max(30, (int) config('jdy2_guard.ai_sse_max_seconds', self::STREAM_TIMEOUT));
@@ -143,10 +148,11 @@ class AiBridgeController extends Controller
         if ($slot === false) {
             return response()->json([
                 'code' => 'AI_STREAM_LIMIT',
-                'message' => '同时打开的 AI 实时通道太多，请关闭其它标签页后重试',
+                'message' => '同时打开的 AI 页面太多，请关掉其他标签页再试。',
             ], 429)->header('Retry-After', '10');
         }
 
+        $started = microtime(true);
         try {
             $client = Http::withHeaders($this->headers($request) + ['Accept-Encoding' => 'identity'])
                 ->withOptions(['stream' => true, 'decode_content' => false])
@@ -155,10 +161,10 @@ class AiBridgeController extends Controller
             $upstream = $method === 'GET'
                 ? $client->get($url)
                 : ($payload === null ? $client->post($url) : $client->asJson()->post($url, $payload));
-        } catch (ConnectionException) {
+        } catch (ConnectionException|RequestException $e) { // 流式请求等不到回话时，抛的是后一种
             $this->releaseStreamSlot($slot);
 
-            return response()->json(['code' => 'AI_SERVICE_UNREACHABLE', 'message' => 'AI 服务不可达，本次生成未开始。'], 502);
+            return $this->noAnswer($e, $method, $path, 'AI 现在连不上，这次没有开始，请稍后再试。', microtime(true) - $started);
         }
 
         if ($upstream->failed()) {
@@ -234,6 +240,53 @@ class AiBridgeController extends Controller
         $response->headers->set('X-Accel-Buffering', 'no');
 
         return $response;
+    }
+
+    /**
+     * 没等到 ai-service 的回话。
+     * 根本没连上，或者只是读：回 502，页面自动再试没有副作用。
+     * 写入类已经发出去、只是没等到结果（分不清时也算）：那边可能已经办成，回 500。
+     * 电脑端 cube-ai/ui/transport.ts 见到 502/503/504 会自动重发，这里不能让它重发。
+     * 说话生成（/tools/build-sessions）例外，回 504 不带代号：那个页面不会自动重发，
+     * 而是先去看会话有没有往前走；用户点再试时带同一个编号，不会做两遍。
+     */
+    private function noAnswer(\Throwable $e, string $method, string $path, string $down, float $waited = 0): JsonResponse
+    {
+        if (in_array($method, ['GET', 'HEAD'], true) || $this->neverSent($e, $waited)) {
+            return response()->json(['code' => 'AI_SERVICE_UNREACHABLE', 'message' => $down], 502);
+        }
+        $message = '等了很久没有收到结果，不确定办成没有。请先刷新看一下，再决定要不要重做。';
+
+        return preg_match('#^/tools/build-sessions(/|$)#', $path) === 1
+            ? response()->json(['message' => $message], 504)
+            : response()->json(['code' => 'AI_SERVICE_TIMEOUT', 'message' => $message], 500);
+    }
+
+    /**
+     * 域名解析不了（6）、端口连不上（7）才算没发出去。
+     * 流式请求不走 curl，没有错误号，而且连不上和等超时的原话一模一样（都是 Connection refused），原话不能信：
+     * 一秒内就失败、现在去连那个端口也确实连不上，才算没发出去；别的都当作可能发出去了。
+     */
+    private function neverSent(\Throwable $e, float $waited): bool
+    {
+        $from = $e instanceof ConnectionException ? $e->getPrevious() : $e;
+        $errno = $from instanceof ConnectException ? ($from->getHandlerContext()['errno'] ?? null) : null;
+        if ($errno !== null) {
+            return in_array((int) $errno, [6, 7], true);
+        }
+        if (! $from instanceof ConnectException || $waited >= 1) {
+            return false;
+        }
+        $at = parse_url((string) config('atomic.ai_url'));
+        $port = $at['port'] ?? (($at['scheme'] ?? '') === 'https' ? 443 : 80);
+        $try = @fsockopen((string) ($at['host'] ?? ''), (int) $port, $no, $why, 0.5);
+        if (is_resource($try)) {
+            fclose($try);
+
+            return false;
+        }
+
+        return true;
     }
 
     private function upstream(Request $request, string $path): string

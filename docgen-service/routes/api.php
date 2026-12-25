@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\FollowsController;
 use App\Http\Controllers\GenerateController;
 use App\Http\Controllers\LinksController;
@@ -17,6 +18,7 @@ Route::prefix('v1/docgen')->middleware(['gateway.context', 'actor', 'throttle:do
     Route::get('/rules', [RulesController::class, 'index']);
     Route::post('/rules', [RulesController::class, 'store']);
     Route::get('/rules/available', [RulesController::class, 'available']);   // 列表页「生成」按钮：所有看得到这个栏目的人
+    Route::post('/rules/origins', \App\Http\Controllers\OriginsController::class);   // jdy2-mobile-home: 这张表从哪来（只说他看得到的）
     Route::get('/rules/{id}', [RulesController::class, 'show'])->whereNumber('id');
     Route::put('/rules/{id}', [RulesController::class, 'update'])->whereNumber('id');
     Route::delete('/rules/{id}', [RulesController::class, 'destroy'])->whereNumber('id');
@@ -27,12 +29,16 @@ Route::prefix('v1/docgen')->middleware(['gateway.context', 'actor', 'throttle:do
     Route::get('/rules/{id}/follows', [FollowsController::class, 'index'])->whereNumber('id');   // 最近的跟随更新（企业管理员）
     Route::get('/meta/fields', [RulesController::class, 'fields']);
     Route::get('/meta/columns', [RulesController::class, 'columns']);
+    Route::get('/meta/rule-quota', [RulesController::class, 'quota']);       // 还能不能新建规则、已用几条、上限几条
+    Route::get('/meta/automation', [AutomationController::class, 'meta']);   // 自动化开没开、几个上限
 
     // 手工生成
     Route::middleware('throttle:docgen-trigger')->group(function (): void {
         Route::post('/preview', [GenerateController::class, 'preview']);
         Route::post('/run', [GenerateController::class, 'run']);
+        Route::post('/rules/{id}/dry-run', [AutomationController::class, 'dryRun'])->whereNumber('id');   // 试运行：只算不写
         Route::post('/jobs/{id}/items/{itemId}/retry', [GenerateController::class, 'retry'])->whereNumber(['id', 'itemId']);
+        Route::post('/rules/{id}/triggers/retry-failed', [TriggersController::class, 'retryAll'])->whereNumber('id');   // 一条规则没成的全部重试
         Route::post('/triggers/{id}/retry', [TriggersController::class, 'retry'])->whereNumber('id');   // 没成的自动生成重试（企业管理员）
         Route::post('/writebacks/{id}/retry', [WritebacksController::class, 'retry'])->whereNumber('id');   // 没成的回写重试（企业管理员）
         Route::post('/follows/{id}/retry', [FollowsController::class, 'retry'])->whereNumber('id');   // 没成的跟随更新重试（企业管理员）
@@ -46,3 +52,4 @@ Route::prefix('v1/docgen')->middleware(['gateway.context', 'actor', 'throttle:do
 });
 require app_path('Market/routes.php'); // jdy2-market: MG 应用市场内部口（路由和逻辑都在 app/Market）
 require __DIR__.'/customer_stats.php'; // W3（契约 22）：客户中心统计内部口（custops 调）
+require __DIR__.'/tryrun.php'; // 契约 88：拆试用间时清公共表（开关默认关）

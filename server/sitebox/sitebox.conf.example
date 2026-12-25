@@ -1,0 +1,33 @@
+# 官网机的配置。由平台上的 43-sitebox-push.sh pack 生成，一般不用手写。没有任何能登录平台的东西。
+BOX_ID=box1
+# 平台从哪个地址连过来推页面（逗号分隔；同内网写内网 IP，走公网写平台的出口公网 IP）
+PLATFORM_SSH_FROM=172.16.0.9
+# 管理员从哪些地址登录这台机器（逗号分隔）。装的时候会自动把「当前这条 SSH 的来源」加进来
+ADMIN_SSH_FROM=
+# 留言 / 统计转到哪里：只有这一个地址和端口能连
+RELAY_IP=172.16.0.9
+RELAY_PORT=8444
+RELAY_NAME=sitebox-relay.internal
+# 平台自己的公网 IP（逗号分隔）：除了上面那一个目标，官网机一律不许主动去连
+PLATFORM_BLOCK=
+# 平台内网网段（逗号分隔）：除了上面那一个目标，这里面的地址连 DNS、软件源都不许用；系统的 DNS 在这个网段里时改用下面的公共 DNS
+FORBID_NET=172.16.0.0/12
+# 机房的 UDP 出不去时 DNS 走 TCP 853（DNS over TLS）。1 = 装的时候写好（已有同样设置就不动）；0 = 不管 DNS
+DNS_OVER_TLS=1
+PUBLIC_DNS=223.5.5.5#dns.alidns.com,1.12.12.12#dot.pub,223.6.6.6#dns.alidns.com,120.53.53.53#dot.pub
+# 软件源换成哪个镜像（空 = 不换）。原文件先备份，卸载时还原
+APT_MIRROR=https://mirrors.tuna.tsinghua.edu.cn/ubuntu
+# CDN 把访客地址放在哪个请求头
+REAL_IP_HEADER=X-Forwarded-For
+# CDN 回源连哪个端口（机房的公网 80/443 只给备案域名用，所以默认只开 https 51101；和平台页「回源端口」一致）。写 0 = 不开
+HTTP_PORT=0
+HTTPS_PORT=51101
+# 0 = 不管 SNI 是什么都先完成握手，再按域名（Host）断开（CDN 回源不一定带访客域名的 SNI）；1 = 不认识的域名连证书都不给
+SNI_STRICT=0
+# 平台「测试连接」从哪些地址来敲回源端口（逗号分隔）。只是能连上端口，拿不到任何页面
+PROBE_FROM=
+# 单个访客每秒最多多少个请求、允许的突发
+RATE_PAGE=30
+BURST_PAGE=200
+# 收件箱大小上限（MB）：同步账号就算被盗，也撑不爆硬盘
+INBOX_MB=2048

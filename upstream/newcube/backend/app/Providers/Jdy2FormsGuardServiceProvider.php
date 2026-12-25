@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\Jdy2ApprovalFlowGuard;
 use App\Http\Middleware\Jdy2ApprovalKindCount;
 use App\Http\Middleware\Jdy2ApprovalStartGuard;
+use App\Http\Middleware\Jdy2ApprovalStateScope;
 use App\Http\Middleware\Jdy2FormsDesignerSourceGuard;
 use App\Http\Middleware\Jdy2FormsInstanceScope;
 use App\Http\Middleware\Jdy2RuntimeDefinitionRead;
@@ -23,6 +24,7 @@ use Illuminate\Support\ServiceProvider;
  *   POST /api/v1/approval-runtime/start           → Jdy2ApprovalStartGuard        Z-022 启流不再相信调用方
  *   GET  /api/v1/forms/designer/definitions       → Jdy2RuntimeDefinitionRead     FD8 F-02：运行态按发布授权 / 审批参与人只读定义
  *   GET  /api/v1/approval-runtime/tasks/mine/count → Jdy2ApprovalKindCount        FD8 E03 P2-6：首页三个数字按 kind 真实计数
+ *   GET  /api/v1/approval-runtime/instances/by-forms → Jdy2ApprovalStateScope     S06-8：只回本人参与的或数据范围内的单子
  *
  * 网关发往 forms / workflow 的请求带服务间口令、透传 Idempotency-Key，都由 A 包的 Jdy2GatewayGuardServiceProvider 统一做，这里不重复。
  *
@@ -54,6 +56,8 @@ class Jdy2FormsGuardServiceProvider extends ServiceProvider
                     $route->middleware(Jdy2ApprovalStartGuard::class);
                 } elseif ($uri === 'api/v1/forms/designer/definitions' && in_array('GET', $route->methods(), true)) {
                     $route->middleware(Jdy2RuntimeDefinitionRead::class);
+                } elseif ($uri === 'api/v1/approval-runtime/instances/by-forms') {
+                    $route->middleware(Jdy2ApprovalStateScope::class);
                 } elseif ($uri === 'api/v1/approval-runtime/tasks/mine/count' && in_array('GET', $route->methods(), true)) {
                     $route->middleware(Jdy2ApprovalKindCount::class);
                 }

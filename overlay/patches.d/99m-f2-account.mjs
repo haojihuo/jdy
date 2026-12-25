@@ -49,42 +49,7 @@ export default function f2AccountPatches(ctx) {
     patchReplaceAll(opts);
   };
 
-  if (newcube) {
-    softReplace({
-      file: path.join(newcube, 'services', 'users-service', 'app/Domain/Auth/CreateEnterpriseService.php'),
-      marker: 'jdy2-f2: creator display name',
-      search: "            'contact' => $companyInput['contact'] ?? null,\n",
-      replacement:
-        "            'contact' => \\App\\Support\\Jdy2\\CreatorName::contact($companyInput['contact'] ?? null, $user), // jdy2-f2: creator display name\n",
-      expect: 1,
-    });
-  }
-
-  if (newcube) {
-    // 上游测试按 255 写的上限，跟着改成 128（行为是有意收紧的，见 users Jdy2IdentityGuard::COMPANY_NAME_MAX）
-    const ceTest = path.join(newcube, 'services', 'users-service', 'tests/Feature/CreateEnterpriseTest.php');
-    softReplace({
-      file: ceTest,
-      marker: 'jdy2-f2: name max 128 (accept)',
-      search: "            'max characters' => [str_repeat('企', 255), str_repeat('企', 255)],\n",
-      replacement: "            'max characters' => [str_repeat('企', 128), str_repeat('企', 128)], // jdy2-f2: name max 128 (accept)\n",
-      expect: 1,
-    });
-    softReplace({
-      file: ceTest,
-      marker: 'jdy2-f2: name max 128 (reject)',
-      search: "        $tooLong = '企业名称长度不能超过 255 个字符';\n",
-      replacement: "        $tooLong = '企业名称长度不能超过 128 个字符'; // jdy2-f2: name max 128 (reject)\n",
-      expect: 1,
-    });
-    softReplace({
-      file: ceTest,
-      marker: 'jdy2-f2: name max 128 (129)',
-      search: "            'too long' => [str_repeat('企', 256), $tooLong],\n",
-      replacement: "            'too long' => [str_repeat('企', 129), $tooLong], // jdy2-f2: name max 128 (129)\n",
-      expect: 1,
-    });
-  }
+  // G3 2026-12-19：users-service 那两处（创建人姓名、企业名称上限测试）属于 F2 别的修复，开发服这次没上，先不打。
 
   if (!vueweb) return;
   const src = (p) => path.join(vueweb, 'src', p);

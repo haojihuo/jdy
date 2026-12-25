@@ -6,7 +6,6 @@ use App\Acl\AclService;
 use App\Domain\Guide\Models\GuideCard;
 use App\Domain\Guide\Models\GuideTurn;
 use App\Domain\PlatformContent\ContentException;
-use App\Domain\PlatformContent\StaffReview;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -111,9 +110,6 @@ class CardService
             $this->store->move($card, ['pending'], 'expired');
             throw new ContentException(410, 'CARD_EXPIRED', '这张卡过期了，没有执行，请让助手重新准备');
         }
-        if ($card->level >= 3) {
-            StaffReview::assertRequester($by->userId); // 要第二个人审核的：发起人没登记就别提交，免得没人能批
-        }
         if ($card->level >= 2) {
             $this->verified($by);
         }
@@ -125,7 +121,7 @@ class CardService
         // 按现在的真实情况再算一次等级：只会升，不会降
         $judged = ConfigActions::judge($card->action, $now, $card->before, $card->after);
         if ($judged['level'] > $card->level) {
-            if (($judged['level'] >= 2 && $by->verifiedStaffId === null) || ($judged['level'] >= 3 && SameStaff::problem($by->userId) !== null)) {
+            if ($judged['level'] >= 2 && $by->verifiedStaffId === null) {
                 $this->store->move($card, ['executing'], 'stale', ['error' => '影响范围变大了，这张卡作废，没有执行', 'next' => '请让助手按最新情况重新准备'], $by);
                 throw new ContentException(409, 'STALE_VALUE', '影响范围变大了，这张卡作废，没有执行');
             }
@@ -156,7 +152,6 @@ class CardService
     {
         $this->reviewable($card);
         $this->secondPerson($by, $card);
-        StaffReview::assertPair((int) $card->user_id, $by->userId);
         $this->verified($by);
         if ($by->verifiedStaffId === $card->staff_id) {
             throw $this->twoPerson();

@@ -26,7 +26,9 @@ import {
   showPartnerError,
   withdrawApplication,
 } from '@/service/api/partner-flow';
+import { syncPartnerEntry } from '@/components/partner/use-partner-entry';
 import FlowStatusTag from './flow-status-tag.vue';
+import { leaveDraft } from './use-draft-autosave';
 import NodeForm from './nodes/node-form.vue';
 import NodeUpload from './nodes/node-upload.vue';
 import NodeSelfCheck from './nodes/node-self-check.vue';
@@ -79,6 +81,8 @@ async function load(silent = false) {
   try {
     const d = await fetchApplication(props.no);
     const prevRun = detail.value?.current?.run_id;
+    // 审核通过 / 驳回 / 撤回 / 超时：身份变了，入口和菜单跟着更新（等审核时本页每 20 秒刷新一次，会走到这里）
+    if (detail.value && detail.value.status !== d.status && isEndedStatus(d.status)) void syncPartnerEntry();
     detail.value = d;
     error.value = '';
     // 当前节点变了（或首次）才重新取节点页，静默轮询时不打断企业正在填的表单
@@ -118,6 +122,11 @@ watch(
   { immediate: true },
 );
 
+/** 刷新会重建正在填的表单：先存好再刷 */
+async function refresh() {
+  if (await leaveDraft()) load();
+}
+
 function onNodeDone() {
   emit('changed');
   load();
@@ -146,6 +155,22 @@ async function withdraw() {
   }
 }
 
+/** 办理记录里企业能看到的事件；后端只给代号，这里换成中文 */
+const EVENT_TEXT: Record<string, string> = {
+  started: '发起申请',
+  submitted: '提交申请',
+  node_completed: '完成一步',
+  returned: '退回修改',
+  payment_paid: '付款成功',
+  payment_timeout: '付款超时',
+  suspended: '申请已暂停',
+  resumed: '申请已恢复',
+  ended: '申请结束',
+  refund_requested: '发起退款',
+  reminded: '催办提醒',
+};
+const eventText = (ev: { title?: string | null; event_type?: string | null }) =>
+  EVENT_TEXT[ev.title || ''] ?? EVENT_TEXT[ev.event_type || ''] ?? (ev.title || '有新进展');
 const events = computed(() => [...(detail.value?.events ?? [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))));
 const returned = computed(() => page.value?.returned ?? detail.value?.returned ?? null);
 const nodeType = computed(() => page.value?.type ?? current.value?.node_type);
@@ -167,7 +192,7 @@ const nodeType = computed(() => page.value?.type ?? current.value?.node_type);
       </template>
       <div class="pad-head__ops">
         <ElButton v-if="detail?.can_withdraw && !ended" type="danger" plain size="small" @click="withdraw">撤回申请</ElButton>
-        <ElButton :icon="Refresh" size="small" :loading="loading" @click="load()">刷新</ElButton>
+        <ElButton :icon="Refresh" size="small" :loading="loading" @click="refresh">刷新</ElButton>
       </div>
     </div>
 
@@ -218,7 +243,7 @@ const nodeType = computed(() => page.value?.type ?? current.value?.node_type);
         <ElTimeline v-if="events.length">
           <ElTimelineItem v-for="(ev, i) in events" :key="ev.id ?? i" :timestamp="formatTime(ev.created_at)" placement="top">
             <div class="pad-ev">
-              <b>{{ ev.title || ev.event_type }}</b>
+              <b>{{ eventText(ev) }}</b>
               <span v-if="ev.node_name" class="pad-muted">· {{ ev.node_name }}</span>
               <span v-if="ev.actor_name" class="pad-muted">· {{ ev.actor_name }}</span>
             </div>

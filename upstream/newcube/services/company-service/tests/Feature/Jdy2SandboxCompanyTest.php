@@ -41,6 +41,7 @@ class Jdy2SandboxCompanyTest extends TestCase
         $dbs->shouldReceive('drop')->andReturnUsing(function (string $db) {
             $this->dropped[] = $db;
         });
+        $dbs->shouldReceive('remaining')->andReturn([]);
         $this->app->instance(SandboxDatabases::class, $dbs);
     }
 

@@ -304,7 +304,10 @@ export function patchFormInstance({
 	mongoInstanceId,
 	root_values = {},
 	subform_values = {},
-	submit_mode
+	submit_mode,
+	expected_updated_at,
+	base_values,
+	base_subform_values
 }) {
 	const data = {
 		system_id: Number(systemId) || systemId,
@@ -317,6 +320,11 @@ export function patchFormInstance({
 	if (submit_mode !== undefined && submit_mode !== null && submit_mode !== '') {
 		data.submit_mode = submit_mode
 	}
+	// 打开时读到的修改时间：打开以后别人改过，服务端回 409，不会盖掉别人的
+	if (expected_updated_at) data.expected_updated_at = expected_updated_at
+	// 改过的字段在打开时的值：别人先改过同一个字段，服务端回 409
+	if (base_values) data.base_values = base_values
+	if (base_subform_values) data.base_subform_values = base_subform_values
 	return request({
 		url: '/api/v1/forms/instances',
 		method: 'PATCH',

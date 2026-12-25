@@ -4,17 +4,21 @@ namespace App\Modules\Catalog\Services;
 
 use App\Modules\Catalog\Support\Types;
 use App\Modules\Core\Services\Features;
+use App\Modules\Core\Services\MarketEvents;
 use App\Modules\Core\Support\BundleAllocator;
 use App\Support\Clock;
 use App\Support\MarketException;
 use App\Support\RichHtmlSanitizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * 商品资料编辑（平台自营 + 给 MB 伙伴端复用）。状态只经 ProductStateMachine 改；这里只改资料、SKU、组合项、版本记录。
  *   - C4：SKU 的定价模式与安装模式必须匹配（Types::modeError）
  *   - 组合：保存组合项或组合价时按 BundleAllocator 三条硬线校验（契约 §7.4）
  *   - 价格只由服务端存；划线价（original_price_cents）不收前端值（K10）
+ *   - 资料、规格存好后发 catalog.product.updated：市场列表的价格和文字马上跟着变，不等每晚校对
  */
 final class ProductEditor
 {
@@ -61,6 +65,7 @@ final class ProductEditor
             DB::table('mkt_products')->where('id', $id)->update($row + ['cas' => DB::raw('cas + 1'), 'updated_at' => now()]);
         }
         $this->syncLinks($id, $in);
+        $this->changed($id);
     }
 
     public function saveSku(int $productId, array $in, ?int $skuId = null): int
@@ -101,12 +106,16 @@ final class ProductEditor
         }
         if ($old) {
             DB::table('mkt_skus')->where('id', $old->id)->update($row + ['updated_at' => now()]);
+            $this->changed($productId);
 
             return (int) $old->id;
         }
 
-        return (int) DB::table('mkt_skus')->insertGetId($row + ['product_id' => $productId, 'sku_code' => $in['sku_code'] ?? $p['code'].'.'.strtolower(bin2hex(random_bytes(3))),
+        $new = (int) DB::table('mkt_skus')->insertGetId($row + ['product_id' => $productId, 'sku_code' => $in['sku_code'] ?? $p['code'].'.'.strtolower(bin2hex(random_bytes(3))),
             'created_at' => now(), 'updated_at' => now()]);
+        $this->changed($productId);
+
+        return $new;
     }
 
     /** 组合项整体覆盖：[{child_product_id, child_sku_id, qty?, required?, is_core?, sort?, alloc_mode?, alloc_fixed_cents?, alloc_floor_cents?, install_after?, version_policy?}] */
@@ -187,6 +196,21 @@ final class ProductEditor
             'build_id' => $in['build_id'] ?? null, 'channel' => $in['channel'] ?? 'stable', 'is_major' => (bool) ($in['is_major'] ?? false), 'changelog' => $in['changelog'] ?? null,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+    }
+
+    /**
+     * 提交以后才通知（外层还有事务就等最外层提交，回滚了就不发）。
+     * 通知出任何错只记日志：资料已经存好，不能让页面以为没存上。监听器失败的事件由 market:outbox 每分钟重试，每晚还有全量校对。
+     */
+    private function changed(int $productId): void
+    {
+        DB::afterCommit(static function () use ($productId): void {
+            try {
+                MarketEvents::emit('catalog.product.updated', ['product_id' => $productId], 'cpu:'.$productId.':'.bin2hex(random_bytes(8)));
+            } catch (Throwable $e) {
+                Log::warning('catalog.product_updated_notify_failed', ['product_id' => $productId, 'error' => $e->getMessage()]);
+            }
+        });
     }
 
     private function productRow(array $in): array

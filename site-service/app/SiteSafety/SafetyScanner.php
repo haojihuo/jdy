@@ -93,7 +93,7 @@ final class SafetyScanner
     private function checkString(string $s, string $where, array &$hits, bool $freeText): void
     {
         // 站内引用不查
-        if (! $freeText && preg_match('/^(page:|asset:|static:|tel:|mailto:|#)/i', $s) === 1) {
+        if (! $freeText && preg_match('/^(page:|asset:|lib:|static:|tel:|mailto:|#)/i', $s) === 1) {
             return;
         }
         // 链接

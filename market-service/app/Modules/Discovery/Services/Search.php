@@ -97,8 +97,9 @@ final class Search
             return match ($sort) {
                 'sales' => [(int) $db->sales_count, $b['score']] <=> [(int) $da->sales_count, $a['score']],
                 'new' => [(string) $db->listed_at, (int) $db->product_id] <=> [(string) $da->listed_at, (int) $da->product_id],
-                'price_asc' => [(int) $da->min_price_cents, -$a['score']] <=> [(int) $db->min_price_cents, -$b['score']],
-                'price_desc' => [(int) $db->min_price_cents, $b['score']] <=> [(int) $da->min_price_cents, $a['score']],
+                // 没有标价的（只能询价、规格全停用）两种价格排序都放最后
+                'price_asc' => [! self::hasPrice($da), (int) $da->min_price_cents, -$a['score']] <=> [! self::hasPrice($db), (int) $db->min_price_cents, -$b['score']],
+                'price_desc' => [! self::hasPrice($da), (int) $db->min_price_cents, $b['score']] <=> [! self::hasPrice($db), (int) $da->min_price_cents, $a['score']],
                 'rating' => [(float) $db->bayes_rating, (int) $db->rating_count] <=> [(float) $da->bayes_rating, (int) $da->rating_count],
                 default => [$b['score'], (int) $db->product_id] <=> [$a['score'], (int) $da->product_id],
             };
@@ -163,7 +164,19 @@ final class Search
         return ['count' => count($rel), 'top' => array_map(fn ($id) => ['product_id' => $id, 'title' => $titles[$id] ?? null], $top)];
     }
 
-    /** 卡片形状（首页、推荐、专题共用） */
+    /** 索引里这件商品有没有标价：只剩询价规格、或一个能买的规格都没有 = 没有（那时 min_price_cents 存的 0 不是免费） */
+    public static function hasPrice(object $d): bool
+    {
+        return trim(str_replace(',QUOTE,', ',', (string) $d->pricing_modes), ',') !== '';
+    }
+
+    /** 同上，写成查询条件 */
+    public static function wherePriced($q)
+    {
+        return $q->whereNotNull('d.pricing_modes')->where('d.pricing_modes', '<>', ',QUOTE,');
+    }
+
+    /** 卡片形状（首页、推荐、专题共用）。min_price_cents = null：没有标价，页面显示「询价」或「查看详情」 */
     public function card(object $d, bool $isNew = false, bool $promoted = false, array $hits = []): array
     {
         $ratingCount = (int) ($d->rating_count ?? 0);
@@ -171,7 +184,7 @@ final class Search
 
         return ['product_id' => (int) $d->product_id, 'code' => $d->code ?? null, 'title' => $d->title, 'subtitle' => $d->subtitle, 'icon' => $d->icon ?? null,
             'product_type' => $d->product_type, 'bundle_kind' => $d->bundle_kind, 'owner_partner_id' => (int) $d->owner_partner_id, 'partner_name' => $d->partner_name,
-            'min_price_cents' => (int) $d->min_price_cents, 'free' => (int) $d->min_price_cents === 0,
+            'min_price_cents' => self::hasPrice($d) ? (int) $d->min_price_cents : null, 'free' => self::hasPrice($d) && (int) $d->min_price_cents === 0,
             'pricing_modes' => array_values(array_filter(explode(',', (string) $d->pricing_modes))),
             'rating' => $ratingCount >= DiscoverySettings::MIN_RATINGS_SHOWN && $d->bayes_rating !== null ? round((float) $d->bayes_rating, 1) : null, 'rating_count' => $ratingCount,
             'install_companies' => $installs >= DiscoverySettings::MIN_INSTALLS_SHOWN ? $installs : null, 'sales_count' => (int) ($d->sales_count ?? 0),
@@ -199,9 +212,9 @@ final class Search
                 }
             });
         }
-        isset($f['price_min']) && is_numeric($f['price_min']) && $q->where('d.min_price_cents', '>=', (int) $f['price_min']);
-        isset($f['price_max']) && is_numeric($f['price_max']) && $q->where('d.min_price_cents', '<=', (int) $f['price_max']);
-        ! empty($f['free']) && filter_var($f['free'], FILTER_VALIDATE_BOOL) && $q->where('d.min_price_cents', 0);
+        isset($f['price_min']) && is_numeric($f['price_min']) && self::wherePriced($q)->where('d.min_price_cents', '>=', (int) $f['price_min']);
+        isset($f['price_max']) && is_numeric($f['price_max']) && self::wherePriced($q)->where('d.min_price_cents', '<=', (int) $f['price_max']);
+        ! empty($f['free']) && filter_var($f['free'], FILTER_VALIDATE_BOOL) && self::wherePriced($q)->where('d.min_price_cents', 0);
         ! empty($f['pricing_mode']) && $q->where('d.pricing_modes', 'like', '%,'.Text::like(strtoupper((string) $f['pricing_mode'])).',%');
         ! empty($f['partner_id']) && $q->where('d.owner_partner_id', (int) $f['partner_id']);
         if (! empty($f['installable']) && filter_var($f['installable'], FILTER_VALIDATE_BOOL) && $companyId > 0) {

@@ -114,18 +114,4 @@ class EntitlementsTest extends CoreTestCase
         $this->assertSame(50000, $items['ai_points']['value']);
         $this->assertSame('PARTNER', $put[0]['body']['source']);
     }
-
-    /** 同一限制短时间内解除又加上：第二次的原因也要发出去 */
-    public function test_flag_set_again_sends_the_second_reason(): void
-    {
-        $mid = $this->activeMembership(100, 'SW_SP', 'SW_STD');
-        foreach (['第一次原因', '第二次原因'] as $why) {
-            $this->lifecycle()->setFlag($mid, 'PLATFORM_FROZEN', true, $why);
-            $this->lifecycle()->setFlag($mid, 'PLATFORM_FROZEN', true, $why); // 没有变化，不重复通知
-            $this->lifecycle()->setFlag($mid, 'PLATFORM_FROZEN', false, '解除');
-        }
-        $got = \Illuminate\Support\Facades\DB::table('pt_notify_outbox')->where('event', 'membership.flag_on')->where('channel', 'inbox')->where('role', 'SUPER_ADMIN')->pluck('vars')->all();
-        $this->assertCount(2, $got);
-        $this->assertStringContainsString('第二次原因', $got[1]);
-    }
 }

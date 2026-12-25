@@ -125,6 +125,9 @@ class ModelGateway
 
     public function chat(array $messages, array $options = []): ChatResult
     {
+        if (($m = \App\Domain\Composer\MentionPrompt::open($messages)) !== null) { // E4：配上 @ 的人是谁；没授权外发个人信息时名字换成占位
+            return $m->result($this->chat($m->messages, $options));
+        }
         $messages = self::scrub($messages);
         [$purpose, $options] = $this->takePurpose($options);
         [$options, $relay] = $this->deepen($purpose, $messages, $options);
@@ -162,6 +165,9 @@ class ModelGateway
      */
     public function chatJsonConcurrent(array $requests, ?int $concurrency = null, ?callable $onFulfilled = null): array
     {
+        if (($m = \App\Domain\Composer\MentionBatch::open($requests)) !== null) { // E4：同 chat()
+            return $m->results($this->chatJsonConcurrent($m->requests, $concurrency, $m->fulfilled($onFulfilled)));
+        }
         foreach ($requests as $key => $r) {
             $requests[$key]['messages'] = $r['messages'] = self::scrub((array) ($r['messages'] ?? []));
             $purpose = (string) (($r['options'] ?? [])['purpose'] ?? $this->bound ?? 'chat');
@@ -185,6 +191,9 @@ class ModelGateway
         ?int $concurrency = null,
         ?callable $onTick = null,
     ): array {
+        if (($m = \App\Domain\Composer\MentionBatch::open($requests)) !== null) { // E4：同 chat()
+            return $m->results($this->streamJsonConcurrent($m->requests, $m->delta($onDelta), $m->fulfilled($onFulfilled), $concurrency, $onTick));
+        }
         $relays = [];
         foreach ($requests as $key => $r) {
             $requests[$key]['messages'] = $r['messages'] = self::scrub((array) ($r['messages'] ?? []));
@@ -227,6 +236,13 @@ class ModelGateway
 
     public function stream(array $messages, callable $onDelta, array $options = []): ChatResult
     {
+        if (($m = \App\Domain\Composer\MentionPrompt::open($messages)) !== null) { // E4：同 chat()
+            [$push, $finish] = $m->relay($onDelta);
+            $result = $this->stream($m->messages, $push, $options);
+            $finish();
+
+            return $m->result($result);
+        }
         $messages = self::scrub($messages);
         [$purpose, $options] = $this->takePurpose($options);
         [$options, $relay] = $this->deepen($purpose, $messages, $options);

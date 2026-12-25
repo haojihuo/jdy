@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
-// 内部口令检查的共用包（S19 M2）。放在这里而不是 providers.php：开了配置缓存时那个文件不执行
+// 内部口令检查的共用包（XH）。放在这里而不是 providers.php：开了配置缓存时那个文件不执行。包不在就跳过，服务照常启动
 if (is_file($guard = dirname(__DIR__, 2).'/packages/jdy-internal-guard/load.php')) {
     require_once $guard;
 }
@@ -24,8 +24,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // 只监听 127.0.0.1，前面是网关 / 5174 nginx；真实客户端 IP 从 X-Forwarded-For 取
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
-        // 框架默认把限流排在最前面，那时还没认出是哪家企业、谁，所有人会共用一个计数；这里让认身份的先跑（S06-7）
-        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, RequireGatewayContext::class);
         $middleware->alias([
             'gateway.context' => RequireGatewayContext::class,
             'actor' => ResolveActor::class,

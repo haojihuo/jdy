@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import DOMPurify from 'dompurify';
 import { ElAlert, ElButton, ElEmpty, ElInput, ElMessage, ElMessageBox, ElSelect, ElOption, ElTag, ElTooltip } from 'element-plus';
 import {
   type HsPlan,
@@ -74,7 +75,9 @@ watch(currentId, (v, old) => {
 const html = computed(() => {
   if (!plan.value) return '';
   const raw = renderMarkdown(plan.value.markdown || '');
-  return raw.replace(/\[((?:RL|EN|FL|PG|IN|NF|OQ)-[A-Za-z0-9_.-]+)\]/g, '<a class="hs-ref" data-ref="$1">$1</a>');
+  const linked = raw.replace(/\[((?:RL|EN|FL|PG|IN|NF|OQ)-[A-Za-z0-9_.-]+)\]/g, '<a class="hs-ref" data-ref="$1">$1</a>');
+  // 编号也可能出现在链接地址里，替换后属性会被截断，所以拼完要再净化一遍（和调研报告页同一个做法）
+  return DOMPurify.sanitize(linked, { ADD_ATTR: ['target', 'data-more'] });
 });
 
 function onBodyClick(e: MouseEvent) {

@@ -2,6 +2,7 @@
 
 namespace App\Docgen\Writeback;
 
+use App\Docgen\Auto\Turns;
 use App\Docgen\Generate\RecordChecks;
 use App\Docgen\Generate\ValueMapper;
 use App\Docgen\Platform\CompanyClient;
@@ -15,6 +16,7 @@ use App\Models\DgRule;
 use App\Models\DgWriteback;
 use App\Models\DgWritebackMark;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -61,19 +63,11 @@ class WritebackRunner
     {
         $before = now()->subSeconds((int) config('docgen.writeback_retry_seconds'));
 
-        return DB::transaction(function () use ($before): ?DgWriteback {
-            $candidate = DgWriteback::acrossCompanies()
-                ->where('status', DgWriteback::STATUS_PENDING)
-                ->where(fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before))
-                ->orderBy('id')->limit(1)->lock('FOR UPDATE SKIP LOCKED')
-                ->first(['id', 'company_id']);
-            if ($candidate === null) {
-                return null;
-            }
-            DgWriteback::acrossCompanies()->whereKey($candidate->id)->update(['locked_at' => now(), 'updated_at' => now()]);
+        // 企业之间轮流：一家积压很多时，别家不用等它做完
+        $row = Turns::claim(static fn (): Builder => DgWriteback::acrossCompanies()->where('status', DgWriteback::STATUS_PENDING)
+            ->where(static fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before)), 'writeback');
 
-            return DgWriteback::acrossCompanies()->whereKey($candidate->id)->first();
-        });
+        return $row instanceof DgWriteback ? $row : null;
     }
 
     public function run(DgWriteback $wb): void
@@ -98,6 +92,16 @@ class WritebackRunner
         }
         if ($rule->status !== DgRule::STATUS_ENABLED) {
             $this->finish($wb, DgWriteback::STATUS_SKIPPED, '规则已经停用，没有回写');
+
+            return;
+        }
+        if (($shut = app(\App\Docgen\Platform\ShutSystems::class)->why((int) $rule->updated_by, [(int) $rule->source_system_id => '来源', (int) $rule->target_system_id => '目标'])) !== null) { // jdy2-close: writeback
+            $this->finish($wb, DgWriteback::STATUS_SKIPPED, $shut['message']);
+
+            return;
+        }
+        if (\App\Release\CompanyFrozen::why((int) $wb->company_id) !== null) { // jdy2-freeze: writeback
+            $this->finish($wb, DgWriteback::STATUS_SKIPPED, '企业已冻结，没有回写');
 
             return;
         }
@@ -219,7 +223,7 @@ class WritebackRunner
                 $set[$code] = $this->count($rule, $wb, $upstream['record_id'], $of);
             }
             if ($set === []) {
-                $result[] = ['record_id' => $upstream['record_id'], 'set' => (object) [], 'changed' => [], 'note' => '要取的内容是空的，没有写'];
+                $result[] = ['record_id' => $upstream['record_id'], 'at' => [(int) $upstream['system_id'], (int) $upstream['column_id']], 'set' => (object) [], 'changed' => [], 'note' => '要取的内容是空的，没有写'];
 
                 continue;
             }
@@ -236,7 +240,7 @@ class WritebackRunner
                 return;
             }
             // 给人看的：写了哪张单据的哪些字段（labels 是字段的名称，界面上不显示存储标识）
-            $result[] = ['record_id' => $upstream['record_id'], 'set' => $set, 'labels' => array_intersect_key($labels, $set), 'changed' => $written['changed']]
+            $result[] = ['record_id' => $upstream['record_id'], 'at' => [(int) $upstream['system_id'], (int) $upstream['column_id']], 'set' => $set, 'labels' => array_intersect_key($labels, $set), 'changed' => $written['changed']]
                 + ($written['note'] !== '' ? ['note' => $written['note']] : []);
         }
 

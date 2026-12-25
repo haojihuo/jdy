@@ -27,6 +27,10 @@ final class OpsActions
      * @var array<string, array{label: string, perm: string, level: string, service: string, notify: bool, effect: string}>
      */
     public const DEFS = [
+        'recover-system' => ['label' => '找回已删除的系统', 'perm' => 'ops:customer:system-trash:edit', 'level' => 'L3', 'service' => 'company', 'notify' => true,
+            'effect' => '通过后系统回到这家企业的「已关闭」列表，数据、权限和删除前一样；由企业自己点恢复后才能使用。放不下（系统数、记录数、附件空间超上限）会执行失败。'],
+        'extend-system-trash' => ['label' => '延长留底', 'perm' => 'ops:customer:system-trash:edit', 'level' => 'L3', 'service' => 'company', 'notify' => false,
+            'effect' => '通过后在原到期日上顺延；已经过期还没清理的从今天算起。'],
         'suspend' => ['label' => '暂停企业', 'perm' => 'ops:customer:status:edit', 'level' => 'L3', 'service' => 'company', 'notify' => true,
             'effect' => '通过后立即暂停企业：所有成员被强制下线、不能再登录，直到恢复。'],
         'resume' => ['label' => '恢复企业', 'perm' => 'ops:customer:status:edit', 'level' => 'L3', 'service' => 'company', 'notify' => true,
@@ -45,7 +49,24 @@ final class OpsActions
             'effect' => '通过后立即终止这张委托单：服务商失去对该企业的协助权限，名下会话失效。'],
         'reset-admin' => ['label' => '重置超管（发送重置链接）', 'perm' => 'ops:customer:admin-reset:sensitive', 'level' => 'L3', 'service' => 'notify', 'notify' => false,
             'effect' => '通过后只给企业超管发一条站内信，附「找回密码」入口，由超管本人用绑定手机号验证后自设新密码；平台不设置、不知道任何密码。'],
+        // 到期与数据释放（契约 product/67）
+        'release-extend' => ['label' => '推迟到期处理日期', 'perm' => 'ops:customer:data-release:edit', 'level' => 'L3', 'service' => 'billing', 'notify' => true,
+            'effect' => '通过后，这家企业的停用日（或数据保留截止日）往后推，只会变晚。'],
+        'release-pause' => ['label' => '暂停到期处理', 'perm' => 'ops:customer:data-release:edit', 'level' => 'L3', 'service' => 'billing', 'notify' => false,
+            'effect' => '通过后，这家企业不再自动停用，也不会进清除名单，直到取消暂停。'],
+        'release-unpause' => ['label' => '取消暂停到期处理', 'perm' => 'ops:customer:data-release:edit', 'level' => 'L3', 'service' => 'billing', 'notify' => false,
+            'effect' => '通过后恢复自动处理；暂停了几天，截止日就往后推几天。'],
+        'release-restore' => ['label' => '恢复使用（不续费）', 'perm' => 'ops:customer:data-release:edit', 'level' => 'L3', 'service' => 'billing', 'notify' => true,
+            'effect' => '通过后这家企业马上恢复，按免费版使用；数据没动过。'],
+        'release-force' => ['label' => '放行到期处理', 'perm' => 'ops:customer:data-release:edit', 'level' => 'L3', 'service' => 'billing', 'notify' => false,
+            'effect' => '通过后 7 天内，不再因为选中的原因挡住停用。只能放行「在办审批」和「没付完的订单」。'],
     ];
+
+    /** 可以放行的挡住原因；和计费 ReleaseHolds::FORCEABLE 一致，计费会再查一次 */
+    public const RELEASE_FORCE = ['APPROVAL_RUNNING' => '在办审批', 'ORDER_PENDING' => '没付完的订单'];
+
+    /** 针对某一条留底的动作：同一条留底同时只能有一张在走 */
+    public const TRASH = ['recover-system', 'extend-system-trash']; // jdy2-close: actions
 
     public const GIFT_KINDS = ['points', 'pack', 'days'];
 
@@ -96,6 +117,11 @@ final class OpsActions
                 'cycle' => 'nullable|in:MONTH,YEAR',
             ],
             'revoke-partner' => ['delegation_id' => 'required|integer|min:1'],
+            'recover-system' => ['trash_id' => 'required|integer|min:1'],
+            'extend-system-trash' => ['trash_id' => 'required|integer|min:1', 'months' => 'required|integer|min:1|max:24'],
+            'release-extend' => ['days' => 'required|integer|min:1|max:365'],
+            'release-pause', 'release-unpause', 'release-restore' => [],
+            'release-force' => ['codes' => 'required|array|min:1|max:2', 'codes.*' => 'required|string|distinct|in:'.implode(',', array_keys(self::RELEASE_FORCE))],
             default => throw new CustopsException('OPS_ACTION_UNKNOWN', '不认识的运维动作', 422),
         };
         $v = Validator::make($in, $rules)->validate();
@@ -111,6 +137,10 @@ final class OpsActions
             },
             'change-edition' => ['edition_code' => strtoupper((string) $v['edition_code']), 'expires_at' => $v['expires_at'] ?? null, 'cycle' => $v['cycle'] ?? null],
             'revoke-partner' => ['delegation_id' => (int) $v['delegation_id']],
+            'recover-system' => ['trash_id' => (int) $v['trash_id']],
+            'extend-system-trash' => ['trash_id' => (int) $v['trash_id'], 'months' => (int) $v['months']],
+            'release-extend' => ['days' => (int) $v['days']],
+            'release-force' => ['codes' => array_values($v['codes'])],
             default => [],
         };
         if ($action === 'change-edition' && in_array($out['edition_code'], self::BLOCKED_EDITIONS, true)) {
@@ -152,6 +182,13 @@ final class OpsActions
             'change-edition' => '版本改为 '.($p['edition_code'] ?? '').(($p['expires_at'] ?? null) ? '，到期 '.$p['expires_at'] : ''),
             'revoke-partner' => '撤销服务商授权（委托单 #'.(int) ($p['delegation_id'] ?? 0).'）',
             'reset-admin' => '给企业超管发送密码重置入口',
+            'recover-system' => '找回系统「'.($p['system_name'] ?? '').'」',
+            'extend-system-trash' => '系统「'.($p['system_name'] ?? '').'」的留底延长 '.(int) ($p['months'] ?? 0).' 个月',
+            'release-extend' => '到期处理日期推迟 '.(int) ($p['days'] ?? 0).' 天',
+            'release-pause' => '暂停到期处理',
+            'release-unpause' => '取消暂停到期处理',
+            'release-restore' => '恢复使用，按免费版',
+            'release-force' => '放行到期处理（'.implode('、', array_map(static fn (string $c): string => self::RELEASE_FORCE[$c] ?? $c, (array) ($p['codes'] ?? []))).'）',
             default => $action,
         };
     }
@@ -177,7 +214,13 @@ final class OpsActions
                 $row('expires_at', '到期', $before['expires_at'] ?? null, $p['expires_at'] ?? '（按版本规则）'),
             ],
             'revoke-partner' => [$row('delegation', '委托单 #'.(int) $p['delegation_id'], $before['delegation_status'] ?? null, 'TERMINATED')],
+            'release-extend' => [$row('release_date', '最后一天', $before['release_last_on'] ?? null, '+'.(int) $p['days'].' 天')],
+            'release-pause', 'release-unpause' => [$row('release_paused', '到期处理', $action === 'release-pause' ? '自动' : '暂停', $action === 'release-pause' ? '暂停' : '自动')],
+            'release-restore' => [$row('release_status', '状态', $before['release_status'] ?? null, '恢复使用，按免费版')],
+            'release-force' => [$row('release_force', '放行', null, self::describe($action, $p))],
             'reset-admin' => [$row('notice', '站内信', null, '发给企业超管：找回密码入口')],
+            'recover-system' => [$row('system', '系统「'.($p['system_name'] ?? '').'」', '已删除，留底到 '.mb_substr((string) ($before['trash_expires_at'] ?? ''), 0, 10), '已关闭（企业可自行恢复）')],
+            'extend-system-trash' => [$row('trash_expires_at', '系统「'.($p['system_name'] ?? '').'」留底到', mb_substr((string) ($before['trash_expires_at'] ?? ''), 0, 10), '+'.(int) $p['months'].' 个月')],
             default => [],
         };
     }
@@ -187,6 +230,12 @@ final class OpsActions
     {
         $out = [];
         foreach (self::DEFS as $key => $d) {
+            if (in_array($key, self::TRASH, true)) { // jdy2-close: not a button
+                continue;
+            }
+            if (str_starts_with($key, 'release-')) {
+                continue; // 到期与数据释放的动作在它自己的页面上，不放进客户详情的运维页签
+            }
             $out[] = ['action' => $key, 'label' => $d['label'], 'perm' => $d['perm'], 'level' => $d['level'], 'needs_2fa' => $d['level'] === 'L3',
                 'needs_reason' => true, 'needs_review' => true, 'notify_customer' => $d['notify'] || $key === 'reset-admin', 'effect' => $d['effect']];
         }

@@ -109,7 +109,7 @@ final class Questions
     {
         if ((int) $p['owner_company_id'] > 0) {
             $this->notifier->notify('market.qa.asked', [['company_id' => (int) $p['owner_company_id'], 'role' => 'SUPER_ADMIN']],
-                ['title' => $title, 'content' => '商品「'.$p['title'].'」收到新提问，请在 48 小时内回答', 'link' => '/partner-center/market-products?tab=feedback', 'ref' => 'mks:q:'.$questionId]);
+                ['title' => $title, 'content' => '商品「'.$p['title'].'」收到新提问，请在 48 小时内回答', 'link' => '/partner/market/products/'.$p['id'].'?tab=qa', 'ref' => 'mks:q:'.$questionId]);
         }
     }
 }

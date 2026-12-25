@@ -31,6 +31,9 @@
 						<view v-else class="runtime-readonly runtime-control-box runtime-control-box--readonly">
 							{{ formData[field.id] || '' }}
 						</view>
+						<!-- #ifdef H5 -->
+						<RuntimeVoiceInput v-if="editable && !resolveRuntimeFieldReadonly(field)" :field="field" :record="formData" />
+						<!-- #endif -->
 					</RuntimeField>
 
 					<RuntimeField
@@ -56,6 +59,9 @@
 						<view v-else class="runtime-readonly runtime-control-box runtime-control-box--readonly runtime-control-box--textarea-readonly runtime-readonly--multiline">
 							{{ formData[field.id] || '—' }}
 						</view>
+						<!-- #ifdef H5 -->
+						<RuntimeVoiceInput v-if="editable && !resolveRuntimeFieldReadonly(field)" :field="field" :record="formData" />
+						<!-- #endif -->
 					</RuntimeField>
 
 					<RuntimeField
@@ -473,7 +479,7 @@
 </template>
 
 <script setup>
-import { reactive, computed, watch, onMounted, inject } from 'vue'
+import { reactive, computed, watch, onMounted, inject, provide } from 'vue'
 import RuntimeField from './RuntimeField.vue'
 import RuntimeTabs from './fields/RuntimeTabs.vue'
 import RuntimeSubform from './fields/RuntimeSubform.vue'
@@ -487,6 +493,10 @@ import RuntimeQueryField from './fields/RuntimeQueryField.vue'
 import RuntimeSelectDataField from './fields/RuntimeSelectDataField.vue'
 import RuntimeMultiSelectField from './fields/RuntimeMultiSelectField.vue'
 import RuntimeSelectField from './fields/RuntimeSelectField.vue'
+// #ifdef H5
+import RuntimeVoiceInput from './fields/RuntimeVoiceInput.vue'
+import { EXT_CONTEXT_KEY } from '@/utils/extension/host.js'
+// #endif
 import {
 	getShellVisibleFields,
 	pruneHiddenRelationValues,
@@ -557,6 +567,11 @@ const props = defineProps({
 })
 
 const injectedFlatFields = inject('runtimeFlatFields', null)
+
+// #ifdef H5
+/** 字段下面的「识别并填写」要知道值写在哪条记录里：主表是整张表单，明细里是这一行 */
+provide(EXT_CONTEXT_KEY, () => ({ record: props.formData, editable: props.editable }))
+// #endif
 
 const numberDisplayDraft = reactive({})
 const numberFieldFocused = reactive({})

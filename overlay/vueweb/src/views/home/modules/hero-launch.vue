@@ -8,6 +8,7 @@ import { resolveAiError } from '@/service/api/ai-generator';
 import { handleQuotaError } from '@/service/api/ai-quota';
 import { useAuthStore } from '@/store/modules/auth';
 import { INDUSTRY_GROUPS } from '@/views/ai-studio/industry-templates';
+import MarketAiHint from '@/components/market/market-ai-hint.vue'; // jdy2-market: MF1 hero import
 
 /**
  * 首页顶部 AI 横幅：浅蓝紫渐变 + 问候语 + 「用一句话，构建你的业务系统」+ 白色输入框 + 行业快捷标签 + 右侧抽象星芒装饰。
@@ -100,7 +101,7 @@ defineExpose({ focus });
 
       <div class="hero__pitch">
         <h2 class="hero__title">用一句话，构建你的业务系统</h2>
-        <p class="hero__desc">通过 AI 快速生成业务表单、审批流程、打印模板和看板，发布后立即可用。</p>
+        <p class="hero__desc">通过 AI 快速生成业务表单、流转（审批 / 告知 / 下发）、打印模板和看板，发布后立即可用。</p>
       </div>
 
       <div class="hero__bar">
@@ -129,6 +130,8 @@ defineExpose({ focus });
         </ElButton>
       </div>
 
+      <!-- jdy2-market: MF1 hero hint —— 输入需求时提示「应用市场已有 N 个现成应用」 -->
+      <MarketAiHint :text="intent" />
       <div class="hero__tags">
         <button
           v-for="t in quickTemplates"

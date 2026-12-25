@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   ElAlert,
@@ -40,7 +40,9 @@ import {
   fetchAdminOrder,
   fetchCompensations,
 } from '@/service/api/market-admin';
-import DualPanel from '../market-orders/modules/dual-panel.vue';
+import RefundSwitches from './modules/refund-switches.vue';
+import SpecialRefunds from './modules/special-refunds.vue';
+import { TradeRefundEntry, refreshTodoSummary } from '@/components/market-govern';
 
 /**
  * 平台管理 · 市场售后与仲裁、先行赔付（契约 §8 platform-manage_market-after-sales；后端 MA AfterSale，状态机 M1 §5.6）。
@@ -50,15 +52,16 @@ import DualPanel from '../market-orders/modules/dual-panel.vue';
  * - 自营商品（self_run）没有伙伴，平台运营直接做「同意退款 / 修复 / 拒绝」；伙伴商品平台只能在仲裁阶段介入（后端会拦）。
  * - 总控已定：售后单人退款、安装失败 48h 自动退款仍要平台财务在「伙伴结算 → 退款审批」（billing market-refunds）审一次，
  *   所以 REFUND_REVIEW 标成「待平台审核退款」，并给出跳转。
- * - 先行赔付（K5）：限软件质量与服务未交付，单笔上限 = 订单实付；按行填金额；双人（COMPENSATION），在「双人审核」页签批准后才调 billing 退款。
+ * - 特批退款、退款开关（契约 69）：都是一人发起、另一位平台人员在「待我处理」批准；?sub=special&order=单号&mode=MONEY_ONLY 直接打开发起框。
+ * - 先行赔付（K5）：限软件质量与服务未交付，单笔上限 = 订单实付；按行填金额；由另一位平台人员在「待我处理」批准后才调 billing 退款。
  */
 defineOptions({ name: 'PlatformManageMarketAfterSales' });
 
 const route = useRoute();
-const tab = ref(String(route.query.tab ?? 'list'));
+const tab = ref(String(route.query.sub ?? 'list'));
 
 const AS_STATUS: Record<string, StatusMeta> = {
-  PARTNER_HANDLING: { label: '待服务商处理', type: 'warning', desc: '服务商在期限内同意 / 修复 / 拒绝，超时视同同意' },
+  PARTNER_HANDLING: { label: '待服务商处理', type: 'warning', desc: '服务商在期限内处理，超时转平台处理' },
   REPAIRING: { label: '修复中', type: 'primary', desc: '' },
   PARTNER_REJECTED: { label: '服务商拒绝', type: 'danger', desc: '买家可申请平台介入' },
   PLATFORM_ARBITRATION: { label: '待平台仲裁', type: 'danger', desc: '' },
@@ -69,15 +72,19 @@ const AS_STATUS: Record<string, StatusMeta> = {
   CANCELLED: { label: '已撤销', type: 'info', desc: '' },
 };
 const AS_KINDS: Record<string, string> = {
+  INSTALL_FAILED: '安装失败',
+  UNAVAILABLE: '商品装不了',
+  REPAIR: '报修',
   UNUSED_REFUND: '未安装退款',
   BUNDLE_PARTIAL: '组合部分退（K3）',
-  MANAGED_NO_REASON: '托管无理由退',
+  MANAGED_NO_REASON: '平台持续更新的无理由退',
   QUALITY: '质量问题',
   SUB_CANCEL: '订阅退订',
-  INSTALL_FAILED: '安装失败',
 };
+/** kind 是给旧页面看的写法，真正的类型在 kind_code */
+const kindOf = (r: Record<string, any> | null) => String(r?.kind_code ?? r?.kind ?? '');
 const COMP_STATUS: Record<string, StatusMeta> = {
-  PENDING_REVIEW: { label: '待双人审批', type: 'warning', desc: '' },
+  PENDING_REVIEW: { label: '待审批', type: 'warning', desc: '' },
   APPROVED: { label: '已批准', type: 'primary', desc: '' },
   REFUNDING: { label: '退款中', type: 'primary', desc: '' },
   DONE: { label: '已赔付', type: 'success', desc: '' },
@@ -148,6 +155,9 @@ const orderLines = computed<Record<string, any>[]>(() => {
   return nos.length ? lines.filter((l) => nos.includes(Number(l.line_no))) : lines;
 });
 
+/** 报修单没有退款这一步：买家胜 = 要服务商继续修 */
+const isRepair = computed(() => kindOf(detail.value) === 'REPAIR');
+
 // ---------- 仲裁 ----------
 const arbOpen = ref(false);
 const arbSaving = ref(false);
@@ -158,7 +168,7 @@ function openArb() {
   arb.winner = 'BUYER';
   arb.responsible = String(detail.value?.responsible ?? 'PARTNER');
   arb.note = '';
-  arb.lines = orderLines.value.map((l) => {
+  arb.lines = (isRepair.value ? [] : orderLines.value).map((l) => {
     const req = requested.find((x) => Number(x.line_no) === Number(l.line_no));
     const max = Number(l.pay_cents ?? 0) - Number(l.refunded_cents ?? 0);
     return { line_no: Number(l.line_no), title: String(l.title ?? ''), max, amount_cents: req ? Number(req.amount_cents) : max };
@@ -174,12 +184,13 @@ async function submitArb() {
   arbSaving.value = true;
   try {
     const body: Record<string, any> = { winner: arb.winner, note: arb.note.trim() };
-    if (arb.winner === 'BUYER') {
+    if (arb.winner === 'BUYER' && !isRepair.value) {
       body.responsible = arb.responsible;
       body.lines = arb.lines.filter((l) => (l.amount_cents ?? 0) > 0).map((l) => ({ line_no: l.line_no, amount_cents: l.amount_cents }));
     }
     await actAdminAfterSale(Number(detail.value.id), 'arbitrate', body);
-    ElMessage.success(arb.winner === 'BUYER' ? '已裁定买家胜，退款进入平台审核' : '已裁定服务商胜，售后关闭');
+    const won = isRepair.value ? '已要求服务商继续修' : '已裁定买家胜，退款进入平台审核';
+    ElMessage.success(arb.winner === 'BUYER' ? won : '已裁定服务商胜，售后关闭');
     arbOpen.value = false;
     openDetail(Number(detail.value.id));
     load();
@@ -196,6 +207,7 @@ async function simpleAct(act: 'retry' | 'agree' | 'repair' | 'reject') {
   if (!detail.value) return;
   try {
     let note: string | undefined;
+    let evidence: string[] | undefined;
     if (act !== 'retry') {
       const { value } = await ElMessageBox.prompt(`${SELF_ACTS[act]}（自营商品由平台代服务商处理）`, '处理售后', {
         inputValidator: (v) => (act === 'reject' && !(v && v.trim()) ? '拒绝必须写原因' : true),
@@ -203,7 +215,14 @@ async function simpleAct(act: 'retry' | 'agree' | 'repair' | 'reject') {
       });
       note = value?.trim() || undefined;
     }
-    await actAdminAfterSale(Number(detail.value.id), act, note ? { note } : undefined);
+    if (act === 'reject') {
+      // 服务端要求拒绝时附凭证
+      const r = await ElMessageBox.prompt('写上凭证：截图链接、检测记录或单号，买家能看到', '拒绝的凭证', {
+        inputValidator: (v) => (v && v.trim() ? true : '拒绝必须附凭证'),
+      });
+      evidence = [r.value.trim()];
+    }
+    await actAdminAfterSale(Number(detail.value.id), act, note ? { note, evidence } : undefined);
     ElMessage.success('已处理');
     openDetail(Number(detail.value.id));
     load();
@@ -284,6 +303,7 @@ async function submitComp() {
     await createCompensation({ order_no: comp.order_no.trim(), after_sale_id: comp.after_sale_id, lines, reason: comp.reason.trim() });
     toastDualPending('先行赔付');
     compOpen.value = false;
+    refreshTodoSummary();
     loadComps();
   } catch (e) {
     handleSellerError(e, '发起先行赔付失败');
@@ -292,7 +312,13 @@ async function submitComp() {
   }
 }
 
+// ---------- 特批、开关 ----------
+const specialRef = ref<InstanceType<typeof SpecialRefunds> | null>(null);
+
 onMounted(() => {
+  if (tab.value === 'special' && route.query.order) {
+    nextTick(() => specialRef.value?.openCreate(String(route.query.order), route.query.mode === 'MONEY_ONLY' ? 'MONEY_ONLY' : 'REVOKE'));
+  }
   load();
   loadComps();
   if (route.query.id) openDetail(Number(route.query.id));
@@ -304,17 +330,11 @@ onMounted(() => {
     <div class="pp-head">
       <div>
         <h2>市场售后与赔付</h2>
-        <p>售后单监管与平台仲裁、先行赔付（K5）。平台介入只在服务商拒绝后由买家申请时发生；自营商品由平台直接处理。</p>
+        <p>售后单、平台仲裁、特批退款、退款开关、先行赔付。服务商拒绝后买家可以申请平台介入；自营商品由平台直接处理。</p>
       </div>
     </div>
 
-    <ElAlert type="warning" :closable="false" show-icon>
-      <template #title>
-        售后退款、安装失败自动退款在这里通过后，还要平台财务在
-        <ElButton link type="primary" @click="$router.push('/platform-manage/billing-settlements?tab=refunds')">「伙伴结算 → 退款审批」</ElButton>
-        审核一次才真正原路退款（总控已定，不放行）。先行赔付在本页「双人审核」批准后直接执行。
-      </template>
-    </ElAlert>
+    <TradeRefundEntry kind="notice" />
 
     <div class="pp-card">
       <ElTabs v-model="tab">
@@ -341,7 +361,7 @@ onMounted(() => {
             </ElTableColumn>
             <ElTableColumn label="订单" prop="order_no" min-width="160" />
             <ElTableColumn label="类型" width="130">
-              <template #default="{ row }">{{ labelOf(AS_KINDS, row.kind) }}</template>
+              <template #default="{ row }">{{ row.kind_name ?? labelOf(AS_KINDS, row.kind) }}</template>
             </ElTableColumn>
             <ElTableColumn label="卖家" width="70">
               <template #default="{ row }">{{ row.self_run ? '自营' : '伙伴' }}</template>
@@ -370,13 +390,21 @@ onMounted(() => {
           </div>
         </ElTabPane>
 
+        <ElTabPane label="特批退款" name="special">
+          <SpecialRefunds ref="specialRef" @requested="refreshTodoSummary()" />
+        </ElTabPane>
+
+        <ElTabPane label="退款开关" name="switches" lazy>
+          <RefundSwitches @requested="refreshTodoSummary()" />
+        </ElTabPane>
+
         <ElTabPane label="先行赔付" name="comp">
           <div class="ms-toolbar">
             <ElSelect v-model="compQ.status" clearable placeholder="全部状态" @change="(compQ.page = 1), loadComps()">
               <ElOption v-for="(m, k) in COMP_STATUS" :key="k" :value="k" :label="m.label" />
             </ElSelect>
             <span class="ms-toolbar__grow" />
-            <ElButton type="primary" :icon="Plus" @click="openComp()">发起先行赔付</ElButton>
+            <TradeRefundEntry><ElButton type="primary" :icon="Plus" @click="openComp()">发起先行赔付</ElButton></TradeRefundEntry>
             <ElButton :icon="Refresh" :loading="compLoading" @click="loadComps" />
           </div>
           <ElTable v-loading="compLoading" :data="comps" size="small" border>
@@ -403,9 +431,6 @@ onMounted(() => {
           </div>
         </ElTabPane>
 
-        <ElTabPane label="双人审核" name="dual" lazy>
-          <DualPanel :actions="['COMPENSATION']" @changed="loadComps" />
-        </ElTabPane>
       </ElTabs>
     </div>
 
@@ -415,7 +440,7 @@ onMounted(() => {
         <template v-if="detail">
           <ElDescriptions :column="2" size="small" border>
             <ElDescriptionsItem label="状态"><SellerStatusTag :map="AS_STATUS" :value="detail.status" /></ElDescriptionsItem>
-            <ElDescriptionsItem label="类型">{{ labelOf(AS_KINDS, detail.kind) }}</ElDescriptionsItem>
+            <ElDescriptionsItem label="类型">{{ detail.kind_name ?? labelOf(AS_KINDS, detail.kind) }}</ElDescriptionsItem>
             <ElDescriptionsItem label="订单">{{ detail.order_no }}</ElDescriptionsItem>
             <ElDescriptionsItem label="买家企业">{{ detail.company_id }}</ElDescriptionsItem>
             <ElDescriptionsItem label="申请金额">{{ formatCents(detail.request_cents) }}</ElDescriptionsItem>
@@ -467,16 +492,14 @@ onMounted(() => {
 
           <div class="pp-actions">
             <ElButton v-if="detail.status === 'PLATFORM_ARBITRATION'" type="primary" @click="openArb">平台仲裁</ElButton>
-            <ElButton v-if="detail.status === 'REFUND_FAILED'" type="warning" @click="simpleAct('retry')">重试退款</ElButton>
+            <TradeRefundEntry v-if="detail.status === 'REFUND_FAILED'"><ElButton type="warning" @click="simpleAct('retry')">重试退款</ElButton></TradeRefundEntry>
             <template v-if="detail.self_run && ['PARTNER_HANDLING', 'REPAIRING'].includes(detail.status)">
-              <ElButton type="primary" plain @click="simpleAct('agree')">同意退款</ElButton>
+              <TradeRefundEntry v-if="!isRepair"><ElButton type="primary" plain @click="simpleAct('agree')">同意退款</ElButton></TradeRefundEntry>
               <ElButton plain @click="simpleAct('repair')">承诺修复</ElButton>
               <ElButton type="danger" plain @click="simpleAct('reject')">拒绝</ElButton>
             </template>
-            <ElButton v-if="detail.kind === 'QUALITY' || detail.kind === 'INSTALL_FAILED'" plain @click="openComp(detail)">先行赔付</ElButton>
-            <ElButton v-if="detail.status === 'REFUND_REVIEW'" link type="primary" @click="$router.push('/platform-manage/billing-settlements?tab=refunds')">
-              去退款审批 →
-            </ElButton>
+            <TradeRefundEntry v-if="['QUALITY', 'INSTALL_FAILED', 'REPAIR'].includes(kindOf(detail))"><ElButton plain @click="openComp(detail)">先行赔付</ElButton></TradeRefundEntry>
+            <TradeRefundEntry v-if="detail.status === 'REFUND_REVIEW'" kind="link" />
           </div>
         </template>
       </div>
@@ -487,11 +510,11 @@ onMounted(() => {
       <ElForm label-width="90px">
         <ElFormItem label="裁定">
           <ElRadioGroup v-model="arb.winner">
-            <ElRadio value="BUYER">买家胜（按行退款）</ElRadio>
+            <ElRadio value="BUYER">{{ isRepair ? '买家胜（要服务商继续修）' : '买家胜（按行退款）' }}</ElRadio>
             <ElRadio value="PARTNER">服务商胜（关闭售后）</ElRadio>
           </ElRadioGroup>
         </ElFormItem>
-        <template v-if="arb.winner === 'BUYER'">
+        <template v-if="arb.winner === 'BUYER' && !isRepair">
           <ElFormItem label="责任方">
             <ElRadioGroup v-model="arb.responsible">
               <ElRadio value="PARTNER">服务商（冲回其结算）</ElRadio>
@@ -523,7 +546,7 @@ onMounted(() => {
     </ElDialog>
 
     <!-- 先行赔付 -->
-    <ElDialog v-model="compOpen" title="发起先行赔付（双人）" width="640px">
+    <ElDialog v-model="compOpen" title="发起先行赔付" width="640px">
       <ElAlert
         type="info"
         :closable="false"

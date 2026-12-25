@@ -21,16 +21,16 @@ import { SellerFeatureOff, featureName, handleSellerError, isFeatureOff } from '
 import { actAdminFeedback, fetchAdminFeedback } from '@/service/api/market-admin';
 
 /**
- * 平台管理 · 应用市场 · 评价问答与举报（契约 §8 platform-manage_market-feedback；后端 MB Discovery）。
+ * 平台管理 · 应用市场 · 评价与问答（契约 §8 platform-manage_market-feedback；后端 MB Discovery）。
  *
  * - 评价：违规内容隐藏 / 恢复（保留留痕）；
  * - 问答（开关 qa）：违规问答隐藏；伙伴 48 小时未答由 MB 投评分事件，这里只看；
  * - 评价申诉（M2 §6.4）：伙伴认为是恶意评价 → 平台 3 个工作日内裁定，成立则该评价「不计分」并隐藏；
- * - 举报：买家 / 伙伴举报商品（抄袭、虚假宣传等），处理或驳回；抄袭成立的处罚在「市场伙伴监管」走处罚建议。
+ * - 商品举报后端还没有，不显示标签（契约 product/61 §12）。
  */
 defineOptions({ name: 'PlatformManageMarketFeedback' });
 
-type Kind = 'reviews' | 'questions' | 'appeals' | 'reports';
+type Kind = 'reviews' | 'questions' | 'appeals';
 
 const tab = ref<Kind>('appeals');
 const loading = ref(false);
@@ -56,11 +56,6 @@ const STATUS_OPTIONS: Record<Kind, { value: string; label: string }[]> = {
     { value: 'PENDING', label: '待裁定' },
     { value: 'UPHELD', label: '申诉成立' },
     { value: 'DISMISSED', label: '申诉驳回' },
-  ],
-  reports: [
-    { value: 'PENDING', label: '待处理' },
-    { value: 'RESOLVED', label: '已处理' },
-    { value: 'DISMISSED', label: '已驳回' },
   ],
 };
 
@@ -118,8 +113,8 @@ onMounted(() => onTab());
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>评价问答与举报</h2>
-        <p>违规内容隐藏、评价申诉裁定（3 个工作日内）、商品举报处理。隐藏只是不展示，原内容留痕。</p>
+        <h2>评价与问答</h2>
+        <p>违规内容隐藏、评价申诉裁定（3 个工作日内）。隐藏只是不展示，原内容留痕。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" @click="load">刷新</ElButton>
@@ -129,7 +124,6 @@ onMounted(() => onTab());
     <div class="pp-card">
       <ElTabs v-model="tab" @tab-change="onTab">
         <ElTabPane label="评价申诉" name="appeals" />
-        <ElTabPane label="举报" name="reports" />
         <ElTabPane label="评价" name="reviews" />
         <ElTabPane label="问答" name="questions" />
       </ElTabs>
@@ -170,7 +164,6 @@ onMounted(() => onTab());
               <template v-else>
                 <div>{{ contentOf(row) || '—' }}</div>
                 <div v-if="row.reply" class="ms-sub">伙伴回复：{{ row.reply }}</div>
-                <div v-if="tab === 'reports' && row.kind" class="ms-sub">举报类型：{{ row.kind }}</div>
               </template>
             </template>
           </ElTableColumn>
@@ -193,10 +186,6 @@ onMounted(() => onTab());
               <template v-if="tab === 'appeals' && row.status === 'PENDING'">
                 <ElButton link type="primary" @click="act(row, 'uphold', '申诉成立：评价不计分并隐藏')">成立</ElButton>
                 <ElButton link type="danger" @click="act(row, 'dismiss', '驳回申诉')">驳回</ElButton>
-              </template>
-              <template v-else-if="tab === 'reports' && row.status === 'PENDING'">
-                <ElButton link type="primary" @click="act(row, 'resolve', '处理举报')">处理</ElButton>
-                <ElButton link type="danger" @click="act(row, 'dismiss', '驳回举报')">驳回</ElButton>
               </template>
               <template v-else-if="(tab === 'reviews' || tab === 'questions') && row.status === 'PENDING'">
                 <ElButton link type="primary" @click="act(row, 'approve', '审核通过并展示', false)">通过</ElButton>

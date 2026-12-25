@@ -2,8 +2,11 @@
 
 namespace App\Tasks;
 
+use App\Market\Support\PlainError;
 use App\Models\Task;
+use App\Support\SafeLog;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /** 任务执行上下文：写进度日志（GET tasks/{id}?after_seq= 增量读）、心跳、进度百分比、补偿记录逐步落库 */
 final class TaskContext
@@ -12,6 +15,12 @@ final class TaskContext
 
     public function log(string $msg, string $level = 'info', ?string $step = null): void
     {
+        // 任务记录客户看得到：不写程序原文和内部地址。服务日志里也只留错误编码，原文可能带客户内容
+        $raw = $msg;
+        $msg = PlainError::say($raw);
+        if ($msg !== $raw) {
+            Log::warning('installer.task_raw_error', ['task_id' => $this->task->id, 'kind' => $this->task->kind, 'step' => $step, 'codes' => SafeLog::codes($raw)]);
+        }
         DB::transaction(function () use ($msg, $level, $step) {
             $t = Task::query()->lockForUpdate()->find($this->task->id);
             $seq = (int) $t->next_seq;

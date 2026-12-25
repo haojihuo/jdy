@@ -156,76 +156,36 @@ final class QuotaReservations
         return array_values($entries);
     }
 
-    /**
-     * 记了一笔真实用量：冲掉等量的预占（先进先出）。任何异常只记日志，不能影响记账。
-     * $prefer：这笔用量所属那一轮自己的预占编号（RT4-2）——先冲自己的，免得冲掉别的一轮还要用的那笔。
-     *
-     * @param  list<string>  $prefer
-     */
-    public function settle(int $companyId, float $points, array $prefer = []): void
+    /** 记了一笔真实用量：冲掉等量的预占（先进先出）。任何异常只记日志，不能影响记账。 */
+    public function settle(int $companyId, float $points): void
     {
-        $this->releaseDrained($companyId, $this->drain($companyId, $points, $prefer));
-    }
-
-    /**
-     * 冲预占，但先不放 billing 那边的预留：返回这次从哪几笔里冲了多少（b = billing 预留号），
-     * 调用方拿它去 billing 记账时带上预留号、从预留里扣（RT4-2 复测：不带的话 billing 会把这次用量和还占着的预留各算一遍），
-     * 记完账再 releaseDrained 把冲完的放掉。
-     *
-     * @param  list<string>  $prefer
-     * @return array{parts: list<array{b: ?string, p: float}>, emptied: list<array<string, mixed>>}
-     */
-    public function drain(int $companyId, float $points, array $prefer = []): array
-    {
-        $none = ['parts' => [], 'emptied' => []];
         if ($companyId <= 0 || $points <= 0) {
-            return $none;
+            return;
         }
 
         try {
             if ($this->load($companyId) === []) {
-                return $none;
+                return;
             }
             $lock = Cache::lock($this->lockKey($companyId), self::LOCK_SECONDS);
             $lock->block(self::WAIT_SECONDS);
-            $parts = [];
             try {
                 $entries = $this->load($companyId);
                 $left = $points;
-                $order = array_keys($entries);
-                if ($prefer !== []) {
-                    usort($order, static fn (int $a, int $b): int => [in_array($entries[$a]['id'], $prefer, true) ? 0 : 1, $a] <=> [in_array($entries[$b]['id'], $prefer, true) ? 0 : 1, $b]);
-                }
-                foreach ($order as $i) {
-                    $entry = $entries[$i];
+                foreach ($entries as $i => $entry) {
                     if ($left <= 0) {
                         break;
                     }
                     $take = min($left, (float) $entry['p']);
                     $entries[$i]['p'] = round((float) $entry['p'] - $take, 4);
                     $left -= $take;
-                    if ($take > 0) {
-                        $parts[] = ['b' => $entry['b'] ?? null, 'p' => round($take, 4)];
-                    }
                 }
                 $this->save($companyId, array_values(array_filter($entries, static fn (array $e): bool => $e['p'] > 0)));
             } finally {
                 $lock->release();
             }
-
-            return ['parts' => $parts, 'emptied' => array_values(array_filter($entries, static fn (array $e): bool => $e['p'] <= 0))];
-        } catch (Throwable $e) {
-            Log::warning('ai.quota.reserve_settle_failed', ['company_id' => $companyId, 'error' => $e->getMessage()]);
-
-            return $none;
-        }
-    }
-
-    /** @param  array{parts: list<array{b: ?string, p: float}>, emptied: list<array<string, mixed>>}  $drained 冲完了的预占：billing 那边对应的预留也放掉 */
-    public function releaseDrained(int $companyId, array $drained): void
-    {
-        try {
-            $this->releaseBilling($companyId, $drained['emptied']);
+            // 冲完了的预占：billing 那边对应的预留也放掉
+            $this->releaseBilling($companyId, array_filter($entries, static fn (array $e): bool => $e['p'] <= 0));
         } catch (Throwable $e) {
             Log::warning('ai.quota.reserve_settle_failed', ['company_id' => $companyId, 'error' => $e->getMessage()]);
         }

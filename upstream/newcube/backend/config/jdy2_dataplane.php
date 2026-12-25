@@ -40,6 +40,11 @@ return [
     'datafactory_menu_route_key' => trim((string) env('DATAFACTORY_MENU_ROUTE_KEY', 'basic-settings_data-factory')) ?: 'basic-settings_data-factory',
     'datafactory_member_read_exempt' => filter_var(env('DATAFACTORY_MEMBER_READ_EXEMPT', false), FILTER_VALIDATE_BOOL),
 
+    // XL（RG-2）：有菜单的普通管理员只能管可搭建范围内的系统。enforce = 按范围；off = 有菜单就管全企业（老样子）
+    'datafactory_scope_guard' => $mode('DATAFACTORY_SCOPE_GUARD', 'enforce'),
+    // XL：改数据工厂、改二维码是不是还要「表单设计维护」权限。会让现在能改的一部分管理员改不了，所以缺省不要（老样子）
+    'manage_need_maintain' => filter_var(env('MANAGE_NEED_MAINTAIN', false), FILTER_VALIDATE_BOOL),
+
     // Z-040：打印模板写要求应用搭建权限；读和导出要求栏目读权限或搭建权限。
     // 第二轮（R1-05）起读也缺省 enforce：前端调打印接口的只有数据管理页的批量打印（能看到列表的人就有栏目读权限）
     // 和模板设计器（搭建者），审批详情里没有打印入口。

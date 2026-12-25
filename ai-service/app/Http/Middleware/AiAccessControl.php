@@ -85,7 +85,7 @@ class AiAccessControl
                 return $next($request);
             }
             if (($apps['tools'] ?? false) !== true) {
-                return $this->forbidden('当前账号没有「AI 小工具」权限，请联系企业超级管理员在「组织权限 → 管理员权限配置 → 基础设置 → AI 应用权限」中开通。');
+                return $this->forbidden(\App\Extensions\Wording::of('当前账号没有「AI 小工具」权限，请联系企业超级管理员在「组织权限 → 管理员权限配置 → 基础设置 → AI 应用权限」中开通。'));
             }
 
             return $next($request);
@@ -97,6 +97,11 @@ class AiAccessControl
          */
         if ($rel === 'speech/status' || $rel === 'speech/recognize') {
             return $next($request);
+        }
+
+        // 表单设计器「用一句话设置」：看的是能不能设计表单，不看 AI 应用权限（控制器里再核一次）
+        if (self::under($rel, 'formula-assist')) {
+            return app(\App\Acl\CompanyProbe::class)->canBuildSystems($companyId, $userId) ? $next($request) : $this->forbidden('只有能设计表单的人才能用这个功能。');
         }
 
         // 额度：有任何一项 AI 功能就能看（AI 问数、小工具中心等页面都要显示剩余点数）

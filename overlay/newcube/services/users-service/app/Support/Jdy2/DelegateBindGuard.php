@@ -36,28 +36,29 @@ final class DelegateBindGuard
     }
 
     /**
-     * XC：代绑的目标级别必须低于操作人（企业创建人可以给其他超级管理员代绑）。发票据和确认绑定各查一次，级别以 company-service 为准。
-     * 绑上自己的微信就能以对方身份登录，所以和改手机号是同一条规则（company-service 的 MemberRank）。
+     * XC1：不能给级别比自己高的人代绑。绑上自己的微信就能以对方身份登录，和改手机号是一回事。
+     * 发票据和确认绑定各查一次，级别以 company-service 为准；对方级别认不出来按最高算，不让绑。同级和以前一样。
      *
      * @param  array<string, mixed>  $targetProfile
      *
      * @throws AuthorizationException
      */
-    public static function assertOutranks(CompanyServiceClient $company, int $companyId, int $operatorId, int $targetUserId, array $targetProfile): void
+    public static function assertNotHigher(CompanyServiceClient $company, int $companyId, int $operatorId, array $targetProfile): void
     {
         $ranks = ['employee' => 1, 'admin' => 2, 'super_admin' => 3];
-        $operator = $company->orgPlatformUserProfile($companyId, $operatorId);
-        $operatorRank = $ranks[(string) ($operator['permission_level'] ?? '')] ?? 0;
-        // 级别认不出来按最高算：宁可不让绑
-        $targetRank = $ranks[(string) ($targetProfile['permission_level'] ?? '')] ?? 4;
-        if ($operatorRank > $targetRank) {
-            return;
+        $operator = $ranks[(string) ($company->orgPlatformUserProfile($companyId, $operatorId)['permission_level'] ?? '')] ?? 0;
+        $target = $ranks[(string) ($targetProfile['permission_level'] ?? '')] ?? 4;
+        if ($target > $operator) {
+            throw new AuthorizationException('不能为级别比自己高的成员代绑微信。');
         }
-        if ($operatorRank === 3 && $targetRank === 3 && $operatorId !== $targetUserId
-            && (int) ($company->getCompanyById($companyId)['creator_user_id'] ?? 0) === $operatorId) {
-            return;
+        // 下面两个开关缺省关，含义见 config/jdy2.php；company-service 的 MemberRank 是同一套规则
+        if ((bool) config('jdy2.admin_first_login_guard', false) && $target >= 2 && $operator < 3) {
+            throw new AuthorizationException('这位管理员还没有登录过，微信只能由超级管理员代绑。');
         }
-        throw new AuthorizationException('只能为级别低于自己的成员代绑微信。');
+        if ((bool) config('jdy2.peer_account_guard', false) && $target === $operator
+            && ! ($operator === 3 && (int) ($company->getCompanyById($companyId)['creator_user_id'] ?? 0) === $operatorId)) {
+            throw new AuthorizationException('只能为级别低于自己的成员代绑微信。');
+        }
     }
 
     /**

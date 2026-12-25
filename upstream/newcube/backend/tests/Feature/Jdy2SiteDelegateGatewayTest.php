@@ -178,8 +178,8 @@ class Jdy2SiteDelegateGatewayTest extends TestCase
     {
         $this->fake('管理员');
         $this->withHeaders(self::AUTH)->getJson('/api/v1/website-delegate/notagrant/site')->assertStatus(404);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/website-delegate/'.self::GRANT.'/pages/../../website-admin/ping')->assertStatus(404);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/website-delegate/'.self::GRANT.'/pages/%2e%2e/x')->assertStatus(404);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/website-delegate/'.self::GRANT.'/pages/../../website-admin/ping')->assertStatus(400);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/website-delegate/'.self::GRANT.'/pages/%2e%2e/x')->assertStatus(400);
         $this->assertSame([], $this->siteCalls);
 
         config(['jdy2_site_delegate.enabled' => false]);

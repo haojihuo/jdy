@@ -29,6 +29,11 @@
   }
   var ready = function (fn) { if (document.readyState !== 'loading') { fn(); } else { document.addEventListener('DOMContentLoaded', fn); } };
   ready(function () {
+    // 下面的图：离屏幕还有 1200 像素就开始加载（各浏览器自带的提前量不一样，有的滚到了才下载）
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { near.unobserve(e.target); e.target.loading = 'eager'; } }); }, { rootMargin: '1200px 0px' });
+      Array.prototype.forEach.call(document.querySelectorAll('img[loading="lazy"]:not([fetchpriority="low"])'), function (im) { near.observe(im); });
+    }
     // 留言：<form data-site-lead data-section="s9" data-success="提交成功"> + 字段 name/phone/company/email/need/message + 蜂罐 hp；提示放 [data-site-lead-msg]
     Array.prototype.forEach.call(document.querySelectorAll('form[data-site-lead]'), function (form) {
       form.addEventListener('submit', function (ev) {

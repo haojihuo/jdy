@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(pagesTimer);
 });
 
-defineExpose({ show, team: computed(() => experts.value?.team ?? null) });
+defineExpose({ show, reloadExperts: loadExperts, team: computed(() => experts.value?.team ?? null) });
 </script>
 
 <template>

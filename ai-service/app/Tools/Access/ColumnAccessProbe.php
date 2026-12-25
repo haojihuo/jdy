@@ -38,7 +38,7 @@ final class ColumnAccessProbe
                     ->withHeaders(['X-Company-Id' => (string) $companyId, 'X-User-Id' => (string) $userId] + \App\Support\ServiceAuth::token())
                     ->get($base.'/api/v1/system-apps/'.rawurlencode($systemKey).'/columns/'.rawurlencode($columnKey).'/publish/effective-access');
             } catch (Throwable $e) {
-                Log::warning('ai_tool.column_access_failed', ['error' => $e->getMessage()]);
+                Log::warning('ai_tool.column_access_failed', ['error' => \App\Tools\Runtime\ErrorText::log($e)]);
 
                 return ['can_write' => false, 'reason' => 'company_unreachable'];
             }

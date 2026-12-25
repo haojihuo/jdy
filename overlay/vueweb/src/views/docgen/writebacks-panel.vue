@@ -16,7 +16,7 @@ defineOptions({ name: 'DocgenWritebacksPanel' });
 
 /**
  * 一条规则「最近的回写」：这条规则生成的单据每生成出来、流程通过或被拒绝一次，往上游单据上写了什么、没写是为什么；
- * 没成的可以重试。放在「生成规则」对话框里，和「自动生成记录」是同一个样子。
+ * 没成功的可以重试。放在「自动化」对话框里，和「执行记录」是同一个样子。
  */
 const props = defineProps<{
   rule: DocgenRule;
@@ -41,12 +41,13 @@ const STATUS_TEXT: Record<DocgenWriteback['status'], { text: string; tone: strin
   pending: { text: '等处理', tone: 'new' },
   done: { text: '已写', tone: 'done' },
   skipped: { text: '不用写', tone: 'disabled' },
-  failed: { text: '没成', tone: 'bad' },
+  failed: { text: '没成功', tone: 'bad' },
 };
 
 /** 处理完了但一个字段都没写（要取的内容是空的、被更新的事件写过了）：不说「已写」 */
 function statusOf(w: DocgenWriteback): { text: string; tone: string } {
-  if (w.status === 'done' && !w.written.some((x) => Object.keys(x.set ?? {}).length > 0)) {
+  // 内容隐去的那几条，写了什么是看不到，不是没写
+  if (!w.hidden && w.status === 'done' && !w.written.some((x) => Object.keys(x.set ?? {}).length > 0)) {
     return { text: '没有写', tone: 'disabled' };
   }
   return STATUS_TEXT[w.status];
@@ -169,17 +170,18 @@ defineExpose({ reload, loading });
   <div v-loading="loading" class="dg-triggers">
     <div class="dg-rules__head">
       <p class="dg-hint">
-        这条规则生成的「{{ targetName }}」每生成出来、流程通过或被拒绝一次，这里记一行：往上游单据上写了什么、没写是为什么。没成的先按「说明」把原因处理掉（比如把被写的字段改回只读、重新保存规则），再点「重试」；重试按规则现在的设置重新做，已经被更新的事件写过的字段不会被盖回去。
+        这条规则生成的「{{ targetName }}」每生成出来、流程通过或被拒绝一次，这里记一行：往上游单据上写了什么、没写是为什么。没成功的先按「说明」把原因处理掉（比如把被写的字段改回只读、重新保存规则），再点「重试」；重试按规则现在的设置重新做，已经被更新的事件写过的字段不会被盖回去。
         <template v-if="configured.length">现在配了 {{ configured.length }} 条回写：{{ configured.join('；') }}。</template>
         <template v-if="hasFlowEvents && rule.writeback_since">流程通过 / 被拒绝时的回写从 {{ rule.writeback_since }} 起算，这之前结束的流程不补。</template>
       </p>
-      <ElCheckbox v-model="onlyFailed" @change="load()">只看没成的</ElCheckbox>
+      <ElCheckbox v-model="onlyFailed" @change="load()">只看没成功的</ElCheckbox>
     </div>
     <ElAlert v-if="error" :title="error" type="error" show-icon :closable="false" class="dg-block" />
     <ElTable v-else-if="data?.items.length" :data="data.items" class="dg-table" row-key="id" max-height="460">
       <ElTableColumn :label="`触发的${targetName}`" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">
-          <ElButton link type="primary" @click="viewRecord(row)">{{ row.record_title || '查看单据' }}</ElButton>
+          <span v-if="row.hidden" class="dg-muted">（无权查看）</span>
+          <ElButton v-else link type="primary" @click="viewRecord(row)">{{ row.record_title || '查看单据' }}</ElButton>
         </template>
       </ElTableColumn>
       <ElTableColumn label="时机" width="112">
@@ -205,7 +207,7 @@ defineExpose({ reload, loading });
         </template>
       </ElTableColumn>
     </ElTable>
-    <ElEmpty v-else-if="!loading" :image-size="88" :description="onlyFailed ? '没有没成的' : '还没有回写的记录'">
+    <ElEmpty v-else-if="!loading" :image-size="88" :description="onlyFailed ? '没有不成功的' : '还没有回写的记录'">
       <p v-if="!onlyFailed" class="dg-hint dg-hint--center">规则启用以后，按这条规则生成的单据到了回写的时机会在这里记一行，一般几秒钟内出现。</p>
     </ElEmpty>
 

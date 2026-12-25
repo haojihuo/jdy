@@ -197,6 +197,12 @@ class GuideRetriever
         $this->index = [];
         $total = 0.0;
         foreach (GuideEntry::query()->where('status', 'active')->orderBy('module')->orderBy('id')->get() as $e) {
+            if ((bool) config('extensions.enabled', false)) {
+                // 只换这次读出来的，不存回去；关掉开关就是原文
+                $new = \App\Domain\Generation\ExtFacts::guide((string) $e->module, ['title' => $e->title] + (array) $e->payload);
+                $e->title = (string) $new['title'];
+                $e->payload = $new;
+            }
             $p = (array) $e->payload;
             $join = static fn (string $k): string => implode(' ', array_filter((array) ($p[$k] ?? []), 'is_string'));
             $fields = ['title' => $e->title, 'keywords' => $join('keywords'), 'questions' => $join('questions'), 'summary' => (string) ($p['summary'] ?? ''),

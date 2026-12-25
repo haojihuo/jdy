@@ -21,6 +21,7 @@ import { customPageRoutePatches } from '@/views/custom-page/routes';
 import { partnerRoutePatches } from '@/components/partner/partner-routes'; // jdy2-partner: J route import
 import { delegationRoutePatches } from '@/components/delegation/delegation-routes'; // jdy2-partner-F: route import
 import { marketRoutePatches } from '@/components/market/market-routes'; // jdy2-market: MF1 route import
+import { applyMarketRedirects } from '@/components/market-govern/market-redirects'; // jdy2-mktadm: 旧市场网址跳转
 import { platformGroupRoutePatches } from '@/components/admin-menu/platform-group-routes'; // jdy2-admin: M1 route import
 import { customerCenterRoutePatches } from '@/views/platform-manage/customer-center/routes'; // jdy2-admin: W5 route import
 import { opsConfigRoutePatches } from '@/views/platform-manage/sys-overview/sys-routes'; // jdy2-admin: W4 route import
@@ -40,6 +41,10 @@ import { guideRoutePatches } from '@/views/platform-manage/sys-guide/guide-route
 import { bizFlowRoutePatches } from '@/views/platform-manage/biz-flow/biz-flow-routes'; // jdy2-biz-flow: route import
 import { launchRoutePatches } from '@/views/platform-manage/sys-launch/sys-launch-routes'; // jdy2-launch: C1 route import
 import { costAccountingRoutePatches } from '@/views/platform-manage/cost-accounting/cost-routes'; // jdy2-cost: route import
+import { withPartnerCenterTitles } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider: import
+import { siteDomainRoutePatches } from '@/views/website/domain/routes'; // jdy2-site: D3 route import
+import { systemTrashRoutePatches } from '@/views/platform-manage/system-trash/trash-routes'; // jdy2-sysclose: trash route import
+import { dataReleaseRoutePatches } from '@/views/platform-manage/data-release/data-release-routes'; // jdy2-release: route import
 import { generatedRoutes } from '../elegant/routes';
 import { layouts, views } from '../elegant/imports';
 import { transformElegantRoutesToVueRoutes } from '../elegant/transform';
@@ -78,6 +83,9 @@ const frameworkCustomRoutes: ElegantRoute[] = [
  */
 /** 业务模块 meta 补丁（按模块目录聚合，顺序与 src/views 业务模块一致） */
 const moduleRoutePatches = [
+  ...dataReleaseRoutePatches, // jdy2-release: route patches
+  ...systemTrashRoutePatches, // jdy2-sysclose: trash route patches
+  ...siteDomainRoutePatches, // jdy2-site: D3 route patches
   ...costAccountingRoutePatches, // jdy2-cost: route patches
   ...launchRoutePatches, // jdy2-launch: C1 route patches
   ...bizFlowRoutePatches, // jdy2-biz-flow: route patches
@@ -125,7 +133,7 @@ export function createStaticRoutes() {
   const constantRoutes: ElegantRoute[] = [];
   const authRoutes: ElegantRoute[] = [];
 
-  const allRoutes = applyRouteMetaPatches(
+  const allRoutes = applyMarketRedirects(applyRouteMetaPatches(
     applyFrameworkBlankLayout(
       applyLoginWechatCallbackBlankRoute(
         applyShareFormStandaloneRoute(
@@ -133,8 +141,8 @@ export function createStaticRoutes() {
         ),
       ),
     ),
-    moduleRoutePatches,
-  );
+    withPartnerCenterTitles(moduleRoutePatches), // jdy2-partner-sider: 伙伴中心页签标题跟菜单改名
+  ));
 
   allRoutes.forEach((item) => {
     if (item.meta?.constant) {

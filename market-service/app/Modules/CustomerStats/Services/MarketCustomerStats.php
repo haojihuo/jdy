@@ -2,6 +2,7 @@
 
 namespace App\Modules\CustomerStats\Services;
 
+use App\Modules\Refund\Services\RefundPrep;
 use App\Modules\AfterSale\Services\AfterSales;
 use App\Modules\Service\Services\WorkOrders;
 use Illuminate\Support\Carbon;
@@ -104,7 +105,11 @@ class MarketCustomerStats
             }
 
             return $q;
-        }, $out, self::LIST_LIMIT);
+        }, $out, self::LIST_LIMIT, static function (array $r) use (&$phases, $cid) {
+            $phases ??= RefundPrep::phases($cid);
+
+            return $r + ['refund_phase' => $phases[(int) $r['id']] ?? null]; // 正在退款：系统不能找回
+        });
 
         // 安装实例（市场登记）：上限 500
         $out['installations'] = $this->listOf('lic_installations', fn () => DB::table('lic_installations')->where('company_id', $cid)->orderByDesc('id')

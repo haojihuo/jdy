@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { ElAlert, ElButton, ElCard, ElIcon, ElInput, ElOption, ElSelect, ElTable, ElTableColumn, ElTag, ElTooltip } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import type { OpsModule, OpsStatus } from '@/service/api/ops-config';
+import AmapSettingsCard from './components/amap-settings-card.vue';
 import OpsModuleDetail from './components/ops-module-detail.vue';
 import OpsStatusDot from './components/ops-status-dot.vue';
 import {
@@ -25,7 +26,7 @@ import { useOpsConfig } from './components/use-ops-config';
  *
  * 每个模块一行：红黄绿 + 结论、开关、依赖（密钥只说配没配）、健康探针、为什么红 / 黄、去配置。
  * 数据来自服务器 root 每 5 分钟生成的脱敏快照（GET /api/v1/ops/config/status）；快照不新鲜或没通过自检一律显示「状态未知」。
- * 「立即探测」只是让服务器尽快重跑一次（POST /api/v1/ops/config/probe），本页没有任何修改入口。
+ * 「立即探测」只是让服务器尽快重跑一次（POST /api/v1/ops/config/probe），除了「高德地图」卡片，本页没有修改入口。
  */
 defineOptions({ name: 'PlatformSysOverview' });
 
@@ -60,7 +61,7 @@ onMounted(() => load());
         <div class="text-16px font-600">功能开关与接入状态</div>
         <div class="text-12px text-[var(--el-text-color-secondary)]">
           每个模块的开关、依赖、健康一屏看全。数据来自服务器每 5 分钟生成的脱敏快照<template v-if="snapshot?.generated_at">（{{ snapshot.generated_at }}，用时
-          {{ snapshot.duration_ms }} ms）</template>；密钥只显示是否已配置，后台不提供填写或查看密钥的入口，换密钥走 SSH 和脚本。
+          {{ snapshot.duration_ms }} ms）</template>；密钥只显示是否已配置。除了下面的高德地图，后台不提供填写或查看密钥的入口，换密钥走 SSH 和脚本。
         </div>
       </div>
       <div class="flex gap-2">
@@ -77,6 +78,8 @@ onMounted(() => load());
     <ElAlert v-if="error" type="error" :title="error" :closable="false" class="mb-3" />
     <ElAlert v-if="stateText" type="error" :title="stateText" :closable="false" class="mb-3" />
     <ElAlert v-if="snapshot?.probe_pending && !probing" type="info" title="有一次「立即探测」在排队，服务器每分钟处理一次" :closable="false" class="mb-3" />
+
+    <AmapSettingsCard />
 
     <ElCard v-if="usable" shadow="never" class="mb-3">
       <div class="flex flex-wrap items-center gap-3">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Market\MarketDataFactoryOps;
+use App\Models\DfFlow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -148,6 +149,13 @@ class MarketDataFactoryController extends Controller
         $r = $this->ops->flowOutput($this->company($request), (int) $flowId);
 
         return $r === null ? $this->out('NOT_FOUND', 'flow not found', null, 404) : $this->out('OK', 'ok', $r);
+    }
+
+    /** GET /usage → {used}：企业现有几条数据流（安装前用量自检），与 DataFactoryQuota 同口径 */
+    public function usage(Request $request): JsonResponse
+    {
+        return $this->out('OK', 'ok', ['used' => (int) DfFlow::query()->where('company_id', $this->company($request))->count(),
+            'external_sources' => \App\Jdy2Billing\ExternalSource::planValue($this->company($request))]);
     }
 
     /** POST /flows/delete {app_id, flow_ids:[int], drop_physical_tables?: bool = true} → {deleted, missing} */

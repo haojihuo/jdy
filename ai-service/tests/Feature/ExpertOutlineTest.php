@@ -338,8 +338,6 @@ class ExpertOutlineTest extends TestCase
     /** 大树不该被通用版的 60 栏目上限提示淹没 */
     public function test_a_large_tree_is_not_flagged(): void
     {
-        // 精简档默认 15 张，这里看的是目录很大时的提示，把限额放开
-        config(['ai_generation.outline_phase.lite' => 80, 'ai_generation.outline_phase.standard_min' => 80, 'ai_generation.outline_phase.standard_max' => 80]);
         $session = $this->readySession();
 
         foreach (['risk_control', 'special_work', 'custom_drill'] as $moduleKey) {
@@ -358,14 +356,11 @@ class ExpertOutlineTest extends TestCase
         $this->assertNotContains('outline.many_columns', array_column($blueprint->get('outline_notes', []), 'code'));
     }
 
-    /**
-     * 没有专家、要的又是小东西（精简档）时还是一次要回整棵树。
-     * 要「一套系统」时按模块分次调用，见 OutlinePhaseTest::test_generic_mode_builds_a_system_module_by_module（product/45 S7）
-     */
+    /** 没有专家的会话还是一次要回整棵树，行为一个字都不变 */
     public function test_a_session_without_an_expert_still_asks_for_the_whole_tree_at_once(): void
     {
         $session = $this->app->make(SessionService::class)
-            ->create(7, 42, '做个采购登记的小工具', SessionMode::Studio);
+            ->create(7, 42, '做一套采购管理系统', SessionMode::Studio);
 
         $repo = $this->app->make(BlueprintRepository::class);
         $blueprint = $repo->latest($session)->withMerge([

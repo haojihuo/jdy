@@ -60,7 +60,7 @@ final class SdkCatalog
     private function componentDocs(string $docs): array
     {
         $out = [];
-        foreach (preg_split('/\R/', $docs) ?: [] as $line) {
+        foreach (preg_split('/\R/u', $docs) ?: [] as $line) {
             if (preg_match('/^\|\s*`(Pg[A-Za-z0-9]+)`\s*\|(.*)\|(.*)\|\s*$/u', $line, $m) === 1) {
                 $out[$m[1]] = ['props' => self::plain($m[2]), 'slots' => self::plain($m[3])];
             }
@@ -74,7 +74,7 @@ final class SdkCatalog
     {
         $out = [];
         $seen = [];
-        foreach (preg_split('/\R/', $docs) ?: [] as $line) {
+        foreach (preg_split('/\R/u', $docs) ?: [] as $line) {
             if (preg_match('/^(?:-\s*)?\*\*`((?:sdk\.[a-zA-Z]+|useQuery)\([^`]*\))`\*\*(.*)$/u', $line, $m) !== 1) {
                 continue;
             }
@@ -83,7 +83,8 @@ final class SdkCatalog
                 continue;
             }
             $seen[$sig] = true;
-            $out[] = ['signature' => $sig, 'summary' => mb_substr(self::plain(ltrim($m[2], " ：:")), 0, 160)];
+            // ltrim 按字节削，会切坏开头的汉字，所以按字去
+            $out[] = ['signature' => $sig, 'summary' => mb_substr(self::plain(preg_replace('/^[ ：:]+/u', '', $m[2]) ?? $m[2]), 0, 160)];
         }
 
         return $out;

@@ -61,6 +61,7 @@ class AiRulesTest extends TestCase
         $this->assertSame(['label' => '备注', 'field_type' => 'textarea', 'applies_to' => 'all'], $created->json('data.params'));
 
         $this->withHeaders($this->headers())->postJson('/api/v1/ai/rules', ['type' => 'nope', 'title' => 'x'])->assertStatus(422);
+        $this->withHeaders($this->headers())->getJson('/api/v1/ai/rules/templates')->assertOk()->assertJsonCount(7, 'data.templates');
 
         $list = $this->withHeaders($this->headers())->getJson('/api/v1/ai/rules')->assertOk();
         $this->assertCount(1, $list->json('data.company'));
@@ -101,18 +102,8 @@ class AiRulesTest extends TestCase
         $this->assertSame(['禁止测试字样'], $titles);
         $this->assertSame(['禁止测试字样', '表单名不超过 12 个字'], array_column(app(RuleService::class)->effective(8), 'title'));
 
-        // 企业只看得到条数，看不到平台规则写了什么（契约 30 · 2.7）
-        $view = $this->withHeaders($this->headers())->getJson('/api/v1/ai/rules')->assertOk()->assertJsonPath('data.platform_count', 1);
-        $this->assertNull($view->json('data.platform'));
-        $this->assertStringNotContainsString('禁止测试字样', $view->getContent());
-        $this->withHeaders($this->headers(8))->getJson('/api/v1/ai/rules')->assertJsonPath('data.platform_count', 2);
-        // 平台管理页照旧
-        $this->withHeaders($this->headers(1, 1, true))->getJson('/api/v1/ai/platform-rules')->assertOk()->assertJsonCount(2, 'data.rules')->assertJsonCount(7, 'data.templates');
-
-        // 检查结果里也不带平台规则的标题，只说是平台要求、哪里不符合
-        $v = RuleChecker::checkOutline(app(RuleService::class)->effective(8), '测试系统', []);
-        $this->assertSame('平台统一要求', $v[0]['rule_title']);
-        $this->assertStringContainsString('测试', $v[0]['message']);
+        $view = $this->withHeaders($this->headers())->getJson('/api/v1/ai/rules')->assertOk();
+        $this->assertTrue($view->json('data.platform.1.switched_off'));
     }
 
     public function test_rules_are_injected_into_stage_prompts(): void

@@ -15,6 +15,8 @@ import {
   ElMessageBox,
   ElOption,
   ElPagination,
+  ElRadioButton,
+  ElRadioGroup,
   ElSelect,
   ElSwitch,
   ElTable,
@@ -42,11 +44,14 @@ import {
   schedulePartnerProduct,
   updatePartnerProduct,
 } from '@/service/api/market-partner';
+import { unpublishProduct } from '@/service/api/market-govern';
+import type { ProductHold } from '@/service/api/market-govern';
+import HoldNote from './hold-note.vue';
 import { leftText, pctText } from './seller-roles';
 
 /**
  * 商品管理 ·「在售与全部商品」：状态、价格状态（规则变更越界 → 宽限倒计时）、销量 / 评分 / 退款率；
- * 上架 / 下架 / 限时上下架 / 派生 / 参与平台策展。编辑资料与打包走作品编辑器（partner-center_market-work-editor）。
+ * 上架 / 下架 / 限时上下架 / 派生 / 参与平台组合。编辑资料与打包走作品编辑器（partner-center_market-work-editor）。
  * 状态只经后端 ProductStateMachine 改（M2 §2.5），前端只在合法的起点摆按钮，非法跳转由后端 STATE_CONFLICT 兜底。
  */
 defineOptions({ name: 'MarketProductList' });
@@ -60,17 +65,21 @@ const loading = ref(false);
 const rows = ref<Api.MarketPartner.Product[]>([]);
 const total = ref(0);
 const off = ref<{ off: boolean; feature?: string; notReady?: boolean }>({ off: false });
+/** 已删除的单独一栏，只能看 */
+const deleted = ref(false);
 const query = reactive({ q: '', status: '', product_type: '', page: 1, per_page: 20 });
 
 async function load() {
   loading.value = true;
   try {
     const params: Record<string, any> = { page: query.page, per_page: query.per_page };
-    if (query.q) params.q = query.q;
+    if (query.q) params.keyword = query.q; // 后端只认 keyword
     if (query.status) params.status = query.status;
     if (query.product_type) params.product_type = query.product_type;
+    params.deleted = deleted.value ? 1 : 0;
     const r = await fetchPartnerProducts(params);
-    rows.value = r.items;
+    // 后端没认 deleted 参数时，也不能把已删除的和正常的混在一起
+    rows.value = r.items.filter((p) => Boolean((p as { deleted_at?: string | null }).deleted_at) === deleted.value);
     total.value = r.total;
     off.value = { off: false };
   } catch (e) {
@@ -89,6 +98,14 @@ function search() {
   query.page = 1;
   load();
 }
+
+function pickView(v: unknown) {
+  deleted.value = Boolean(v);
+  search();
+}
+
+/** 平台正在处理的，伙伴不能自己重新上架（后端也会拦） */
+const holdOf = (p: Api.MarketPartner.Product) => ((p as { hold?: ProductHold | null }).hold ?? null);
 
 function edit(p: Api.MarketPartner.Product) {
   router.push(`/partner-center/market-work-editor?id=${p.id}`);
@@ -117,24 +134,35 @@ async function toSale(p: Api.MarketPartner.Product) {
   }
 }
 
+const offing = ref(0);
 async function toOff(p: Api.MarketPartner.Product) {
+  if (offing.value) return;
   let reason = '';
   try {
-    const r = await ElMessageBox.prompt('下架不影响已售授权、服务与结算；你对已售商品的售后义务照常。下架原因（选填）：', '下架', {
+    const r = await ElMessageBox.prompt('下架不影响已经买了的企业；你对他们的售后照常要做。请写下架原因：', `下架「${p.title}」`, {
       inputPlaceholder: '例如：版本整改',
+      inputValidator: (v) => {
+        const n = [...String(v ?? '').trim()].length;
+        return n < 2 ? '原因至少写 2 个字' : n > 200 ? '原因最多 200 个字' : true;
+      },
+      confirmButtonText: '确认下架',
+      cancelButtonText: '取消',
       type: 'warning',
     });
-    reason = (r as { value?: string }).value ?? '';
+    reason = String((r as { value?: string }).value ?? '').trim();
   } catch {
     return;
   }
+  offing.value = p.id;
   try {
-    await changePartnerProductStatus(p.id, { to: 'OFF_SHELF', reason });
+    await unpublishProduct(p.id, reason);
     ElMessage.success('已下架');
     load();
     emit('changed');
   } catch (e) {
     handleSellerError(e, '下架失败');
+  } finally {
+    offing.value = 0;
   }
 }
 
@@ -201,7 +229,7 @@ async function saveDerive() {
   }
 }
 
-// —— 参与平台策展（allow_curated + 底价；平台策展组合里本商品的分摊不会低于底价） ——
+// —— 参与平台组合（allow_curated + 底价；平台组合里本商品的分摊不会低于底价） ——
 const curatedVisible = ref(false);
 const curatedTarget = ref<Api.MarketPartner.Product | null>(null);
 const curatedForm = reactive<{ allow: boolean; floor: number | null }>({ allow: false, floor: null });
@@ -242,6 +270,10 @@ function onMore(cmd: string, p: Api.MarketPartner.Product) {
     <SellerFeatureOff v-if="off.off" :feature="featureName(off.feature) || '商品管理'" :not-ready="off.notReady" @retry="load" />
     <template v-else>
       <div class="ms-toolbar">
+        <ElRadioGroup :model-value="deleted" aria-label="商品范围" @change="pickView">
+          <ElRadioButton :value="false">全部商品</ElRadioButton>
+          <ElRadioButton :value="true">已删除</ElRadioButton>
+        </ElRadioGroup>
         <ElInput v-model="query.q" placeholder="商品名称 / 编码" clearable @keyup.enter="search" @clear="search" />
         <ElSelect v-model="query.status" placeholder="全部状态" clearable @change="search">
           <ElOption v-for="o in optionsOf(PRODUCT_STATUS)" :key="o.value" :label="o.label" :value="o.value" />
@@ -253,7 +285,7 @@ function onMore(cmd: string, p: Api.MarketPartner.Product) {
         <ElButton v-if="props.canEdit" type="primary" @click="router.push('/partner-center/market-works')">新建作品并上架</ElButton>
       </div>
 
-      <ElTable v-loading="loading" :data="rows" size="default" empty-text="还没有商品：到「作品与上架」从作品打包提审">
+      <ElTable v-loading="loading" :data="rows" size="default" :empty-text="deleted ? '没有已删除的商品' : '还没有商品：到「作品与上架」从作品打包提审'">
         <ElTableColumn label="商品" min-width="240">
           <template #default="{ row }">
             <div class="pl-title">
@@ -263,15 +295,17 @@ function onMore(cmd: string, p: Api.MarketPartner.Product) {
                 <div class="ms-sub">
                   {{ labelOf(PRODUCT_TYPES, row.product_type) }} · <span class="ms-mono">{{ row.code }}</span>
                   <ElTag v-if="row.ai_generated" size="small" type="info" effect="plain">AI 生成</ElTag>
-                  <ElTag v-if="row.allow_curated" size="small" type="success" effect="plain">参与策展</ElTag>
+                  <ElTag v-if="row.allow_curated" size="small" type="success" effect="plain">参与平台组合</ElTag>
                 </div>
               </div>
             </div>
           </template>
         </ElTableColumn>
-        <ElTableColumn label="状态" width="150">
+        <ElTableColumn label="状态" min-width="220">
           <template #default="{ row }">
-            <SellerStatusTag :map="PRODUCT_STATUS" :value="row.status" />
+            <ElTag v-if="row.deleted_at" type="info" size="small">已删除 {{ formatDateTime(row.deleted_at) }}</ElTag>
+            <SellerStatusTag v-else :map="PRODUCT_STATUS" :value="row.status" />
+            <HoldNote v-if="holdOf(row)" :hold="holdOf(row)!" :title="row.title" :can-edit="props.canEdit" @changed="load" />
             <div v-if="row.on_sale_from || row.on_sale_to" class="ms-sub">
               定时 {{ formatDateTime(row.on_sale_from) }} ~ {{ formatDateTime(row.on_sale_to) }}
             </div>
@@ -298,20 +332,20 @@ function onMore(cmd: string, p: Api.MarketPartner.Product) {
         <ElTableColumn label="质量退款率" width="110" align="right">
           <template #default="{ row }">{{ pctText(row.refund_rate) }}</template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="260" fixed="right">
+        <ElTableColumn v-if="!deleted" label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" @click="emit('skus', row)">规格与价格</ElButton>
             <template v-if="props.canEdit">
               <ElButton link type="primary" @click="edit(row)">编辑</ElButton>
-              <ElButton v-if="ON_SALE_FROM.includes(row.status)" link type="success" @click="toSale(row)">上架</ElButton>
-              <ElButton v-if="row.status === 'ON_SALE'" link type="warning" @click="toOff(row)">下架</ElButton>
+              <ElButton v-if="ON_SALE_FROM.includes(row.status) && !holdOf(row)" link type="success" @click="toSale(row)">上架</ElButton>
+              <ElButton v-if="row.status === 'ON_SALE'" link type="warning" :loading="offing === row.id" @click="toOff(row)">下架</ElButton>
               <ElDropdown trigger="click" @command="(c: string) => onMore(c, row)">
                 <ElButton link type="primary">更多</ElButton>
                 <template #dropdown>
                   <ElDropdownMenu>
                     <ElDropdownItem command="schedule">限时上下架</ElDropdownItem>
                     <ElDropdownItem command="derive" :disabled="row.product_type === 'BUNDLE'">派生新商品</ElDropdownItem>
-                    <ElDropdownItem command="curated" :disabled="row.product_type === 'BUNDLE'">参与平台策展</ElDropdownItem>
+                    <ElDropdownItem command="curated" :disabled="row.product_type === 'BUNDLE'">参与平台组合</ElDropdownItem>
                   </ElDropdownMenu>
                 </template>
               </ElDropdown>
@@ -366,9 +400,9 @@ function onMore(cmd: string, p: Api.MarketPartner.Product) {
       </template>
     </ElDialog>
 
-    <ElDialog v-model="curatedVisible" title="参与平台策展" width="480px">
+    <ElDialog v-model="curatedVisible" title="参与平台组合" width="480px">
       <p class="ms-sub">
-        开启后，平台可以把本商品放进「策展组合」一起售卖；组合价按子项标价比例分摊，你这件分到的金额不会低于下面的底价，结算照常走你的结算单。
+        开启后，平台可以把本商品放进「平台组合」一起售卖；组合价按子项标价比例分摊，你这件分到的金额不会低于下面的底价，结算照常走你的结算单。
       </p>
       <ElForm label-width="100px">
         <ElFormItem label="允许参与">

@@ -39,7 +39,7 @@ import { fetchAdminLicense, fetchAdminLicenses, grantAdminLicense, revokeAdminLi
 /**
  * 授权查询与补发 / 撤销（MA License AdminController）。
  * 列表过滤参数照后端：company_id、product_id、state、type、source、license_no（lic_licenses 原始行，类型字段叫 type）。
- * 补发、撤销都是双人（LICENSE_GRANT / LICENSE_REVOKE）：这里只发起，执行在「双人审核」页签由另一位管理员批准。
+ * 补发、撤销都是双人（LICENSE_GRANT / LICENSE_REVOKE）：这里只发起，执行在「待我处理」由另一位平台人员批准。
  * C4：免费 / 买断 / 赠送只能副本（COPY），订阅只能托管（MANAGED）——表单按类型自动锁定模式，免得发起后才被后端 422。
  */
 defineOptions({ name: 'MarketLicensePanel' });
@@ -236,8 +236,8 @@ onMounted(load);
       </div>
     </ElDrawer>
 
-    <ElDialog v-model="grantOpen" title="手工补发授权（双人）" width="520px">
-      <ElAlert type="info" :closable="false" show-icon title="发起后需另一位平台管理员在「双人审核」里批准才会发放；只用于补偿、纠错等确需人工处理的情况。" />
+    <ElDialog v-model="grantOpen" title="手工补发授权" width="520px">
+      <ElAlert type="info" :closable="false" show-icon title="发起后需另一位平台管理员在「待我处理」里批准才会发放；只用于补偿、纠错等确需人工处理的情况。" />
       <ElForm label-width="96px" class="mt-12px">
         <ElFormItem label="企业 id" required><ElInputNumber v-model="grant.company_id" :min="1" :controls="false" /></ElFormItem>
         <ElFormItem label="商品 id" required><ElInputNumber v-model="grant.product_id" :min="1" :controls="false" /></ElFormItem>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElAlert, ElButton, ElCard, ElInput, ElMessage, ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag } from 'element-plus';
 import {
   type AiToolTemplateDetail,
@@ -14,6 +15,8 @@ import {
 import TemplateEditorDialog from './components/template-editor-dialog.vue';
 import BindRulesPanel from './components/bind-rules-panel.vue';
 import { askL2Reason } from './components/l2-confirm';
+import { useTabStore } from '@/store/modules/tab';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 平台管理 → AI 配置 → AI 小工具模板（平台后台第三波 Y4；A4 C8）。
@@ -22,6 +25,18 @@ import { askL2Reason } from './components/l2-confirm';
  * 自动绑定规则：AI 生成字段时按表单名关键词自动给表单挂小工具，可增删改、停用，带命中预览。写操作都按 L2（原因 + 确认）。
  */
 defineOptions({ name: 'PlatformSysAiTools' });
+
+const route = useRoute();
+const tabStore = useTabStore();
+/** 路由标题是写死的旧名字，页签和窗口标题在这里跟着扩展中心的总开关改 */
+async function syncTitle() {
+  await nextTick();
+  if (route.name !== 'platform-manage_sys-ai-tools') return;
+  tabStore.setTabLabel(extName.admin, tabStore.getTabIdByRoute(route));
+  document.title = extName.admin;
+}
+watch(() => [extName.admin, route.fullPath], syncTitle, { immediate: true });
+onActivated(syncTitle);
 
 const tab = ref<'templates' | 'rules'>('templates');
 const items = ref<AiToolTemplateSummary[]>([]);
@@ -78,7 +93,7 @@ async function onSaved() {
 // ---------- 下架 / 上架 / 恢复内置 ----------
 async function retire(row: AiToolTemplateSummary) {
   const extra = row.bind_rules ? `有 ${row.bind_rules} 条自动绑定规则指向它，下架后这些规则命中时会跳过。` : '';
-  const reason = await askL2Reason(`下架「${row.name}」`, `下架后所有企业都不能再从这个模板创建工具（已创建的 ${row.usage.tools} 个工具不受影响）。${extra}`);
+  const reason = await askL2Reason(`下架「${row.name}」`, `下架后所有企业都不能再从这个模板创建${extName.tool}（已创建的 ${row.usage.tools} 个${extName.tool}不受影响）。${extra}`);
   if (!reason) return;
   try {
     await retireToolTemplate(row.key, reason);
@@ -117,9 +132,9 @@ async function resetBuiltin(row: AiToolTemplateSummary) {
 <template>
   <div class="h-full overflow-auto p-4">
     <div class="mb-3">
-      <div class="text-16px font-600">AI 小工具模板</div>
+      <div class="text-16px font-600">{{ extName.admin }}</div>
       <div class="text-12px text-[var(--el-text-color-secondary)]">
-        企业「从模板创建」小工具、AI 生成时自动绑定小工具都读这里。修改对所有企业生效，需写原因并确认（L2），记入审计；已创建的工具不受影响。
+        企业「从模板创建」{{ extName.item }}、AI 生成时自动绑定{{ extName.item }}都读这里。修改对所有企业生效，需写原因并确认（L2），记入审计；已创建的{{ extName.tool }}不受影响。
       </div>
     </div>
     <ElAlert v-if="error" type="error" :title="error" :closable="false" class="mb-3" />
@@ -159,7 +174,7 @@ async function resetBuiltin(row: AiToolTemplateSummary) {
               </template>
             </ElTableColumn>
             <ElTableColumn label="使用" width="120">
-              <template #default="{ row }">{{ row.usage.tools }} 个工具 / {{ row.usage.companies }} 家</template>
+              <template #default="{ row }">{{ row.usage.tools }} 个{{ extName.tool }} / {{ row.usage.companies }} 家</template>
             </ElTableColumn>
             <ElTableColumn label="绑定规则" width="80">
               <template #default="{ row }">{{ row.bind_rules }}</template>

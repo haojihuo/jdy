@@ -210,8 +210,9 @@ class EntitlementService
      *
      * @return array<string, mixed>
      */
-    public function snapshot(int $companyId): array
+    public function snapshot(int $companyId, bool $waitUsage = false): array
     {
+        app(LiveUsage::class)->touch($companyId, $waitUsage);
         $ctx = $this->context($companyId);
         $meters = [];
         $features = [];
@@ -274,7 +275,7 @@ class EntitlementService
                 ];
                 break;
             case 'STOCK':
-                $state += ['limit' => $this->stockLimit($ctx, $key), 'used' => $this->stockValue($cid, $key)];
+                $state += ['limit' => $this->stockLimit($ctx, $key), 'used' => in_array($key, LiveUsage::KEYS, true) ? app(LiveUsage::class)->used($cid, $key) : $this->stockValue($cid, $key)];
                 break;
             case 'RATE':
                 $state += ['limit' => $this->planLimit($ctx, $key), 'used' => $this->activeSlots($cid, $key)];

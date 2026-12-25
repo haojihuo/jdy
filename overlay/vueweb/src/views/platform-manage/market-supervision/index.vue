@@ -4,8 +4,6 @@ import { useRouter } from 'vue-router';
 import {
   ElButton,
   ElInput,
-  ElMessage,
-  ElMessageBox,
   ElOption,
   ElPagination,
   ElSelect,
@@ -18,7 +16,7 @@ import {
 import { Refresh } from '@element-plus/icons-vue';
 import { formatCents, formatDateTime } from '@/components/billing/billing-format';
 import { SellerFeatureOff, featureName, handleSellerError, isFeatureOff } from '@/components/market-seller';
-import { actRiskItem, fetchRiskRadar, fetchSupervisionBoard } from '@/service/api/market-admin';
+import { fetchRiskRadar, fetchSupervisionBoard } from '@/service/api/market-admin';
 
 /**
  * 平台管理 · 应用市场 · 市场伙伴监管（契约 §8 platform-manage_market-supervision；M2 §6.3、§7.2；后端 MB supervision）。
@@ -96,34 +94,6 @@ async function loadRadar() {
   }
 }
 
-async function decide(item: Api.MarketAdmin.RadarItem, act: 'confirm' | 'dismiss') {
-  try {
-    const { value } = await ElMessageBox.prompt(
-      act === 'confirm' ? '确认后请到合作伙伴页面执行处罚（违约账单 / 扣分 / 清退评审）。写下确认说明：' : '驳回原因（误报、证据不足……）',
-      act === 'confirm' ? '确认处罚建议' : '驳回建议',
-      { inputValidator: (v) => !!v?.trim() || '请填写说明' },
-    );
-    await actRiskItem(item.id, act, { note: value });
-    if (act === 'confirm') {
-      const go = await ElMessageBox.confirm('建议已确认。现在去执行处罚吗？', '下一步', {
-        confirmButtonText: '去投诉与处罚',
-        cancelButtonText: '去伙伴列表（清退评审）',
-        distinguishCancelAndClose: true,
-        type: 'success',
-      })
-        .then(() => 'complaints')
-        .catch((x) => (x === 'cancel' ? 'list' : null));
-      if (go === 'complaints') router.push(`/platform-manage/partner-complaints?partner_id=${item.partner_id ?? ''}`);
-      else if (go === 'list') router.push(`/platform-manage/partner-list?id=${item.partner_id ?? ''}`);
-    } else {
-      ElMessage.success('已驳回');
-    }
-    loadRadar();
-  } catch (e) {
-    if (e !== 'cancel' && e !== 'close') handleSellerError(e, '操作失败');
-  }
-}
-
 function onTab(name: string | number) {
   off.value = { off: false };
   if (name === 'board') loadBoard();
@@ -155,7 +125,7 @@ onMounted(loadBoard);
     <div class="pp-head">
       <div>
         <h2>市场伙伴监管</h2>
-        <p>看伙伴在市场里的经营质量与风险；处罚只出建议，由运营确认后到合作伙伴页面执行。</p>
+        <p>看伙伴在市场里的经营质量与风险；处罚只出建议，要到「合作伙伴」里执行。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" @click="onTab(tab)">刷新</ElButton>
@@ -245,13 +215,9 @@ onMounted(loadBoard);
           <ElTableColumn label="时间" width="140">
             <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
           </ElTableColumn>
-          <ElTableColumn label="" width="140" fixed="right">
+          <ElTableColumn label="状态" width="90">
             <template #default="{ row }">
-              <template v-if="!row.status || row.status === 'OPEN'">
-                <ElButton link type="primary" @click="decide(row, 'confirm')">确认</ElButton>
-                <ElButton link type="danger" @click="decide(row, 'dismiss')">驳回</ElButton>
-              </template>
-              <span v-else class="ms-sub">{{ row.status === 'CONFIRMED' ? '已确认' : '已驳回' }}</span>
+              <span class="ms-sub">{{ { CONFIRMED: '已确认', DISMISSED: '已驳回' }[String(row.status)] ?? '待处理' }}</span>
             </template>
           </ElTableColumn>
         </ElTable>

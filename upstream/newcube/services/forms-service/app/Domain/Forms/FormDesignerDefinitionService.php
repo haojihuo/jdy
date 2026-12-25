@@ -43,6 +43,7 @@ class FormDesignerDefinitionService
         }
 
         FieldCodeGuard::assertUsable(is_array($schema['fieldSchema'] ?? null) ? $schema['fieldSchema'] : []);
+        $schema = \App\Support\FormRichTextValues::cleanDefinition($schema); // jdy2-xa: rich text default
 
         $this->connections->configureMysql($companyId);
         $conn = TenantConnectionManager::MYSQL_CONNECTION;
@@ -52,6 +53,7 @@ class FormDesignerDefinitionService
 
         try {
             $this->ensureMysqlTable($conn, $mysqlTable, $systemId);
+            \App\Jdy2Counter\CounterGuard::design($companyId, $conn, $systemId, $columnId, $schema); // jdy2-counter: 规则在用的字段不能删
 
             $title = null;
             if (isset($schema['formSchema']) && is_array($schema['formSchema'])) {
@@ -92,8 +94,7 @@ class FormDesignerDefinitionService
                 'id' => $definitionId,
                 'mongo_object_id' => $mongoObjectId,
                 'version' => 1,
-                'tenant_mysql' => $dbName,
-                'tenant_mongodb' => $dbName,
+                // jdy2-xb: no database name (definition)
             ];
         } finally {
             DB::purge($conn);

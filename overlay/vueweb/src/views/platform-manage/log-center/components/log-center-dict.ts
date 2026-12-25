@@ -93,7 +93,6 @@ export const ACTION_LABEL: Record<string, string> = {
   'support.view': '代查看：查看页面',
   'support.denied': '代查看：被拦截的请求',
   'support.exit': '代查看：退出',
-  'member.grants_revoked': '收回成员的旧授权',
 };
 
 /** 动作中文名：登记过的给中文，否则原样 */

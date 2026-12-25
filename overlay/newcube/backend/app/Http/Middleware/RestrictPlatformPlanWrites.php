@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Api\V1\PlansEngineController;
+use App\Support\Jdy2\GatewayIdentity;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -64,7 +66,9 @@ class RestrictPlatformPlanWrites
             return false;
         }
 
-        return (bool) preg_match('#^api/v1/plans(?:/\d+)?/?$#', ltrim($request->path(), '/'));
+        // 用和路由同样解码过的路径比（没解码的 path() 会漏掉 pl%61ns、plans/%31），再按路由实际命中的控制器兜底
+        return preg_match('#^plans(?:/|$)#i', (string) GatewayIdentity::apiPath($request)) === 1
+            || str_starts_with((string) $request->route()?->getActionName(), PlansEngineController::class.'@');
     }
 
     /** @return array<string, mixed>|null */

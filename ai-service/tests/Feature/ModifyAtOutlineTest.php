@@ -243,9 +243,7 @@ class ModifyAtOutlineTest extends TestCase
         $this->assertSame(['user', 'system'], $conversation->pluck('role')->all());
         $this->assertSame($said, $conversation[0]->content);
         $this->assertSame(['kind' => 'column', 'ids' => ['frm_supplier']], $conversation[0]->selection_json);
-        // 回复照实列出改了什么（模型的那句话留在开头）
-        $this->assertStringStartsWith('改好了。', $conversation[1]->content);
-        $this->assertStringContainsString('「供应商档案」改名为「供应商台账」', $conversation[1]->content);
+        $this->assertSame('改好了。', $conversation[1]->content);
 
         // 发给模型的整段提示词还在库里备查，只是不算对话
         $this->assertTrue(

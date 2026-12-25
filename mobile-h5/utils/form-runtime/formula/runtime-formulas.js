@@ -2,7 +2,8 @@
 import {
 	applyDefaultFormulasToRuntimeModel,
 	applyDefaultFormulasToSubformRows,
-	computeFormulaUpdatesForFlatModel
+	computeFormulaUpdatesForFlatModel,
+	listDefaultFormulaInputIssues
 } from '../generated/pc-form-engine.js'
 import { runtimeTreeToSchemaFields } from '../schema/runtime-field-schema-adapter.js'
 import { isNewSubformRow } from '../schema/subform-row-identity.js'
@@ -26,6 +27,11 @@ export function computeFormulaUpdates(tree, model) {
 /** 默认值公式（defaultFormulaText）：默认只补空值，recalculate 时按依赖字段重算 */
 export function applyDefaultFormulasToRuntimeTree(tree, model, options = {}) {
 	applyDefaultFormulasToRuntimeModel(runtimeTreeToSchemaFields(tree), model, options)
+}
+
+/** 日期或月数不对、推算不出来的字段，每条一句话 */
+export function listFormulaInputIssues(tree, model) {
+	return listDefaultFormulaInputIssues(runtimeTreeToSchemaFields(tree), model)
 }
 
 /** 编辑已有数据时只算本次新增的子表行 */

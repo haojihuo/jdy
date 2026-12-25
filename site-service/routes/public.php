@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PreviewController;
 use App\Http\Controllers\PublicController;
+use App\SiteTemplate\Http\TemplateController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -15,6 +16,11 @@ Route::prefix('site-api/v1')->middleware(['site.public'])->group(function (): vo
 });
 // nginx 兜底：站点维护 / 下线时也要能出页面，所以不过 site.enabled
 Route::get('site-api/v1/fallback', [PublicController::class, 'fallback'])->middleware('throttle:site-fallback');
+
+// 官网模板的示例网页（契约 74）：平台自己写的内容，公开
+Route::get('site-preview/tpl/{key}/{path?}', [TemplateController::class, 'demo'])
+    ->where(['key' => '[a-z0-9][a-z0-9_-]{0,63}', 'path' => '.*'])
+    ->middleware(['site.preview']);
 
 Route::get('site-preview/{token}/{path?}', [PreviewController::class, 'serve'])
     ->where(['token' => '[a-f0-9]{64}', 'path' => '.*'])

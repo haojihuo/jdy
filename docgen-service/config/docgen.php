@@ -49,8 +49,11 @@ return [
     // 「目标栏目只能由程序生成」：worker 隔多久把所有企业的锁和 company-service 对一遍账（秒）
     'lock_reconcile_seconds' => 600,
 
-    // 按规则表匹配：规则表最多多少条记录（超过了不读，这条规则生成不了，要管理员收拾规则表）
+    // 按规则表匹配：规则表不超过这么多条，整张读过来比；超过了按条件到库里找，找到的也不能超过这么多条
     'lookup_max_records' => 500,
+    // 规则表最多多少条记录（再多不找，这条规则生成不了）；一次最多找几秒
+    'lookup_scan_max' => (int) env('DOCGEN_LOOKUP_SCAN_MAX', 50000),
+    'lookup_seconds' => (int) env('DOCGEN_LOOKUP_SECONDS', 8),
     // 子表整表带过去：一张子表最多带多少行
     'subform_max_rows' => 200,
 
@@ -71,6 +74,42 @@ return [
     'auto_max_tries' => 10,
     // 连续自动生成最多多少层（防止几条规则来回生成）
     'auto_max_depth' => 20,
+
+    // ---- 自动化：普通表单首次提交后自动生成单据、发通知 ----
+    // 总开关，默认关。表单服务那一侧还有一个（JDY2_AUTOMATION_ENABLED），两边都开才会触发
+    'automation_enabled' => filter_var(env('DOCGEN_AUTOMATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    // 暂停：先不取提交记录、不执行，表单服务那边照样记着；去掉以后接着做，不会漏（彻底关掉的话，期间的提交不会补）
+    'automation_paused' => filter_var(env('DOCGEN_AUTOMATION_PAUSED', false), FILTER_VALIDATE_BOOLEAN),
+    // 只对这几家企业开（企业号，逗号分隔）；留空 = 全部
+    'automation_companies' => array_values(array_filter(array_map('intval', explode(',', (string) env('DOCGEN_AUTOMATION_COMPANIES', ''))))),
+    // 不能自己新建规则的版本（商店应用自带的规则照常能装、能用、能改），见 App\Docgen\Rules\RuleQuota
+    'own_rules_blocked_editions' => ['FREE'],
+    // 连续触发最多几层（一张单提交 → 生成下一张 → 再生成下一张……）
+    'submit_max_depth' => 5,
+    // 同一张最初的单子，连锁自动生成的单据总共最多几张（层数只管深度，按明细行拆分时几层就能滚出上万张）
+    'submit_root_max_docs' => 200,
+    // 手工批量、审批后生成的一批单子：往上没有「最初那张」，这一批后面连锁自动生成的合计最多几张
+    'submit_batch_root_max_docs' => 1000,
+    // 一家企业「提交后」的触发最多同时排多少条；再多的先不取，等前面的做完接着取，不会漏
+    'submit_queue_max' => max(1, (int) env('DOCGEN_SUBMIT_QUEUE_MAX', 1000)),
+    // 公开分享链接提交的：一条规则一小时最多触发几次（链接谁都能填，防刷）
+    'share_hourly_max' => max(1, (int) env('DOCGEN_SHARE_HOURLY_MAX', 100)),
+    // 一个生成任务（手工批量的也算）一次最多做几张就让一让，别的企业、本企业别的任务先来
+    'job_slice' => 10,
+    // 自动生成的任务遇到平台暂时不可用：隔多久再试（秒）、最多试几次（手工点的最多 4 次，人在等）
+    'job_hold_seconds' => 30,
+    'job_hold_max' => 40,
+    // XL：改规则、重试、作废关联，除了搭建范围，是不是还要「表单设计维护」权限。会让现在能改的一部分管理员改不了，所以缺省不要（老样子）
+    'need_maintain' => filter_var(env('DOCGEN_NEED_MAINTAIN', false), FILTER_VALIDATE_BOOL),
+    // 一条触发最多通知多少人
+    'notify_max_recipients' => 200,
+    // 试运行时逐个查收件人看不看得到单子：最多查几个人、最多查几秒
+    'retry_all_max' => (int) env('DOCGEN_RETRY_ALL_MAX', 200),   // 「全部重试」一次最多几条
+
+    'retry_all_seconds' => 15,   // 「全部重试」一次最多处理这么久，没轮到的再点一次接着来
+
+    'dry_run_check_users' => 50,
+    'dry_run_check_seconds' => 8,
 
     // ---- 回写（目标单据生成出来 / 流程结束时，把结果写到上游单据的只读字段上）----
     // 暂时问不到平台时，一条回写隔多久再试、最多试几次

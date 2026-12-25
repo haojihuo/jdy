@@ -4,7 +4,6 @@ namespace App\Ops;
 
 use App\Support\CustopsException;
 use App\Support\SelfReview;
-use App\Support\StaffReview;
 use App\Support\Times;
 use Illuminate\Support\Facades\DB;
 
@@ -43,17 +42,29 @@ final class OpsRequestService
     public function submit(int $companyId, string $action, array $params, string $reason, array $identity, bool $twoFa): array
     {
         $snap = $this->assertCustomer($companyId);
-        if (SelfReview::until() === null) {
-            StaffReview::assertRequester((int) $identity['user_id']);
-        }
         $def = OpsActions::def($action);
         $level = OpsActions::level($action, $params);
         $before = $this->before($companyId, $action, $params, $snap);
+        if (isset($before['system_name'])) { // jdy2-close: name —— 单子标题、站内信要写清是哪个系统
+            $params['system_name'] = $before['system_name'];
+            $params['system_id'] = $before['system_id'];
+        }
         $now = Times::now();
 
         $id = DB::transaction(function () use ($companyId, $action, $def, $level, $params, $before, $reason, $identity, $twoFa, $now): int {
+            if (in_array($action, OpsActions::TRASH, true)) { // jdy2-close: one per trash —— 按这一条留底判重，同一家企业的别的留底不受影响
+                $busy = DB::table('cs_ops_requests')->where('company_id', $companyId)->whereIn('action', OpsActions::TRASH)
+                    ->where(static fn ($q) => $q->where('status', 'executing')->orWhere(static fn ($w) => $w->where('status', 'pending')->where('expires_at', '>', Times::db($now))))
+                    ->lockForUpdate()->get(['params']);
+                foreach ($busy as $b) {
+                    if ((int) (json_decode((string) $b->params, true)['trash_id'] ?? 0) === (int) $params['trash_id']) {
+                        throw new CustopsException('OPS_PENDING_EXISTS', '这个系统已有一张找回或延长的单子在走，请先处理它', 409);
+                    }
+                }
+            }
             $dup = DB::table('cs_ops_requests')->where('company_id', $companyId)->where('action', $action)->where('status', 'pending')
                 ->where('expires_at', '>', Times::db($now))->lockForUpdate()->exists();
+            $dup = $dup && ! in_array($action, OpsActions::TRASH, true); // jdy2-close: skip company dup
             if ($dup) {
                 throw new CustopsException('OPS_PENDING_EXISTS', '这家企业已有一张「'.$def['label'].'」待复核，请先处理它', 409);
             }
@@ -83,7 +94,6 @@ final class OpsRequestService
         DB::transaction(function () use ($companyId, $id, $note, $identity, $twoFa, $now): void {
             $r = $this->lockPending($companyId, $id);
             $this->assertNotSelf($r, $identity, '不能复核自己发起的运维单，请另一位员工复核');
-            $this->assertStaff($r, $identity);
             DB::table('cs_ops_requests')->where('id', $id)->update([
                 'status' => 'executing', 'reviewed_by_user' => (int) $identity['user_id'], 'reviewed_by_staff' => $identity['staff_id'],
                 'review_2fa' => $twoFa, 'reviewed_at' => Times::db($now), 'review_note' => $note === '' ? null : mb_substr($note, 0, 500),
@@ -108,7 +118,6 @@ final class OpsRequestService
                 throw new CustopsException('OPS_NOT_RETRYABLE', '只有「结果未知」的运维单可以重试；明确失败的请重新发起', 409);
             }
             $this->assertNotSelf($r, $identity, '不能由发起人重试执行，请复核人处理');
-            $this->assertStaff($r, $identity);
             DB::table('cs_ops_requests')->where('id', $id)->update(['status' => 'executing', 'updated_at' => Times::db(Times::now())]);
         });
         $row = $this->execute($id, $requestId);
@@ -212,7 +221,10 @@ final class OpsRequestService
             'operator_staff_id' => $r->reviewed_by_staff === null ? null : (int) $r->reviewed_by_staff,
             'submitter_user_id' => (int) $r->submitted_by_user, 'ops_request_id' => $id];
 
-        if ($r->action === 'reset-admin') {
+        $no = $r->action === 'recover-system' ? app(TrashLicense::class)->refusal($cid, (int) ($p['system_id'] ?? 0)) : null; // jdy2-close: license again —— 等复核的这段时间可能刚退了款
+        if ($no !== null) {
+            $res = ['ok' => false, 'code' => $no[0], 'message' => $no[1], 'data' => null, 'unknown' => false];
+        } else        if ($r->action === 'reset-admin') {
             $n = $this->notifier->send($cid, '【平台通知】企业超管密码重置入口',
                 '平台已按贵企业的申请（运维单 #'.$id.'）发送超管密码重置入口：请打开登录页的「忘记密码」，用超管本人绑定的手机号接收验证码后设置新密码。'
                 .'平台不会设置、也不会索要任何密码；如果不是贵企业发起的申请，请忽略并联系平台客服。',
@@ -234,7 +246,12 @@ final class OpsRequestService
                     default => ['billing', '/'.$cid.'/grant', $common + ['meter' => (string) $p['meter'], 'qty' => (int) $p['qty'], 'valid_days' => (int) ($p['valid_days'] ?? 365)]],
                 },
                 'change-edition' => ['billing', '/'.$cid.'/edition', $common + ['edition_code' => (string) $p['edition_code'], 'expires_at' => $p['expires_at'] ?? null, 'cycle' => $p['cycle'] ?? null]],
+                'release-extend' => ['billing_release', '/companies/'.$cid.'/extend', $common + ['days' => (int) $p['days']]],
+                'release-force' => ['billing_release', '/companies/'.$cid.'/force', $common + ['codes' => (array) $p['codes']]],
+                'release-pause', 'release-unpause', 'release-restore' => ['billing_release', '/companies/'.$cid.'/'.substr((string) $r->action, 8), $common],
                 'revoke-partner' => ['partner', '/delegations/'.(int) $p['delegation_id'].'/terminate', $common + ['company_id' => $cid]],
+                'recover-system' => ['company', '/companies/'.$cid.'/system-trash/'.(int) $p['trash_id'].'/recover', $common],
+                'extend-system-trash' => ['company', '/companies/'.$cid.'/system-trash/'.(int) $p['trash_id'].'/extend', $common + ['months' => (int) $p['months']]],
             };
             $res = $this->down->call($svc, 'POST', $rel, $body, $idem, $requestId);
         }
@@ -310,6 +327,7 @@ final class OpsRequestService
             'gift' => ['【平台通知】平台赠送已到账', '平台已向贵企业赠送：'.OpsActions::describe('gift', $p).$exp.'。'.$tail],
             'change-edition' => ['【平台通知】企业版本已调整', '平台已将贵企业的版本调整为 '.($p['edition_code'] ?? '').$exp.'。'.$tail],
             'revoke-partner' => ['【平台通知】服务商委托已终止', '平台已终止贵企业的一张服务商委托（委托单 '.(string) ($res['no'] ?? '#'.(int) ($p['delegation_id'] ?? 0)).'），该服务商不再能协助操作贵企业。'.$tail],
+            'recover-system' => ['【平台通知】已删除的系统已找回', '平台已为贵企业找回系统「'.($p['system_name'] ?? '').'」。它现在是「已关闭」，请到系统设置里筛选「已关闭」，点「恢复」后使用。'.$tail],
             default => ['【平台通知】平台操作', OpsActions::describe((string) $r->action, $p).'。'.$tail],
         };
     }
@@ -328,6 +346,37 @@ final class OpsRequestService
                 $b['auto_deduct_frozen'] = (bool) ($s['data']['auto_deduct_frozen'] ?? false);
                 $b['overage_suspended'] = (bool) ($s['data']['overage_suspended'] ?? false);
             }
+        }
+        if (self::isRelease($action)) {
+            // 发起时就看得到现状；没有到期记录的直接说清楚，不等批准后才失败
+            $d = $this->down->call('billing_release', 'GET', '/cases', ['company_id' => $companyId], null, null, 5);
+            if (! $d['ok']) {
+                throw new CustopsException('OPS_DOWNSTREAM_UNAVAILABLE', '查不到这家企业的到期记录（'.$d['message'].'），稍后再试', 503);
+            }
+            $case = collect((array) ($d['data']['items'] ?? []))->first(static fn ($c): bool => is_array($c) && in_array($c['status'] ?? null, ['BUFFER', 'KEPT'], true));
+            if ($case === null) {
+                throw new CustopsException('RELEASE_STATE', '这家企业没有正在进行的到期记录', 409);
+            }
+            $b['release_status'] = $case['status'] === 'BUFFER' ? '缓冲中' : '已停用，数据保留中';
+            $b['release_last_on'] = Times::parse((string) ($case['next_on'] ?? ''))?->subDay()->format('Y-m-d');
+        }
+        if (in_array($action, OpsActions::TRASH, true)) { // jdy2-close: before
+            $t = $this->down->call('company', 'GET', '/companies/'.$companyId.'/system-trash/'.(int) $params['trash_id'], [], null, null, 5);
+            if (! $t['ok']) {
+                throw $t['http'] === 404
+                    ? new CustopsException('SYSTEM_TRASH_NOT_FOUND', '没有找到这条留底记录', 422)
+                    : new CustopsException('OPS_DOWNSTREAM_UNAVAILABLE', '暂时查不到这条留底，稍后再试', 503);
+            }
+            if (($t['data']['status'] ?? null) !== 'KEPT') {
+                throw new CustopsException('SYSTEM_TRASH_STATE', '这个系统不在留底中，不能找回或延长', 409);
+            }
+            $b['system_name'] = (string) $t['data']['name'];
+            $b['system_id'] = (int) ($t['data']['system_id'] ?? 0);
+            if ($action === 'recover-system' && ($no = app(TrashLicense::class)->refusal($companyId, $b['system_id'])) !== null) {
+                throw new CustopsException($no[0], $no[1], $no[2]);
+            }
+            $b['trash_expires_at'] = $t['data']['expires_at'] ?? null;
+            $b['trash_deleted_at'] = $t['data']['deleted_at'] ?? null;
         }
         if ($action === 'revoke-partner') {
             $d = $this->down->call('partner', 'GET', '/companies/'.$companyId.'/delegations', [], null, null, 5);
@@ -363,20 +412,22 @@ final class OpsRequestService
         return $r;
     }
 
-    /** 通过、重试执行要两个人都登记过；驳回不要求（查不到身份的旧单子靠驳回收尾）。临时关闭双审期间和以前一样都不查 */
-    private function assertStaff(object $r, array $identity): void
-    {
-        if (SelfReview::until() === null) {
-            StaffReview::assertPair((int) $r->submitted_by_user, (int) $identity['user_id']);
-        }
-    }
-
     private function assertNotSelf(object $r, array $identity, string $message): void
     {
-        if (SelfReview::until() === null && OpsIdentity::samePerson($r->submitted_by_staff === null ? null : (int) $r->submitted_by_staff, (int) $r->submitted_by_user,
+        // 到期与数据释放关系到客户数据：临时放开双人复核对它不起作用，认不出员工也不让过
+        $release = self::isRelease((string) $r->action);
+        if ($release && ($r->submitted_by_staff === null || $identity['staff_id'] === null)) {
+            throw new CustopsException('OPS_UNAVAILABLE', '认不出员工身份，暂时不能处理这张单子', 503);
+        }
+        if (($release || SelfReview::until() === null) && OpsIdentity::samePerson($r->submitted_by_staff === null ? null : (int) $r->submitted_by_staff, (int) $r->submitted_by_user,
             $identity['staff_id'], (int) $identity['user_id'])) {
             throw new CustopsException('TWO_PERSON_REQUIRED', $message, 403);
         }
+    }
+
+    private static function isRelease(string $action): bool
+    {
+        return str_starts_with($action, 'release-');
     }
 
     /** 执行结果只留小摘要（不存下游整段返回） */
@@ -386,7 +437,7 @@ final class OpsRequestService
             return $data;
         }
         $keep = ['status', 'company_status', 'edition_code', 'expires_at', 'grace_ends_at', 'auto_deduct_frozen', 'overage_suspended', 'pack_instance_ids',
-            'meter', 'qty', 'pack_code', 'no', 'delegation_status', 'already', 'replayed', 'logged_out_count', 'warnings', 'sent'];
+            'meter', 'qty', 'pack_code', 'no', 'delegation_status', 'already', 'replayed', 'case_id', 'due_on', 'keep_until', 'paused', 'logged_out_count', 'warnings', 'sent', 'trash_id', 'system_id'];
 
         return array_intersect_key($data, array_flip($keep));
     }
@@ -401,7 +452,7 @@ final class OpsRequestService
         $mine = OpsIdentity::samePerson($r->submitted_by_staff === null ? null : (int) $r->submitted_by_staff, (int) $r->submitted_by_user,
             $viewer['staff_id'] ?? null, (int) ($viewer['user_id'] ?? 0));
         // 放开期内按「不是自己的」给前端：共用的审核卡片对 requested_by_me 一律不给通过按钮
-        $waived = $mine && in_array($r->status, ['pending', 'failed'], true) && SelfReview::until() !== null;
+        $waived = $mine && ! self::isRelease((string) $r->action) && in_array($r->status, ['pending', 'failed'], true) && SelfReview::until() !== null;
         $mine = $mine && ! $waived;
         $status = match ((string) $r->status) {
             'pending', 'rejected', 'withdrawn' => (string) $r->status,

@@ -12,8 +12,6 @@
  *   PROMO_EDITOR_RETURN_URL       编辑器发布后跳回的平台页（https://<主域名>/platform-manage/partner-promo-templates）；
  *                                 帧印侧要把它的 origin 写进 EDITOR_RETURN_ORIGINS，为空 = 不传 return_url
  *   PROMO_DAILY_RENDER_LIMIT      每个服务商每天实际渲染次数（复用已有成片不计），默认 10
- *   PROMO_UPLOAD_MB               平台「新建模板」直接上传底片的大小上限（MB），默认 20，= jdy2.conf 的 JDY2_PROMO_UPLOAD_MB（30-partner-promo.sh 写入，
- *                                 同时决定 partner 池 / 站点的上传上限）；前端据此先校验，超出给明确提示（F3）
  *   PROMO_STORAGE                 成片存储：local（默认，storage/app/promo）/ oss（阿里云 OSS，见 oss.*）
  *   PROMO_RETENTION_DAYS          成片保留天数，默认 90；过期删文件，可一键重新生成
  *   PROMO_DOWNLOAD_TTL            下载签名链接有效秒数，默认 600
@@ -43,7 +41,6 @@ return [
     'editor_return_url' => trim((string) env('PROMO_EDITOR_RETURN_URL', '')),
 
     'daily_limit' => max(0, (int) env('PROMO_DAILY_RENDER_LIMIT', 10)),
-    'upload_mb' => max(1, (int) env('PROMO_UPLOAD_MB', 20)),
     // 全平台在途（排队 + 渲染中）上限，防止批量预生成把帧印队列塞满
     'max_inflight' => max(1, (int) env('PROMO_MAX_INFLIGHT', 200)),
     // 夜间批量预生成：每次最多提交多少条

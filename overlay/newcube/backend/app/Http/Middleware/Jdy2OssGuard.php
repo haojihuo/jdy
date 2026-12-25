@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Domain\Menus\MenuAssemblyService;
 use App\Http\Controllers\Api\V1\OssEngineController;
-use App\Support\Jdy2\BillingContext;
 use App\Support\Jdy2\GatewayIdentity;
 use Closure;
 use Illuminate\Http\Request;
@@ -113,17 +112,6 @@ class Jdy2OssGuard
                 return $next($request);
             }
 
-            // 财务审核要看客户上传的转账回单：只对「转账回单」业务域、只对读原文件放行，要求是平台企业的管理员，
-            // 再按「财务审核：查看」权限点判一次（RBAC 开着时生效，和对公转账列表同一个点）。改、删、换临时地址都不放行。
-            if ($owner > 0 && $method === 'raw' && $request->isMethod('GET') && $this->platformMayReadReceipt($request, $file['biz_domain'])) {
-                return app(Jdy2OpsPerm::class)->handle($request, function (Request $request) use ($next, $companyId, $userId, $id, $owner): Response {
-                    $request->attributes->set('jdy2_oss_platform_cert_read', true); // 同上：这次转发不补当前企业头
-                    Log::info('jdy2.oss_guard.platform_receipt_read', ['company_id' => $companyId, 'user_id' => $userId, 'file_id' => $id, 'owner_enterprise_id' => $owner]);
-
-                    return $next($request);
-                }, 'ops:finance:audit:view');
-            }
-
             // owner = 0：文件不存在，或查不到归属（oss-service 不可用 / 回收站里的文件而 oss 侧 overlay 没部署）——都按不存在处理
             Log::warning('jdy2.oss_guard.ownership_mismatch', [
                 'company_id' => $companyId,
@@ -180,11 +168,6 @@ class Jdy2OssGuard
 
             return false;
         }
-    }
-
-    private function platformMayReadReceipt(Request $request, ?string $bizDomain): bool
-    {
-        return (bool) config('jdy2_dataplane.oss_platform_receipt_read', true) && $bizDomain === 'billing-receipt' && BillingContext::isPlatformAdmin($request);
     }
 
     /**

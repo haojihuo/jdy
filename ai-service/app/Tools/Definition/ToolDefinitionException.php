@@ -10,6 +10,6 @@ class ToolDefinitionException extends InvalidArgumentException
     /** @param  list<string>  $errors */
     public function __construct(public readonly array $errors)
     {
-        parent::__construct($errors[0] ?? '工具定义不合法');
+        parent::__construct($errors[0] ?? \App\Extensions\Wording::of('工具定义不合法'));
     }
 }

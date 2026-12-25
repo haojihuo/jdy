@@ -16,9 +16,6 @@ namespace App\Billing;
  * 接 billing 以后多一条：单次 AI 任务上限（ai_run_max_points，CAP）。这次请求 / 队列任务累计花的点到了套餐的单次上限，
  * 下一次模型调用前就拒（402 QUOTA_EXCEEDED，meter = ai_run_max_points）。这一条每次调用都判，不受「已放行」影响——
  * 它管的正是「一次任务别无限地跑下去」。
- *
- * 按「一轮」预占的动作（问数，RT4-2）也每次调用都判：这一轮占着的点数不够下一次调用就补占，补不到就拒，
- * 这样并发的几轮加起来不会超过余额。
  */
 final class QuotaGuard
 {
@@ -36,11 +33,6 @@ final class QuotaGuard
         }
         if ($this->billing->enabled() && $this->context->spent() > 0) {
             $this->billing->assertRunCap($this->context->companyId(), $this->context->spent());
-        }
-        // 按「一轮」预占的动作（RT4-2）：这一轮剩下的不够下一次调用就补占，补不到就停在这里，不透支
-        $round = $this->context->round();
-        if ($round !== null && $round->left() < $round->nextCallNeed()) {
-            $this->quota->topUp($round, $round->nextCallNeed() - max(0.0, $round->left()));
         }
         if ($this->context->admitted()) {
             return;

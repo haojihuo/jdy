@@ -31,7 +31,7 @@ class AdminQueryController extends Controller
         ],
         'audit' => [
             'company_id' => ['company_id', 'int'], 'user_id' => ['actor_user_id', 'int'], 'actor_company_id' => ['actor_company_id', 'int'],
-            'side' => ['side', 'enum:tenant|platform|delegate|system'], 'module' => ['module', 'eq'], 'action' => ['action', 'prefix'],
+            'side' => ['side', 'enum:tenant|platform|delegate|system|support'], 'module' => ['module', 'eq'], 'action' => ['action', 'prefix'],
             'result' => ['result', 'enum:success|fail|denied'], 'ip' => ['ip', 'ip'], 'request_id' => ['request_id', 'eq'],
             'source' => ['source', 'eq'], 'target_type' => ['target_type', 'eq'], 'target_id' => ['target_id', 'eq'], 'level' => ['level', 'min'],
         ],

@@ -27,6 +27,8 @@ sync_bin() {
     # 不带仓库里的属主和权限过去：落地一律归 root、别人不可写
     [[ -d "$SRC/server/$d" ]] && rsync -rlt --delete --chmod=D755,F644 "$SRC/server/$d/" "$JDY2_BIN/$d/"
   done
+  # jdy2-sitebox: D2 —— 官网专用机的安装包源文件（43-sitebox-push.sh 用）
+  [[ -d "$SRC/server/sitebox" ]] && rsync -rlt --delete --chmod=D755,F644 "$SRC/server/sitebox/" "$JDY2_BIN/sitebox/"
   # jdy2-market: MD —— 应用市场的 qrstudio 补丁（27-market-installer.sh 调 market-patches/qrstudio/apply.sh）；首批商品种子在 seed/market/ 已随 seed 同步
   [[ -d "$SRC/server/market-patches" ]] && rsync -rlt --delete --chmod=D755,F644 "$SRC/server/market-patches/" "$JDY2_BIN/market-patches/"
   # jdy2-admin: FD3 —— 功能配置总览的登记表（33-config-status.sh 先找自己目录里的这份；不同步的话从 bin 跑 33 会装上旧表）

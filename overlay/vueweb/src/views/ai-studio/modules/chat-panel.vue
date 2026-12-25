@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, h, nextTick, onMounted, ref, watch } from 'vue';
 import { ElButton, ElIcon, ElMessageBox, ElSwitch } from 'element-plus';
 import { ArrowDown, UploadFilled } from '@element-plus/icons-vue';
+import type { AiStudioExtSuggestItem, AiStudioReviewItem } from '@/service/api/ai-studio';
 import type { AiTool } from '@/service/api/ai-tools';
 import { type ToolPickChip, composeBindInstruction, useAiToolPicker } from '../composables/use-ai-tool-picker';
 import type { SwarmProgress } from '../composables/use-swarm';
@@ -11,12 +12,18 @@ import ActionCard from './chat/action-card.vue';
 import AiMessage from './chat/ai-message.vue';
 import CardShell from './chat/card-shell.vue';
 import Composer from './chat/composer.vue';
+import ExtSuggestCard from './chat/ext-suggest-card.vue';
+import PlanNotes from './chat/plan-notes.vue';
+import PublishCard from './chat/publish-card.vue';
+import ReviewCard from './chat/review-card.vue';
+import { openGap } from './chat/capability/mention-store';
 import SettledLine from './chat/settled-line.vue';
 import UserMessage from './chat/user-message.vue';
 import { THIRD_PARTY_NOTICE } from './chat/composer-rules';
 import { type NoteItem, buildThread } from './chat/thread';
 import { useStickScroll } from './chat/use-stick-scroll';
 import LaterList from './later-list.vue';
+import OutlineScale from './outline-scale.vue';
 import { addLaterText, estimateShort, estimateText } from './outline-extra';
 import ClarifyCard from './clarify-card.vue';
 import GenerationProgress from './generation-progress.vue';
@@ -54,6 +61,12 @@ const { on: techDetails } = useTechDetails();
 const emit = defineEmits<{
   /** 想看专家分工：请打开悬浮球对应那一页 */
   openDock: [tab: 'experts'];
+  /** 点了发布 / 继续发布：要不要带演示数据由外面那个确认框问 */
+  publish: [];
+  /** 检查建议里点「去看看」 */
+  place: [place: AiStudioReviewItem['places'][number], rule: string];
+  /** E4：输入框「/」菜单里要工作台做的事 */
+  act: [action: { type: string; [key: string]: unknown }];
 }>();
 
 /* eslint-disable-next-line vue/no-setup-props-reactivity-loss -- 整页只有一个 studio，不会换 */
@@ -240,6 +253,78 @@ const messageMeta = computed(() => {
   return out;
 });
 
+/** 对话里最近一条说发布的回答；按钮只摆在它下面 */
+const publishSayId = computed(
+  () => [...messages.value].reverse().find((m) => m.role !== 'user' && m.payload?.card === 'publish')?.id ?? null,
+);
+const publishFacts = computed(() => (viewOnly.value ? null : (session.value?.publish_facts ?? null)));
+/** 剩下的错都能先不建时，服务端才给这个按钮 */
+const skipAction = computed(() => publishFacts.value?.actions?.find((a) => a.key === 'publish_skip') ?? null);
+
+function onPublishAct(key: string) {
+  toLatest();
+  if (key === 'sync') void studio.sync();
+  else if (key === 'fix') void studio.autofix();
+  else if (key === 'publish_skip') void onPublishSkip();
+  else emit('publish');
+}
+
+/** 有问题的先不建：每一条都列出来给人看过，点了才拿掉，再走平常那个发布确认框 */
+async function onPublishSkip() {
+  const items = publishFacts.value?.skippable ?? [];
+  const ok = await ElMessageBox.confirm(
+    h('div', [
+      h('p', { style: 'margin:0 0 6px' }, '下面这几样有问题，先不建，其余照常发布：'),
+      h('ul', { style: 'margin:0;padding-left:18px;max-height:40vh;overflow:auto' }, items.map((i) => h('li', { key: i.name + i.reason }, `${i.name}：${i.reason}`))),
+      h('p', { style: 'margin:8px 0 0;color:var(--el-text-color-secondary)' }, '不扣点。以后可以在检查建议里一样一样补上，不用重做。'),
+    ]),
+    '有问题的先不建',
+    { confirmButtonText: '先不建，去发布', cancelButtonText: '再看看' },
+  ).then(() => true, () => false);
+  if (ok && (await studio.skipBroken())) emit('publish');
+}
+
+/** 有步骤没有审批人：三个办法摆到输入框上面；点过「先不管」的，这几步没变就不再冒出来 */
+watch(
+  () => JSON.stringify(viewOnly.value ? [] : (publishFacts.value?.approver_steps ?? [])),
+  (now) => {
+    if (session.value) openGap(session.value.id, JSON.parse(now));
+  },
+  { immediate: true },
+);
+
+/** 检查建议：没发布的先展开给人看，在用的系统收着，不打扰 */
+const review = computed(() => (viewOnly.value || busy.value ? null : (session.value?.review ?? null)));
+/** 可以加的扩展：只问，点了才加 */
+const extSuggest = computed(() => (viewOnly.value || busy.value ? null : (session.value?.ext_suggest ?? null)));
+
+async function onExtAccept(item: AiStudioExtSuggestItem) {
+  const done = await studio.acceptExt(item.key);
+  if (done?.next === 'trial') emit('act', { type: 'ext_build', key: item.key, template: done.template_key ?? item.template, form: item.form_name, name: item.name });
+  else if (done) toLatest();
+}
+
+const reviewToggled = ref<boolean | null>(null);
+const reviewOpen = computed(() => reviewToggled.value ?? session.value?.phase !== 'published');
+
+async function onReviewFix(item: AiStudioReviewItem) {
+  const lines = item.fix?.preview ?? [];
+  const ok = await ElMessageBox.confirm(
+    h('div', [
+      h('ul', { style: 'margin:0;padding-left:18px' }, lines.slice(0, 8).map((t) => h('li', { key: t }, t))),
+      lines.length > 8 ? h('p', `还有 ${lines.length - 8} 处同样的改动`) : null,
+      h('p', { style: 'margin:8px 0 0;color:var(--el-text-color-secondary)' }, session.value?.phase === 'published'
+        ? '不扣点，改完可以撤回。正在用的系统要再点「同步到系统」才会变。'
+        : '不扣点，改完可以撤回。'),
+    ]),
+    '这样改',
+    { confirmButtonText: '改吧', cancelButtonText: '先不改' },
+  ).then(() => true, () => false);
+  if (!ok) return;
+  toLatest();
+  await studio.fixReview(item.keys);
+}
+
 function actionsOf(ids: number[]) {
   return actions.value.filter((a) => ids.includes(a.id));
 }
@@ -341,6 +426,12 @@ async function onQuickReply(text: string) {
 function onEdit(clientId: string) {
   const local = studio.discardLocal(clientId);
   if (local?.text) composer.value?.appendText(local.text);
+}
+
+/** E4：名字对应到哪位同事选好了，换成 @ 放回输入框，看一眼再发 */
+function onSettle(clientId: string, text: string) {
+  studio.discardLocal(clientId);
+  composer.value?.appendText(text);
 }
 
 async function onRestorePaste(id: number) {
@@ -484,6 +575,7 @@ onMounted(() => void nextTick(toLatest));
               :busy="busy"
               @resend="studio.resend(item.clientId)"
               @edit="onEdit(item.clientId)"
+              @settle="onSettle(item.clientId, $event)"
               @discard="studio.discardLocal(item.clientId)"
             />
 
@@ -500,6 +592,7 @@ onMounted(() => void nextTick(toLatest));
               :retryable="!item.live"
               :latest="item.key === latestAiKey"
               :meta="messageMeta"
+              :publish-say-id="publishSayId"
               @reply="onQuickReply"
               @skip="studio.skipThinking()"
               @undo="onUndo"
@@ -520,6 +613,9 @@ onMounted(() => void nextTick(toLatest));
                   @refine="onCardRefine"
                   @resolve="studio.resolvePlanItem"
                 />
+              </template>
+              <template #publish>
+                <PublishCard v-if="publishFacts" :facts="publishFacts" :busy="busy" @act="onPublishAct" />
               </template>
               <template #actions>
                 <ActionCard
@@ -595,10 +691,12 @@ onMounted(() => void nextTick(toLatest));
               :meta="`${view?.counts.forms ?? 0} 张表单，其中 ${view?.counts.flow_forms ?? 0} 张要审批`"
             >
               右边是打算建的表单。要增减或改名，直接在下面说；没问题就开始生成。
+              <OutlineScale :scale="view?.scale" :busy="busy" @choose="(size) => studio.replanOutline(size)" />
               <LaterList class="chat__later" :later="view?.later" @add="(name) => appendDraft(addLaterText(name))" />
               <p v-if="estimateText(view?.estimate)" class="chat__estimate">{{ estimateText(view?.estimate) }}</p>
+              <PlanNotes :notes="view?.plan_notes" />
               <p v-if="estimateShort(view?.estimate)" class="chat__short">
-                剩余点数可能不够做完，可以先减几张表单或去费用中心升级套餐
+                剩余点数可能不够做完，可以换成精简版、先减几张表单，或去费用中心升级套餐
               </p>
               <template #footer>
                 <ElButton size="small" type="primary" @click="studio.confirmOutline()">确认，开始生成</ElButton>
@@ -608,6 +706,7 @@ onMounted(() => void nextTick(toLatest));
             <CardShell v-if="paused" title="表单还没开始做">
               目录已经确认好了，点一下接着往下做。
               <p v-if="estimateText(view?.estimate)" class="chat__estimate">{{ estimateText(view?.estimate) }}</p>
+              <PlanNotes :notes="view?.plan_notes" />
               <template #footer>
                 <ElButton size="small" type="primary" @click="studio.runPipeline()">开始生成</ElButton>
               </template>
@@ -628,8 +727,27 @@ onMounted(() => void nextTick(toLatest));
               <p class="chat__estimate">目录里标红的栏目就是要改的，点红色数字能直接跳过去。</p>
               <template #footer>
                 <ElButton size="small" type="primary" @click="studio.autofix()">让 AI 修一遍</ElButton>
+                <ElButton v-if="skipAction" size="small" @click="onPublishSkip()">{{ skipAction.label }}</ElButton>
               </template>
             </CardShell>
+          </div>
+
+          <div v-if="extSuggest" class="chat__cards">
+            <ExtSuggestCard :suggest="extSuggest" :busy="busy" @accept="onExtAccept" @dismiss="(item) => studio.dismissExt(item.key)" />
+          </div>
+
+          <div v-if="review && (review.total || review.dismissed)" class="chat__cards">
+            <ReviewCard
+              :review="review"
+              :busy="busy"
+              :open="reviewOpen"
+              @toggle="reviewToggled = !reviewOpen"
+              @jump="(place, rule) => emit('place', place, rule)"
+              @fix="onReviewFix"
+              @ask="appendDraft"
+              @dismiss="studio.dismissReview"
+              @restore="studio.restoreReview()"
+            />
           </div>
         </div>
       </div>
@@ -665,6 +783,7 @@ onMounted(() => void nextTick(toLatest));
       :mode-busy="editModeSwitching !== null"
       @switch-mode="studio.setEditMode"
       @send="onSend"
+      @act="emit('act', $event)"
       @stop="studio.stop()"
       @files="studio.addFiles"
       @unselect="studio.clearSelection()"

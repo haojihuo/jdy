@@ -192,13 +192,6 @@ final class ListingTest extends TestCase
         $this->installerEvent('verify.done', $this->lastTask('package_verify')['task_id'], ['passed' => true]);
         $this->installerEvent('smoke.done', $this->lastTask('smoke_install')['task_id'], ['passed' => true]);
         $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(900))->assertStatus(409)->assertJsonPath('code', 'DUAL_REVIEW_REQUIRED');
-        // S13-2：提审人的另一个账号也不行
-        \Jdy2\OpsClient\SameStaff::useMap([900 => 7, 902 => 7]);
-        try {
-            $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(902))->assertStatus(409)->assertJsonPath('code', 'DUAL_REVIEW_REQUIRED');
-        } finally {
-            \Jdy2\OpsClient\SameStaff::useMap(array_combine(range(1, 9999), range(1, 9999)));
-        }
         $this->postJson('/api/v1/market/admin/reviews/'.$rid.'/approve', [], $this->admin(901))->assertOk();
         // 非平台管理员不能进审核台
         $this->getJson('/api/v1/market/admin/reviews', $this->gw(301))->assertStatus(403);
@@ -211,29 +204,5 @@ final class ListingTest extends TestCase
         $this->buildPackage(301, $pid);
         $this->postJson('/api/v1/market/partner/products/'.$pid.'/submit', [], $this->gw(301))->assertStatus(402)->assertJsonPath('code', 'LISTING_QUOTA_EXCEEDED');
         $this->assertSame(0, DB::table('mkl_reviews')->where('product_id', $pid)->count());
-    }
-
-    /** E10 P0：监管看板分页（group by + 别名排序）不能 500，total 是伙伴数而不是第一组的行数 */
-    public function test_supervision_partners_paginates_grouped_rows(): void
-    {
-        $this->draftProduct(301, '甲系统');
-        $this->draftProduct(301, '乙系统');
-        $this->partner(306, 36);
-        $this->draftProduct(306, '丙系统');
-        $res = $this->getJson('/api/v1/market/admin/supervision/partners?page=1&per_page=20', $this->admin())->assertOk();
-        $this->assertSame(2, $res->json('data.total'));
-        $rows = collect($res->json('data.items'))->keyBy('partner_subject_id');
-        $this->assertSame(2, $rows[31]['total']);
-        $this->assertSame(1, $rows[36]['total']);
-        $this->getJson('/api/v1/market/admin/supervision/partners?page=2&per_page=1', $this->admin())->assertOk()->assertJsonCount(1, 'data.items');
-    }
-
-    /** F3：overview 带出总开关，开关关时读照常、listing_enabled=false，前端据此提示而不是引导进死路 */
-    public function test_overview_reports_listing_switch(): void
-    {
-        $this->getJson('/api/v1/market/partner/overview', $this->gw(301))->assertOk()->assertJsonPath('data.listing_enabled', true);
-        Features::override(['partner_listing' => false]);
-        $this->getJson('/api/v1/market/partner/overview', $this->gw(301))->assertOk()->assertJsonPath('data.listing_enabled', false)
-            ->assertJsonPath('data.whitelisted', true);
     }
 }

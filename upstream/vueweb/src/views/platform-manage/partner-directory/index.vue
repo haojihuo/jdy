@@ -46,6 +46,7 @@ import {
 } from '@/service/api/partner-coop';
 import PartnerAuthImage from '@/components/partner/auth-image.vue';
 import { openAuthFile } from '@/components/partner/auth-file';
+import { jdy2SanitizeRichHtml } from '@/utils/jdy2-rich-html';
 
 /**
  * 平台：名录与推广位（契约 §8 platform-manage_partner-directory；P3 §1、§6）。
@@ -551,7 +552,7 @@ onMounted(() => onTab(tab.value));
               <PartnerAuthImage v-if="v.logo_url" :src="v.logo_url" class="pd-logo" alt="logo" />
               <div><strong>{{ v.brand_name }}</strong> {{ v.slogan }}</div>
               <!-- eslint-disable-next-line vue/no-v-html -->
-              <div class="pd-intro" v-html="v.intro || ''"></div>
+              <div class="pd-intro" v-html="jdy2SanitizeRichHtml(v.intro)"></div>
               <h5>资质（{{ v.qualifications.length }}）</h5>
               <div v-for="(q, i) in v.qualifications" :key="i">
                 {{ q.name }} · {{ q.cert_no }} · 至 {{ q.valid_to || '长期' }}

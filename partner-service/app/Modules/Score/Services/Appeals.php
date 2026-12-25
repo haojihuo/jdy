@@ -155,8 +155,9 @@ class Appeals
         if (! in_array($result, ['UPHELD', 'REJECTED'], true)) {
             throw PartnerException::validation(['result' => ['结果只能是 UPHELD / REJECTED']]);
         }
-        // 原处理人为空 / 0 = 系统作出的处理
-        \App\Modules\Core\Services\DualReview::assertTwoPeople((int) $a->original_operator_id, $userId, (int) $a->original_operator_id === 0);
+        if ($a->original_operator_id && (int) $a->original_operator_id === $userId) {
+            throw PartnerException::dualReviewRequired();
+        }
         $upheld = $result === 'UPHELD';
         $why = (string) ($note ?? '');
         switch ($a->target_type) {
@@ -173,8 +174,8 @@ class Appeals
                 break;
             case 'PENALTY_BILL':
                 $b = DB::table('ps_penalty_bills')->where('bill_no', $a->target_id)->first();
-                if ($b && (int) $b->reviewed_by > 0) {
-                    \App\Modules\Core\Services\DualReview::assertTwoPeople((int) $b->reviewed_by, $userId);
+                if ($b && (int) $b->reviewed_by === $userId) {
+                    throw PartnerException::dualReviewRequired();
                 }
                 DB::table('ps_appeals')->where('id', $a->id)->update(['status' => $result, 'reviewer_id' => $userId, 'result_note' => $note, 'decided_at' => now(), 'updated_at' => now()]);
                 if ($b && $b->status === 'APPEALING') {

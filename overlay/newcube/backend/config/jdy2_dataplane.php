@@ -33,9 +33,6 @@ return [
         explode(',', (string) env('OSS_PLATFORM_CERT_MENU_KEYS', 'platform-manage_enterprise-audit,platform-manage_customer-manage'))
     ))),
 
-    // 平台管理员在「财务审核 → 对公转账」里看客户上传的转账回单（业务域 billing-receipt，只读原文件）
-    'oss_platform_receipt_read' => filter_var(env('OSS_PLATFORM_RECEIPT_READ', true), FILTER_VALIDATE_BOOL),
-
     // Z-019：数据工厂透传要求侧栏里有这个菜单。
     // 第二轮（R1-04）起读接口也要菜单：GET flows、GET flows/{id}/output-data 的输出表是按全企业数据算出来的，
     // 不经过栏目数据权限，豁免等于任何成员都能读。确实要让没有菜单的成员看聚合页，再把豁免打开（true）。
@@ -45,6 +42,8 @@ return [
 
     // XL（RG-2）：有菜单的普通管理员只能管可搭建范围内的系统。enforce = 按范围；off = 有菜单就管全企业（老样子）
     'datafactory_scope_guard' => $mode('DATAFACTORY_SCOPE_GUARD', 'enforce'),
+    // XL：改数据工厂、改二维码是不是还要「表单设计维护」权限。会让现在能改的一部分管理员改不了，所以缺省不要（老样子）
+    'manage_need_maintain' => filter_var(env('MANAGE_NEED_MAINTAIN', false), FILTER_VALIDATE_BOOL),
 
     // Z-040：打印模板写要求应用搭建权限；读和导出要求栏目读权限或搭建权限。
     // 第二轮（R1-05）起读也缺省 enforce：前端调打印接口的只有数据管理页的批量打印（能看到列表的人就有栏目读权限）

@@ -142,6 +142,9 @@ final class CubeDataSourceAdapter
         ?array $fieldCodes,
         int $maxRows,
     ): array {
+        if (($shut = $this->gateway->shutReason($companyId, $systemId)) !== null) { // jdy2-close: source
+            throw new RuntimeException($shut);
+        }
         $meta = $this->getFields($companyId, $systemId, $columnId);
         $available = $meta['fields'];
         if ($available === []) {

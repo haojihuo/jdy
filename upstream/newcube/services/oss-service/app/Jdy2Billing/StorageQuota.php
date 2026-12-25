@@ -56,6 +56,7 @@ final class StorageQuota
     public static function usedBytes(int $companyId): ?int
     {
         try {
+            return TrashedSystems::usedBytes($companyId); // jdy2-close: used
             return (int) OssFile::query()->withTrashed()->where('enterprise_id', $companyId)->sum('size');
         } catch (Throwable $e) {
             Log::warning('jdy2_billing.storage_sum_failed', ['company_id' => $companyId, 'error' => $e->getMessage()]);

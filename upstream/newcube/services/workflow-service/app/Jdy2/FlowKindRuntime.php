@@ -37,17 +37,22 @@ trait FlowKindRuntime
     public function jdy2SweepCompany(int $companyId): array
     {
         $total = ['systems' => 0, 'checked' => 0, 'due' => 0, 'reminded' => 0, 'auto_passed' => 0, 'escalated' => 0];
+        if (\App\Release\CompanyFrozen::why($companyId) !== null) { // jdy2-freeze: sweep —— 停用期间不催办、不自动通过、不升级
+            return $total;
+        }
+        $frozen = \App\Release\CompanyFrozen::periods($companyId);
 
         $this->connections->configureMysql($companyId);
         try {
             $systemIds = $this->discoverApprovalSystemIds(TenantConnectionManager::MYSQL_CONNECTION, $companyId);
+            $systemIds = \App\Support\Jdy2\SystemState::open(TenantConnectionManager::MYSQL_CONNECTION, $systemIds); // jdy2-close: sweep
         } finally {
             DB::purge(TenantConnectionManager::MYSQL_CONNECTION);
         }
 
         foreach ($systemIds as $systemId) {
             try {
-                $stats = $this->withTenant($companyId, $systemId, fn (string $conn): array => $this->engine->jdy2SweepDeadlines($conn, $systemId));
+                $stats = $this->withTenant($companyId, $systemId, fn (string $conn): array => $this->engine->jdy2SweepDeadlines($conn, $systemId, null, $frozen));
             } catch (\Throwable $e) {
                 // 一个应用出错（比如应用已删）不影响别的应用
                 report($e);

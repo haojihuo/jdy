@@ -79,6 +79,7 @@ class WechatMemberBindService
         }
 
         $this->assertTargetBindable($targetUser, $companyId);
+        \App\Support\Jdy2\DelegateBindGuard::assertNotHigher($this->companyService, $companyId, (int) $operator->id, $targetProfile); // jdy2-xc1: bind rank
 
         $ticket = Str::uuid()->toString();
         Cache::put(
@@ -196,6 +197,7 @@ class WechatMemberBindService
         }
 
         $this->assertTargetBindable($targetUser, $companyId);
+        \App\Support\Jdy2\DelegateBindGuard::assertNotHigher($this->companyService, $companyId, (int) $operator->id, $targetProfile); // jdy2-xc1: bind rank
 
         $bindResult = $this->wechatBind->bindForUser(
             $targetUser,

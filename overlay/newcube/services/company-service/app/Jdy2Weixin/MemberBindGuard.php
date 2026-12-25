@@ -16,7 +16,7 @@ use Throwable;
  *
  * 绑定记录只决定通知发给谁。能不能免密登录由 users-service 的确认记录决定（App\Support\Jdy2\OaLogin），这里不参与。
  *  - 绑定、换绑、解绑之前，先让 users-service 作废这个人在本企业的自动登录；作废不了就不动，请人再试一次。
- *  - 管理员不能把成员自己绑的微信换成别的，要先解绑；解绑别人要求自己级别更高。
+ *  - OA_LOGIN_CONFIRM 打开后，管理员不能把成员自己绑的微信换成别的，要先解绑。谁能解绑谁看 MemberRank。
  *  - 授权结果只能回到本站；一张票据只能用一次（Cache::pull 是先读后删，两个请求同时来会都成功）。
  */
 final class MemberBindGuard
@@ -29,7 +29,7 @@ final class MemberBindGuard
 
     public static function assertAdminMayBind(int $operatorUserId, int $targetUserId): void
     {
-        if ($targetUserId === $operatorUserId) {
+        if ($targetUserId === $operatorUserId || ! (bool) config('jdy2.oa_login_confirm', false)) {
             return;
         }
         $row = WeixinMemberBind::query()->where('user_id', $targetUserId)->first();
@@ -64,6 +64,9 @@ final class MemberBindGuard
             self::assertAdminMayBind(0, $userId);
         }
         if ($source === WeixinMemberBind::SOURCE_SELF && $boundBy === null) {
+            if (! (bool) config('jdy2.oa_login_confirm', false)) {
+                return; // 开关没开：和以前一样，撞上别人的绑定由上游提示
+            }
             // 微信是谁的，以输过密码的人为准：别人没确认过的绑定（代绑、扫错人）让位，不然本人反而绑不上
             WeixinMemberBind::query()->where('openid', $openid)->where('user_id', '!=', $userId)->get()
                 ->reject(fn (WeixinMemberBind $r): bool => self::isConfirmed($r))->each(fn (WeixinMemberBind $r) => $r->delete());
@@ -81,8 +84,8 @@ final class MemberBindGuard
             $levels = IamUser::query()->where('company_id', $companyId)->whereIn('user_id', [$operatorUserId, $targetUserId])->pluck('permission_level', 'user_id');
             $creator = MemberRank::creatorOf($companyId);
             $rank = static fn (int $id): int => MemberRank::of($creator, $id, isset($levels[$id]) ? (string) $levels[$id] : null);
-            if ($rank($targetUserId) >= $rank($operatorUserId)) {
-                self::fail('target_user_id', '只能解绑级别低于自己的成员，对方请本人登录后自行解绑');
+            if (! MemberRank::mayManage($rank($operatorUserId), $rank($targetUserId))) {
+                self::fail('target_user_id', '不能解绑这位成员的微信，请本人登录后自行解绑');
             }
         }
         self::revokeLogin($companyId, $targetUserId, true);

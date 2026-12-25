@@ -81,7 +81,6 @@ class BillingIntegrationTest extends TestCase
 
     public function test_concurrency_409_and_quota_402_pass_through_unchanged(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 这里只测额度和限流，用同企业共用文档最省事；谁能看见 DocumentAccessTest
         $doc = $this->register()->assertCreated()->json('data');
 
         // 另一个人要编辑同一份：同时编辑上限 1，409 原样；没签出 token

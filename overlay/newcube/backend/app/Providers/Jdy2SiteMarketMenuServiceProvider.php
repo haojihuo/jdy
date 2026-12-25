@@ -41,7 +41,7 @@ class Jdy2SiteMarketMenuServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // 未登录分销落地（Q4 变更记录 4）：免登录、只读、限流；登录后的 touch 走现有 /api/v1/market/*（MarketBridge）
-        Route::middleware(['api', 'throttle:60,1,jdy2-dist-land:'])->prefix('api/v1')->group(function (): void {
+        Route::middleware(['api', 'throttle:60,1'])->prefix('api/v1')->group(function (): void {
             Route::get('/market-public/distribution/land', [Jdy2DistributionLandController::class, 'land']);
         });
         // 未登录落地种下的 jdy2_dist cookie：touch / 下单时补进请求体（MarketBridge 不转 cookie）

@@ -4,6 +4,7 @@ namespace App\Jdy2;
 
 use App\Domain\Workflow\Runtime\ApprovalRuntimeSchema;
 use App\Services\Tenant\TenantConnectionManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -231,21 +232,64 @@ final class FlowNotifier
                 $node = $ctx->node($inst, (string) ($a->from_node_id ?? ''));
                 $nodeName = trim((string) ($node['name'] ?? $node['title'] ?? ''));
                 $reason = (string) ($payload['reason'] ?? '');
-                $why = $reason === 'no_branch_matched'
+                $branch = $reason === 'no_branch_matched';
+                $why = $branch
                     ? '没有一条分支的条件满足'
                     : (($nodeName !== '' ? "「{$nodeName}」" : '这一步').'找不到审批人');
                 $app = $ctx->appName();
-                $ok1 = Jdy2Notify::send($ctx->companyId, [$initiator], false,
-                    "流程暂停：{$form}", "你提交的「{$form}」停住了：{$why}，流程已暂停。企业管理员处理好以后会继续往下走，你也可以联系管理员。",
-                    $mine, $key.':i', '审批', 'important');
-                $ok2 = Jdy2Notify::send($ctx->companyId, [], true,
+                $where = '「流转设置」选中「'.($app !== '' ? $app.' / ' : '')."{$form}」，在「走不动的单子」里";
+                $toMe = "{$why}，流程已暂停。企业管理员处理好以后会继续往下走，你也可以联系管理员。";
+                $toAdmin = "{$why}，流程已暂停。请到{$where}处理，并把审批人设好。";
+                $cause = '';
+                if (! $branch) {
+                    // 把原因、去哪里设、设好后每一步怎么做写清楚；单子没法原地接着走，不能再说「处理好会继续往下走」
+                    $r = FlowPauseReason::of($ctx, $inst, $node, $where);
+                    $why .= $r['why'] !== '' ? '，'.$r['why'] : '';
+                    $toMe = "{$why}。单子没有通过，也没有作废。已经通知企业管理员。{$r['me']}";
+                    $toAdmin = "{$why}。{$r['admin']}";
+                    $cause = "{$ctx->companyId}:{$sys}:{$r['cause']}";
+                    $toMe .= '十分钟内你再有单子因为这个停住，不再逐张通知。';
+                    $toAdmin .= '一小时内再有单子因为这个停住，不再逐张通知，都在「流转设置」各张单据的「走不动的单子」里。';
+                }
+                $ok1 = self::once($cause === '' ? '' : "{$cause}:u{$initiator}", 10, static fn (): bool => Jdy2Notify::send($ctx->companyId, [$initiator], false,
+                    "流程暂停：{$form}", "你提交的「{$form}」停住了：{$toMe}",
+                    $mine, $key.':i', '审批', 'important'));
+                $ok2 = self::once($cause === '' ? '' : "{$cause}:admin", 60, static fn (): bool => Jdy2Notify::send($ctx->companyId, [], true,
                     "有单据卡住了：{$form}",
-                    $ctx->userName($initiator)."提交的「{$form}」停住了：{$why}，流程已暂停。请到「流转设置」选中「".($app !== '' ? $app.' / ' : '')."{$form}」，在「走不动的单子」里处理，并把审批人设好。",
-                    '/basic-settings/approval-flow', $key.':a', '审批', 'important');
+                    $ctx->userName($initiator)."提交的「{$form}」停住了：{$toAdmin}",
+                    '/basic-settings/approval-flow', $key.':a', '审批', 'important'));
 
                 return $ok1 || $ok2;
         }
 
         return false;
+    }
+
+    /**
+     * 同一件事没设好，一段时间里只通知一次：发布时生成演示数据、有人连着提好几张单，会一张张停在同一个地方，逐张发就成了刷屏。
+     * $what 为空时照常每次都发；没发成的不占名额，下一张会再发。
+     */
+    private static function once(string $what, int $minutes, \Closure $send): bool
+    {
+        if ($what === '') {
+            return $send();
+        }
+        $key = 'jdy2:notify:pause:'.sha1($what);
+        try {
+            if (! Cache::add($key, 1, now()->addMinutes($minutes))) {
+                return true;
+            }
+        } catch (Throwable) {
+            return $send(); // 缓存不可用：宁可多发，不能漏发
+        }
+        $ok = $send();
+        if (! $ok) {
+            try {
+                Cache::forget($key);
+            } catch (Throwable) {
+            }
+        }
+
+        return $ok;
     }
 }

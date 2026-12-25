@@ -49,7 +49,7 @@ class InjectAiToolsMenu
 
         $menus[] = [
             'routeKey' => self::ROUTE_KEY,
-            'title' => 'AI 小工具',
+            'title' => config('jdy2_enterprise_menu.ext_center') === true ? '扩展中心' : 'AI 小工具',
             'localIcon' => 'menu-ai-tools',
         ];
 

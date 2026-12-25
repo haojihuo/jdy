@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { storeToRefs } from 'pinia';
 import { ElMessage } from 'element-plus';
 import { Plus, Search, Setting } from '@element-plus/icons-vue';
 import { extractSystemAppErrorMessage, isSystemAppAuthError } from '@/service/api/system-app';
 import type { SystemConfigItem } from '@/service/mock/system-config';
-import { deleteSystemConfig } from '@/service/mock/system-config';
+import SystemCloseDialog from './close/system-close-dialog.vue'; // jdy2-sysclose: close imports
+import { STATE_OPTIONS, closedNote } from './close/system-close-model';
+import { useSystemStateList } from './close/use-system-state-list';
 import { useAuthStore } from '@/store/modules/auth';
 import { useSystemConfigListStore } from '@/store/modules/system-config-list';
 import MarketInstallEntry from '@/components/market/market-install-entry.vue'; // jdy2-market: MF1 system-list import
-import { confirmDelete } from '@/hooks/common/confirm-delete';
 
 defineOptions({ name: 'CubeSystemConfigList' });
 
@@ -23,7 +23,14 @@ const emit = defineEmits<{
 const route = useRoute();
 const authStore = useAuthStore();
 const systemListStore = useSystemConfigListStore();
-const { designableItems: systems, loading: listLoading } = storeToRefs(systemListStore);
+// jdy2-sysclose: state list —— 使用中 / 已关闭 / 全部
+const { stateFilter, systems, listLoading, listFailed, loadByState } = useSystemStateList();
+const closeDialogRef = ref<InstanceType<typeof SystemCloseDialog> | null>(null);
+/** 删除只给企业超级管理员看，最后由后端再核一次 */
+const canSeeDelete = computed(() => {
+  const { identity, isOwner } = authStore.userInfo;
+  return isOwner === true || identity === 'super_admin' || identity === '企业超级管理员';
+});
 
 const keyword = ref('');
 const pageSize = ref(20);
@@ -60,7 +67,7 @@ function onSearch() {
 async function loadSystems() {
   try {
     // 系统配置页按当前用户表单设计器可搭建范围（build_scope）过滤
-    await systemListStore.fetchDesignableList();
+    await loadByState(); // jdy2-sysclose: load by state
     // 超管新建系统后同步 CUBE 侧栏可访问列表
     try {
       await systemListStore.fetchAccessibleList();
@@ -112,31 +119,26 @@ function onPageSizeChange(size: number) {
   onSearch();
 }
 
-async function onCardCommand(cmd: string, item: SystemConfigItem) {
+function onCardCommand(cmd: string, item: SystemConfigItem) {
   if (cmd === 'edit') {
     emit('edit', item);
     return;
   }
-  if (cmd === 'delete') {
-    const accepted = await confirmDelete({
-      title: '删除系统',
-      message: `确定删除系统「${item.name}」吗？`,
-    });
-    if (!accepted) return;
+  // jdy2-sysclose: close command
+  if (cmd === 'close' || cmd === 'reopen' || cmd === 'delete') closeDialogRef.value?.open(cmd, item);
+}
 
-    try {
-      await deleteSystemConfig(item.id);
-      ElMessage.success('已删除');
-      await loadSystems();
-    } catch (error) {
-      if (isSystemAppAuthError(error)) {
-        ElMessage.warning('登录已失效，请重新登录');
-        await authStore.resetStore();
-        return;
-      }
-      ElMessage.error(extractSystemAppErrorMessage(error));
-    }
+function onStateChange() {
+  currentPage.value = 1;
+  loadSystems();
+}
+
+function onOpen(item: SystemConfigItem) {
+  if (item.closedAt) {
+    ElMessage.info(`「${item.name}」已关闭，恢复后才能打开`);
+    return;
   }
+  emit('select', item);
 }
 
 defineExpose({ reload: loadSystems });
@@ -181,13 +183,27 @@ defineExpose({ reload: loadSystems });
             <ElIcon class="mr-4px">
               <Plus />
             </ElIcon>
-            新建系统
+            自主搭建系统
           </ElButton>
         </div>
       </div>
+      <p class="m-0 mt-6px text-right text-12px text-[var(--el-text-color-secondary)]">
+        自主搭建系统：从空白开始，自己添加表单、流程和报表
+      </p>
     </template>
 
     <div class="min-h-0 flex flex-col flex-1 px-20px pb-20px pt-20px">
+      <!-- jdy2-sysclose: state filter -->
+      <div class="mb-16px flex flex-wrap shrink-0 items-center gap-12px">
+        <ElRadioGroup v-model="stateFilter" aria-label="按状态筛选" @change="onStateChange">
+          <ElRadioButton v-for="one in STATE_OPTIONS" :key="one.value" :value="one.value">
+            {{ one.label }}
+          </ElRadioButton>
+        </ElRadioGroup>
+        <span v-if="stateFilter !== 'active'" class="text-13px text-[var(--el-text-color-secondary)]">
+          已关闭的系统谁都打不开，仍占用套餐额度，可以恢复
+        </span>
+      </div>
       <div v-loading="listLoading" class="relative min-h-0 flex-1">
         <div class="h-full overflow-y-auto">
           <div
@@ -201,6 +217,8 @@ defineExpose({ reload: loadSystems });
               class="group min-h-250px flex flex-col border border-[var(--el-border-color-lighter)] rd-8px border-solid bg-[var(--el-bg-color)] px-16px pb-20px shadow-sm transition-all duration-200 hover:bg-[var(--el-fill-color-lighter)] hover:shadow-md"
             >
               <div class="mb-8px w-full flex shrink-0 justify-end">
+                <!-- jdy2-sysclose: closed tag -->
+                <ElTag v-if="item.closedAt" type="info" size="small" class="mr-auto mt-8px">已关闭</ElTag>
                 <ElDropdown trigger="click" @command="(cmd) => onCardCommand(cmd, item)">
                   <ElButton
                     text
@@ -213,10 +231,21 @@ defineExpose({ reload: loadSystems });
                   </ElButton>
                   <template #dropdown>
                     <ElDropdownMenu>
-                      <ElDropdownItem command="edit">修改</ElDropdownItem>
-                      <ElDropdownItem command="delete" class="text-[var(--el-color-danger)]">
-                        删除
-                      </ElDropdownItem>
+                      <!-- jdy2-sysclose: close menu -->
+                      <template v-if="item.closedAt">
+                        <ElDropdownItem command="reopen">恢复</ElDropdownItem>
+                        <ElDropdownItem
+                          v-if="canSeeDelete"
+                          command="delete"
+                          class="text-[var(--el-color-danger)]"
+                        >
+                          删除
+                        </ElDropdownItem>
+                      </template>
+                      <template v-else>
+                        <ElDropdownItem command="edit">修改</ElDropdownItem>
+                        <ElDropdownItem command="close">关闭</ElDropdownItem>
+                      </template>
                     </ElDropdownMenu>
                   </template>
                 </ElDropdown>
@@ -225,8 +254,8 @@ defineExpose({ reload: loadSystems });
                 class="min-h-0 flex flex-col flex-1 cursor-pointer items-center justify-center gap-20px rd-6px outline-none"
                 role="button"
                 tabindex="0"
-                @click="emit('select', item)"
-                @keydown.enter.prevent="emit('select', item)"
+                @click="onOpen(item)"
+                @keydown.enter.prevent="onOpen(item)"
               >
                 <div
                   class="h-104px w-104px shrink-0 overflow-hidden rd-full from-[var(--el-color-primary-light-9)] to-[var(--el-color-primary-light-7)]"
@@ -249,10 +278,25 @@ defineExpose({ reload: loadSystems });
                 >
                   {{ item.name }}
                 </p>
+                <!-- jdy2-sysclose: closed note -->
+                <p
+                  v-if="item.closedAt"
+                  class="m-0 max-w-full px-4px text-center text-12px text-[var(--el-text-color-secondary)] -mt-12px"
+                >
+                  {{ closedNote(item) }}
+                </p>
               </div>
             </div>
           </div>
-          <ElEmpty v-else class="py-32px" description="暂无匹配的系统" />
+          <!-- jdy2-sysclose: empty text -->
+          <ElEmpty v-else-if="listFailed" class="py-32px" description="系统列表没有读到">
+            <ElButton @click="loadSystems">重试</ElButton>
+          </ElEmpty>
+          <ElEmpty
+            v-else-if="!listLoading"
+            class="py-32px"
+            :description="stateFilter === 'closed' && !keyword.trim() ? '没有已关闭的系统' : '暂无匹配的系统'"
+          />
         </div>
       </div>
 
@@ -272,6 +316,8 @@ defineExpose({ reload: loadSystems });
         />
       </div>
     </div>
+    <!-- jdy2-sysclose: close dialog -->
+    <SystemCloseDialog ref="closeDialogRef" @changed="loadSystems" />
   </ElCard>
 </template>
 

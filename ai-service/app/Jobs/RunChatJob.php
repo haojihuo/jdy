@@ -14,6 +14,7 @@ use App\Domain\Generation\Chat\Intent;
 use App\Domain\Generation\Chat\IntentRouter;
 use App\Domain\Generation\Chat\ProposalService;
 use App\Domain\Generation\Pipeline\PipelineService;
+use App\Domain\Generation\Publishing\PublishChat;
 use App\Domain\Generation\Turn\TurnContext;
 use App\Domain\Generation\Turn\TurnNarrator;
 use App\Domain\Generation\Turn\TurnStream;
@@ -104,7 +105,9 @@ class RunChatJob implements ShouldQueue
 
         try {
             // 复测 F11（会话 65）：先查会话 token 上限，再调任何模型（折叠、路由、请专家都在后面）——超了的回合一个点都不扣
-            $budget = app(\App\Domain\Generation\SessionService::class)->turnBudget($session);
+            // E3：问发布状态不调模型，额度用完也要能答
+            $free = $this->action === self::ACTION_CHAT && PublishChat::asks($session, $this->text) !== null;
+            $budget = $free ? ['status' => 'ok'] : app(\App\Domain\Generation\SessionService::class)->turnBudget($session);
             // 用户选的模型 / 深度思考只在这一次任务里生效，跑完还原（worker 常驻）
             $result = TurnContext::run($turn, function (TurnStream $turn) use ($session, $chat, $proposals, $budget): array {
                 if ($budget['status'] === 'exhausted') {
@@ -208,6 +211,13 @@ class RunChatJob implements ShouldQueue
 
     private function chat(TurnStream $turn, AiGenSession $session, ChatService $chat, ProposalService $proposals): array
     {
+        // E3：说的是发布这件事：程序直接答，不摆「我需要分析…」、不等附件、不请专家
+        if (PublishChat::asks($session, $this->text) !== null) {
+            $turn->status('chat', '正在查看发布状态');
+
+            return $chat->chat($session, $this->text, $this->selection, $this->userId);
+        }
+
         // F3：目录阶段（还没生成）只排目录。增删改名不调模型，只出一行进度；其它话也不开深度思考
         if (OutlineEdit::stageFits($session, $outlineBp = app(BlueprintRepository::class)->latest($session))) {
             if ($proposals->pending($session) === null && OutlineEdit::parse($this->text, $outlineBp) !== null) {

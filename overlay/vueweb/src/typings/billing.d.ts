@@ -24,7 +24,7 @@ declare namespace Api {
     type SubscriptionStatus = 'ACTIVE' | 'TRIAL' | 'GRACE' | 'EXPIRED' | 'FROZEN' | string;
     type CompanyRole = 'super_admin' | 'admin' | 'member';
     type QuoteType = 'NEW' | 'RENEW' | 'UPGRADE' | 'DOWNGRADE' | 'PACK';
-    type PayChannel = 'BALANCE' | 'BANK_TRANSFER' | 'WECHAT_PAY' | 'ALIPAY' | 'ADMIN_CREDIT';
+    type PayChannel = 'BALANCE' | 'BANK_TRANSFER' | 'WECHAT_PAY' | 'ALIPAY' | 'HUIFU' | 'ADMIN_CREDIT';
     type OveragePolicy = 'STOP' | 'BALANCE';
 
     /** 契约 §5.1 的错误码 */

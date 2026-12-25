@@ -30,6 +30,7 @@ class Jdy2AdminRightsCompanyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['jdy2.peer_account_guard' => true, 'jdy2.admin_first_login_guard' => true]);
         config(['tenant.app_db_enabled' => false, 'services.internal.token' => 'itok', 'jdy2.internal_write_guard' => 'enforce', 'services.users.base_url' => 'http://users.test',
             'database.connections.'.self::C => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => false]]);
         DB::purge(self::C);
@@ -182,5 +183,46 @@ class Jdy2AdminRightsCompanyTest extends TestCase
         $this->json($method, '/api/v1/'.$path, [])->assertStatus(403)->assertJsonPath('code', 'INTERNAL_TOKEN_REQUIRED');
         $r = $this->withHeaders(['X-Internal-Service-Token' => 'itok'])->json($method, '/api/v1/'.$path, []);
         $this->assertNotSame('INTERNAL_TOKEN_REQUIRED', $r->json('code'));
+    }
+
+    /** @return array<string, array{0: bool, 1: bool, 2: int, 3: string, 4: int, 5: array<string, mixed>, 6: bool}> 开关一、开关二、谁、做什么、对谁、内容、拦不拦 */
+    public static function switches(): array
+    {
+        $m = ['mobile' => '13900000999'];
+        $f = ['member_status' => 'frozen'];
+
+        return [
+            '都关：管理员改同级手机号，照旧' => [false, false, 3, 'PATCH', 40, $m, false],
+            '都关：管理员冻结同级，照旧' => [false, false, 3, 'PATCH', 40, $f, false],
+            '都关：管理员移除同级，照旧' => [false, false, 3, 'DELETE', 40, [], false],
+            '都关：超管调整创建人以外的超管，照旧' => [false, false, 1, 'PATCH', 20, ['permission_level' => 'admin'], false],
+            '都关：不能改超管手机号' => [false, false, 3, 'PATCH', 20, $m, true],
+            '都关：不能冻结超管' => [false, false, 3, 'PATCH', 20, $f, true],
+            '只开二：不能改没登录过的同级手机号' => [false, true, 3, 'PATCH', 40, $m, true],
+            '只开二：冻结同级不受影响' => [false, true, 3, 'PATCH', 40, $f, false],
+            '只开二：移除同级不受影响' => [false, true, 3, 'DELETE', 40, [], false],
+            '只开二：超管可以改管理员手机号' => [false, true, 2, 'PATCH', 40, $m, false],
+            '只开二：管理员可以改员工手机号' => [false, true, 3, 'PATCH', 50, $m, false],
+            '只开二：改自己不受影响' => [false, true, 3, 'PATCH', 30, $m, false],
+            '只开一：不能冻结同级' => [true, false, 3, 'PATCH', 40, $f, true],
+            '只开一：不能移除同级' => [true, false, 3, 'DELETE', 40, [], true],
+            '只开一：创建人可以管别的超管' => [true, false, 1, 'PATCH', 20, $f, false],
+            '只开一：超管不能冻结别的超管' => [true, false, 2, 'PATCH', 10, $f, true],
+            '只开一：管理员可以冻结员工' => [true, false, 3, 'PATCH', 50, $f, false],
+        ];
+    }
+
+    /** 只看守卫自己拦没拦（checkers 直接调 check()），不受后面控制器的影响 */
+    #[DataProvider('switches')]
+    public function test_switches(bool $peer, bool $first, int $operator, string $method, int $target, array $body, bool $denied): void
+    {
+        config(['jdy2.peer_account_guard' => $peer, 'jdy2.admin_first_login_guard' => $first]);
+        $this->mock(\App\Domain\Org\UsersServiceClient::class, fn ($m) => $m->shouldReceive('batchProfiles')->andReturnUsing(
+            static fn (array $ids): array => array_fill_keys($ids, ['mobile' => '13800000000', 'member_status' => 'active'])));
+        $request = \Illuminate\Http\Request::create('/api/v1/org/members/'.$target, $method, $body);
+        $removed = 0;
+        $result = (new \ReflectionMethod(\App\Http\Middleware\Jdy2OrgGuard::class, 'check'))
+            ->invokeArgs(app(\App\Http\Middleware\Jdy2OrgGuard::class), [$request, $this->company, $operator, &$removed]);
+        $this->assertSame($denied, $result !== null, (string) $result?->getContent());
     }
 }

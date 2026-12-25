@@ -45,6 +45,9 @@ type PageResult = {
 };
 
 let pageImpl: () => Promise<PageResult> = async () => ({ items: [], total: 0 });
+let queryImpl: () => Promise<{ items: Array<Record<string, unknown>> }> = async () => ({
+  items: [],
+});
 
 const apiMock = {
   async getFormDesignerDisplayFields() {
@@ -52,6 +55,9 @@ const apiMock = {
   },
   getFormInstancePage() {
     return pageImpl();
+  },
+  queryFormInstances() {
+    return queryImpl();
   },
   async getFormInstanceDetail() {
     return {
@@ -283,7 +289,13 @@ test('refreshing one linkage does not clear another unmatched linkage', async ()
   assert.equal(model.field_other_num, 888);
 });
 
-test('an incomplete candidate page preserves the previous value unless a match is found', async () => {
+test('an incomplete candidate page asks the server and preserves the value only on failure', async (t) => {
+  t.after(() => {
+    queryImpl = async () => ({ items: [] });
+  });
+  queryImpl = async () => {
+    throw new Error('query failed');
+  };
   const fields = [textField(), numberField()];
   const model = { field_text: 'older record', field_num: 1102 };
   pageImpl = async () => ({
@@ -292,20 +304,28 @@ test('an incomplete candidate page preserves the previous value unless a match i
     pagination: { total: 101, last_page: 2 },
   });
 
-  await runtime.applyDefaultLinkagesToRuntimeModel(fields, model);
+  await assert.rejects(runtime.applyDefaultLinkagesToRuntimeModel(fields, model), /query failed/);
   assert.equal(model.field_num, 1102);
+
+  queryImpl = async () => ({ items: [record('older record', 55)] });
+  await runtime.applyDefaultLinkagesToRuntimeModel(fields, model);
+  assert.equal(model.field_num, 55);
 
   model.field_text = 'newer record';
   await runtime.applyDefaultLinkagesToRuntimeModel(fields, model);
   assert.equal(model.field_num, 7);
 });
 
-test('the subform detail limit does not turn an incomplete search into a clear', async (t) => {
+test('rows beyond the subform detail limit are looked up on the server', async (t) => {
+  queryImpl = async () => ({
+    items: [{ root_values: {}, subform_values: { source_subform: [{ num: 66 }] } }],
+  });
   const sourceNumber = displayItems.find((item) => item.field_id === 'source_num');
   assert.ok(sourceNumber);
   sourceNumber.subform_field_id = 'source_subform';
   t.after(() => {
     delete sourceNumber.subform_field_id;
+    queryImpl = async () => ({ items: [] });
   });
   pageImpl = async () => ({
     items: Array.from({ length: 31 }, () => record('other', 0)),
@@ -314,7 +334,7 @@ test('the subform detail limit does not turn an incomplete search into a clear',
   });
   const model = { field_text: 'older record', field_num: 1102 };
   await runtime.applyDefaultLinkagesToRuntimeModel([textField(), numberField()], model);
-  assert.equal(model.field_num, 1102);
+  assert.equal(model.field_num, 66);
 });
 
 test('a failed source subform detail request preserves the previous value', async (t) => {

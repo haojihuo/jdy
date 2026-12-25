@@ -74,6 +74,19 @@ class ScanResolveServiceTest {
     }
 
     @Test
+    void frozenCompanyScanIsGone() {
+        CompanyHoldClient hold = org.mockito.Mockito.mock(CompanyHoldClient.class);
+        when(hold.isHeld(1L)).thenReturn(true);
+        service.setCompanyHold(hold);
+        when(shortCodeRouteRepository.find("abc123")).thenReturn(new ShortCodeRoute("abc123", 1L, 100L));
+
+        ResponseEntity<String> response = service.resolve("abc123", request);
+
+        assertEquals(HttpStatus.GONE, response.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(qrCodeMapper, qrConfigMapper, scanLogService);
+    }
+
+    @Test
     void successLogFailureDoesNotBreakScanResponse() {
         QrCode code = activeCode(100L, 10L, "abc123");
         QrConfig config = enabledConfig(10L);
@@ -108,6 +121,20 @@ class ScanResolveServiceTest {
         assertTrue(response.getBody().contains("配置已停用"));
         verify(scanLogService).recordFailure(
                 eq(100L), eq(10L), eq("CONFIG_DISABLED"), anyString(), eq(request), anyInt());
+    }
+
+    @Test
+    void lockedModuleIsRefusedEvenWhenEnabled() {
+        com.qrstudio.market.QrModuleLock lock = org.mockito.Mockito.mock(com.qrstudio.market.QrModuleLock.class);
+        doThrow(new com.qrstudio.common.ApiException(HttpStatus.FORBIDDEN, "MODULE_LOCKED", "还没有开通")).when(lock).assertOpen(10L);
+        service.setModuleLock(lock);
+        QrCode code = activeCode(100L, 10L, "abc123");
+        when(shortCodeRouteRepository.find("abc123")).thenReturn(new ShortCodeRoute("abc123", 1L, 100L));
+        when(qrCodeMapper.selectById(100L)).thenReturn(code);
+        when(qrConfigMapper.selectById(10L)).thenReturn(enabledConfig(10L));
+
+        assertEquals(HttpStatus.FORBIDDEN, service.resolve("abc123", request).getStatusCode());
+        verify(scanLogService).recordFailure(eq(100L), eq(10L), eq("MODULE_LOCKED"), anyString(), eq(request), anyInt());
     }
 
     @Test

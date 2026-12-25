@@ -31,7 +31,9 @@ return [
             'items' => [
                 'platform-manage_customer-center',
                 'platform-manage_support-view', // Y3 代查看
+                'platform-manage_data-release', // 到期与数据释放（product/67）
                 'platform-manage_customer-manage',
+                'platform-manage_system-trash',
                 'platform-manage_contract-list',
                 'platform-manage_enterprise-audit',
             ],

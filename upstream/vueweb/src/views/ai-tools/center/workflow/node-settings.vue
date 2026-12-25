@@ -12,6 +12,7 @@ import SettingsTransform from './settings-transform.vue';
 import SettingsEnd from './settings-end.vue';
 import RunSteps from './run-steps.vue';
 import { WF_DEFAULT_LIMITS, WF_NODE_METAS, type WfContext, type WfProblem, nodeVars, varGroups } from './model';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 画布右侧的节点设置：顶部是名称和这个节点还差什么，下面按节点种类给不同的设置；
@@ -109,7 +110,7 @@ function labelOf(nodeId: string, key: string): string {
       <div v-if="node.type === 'start'" class="ns-sections">
         <section class="ns-sec">
           <h4 class="ns-sec__title">
-            工具的输入
+            {{ extName.tool }}的输入
             <button type="button" class="atx-link ns-sec__link" @click="emit('goto-params')">去修改</button>
           </h4>
           <ul v-if="ctx.inputs.length" class="ns-vars">

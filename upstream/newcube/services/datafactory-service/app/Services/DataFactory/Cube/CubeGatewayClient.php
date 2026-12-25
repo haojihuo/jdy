@@ -30,6 +30,29 @@ final class CubeGatewayClient
     }
 
     /**
+     * jdy2-close: states —— 这个系统不能再当来源时返回原因；能用返回 null。company-service 还没有这个接口时当作能用。
+     */
+    public function shutReason(int $companyId, int $systemId): ?string
+    {
+        try {
+            $s = $this->getJson($this->companyUrl().'/api/v1/internal/jdy2/system-apps/states', $companyId, [], (int) config('datafactory.company_timeout', 5), 'cube.states');
+        } catch (RuntimeException $e) {
+            if (str_contains($e->getMessage(), '404')) {
+                return null;
+            }
+            throw $e;
+        }
+        $name = (string) ($s['names'][$systemId] ?? '');
+        $name = $name === '' ? "#{$systemId}" : "「{$name}」";
+
+        return match (true) {
+            in_array($systemId, (array) ($s['gone'] ?? []), true) => "来源系统{$name}已删除，这次没有更新，仍保留上一次的结果",
+            in_array($systemId, (array) ($s['closed'] ?? []), true) => "来源系统{$name}已关闭，这次没有更新，仍保留上一次的结果",
+            default => null,
+        };
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getApp(int $companyId, int $systemId): ?array

@@ -43,6 +43,10 @@ final class PackageExportHandler extends MarketHandler
         if (in_array($kind, ['template.approval', 'template.print', 'template.dataflow'], true) && ! preg_match('/^col:\d+$/', (string) ($payload['anchor'] ?? ''))) {
             throw new InstallerException('VALIDATION_FAILED', '模板要指定锚点表单 anchor=col:<id>', 422, ['errors' => ['anchor' => ['col:<id>']]]);
         }
+        // 市场那边还没有「选哪个小工具」这一步，单独上架打出来的是空包，买到的人什么都装不上
+        if ($kind === 'ai_tool' && array_filter((array) ($payload['adapter_options']['ai_tools'] ?? []), static fn ($id): bool => (int) $id > 0) === []) {
+            throw new InstallerException('TOOL_NOT_SELECTED', '现在还不能单独上架一个小工具，请把它挂到表单上，跟着系统一起上架', 422);
+        }
         if (! preg_match('/^[A-Za-z0-9_.-]{1,128}$/', (string) ($payload['package']['id'] ?? ''))) {
             throw new InstallerException('VALIDATION_FAILED', '缺少商品编码 package.id', 422, ['errors' => ['package.id' => ['必填']]]);
         }

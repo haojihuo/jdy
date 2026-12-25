@@ -378,8 +378,6 @@ declare namespace Api {
       buyer_industry?: string | null;
       buyer_scale?: string | null;
       buyer_region?: string | null;
-      /** 买家的脱敏代号 */
-      buyer_ref?: string | null;
       paid_at?: string | null;
       delivered_at?: string | null;
       [k: string]: any;

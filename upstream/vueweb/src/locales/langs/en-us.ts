@@ -46,7 +46,7 @@ const local: App.I18n.Schema = {
     updateSuccess: 'Update Success',
     userCenter: 'User Center',
     adminBackend: 'Admin Backend',
-    wechatService: 'WeChat Service',
+    wechatService: 'Mobile Access',
     enterpriseCert: 'Enterprise Certification',
     changePassword: 'Change Password',
     yesOrNo: {
@@ -222,7 +222,7 @@ const local: App.I18n.Schema = {
     'user-center': 'User Center',
     'user-center_personal-center': 'User Center',
     'user-center_admin-backend': 'Admin Backend',
-    'user-center_wechat-service': 'WeChat Service',
+    'user-center_wechat-service': 'Mobile Access',
     'user-center_enterprise-cert': 'Enterprise Certification',
     'user-center_change-password': 'Change Password',
     exception: 'Exception',
@@ -266,7 +266,7 @@ const local: App.I18n.Schema = {
         createCompanyNameRequired: 'Please enter a company name',
         createCompanyNameInvalid:
           'Company name format is invalid. Please enter a valid company name',
-        createCompanyNameTooLong: 'Company name cannot exceed 255 characters',
+        createCompanyNameTooLong: 'Company name cannot exceed 128 characters',
         createAndLogin: 'Create and sign in',
         createCompany: 'Create company',
         provisionNotReady:

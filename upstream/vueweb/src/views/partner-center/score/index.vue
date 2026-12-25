@@ -315,7 +315,7 @@ watch(
     <ElCard shadow="never">
       <div class="head">
         <div>
-          <div class="title">我的评分</div>
+          <div class="title">评分与投诉</div>
           <div class="sub">分数只给你和平台看；企业端只看到标签、星级和客观指标区间。</div>
         </div>
         <div class="head-right">

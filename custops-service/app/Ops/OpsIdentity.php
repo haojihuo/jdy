@@ -21,8 +21,8 @@ use Throwable;
  *       POST /api/v1/internal/ops/2fa/check {token, user_id}    → data: {valid, staff_id}
  *
  * 规则：
- *   - 员工号：网关头 > ops-service；都没有 → null，只影响单子上显示的员工号；放行审核另由 Support/StaffReview 查员工对照表，查不到就拒绝。
- *   - 同一人：Jdy2\OpsClient\SameStaff（Y1 的 packages/jdy-ops-client），再加 staff_id 相同；查不到员工身份的一律拒绝，见 Support/StaffReview。
+ *   - 员工号：网关头 > ops-service；都没有 → null，按 user_id 认人（兼容现状，F2）。
+ *   - 同一人：Jdy2\OpsClient\SameStaff（Y1 的 packages/jdy-ops-client，autoload 没刷新时退回 user_id 比较），再加 staff_id 相同。
  *   - 权限点（F3 三档，custops_ops.rbac，跟网关 JDY2_OPS_RBAC_ENFORCE 一致）：off 不判；shadow 判了只记日志；on 不满足 403 OPS_FORBIDDEN、
  *     问不到 ops-service 503 OPS_UNAVAILABLE（fail-closed）。网关 ops.perm 已按路径判过一次，这里是第二道（直连 custops 也绕不过）。
  *   - 二次验证（F4，custops_ops.require_2fa）：L3 的发起与复核都要。网关 X-Ops-Verified: 1 → 过；否则请求体 verify_token

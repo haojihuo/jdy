@@ -10,7 +10,7 @@
  *                                                        顶栏点「绑定公众号」时切回第一个页签
  *   views/user-center/wechat-service/wechat-config/page.vue
  *                                                        后台不再回传密码：留空 = 不变；换了 AppID 必须重填密码；
- *                                                        消息模板、令牌改为选填；AppID / AppSecret 的叫法和微信后台一致
+ *                                                        消息模板、令牌改为选填；AppID / AppSecret 的叫法和微信开发者平台一致，并写明去哪里拿
  *   service/api/weixin.ts                                WeixinConfigDto 加 appsecret_set，appsecret 改为可不返回
  * 引用的新文件（overlay 直接复制）：components/mobile-entry/**、views/user-center/wechat-service/mobile-entry/**、service/api/weixin-bind.ts。
  */
@@ -148,14 +148,14 @@ export default function weixinBindFrontendPatches(ctx) {
       ');',
       '',
       'const formRules: FormRules<WechatConfigForm> = {',
-      "  appId: [{ required: true, message: '请填写开发者ID(AppID)', trigger: 'blur' }],",
+      "  appId: [{ required: true, message: '请填写 AppID', trigger: 'blur' }],",
       '  appSecret: [',
       '    {',
       '      validator: (_rule, value, callback) => {',
       "        if (String(value ?? '').trim() || keepSecret.value) callback();",
       '        else if (snapshot.value?.appsecret_set) {',
-      "          callback(new Error('换了开发者ID(AppID)，开发者密码也要重新填'));",
-      "        } else callback(new Error('请填写开发者密码(AppSecret)'));",
+      "          callback(new Error('换了 AppID，AppSecret 也要重新填'));",
+      "        } else callback(new Error('请填写 AppSecret'));",
       '      },',
       "      trigger: 'blur',",
       '    },',
@@ -236,16 +236,16 @@ export default function weixinBindFrontendPatches(ctx) {
       '',
     ),
     replacement: L(
-      '      <!-- jdy2-wxbind: config fields 叫法和微信后台一致；只有开发者ID和密码必填 -->',
+      '      <!-- jdy2-wxbind: config fields 叫法和微信开发者平台一致；只有 AppID 和 AppSecret 必填 -->',
       '      <ElFormItem label="令牌(Token)" prop="token">',
       '        <ElInput v-model="form.token" placeholder="选填，接收公众号消息时才用" />',
       '      </ElFormItem>',
       '',
-      '      <ElFormItem label="开发者ID(AppID)" prop="appId" required>',
+      '      <ElFormItem label="AppID" prop="appId" required>',
       '        <ElInput v-model="form.appId" placeholder="wx 开头的 18 位" />',
       '      </ElFormItem>',
       '',
-      '      <ElFormItem label="开发者密码(AppSecret)" prop="appSecret" :required="!keepSecret">',
+      '      <ElFormItem label="AppSecret" prop="appSecret" :required="!keepSecret">',
       '        <ElInput',
       '          v-model="form.appSecret"',
       '          :placeholder="keepSecret ? \'已经保存过，不改就留空\' : \'32 位字母和数字\'"',
@@ -260,6 +260,25 @@ export default function weixinBindFrontendPatches(ctx) {
       '',
     ),
     expect: 1,
+  });
+  patch({
+    file: config,
+    marker: 'jdy2-wxbind: where tip',
+    anchor: '      <ElFormItem :label="t.templateId" prop="messageTemplateId">\n',
+    before: true,
+    insert: L(
+      '      <!-- jdy2-wxbind: where tip 去哪里拿 -->',
+      '      <ElFormItem label=" ">',
+      '        <ElAlert',
+      '          type="info"',
+      '          :closable="false"',
+      '          show-icon',
+      '          title="AppID 和 AppSecret 在微信开发者平台（developers.weixin.qq.com）的「我的业务 → 服务号 → 基础信息」里。第一次弄的话，建议回到「手机端入口」点「开始绑定公众号」，有图一步一步带着做。"',
+      '        />',
+      '      </ElFormItem>',
+      '',
+      '',
+    ),
   });
   patchReplaceAll({
     file: config,
@@ -284,7 +303,7 @@ export default function weixinBindFrontendPatches(ctx) {
       '    applyConfig(dto);',
       '    if (credentialsChanged) {',
       '      ElMessage.warning({',
-      "        message: '已保存。开发者信息变了，请到「手机端入口」接着绑定，重新检查一遍',",
+      "        message: '已保存。AppID 或 AppSecret 变了，请到「手机端入口」接着绑定，重新检查一遍',",
       '        duration: 8000,',
       '      });',
       '    } else ElMessage.success(t.saveOk);',

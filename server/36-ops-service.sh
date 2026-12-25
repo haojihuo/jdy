@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 36：平台员工与权限 ops-service（平台后台第三波 Y1；契约 product/24 F1–F5，发布稿 product/admin-handoff/Y1-权限点.md，交接单 Y1.md）
 #     —— /opt/jdy2/ops-service、库 jdy2_ops（账号 jdy2_ops，只对本库）、池 jdy2-ops、127.0.0.1:9222、
-#        定时任务 /etc/cron.d/jdy2-ops（每分钟 schedule:run：每分钟重写员工映射 /opt/jdy2/run/ops/staff-map.json）。幂等，可反复跑。
+#        定时任务 /etc/cron.d/jdy2-ops（每分钟 schedule:run：每 5 分钟重写员工映射 /opt/jdy2/run/ops/staff-map.json）。幂等，可反复跑。
 #     用法：bash 36-ops-service.sh             整套
 #           bash 36-ops-service.sh --dry-run   什么都不写，只列出会做什么（口令只报有没有，不打印值）
 #           bash 36-ops-service.sh selftest    只做第 8 节的健康检查和自检（不改任何东西）
@@ -48,7 +48,7 @@ if [[ ! -f "$OPS_ROOT/artisan" ]]; then
   if (( MKT_DRY )); then warn "[dry-run] 缺 $OPS_ROOT（真跑前先同步代码）；下面按「全新部署」列计划"
   else die "缺 $OPS_ROOT（先 push-dir 或 sync-src.sh ops-service）"; fi
 fi
-[[ -d "$JDY2_ROOT/packages/jdy-ops-client" ]] || warn "缺 $JDY2_ROOT/packages/jdy-ops-client（各服务认不出员工，双人审核会一律被拒）"
+[[ -d "$JDY2_ROOT/packages/jdy-ops-client" ]] || warn "缺 $JDY2_ROOT/packages/jdy-ops-client（各服务「同一员工不能自审」会退回按 user_id 比较）"
 
 curl_tok() {   # curl_tok <头名> <口令> <其余 curl 参数...>：输出状态码；口令只进 600 临时文件
   local name=$1 tok=$2 hdr code; shift 2
@@ -88,15 +88,7 @@ selftest() {
   [[ "$code" == 200 ]] || { warn "staff/check 不是 200"; rc=1; }
   n=$(mysql_root -N -e "SELECT COUNT(*) FROM \`$OPS_DB\`.ops_staff s JOIN \`$OPS_DB\`.ops_staff_roles sr ON sr.staff_id=s.id JOIN \`$OPS_DB\`.ops_roles r ON r.id=sr.role_id WHERE r.code='super_admin' AND s.status='active'" || echo '?')
   log "在职超级管理员员工：$n 位"
-  if ! [[ "$n" =~ ^[1-9][0-9]*$ ]]; then
-    # 全新安装：账号库里一个用户都没有时，超管还没注册，不算没过（超管首次登录时 ops-service 会自动登记）
-    nu=$(mysql_root -N -e "SELECT COUNT(*) FROM \`${DB_PREFIX}newcube_users\`.users" 2>/dev/null || echo '?')
-    if [[ "$nu" == 0 ]]; then
-      warn "还没有任何用户（全新安装）：超管注册并登录一次后自动登记为员工，届时再跑 bash ./36-ops-service.sh selftest"
-    else
-      warn "没有在职的超级管理员员工（先确认平台企业有 super_admin，再重跑本脚本；或让超管登录一次自动登记）"; rc=1
-    fi
-  fi
+  [[ "$n" =~ ^[1-9][0-9]*$ ]] || { warn "没有在职的超级管理员员工（先确认平台企业有 super_admin，再重跑本脚本；或让超管登录一次自动登记）"; rc=1; }
   if [[ -f "$OPS_MAP" ]]; then log "员工映射：$OPS_MAP（$(stat -c '%a %U' "$OPS_MAP" 2>/dev/null)）"
   else warn "没有 $OPS_MAP（各服务「同一员工不能自审」退回按 user_id 比较）"; rc=1; fi
   if [[ -f "$GW_ENV" ]]; then
@@ -127,10 +119,6 @@ fi
 mkt_conf_secret JDY2_OPS_GATEWAY_TOKEN 32
 mkt_conf_secret JDY2_OPS_INTERNAL_TOKEN 32
 mkt_conf_secret JDY2_OPS_VERIFY_SECRET 32
-# R18 / S13-2：员工证件摘要密钥。只在 ops-service；多机同一把（任务机生成，密钥包带过去）。丢了或换了，所有员工要重新登记证件
-mkt_conf_secret JDY2_OPS_IDENTITY_KEY 32
-# R18 / S13-2：平台超管缺省不再自动登记成员工（全平台没有在职超管时例外）。要回到旧行为在 jdy2.conf 写 true
-mkt_conf_default JDY2_OPS_AUTO_ENROLL_SUPER false
 mkt_conf_secret JDY2_OPS_DB_PASS 24
 mkt_conf_default JDY2_OPS_RBAC_ENFORCE shadow
 mkt_conf_default JDY2_OPS_STEPUP_ENFORCE shadow
@@ -139,8 +127,8 @@ case "${JDY2_OPS_RBAC_ENFORCE:-shadow}" in off|shadow|on) ;; *) die "JDY2_OPS_RB
 case "${JDY2_OPS_STEPUP_ENFORCE:-shadow}" in off|shadow|on) ;; *) die "JDY2_OPS_STEPUP_ENFORCE 只能是 off / shadow / on" ;; esac
 # 三把口令互不相同，也不能和别的服务口令相同（否则别处泄露就能冒充网关 / 伪造 2FA 凭证）
 if (( ! MKT_DRY )); then
-  for k in JDY2_OPS_GATEWAY_TOKEN JDY2_OPS_INTERNAL_TOKEN JDY2_OPS_VERIFY_SECRET JDY2_OPS_IDENTITY_KEY; do
-    for o in JDY2_OPS_GATEWAY_TOKEN JDY2_OPS_INTERNAL_TOKEN JDY2_OPS_VERIFY_SECRET JDY2_OPS_IDENTITY_KEY JDY2_INTERNAL_SERVICE_TOKEN JDY2_BILLING_INTERNAL_TOKEN \
+  for k in JDY2_OPS_GATEWAY_TOKEN JDY2_OPS_INTERNAL_TOKEN JDY2_OPS_VERIFY_SECRET; do
+    for o in JDY2_OPS_GATEWAY_TOKEN JDY2_OPS_INTERNAL_TOKEN JDY2_OPS_VERIFY_SECRET JDY2_INTERNAL_SERVICE_TOKEN JDY2_BILLING_INTERNAL_TOKEN \
              JDY2_PARTNER_INTERNAL_TOKEN JDY2_MARKET_INTERNAL_TOKEN JDY2_AI_INTERNAL_TOKEN JDY2_GATEWAY_INTERNAL_TOKEN JDY2_LOG_INTERNAL_TOKEN \
              JDY2_CUSTOPS_GATEWAY_TOKEN JDY2_CUSTOMER_STATS_TOKEN; do
       [[ "$k" == "$o" || -z "${!o:-}" || "${!k}" != "${!o}" ]] || die "$k 不能和 $o 相同"
@@ -201,13 +189,8 @@ mkt_env "$f" OPS_INTERNAL_TOKEN "$JDY2_OPS_INTERNAL_TOKEN"
 mkt_env "$f" OPS_VERIFY_SECRET "$JDY2_OPS_VERIFY_SECRET"
 mkt_env "$f" OPS_STEPUP_ENFORCE on          # ops-service 自己的 L3 接口（授角色、复核、重置 2FA）始终要凭证
 mkt_env "$f" OPS_PLATFORM_COMPANY_IDS "${JDY2_PLATFORM_COMPANY_ID:-1}"
-mkt_env "$f" OPS_AUTO_ENROLL_SUPER "${JDY2_OPS_AUTO_ENROLL_SUPER:-false}"
-mkt_env "$f" OPS_IDENTITY_KEY "$JDY2_OPS_IDENTITY_KEY"
+mkt_env "$f" OPS_AUTO_ENROLL_SUPER true
 mkt_env "$f" OPS_STAFF_MAP_PATH "$OPS_MAP"
-# FD8 F2：「添加员工」核对平台企业成员（users-service /api/v1/users/batch，服务间口令同 users 的 INTERNAL_SERVICE_TOKEN）
-mkt_env "$f" OPS_USERS_URL "$(svc_url users 9206)"
-mkt_env "$f" OPS_USERS_TOKEN "${JDY2_INTERNAL_SERVICE_TOKEN:-}"
-[[ -n "${JDY2_INTERNAL_SERVICE_TOKEN:-}" ]] || warn "jdy2.conf 没有 JDY2_INTERNAL_SERVICE_TOKEN：「添加员工」会因核对不了平台企业成员而拒绝（先跑 03-backend.sh）"
 mkt_env "$f" LOG_SERVICE_URL "$(svc_url log "${JDY2_LOG_PORT:-9231}")"
 mkt_env "$f" LOG_INTERNAL_TOKEN "${JDY2_LOG_TOKEN_OPS:-${JDY2_LOG_INTERNAL_TOKEN:-}}"
 [[ -n "${JDY2_LOG_TOKEN_OPS:-}" || -z "${JDY2_LOG_INTERNAL_TOKEN:-}" ]] || warn "jdy2.conf 没有 JDY2_LOG_TOKEN_OPS：审计暂用共享口令——先 bash $JDY2_BIN/31-log-service.sh issue-token ops 再重跑本脚本"
@@ -340,7 +323,7 @@ fi
 runner="$JDY2_BIN/ops-task.sh"
 mkt_put "$runner" 755 root:root <<EOF
 #!/usr/bin/env bash
-# jdy2：平台员工与权限定时任务（每分钟重写员工映射，超过 30 分钟没更新各服务会拒绝双审）。由 /etc/cron.d/jdy2-ops 以 $RUN_USER 身份每分钟拉起；由 36-ops-service.sh 生成，别手改。
+# jdy2：平台员工与权限定时任务（每 5 分钟重写员工映射）。由 /etc/cron.d/jdy2-ops 以 $RUN_USER 身份每分钟拉起；由 36-ops-service.sh 生成，别手改。
 exec 9>>$JDY2_ROOT/run/ops-schedule.lock || exit 1
 flock -n 9 || exit 0
 cd $OPS_ROOT || exit 1
@@ -368,8 +351,6 @@ if [[ -f "$GW_ENV" ]]; then
   mkt_env "$GW_ENV" JDY2_OPS_RBAC_ENFORCE "${JDY2_OPS_RBAC_ENFORCE:-shadow}"
   mkt_env "$GW_ENV" JDY2_OPS_STEPUP_ENFORCE "${JDY2_OPS_STEPUP_ENFORCE:-shadow}"
   mkt_env "$GW_ENV" JDY2_OPS_STAFF_MAP "$OPS_MAP"
-  # R18：资金审核岗成员只能由能批退款的人维护（jdy2_ops_perm.php），岗位编码要和 partner 同值
-  mkt_env "$GW_ENV" JDY2_PARTNER_DUAL_REVIEW_POST "${JDY2_PARTNER_DUAL_REVIEW_POST:-PARTNER_REVIEW}"
   (( MKT_DRY )) || { chmod 640 "$GW_ENV"; chown root:$RUN_GROUP "$GW_ENV"; }
   [[ -f "$JDY2_BE/backend/bootstrap/cache/config.php" ]] && warn "网关有配置缓存（bootstrap/cache/config.php）：这套部署不该开 config:cache，执行 php artisan config:clear"
   log "网关 .env：ATOMIC_OPS_URL / OPS_GATEWAY_TOKEN / OPS_VERIFY_SECRET / OPS_INTERNAL_TOKEN / JDY2_OPS_RBAC_ENFORCE=${JDY2_OPS_RBAC_ENFORCE:-shadow} / JDY2_OPS_STEPUP_ENFORCE=${JDY2_OPS_STEPUP_ENFORCE:-shadow}"

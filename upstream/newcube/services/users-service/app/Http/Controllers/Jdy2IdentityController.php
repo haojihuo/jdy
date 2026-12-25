@@ -7,6 +7,7 @@ use App\Models\UserCompany;
 use App\Support\Jdy2\DelegateBindGuard;
 use App\Support\Jdy2\GatewayAuthCache;
 use App\Support\Jdy2\MeContextCache;
+use App\Support\Jdy2\OaLogin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,18 @@ class Jdy2IdentityController extends Controller
         }
 
         return response()->json(['flags' => $flags]);
+    }
+
+    /**
+     * POST /api/v1/internal/jdy2/oa-login/revoke  {company_id, user_id?, forget?}（XG）
+     * company-service 在成员换绑、解绑、企业关自动登录时调：作废公众号自动登录签出的令牌；forget = 下次要重新输密码。
+     */
+    public function revokeOaLogin(Request $request): JsonResponse
+    {
+        $data = Validator::make($request->all(), ['company_id' => 'required|integer|min:1', 'user_id' => 'nullable|integer|min:1', 'forget' => 'nullable|boolean'])->validate();
+        $revoked = OaLogin::revoke((int) $data['company_id'], isset($data['user_id']) ? (int) $data['user_id'] : null, (bool) ($data['forget'] ?? false));
+
+        return response()->json(['ok' => true, 'tokens_revoked' => $revoked]);
     }
 
     /** 上游的 logout 只删当前这一枚 token，用户没有办法把其它设备踢下线 */

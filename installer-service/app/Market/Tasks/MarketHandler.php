@@ -7,13 +7,16 @@ use App\Market\Services\Installations;
 use App\Market\Services\InstallService;
 use App\Market\Support\MarketClient;
 use App\Market\Support\PackageRepository;
+use App\Market\Support\PlainError;
 use App\Support\InstallerException;
+use App\Support\SafeLog;
 use App\Tasks\TaskContext;
 use App\Tasks\TaskHandler;
 use App\Tasks\WritesCompany;
 use App\Tenant\TenantConnections;
 use App\Tenant\WriterFactory;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Jdy2\TenantKit\Reader\TenantReader;
 
 /**
@@ -75,12 +78,14 @@ abstract class MarketHandler implements TaskHandler, WritesCompany
         try {
             $out = $fn();
             DB::table('ins_task_steps')->where('task_id', $ctx->task->id)->where('step_key', mb_substr($key, 0, 64))
-                ->update(['status' => 'DONE', 'finished_at' => now(), 'detail_json' => is_array($out) ? mb_substr(json_encode(self::summary($out), JSON_UNESCAPED_UNICODE), 0, 60000) : null]);
+                ->update(['status' => 'DONE', 'finished_at' => now(), 'detail_json' => is_array($out) ? mb_substr(json_encode(PlainError::deep(self::summary($out)), JSON_UNESCAPED_UNICODE), 0, 60000) : null]);
 
             return $out;
         } catch (\Throwable $e) {
             DB::table('ins_task_steps')->where('task_id', $ctx->task->id)->where('step_key', mb_substr($key, 0, 64))
-                ->update(['status' => 'FAILED', 'finished_at' => now(), 'detail_json' => json_encode(['error' => mb_substr($e->getMessage(), 0, 500)], JSON_UNESCAPED_UNICODE)]);
+                ->update(['status' => 'FAILED', 'finished_at' => now(), 'detail_json' => json_encode(['error' => mb_substr(PlainError::say($e->getMessage()), 0, 500)], JSON_UNESCAPED_UNICODE)]);
+            // 有的处理器会把异常接住再报失败，出错的位置只有这里还知道
+            Log::warning('installer.step_failed', ['task_id' => $ctx->task->id, 'kind' => $ctx->task->kind, 'step' => mb_substr($key, 0, 64), 'exception' => $e]);
             throw $e;
         }
     }
@@ -114,6 +119,17 @@ abstract class MarketHandler implements TaskHandler, WritesCompany
     /** 任务结束：投事件并冲刷外发箱（market 不可用时留在外发箱，installer:market-events 兜底重投） */
     protected function done(TaskContext $ctx, string $status, array $result, ?string $event = null, array $fields = [], array $data = []): array
     {
+        // 给客户和市场看的不带程序原文和内部地址。服务日志里只留错误编码、任务号、出错的步骤：结果里可能有姓名、手机号
+        $raw = [$result, $data];
+        if ($status !== 'SUCCEEDED' || ($result['outcome'] ?? '') !== 'succeeded' || ($result['passed'] ?? true) !== true) {
+            [$result, $data] = PlainError::deep($raw);
+        }
+        if ([$result, $data] !== $raw) {
+            $code = (string) (is_scalar($result['error'] ?? null) ? $result['error'] : '');
+            Log::warning('installer.task_raw_error', ['task_id' => $ctx->task->id, 'kind' => $ctx->task->kind, 'code' => preg_match('/^[A-Z][A-Z0-9_]{1,63}$/', $code) ? $code : 'OTHER',
+                'step' => rescue(fn () => DB::table('ins_task_steps')->where('task_id', $ctx->task->id)->where('status', 'FAILED')->orderByDesc('finished_at')->value('step_key'), null, false),
+                'codes' => SafeLog::codes((string) json_encode($raw, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))]);
+        }
         if ($event !== null) {
             $this->market->emit($event, (int) $ctx->task->id, (int) ($ctx->task->payload['company_id'] ?? 0), $fields, $data);
         }

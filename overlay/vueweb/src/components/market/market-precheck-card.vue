@@ -5,6 +5,7 @@ import { ElButton, ElIcon, ElSkeleton } from 'element-plus';
 import { CircleCheckFilled, CircleCloseFilled, Refresh, WarningFilled } from '@element-plus/icons-vue';
 import { BILLING_DIALOG_CODES, type BillingDialogPayload, handleBillingError } from '@/components/billing/billing-guard';
 import { precheckMarketProduct } from '@/service/api/market';
+import MarketUsageTable from './market-usage-table.vue';
 import { marketErrorText } from './use-market-error';
 
 /**
@@ -42,6 +43,7 @@ const data = computed(() => props.result ?? own.value);
 const errors = computed(() => (data.value?.items ?? []).filter((i) => i.level === 'error'));
 const warns = computed(() => (data.value?.items ?? []).filter((i) => i.level !== 'error'));
 const ok = computed(() => Boolean(data.value?.ok));
+const usage = computed(() => (data.value?.usage?.rows?.length ? data.value.usage : null));
 
 const badgeText = computed(() => {
   if (loading.value) return '正在检查能否安装…';
@@ -113,10 +115,11 @@ defineExpose({ run });
     </header>
     <ElSkeleton v-if="loading && !data" :rows="2" animated />
     <p v-else-if="error" class="mpk__error">{{ error }}</p>
-    <ul v-else-if="data" class="mpk__list">
+    <MarketUsageTable v-if="usage && !error" :usage="usage" />
+    <ul v-if="data && !error" class="mpk__list">
       <li v-if="!data.items.length" class="is-ok">
         <ElIcon><CircleCheckFilled /></ElIcon>
-        <span>系统名额、表单数、功能开关、依赖都满足，可以直接安装</span>
+        <span>用量、功能和依赖都够，可以直接安装</span>
       </li>
       <li v-for="(i, idx) in data.items" :key="idx" :class="i.level === 'error' ? 'is-bad' : 'is-warn'">
         <ElIcon>

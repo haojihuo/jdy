@@ -30,11 +30,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // 企业 / 伙伴 / 平台端：按 (企业, 用户) 限流；内部调用按「调用方服务名 + 企业」限流，额度大得多
+        // 企业 / 伙伴 / 平台端：按 (企业, 用户) 限流；内部调用按调用方服务名限流，额度大得多
         RateLimiter::for('partner-api', fn (Request $r) => Limit::perMinute((int) config('partner.rate.api', 240))
             ->by('u:'.$r->attributes->get('company_id', 0).':'.$r->attributes->get('user_id', $r->ip())));
         RateLimiter::for('partner-internal', fn (Request $r) => Limit::perMinute((int) config('partner.rate.internal', 6000))
-            ->by('s:'.($r->attributes->get('service') ?: $r->ip()).':'.(int) ($r->headers->get('X-Company-Id') ?: $r->input('company_id', 0))));
+            ->by('s:'.($r->attributes->get('service') ?: $r->ip())));
 
         if ($this->app->runningInConsole()) {
             $this->commands($this->moduleCommands());

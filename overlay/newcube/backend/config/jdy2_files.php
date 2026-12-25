@@ -20,6 +20,9 @@ return [
     'access' => $mode('JDY2_GW_FILE_ACCESS', 'enforce'),
     'refs' => $mode('JDY2_GW_FILE_REFS', 'log'),
 
+    // 要不要给响应里的附件地址加短期签名。第一步只按编号拦人，不改任何返回内容；打开前 oss 出口、nginx、CDN、官网要先配好（S06-10）
+    'sign' => filter_var(env('JDY2_GW_FILE_SIGN', false), FILTER_VALIDATE_BOOL),
+
     // 地址签名的密钥：和 oss-service 必须一样；不写就用两边都有的 OSS_RAW_TOKEN 推出来
     'link_key' => trim((string) env('JDY2_OSS_LINK_KEY', '')),
     // 地址有效期（秒）。实际有效 ttl ～ ttl×1.25：同一时间段内签出来的地址一样，浏览器才能用缓存

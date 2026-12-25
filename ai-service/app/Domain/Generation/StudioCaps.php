@@ -69,7 +69,7 @@ class StudioCaps
         $no = static fn (string $reason, bool $canCreate = false): array => ['available' => false, 'can_create' => $canCreate, 'reason' => $reason];
 
         if (! (bool) config('ai_models.studio.ai_tools', true)) {
-            return $no('平台还没有开放 AI 小工具。');
+            return $no(ExtWords::of('平台还没有开放 AI 小工具。'));
         }
 
         $role ??= $this->role($companyId, $userId);
@@ -79,7 +79,7 @@ class StudioCaps
         }
 
         if (! $this->feature($companyId, $userId, 'f_ai_tools')) {
-            return $no('当前套餐不包含 AI 小工具。');
+            return $no(ExtWords::of('当前套餐不包含 AI 小工具。'));
         }
 
         // 只有企业共享且已发布的能挂到表单上（与 ToolCatalog 同一口径），私有工具挂上去别人用不了
@@ -92,7 +92,7 @@ class StudioCaps
 
         return $usable
             ? ['available' => true, 'can_create' => true, 'reason' => null]
-            : $no('企业还没有已发布的 AI 小工具。', true);
+            : $no(ExtWords::of('企业还没有已发布的 AI 小工具。'), true);
     }
 
     /** @return list<array{key: string, label: string, hint: string, deep_think: bool}> */

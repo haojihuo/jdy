@@ -352,7 +352,7 @@ class ApprovalRuntimeController extends Controller
         }
 
         return $this->guard(fn () => response()->json([
-            'items' => $this->runtime->listStatesByForms($companyId, (int) $validated['system_id'], $ids),
+            'items' => $this->runtime->listStatesByForms($companyId, (int) $validated['system_id'], $ids, (int) $request->headers->get('X-User-Id', 0)), // jdy2-xb: states viewer id
         ]));
     }
 
@@ -371,6 +371,9 @@ class ApprovalRuntimeController extends Controller
             'system_id' => 'required|integer|min:1',
             'form_instance_id' => 'required|string|max:64',
             'form_data' => 'required|array',
+            'resync' => 'sometimes|boolean',
+            'server_field_ids' => 'sometimes|array|max:2000', // jdy2-auto: server fields
+            'server_field_ids.*' => 'string|max:128',
         ]);
 
         return $this->guard(fn () => response()->json($this->runtime->syncFormData(
@@ -379,6 +382,8 @@ class ApprovalRuntimeController extends Controller
             (int) $validated['system_id'],
             (string) $validated['form_instance_id'],
             $validated['form_data'],
+            (bool) ($validated['resync'] ?? false), // jdy2-xb: resync
+            array_values((array) ($validated['server_field_ids'] ?? [])), // jdy2-auto: server fields
         )));
     }
 
@@ -436,10 +441,12 @@ class ApprovalRuntimeController extends Controller
             }
             report($e);
 
-            return response()->json([
-                'message' => 'approval runtime operation failed',
-                'error' => $msg,
-            ], 500);
+            // jdy2-xb: no internals (approval) —— 原文里有数据库语句，只进日志
+            if ($e instanceof \PDOException && preg_match('/deadlock|lock wait timeout/i', $msg) === 1) {
+                return response()->json(['message' => '有人正在处理同一张单子，请刷新后再试'], 409);
+            }
+
+            return response()->json(['message' => 'approval runtime operation failed'], 500);
         }
     }
 }

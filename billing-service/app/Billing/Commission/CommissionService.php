@@ -150,7 +150,7 @@ class CommissionService
             case 'NEW':
                 // 以前付过钱的订阅单（宽限 / 到期后重新买）算续费，否则是首购
                 $before = DB::table('orders')->where('company_id', $o->company_id)->where('id', '<>', $o->id)
-                    ->whereIn('type', ['NEW', 'RENEW', 'UPGRADE', 'DOWNGRADE'])->whereIn('status', ['PAID', 'REFUNDED'])
+                    ->whereIn('type', ['NEW', 'RENEW', 'UPGRADE', 'DOWNGRADE'])->where('status', 'PAID')
                     ->where(fn ($q) => $q->where('paid_at', '<', $o->paid_at)->orWhere(fn ($q2) => $q2->where('paid_at', $o->paid_at)->where('id', '<', $o->id)))
                     ->exists();
 

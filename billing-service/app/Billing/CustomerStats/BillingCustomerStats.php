@@ -53,7 +53,7 @@ class BillingCustomerStats
         $since = Carbon::now()->subMonths(12);
         $paid = DB::table('payments')->whereIn('company_id', $ids)->where('status', 'PAID')->where('paid_at', '>=', $since)
             ->groupBy('company_id')->selectRaw('company_id, SUM(amount_cents) AS s')->pluck('s', 'company_id');
-        $refunded = DB::table('refunds')->whereIn('company_id', $ids)->where('kind', '<>', 'ORDER')->where('status', 'APPROVED')
+        $refunded = DB::table('refunds')->whereIn('company_id', $ids)->where('status', 'APPROVED')
             ->where(fn ($q) => $q->where('reviewed_at', '>=', $since)->orWhere(fn ($w) => $w->whereNull('reviewed_at')->where('updated_at', '>=', $since)))
             ->groupBy('company_id')->selectRaw('company_id, SUM(amount_cents) AS s')->pluck('s', 'company_id');
         $stock = DB::table('stock_report_values')->whereIn('company_id', $ids)->whereIn('meter_key', self::RATIO_METERS)

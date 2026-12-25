@@ -96,6 +96,9 @@ class EnforceBillingFeatures
         $on = $features[$feature];
         if ($on === 0 || $on === '0' || $on === false) {
             [$name, $upgrade] = self::FEATURES[$feature];
+            if ($feature === 'f_ai_tools' && config('jdy2_enterprise_menu.ext_center') === true) {
+                $name = '扩展中心';
+            }
             $upgradeMap = $snap['feature_upgrade_to'] ?? null;
             if (is_array($upgradeMap) && is_string($upgradeMap[$feature] ?? null) && $upgradeMap[$feature] !== '') {
                 $upgrade = $upgradeMap[$feature];

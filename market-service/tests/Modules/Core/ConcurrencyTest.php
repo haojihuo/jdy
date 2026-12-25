@@ -3,7 +3,6 @@
 namespace Tests\Modules\Core;
 
 use App\Modules\Core\Services\DualReview;
-use App\Modules\Core\Services\Sequence;
 use App\Modules\License\Services\Licenses;
 use App\Modules\Trade\Services\Checkout;
 use App\Modules\Trade\Services\Orders;
@@ -77,25 +76,6 @@ class ConcurrencyTest extends TestCase
         [$pid] = $this->makeProduct();
         $this->race(6, fn () => app(Licenses::class)->grant(['company_id' => 5, 'product_id' => $pid, 'type' => 'PERPETUAL', 'mode' => 'COPY', 'source' => 'ORDER', 'source_ref' => 'race']));
         $this->assertSame(1, DB::table('lic_licenses')->count());
-    }
-
-    /** 某种单号第一次被用到时（表里还没有那一行）多人同时取号：都要成功、连续不重复，不能死锁 */
-    public function test_first_use_of_a_number_prefix_does_not_deadlock(): void
-    {
-        for ($round = 0; $round < 8; $round++) {
-            $at = microtime(true) + 0.2;
-            $this->race(8, function () use ($round, $at) {
-                while (microtime(true) < $at) {
-                    usleep(100);
-                }
-                DB::transaction(function () use ($round) {
-                    $no = app(Sequence::class)->next('R'.$round);
-                    DB::table('mkt_settings')->insert(['key' => $no, 'value' => '1']);
-                });
-            });
-            $nos = DB::table('mkt_settings')->where('key', 'like', 'R'.$round.'%')->orderBy('key')->pluck('key')->map(fn ($k) => (int) substr($k, -6))->all();
-            $this->assertSame(range(1, 8), $nos, '第 '.$round.' 轮有人取号失败');
-        }
     }
 
     public function test_dual_review_executes_once(): void

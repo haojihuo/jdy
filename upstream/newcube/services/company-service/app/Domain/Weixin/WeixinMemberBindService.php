@@ -278,7 +278,9 @@ class WeixinMemberBindService
             ]);
         }
 
+        \App\Jdy2Weixin\MemberBindGuard::assertAdminMayBind($operatorUserId, $targetUserId); // jdy2-xg: ticket checks
         $redirectUri = trim($redirectUri);
+        \App\Jdy2Weixin\MemberBindGuard::assertOwnRedirect($redirectUri);
         if ($redirectUri === '' || ! preg_match('#^https?://#i', $redirectUri)) {
             throw ValidationException::withMessages([
                 'redirect_uri' => ["\u{8bf7}\u{63d0}\u{4f9b}\u{6709}\u{6548}\u{7684}\u{56de}\u{8c03}\u{5730}\u{5740} redirect_uri"],
@@ -324,7 +326,9 @@ class WeixinMemberBindService
             ]);
         }
 
-        $ticket = Cache::pull(self::TICKET_CACHE_PREFIX.$state);
+        \App\Jdy2Weixin\MemberBindGuard::claimState($state); // jdy2-xg: state once
+        $ticket = Cache::get(self::TICKET_CACHE_PREFIX.$state);
+        Cache::forget(self::TICKET_CACHE_PREFIX.$state);
         if (! is_array($ticket)) {
             throw ValidationException::withMessages([
                 'state' => ["\u{7ed1}\u{5b9a}\u{7968}\u{636e}\u{5df2}\u{5931}\u{6548}\u{ff0c}\u{8bf7}\u{91cd}\u{65b0}\u{53d1}\u{8d77}\u{7ed1}\u{5b9a}"],
@@ -395,6 +399,7 @@ class WeixinMemberBindService
             $this->assertAdmin($companyId, $operatorUserId);
         }
 
+        \App\Jdy2Weixin\MemberBindGuard::beforeUnbind($companyId, $operatorUserId, $targetUserId); // jdy2-xg: before unbind
         WeixinMemberBind::query()->where('user_id', $targetUserId)->delete();
     }
 
@@ -445,6 +450,8 @@ class WeixinMemberBindService
         if ($memberName === '') {
             $memberName = "\u{6210}\u{5458}".$userId;
         }
+
+        \App\Jdy2Weixin\MemberBindGuard::beforeBind($companyId, $userId, $openid, $bindSource, $boundByUserId); // jdy2-xg: before bind
 
         $conflictOpenid = WeixinMemberBind::query()
             ->where('openid', $openid)

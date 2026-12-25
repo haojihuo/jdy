@@ -2,9 +2,6 @@
 
 namespace App\Rbac;
 
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-
 /**
  * 内置角色（种子；07 §2.2 精简）。super_admin 永远 = 全部权限点（含以后新增的），不能改、不能删。
  * 其余内置角色只在首次种子时按下面的规则展开成权限点；之后的修改一律走「角色变更双审」。
@@ -15,15 +12,6 @@ final class BuiltinRoles
     public const SUPER = 'super_admin';
 
     public const PLATFORM_ADMIN = 'platform_admin';
-
-    /**
-     * R18 / RT1 补测：过渡角色不碰钱。调账、授信 / 充值、对公转账确认、退款、伙伴结算付款与审批、佣金账单审批、赠送额度、
-     * 市场双审（含赔付）只给财务 / 财务主管 / 运营经理等细分角色和超级管理员。
-     * 资金审核岗（伙伴提现、保证金退回）成员的维护走网关 jdy2_ops_perm 里单独的一条（要 ops:finance:refund:approve）。
-     * 已有的库由迁移 2026_12_28_000002 一次性从 platform_admin 收回（见 revokeMoneyFromPlatformAdmin）。
-     */
-    public const PLATFORM_ADMIN_NO_MONEY = ['ops:finance:adjust:', 'ops:finance:credit:', 'ops:finance:transfer:', 'ops:finance:refund:',
-        'ops:finance:settlement:edit', 'ops:finance:settlement:approve', 'ops:promo:commission:approve', 'ops:billing:grant:create', 'ops:market:dual:approve'];
 
     /** @return array<string, array{name: string, description: string, rules: list<string>}> */
     public static function all(): array
@@ -36,15 +24,14 @@ final class BuiltinRoles
             ],
             self::PLATFORM_ADMIN => [
                 'name' => '平台管理员（过渡）',
-                'description' => '与 RBAC 上线前「平台企业管理员」能做的事一致（除员工与角色管理、上游 users 接口、代建 / 注销企业、填写收款与邮箱资料，以及一切动钱的操作：调账、充值授信、对公转账确认、退款、结算付款、佣金审批、赠送额度、市场赔付）；切 on 前给现有平台管理员兜底，之后逐步换成细分角色。',
-                'rules' => array_merge(['+*', '-ops:system:staff:', '-ops:system:role:', '-ops:system:user:', '-ops:customer:lifecycle:', '-ops:system:launch:edit'],
-                    array_map(fn (string $p) => '-'.$p, self::PLATFORM_ADMIN_NO_MONEY)),
+                'description' => '与 RBAC 上线前「平台企业管理员」能做的事一致（除员工与角色管理、上游 users 接口、代建 / 注销企业、填写收款与邮箱资料）；切 on 前给现有平台管理员兜底，之后逐步换成细分角色。',
+                'rules' => ['+*', '-ops:system:staff:', '-ops:system:role:', '-ops:system:user:', '-ops:customer:lifecycle:', '-ops:system:launch:edit', '-ops:content:website-domain:edit'],
             ],
             'ops_manager' => [
                 'name' => '运营经理',
                 'description' => '客户、套餐（写需复核）、应用市场、推广、内容、AI 提示词。不含财务写、系统运维写。',
                 'rules' => ['+ops:customer:', '-ops:customer:lifecycle:', '-ops:customer:support:', '+ops:billing:', '-ops:billing:grant:', '+ops:finance:audit:view', '+ops:finance:report:view',
-                    '+ops:market:', '+ops:promo:', '-ops:promo:commission:approve', '+ops:content:', '+ops:ai:prompt:view', '+ops:ai:pattern:view', '+ops:ai:expert:view',
+                    '+ops:market:', '+ops:promo:', '-ops:promo:commission:approve', '+ops:content:', '-ops:content:website-domain:edit', '+ops:ai:prompt:view', '+ops:ai:pattern:view', '+ops:ai:expert:view',
                     '+ops:partner:', '+ops:audit:operation:view', '+ops:audit:event:view', '+ops:audit:log:view'],
             ],
             'auditor' => [
@@ -97,42 +84,6 @@ final class BuiltinRoles
                 'rules' => ['+*'],
             ],
         ];
-    }
-
-    /**
-     * 从已有库里的 platform_admin 收回动钱的权限点（只删不加，幂等）。角色版本 +1：基于旧版本的待复核角色变更单复核时会 STALE_VERSION。
-     *
-     * @return list<string> 这次收回的点
-     */
-    public static function revokeMoneyFromPlatformAdmin(): array
-    {
-        $role = DB::table('ops_roles')->where('code', self::PLATFORM_ADMIN)->first();
-        if ($role === null) {
-            return [];
-        }
-        $gone = DB::table('ops_role_permissions')->where('role_id', $role->id)->pluck('perm_key')
-            ->filter(fn ($k) => self::isMoney((string) $k))->values()->all();
-        if ($gone !== []) {
-            DB::transaction(function () use ($role, $gone): void {
-                DB::table('ops_role_permissions')->where('role_id', $role->id)->whereIn('perm_key', $gone)->delete();
-                DB::table('ops_roles')->where('id', $role->id)->update(['version' => (int) $role->version + 1, 'updated_at' => now()]);
-            });
-            Log::warning('ops.platform_admin.money_revoked', ['role_id' => (int) $role->id, 'perms' => $gone,
-                'holders' => DB::table('ops_staff_roles')->where('role_id', $role->id)->count()]);
-        }
-
-        return $gone;
-    }
-
-    public static function isMoney(string $key): bool
-    {
-        foreach (self::PLATFORM_ADMIN_NO_MONEY as $p) {
-            if (str_starts_with($key, $p)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @return list<string> 角色展开后的权限点（readonly 特殊：只取 view） */

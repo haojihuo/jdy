@@ -30,14 +30,8 @@ final class UsageRecorder
             return null;
         }
 
-        $drained = null;
         try {
             $now = now();
-            $points = $this->points->calculate($usage, $result->model);
-            // 先冲预占（按「一轮」预占的动作先冲自己那一轮的，RT4-2），记下从哪几笔 billing 预留里冲的：
-            // 下面落账时 AiBilling 带着预留号去 billing 记，从预留里扣，不再和还占着的预留重复算（RT4-2 复测）
-            $drained = $this->reservations->drain($this->context->companyId(), (float) $points, $this->context->round()?->holds ?? []);
-            $this->context->stageCommitParts($drained['parts']);
             $row = AiUsageLedger::query()->create([
                 'company_id' => $this->context->companyId(),
                 'user_id' => $this->context->userId(),
@@ -51,22 +45,17 @@ final class UsageRecorder
                 'total_tokens' => $usage->totalTokens,
                 'cache_hit_tokens' => $usage->cacheHitTokens,
                 'multiplier' => $this->points->multiplier($result->model),
-                'points' => $points,
+                'points' => $this->points->calculate($usage, $result->model),
                 'created_at' => $now,
             ]);
             Cache::forget(QuotaService::usedCacheKey($this->context->companyId(), $row->period));
             // 单次任务上限按这次请求 / 任务累计（见 QuotaGuard）
             $this->context->addSpent((float) $row->points);
-            // 记完账：冲完了的预占在 billing 那边也放掉
-            $this->context->takeCommitParts();
-            $this->reservations->releaseDrained($this->context->companyId(), $drained);
+            // 真实用量进账了，冲掉等量的预占（见 QuotaReservations）
+            $this->reservations->settle($this->context->companyId(), (float) $row->points);
 
             return $row;
         } catch (Throwable $e) {
-            $this->context->takeCommitParts();
-            if ($drained !== null) {
-                $this->reservations->releaseDrained($this->context->companyId(), $drained);
-            }
             Log::error('ai.usage.record_failed', [
                 'company_id' => $this->context->companyId(),
                 'scene' => $this->context->scene(),

@@ -23,7 +23,12 @@ let timer: number | undefined;
 let alive = true;
 
 const name = computed(() => CHANNEL_NAMES[String(current.value.channel)] ?? '在线付款');
-const app = computed(() => (current.value.channel === 'ALIPAY' ? '支付宝' : '微信'));
+const app = computed(() => (current.value.channel === 'ALIPAY' ? '支付宝' : current.value.channel === 'HUIFU' ? '微信、支付宝或云闪付' : '微信'));
+/** H4 汇付扫码支付：收款码里是汇付收银台的 https 链接，在手机上打开付款单时可以直接点开付款 */
+const openUrl = computed(() => {
+  const t = current.value.pay?.qr_text ?? '';
+  return current.value.channel === 'HUIFU' && /^https:\/\/[^\s"'<>]+$/.test(t) ? t : '';
+});
 const status = computed(() => String(current.value.status).toUpperCase());
 
 async function draw() {
@@ -103,6 +108,7 @@ onBeforeUnmount(() => {
       <img v-if="qr" :src="qr" width="220" height="220" :alt="`${name}收款码`" class="op__qr" />
       <div v-else class="op__qr is-empty">{{ checking ? '正在取收款码…' : '收款码已失效，请关闭后重新发起' }}</div>
       <p>请用{{ app }}扫一扫付款，付完这里会自动更新。</p>
+      <a v-if="openUrl" :href="openUrl" target="_blank" rel="noopener noreferrer" class="op__link" data-test="online-pay-open">用这台设备付款：打开付款页</a>
       <p v-if="current.pay?.expires_at" class="op__muted">请在 {{ formatDateTime(current.pay.expires_at) }} 前付款</p>
       <ElButton :loading="checking" @click="check(true)">我已付款，查一下</ElButton>
     </template>
@@ -158,5 +164,10 @@ onBeforeUnmount(() => {
 
 .op__err {
   color: var(--el-color-danger);
+}
+
+.op__link {
+  font-size: 13px;
+  color: var(--el-color-primary);
 }
 </style>

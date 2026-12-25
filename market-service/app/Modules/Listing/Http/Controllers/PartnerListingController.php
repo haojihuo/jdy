@@ -4,6 +4,8 @@ namespace App\Modules\Listing\Http\Controllers;
 
 use App\Http\Middleware\MarketContext as Ctx;
 use App\Modules\Core\Services\InstallerClient;
+use App\Modules\Govern\Services\Appeals;
+use App\Modules\Govern\Services\GovernSwitch;
 use App\Modules\Listing\Services\Listings;
 use App\Modules\Listing\Services\PartnerWorks;
 use App\Modules\Listing\Services\ReviewPipeline;
@@ -134,9 +136,13 @@ final class PartnerListingController extends Controller
         $r->filled('keyword') && $q->where('title', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], (string) $r->query('keyword')).'%');
 
         $r->filled('bundle_kind') && $q->where('bundle_kind', $r->query('bundle_kind'));
+        // deleted=1 只看已删除，0 只看没删除的；不传照旧全给（旧页面）
+        if ($r->filled('deleted')) {
+            (int) $r->validate(['deleted' => 'in:0,1'])['deleted'] === 1 ? $q->whereNotNull('deleted_at') : $q->whereNull('deleted_at');
+        }
 
         // MKI 集成：作品库按商品展示，带来源与最近一次打包（MF2 market-works）
-        return Api::ok(Api::page($q, $r, function ($p) {
+        $page = Api::page($q, $r, function ($p) {
             $b = DB::table('mkl_builds')->where('product_id', $p->id)->orderByDesc('id')->first(['id', 'status', 'version_id']);
             $v = $b && $b->version_id ? DB::table('mkt_product_versions')->where('id', $b->version_id)->value('version') : null;
 
@@ -144,8 +150,12 @@ final class PartnerListingController extends Controller
                 'bundle_kind' => $p->bundle_kind, 'status' => $p->status, 'price_status' => $p->price_status, 'sales_count' => (int) $p->sales_count, 'current_version_id' => $p->current_version_id,
                 'source_type' => $p->source_type, 'source_ref' => $p->source_ref, 'ip_consent_ref' => $p->ip_consent_ref, 'allow_curated' => (bool) $p->allow_curated, 'allow_joint' => (bool) $p->allow_joint,
                 'last_build_id' => $b ? (int) $b->id : null, 'last_build_status' => $b->status ?? null, 'last_version' => $v,
-                'on_sale_from' => $p->on_sale_from, 'on_sale_to' => $p->on_sale_to, 'updated_at' => (string) $p->updated_at];
-        }));
+                'on_sale_from' => $p->on_sale_from, 'on_sale_to' => $p->on_sale_to, 'updated_at' => (string) $p->updated_at, 'deleted_at' => $p->deleted_at];
+        });
+        $holds = Appeals::forPartner(array_column($page['items'], 'id'));
+        $page['items'] = array_map(static fn ($x) => $x + ['hold' => $holds[$x['id']] ?? null], $page['items']);
+
+        return Api::ok($page);
     }
 
     public function product(Request $r, int $id): JsonResponse
@@ -153,7 +163,7 @@ final class PartnerListingController extends Controller
         $s = Ctx::requireSeller($r, ...self::READ);
         $this->listings->owned($id, $s);
 
-        return Api::ok($this->listings->detail($id));
+        return Api::ok($this->listings->detail($id) + ['hold' => Appeals::forPartner([$id])[$id] ?? null]);
     }
 
     public function createProduct(Request $r): JsonResponse
@@ -258,8 +268,14 @@ final class PartnerListingController extends Controller
     public function unpublish(Request $r, int $id): JsonResponse
     {
         $s = $this->writerFor($r, $id, 'maintain');
+        // 新页面上线后（开关打开）原因必填；在那之前旧页面不带原因，不能拦
+        $need = GovernSwitch::on('use_product_requests');
+        $why = trim((string) ($r->validate(['reason' => ($need ? 'required' : 'nullable').'|string|max:200'])['reason'] ?? ''));
+        if (($need || $why !== '') && mb_strlen($why) < 2) {
+            throw MarketException::validation(['reason' => ['请写明下架原因（2～200 个字）']], '请写明下架原因（2～200 个字）');
+        }
 
-        return Api::ok($this->listings->unpublish($id, $s, Ctx::userId($r)));
+        return Api::ok($this->listings->unpublish($id, $s, Ctx::userId($r), $why !== '' ? $why : null));
     }
 
     public function reviews(Request $r, int $id): JsonResponse
@@ -309,7 +325,13 @@ final class PartnerListingController extends Controller
         }
         $export = $rep['export']['items'] ?? $rep['export'] ?? null;
         if (is_array($export) && array_is_list($export)) {
-            $out['export'] = array_values(array_filter($export, 'is_array'));
+            // G1 已经收了打包时的每一条（位置拼在话的最后），这里只补 G1 里没有的，不然同一处会数两遍
+            $key = static fn (array $i, string $at = ''): string => implode("\0", [(string) ($i['code'] ?? ''), (string) ($i['ref'] ?? ''), ($i['msg'] ?? '').$at]);
+            $inG1 = array_flip(array_map($key, $out['G1'] ?? []));
+            $rest = array_values(array_filter($export, static fn ($i) => is_array($i) && ! isset($inG1[$key($i, empty($i['path']) ? '' : '（'.$i['path'].'）')])));
+            if ($rest !== []) {
+                $out['export'] = $rest;
+            }
         }
         if ($out !== []) {
             $b['reports'] = $out;

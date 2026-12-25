@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\V1\Jdy2PartnerMenuNotifyController;
 use App\Http\Controllers\Api\V1\PartnerBridgeController;
 use App\Http\Middleware\InjectPartnerMenus;
 use App\Http\Middleware\Jdy2ActivityPing;
@@ -47,6 +48,11 @@ class PartnerBridgeServiceProvider extends ServiceProvider
         Route::middleware(['api', 'users.service.token.auth', 'ensure.company.active'])->prefix('api/v1')->group(function (): void {
             Route::any('/partner/admin/{path?}', [PartnerBridgeController::class, 'admin'])->where('path', '.*');
             Route::any('/partner/{path?}', [PartnerBridgeController::class, 'enterprise'])->where('path', '.*');
+        });
+
+        // 内部口：partner-service 通知「某家企业的伙伴菜单变了」。只认内部口令，不挂用户鉴权
+        Route::middleware(['api'])->prefix('api/v1')->group(function (): void {
+            Route::post('/internal/jdy2/partner/menu-changed', [Jdy2PartnerMenuNotifyController::class, 'notify']);
         });
 
         // prepend = 最外层：响应最后经过它，上游菜单和其它 overlay 注入（AI、费用中心、平台计费）都已组装好，位置才排得准。

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { reactive, ref, watch } from 'vue';
 import type { UploadRequestOptions } from 'element-plus';
 import { ElAlert, ElButton, ElMessage, ElTag, ElUpload } from 'element-plus';
 import { Download, Upload } from '@element-plus/icons-vue';
@@ -8,13 +8,14 @@ import {
   fetchPartnerFileUrl,
   newIdempotencyKey,
   registerPartnerFile,
-  saveNodeDraft,
   showPartnerError,
   submitNode,
 } from '@/service/api/partner-flow';
 import { jdy2ErrorMessage } from '@/utils/jdy2-error-message';
 import { safeOpenUrl } from '@/utils/jdy2-safe-url';
+import DraftStatus from '../draft-status.vue';
 import FileList from '../file-list.vue';
+import { useDraftAutosave } from '../use-draft-autosave';
 
 /**
  * 「上传文件 / 合同」节点的固定页面（P2 §3.3 upload）：每个槽位一行「下载模板 / 上传回传 / 预览」。
@@ -28,17 +29,38 @@ const emit = defineEmits<{ done: [] }>();
 const slots = props.page.config?.slots ?? [];
 const data = reactive<Record<string, Api.PartnerFlow.FileRef[]>>({});
 /** 引擎存 {slots: {key: [{id,name,size,type}]}}（兼容旧的平铺格式） */
-const saved = ((props.page.data as Record<string, any> | undefined)?.slots ?? props.page.data ?? {}) as Record<string, unknown>;
-slots.forEach((s) => {
-  const v = saved[s.key];
-  data[s.key] = Array.isArray(v) ? (v as Api.PartnerFlow.FileRef[]) : [];
-});
+function fill(raw: Record<string, any> | null | undefined) {
+  const saved = (raw?.slots ?? raw ?? {}) as Record<string, unknown>;
+  slots.forEach((s) => {
+    const v = saved[s.key];
+    data[s.key] = Array.isArray(v) ? [...(v as Api.PartnerFlow.FileRef[])] : [];
+  });
+}
+fill(props.page.data as Record<string, any> | undefined);
 
 const uploading = ref<string | null>(null);
+/** 正在上传的个数：几个槽位可能同时在传 */
+const uploadCount = ref(0);
 const downloading = ref<string | null>(null);
 const saving = ref(false);
 const submitting = ref(false);
-let rev = props.page.rev;
+
+const auto = useDraftAutosave({
+  no: props.no,
+  page: props.page,
+  enabled: Boolean(props.page.editable),
+  payload: () => ({ slots: JSON.parse(JSON.stringify(data)) }),
+  apply: (d) => fill(d),
+  describe: (d) => {
+    const v = (d.slots ?? d) as Record<string, Api.PartnerFlow.FileRef[] | undefined>;
+    return Object.fromEntries(slots.map((s) => [s.name, (Array.isArray(v[s.key]) ? v[s.key]! : []).map((f) => f.name).join('、')]));
+  },
+  uploading: () => uploadCount.value > 0,
+});
+// 证照传完马上存，不等那几秒
+watch(uploadCount, (n, old) => {
+  if (n < old) void auto.flush();
+});
 
 async function download(slot: Api.PartnerFlow.UploadSlot) {
   if (!slot.template_file_id) return;
@@ -68,6 +90,7 @@ async function upload(slot: Api.PartnerFlow.UploadSlot, opts: UploadRequestOptio
     }
   }
   uploading.value = slot.key;
+  uploadCount.value += 1;
   try {
     const rec = await uploadOssFile(opts.file, 'partner-apply', { visibility: 'private' });
     await registerPartnerFile(rec.id, props.no);
@@ -76,6 +99,7 @@ async function upload(slot: Api.PartnerFlow.UploadSlot, opts: UploadRequestOptio
   } catch (e) {
     ElMessage.error(jdy2ErrorMessage(e, '上传失败'));
   } finally {
+    uploadCount.value -= 1;
     uploading.value = null;
   }
 }
@@ -86,15 +110,8 @@ function remove(key: string, idx: number) {
 
 async function saveDraft() {
   saving.value = true;
-  try {
-    const r = await saveNodeDraft(props.no, props.page.run_id, { slots: JSON.parse(JSON.stringify(data)) }, rev);
-    if (r?.rev !== undefined) rev = r.rev;
-    ElMessage.success('已暂存');
-  } catch (e) {
-    showPartnerError(e, '暂存失败');
-  } finally {
-    saving.value = false;
-  }
+  if (await auto.flush()) ElMessage.success('已保存');
+  saving.value = false;
 }
 
 async function submit() {
@@ -105,11 +122,14 @@ async function submit() {
   }
   submitting.value = true;
   try {
+    const { ok, rev } = await auto.beforeSubmit();
+    if (!ok) return;
     await submitNode(props.no, props.page.run_id, { slots: JSON.parse(JSON.stringify(data)) }, rev, newIdempotencyKey());
+    auto.stop();
     ElMessage.success('已提交');
     emit('done');
   } catch (e) {
-    showPartnerError(e, '提交失败');
+    if (!auto.submitFailed(e)) showPartnerError(e, '提交失败');
   } finally {
     submitting.value = false;
   }
@@ -140,6 +160,7 @@ async function submit() {
     </div>
 
     <div v-if="page.editable" class="pnu-actions">
+      <DraftStatus :auto="auto" />
       <ElButton :loading="saving" @click="saveDraft">暂存</ElButton>
       <ElButton type="primary" :loading="submitting" @click="submit">提交</ElButton>
     </div>
@@ -185,6 +206,8 @@ async function submit() {
 
 .pnu-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 8px;
   padding-top: 12px;

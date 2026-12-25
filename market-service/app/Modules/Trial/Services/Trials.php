@@ -3,6 +3,7 @@
 namespace App\Modules\Trial\Services;
 
 use App\Modules\Catalog\Services\Catalog;
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Catalog\Services\ProductStateMachine;
 use App\Modules\Core\Services\InstallerClient;
 use App\Modules\Core\Services\Notifier;
@@ -35,7 +36,7 @@ final class Trials
         if (! in_array($p['status'], ProductStateMachine::VISIBLE, true) || in_array($p['product_type'], ['SERVICE', 'BUNDLE'], true)) {
             throw MarketException::validation(['product_id' => ['这个商品不支持试装']]);
         }
-        $v = $p['current_version_id'] ? $this->catalog->version((int) $p['current_version_id']) : null;
+        $v = app(InstallGate::class)->current($productId);
         if ($v === null || empty($v['package_sha256'])) {
             throw MarketException::stateConflict('NO_PACKAGE', [], '商品还没有可安装的版本');
         }
@@ -64,6 +65,11 @@ final class Trials
         }
         if ($t->expires_at <= Clock::ts()) {
             $this->fail($t, '超时未建好');
+
+            return;
+        }
+        if (InstallGate::recalled($t->version_id)) { // 排队期间版本被召回，或商品停止安装
+            $this->fail($t, '这个版本已召回或停止安装，请重新申请试用');
 
             return;
         }

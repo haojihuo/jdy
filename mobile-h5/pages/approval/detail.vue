@@ -732,6 +732,8 @@ import {
 	TASK_PRIMARY_ACTION
 } from '@/utils/approval/detail-actions.js'
 import { kindActionLabels } from '@/utils/approval/node-kind.js' // jdy2-r4
+import { advanceLoaded, keepLoaded, pickBaseValues, pickChangedPayload } from '@/utils/approval/changed-payload.js'
+import { describeActionFailure, describeKeptFormulas, describeSaveFailure } from '@/utils/approval/save-failure.js'
 import {
 	approvalResultLabel,
 	buildApprovalTimelineItems,
@@ -780,7 +782,8 @@ const timelineItems = ref([])
 provide('runtimeFlatFields', runtimeFlatFields)
 provide('runtimeUploadScope', () => ({
 	systemId: systemId.value,
-	columnId: columnId.value
+	columnId: columnId.value,
+	recordId: recordId.value
 }))
 
 const pageInitializing = ref(true)
@@ -1189,6 +1192,11 @@ const formDirty = computed(() => {
 	return serializeFormState() !== formBaselineKey.value
 })
 
+/** 打开时接口给的原样值，不加工：保存时告诉服务端「改之前是什么」 */
+let loadedRaw = null
+/** 刚才那次保存，哪几个公式没有重新计算；没有就是空 */
+let keptTip = ''
+
 const captureFormBaseline = () => {
 	formBaselineKey.value = serializeFormState()
 }
@@ -1417,6 +1425,7 @@ const loadFormTabFromInstance = async (payload) => {
 		resetFormModel(fields, formData, runtimeFlatFields.value, recordMode)
 
 		const snapshotValues = normalizeInstanceFormData(payload.form_data)
+		loadedRaw = keepLoaded(payload.form_data, payload.form_data?._subforms)
 		const hasHiddenFields = Array.isArray(payload.hidden_field_ids) && payload.hidden_field_ids.length > 0
 
 		if (!hasHiddenFields && recordId.value && definitionId.value) {
@@ -1427,6 +1436,7 @@ const loadFormTabFromInstance = async (payload) => {
 					definitionId: definitionId.value,
 					mongoInstanceId: recordId.value
 				})
+				loadedRaw = keepLoaded(recordPayload?.root_values, recordPayload?.subform_values)
 				applyRecordToModel(
 					fields,
 					parseRecordPayload(recordPayload),
@@ -1538,19 +1548,69 @@ const saveFormEdits = async (submitMode) => {
 	} else if (!formDirty.value) {
 		return
 	}
-	const { root_values, subform_values } = buildFormPayload()
+	// 审批人只发改过的字段：没动过的旧值发回去会盖掉别人刚改的。发起人改退回 / 撤回的单子是整张重交，照旧全发
+	const partial = !submitMode && !canEditByInitiator.value
+	let values = buildFormPayload()
+	if (partial && formBaselineKey.value) {
+		values = pickChangedPayload(JSON.parse(formBaselineKey.value), values)
+		if (!values) return
+	}
+	const { root_values, subform_values } = values
 	const payload = {
 		systemId: systemId.value,
 		columnId: columnId.value,
 		definitionId: definitionId.value,
 		mongoInstanceId: recordId.value,
 		root_values,
-		subform_values
+		subform_values,
+		...(partial ? pickBaseValues(loadedRaw, values) : {})
 	}
 	if (submitMode === 'submit') {
 		payload.submit_mode = 'submit'
 	}
-	return patchFormInstance(payload)
+	keptTip = ''
+	let res
+	try {
+		res = await patchFormInstance(payload)
+	} catch (e) {
+		throw Object.assign(e, { atSave: true })
+	}
+	loadedRaw = advanceLoaded(loadedRaw, values, res)
+	keptTip = describeKeptFormulas(res)
+	return res || {}
+}
+
+/** 有公式没重算：别让人以为批的是新值，先问一声。返回 false 表示先不办 */
+const confirmKept = async (loadingTitle) => {
+	if (!keptTip) return true
+	const content = `内容已保存，但${keptTip}。要继续办理吗？`
+	uni.hideLoading()
+	const go = await new Promise((resolve) => uni.showModal({ title: '请确认', content, confirmText: '继续', cancelText: '先不办', success: (r) => resolve(r.confirm === true), fail: () => resolve(false) }))
+	if (go) {
+		uni.showLoading({ title: loadingTitle, mask: true })
+		return true
+	}
+	closeActionDialog()
+	showRight.value = false
+	await loadApprovalDetail().catch(() => {})
+	return false
+}
+
+/** 说得清的失败：弹层开着就写在弹层里，否则用弹窗，免得一闪就没。返回 false 表示照原来的提示 */
+const showFailure = async (e, { saved = false, acting = true, sheet = false } = {}) => {
+	const failure = e?.atSave ? describeSaveFailure(e, acting) : acting ? describeActionFailure(e, saved) : null
+	if (!failure) return false
+	if (sheet && !failure.gone) {
+		showActionSheetTip(failure.text)
+		return true
+	}
+	await new Promise((resolve) => uni.showModal({ title: failure.title, content: failure.text, showCancel: false, confirmText: '知道了', complete: resolve }))
+	if (failure.gone) {
+		closeActionDialog()
+		showRight.value = false
+		await loadApprovalDetail().catch(() => {})
+	}
+	return true
 }
 
 const handleSaveForm = async () => {
@@ -1564,15 +1624,17 @@ const handleSaveForm = async () => {
 		await saveFormEdits()
 		captureFormBaseline()
 		uni.hideLoading()
-		uni.showToast({ title: '已保存', icon: 'success' })
+		if (!keptTip) uni.showToast({ title: '已保存', icon: 'success' })
 		formSaveRefreshing.value = true
 		try {
 			await loadApprovalDetail()
 		} catch (reloadErr) {
 			uni.showToast({ title: reloadErr?.message || '刷新详情失败', icon: 'none' })
 		}
+		if (keptTip) uni.showModal({ title: '已保存', content: `${keptTip}。`, showCancel: false, confirmText: '知道了' })
 	} catch (e) {
 		uni.hideLoading()
+		if (await showFailure(e, { acting: false })) return
 		uni.showToast({ title: e?.message || '保存失败', icon: 'none' })
 	} finally {
 		formSaveRefreshing.value = false
@@ -1760,12 +1822,14 @@ const submitActionDialog = async () => {
 
 	// 退回 / 转交 / 加签不会带上表单改动，先问一声，免得填好的内容悄悄没了
 	const saveFirst = !payload.revoke && formDirty.value && await askSaveFormFirst()
+	let saved = false
 
 	try {
 		await runWithActionLoading(async () => {
 			if (saveFirst) {
-				await saveFormEdits()
+				saved = !!(await saveFormEdits())
 				captureFormBaseline()
+				if (saved && !(await confirmKept('处理中…'))) return
 			}
 			if (payload.revoke) {
 				await postInstanceRevoke(instanceId.value, {
@@ -1790,6 +1854,7 @@ const submitActionDialog = async () => {
 			goBackToList()
 		}, '提交中…')
 	} catch (e) {
+		if (!payload.revoke && await showFailure(e, { saved, sheet: !!actionDialog.value })) return
 		const message = e?.message || '操作失败'
 		if (actionDialog.value) {
 			showActionSheetTip(message)
@@ -1839,12 +1904,14 @@ const submitDoAction = async () => {
 	const savedSignature = signatureUrl.value || approveRejectSignatureUrl.value
 	const savedOpinion = opinionText.value.trim()
 	const loadingTitle = actionType.value === '1' ? '提交中…' : '拒绝中…'
+	let saved = false
 
 	try {
 		await runWithActionLoading(async () => {
 			if (canSaveForm.value) {
-				await saveFormEdits()
+				saved = !!(await saveFormEdits())
 				captureFormBaseline()
+				if (saved && !(await confirmKept(loadingTitle))) return
 			}
 
 			const data = {
@@ -1881,6 +1948,7 @@ const submitDoAction = async () => {
 			}
 		}, loadingTitle)
 	} catch (e) {
+		if (await showFailure(e, { saved, sheet: showRight.value })) return
 		if (showRight.value) {
 			showActionSheetTip(e?.message || '操作失败')
 		} else {

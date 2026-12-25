@@ -149,7 +149,7 @@ function toInstall(id: number) {
       <ElAlert v-if="order.status === 'CLOSED' && order.close_reason" type="info" :closable="false" :title="`已关闭：${order.close_reason}`" class="mb-12px" />
       <ElAlert v-if="failedLines.length" type="error" :closable="false" show-icon class="mb-12px">
         <template #title>
-          {{ failedLines.length }} 项没有开通或安装成功，原因见下面的商品；其他商品不受影响。可以点「重试」，或到「我的应用」调整后重装；如果是应用本身的问题，申请「安装失败退款」，退款需平台审核（显示「待平台审核」）。
+          {{ failedLines.length }} 项没有开通或安装成功，原因见下面的商品；其他商品不受影响。可以点「重试」，或到「我的应用」调整后重装；如果是应用本身的问题，可以申请「安装失败」全额退款，平台审核后退到企业余额。
         </template>
       </ElAlert>
 
@@ -174,7 +174,7 @@ function toInstall(id: number) {
           <ElTag v-if="l.aftersale_open" size="small" type="warning" effect="plain">售后中</ElTag>
           <span class="mkod__spacer" />
           <ElButton v-if="l.task_id && ['INSTALLING', 'INSTALL_FAILED'].includes(l.status)" link size="small" @click="taskId = l.task_id ?? ''">看进度</ElButton>
-          <ElButton v-if="l.license_id && l.status === 'TO_INSTALL'" link type="primary" size="small" @click="toInstall(l.license_id)">去安装</ElButton>
+          <ElButton v-if="l.license_id && l.status === 'TO_INSTALL' && !l.aftersale_open" link type="primary" size="small" @click="toInstall(l.license_id)">去安装</ElButton>
           <ElButton v-if="l.license_id" link size="small" @click="toLicense(l.license_id)">查看授权</ElButton>
           <ElButton v-if="canAfterSale && !l.aftersale_open && !['REFUNDED', 'CLOSED'].includes(l.status)" link size="small" @click="afterSale(l.line_no)">
             售后

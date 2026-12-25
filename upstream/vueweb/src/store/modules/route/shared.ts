@@ -9,6 +9,7 @@ import type { SystemConfigItem } from '@/service/mock/system-config';
 import { useSvgIcon } from '@/hooks/common/icon';
 import { getRoutePath } from '@/router/elegant/transform';
 import { createStaticRoutes } from '@/router/routes';
+import { PARTNER_PROGRESS_KEY } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider: import
 import { $t } from '@/locales';
 
 /** 后端菜单 legacy `icon: 'mdi:xxx'` 到本地 SVG 的兼容映射 */
@@ -76,6 +77,27 @@ export function getGlobalMenusFromBackendConfig(config: App.Menu.Config): App.Gl
   }
 
   return (config.menus ?? []).map(mapItem);
+}
+
+/** jdy2-partner-sider: 伙伴中心左侧栏里网关没有下发的节点（返回工作台、申请入驻、查看进度、分类标题） */
+export function makePartnerMenuNode(input: {
+  key: string;
+  label: string;
+  localIcon: string;
+  routeKey: string;
+}): App.Global.Menu {
+  const { SvgIconVNode } = useSvgIcon();
+  const routeKey = input.routeKey as RouteKey;
+  const path = getRoutePath(routeKey) ?? '';
+  return {
+    key: input.key,
+    label: input.label,
+    i18nKey: null,
+    routeKey,
+    // 「查看进度」和「申请入驻」是同一页的两个页签，菜单搜索按 routePath 跳转，所以地址要分开
+    routePath: (input.key === PARTNER_PROGRESS_KEY ? `${path}?tab=mine` : path) as RouteMap[RouteKey],
+    icon: SvgIconVNode({ localIcon: input.localIcon, fontSize: 20 }),
+  };
 }
 
 /** 本地路由信息（按路由 name 索引），用于校验后端菜单项是否有对应本地路由 */

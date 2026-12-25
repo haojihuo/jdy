@@ -19,9 +19,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // 只监听 127.0.0.1，前面是网关；真实客户端 IP 从 X-Forwarded-For 取（审计用）
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
-        // 框架默认把限流排在最前面，那时还没认出是哪家企业、谁，所有人会共用一个计数；这里让认身份的先跑（S06-7）
-        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, RequireGatewayToken::class);
-        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\SupportViewGate::class);
         // Y3 只读代查看：support.gate = 企业端 / 网关内部口 / 平台端开关闸门（App\Http\Middleware\SupportViewGate）
         $middleware->alias(['gateway.token' => RequireGatewayToken::class, 'support.gate' => \App\Http\Middleware\SupportViewGate::class]);
         $middleware->group('custops.admin', ['gateway.token', 'throttle:custops-api']);

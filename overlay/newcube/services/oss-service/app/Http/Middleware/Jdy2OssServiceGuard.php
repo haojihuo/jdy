@@ -43,7 +43,7 @@ class Jdy2OssServiceGuard
             }
             $file = $request->file('file');
             if ($file instanceof UploadedFile) {
-                $denied = Jdy2OssUploadPolicy::check($file, (int) $request->input('enterprise_id', 0), is_string($d = $request->input('biz_domain')) ? $d : null);
+                $denied = Jdy2OssUploadPolicy::check($file, (int) $request->input('enterprise_id', 0));
                 if ($denied !== null) {
                     return $denied;
                 }
@@ -61,9 +61,6 @@ class Jdy2OssServiceGuard
         }
 
         if (str_starts_with($uri, 'oss/files/{id}')) {
-            if (preg_match('/^\d{1,18}$/', (string) $request->route('id')) !== 1) {
-                return response()->json(['message' => 'File not found'], 404); // 1abc 会让控制器报 500
-            }
             if ($companyId <= 0) {
                 return $this->requireInternalToken($request, $uri) ?? $next($request);
             }

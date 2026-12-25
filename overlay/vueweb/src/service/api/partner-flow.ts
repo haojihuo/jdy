@@ -79,13 +79,14 @@ async function get<T>(url: string, params?: Record<string, unknown>): Promise<T>
   }
 }
 
-async function send<T>(method: 'post' | 'put' | 'delete', url: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+async function send<T>(method: 'post' | 'put' | 'delete', url: string, body?: unknown, idempotencyKey?: string, timeout?: number): Promise<T> {
   try {
     const res = await axios.request({
       method,
       url: `${getServiceBaseURL()}${url}`,
       headers: headers(idempotencyKey ?? (method === 'post' ? newIdempotencyKey() : undefined)),
       data: body ?? {},
+      ...(timeout ? { timeout } : {}),
     });
     return unwrap<T>(res.data, res.status);
   } catch (e) {
@@ -406,51 +407,14 @@ export function evalResultOf(raw: unknown): Api.PartnerFlow.EvalResult | null {
   return { passed: Boolean(r.passed), evaluated_at: r.evaluated_at ?? null, items, met_count: items.filter((i: Api.PartnerFlow.EvalItem) => i.met).length, total_count: items.length };
 }
 
-/** 流程动态的中文名（partner-service Flow 的事件代码）；没收录的写「流程有更新」，不把代码给人看 */
-const EVENT_TITLE: Record<string, string> = {
-  started: '发起申请',
-  submitted: '提交申请',
-  draft_saved: '暂存资料',
-  node_completed: '完成步骤',
-  node_skipped: '跳过步骤',
-  returned: '退回修改',
-  suspended: '流程暂停',
-  resumed: '流程恢复',
-  ended: '流程结束',
-  end_effect_failed: '开通处理失败，等待重试',
-  payment_paid: '已付款',
-  payment_extended: '付款期限延长',
-  payment_timeout: '付款超时',
-  refund_requested: '申请退款',
-  reminded: '发送提醒',
-  data_fixed: '平台更正资料',
-  intervention_requested: '平台申请人工处理',
-  intervention_rejected: '人工处理未通过',
-  intervention_executed: '人工处理已执行',
-  task_claimed: '领取审核',
-  task_approved: '审核通过',
-  task_rejected: '审核拒绝',
-  task_returned: '审核退回',
-  task_transferred: '转交审核',
-  task_addsign: '增加审核人',
-  task_released: '审核任务重新分配',
-  review_escalated: '审核超时，已上报',
-};
-
-function eventTitle(type: string): string {
-  return EVENT_TITLE[type] ?? (type.startsWith('review_timeout') ? '审核超时，自动处理' : '流程有更新');
-}
-
-function timelineOf(list: unknown, runs: unknown = []): Api.PartnerFlow.TimelineEvent[] {
+function timelineOf(list: unknown): Api.PartnerFlow.TimelineEvent[] {
   if (!Array.isArray(list)) return [];
-  const names = new Map((Array.isArray(runs) ? runs : []).map((r: Record<string, any>) => [String(r.node_id), r.name as string | undefined]));
   return list.map((e: Record<string, any>) => ({
     id: e.id,
     event_type: String(e.type ?? e.event_type ?? ''),
-    title: e.title ?? eventTitle(String(e.type ?? e.event_type ?? '')),
     actor_type: e.actor?.type ?? e.actor_type,
     actor_name: e.actor_name ?? null,
-    node_name: e.node_name ?? e.payload?.node_name ?? names.get(String(e.payload?.node_id ?? '')) ?? null,
+    node_name: e.node_name ?? e.payload?.node_name ?? null,
     reason: e.reason ?? null,
     comment: e.comment ?? null,
     created_at: String(e.at ?? e.created_at ?? ''),
@@ -471,7 +435,7 @@ function briefOf(d: Record<string, any>): Api.PartnerFlow.ApplicationRow {
     purpose: d.purpose,
     role_id: d.role_type_code ?? d.role_id,
     role_name: d.role_type_name ?? d.role_name ?? d.role_type_code,
-    from_tier_name: fromTierOf(d),
+    from_tier_name: d.from_plan_name ?? d.from_plan_code ?? d.from_tier_name ?? null,
     tier_name: d.to_plan_name ?? d.to_plan_code ?? d.tier_name ?? null,
     status: d.status,
     current_node_name: d.current_node_name ?? d.current?.name ?? null,
@@ -556,13 +520,6 @@ function nodePageOf(raw: Record<string, any>): Api.PartnerFlow.NodePage {
     config: cfg,
     data,
   } as Api.PartnerFlow.NodePage;
-}
-
-/** 原套餐名；入驻、续费时和目标套餐相同，给 null，页面不显示「基础 → 基础」 */
-function fromTierOf(d: Record<string, any> | null | undefined): string | null {
-  const from = d?.from_plan_name ?? d?.from_plan_code ?? d?.from_tier_name ?? null;
-  const same = d?.from_plan_code ? d.from_plan_code === d?.to_plan_code : from === (d?.to_plan_name ?? d?.to_plan_code);
-  return same ? null : from;
 }
 
 /** 缴费信息（B PaymentService::info）→ PaymentInfo */
@@ -853,11 +810,11 @@ export async function fetchApplication(no: string): Promise<Api.PartnerFlow.Appl
     ...d,
     role_name: d?.role_type_name ?? d?.role_name,
     tier_name: d?.to_plan_name ?? d?.to_plan_code ?? null,
-    from_tier_name: fromTierOf(d),
+    from_tier_name: d?.from_plan_name ?? d?.from_plan_code ?? null,
     steps: Array.isArray(d?.steps) ? d.steps : [],
     current: cur,
     runs: d?.runs ?? [],
-    events: timelineOf(d?.timeline ?? d?.events, d?.runs),
+    events: timelineOf(d?.timeline ?? d?.events),
     returned: returnOf(d?.current?.notice),
     reapply_at: d?.cooldown_until ?? null,
     threshold_snapshot: evalResultOf(d?.threshold),
@@ -868,8 +825,27 @@ export async function fetchNodePage(no: string, runId: Api.PartnerFlow.Id) {
   return nodePageOf(await get<Record<string, any>>(`${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}`));
 }
 
-export function saveNodeDraft(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number) {
-  return send<{ rev?: number }>('put', `${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}/draft`, { data, rev });
+function draftUrl(no: string, runId: Api.PartnerFlow.Id): string {
+  return `${FLOW}/applications/${encodeURIComponent(no)}/nodes/${runId}/draft`;
+}
+
+/** clientId：这个页面的随机标识，回包丢了重发时后端靠它认出是同一个页面，不误报「被别人改过」 */
+export function saveNodeDraft(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number, clientId?: string) {
+  return send<{ rev?: number; saved_at?: string | null }>('put', draftUrl(no, runId), { data, rev, client_id: clientId }, undefined, 20_000);
+}
+
+/** 关闭页面那一刻用：浏览器会在后台把请求发完，但结果拿不到（内容超过 64KB 时发不出去） */
+export function saveNodeDraftOnExit(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev?: number, clientId?: string) {
+  try {
+    void fetch(`${getServiceBaseURL()}${draftUrl(no, runId)}`, {
+      method: 'PUT',
+      headers: headers(),
+      body: JSON.stringify({ data, rev, client_id: clientId }),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // 页面正在关闭，没有地方可以提示；离开前已经提醒过
+  }
 }
 
 export function submitNode(no: string, runId: Api.PartnerFlow.Id, data: Record<string, unknown>, rev: number | undefined, idempotencyKey: string) {
@@ -1364,11 +1340,11 @@ export async function fetchInstance(no: string): Promise<Api.PartnerFlow.Instanc
     purpose: d?.purpose,
     company: d?.company ?? (d?.company_id ? { id: d.company_id, name: `企业 #${d.company_id}` } : null),
     role_name: d?.role_type_name ?? d?.role_type_code,
-    tier_name: d?.to_plan_name ?? d?.to_plan_code ?? null,
-    from_tier_name: fromTierOf(d),
+    tier_name: d?.to_plan_code ?? null,
+    from_tier_name: d?.from_plan_code ?? null,
     threshold_snapshot: evalResultOf(d?.threshold),
     runs,
-    events: timelineOf(d?.timeline, d?.runs),
+    events: timelineOf(d?.timeline),
     current: cur,
     task,
     return_targets: returnTargets,

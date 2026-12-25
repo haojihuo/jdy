@@ -4,6 +4,7 @@ import { ElIcon, ElInput, ElOption, ElSelect, ElSlider, ElSwitch } from 'element
 import { ArrowRight, Check, Close, Plus, WarningFilled } from '@element-plus/icons-vue';
 import type { AiModelTier, AiParamSpec, AiToolDefinition, AiToolLogic, AiToolsMeta } from '@/service/api/ai-tools';
 import { type AiExpert, fetchExperts } from '@/service/api/ai-expert';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 「处理方式」页：AI 怎么做。主角是任务说明（变量在编辑器上方，点一下插入）；
@@ -397,7 +398,7 @@ const knowledgeSummary = computed(() => {
                   <span class="le-set__label">模型档位</span>
                   <span class="atx-hint">
                     {{ TIER_LABELS[tier]?.hint }}
-                    <template v-if="!visionAvailable">；当前环境没有配置视觉模型，图片类工具暂时不能运行</template>
+                    <template v-if="!visionAvailable">；当前环境没有配置视觉模型，图片类{{ extName.tool }}暂时不能运行</template>
                   </span>
                 </div>
                 <div class="atx-seg le-set__seg" role="group" aria-label="模型档位">
@@ -430,7 +431,7 @@ const knowledgeSummary = computed(() => {
               <div class="le-set">
                 <div class="le-set__text">
                   <span class="le-set__label">动态出参</span>
-                  <span class="atx-hint">开启后不在工具里定义输出字段，挂到表单时再勾选要填写的字段（通用提取、分类工具常用）。</span>
+                  <span class="atx-hint">开启后不在{{ extName.tool }}里定义输出字段，挂到表单时再勾选要填写的字段（通用提取、分类{{ extName.tool }}常用）。</span>
                 </div>
                 <ElSwitch v-model="dynamicOutputs" aria-label="动态出参" />
               </div>

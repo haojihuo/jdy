@@ -97,12 +97,11 @@ return [
     // 公开建企业入口丢弃请求体里的 plan_id（一律走默认试用套餐）
     'strip_public_plan_id' => filter_var(env('JDY2_GW_STRIP_PUBLIC_PLAN_ID', true), FILTER_VALIDATE_BOOL),
     'throttle' => $mode('JDY2_GW_THROTTLE', 'enforce'),
-    // 阈值故意留得宽：同一出口 IP 的大企业早高峰集中登录不能被误伤，按账号的失败计数才是防撞库的主力。
+    // 阈值故意留得宽：同一出口 IP 的大企业早高峰集中登录不能被误伤，按账号和来源的失败计数（users-service 的 LoginGuard）才是防撞库的主力。
     'throttle_limits' => [
         'login_ip_per_min' => $int('JDY2_GW_THROTTLE_LOGIN_IP_PER_MIN', 120, 1),
-        'login_account_fails' => $int('JDY2_GW_THROTTLE_LOGIN_ACCOUNT_FAILS', 10, 1),
-        'login_account_window_min' => $int('JDY2_GW_THROTTLE_LOGIN_ACCOUNT_WINDOW_MIN', 10, 1),
-        // 公众号首次进入（oa-bindlogin）：同一 IP 在上面那个窗口内最多输错几次密码
+        // 按账号数输错次数在 users-service（LoginGuard），那里知道账号和来源
+        // 公众号首次进入（oa-bindlogin）：同一 IP 10 分钟内最多输错几次密码
         'oa_bind_ip_fails' => $int('JDY2_GW_THROTTLE_OA_BIND_IP_FAILS', 30, 1),
         'sms_ip_per_hour' => $int('JDY2_GW_THROTTLE_SMS_IP_PER_HOUR', 30, 1),
         'sms_mobile_per_hour' => $int('JDY2_GW_THROTTLE_SMS_MOBILE_PER_HOUR', 5, 1),
@@ -113,6 +112,26 @@ return [
         'create_enterprise_user_per_day' => $int('JDY2_GW_THROTTLE_CREATE_ENT_USER_PER_DAY', 5, 1),
         'create_enterprise_ip_per_day' => $int('JDY2_GW_THROTTLE_CREATE_ENT_IP_PER_DAY', 30, 1),
     ],
+
+    // ---------- 同一来源撞很多账号（XG，LoginSpray）。初始密码固定不变，靠这里防批量撞 ----------
+    // 数的是不同账号的个数：[窗口秒数, 单个 IP 上限, 同一网段上限]。超了只挡这个网段没登录成功过的账号，并提示用短信登录。0 = 不限。
+    // 给得宽：一家公司几百人共用一个出口，开通当天集中首次登录也要过得去；人更多就调大 JDY2_GW_SPRAY_INITIAL_IP_PER_HOUR。
+    'spray_limits' => [
+        'initial' => [
+            [3600, $int('JDY2_GW_SPRAY_INITIAL_IP_PER_HOUR', 150), $int('JDY2_GW_SPRAY_INITIAL_NET_PER_HOUR', 300)],
+            [86400, $int('JDY2_GW_SPRAY_INITIAL_IP_PER_DAY', 500), $int('JDY2_GW_SPRAY_INITIAL_NET_PER_DAY', 1000)],
+        ],
+        'failed' => [
+            [3600, $int('JDY2_GW_SPRAY_FAILED_IP_PER_HOUR', 60), $int('JDY2_GW_SPRAY_FAILED_NET_PER_HOUR', 150)],
+            [86400, $int('JDY2_GW_SPRAY_FAILED_IP_PER_DAY', 300), $int('JDY2_GW_SPRAY_FAILED_NET_PER_DAY', 600)],
+        ],
+        'all' => [
+            [600, $int('JDY2_GW_SPRAY_ALL_IP_PER_10MIN', 400), $int('JDY2_GW_SPRAY_ALL_NET_PER_10MIN', 800)],
+        ],
+    ],
+    // 全平台一小时内有这么多不同账号在试，就记一条紧急日志（每类每小时最多一条），不拦人。0 = 不告警
+    'spray_alert_per_hour' => ['initial' => $int('JDY2_GW_SPRAY_ALERT_INITIAL', 500), 'failed' => $int('JDY2_GW_SPRAY_ALERT_FAILED', 500)],
+    'initial_password' => (string) env('DEFAULT_PROVISION_PASSWORD', '123456'),
 
     // ---------- 鉴权缓存（Z-034、Z-067、Z-128） ----------
     // /auth/me 结果放共享缓存（默认缓存仓库，线上是 file）。TTL 就是「吊销最迟多久生效」，所以给得短；0 = 不缓存。

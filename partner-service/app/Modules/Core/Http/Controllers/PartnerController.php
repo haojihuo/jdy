@@ -4,6 +4,8 @@ namespace App\Modules\Core\Http\Controllers;
 
 use App\Modules\Core\Services\PartnerEntitlements;
 use App\Modules\Core\Services\PlanCatalog;
+use App\Modules\Flow\Http\FlowController;
+use App\Modules\Flow\Services\InstancePresenter;
 use App\Support\Api;
 use App\Support\Clock;
 use Illuminate\Http\JsonResponse;
@@ -41,6 +43,10 @@ class PartnerController extends CoreController
                 && ($subject === null || $subject['status'] !== 'BLACKLISTED'),
             'features' => ['delegation' => (bool) config('partner.delegation_enabled'), 'sandbox' => (bool) config('partner.sandbox_enabled')],
         ];
+        // 被驳回后提前说明原因和何时能再申请；只给看得了申请的人（同 FlowController::READ_ROLES）
+        if ($companyId > 0 && array_intersect(FlowController::READ_ROLES, $roles) !== [] && DB::getSchemaBuilder()->hasTable('pf_instances')) {
+            $data['last_rejection'] = InstancePresenter::lastRejection($companyId);
+        }
         if ($subject !== null && $roles !== []) {
             $data['entitlements'] = $this->entitlements->snapshot((int) $subject['id']);
         }

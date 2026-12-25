@@ -19,15 +19,16 @@ use Throwable;
  */
 final class Jdy2FileAccess
 {
-    /** 记一笔的有效期：比地址长，页面开着不动也还能点开签名、凭证 */
-    private const GRANT_TTL = 43200;
+    /** 记一笔的有效期（7 天）：页面开着过了周末再点签名、合同也要能打开；每看一次单据重新算 */
+    private const GRANT_TTL = 604800;
 
-    private const MAX_GRANTS = 500;
+    private const MAX_GRANTS = 2000;
 
     /** 业务接口 → 它能证明的业务域（以 - 或 _ 结尾的是前缀） */
     private const FAMILIES = [
         '#^approval-runtime/#' => ['approval-signature'],
         '#^platform/(contracts|customers/\d+/contracts)(/|$)#' => ['company-contract', 'company-contract-voucher'],
+        '#^platform/customers(/|$)#' => ['company-cert', 'company-contract', 'company-contract-voucher'], // 客户资料里的执照（平台代传的归平台企业）
         '#^(billing|platform-billing|finance)(/|$)#' => ['billing-receipt'],
         '#^company-cert/#' => ['company-cert'],
         '#^partner(/|$)#' => ['partner-', 'partner_'],
@@ -212,6 +213,8 @@ final class Jdy2FileAccess
         }
         $out = [];
         $named = isset($data['file_id']) || isset($data['oss_file_id']);
+        // 入驻申请等把文件存成 {id, name, size, type}，外面的键是自定义的栏目名
+        $inFiles = $inFiles || (isset($data['id'], $data['name'], $data['size']) && is_numeric($data['size']));
         foreach ($data as $k => $v) {
             $files = is_int($k) ? $inFiles
                 : (preg_match(self::ID_KEY, $k) === 1 || (is_array($v) && ($inFiles || preg_match(self::LIST_KEY, $k) === 1)) || ($inFiles && $k === 'id' && ! $named));

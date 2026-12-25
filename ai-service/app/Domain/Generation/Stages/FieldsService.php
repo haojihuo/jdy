@@ -200,7 +200,8 @@ class FieldsService
 
         // 第四批：按表单名关键词自动挂 AI 小工具（知识包生成结果默认携带工具）
         try {
-            $auto = app(\App\Tools\Binding\ToolAutoBinder::class)->apply(
+            // 扩展中心总开关开着时不自动加，搭完由 ExtensionSuggest 问过再加
+            $auto = (bool) config('extensions.enabled', false) ? ['blueprint' => $blueprint, 'bound' => 0] : app(\App\Tools\Binding\ToolAutoBinder::class)->apply(
                 $blueprint,
                 (int) $session->company_id,
                 (int) ($session->user_id ?? 0),

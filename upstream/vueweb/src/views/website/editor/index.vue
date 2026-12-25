@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, toRaw, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, provide, ref, toRaw, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { VueDraggable } from 'vue-draggable-plus';
 import {
+  ElAlert,
   ElButton,
   ElDialog,
   ElDropdown,
@@ -20,6 +21,7 @@ import {
   ElTooltip,
 } from 'element-plus';
 import {
+  type LibrarySetDto,
   type PageConfig,
   type PreviewResult,
   type SectionDef,
@@ -38,6 +40,9 @@ import SchemaForm from '../components/schema-form/schema-form.vue';
 import SourcePicker from '../components/source-picker.vue';
 import AiRewrite from '../components/ai-rewrite.vue';
 import AddSectionDialog from '../components/add-section-dialog.vue';
+import LibrarySetDialog from '../components/library/library-set-dialog.vue';
+import { LIBRARY_ALIGN_KEY, LIBRARY_PICK_KEY, type SetOptions, applyLibraryItem, applyLibrarySet, needsLeft } from '../components/library/library-view';
+import { libraryItemOf } from '../components/schema-form/asset-cache';
 import { fillDefaults, validateValue } from '../components/schema-form/schema-utils';
 import { useWebsite } from '../components/use-website';
 import {
@@ -194,11 +199,22 @@ function undo(): void {
   draft.value.header = v.header;
   draft.value.footer = v.footer;
   lastSnapshot = prev;
+  saveState.value = 'dirty'; // 换图后已经自动保存过的，撤销也要存上去（不标的话 saveNow 会当成没改动跳过）
   nextTick(() => {
     tracking = true;
     scheduleSave();
     schedulePreview();
   });
+}
+
+/** 把到目前为止的改动记成一步撤销 */
+function takeSnapshot(): void {
+  const now = snapshot();
+  if (lastSnapshot && now !== lastSnapshot) {
+    undoStack.value.push(lastSnapshot);
+    if (undoStack.value.length > 30) undoStack.value.shift();
+  }
+  lastSnapshot = now;
 }
 
 // ------------------------------------------------------------------ 保存
@@ -216,14 +232,7 @@ function onChange(): void {
     serverErrors.value = next;
   }
   if (snapTimer) clearTimeout(snapTimer);
-  snapTimer = setTimeout(() => {
-    const now = snapshot();
-    if (lastSnapshot && now !== lastSnapshot) {
-      undoStack.value.push(lastSnapshot);
-      if (undoStack.value.length > 30) undoStack.value.shift();
-    }
-    lastSnapshot = now;
-  }, 600);
+  snapTimer = setTimeout(takeSnapshot, 600);
   scheduleSave();
   schedulePreview();
 }
@@ -354,6 +363,14 @@ const device = ref<'pc' | 'mobile'>('pc');
 const preview = ref<PreviewResult | null>(null);
 const previewLoading = ref(false);
 const previewError = ref('');
+/** 这一页里没显示出来的数据和原因（同一句话只说一次） */
+const previewNotices = computed(() => {
+  const mine = (preview.value?.notices || []).filter((n) => n.page === pageKey.value);
+  return [...new Set(mine.map((n) => {
+    const s = sections.value.find((x) => x.id === n.section);
+    return `${s ? `${defTitle(s.type)}：` : ''}${n.message}`;
+  }))];
+});
 let previewTimer: ReturnType<typeof setTimeout> | null = null;
 let previewSeq = 0;
 
@@ -464,6 +481,44 @@ function addSection(type: string, variant: string): void {
 
 function setVariant(v: string): void {
   if (currentRef.value) currentRef.value.variant = v;
+}
+
+// ------------------------------------------------------------------ 平台素材（product/50）
+
+/** 单张换图：首屏顺带补图片说明、把遮罩提到建议值（只加深不调浅），文字颜色回到「自动」 */
+provide(LIBRARY_PICK_KEY, ({ item, previous, owner, name }) => {
+  const sec = currentSection.value;
+  if (sec?.type === 'hero' && name !== 'video') applyLibraryItem(sec.props, owner, name, item, libraryItemOf(previous)?.alt || '');
+});
+
+/** 首屏居中而图适合靠左：只提示，点了才改，能撤销 */
+provide(LIBRARY_ALIGN_KEY, {
+  needsLeft: (item, name) => currentSection.value?.type === 'hero' && needsLeft(currentSection.value.props, currentSection.value.variant, name, item),
+  toLeft: () => {
+    const sec = currentSection.value;
+    if (sec?.type !== 'hero') return;
+    takeSnapshot();
+    sec.props.align = 'left';
+    takeSnapshot();
+    ElMessage.success('首屏文字已改成靠左，可以撤销');
+  },
+});
+
+const setVisible = ref(false);
+/** 首屏的轮播、单图才有「选一套轮播」（视频变体不用幻灯片的图） */
+const canPickSet = computed(() => currentSection.value?.type === 'hero' && ['carousel', 'single'].includes(currentSection.value.variant));
+const slideCount = computed(() => (Array.isArray(currentSection.value?.props.slides) ? currentSection.value.props.slides.length : 0));
+function applySet(set: LibrarySetDto, opt: SetOptions): void {
+  const sec = currentSection.value;
+  if (!sec || !canPickSet.value) return;
+  takeSnapshot(); // 之前的改动单独算一步，「撤销」一次正好退回换图之前
+  const r = applyLibrarySet(sec.props, set, opt);
+  const switched = sec.variant !== 'carousel';
+  sec.variant = 'carousel';
+  takeSnapshot();
+  setVisible.value = false;
+  const more = r.added ? `，新增 ${r.added} 张（文字先沿用已有的，请改成自己的）` : r.reused ? `，现有 ${r.slides} 张都保留，图片循环使用` : '';
+  ElMessage.success({ message: `已换成「${set.name}」${switched ? '，样式改为轮播' : ''}${more}。标题、按钮没动，可以撤销`, duration: 5000 });
 }
 
 function applyAi(props: Record<string, unknown>): void {
@@ -732,6 +787,7 @@ watch(
           <ElButton size="small" text type="primary" @click="router.push({ name: WEBSITE_ROUTES.style as never })">换风格</ElButton>
           <ElButton size="small" @click="schedulePreview(0)">刷新预览</ElButton>
         </div>
+        <ElAlert v-for="n in previewNotices" :key="n" class="ed-notice" type="warning" :title="n" :closable="false" show-icon />
         <PreviewFrame :result="preview" :device="device" :loading="previewLoading" :error="previewError" />
       </main>
 
@@ -752,6 +808,10 @@ watch(
                 {{ v.title }}
               </div>
             </div>
+            <div v-if="canPickSet" class="ed-set">
+              <ElButton class="w-full" type="primary" plain @click="setVisible = true">选一套轮播（平台素材）</ElButton>
+              <p class="ed-muted">一次换掉整组图片，标题、副标题、按钮都保留</p>
+            </div>
             <div class="ed-sub">内容与参数</div>
             <SchemaForm :key="selKey" :schema="currentDef.schema" :value="currentRef.props" :pages="pages" :errors="fieldErrors" @change="onChange" />
             <div v-if="currentSection && currentDef.collection" class="mt-8px">
@@ -766,6 +826,7 @@ watch(
       </aside>
     </div>
 
+    <LibrarySetDialog v-model="setVisible" :slides="slideCount" :single="currentSection?.variant === 'single'" @apply="applySet" />
     <AddSectionDialog v-model="addVisible" :defs="state.catalog.sections" @add="addSection" />
 
     <ElDialog v-model="pageDialog.visible" :title="pageDialog.mode === 'create' ? '新页面' : '页面设置'" width="480px" append-to-body>
@@ -975,10 +1036,21 @@ watch(
     background: var(--el-color-primary-light-9);
   }
 }
+.ed-set {
+  margin: 4px 0 10px;
+  p {
+    margin: 4px 0 0;
+  }
+}
 .ed-ai {
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--el-border-color-lighter);
+}
+.ed-notice {
+  margin: 8px 12px 0;
+  width: auto;
+  flex-shrink: 0;
 }
 .ed-muted {
   font-size: 12px;

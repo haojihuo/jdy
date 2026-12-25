@@ -2,6 +2,8 @@
 
 return [
     App\Providers\AppServiceProvider::class,
+    App\Providers\Jdy2MobileHomeServiceProvider::class, // jdy2-mobile-home: company
+    App\Providers\Jdy2SystemCloseServiceProvider::class, // jdy2-close: provider
     App\Providers\Jdy2ColumnOwnerServiceProvider::class, // jdy2-p4: design scope
     App\Providers\Jdy2WeixinBindServiceProvider::class, // jdy2-wxbind: provider
     App\Providers\Jdy2CustomerOpsServiceProvider::class, // jdy2-admin: Y2 customer ops

@@ -6,11 +6,12 @@ import { ArrowRight, Medal } from '@element-plus/icons-vue';
 import { formatCents, formatDate, remainingDays } from '@/components/billing/billing-format';
 import { fetchPartnerRoleTypes, fetchPartnerTodos } from '@/service/api/partner-core';
 import PartnerStatusTag from './partner-status-tag.vue';
-import { usePartnerEntry } from './use-partner-entry';
+import { openPartnerCenter, openPendingApplication, openRejectedApplication, usePartnerEntry } from './use-partner-entry';
 
 /**
  * 首页「成为合作伙伴 / 伙伴状态」卡片（12 §1、P6 B.2.1；由 overlay/patches.d/77-partner-entry.mjs 插进首页）。
  *   - 不是伙伴的企业超管（非平台企业）：可申请的角色 + 「查看可申请的角色」→ partner-join
+ *   - 申请 / 入驻办理中：身份状态 + 「继续入驻申请」（只能看的人是「查看入驻进度」）→ 那张申请
  *   - 已是伙伴：每个身份的状态、标记、到期，待办数 → 合作伙伴中心
  *   - 其他人 / partner-service 不可用：整张卡不渲染
  */
@@ -22,10 +23,13 @@ const roles = ref<Api.PartnerCore.RoleType[]>([]);
 const todoCount = ref<number | null>(null);
 
 const mode = computed<'apply' | 'status' | null>(() => {
-  if (entry.canEnterCenter.value) return 'status';
-  if (entry.canApply.value) return 'apply';
+  if (entry.pendingEntry.value || entry.canEnterCenter.value) return 'status';
+  if (entry.canApply.value || entry.rejectionEntry.value?.cooling) return 'apply';
   return null;
 });
+
+/** 上次申请被驳回：先说清原因和何时能再申请 */
+const rejection = computed(() => entry.rejectionEntry.value);
 
 const memberships = computed(() => entry.openMemberships.value.slice(0, 3));
 
@@ -78,7 +82,8 @@ function goJoin() {
 }
 
 function goCenter() {
-  router.push({ name: 'partner-center_overview' as never }).catch(() => undefined);
+  if (entry.pendingEntry.value) openPendingApplication(entry.pendingEntry.value);
+  else openPartnerCenter();
 }
 </script>
 
@@ -88,16 +93,20 @@ function goCenter() {
 
     <template v-if="mode === 'apply'">
       <div class="phc__body">
-        <h3 class="phc__title">成为合作伙伴</h3>
-        <p class="phc__desc">入驻服务商名录、承接企业的搭建与数据维护委托，获得专属资源加成与入驻礼包。</p>
-        <ul v-if="roles.length" class="phc__roles">
+        <h3 class="phc__title">{{ rejection?.cooling ? '入驻申请未通过' : '成为合作伙伴' }}</h3>
+        <p v-if="rejection" class="phc__desc">
+          {{ rejection.cooling ? '' : '上次申请未通过，' }}原因：{{ rejection.reason }}。{{ rejection.cooling ? `${rejection.until}以后可以再申请。` : '现在可以重新申请。' }}
+        </p>
+        <p v-else class="phc__desc">入驻服务商名录、承接企业的搭建与数据维护委托，获得专属资源加成与入驻礼包。</p>
+        <ul v-if="roles.length && !rejection" class="phc__roles">
           <li v-for="r in roles" :key="r.code">
             <strong>{{ r.name }}</strong>
             <small>{{ minPrice(r) || r.description || '' }}</small>
           </li>
         </ul>
       </div>
-      <ElButton type="primary" class="phc__cta" @click="goJoin">
+      <ElButton v-if="rejection?.cooling" type="primary" plain class="phc__cta" @click="openRejectedApplication(rejection.no)">查看申请</ElButton>
+      <ElButton v-else type="primary" class="phc__cta" @click="goJoin">
         查看可申请的角色
         <ElIcon class="ml-4px"><ArrowRight /></ElIcon>
       </ElButton>
@@ -119,7 +128,7 @@ function goCenter() {
         <p v-if="alert" class="phc__alert">{{ alert }}</p>
       </div>
       <ElButton type="primary" plain class="phc__cta" @click="goCenter">
-        合作伙伴中心
+        {{ entry.pendingEntry.value?.label ?? '合作伙伴中心' }}
         <ElIcon class="ml-4px"><ArrowRight /></ElIcon>
       </ElButton>
     </template>

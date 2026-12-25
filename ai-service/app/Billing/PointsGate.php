@@ -319,7 +319,7 @@ class PointsGate
             }
             Cache::forget(self::toolRunKey($runId));
         } catch (Throwable $e) {
-            Log::error('ai.points.tool_run_finish_failed', ['run_id' => $runId, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::error('ai.points.tool_run_finish_failed', ['run_id' => $runId, 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 
@@ -344,7 +344,7 @@ class PointsGate
             }
             Cache::forget(self::toolBatchKey($batchId));
         } catch (Throwable $e) {
-            Log::error('ai.points.tool_batch_finish_failed', ['batch_id' => $batchId, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::error('ai.points.tool_batch_finish_failed', ['batch_id' => $batchId, 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 
@@ -378,7 +378,7 @@ class PointsGate
             $client = app(PointsClient::class);
             $ok ? $client->settle($companyId, $userId, $holdId) : $client->cancel($companyId, $userId, $holdId);
         } catch (Throwable $e) {
-            Log::error('ai.points.fixed_finish_failed', ['hold_id' => $holdId, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::error('ai.points.fixed_finish_failed', ['hold_id' => $holdId, 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 
@@ -391,7 +391,7 @@ class PointsGate
         try {
             $this->client->settle((int) $h['company_id'], (int) $h['user_id'], (int) $h['hold_id'], $chars > 0 ? ['chars' => $chars] : []);
         } catch (Throwable $e) {
-            Log::error('ai.points.settle_failed', ['hold_id' => $h['hold_id'], 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::error('ai.points.settle_failed', ['hold_id' => $h['hold_id'], 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 
@@ -407,7 +407,7 @@ class PointsGate
         try {
             $this->client->cancel((int) $h['company_id'], (int) $h['user_id'], (int) $h['hold_id']);
         } catch (Throwable $e) {
-            Log::warning('ai.points.cancel_failed', ['hold_id' => $h['hold_id'], 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::warning('ai.points.cancel_failed', ['hold_id' => $h['hold_id'], 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 
@@ -436,7 +436,7 @@ class PointsGate
             }
             Cache::forget(self::buildCacheKey($sessionId));
         } catch (Throwable $e) {
-            Log::error('ai.points.build_finish_failed', ['session_id' => $sessionId, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            Log::error('ai.points.build_finish_failed', ['session_id' => $sessionId, 'error' => \App\Tools\Runtime\ErrorText::log($e, 200)]);
         }
     }
 

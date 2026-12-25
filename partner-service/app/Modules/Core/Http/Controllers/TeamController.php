@@ -68,6 +68,7 @@ class TeamController extends CoreController
             'company_id' => $this->cid($request), 'user_id' => (int) $data['user_id'], 'role' => $data['role'], 'display_name' => $data['display_name'] ?? null,
             'created_by' => $this->uid($request), 'created_at' => now(), 'updated_at' => now(),
         ]);
+        app(\App\Modules\Core\Services\MenuNotifier::class)->companyChanged($this->cid($request)); // 分工变了，菜单跟着变
         $this->audit->log($request, 'team.add', 'staff', $data['user_id'], null, $data);
 
         return Api::ok(['items' => DB::table('pt_company_staff')->where('company_id', $this->cid($request))->where('user_id', $data['user_id'])->get()], 'ok', 201);
@@ -93,6 +94,7 @@ class TeamController extends CoreController
                 DB::table('pt_company_staff')->insertOrIgnore(['company_id' => $cid, 'user_id' => $userId, 'role' => $role, 'display_name' => $request->input('display_name'), 'created_by' => $this->uid($request), 'created_at' => now(), 'updated_at' => now()]);
             }
         });
+        app(\App\Modules\Core\Services\MenuNotifier::class)->companyChanged($this->cid($request)); // 分工变了，菜单跟着变
         $this->audit->log($request, 'team.update', 'staff', $userId, $before, $roles);
 
         return Api::ok(['user_id' => $userId, 'roles' => $roles]);
@@ -111,6 +113,7 @@ class TeamController extends CoreController
             $this->ownerOnly($request, (string) $row->role);
         }
         DB::table('pt_company_staff')->where('company_id', $this->cid($request))->where('user_id', $userId)->delete();
+        app(\App\Modules\Core\Services\MenuNotifier::class)->companyChanged($this->cid($request)); // 分工变了，菜单跟着变
         $this->audit->log($request, 'team.remove', 'staff', $userId, $rows->pluck('role')->all(), null);
 
         return Api::ok(null);

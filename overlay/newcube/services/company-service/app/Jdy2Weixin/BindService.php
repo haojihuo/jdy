@@ -156,10 +156,10 @@ final class BindService
         $appid = (string) preg_replace('/\s+/u', '', $appid);
         $secret = (string) preg_replace('/\s+/u', '', $secret);
         if (preg_match('/^wx[0-9a-zA-Z]{16}$/', $appid) !== 1) {
-            throw new BindException('APPID_FORMAT', '开发者ID(AppID)的样子不对：它以 wx 开头，一共 18 位。', '回到微信后台点它旁边的「复制」，粘贴到第 2 步，再点「重新检查」。');
+            throw new BindException('APPID_FORMAT', 'AppID 的样子不对：它以 wx 开头，一共 18 位。', '回到微信开发者平台的「基础信息」，点 AppID 右边的复制图标，粘贴到第 2 步，再点「重新检查」。');
         }
         if ($secret !== '' && preg_match('/^[0-9a-zA-Z]{32}$/', $secret) !== 1) {
-            throw new BindException('APPSECRET_FORMAT', '开发者密码(AppSecret)的样子不对：它是 32 位的字母和数字。', '回到微信后台重新复制，粘贴到第 2 步，再点「重新检查」。');
+            throw new BindException('APPSECRET_FORMAT', 'AppSecret 的样子不对：它是 32 位的字母和数字。', '把 AppSecret 完整地重新复制一次，粘贴到第 2 步，再点「重新检查」。');
         }
 
         return $this->locked($companyId, function () use ($companyId, $userId, $appid, $secret, $version): array {
@@ -167,9 +167,9 @@ final class BindService
             $now = $this->cred($companyId);
             if ($secret === '') {
                 if ($now['secret'] === '' || $now['appid'] !== $appid) {
-                    throw new BindException('APPSECRET_REQUIRED', '还没有填开发者密码(AppSecret)。', $now['secret'] === ''
-                        ? '从微信后台复制「开发者密码(AppSecret)」，粘贴到第 2 步，再点「重新检查」。'
-                        : '换了「开发者ID(AppID)」，密码也要换成那个公众号的。粘贴后再点「重新检查」。');
+                    throw new BindException('APPSECRET_REQUIRED', '还没有填 AppSecret。', $now['secret'] === ''
+                        ? '从微信开发者平台的「基础信息」拿到 AppSecret，粘贴到第 2 步，再点「重新检查」。'
+                        : '换了 AppID，AppSecret 也要换成那个公众号的。粘贴后再点「重新检查」。');
                 }
                 $secret = $now['secret'];
             }
@@ -204,7 +204,7 @@ final class BindService
     /** @return array<string, mixed> */
     public function setDomainFile(int $companyId, int $userId, string $filename, string $content): array
     {
-        $fetchAgain = '回到微信后台重新下载这个文件，不要改名、不要打开修改，再拖进来。';
+        $fetchAgain = '回到微信公众平台的「网页授权域名」窗口，重新下载这个文件，不要改名、不要打开修改，再拖进来。';
         if (preg_match(CompanyWeixinDomainVerify::FILENAME_PATTERN, $filename) !== 1) {
             throw new BindException('DOMAIN_FILE_NAME', '这个文件不对：文件名应该是「MP_verify_」开头、「.txt」结尾。浏览器重复下载时会在名字后面加 (1)，也不行。', $fetchAgain);
         }
@@ -281,7 +281,7 @@ final class BindService
         });
     }
 
-    /** @return array<string, mixed> 比 state 多一个 skipped：要去微信后台手动加的那几项 */
+    /** @return array<string, mixed> 比 state 多一个 skipped：要去微信公众平台手动加的那几项 */
     public function restoreMenu(int $companyId, int $userId): array
     {
         return $this->locked($companyId, function () use ($companyId, $userId): array {
@@ -373,7 +373,7 @@ final class BindService
         $row = $this->tickets->status($id, $companyId);
         $out = ['status' => $row['status'], 'message' => match ($row['status']) {
             'waiting' => '请用微信扫一扫这个二维码。',
-            'scanned' => '已经扫到了，请看手机。如果手机上提示「redirect_uri 参数错误」，说明第 3 步的「网页授权域名」还没有在微信后台点「保存」。',
+            'scanned' => '已经扫到了，请看手机。如果手机上提示「redirect_uri 参数错误」，说明第 3 步的「网页授权域名」还没有在微信公众平台点「保存」。',
             'success' => '测试成功，微信自动登录已经打开。',
             'failed' => (string) ($row['message'] ?? '没有测试成功。'),
             default => '二维码已经失效了。',

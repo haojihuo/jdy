@@ -27,6 +27,8 @@ const props = defineProps<{
   retryable: boolean;
   /** 对话里最后一条 AI 回答：只有它下面才摆「可以 / 不对」 */
   latest?: boolean;
+  /** 最近一条说发布的回答：按钮只跟着它，前面几条不重复摆 */
+  publishSayId?: number | null;
   /** 消息 id → 改法（直接改 / 先看方案）和「和原型对账」（计划模式，契约 43 · 8.5） */
   meta?: Record<number, { mode: string | null; audit: PlanAudit | null }>;
 }>();
@@ -170,6 +172,8 @@ function proposalText(say: ThreadSay): string {
               <li v-for="(line, i) in auditOf(say)!.lines" :key="i" :class="{ 'is-miss': !line.ok }">{{ line.text }}</li>
             </ul>
           </div>
+
+          <slot v-if="say.card === 'publish' && say.id === publishSayId" name="publish" />
 
           <button
             v-if="say.blueprintId"

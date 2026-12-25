@@ -57,6 +57,43 @@ final class Catalog
         return $q->get()->map(fn ($r) => self::decode((array) $r, self::JSON_SKU))->all();
     }
 
+    /**
+     * 对外起价的唯一口径（市场列表、官网素材、分销选品共用）：只算「谁都能直接买」的规格，和详情页、下单（Checkout::buyableSku）一致。
+     *   - 停用、过期、某家企业的专属报价：不算
+     *   - 询价规格：标价不是成交价（常常是 0），不参与比价；只剩询价时 price_cents = null、modes = ['QUOTE']
+     *   - 一个能买的都没有：price_cents = null、modes = []。null 是「没有标价」，不是免费
+     * modes 按价格从低到高、询价排最后，第一个就是起价那个规格的计价方式。
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, array{price_cents: ?int, modes: list<string>}>
+     */
+    public static function publicPrices(array $productIds): array
+    {
+        $out = array_fill_keys(array_map('intval', $productIds), ['price_cents' => null, 'modes' => []]);
+        if ($out === []) {
+            return [];
+        }
+        $rows = DB::table('mkt_skus')->whereIn('product_id', array_keys($out))->where('status', 'ACTIVE')->whereNull('private_company_id')
+            ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', Clock::ts()))
+            ->orderBy('list_price_cents')->orderBy('id')->get(['product_id', 'list_price_cents', 'pricing_mode']);
+        $quote = [];
+        foreach ($rows as $s) {
+            $pid = (int) $s->product_id;
+            if ($s->pricing_mode === 'QUOTE') {
+                $quote[$pid] = true;
+
+                continue;
+            }
+            $out[$pid]['price_cents'] ??= (int) $s->list_price_cents;
+            in_array($s->pricing_mode, $out[$pid]['modes'], true) || $out[$pid]['modes'][] = (string) $s->pricing_mode;
+        }
+        foreach (array_keys($quote) as $pid) {
+            $out[$pid]['modes'][] = 'QUOTE';
+        }
+
+        return $out;
+    }
+
     /** @return list<array<string, mixed>> 组合子项（按 sort） */
     public function bundleItems(int $bundleProductId): array
     {

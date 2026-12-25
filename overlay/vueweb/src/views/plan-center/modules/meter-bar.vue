@@ -42,8 +42,8 @@ const hint = computed(() => {
           <small>/ {{ unlimited ? '不限' : formatQty(meterKey, total, meta.unit) }}</small>
         </template>
         <template v-else>
-          <strong>{{ formatNum(total) }}</strong>
-          <small>{{ unlimited ? '' : unit }}</small>
+          <strong>未知</strong>
+          <small>/ {{ unlimited ? '不限' : formatQty(meterKey, total, meta.unit) }}</small>
         </template>
       </span>
     </div>

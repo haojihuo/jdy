@@ -27,6 +27,8 @@ import {
   renewMarketLicense,
   submitMarketOrder,
 } from '@/service/api/market';
+import { fetchRefundTerms } from '@/service/api/market-refund';
+import type { RefundTerms } from '@/service/api/market-refund';
 import MarketPrecheckCard from '@/components/market/market-precheck-card.vue';
 import MarketPurchaseRequestDialog from '@/components/market/market-purchase-request-dialog.vue';
 import { productTypeMeta } from '@/components/market/market-dict';
@@ -43,6 +45,7 @@ import TargetPicker from '../modules/target-picker.vue';
  *   1. POST /market/checkout（或对应入口）拿确认单：逐行列价、组合分摊、已拥有抵扣、券、补贴、预检、K4 提示；
  *   2. 财务才有 submit_token；成员拿到 need_purchase_request → 只能「申请采购」；
  *   3. POST /market/orders：0 元单直接完成；有金额 → billing 收银台（BillingCheckout orderNo = cashier.billing_order_no）；
+ *      付款前要单独勾选退款规则（默认不勾），原文和版本由服务端给，勾选的版本随订单提交，服务端存证（契约 69 §6）；
  *   4. PRICE_CHANGED / QUOTE_EXPIRED：自动重新确认并提示「价格有变化」。
  */
 defineOptions({ name: 'AppMarketCheckout' });
@@ -58,6 +61,9 @@ const quote = ref<Api.Market.Quote | null>(null);
 const target = ref<Api.Market.InstallTarget>({ kind: 'new_system', name: null });
 const installNow = ref(true);
 const agreed = ref(false);
+const terms = ref<RefundTerms | null>(null);
+const termsAgreed = ref(false);
+const termsFailed = ref(false);
 const invoice = reactive({ need: false, title: '', tax_no: '', email: '' });
 const couponNos = ref<string[]>([]);
 const couponOptions = computed(() => quote.value?.coupon_options ?? []);
@@ -85,6 +91,18 @@ function parseSource(): CheckoutSource | null {
 
 const firstInstallLine = computed(() => quote.value?.lines.find((l) => l.fulfill_type === 'INSTALL') ?? null);
 const hasInstall = computed(() => Boolean(firstInstallLine.value) && (src.value?.from === 'items' || src.value?.from === 'cart' || src.value?.from === 'pr'));
+
+/** 退款规则原文：取不到就不能付款（不能让客户在没看到规则的情况下付钱） */
+async function loadTerms() {
+  termsFailed.value = false;
+  try {
+    const t = await fetchRefundTerms();
+    if (t.version !== terms.value?.version) termsAgreed.value = false;
+    terms.value = t;
+  } catch {
+    termsFailed.value = true;
+  }
+}
 
 async function requote(silentPriceChange = false) {
   const s = src.value;
@@ -129,6 +147,7 @@ onMounted(async () => {
     failed.value = '没有要下单的商品，回详情页重新选一下';
     return;
   }
+  loadTerms();
   await requote();
   // 第一次还不知道买的东西要不要安装，没带安装位置，服务端就没检查能不能装；知道了马上带上再算一次
   if (hasInstall.value && installNow.value) await requote();
@@ -140,7 +159,9 @@ const prItems = computed<Api.Market.CheckoutItem[]>(() => {
   return (quote.value?.lines ?? []).filter((l) => !l.bundle_product_id || l.is_core).map((l) => ({ sku_id: l.sku_id, qty: l.qty }));
 });
 const blocking = computed(() => (quote.value?.precheck.items ?? []).filter((i) => i.level === 'error'));
-const canSubmit = computed(() => Boolean(quote.value?.submit_token) && quote.value?.can_submit !== false && agreed.value && !submitting.value);
+/** 有金额的订单才要看退款规则 */
+const needTerms = computed(() => (quote.value?.totals.pay_cents ?? 0) > 0);
+const canSubmit = computed(() => Boolean(quote.value?.submit_token) && quote.value?.can_submit !== false && agreed.value && (!needTerms.value || termsAgreed.value) && !submitting.value);
 
 function lineTag(l: Api.Market.QuoteLine) {
   return productTypeMeta(l.product_type);
@@ -158,6 +179,7 @@ async function submit() {
       submit_token: quote.value.submit_token,
       install_now: hasInstall.value ? installNow.value : false,
       invoice: invoice.need ? { title: invoice.title.trim(), tax_no: invoice.tax_no.trim() || undefined, email: invoice.email.trim() || undefined } : null,
+      refund_terms: needTerms.value && terms.value ? { version: terms.value.version, agreed: true } : undefined,
     });
     result.value = r;
     if (r.pay_cents > 0 && r.cashier?.billing_order_no) {
@@ -173,6 +195,10 @@ async function submit() {
     if (p && (p.code === 'PRICE_CHANGED' || tokenGone)) {
       ElMessage.warning('价格或优惠有变化，已按最新价格重新生成确认单，请再核对一下');
       await requote(true);
+    } else if (p && ['REFUND_TERMS_CHANGED', 'REFUND_TERMS_REQUIRED'].includes(p.code)) {
+      termsAgreed.value = false;
+      ElMessage.warning(p.message || '退款规则刚更新了，请重新看一遍再勾选');
+      await loadTerms();
     } else {
       handleMarketError(e, '下单失败');
       // 清单里的某件刚刚买不了了：重新算一次，它会被挑出来，其他件照常能买
@@ -321,7 +347,7 @@ const warnings = computed(() => (quote.value?.warnings ?? []).map((w) => (typeof
             </div>
           </section>
 
-          <MarketPrecheckCard v-if="quote.precheck.items.length || !quote.precheck.ok" :result="quote.precheck" title="能不能装" />
+          <MarketPrecheckCard v-if="quote.precheck.items.length || !quote.precheck.ok || quote.precheck.usage" :result="quote.precheck" title="能不能装" />
 
           <section v-if="features.on('coupon') && couponAllowed && quote.submit_token" class="mk-card">
             <div class="mk-card__head">
@@ -390,8 +416,14 @@ const warnings = computed(() => (quote.value?.warnings ?? []).map((w) => (typeof
             </template>
             <template v-else>
               <ElCheckbox v-model="agreed" class="mkc__agree">
-                我已阅读并同意《应用市场购买与授权协议》，了解售后规则（未安装可退、已安装按质量问题处理）
+                我已阅读并同意《应用市场购买与授权协议》
               </ElCheckbox>
+              <div v-if="needTerms" class="mkc__terms">
+                <b>退款规则</b>
+                <p v-if="termsFailed">退款规则没有加载出来，<ElButton link type="primary" @click="loadTerms">重新加载</ElButton></p>
+                <!-- 勾选框里就是存证的那段原文，一字不改 -->
+                <ElCheckbox v-if="terms" v-model="termsAgreed" class="mkc__agree">{{ terms.text }}</ElCheckbox>
+              </div>
               <ElButton type="primary" size="large" class="w-full" :disabled="!canSubmit" :loading="submitting" @click="submit">
                 {{ quote.totals.pay_cents > 0 ? '提交订单并付款' : '确认领取' }}
               </ElButton>
@@ -451,6 +483,20 @@ const warnings = computed(() => (quote.value?.warnings ?? []).map((w) => (typeof
 
     &.is-child {
       padding-left: 18px;
+    }
+  }
+
+  &__terms {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--el-color-warning-light-5);
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    background: var(--el-color-warning-light-9);
+
+    p {
+      margin: 4px 0 6px;
     }
   }
 

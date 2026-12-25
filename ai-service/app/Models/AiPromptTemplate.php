@@ -3,9 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Generation\Stage;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
-use InvalidArgumentException;
 
 class AiPromptTemplate extends Model
 {
@@ -32,6 +30,7 @@ class AiPromptTemplate extends Model
     ];
 
     protected $casts = [
+        'stage' => Stage::class,
         'version' => 'integer',
         'json_schema' => 'array',
         'company_ids' => 'array',
@@ -39,23 +38,6 @@ class AiPromptTemplate extends Model
         'is_active' => 'boolean',
         'activated_at' => 'datetime',
     ];
-
-    /**
-     * 库里的阶段值不在 Stage 里（手工改库、旧版本留下的）时读成 null，由调用方跳过，不让一行坏数据拖垮整个列表；写入时不认识的值直接拒绝。
-     *
-     * @return Attribute<?Stage, Stage|string>
-     */
-    protected function stage(): Attribute
-    {
-        return Attribute::make(
-            get: static fn (mixed $v): ?Stage => is_string($v) ? Stage::tryFrom($v) : null,
-            set: static function (mixed $v): string {
-                $stage = $v instanceof Stage ? $v : Stage::tryFrom(is_string($v) ? $v : '');
-
-                return $stage?->value ?? throw new InvalidArgumentException('提示词的阶段不对：'.(is_scalar($v) ? mb_substr((string) $v, 0, 32) : gettype($v)));
-            },
-        );
-    }
 
     /** 取某阶段当前生效的最高版本提示词；找不到则由调用方回退到代码内置默认值 */
     public static function activeFor(Stage $stage): ?self

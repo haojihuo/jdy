@@ -115,6 +115,9 @@ class Jdy2DelegationDesignLock
         if ($path === 'forms/designer/definitions' && $method === 'POST') {
             return max(0, (int) $request->input('system_id', 0));
         }
+        if (preg_match('#^system-apps/(\d+)/(close|destroy)$#', $path, $m) === 1) { // jdy2-close: lock
+            return (int) $m[1];
+        }
         if (preg_match('#^system-apps/(\d+)$#', $path, $m) === 1 && in_array($method, ['PUT', 'PATCH', 'DELETE'], true)) {
             return (int) $m[1];
         }

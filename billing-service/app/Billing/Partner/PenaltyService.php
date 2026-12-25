@@ -5,7 +5,6 @@ namespace App\Billing\Partner;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\TwoPerson;
 use App\Billing\WalletService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -43,11 +42,9 @@ class PenaltyService
         if ($cid <= 0) {
             throw BillingException::invalid('MISSING_COMPANY_ID', '缺少企业号');
         }
-        $same = BillingException::conflict('DUAL_REVIEW_REQUIRED', '违约账单需要双人：operator_id 和 approver_id 都要填且不同');
-        if ($operator <= 0 || $approver <= 0) {
-            throw $same;
+        if ($operator <= 0 || $approver <= 0 || $operator === $approver) {
+            throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '违约账单需要双人：operator_id 和 approver_id 都要填且不同');
         }
-        TwoPerson::assertPair($operator, $approver, $same, TwoPerson::isSystem($operator));
         $existing = DB::table('orders')->where('ext_idem_key', $idem)->first();
         if ($existing !== null) {
             if ((int) $existing->company_id !== $cid || $existing->type !== 'PENALTY' || (int) $existing->payable_cents !== $amount) {
@@ -256,11 +253,9 @@ class PenaltyService
      */
     public function reverse(string $orderNo, string $idem, int $operator, int $approver, string $reason): object
     {
-        $same = BillingException::conflict('DUAL_REVIEW_REQUIRED', '违约账单退回需要双人：operator_id 和 approver_id 都要填且不同');
-        if ($operator <= 0 || $approver <= 0) {
-            throw $same;
+        if ($operator <= 0 || $approver <= 0 || $operator === $approver) {
+            throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '违约账单退回需要双人：operator_id 和 approver_id 都要填且不同');
         }
-        TwoPerson::assertPair($operator, $approver, $same, TwoPerson::isSystem($operator));
         $byKey = DB::table('penalties')->where('reverse_idem_key', $idem)->first();
         if ($byKey !== null && $byKey->order_no !== $orderNo) {
             throw BillingException::conflict('IDEMPOTENCY_CONFLICT', '这个幂等键已经用于另一张违约账单的退回', ['order_no' => $byKey->order_no]);

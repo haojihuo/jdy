@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { ElButton, ElCheckbox, ElCheckboxGroup, ElMessage, ElSwitch } from 'element-plus';
 import { type AiConsentMeta, type AiConsentState, fetchAiConsent, saveAiConsent, toolErrorMessage } from '@/service/api/ai-tools';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 企业外部 AI 授权面板（业务方案 §7.2 五项授权）：
@@ -10,6 +11,11 @@ import { type AiConsentMeta, type AiConsentState, fetchAiConsent, saveAiConsent,
  */
 
 defineOptions({ name: 'AiConsentPanel' });
+
+const props = defineProps<{
+  /** 单独一页显示：一直展开，不给收起 */
+  full?: boolean;
+}>();
 
 const emit = defineEmits<{
   (e: 'changed', state: AiConsentState): void;
@@ -30,6 +36,7 @@ const form = ref({
   terms_acknowledged: false,
 });
 
+const open = computed(() => props.full || expanded.value);
 const canGrant = computed(() => Boolean(meta.value?.can_grant));
 const granted = computed(() => Boolean(state.value?.allow_external_ai));
 /** 没有授权记录但环境默认放行（测试环境） */
@@ -51,7 +58,7 @@ const toggleText = computed(() => {
 const summary = computed(() => {
   const s = state.value;
   if (!s) return '';
-  if (!s.allow_external_ai) return defaultAllow.value ? '企业尚未正式授权，当前环境默认放行' : '企业尚未授权使用外部 AI，小工具暂时不能运行';
+  if (!s.allow_external_ai) return defaultAllow.value ? '企业尚未正式授权，当前环境默认放行' : `企业尚未授权使用外部 AI，${extName.item}暂时不能运行`;
   const parts = ['外部 AI'];
   if (s.allow_images) parts.push('图片');
   if (s.allow_files) parts.push('文件');
@@ -117,20 +124,21 @@ onMounted(load);
       <span class="atx-status" :class="`is-${statusTag.tone}`">{{ statusTag.text }}</span>
       <span class="ai-consent__summary">{{ summary }}</span>
       <span v-if="state.granted_at" class="ai-consent__who">授权于 {{ String(state.granted_at).slice(0, 10) }}</span>
-      <button type="button" class="atx-link" :aria-expanded="expanded" @click="expanded = !expanded">{{ toggleText }}</button>
+      <button v-if="!full" type="button" class="atx-link" :aria-expanded="expanded" @click="expanded = !expanded">{{ toggleText }}</button>
     </div>
 
-    <div v-if="expanded" class="ai-consent__body">
+    <div v-if="open" class="ai-consent__body">
       <p class="ai-consent__intro">
-        小工具会把填表人提供的照片 / 文字交给企业外部的大模型服务处理。平台不会用这些数据训练模型；是否允许由企业自己决定。
+        {{ extName.item }}会把填表人提供的照片 / 文字交给企业外部的大模型服务处理。平台不会用这些数据训练模型；是否允许由企业自己决定。
         <template v-if="!canGrant"><b>只有企业超级管理员可以修改。</b></template>
       </p>
+      <p v-if="extName.enabled" class="ai-consent__intro">在「用对话做」里拿来试的照片，存在本企业的文件里，对话里能看到。</p>
 
       <div class="ai-consent__row">
         <ElSwitch v-model="form.allow_external_ai" :disabled="!canGrant" />
         <div>
           <div class="ai-consent__label">{{ meta?.labels.allow_external_ai ?? '允许使用外部 AI' }}</div>
-          <div class="ai-consent__hint">总开关。关掉后所有 AI 小工具都不能运行、不能 AI 生成</div>
+          <div class="ai-consent__hint">总开关。关掉后所有{{ extName.one }}都不能运行、不能 AI 生成</div>
         </div>
       </div>
       <div class="ai-consent__sub" :class="{ 'is-off': !form.allow_external_ai }">
@@ -138,7 +146,7 @@ onMounted(load);
           <ElSwitch v-model="form.allow_images" :disabled="!canGrant || !form.allow_external_ai" />
           <div>
             <div class="ai-consent__label">{{ meta?.labels.allow_images ?? '允许上传图片' }}</div>
-            <div class="ai-consent__hint">铭牌、证书、隐患照片等要看图的工具</div>
+            <div class="ai-consent__hint">铭牌、证书、隐患照片等要看图的{{ extName.tool }}</div>
           </div>
         </div>
         <div class="ai-consent__row">
@@ -152,7 +160,7 @@ onMounted(load);
           <ElSwitch v-model="form.allow_personal_data" :disabled="!canGrant || !form.allow_external_ai" />
           <div>
             <div class="ai-consent__label">{{ meta?.labels.allow_personal_data ?? '允许处理个人信息' }}</div>
-            <div class="ai-consent__hint">姓名、证件号、电话等；证书识别这类标了「涉及个人信息」的工具需要它</div>
+            <div class="ai-consent__hint">姓名、证件号、电话等；证书识别这类标了「涉及个人信息」的{{ extName.tool }}需要它</div>
           </div>
         </div>
         <div class="ai-consent__row">
@@ -175,7 +183,7 @@ onMounted(load);
       </div>
 
       <div v-if="canGrant" class="ai-consent__actions">
-        <ElButton @click="expanded = false">取消</ElButton>
+        <ElButton v-if="!full" @click="expanded = false">取消</ElButton>
         <ElButton type="primary" :loading="saving" @click="save">保存授权</ElButton>
       </div>
     </div>

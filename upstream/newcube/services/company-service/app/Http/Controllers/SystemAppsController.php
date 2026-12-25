@@ -34,6 +34,7 @@ class SystemAppsController extends Controller
 
         $keyword = $request->query('keyword');
         $items = $this->systemApps->list(is_string($keyword) ? $keyword : null);
+        $items = collect(\App\Domain\SystemApps\Jdy2Close\SystemLifecycle::pick($items, $request->query('state'))); // jdy2-close: state filter
 
         return response()->json($items->values());
     }

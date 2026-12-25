@@ -182,7 +182,7 @@ class Jdy2BillingGatewayTest extends TestCase
     public function test_path_traversal_is_rejected(): void
     {
         $this->fakeDownstream();
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing/orders/..%2F..%2Finternal')->assertStatus(404);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing/orders/..%2F..%2Finternal')->assertStatus(400);
         $this->assertSame([], $this->billingCalls);
     }
 

@@ -150,7 +150,7 @@ final class TurnNarrator
     public static function precheckResult(bool $passed, int $issues): string
     {
         return $passed
-            ? '自检通过，整套系统可以发布了。'
+            ? '自检通过。'
             : sprintf('自检发现 %d 处待修，我会标出来，你也可以直接让我修。', $issues);
     }
 
@@ -187,7 +187,7 @@ final class TurnNarrator
      * 同一种结果类型下更具体的说法（ChatService 返回的 status_hint）：
      * 「做不到」「认账」也是 clarify / question，但状态行不能写「说具体一点」。
      */
-    public const DONE_HINTS = ['cannot', 'not_done', 'explained', 'own_up', 'undone', 'redone', 'undo_confirm', 'nothing_to_undo', 'outline_edit'];
+    public const DONE_HINTS = ['cannot', 'not_done', 'explained', 'own_up', 'undone', 'redone', 'undo_confirm', 'nothing_to_undo', 'outline_edit', 'publish_status'];
 
     public static function chatDoneStatus(string $kind, string $hint = ''): string
     {
@@ -202,6 +202,7 @@ final class TurnNarrator
             'undo_confirm' => '撤回前请您确认',
             'nothing_to_undo' => '最近没有可以撤回的改动',
             'outline_edit' => '目录已更新',
+            'publish_status' => '已查看发布状态',
             default => null,
         };
 
@@ -229,7 +230,7 @@ final class TurnNarrator
     public const FOLLOW_UP_READY = '还有几处需要和您确认一下，选完后我就开始规划目录。';
 
     /** @param  bool  $published  已经发布过的系统（改完补跑）：不说「可以发布了」，说要点同步（复测 N8） */
-    public static function pipelineDone(int $forms, int $flows, int $prints, bool $passed, bool $published = false): string
+    public static function pipelineDone(int $forms, int $flows, int $prints, bool $passed, bool $published = false, bool $half = false): string
     {
         $text = sprintf('已生成 %d 张表单', $forms);
 
@@ -243,6 +244,10 @@ final class TurnNarrator
 
         if ($published) {
             return $text.($passed ? '，自检已通过。' : '，自检发现几处待修，请看右侧提示。').'正在用的系统还没变，点「同步到系统」才会更新。';
+        }
+
+        if ($half) {
+            return $text.($passed ? '，自检已通过。系统上次只建好了一部分，点「继续发布」接着做，已经建好的不会重复建。' : '，自检发现几处待修，请看右侧提示。改好后再点「继续发布」。');
         }
 
         return $text.($passed ? '，自检已通过，可以发布了。' : '，自检发现几处待修，请看右侧提示。');

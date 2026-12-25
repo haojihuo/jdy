@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { ElButton, ElDialog, ElIcon, ElInput, ElMessage } from 'element-plus';
-import { Document, Grid } from '@element-plus/icons-vue';
+import { Document, Grid, Upload } from '@element-plus/icons-vue';
 import { createSurvey, surveyErrorMessage } from '@/service/api/survey';
 
-/** 新建问卷：空白（输入标题直接进编辑器）或去模板中心挑一个 */
-const props = defineProps<{ modelValue: boolean }>();
+/** 新建问卷：空白（输入标题直接进编辑器）、去模板中心挑一个，或从 Excel 导入题目 */
+const props = defineProps<{ modelValue: boolean; canImport?: boolean }>();
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void;
   (e: 'created', id: number): void;
   (e: 'templates'): void;
+  (e: 'import'): void;
 }>();
 
 const title = ref('');
@@ -63,6 +64,14 @@ async function createBlank() {
         </div>
         <ElButton>去挑选</ElButton>
       </div>
+      <div v-if="canImport" class="create__card create__card--link" @click="emit('import')">
+        <div class="create__icon create__icon--excel"><ElIcon :size="26"><Upload /></ElIcon></div>
+        <div class="create__body">
+          <div class="create__name">从 Excel 导入</div>
+          <div class="create__desc">按模板填好题目，一次导进来</div>
+        </div>
+        <ElButton>去导入</ElButton>
+      </div>
     </div>
   </ElDialog>
 </template>
@@ -105,6 +114,9 @@ async function createBlank() {
   }
   &--tpl {
     background: linear-gradient(135deg, #0ea5a4, #22c55e);
+  }
+  &--excel {
+    background: linear-gradient(135deg, #15803d, #65a30d);
   }
 }
 .create__body {

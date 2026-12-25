@@ -22,7 +22,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <ul>
  *   <li>存在 {@link AuthContext}：companyId 以津点云身份为准；
  *       请求头 {@code X-Company-Id} 仅作辅助校验，不一致则拒绝。</li>
- *   <li>无认证上下文（未启用认证、公开路径、auth 接口）：可从请求头写入以便联调/扫码路由。</li>
+ *   <li>没有登录身份（公开路径）：不认请求头里的企业号，谁都能填。扫码按短码登记的企业走；
+ *       市场内部口由 MarketInternalTokenFilter 验过口令后自己写入。</li>
  * </ul>
  */
 @Component
@@ -49,8 +50,6 @@ public class TenantContextFilter extends OncePerRequestFilter {
                 if (!applyAuthTenant(request, response, principal)) {
                     return;
                 }
-            } else if (!applyHeaderTenant(request, response)) {
-                return;
             }
             filterChain.doFilter(request, response);
         } finally {
@@ -86,26 +85,6 @@ public class TenantContextFilter extends OncePerRequestFilter {
                     "请求企业与当前登录企业不一致");
             return false;
         }
-        return true;
-    }
-
-    private boolean applyHeaderTenant(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        String raw = request.getHeader(COMPANY_ID_HEADER);
-        if (raw == null || raw.isBlank()) {
-            return true;
-        }
-        long companyId;
-        try {
-            companyId = Long.parseLong(raw.trim());
-        } catch (NumberFormatException ex) {
-            writeError(response, HttpStatus.BAD_REQUEST, "INVALID_COMPANY_ID", "X-Company-Id 格式无效");
-            return false;
-        }
-        if (companyId <= 0) {
-            writeError(response, HttpStatus.BAD_REQUEST, "INVALID_COMPANY_ID", "X-Company-Id 必须为正整数");
-            return false;
-        }
-        TenantContext.setCompanyId(companyId);
         return true;
     }
 

@@ -312,7 +312,7 @@ export const APPEAL_STATUS: Record<Api.PartnerScore.AppealStatus, { label: strin
 
 export const SUGGESTION_STATUS: Record<Api.PartnerScore.SuggestionStatus, { label: string; type: 'warning' | 'success' | 'info' | 'primary' }> = {
   OPEN: { label: '待确认', type: 'warning' },
-  CONFIRMED: { label: '已确认', type: 'primary' },
+  CONFIRMED: { label: '等第二人确认', type: 'primary' },
   EXECUTED: { label: '已执行', type: 'success' },
   DISMISSED: { label: '已忽略', type: 'info' },
   SHADOW: { label: '影子期（未执行）', type: 'info' },
@@ -460,7 +460,7 @@ export const fetchMyAppeals = async () => list<Appeal>(await get('/score/me/appe
 const A = '/admin/score';
 
 export const fetchSettings = () => get<ScoreSettings>(`${A}/settings`);
-export const saveSettings = (s: Partial<ScoreSettings>) => send<ScoreSettings>('put', `${A}/settings`, s);
+export const saveSettings = (s: Partial<ScoreSettings> & { reason: string }) => send<ScoreSettings | { status: 'PENDING_REVIEW' }>('put', `${A}/settings`, s);
 
 export const fetchModels = async (roleTypeCode?: string) => list<ScoreModel>(await get(`${A}/models`, { role_type_code: roleTypeCode }));
 export const copyModel = (id: number) => send<ScoreModel>('post', `${A}/models/${id}/copy`);
@@ -472,8 +472,8 @@ export const publishModel = (id: number, body: { effective_at?: string | null; i
 export const approveModel = (id: number) => send<ScoreModel>('post', `${A}/models/${id}/approve`);
 
 export const fetchPenaltyRules = async () => list<PenaltyRule>(await get(`${A}/penalty-rules`));
-export const savePenaltyRule = (code: string, rule: Partial<PenaltyRule>) =>
-  send<PenaltyRule>('put', `${A}/penalty-rules/${encodeURIComponent(code)}`, rule);
+export const savePenaltyRule = (code: string, rule: Partial<PenaltyRule> & { reason: string }) =>
+  send<PenaltyRule | { status: 'PENDING_REVIEW' }>('put', `${A}/penalty-rules/${encodeURIComponent(code)}`, rule);
 
 export const fetchTagDefs = async () => list<TagDef>(await get(`${A}/tag-defs`));
 export const createTagDef = (def: TagDef) => send<TagDef>('post', `${A}/tag-defs`, def);

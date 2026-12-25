@@ -5,6 +5,7 @@ import type { AiToolDefinition, AiToolRunStep, AiToolsMeta } from '@/service/api
 import LogicEditor from './logic-editor.vue';
 import WorkflowEditor from './workflow/workflow-editor.vue';
 import { ocrToWorkflow, promptToWorkflow } from './workflow/model';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 「处理方式」页签：顶上选「单步处理」还是「工作流」。
@@ -48,7 +49,7 @@ watch(
 function toWorkflow() {
   if (isWorkflow.value || isHazard.value) return;
   if (def.value.dynamic_outputs) {
-    ElMessage.warning('这个工具开了「动态出参」，工作流要在结束节点里给每个输出指定来源。先到进阶设置里关掉动态出参，再切换。');
+    ElMessage.warning(`这个${extName.tool}开了「动态出参」，工作流要在结束节点里给每个输出指定来源。先到进阶设置里关掉动态出参，再切换。`);
     return;
   }
   const { logic } = def.value;
@@ -87,7 +88,7 @@ defineExpose({ focusNode });
   <div v-if="isHazard" class="lt">
     <section class="atx-panel lt-fixed">
       <h2 class="atx-h2">隐患识别</h2>
-      <p class="atx-sub">这个工具不写提示词：现场照片和说明交给专门的隐患识别服务，由它识别隐患、到法规标准库里查依据，再把结果按「输入与输出」里的字段交回来。</p>
+      <p class="atx-sub">这个{{ extName.tool }}不写提示词：现场照片和说明交给专门的隐患识别服务，由它识别隐患、到法规标准库里查依据，再把结果按「输入与输出」里的字段交回来。</p>
       <ul class="lt-fixed__list">
         <li>一张照片可以识别出多条隐患，一条一行，放在「隐患明细」里；一次最多看 4 张照片，照片和现场说明至少给一样。</li>
         <li>给了行业、地区，依据会更贴合，并带上当地的规定。</li>
@@ -100,7 +101,7 @@ defineExpose({ focusNode });
           ，没识别成不记。
         </li>
       </ul>
-      <p v-if="meta && meta.hazard_available === false" class="lt-fixed__warn" role="status">当前环境还没有配置隐患识别服务，这个工具暂时跑不了，请联系平台管理员。</p>
+      <p v-if="meta && meta.hazard_available === false" class="lt-fixed__warn" role="status">当前环境还没有配置隐患识别服务，这个{{ extName.tool }}暂时跑不了，请联系平台管理员。</p>
     </section>
   </div>
 

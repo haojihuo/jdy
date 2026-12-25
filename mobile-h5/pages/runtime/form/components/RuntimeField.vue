@@ -9,10 +9,17 @@
 		<view class="runtime-field__control">
 			<slot />
 		</view>
+		<!-- #ifdef H5 -->
+		<ExtBar :field="field" />
+		<!-- #endif -->
 	</view>
 </template>
 
 <script setup>
+// #ifdef H5
+import ExtBar from '@/components/extension/ExtBar.vue'
+// #endif
+
 defineProps({
 	field: {
 		type: Object,

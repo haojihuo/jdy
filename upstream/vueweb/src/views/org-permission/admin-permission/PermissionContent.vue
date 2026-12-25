@@ -20,6 +20,7 @@ import { type SystemConfigItem, getSystemConfigList } from '@/service/mock/syste
 import StandardDialog from '@/components/common/standard-dialog.vue';
 import { useAiApps } from '@/jdy2/ai-app/access'; // jdy2-r1：AI 搭建没开放的环境不显示那一项
 import { MEMBER_ROLE_LABEL, type PickerMember } from '@/features/member-picker';
+import { extName } from '@/utils/ext-name';
 
 defineOptions({ name: 'AdminPermissionContent' });
 
@@ -134,8 +135,8 @@ const cloudSections: PermissionSection[] = [
       },
       {
         key: 'wechatService',
-        title: '微信服务',
-        description: '勾选后可使用微信服务',
+        title: '手机端入口',
+        description: '勾选后可管理手机端入口和公众号',
         controlType: 'checkbox',
         controls: [{ type: 'checkbox', field: 'edit', label: '编辑' }],
       },
@@ -255,7 +256,7 @@ const basicSections: PermissionSection[] = [
   {
     key: 'aiApps',
     title: 'AI 应用权限',
-    description: '管理 AI 生成系统、AI 问数、AI 小工具、自定义页面、问卷管理等功能的使用范围',
+    description: `管理 AI 生成系统、AI 问数、${extName.center}、自定义页面、问卷管理等功能的使用范围`,
     icon: 'menu-cube-system',
     hint: '勾选后才显示并能使用对应功能，直接调接口也会被拦下；企业超级管理员默认全有',
     items: [
@@ -303,8 +304,8 @@ const basicSections: PermissionSection[] = [
       },
       {
         key: 'aiTools',
-        title: 'AI 小工具',
-        description: '进入小工具中心，创建、修改、发布 AI 小工具；填表时使用已发布的小工具不受限制',
+        title: extName.center,
+        description: `进入${extName.place}，创建、修改、发布${extName.one}；填表时使用已发布的${extName.item}不受限制`,
         controlType: 'checkbox',
         controls: [{ type: 'checkbox', field: 'edit', label: '开通' }],
       },

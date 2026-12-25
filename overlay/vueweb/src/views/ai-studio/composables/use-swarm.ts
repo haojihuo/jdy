@@ -175,14 +175,14 @@ const ARTIFACT_KINDS: ArtifactKind[] = ['flow', 'print', 'report'];
 const ACT_OF_KIND: Record<ArtifactKind, SwarmAct> = { flow: 'flows', print: 'prints', report: 'reports' };
 const ACT_LABELS: Record<SwarmAct, string> = {
   fields: '表单',
-  flows: '审批流',
+  flows: '流转',
   prints: '打印模板',
   reports: '数据工厂',
 };
 /** 看板顶条和对话框进度条上写的「正在画什么」，两处同一句 */
 export const SWARM_SCENE_TITLES: Record<SwarmScene, string> = {
   fields: '设计表单字段',
-  flows: '画审批流',
+  flows: '画流转',
   prints: '画打印模板',
   reports: '画数据工厂',
   wait: '等后面的内容',

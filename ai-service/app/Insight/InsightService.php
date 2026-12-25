@@ -2,9 +2,11 @@
 
 namespace App\Insight;
 
+use App\Billing\ChargeScope;
 use App\Billing\UsageContext;
 use App\Domain\Generation\SystemCardSummary;
 use App\Infrastructure\DeepSeek\DeepSeekException;
+use App\Insight\Agent\AnswerLinks;
 use App\Insight\Agent\InsightAgent;
 use App\Insight\Agent\TurnCancelled;
 use App\Insight\Semantic\SemanticCardRepository;
@@ -13,6 +15,7 @@ use App\Models\AiGenSession;
 use App\Models\AiInsightSession;
 use App\Models\AiInsightTurn;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +26,13 @@ class InsightService
 {
     /** ai_insight_turns.scope_label 的列宽（迁移 2026_10_16_000003 放宽到 255） */
     public const SCOPE_LABEL_MAX = 250;
+
+    /**
+     * 显示在跑、但这么久没有动静，就当跑它的进程已经没了，同一个编号可以重新做。
+     * 必须比一轮能活的最长时间长：只在有新内容时才更新时间，慢不等于没了。最长 = php-fpm 的
+     * request_terminate_timeout（server/08-ai-service.sh 写的 1800 秒，到点进程被杀），再留 200 秒余地。改那个数要跟着改这里。
+     */
+    public const STALE_SECONDS = 2000;
 
     public function __construct(
         private readonly SemanticCardRepository $cards,
@@ -164,29 +174,95 @@ class InsightService
         return $session->turns()->where('id', $turnId)->first();
     }
 
+    /** 这一问（前端给的编号）在这个会话里收过没有 */
+    public function findByClient(AiInsightSession $session, ?string $clientId): ?AiInsightTurn
+    {
+        return $clientId === null || $clientId === '' ? null : $session->turns()->where('client_id', $clientId)->first();
+    }
+
+    /**
+     * PlanGate 用：这个编号收过，而且只要把原来那一轮还回去（在跑、跑完、人停掉的）。
+     * 上次失败了的不算：要重新做，照常限流、判额、冻结。
+     */
+    public static function received(int $companyId, int $userId, int $sessionId, string $clientId): bool
+    {
+        $turn = $clientId === '' ? null : AiInsightTurn::query()
+            ->where('session_id', $sessionId)->where('client_id', $clientId)
+            ->where('company_id', $companyId)->where('user_id', $userId)->first();
+
+        return $turn !== null && ! self::redoable($turn);
+    }
+
+    /** 这个编号在这个会话里已经用在另一句话上：不能把旧答案当新答案给出去 */
+    public function numberTaken(AiInsightSession $session, string $question, ?string $clientId): bool
+    {
+        $turn = $this->findByClient($session, $clientId);
+
+        return $turn !== null && $turn->question !== self::stored($question);
+    }
+
+    private static function stored(string $question): string
+    {
+        return mb_substr(trim($question), 0, 2000);
+    }
+
+    /** 可以用原来的编号重新做：上次失败了，或者显示在跑、但很久没有动静（跑它的进程已经没了） */
+    private static function redoable(AiInsightTurn $turn): bool
+    {
+        return $turn->status === AiInsightTurn::STATUS_FAILED
+            || ($turn->status === AiInsightTurn::STATUS_RUNNING && $turn->updated_at !== null && $turn->updated_at->lt(now()->subSeconds(self::STALE_SECONDS)));
+    }
+
+    /** 抢到重新做的资格：两个请求同时来，只有一个能把它改回「在跑」 */
+    private function reopen(AiInsightTurn $turn): bool
+    {
+        $won = AiInsightTurn::query()->whereKey($turn->id)
+            ->where(static fn ($q) => $q->where('status', AiInsightTurn::STATUS_FAILED)
+                ->orWhere(static fn ($r) => $r->where('status', AiInsightTurn::STATUS_RUNNING)->where('updated_at', '<', now()->subSeconds(self::STALE_SECONDS))))
+            ->update(['status' => AiInsightTurn::STATUS_RUNNING] + array_fill_keys(
+                ['error', 'reasoning', 'answer_md', 'steps', 'evidence', 'verification', 'intent', 'follow_ups', 'messages', 'token_usage', 'scope_label'], null)) === 1;
+        $turn->refresh();
+        if ($won) {
+            Cache::forget(self::cancelKey((int) $turn->id));
+        }
+
+        return $won;
+    }
+
     // ---------- 提问 ----------
 
     /**
      * 跑一轮问答。$emit 收 Agent 的流式事件；返回落库后的轮次。
+     * 带 $clientId 时，同一会话里同一个编号只跑一次：第二次来只还原来那一轮，不调模型、不新增记录、不等它跑完。
+     * 上次失败了的，还用那一条记录重新做；失败那次用掉的点数会退掉。
+     * $mayRun = false：闸门已经按「只还原来那一轮」放行（没限流、没冻结点数），这里绝不开工。
      *
      * @param  callable(string, array): void  $emit
      */
-    public function ask(AiInsightSession $session, string $question, callable $emit, ?callable $clientGone = null): AiInsightTurn
+    public function ask(AiInsightSession $session, string $question, callable $emit, ?callable $clientGone = null, ?string $clientId = null, bool $mayRun = true): AiInsightTurn
     {
         $question = trim($question);
         if ($question === '') {
             throw new \InvalidArgumentException('问题不能为空。');
         }
 
-        $this->assertDailyQuota($session);
-
-        $turn = AiInsightTurn::query()->create([
-            'session_id' => $session->id,
-            'company_id' => $session->company_id,
-            'user_id' => $session->user_id,
-            'question' => mb_substr($question, 0, 2000),
-            'status' => AiInsightTurn::STATUS_RUNNING,
-        ]);
+        $clientId = $clientId !== null && trim($clientId) !== '' ? trim($clientId) : null;
+        $turn = $this->findByClient($session, $clientId);
+        if ($turn !== null && $turn->question !== self::stored($question)) {
+            throw new \InvalidArgumentException('这个编号已经用在另一个问题上，请重新提问。');
+        }
+        if ($turn !== null && ! ($mayRun && self::redoable($turn) && $this->reopen($turn))) {
+            return $this->replay($turn, $emit);
+        }
+        if ($turn === null) {
+            if (! $mayRun) {
+                throw new \RuntimeException('没有找到这一问，请重新提问。');
+            }
+            $turn = $this->start($session, $question, $clientId);
+            if ($turn->replayed) {
+                return $this->replay($turn, $emit);
+            }
+        }
 
         $emit('turn', ['turn_id' => $turn->id, 'session_id' => $session->id]);
 
@@ -238,7 +314,7 @@ class InsightService
                 $progressFlushedAt = $now;
                 $turn->update(($patch ?? []) + [
                     'reasoning' => $progressReasoning !== '' ? $progressReasoning : null,
-                    'answer_md' => $progressAnswer !== '' ? $progressAnswer : null,
+                    'answer_md' => $progressAnswer !== '' ? AnswerLinks::strip($progressAnswer) : null,
                 ]);
             }
             $outerEmit($event, $payload);
@@ -260,22 +336,35 @@ class InsightService
                 $cards,
             );
 
-            $result = $this->agent->run($question, $ctx, $this->history($session), $emit, ['is_cancelled' => $isCancelled]);
+            // 带编号的：没做成（含结果没存下来）就把这次用掉的退掉，好让同一个编号重新做时不收两次。
+            // 人点停止不算没做成，用掉多少照旧算
+            $stopped = ChargeScope::guard(function () use ($question, $ctx, $session, $emit, $isCancelled, $turn): ?TurnCancelled {
+                try {
+                    $result = $this->agent->run($question, $ctx, $this->history($session), $emit, ['is_cancelled' => $isCancelled]);
+                } catch (TurnCancelled $e) {
+                    return $e;
+                }
 
-            $turn->update([
-                'status' => AiInsightTurn::STATUS_DONE,
-                'reasoning' => $result['reasoning'],
-                'answer_md' => $result['answer'],
-                'steps' => $result['steps'],
-                'evidence' => $this->evidenceFrom($result['steps']),
-                'verification' => $result['verification'] ?? null,
-                'intent' => $result['intent']['kind'] ?? null,
-                'follow_ups' => $result['follow_ups'] ?? [],
-                'messages' => $result['messages'],
-                'token_usage' => $result['usage']->toArray(),
-                'duration_ms' => $result['duration_ms'],
-                'scope_label' => $this->scopeSummary($ctx),
-            ]);
+                $turn->update([
+                    'status' => AiInsightTurn::STATUS_DONE,
+                    'reasoning' => $result['reasoning'],
+                    'answer_md' => $result['answer'],
+                    'steps' => $result['steps'],
+                    'evidence' => $this->evidenceFrom($result['steps']),
+                    'verification' => $result['verification'] ?? null,
+                    'intent' => $result['intent']['kind'] ?? null,
+                    'follow_ups' => $result['follow_ups'] ?? [],
+                    'messages' => $result['messages'],
+                    'token_usage' => $result['usage']->toArray(),
+                    'duration_ms' => $result['duration_ms'],
+                    'scope_label' => $this->scopeSummary($ctx),
+                ]);
+
+                return null;
+            }, $clientId !== null);
+            if ($stopped !== null) {
+                throw $stopped;
+            }
             Cache::forget(self::cancelKey($turnId));
 
             $session->update([
@@ -324,6 +413,47 @@ class InsightService
         return $turn->refresh();
     }
 
+    private function start(AiInsightSession $session, string $question, ?string $clientId): AiInsightTurn
+    {
+        $this->assertDailyQuota($session);
+        try {
+            return AiInsightTurn::query()->create([
+                'session_id' => $session->id,
+                'company_id' => $session->company_id,
+                'user_id' => $session->user_id,
+                'client_id' => $clientId,
+                'question' => self::stored($question),
+                'status' => AiInsightTurn::STATUS_RUNNING,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            // 两个请求同时到：另一个已经开始了
+            $turn = $this->findByClient($session, $clientId) ?? throw $e;
+            if ($turn->question !== self::stored($question)) {
+                throw new \InvalidArgumentException('这个编号已经用在另一个问题上，请重新提问。');
+            }
+            $turn->replayed = true;
+
+            return $turn;
+        }
+    }
+
+    /** 同一个编号又来了：把原来那一轮还回去 */
+    private function replay(AiInsightTurn $turn, callable $emit): AiInsightTurn
+    {
+        $turn->replayed = true;
+        $emit('turn', ['turn_id' => $turn->id, 'session_id' => $turn->session_id]);
+        // 还在跑的只给编号，不在这里等：每等一个就占住一个后台进程。页面拿着编号每 2 秒查一次；已经结束的直接给结果
+        if ($turn->status === AiInsightTurn::STATUS_DONE) {
+            $emit('done', ['turn' => $this->presentTurn($turn)]);
+        } elseif ($turn->status === AiInsightTurn::STATUS_CANCELLED) {
+            $emit('cancelled', ['turn' => $this->presentTurn($turn)]);
+        } elseif ($turn->status === AiInsightTurn::STATUS_FAILED) {
+            $emit('error', ['message' => (string) ($turn->error ?: '问数出错了，请稍后重试'), 'turn_id' => $turn->id]);
+        }
+
+        return $turn;
+    }
+
     /**
      * 用户点「停止」：写取消标记（Agent 在下一个检查点停下来、把已有的步骤和半截回答落库），
      * 同时先把状态置成 cancelled —— 跑这轮的进程若已经不在了（php-fpm reload 之类），轮次也不会一直卡在 running。
@@ -350,10 +480,12 @@ class InsightService
         return [
             'id' => $turn->id,
             'session_id' => $turn->session_id,
+            'client_id' => $turn->client_id,
             'question' => $turn->question,
             'status' => $turn->status,
             'reasoning' => $turn->reasoning,
-            'answer_md' => $turn->answer_md,
+            // 读出时也过一遍：修复前存下的老回答里模型写的链接、图片同样不给出去（RT4-5）
+            'answer_md' => $turn->answer_md !== null ? AnswerLinks::strip((string) $turn->answer_md) : null,
             'steps' => $turn->steps ?? [],
             'evidence' => $turn->evidence ?? [],
             'verification' => $turn->verification,

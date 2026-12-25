@@ -154,6 +154,19 @@ class InMemoryMarketQrStore implements MarketQrStore {
     }
 
     @Override
+    public boolean moduleLocked(long configId) {
+        List<QrConfigOperationLog> logs = tenant().logs;
+        for (int i = logs.size() - 1; i >= 0; i--) {
+            QrConfigOperationLog x = logs.get(i);
+            if (x.getConfigId() == configId && (QrModuleLock.LOCK_SUMMARY.equals(x.getChangeSummary())
+                    || QrModuleLock.UNLOCK_SUMMARY.equals(x.getChangeSummary()))) {
+                return QrModuleLock.LOCK_SUMMARY.equals(x.getChangeSummary());
+            }
+        }
+        return false;
+    }
+
+    @Override
     public void recordOperation(long configId, String action, String operatorId, String operatorName, String summary) {
         QrConfigOperationLog log = new QrConfigOperationLog();
         log.setId(ids.incrementAndGet());

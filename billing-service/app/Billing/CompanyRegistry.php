@@ -105,6 +105,32 @@ class CompanyRegistry
         }
     }
 
+    /**
+     * 企业在 company-service 里还在不在：true 在；false 确实不存在；null 现在问不到（调用方稍后再问，不能当成不存在）。
+     * 「不存在」和「问不到」只记 platform_probe_fail_ttl（默认 30 秒），企业刚建好时不会被旧结果挡住。
+     */
+    public function existsUpstream(int $companyId): ?bool
+    {
+        $key = 'billing:upstream-exists:'.$companyId;
+        $cached = Cache::get($key);
+        if (is_string($cached)) {
+            return $cached === 'gone' ? false : null;
+        }
+        $ttl = max(1, (int) config('billing.platform_probe_fail_ttl', 30));
+        try {
+            $missing = $this->upstream->companyMissing($companyId);
+        } catch (Throwable) {
+            Cache::put($key, 'unknown', $ttl);
+
+            return null;
+        }
+        if ($missing) {
+            Cache::put($key, 'gone', $ttl);
+        }
+
+        return ! $missing;
+    }
+
     /** 上游快照里的套餐是不是「无限」（存量迁移用的 UNLIMITED(100)，见 billing:migrate-existing） */
     public static function isUnlimitedUpstreamPlan(?array $snap): bool
     {

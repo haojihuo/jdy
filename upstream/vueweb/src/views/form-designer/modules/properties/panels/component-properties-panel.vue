@@ -33,6 +33,7 @@ import { fieldSupportsVoiceInput } from '@/views/voice-input/shared/voice';
 import PropAiBindings from '@/views/ai-tools/designer/prop-ai-bindings.vue';
 import { fieldSupportsAiBindings } from '@/views/ai-tools/shared/binding';
 import type { ComponentPropertyPanelProps } from '../property-types';
+import { extName } from '@/utils/ext-name';
 
 defineOptions({ name: 'ComponentPropertiesPanel' });
 
@@ -398,6 +399,7 @@ function onTagsInput(item: FieldPropertyItem, value: string): void {
 
     <PropertySection v-if="showDefaultValueSection" title="默认值">
       <PropDefaultValue
+        :create-field-after="props.createFieldAfter"
         :field="props.selectedField"
         :all-fields="props.allFields"
         :update-value="updateValue"
@@ -412,7 +414,7 @@ function onTagsInput(item: FieldPropertyItem, value: string): void {
       />
     </PropertySection>
 
-    <PropertySection v-if="fieldSupportsAiBindings(props.selectedField)" title="AI 小工具">
+    <PropertySection v-if="fieldSupportsAiBindings(props.selectedField)" :title="extName.full">
       <PropAiBindings :field="props.selectedField" :all-fields="props.allFields" :update-value="updateValue" />
     </PropertySection>
 

@@ -51,7 +51,18 @@ final class TokenPolicy
 
         // SSO 令牌碰账号级接口：明确回 403（不是 401 —— 令牌本身没失效，不该把人登出）
         if (self::isSsoScoped($accessToken) && app()->bound('request') && request()->is(...self::SSO_DENIED_PATHS)) {
-            throw new AccessDeniedHttpException('单点登录的会话只能在当前企业内使用，该操作请用账号密码登录后进行');
+            throw new AccessDeniedHttpException(OaLogin::isOaToken($accessToken)
+                ? '这是微信自动登录，不能做这个操作。请用手机号和密码登录后再试'
+                : '单点登录的会话只能在当前企业内使用，该操作请用账号密码登录后进行');
+        }
+        // XG：微信自动登录也不能改密；还是初始密码的例外，他得先改掉（要输当前密码）
+        $mustChange = (bool) ($accessToken->tokenable->must_change_password ?? false);
+        if (app()->bound('request') && OaLogin::isOaToken($accessToken) && ! $mustChange && request()->is('api/v1/auth/change-password')) {
+            throw new AccessDeniedHttpException('这是微信自动登录，不能修改密码。请用手机号和密码登录后再试');
+        }
+        // XG：还是初始密码（人人都知道）时不能给账号绑微信，否则本人改了密码，绑上去的人仍能扫码进来
+        if (app()->bound('request') && $mustChange && request()->is('api/v1/auth/wechat/bind')) {
+            throw new AccessDeniedHttpException('请先修改初始密码，再绑定微信');
         }
 
         try {
@@ -75,6 +86,11 @@ final class TokenPolicy
 
         $now = now();
         $companyId = $accessToken->company_id !== null ? (int) $accessToken->company_id : 0;
+
+        // XG：公众号自动登录的令牌必须限定在本企业；没有这个标记的是修复以前发出去的，不再认
+        if (OaLogin::isOaToken($accessToken) && ! self::isSsoScoped($accessToken)) {
+            return false;
+        }
 
         // 建企前会话只用来「登录后选 / 建企业」，不该和正式会话活一样久
         // SSO 令牌必须绑着企业；没有企业的（被改过的行）一律不认

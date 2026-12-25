@@ -3,6 +3,7 @@
 namespace App\Modules\Distribution\Http\Controllers;
 
 use App\Http\Middleware\MarketContext as Ctx;
+use App\Modules\Catalog\Services\Catalog;
 use App\Modules\Distribution\Services\Distribution;
 use App\Support\Api;
 use App\Support\AuditLogger;
@@ -83,7 +84,7 @@ final class PartnerController extends Controller
         $mine = DB::table('mkt_dist_links')->where('distributor_partner_id', $sid)->get()->keyBy('product_id');
 
         return Api::ok(Api::page($q, $r, function ($p) use ($mine) {
-            $price = (int) DB::table('mkt_skus')->where('product_id', $p->id)->where('status', 'ACTIVE')->min('list_price_cents');
+            $price = Catalog::publicPrices([(int) $p->id])[(int) $p->id]['price_cents']; // null = 没有标价，页面显示「—」
             $link = $mine[$p->id] ?? null;
 
             return ['product_id' => (int) $p->id, 'product_code' => (string) $p->code, 'title' => $p->title, 'icon' => $p->icon, 'product_type' => $p->product_type, 'template_subtype' => $p->template_subtype,
@@ -136,7 +137,7 @@ final class PartnerController extends Controller
     private function presentLink(object $l, string $distributorName): array
     {
         $p = DB::table('mkt_products')->where('id', $l->product_id)->first();
-        $price = (int) DB::table('mkt_skus')->where('product_id', $l->product_id)->where('status', 'ACTIVE')->min('list_price_cents');
+        $price = Catalog::publicPrices([(int) $l->product_id])[(int) $l->product_id]['price_cents'];
 
         // FD7：带 product_code（市场商品编码），Q5 用它打开 /app-market/detail?code=；product_id 照旧保留（兼容）
         return ['id' => (int) $l->id, 'code' => $l->code, 'url' => Distribution::url($l->code, (int) $l->product_id), 'product_id' => (int) $l->product_id,

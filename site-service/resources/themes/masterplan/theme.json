@@ -1,0 +1,103 @@
+{
+  "key": "masterplan",
+  "name": "总图",
+  "description": "一张俯瞰大图，右边像电梯按钮一样的楼层条，点哪层看哪张。各种业态的大卡片往下滚时一张压住一张。适合产业园、写字楼、地产、物业。",
+  "version": "1.0.0",
+  "industry": [
+    "地产",
+    "物业",
+    "产业园区",
+    "写字楼",
+    "商业街",
+    "城市更新"
+  ],
+  "is_default": false,
+  "dark": false,
+  "owner": "platform",
+  "price_mode": "free",
+  "status": "listed",
+  "template": true,
+  "group": "专业服务",
+  "scene": "地产物业园区",
+  "styles": [
+    "稳重",
+    "高级"
+  ],
+  "effects": [
+    "首屏换图",
+    "大图慢慢缩回",
+    "卡片叠放",
+    "背景慢移",
+    "数字滚动"
+  ],
+  "motion": true,
+  "demo": "demo.json",
+  "sections": {
+    "hero": "hero.blade.php",
+    "stats": "stats.blade.php",
+    "service_grid": "stack.blade.php",
+    "text_image": "site.blade.php",
+    "case_wall": "lots.blade.php",
+    "partners": "tenants.blade.php",
+    "news_list": "news.blade.php",
+    "cta": "cta.blade.php",
+    "nav": "../_kit/nav.blade.php"
+  },
+  "css": [
+    "../_base/base.css",
+    "../_kit/kit.css",
+    "tokens.css",
+    "style.css"
+  ],
+  "layout": "layout.blade.php",
+  "tokens": {
+    "--p": "#37514b",
+    "--pd": "#22332f",
+    "--a": "#96531f",
+    "--bg": "#f1f0ea",
+    "--bg2": "#e2e3da",
+    "--tx": "#23302c",
+    "--tx2": "#5a6661",
+    "--r": "0"
+  },
+  "customizable": {
+    "primary": {
+      "title": "主色",
+      "var": "--p",
+      "default": "#37514b",
+      "format": "color"
+    },
+    "accent": {
+      "title": "辅色",
+      "var": "--a",
+      "default": "#96531f",
+      "format": "color"
+    },
+    "font": {
+      "title": "标题字体",
+      "var": "--hf",
+      "default": "sans",
+      "enum": [
+        "sans",
+        "serif"
+      ],
+      "x-enumNames": [
+        "黑体（无衬线）",
+        "宋体（衬线）"
+      ]
+    }
+  },
+  "defaults": {
+    "nav": "bar",
+    "footer": "columns",
+    "hero": "carousel"
+  },
+  "preview": {
+    "swatches": [
+      "#37514b",
+      "#96531f",
+      "#d9c7ae",
+      "#f1f0ea"
+    ]
+  }
+}

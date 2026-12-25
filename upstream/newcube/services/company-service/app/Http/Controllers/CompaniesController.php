@@ -119,14 +119,14 @@ class CompaniesController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate(array_merge([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', \App\Support\Jdy2\CompanyNameLimit::rule()], // jdy2-xq: name limit
             'code' => 'required|string|max:64|unique:companies,code',
             'contact' => 'sometimes|nullable|string|max:255',
             'address' => 'sometimes|nullable|string|max:512',
             'plan_id' => 'sometimes|nullable|integer|min:1',
             'identity_type' => 'sometimes|nullable|string|max:32',
             'creator_user_id' => 'sometimes|nullable|integer|min:1',
-        ], $this->wechatConfigRules()));
+        ], $this->wechatConfigRules()), \App\Support\Jdy2\CompanyNameLimit::MESSAGES);
 
         $this->companyCert->assertCompanyNameNotCertified((string) $data['name']);
 
@@ -172,11 +172,11 @@ class CompaniesController extends Controller
         }
 
         $data = $request->validate(array_merge([
-            'name' => 'sometimes|string|max:255',
+            'name' => ['sometimes', 'string', \App\Support\Jdy2\CompanyNameLimit::rule($request->input('name'), $company)], // jdy2-xq: name limit
             'code' => 'sometimes|string|max:64|unique:companies,code,' . $id,
             'contact' => 'sometimes|nullable|string|max:255',
             'address' => 'sometimes|nullable|string|max:512',
-        ], $this->wechatConfigRules()));
+        ], $this->wechatConfigRules()), \App\Support\Jdy2\CompanyNameLimit::MESSAGES);
 
         $company = $this->companies->update($company, $data);
         $this->weixinConfig->syncFromLegacyCompanyFields($id, $data);

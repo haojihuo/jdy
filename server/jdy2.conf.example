@@ -162,12 +162,6 @@ JDY2_FORMS_RECONCILE_APPLY=0
 #JDY2_GW_MUST_CHANGE_PASSWORD=enforce
 #JDY2_GW_THROTTLE=enforce
 #JDY2_GW_ME_CACHE_TTL=15
-# 同一来源拿很多账号试登录（XG）：一小时内用初始密码试过的不同账号，单个 IP / 同一网段最多几个。几百人的公司开通当天集中登录不够用就调大；0 = 不限
-#JDY2_GW_SPRAY_INITIAL_IP_PER_HOUR=150
-#JDY2_GW_SPRAY_INITIAL_NET_PER_HOUR=300
-# 代开账号超过 N 天没登录过，不能再用初始密码登录，要用短信登录或请管理员重置密码。会改变使用方式，缺省关
-#JDY2_STALE_INITIAL_PASSWORD_LOCK=false
-#JDY2_STALE_INITIAL_PASSWORD_DAYS=7
 #JDY2_GW_AI_SSE_MAX_PER_USER=4
 # 平台企业的人是否也下发「套餐中心」菜单（平台企业不参与套餐，缺省不下发）
 #JDY2_PLAN_CENTER_MENU_FOR_PLATFORM=false
@@ -179,7 +173,6 @@ JDY2_FORMS_RECONCILE_APPLY=0
 #JDY2_OSS_PURGE_ADMIN_ONLY=true
 # 平台方审核企业认证时读客户企业上传的认证材料：总开关、算作认证材料的业务域、哪些菜单的人可以读（逗号分隔，不写用代码里的缺省值）
 #JDY2_OSS_PLATFORM_CERT_READ=true
-#JDY2_OSS_PLATFORM_RECEIPT_READ=true      # 平台财务只读查看客户转账回单，每次记日志；false = 关
 #JDY2_OSS_PLATFORM_CERT_DOMAINS=company-cert
 #JDY2_OSS_PLATFORM_CERT_MENU_KEYS=
 #JDY2_OSS_UPLOAD_ALLOWED_EXTENSIONS=
@@ -187,15 +180,6 @@ JDY2_FORMS_RECONCILE_APPLY=0
 #JDY2_OSS_UPLOAD_MAX_KB=0
 #JDY2_OSS_ENTERPRISE_QUOTA_MB=0
 #JDY2_OSS_QUOTA_ENFORCE=false
-# 附件权限（product/fix-handoff/XD-附件.md；上线步骤和什么时候切档看那里）。改完跑 apply-overlay.sh backend
-#   FILE_ACCESS  按编号看 / 下载附件：enforce = 只给上传人、企业超管和在单据里看到过它的人；log = 只记日志；off = 不查
-#   FILE_REFS    提交的内容里带了自己没见过的附件地址：log = 只记日志（默认）；enforce = 拒绝
-#   LINK_MODE    附件地址没有签名或过期：log = 照给，只记日志（默认）；enforce = 403。先发代码、nginx、官网和 CDN 设置，观察一到两天再切
-#   LINK_TTL     附件地址有效时间（秒）
-#JDY2_GW_FILE_ACCESS=enforce
-#JDY2_GW_FILE_REFS=log
-#JDY2_OSS_LINK_MODE=log
-#JDY2_GW_FILE_LINK_TTL=14400
 # —— 打印：写接口要设计权限、读和导出要栏目读权限（都已是 enforce；怀疑误伤时把读的那个临时改成 log）、不认识的模板字段先只记录
 #JDY2_PRINT_WRITE_GUARD=enforce
 #JDY2_PRINT_READ_GUARD=enforce
@@ -230,12 +214,6 @@ JDY2_INTERNAL_TOKEN_ENFORCE=false
 # 上一项还不能全开时，可以先对一部分服务打开（逗号分隔：gateway users company rules forms workflow oss datafactory print）。
 # 例：JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES=workflow,rules
 JDY2_INTERNAL_TOKEN_ENFORCE_SERVICES=
-# 12 个服务的入站口令检查（S19 M2）：oss datafactory print ai billing market page site installer survey docgen weboffice。
-# 不带口令、口令不对、本服务没配口令：off 不管；log 只记一条告警（缺省）；enforce 一律 403。改完重跑：41-internal-guard.sh apply。
-# 什么时候能切、怎么看日志、怎么回退：product/security-round/S19-开关打开方案.md；命令 41-internal-guard.sh status / report / ready。
-#JDY2_INTERNAL_GUARD_MODE=log
-# 单独给某几个服务定档（优先于上一行），一个一个切的时候用：
-#JDY2_INTERNAL_GUARD_MODES=oss:enforce,print:enforce
 # 网关 → 单据服务只认新的入站口令（false 时旧的共用口令仍放行并记告警）。改完重跑 21：
 JDY2_DOCGEN_GATEWAY_TOKEN_STRICT=false
 
@@ -244,10 +222,6 @@ JDY2_DOCGEN_GATEWAY_TOKEN_STRICT=false
 JDY2_BILLING_PORT=9225
 # 总开关：true = 额度不足时按各计量项的 enforce 设置拦；false = 一律只记不拦（出问题时的回退）。改完重跑 23。
 JDY2_BILLING_ENFORCE=true
-# 升级后本期剩余时间里的月度额度（算力点、短信等）：full = 立刻给新版本整月（默认）；prorated = 剩余不足 30 天时差额按剩余天数 / 30 给
-#JDY2_BILLING_UPGRADE_QUOTA_MODE=full
-# 宽限期内重新购买从哪天起算：from_now = 付款当天（默认）；from_expiry = 同版本或更低版本从原到期日接着算
-#JDY2_BILLING_GRACE_NEW_MODE=from_now
 # 1 = 每次跑 23 时执行存量企业迁移（UNLIMITED → 内部无限版，命令本身幂等）；0 = 跳过（想先在测试机上看结果时）。
 JDY2_BILLING_MIGRATE_EXISTING=1
 # 下面三个由 23 自动生成（不用填，留着注释即可；旧机器缺了要先从 billing-service/.env 抄回来，见文件末尾的说明）：
@@ -260,8 +234,17 @@ JDY2_BILLING_MIGRATE_EXISTING=1
 JDY2_BILLING_BANK_ACCOUNT_NAME=
 JDY2_BILLING_BANK_NAME=
 JDY2_BILLING_BANK_ACCOUNT_NO=
-# 上面三项只在平台管理端「系统设置 → 上线准备」没填过时使用；在页面上填写并核对后以页面为准。
-# 微信支付 / 支付宝：只在「上线准备」页填写（密钥加密存库，测试通过才对客户显示），这里不再认。
+# 微信支付 / 支付宝：一期不开通（留空 = 页面显示「即将开通」）。开通时同样去掉 JDY2_ 前缀写进 .env，键名以 .env.example 为准。
+#JDY2_WECHAT_PAY_APP_ID=
+#JDY2_WECHAT_PAY_MCH_ID=
+#JDY2_WECHAT_PAY_API_V3_KEY=
+#JDY2_WECHAT_PAY_SERIAL_NO=
+#JDY2_WECHAT_PAY_PRIVATE_KEY_PATH=
+#JDY2_WECHAT_PAY_NOTIFY_URL=
+#JDY2_ALIPAY_APP_ID=
+#JDY2_ALIPAY_PRIVATE_KEY_PATH=
+#JDY2_ALIPAY_PUBLIC_KEY_PATH=
+#JDY2_ALIPAY_NOTIFY_URL=
 
 # ===== 合作伙伴体系：partner-service（24-partner-service.sh）+ installer-service（25-installer-service.sh）=====
 # 端口：都只在 127.0.0.1 上。partner 给网关、billing、crontab 用；installer 只给 partner 用。
@@ -294,11 +277,11 @@ JDY2_PARTNER_FILES_ADMIN_ANY=false
 #JDY2_B2_HANDOFF_DIR=/opt/jdy2/src/product/partner-handoff
 # 总控书面确认后跳过的 28 检查编号（空格分隔，如 "S5.REVIEW"）；跳过的项照样打印
 #JDY2_B2_SKIP=
-# 演练用测试企业 id（W5-演练手册第 1 步建好后填；28 open 要求有值）。也可以在「上线准备」页选，这里留空
+# 演练用测试企业 id（W5-演练手册第 1 步建好后填；28 open 要求有值）
 #JDY2_B2_TEST_COMPANY_ID=
 # partner 只读账号 jdy2_partner_ro 除了企业中心库和全部租户库之外还要读的库（空格分隔、整体加双引号，库名要以 jdy2_ 开头；users 库不许加）：
 #JDY2_PARTNER_RO_EXTRA_DBS=
-# 合作伙伴通知邮件（申请审核、合同到期等）。推荐在「上线准备」页填写；这里是部署时的旧写法，页面没填过时才用。都不填 = 邮件只记日志、不发（契约 Z16）：
+# 合作伙伴通知邮件（申请审核、合同到期等）。不填 = 邮件只记日志、不发（契约 Z16）：
 #JDY2_SMTP_HOST=
 #JDY2_SMTP_PORT=465
 #JDY2_SMTP_USER=
@@ -350,12 +333,6 @@ JDY2_WECHAT_OPEN_APP_SECRET=
 # 扫码后微信跳回的 origin（可带路径前缀），必须落在开放平台「授权回调域」下；空着就用本站 JDY2_PUBLIC_BASE。
 # 回调域登记的是别的域名时，在那个域名上做中转（如 https://cloud.jdyclouds.com/jdy-relay → 302 回本站同路径）。
 JDY2_WECHAT_OPEN_REDIRECT_ORIGIN=
-
-# ===== 公众号绑定向导（个人中心 → 微信服务 → 手机端入口）。（03-backend.sh、apply-overlay.sh 写进 company-service .env 的 WEIXIN_EGRESS_IPS）=====
-# 本站服务器访问微信时用的公网 IP，多个用逗号分隔。向导让用户把它抄进公众号后台的「IP 白名单」，填错了所有企业都绑不上。
-# 正式站填 110.42.0.133，开发站填 64.83.33.218；换机房、换出口 IP 时要改，并通知已绑定的企业重新加白名单。
-# 空着向导不显示 IP（用户仍能从微信的报错里看到）。集群里每台 company-service 都要一样。
-JDY2_WEIXIN_EGRESS_IPS=
 
 # ===== 证照识别（腾讯云 OCR），可不填。（08-ai-service.sh）=====
 JDY2_TENCENT_OCR_SECRET_ID=
@@ -546,9 +523,6 @@ JDY2_CRONTAB_GUARD_MODE=enforce
 #JDY2_BILLING_SETTLEMENT_OFFSET_WALLETS=
 #JDY2_BILLING_MARKET_TIMEOUT=
 #JDY2_BILLING_MARKET_ORDER_TTL_MINUTES=
-#JDY2_BILLING_TRANSFER_TTL_DAYS=7          # 对公转账充值单 / 市场订单的保留天数，26 同时写 billing 和 market
-#JDY2_MARKET_INSTALL_WATCH_MINUTES=10      # 「安装中」多少分钟没动静就去问 installer
-#JDY2_MARKET_INSTALL_WATCH_DAYS=3          # 只自动处理最近几天的安装
 # installer 侧（27 写进 installer .env）：签名私钥 / 包加密密钥只写**路径**，文件由 27 生成或 --import-sign-key 导入，已有的不覆盖
 #JDY2_MARKET_SIGN_KEY_ID=
 #JDY2_MARKET_SIGN_KEY_PATH=
@@ -671,7 +645,7 @@ JDY2_PLATFORM_MENU_GROUPED=true
 # X3 客户画像评分 / customer-stats 独立统计口令（apply-overlay.sh backend 或各服务脚本第一次跑时生成；网关绝不持有）
 #JDY2_CUSTOMER_STATS_TOKEN=              # 16 个源服务 .env 的 JDY2_CUSTOMER_STATS_TOKEN、custops 的 CS_CUSTOMER_STATS_TOKEN 都是它
 # X4 AI 内容库：若显式设置菜单白名单，要含 3 个新页（不设 = 用网关缺省，已含）
-#JDY2_GW_MENU_PLATFORM_AI=platform-manage_ai-models,platform-manage_ai-rules,platform-manage_sys-ai-prompts,platform-manage_sys-ai-patterns,platform-manage_sys-ai-experts,platform-manage_sys-ai-quota,platform-manage_sys-ai-tools,platform-manage_guide-chat,platform-manage_sys-guide
+#JDY2_GW_MENU_PLATFORM_AI=platform-manage_ai-models,platform-manage_ai-rules,platform-manage_sys-ai-prompts,platform-manage_sys-ai-patterns,platform-manage_sys-ai-experts,platform-manage_sys-ai-quota,platform-manage_sys-ai-tools
 # X5 自定义页面配置 / 平台模板（网关 .env 可选 JDY2_PAGE_ADMIN_MENU=true；页面助手开放范围改在后台 pg_settings，JDY2_PAGE_AI_COMPANIES 仍是缺省 / 回退值）
 
 # 平台后台第三波（契约 24；FD5 登记）。只写键名和安全默认值；口令 / 库口令全部由脚本生成，不要手填。
@@ -682,8 +656,6 @@ JDY2_PLATFORM_MENU_GROUPED=true
 #JDY2_OPS_GATEWAY_TOKEN=                 # 网关 → ops（36 生成）
 #JDY2_OPS_INTERNAL_TOKEN=                # 业务服务 → ops：custops 的 CS_OPS_SERVICE_TOKEN、网关的 OPS_INTERNAL_TOKEN（36 生成）
 #JDY2_OPS_VERIFY_SECRET=                 # 2FA 短期凭证签名密钥，ops 与网关同一把（36 生成）
-#JDY2_OPS_IDENTITY_KEY=                  # 员工证件摘要密钥，只在 ops；多机同一把；丢了要全部重新登记（36 生成）
-#JDY2_OPS_AUTO_ENROLL_SUPER=false        # 平台超管是否自动登记成员工（R18 起缺省 false；没有在职超管时例外）
 #JDY2_OPS_DB_PASS=                       # 库账号 jdy2_ops 口令（36 生成）
 #JDY2_LOG_TOKEN_OPS=                     # 可选：bash 31-log-service.sh issue-token ops 后重跑 36
 # Y2 客户运维动作（32 生成口令；23 / 24 / apply-overlay.sh 写到 billing / partner / company-service；网关绝不持有）

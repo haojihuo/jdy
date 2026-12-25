@@ -16,9 +16,6 @@ if (! in_array($provider, ['deepseek', 'zhipu'], true)) {
  * 看图用哪家：主供应商是智谱就用智谱；主供应商是 DeepSeek（没有多模态模型）但配了 ZHIPU_API_KEY，
  * 自动借智谱的 glm-4.6v 看图（只有带图的小工具走它，其它调用照旧）。AI_TOOL_VISION_PROVIDER 可强制指定。
  */
-// 隐患识别服务的地址是不是 http://（E05 P1-1：服务商名单和下面的服务说明要按实际协议写，不能一处说明文、一处说 HTTPS）
-$hazardPlainHttp = str_starts_with(strtolower(trim((string) env('HAZARD_API_URL', ''))), 'http://');
-
 $visionProvider = strtolower(trim((string) env('AI_TOOL_VISION_PROVIDER', '')));
 if (! in_array($visionProvider, ['deepseek', 'zhipu'], true)) {
     $visionProvider = $provider === 'zhipu' || trim((string) env('ZHIPU_API_KEY', '')) !== '' ? 'zhipu' : 'deepseek';
@@ -173,13 +170,10 @@ return [
             'tencent-asr' => '腾讯云语音识别（语音输入转文字）',
             // 地址是 http:// 时照实写明（下面的服务说明第一条说的是 HTTPS，这一家现在不是）
             'hazard-api' => '隐患识别服务（现场照片识别隐患、查法规和标准依据）'
-                .($hazardPlainHttp ? '——目前走 HTTP 明文传输，不是 HTTPS' : ''),
+                .(str_starts_with(strtolower((string) env('HAZARD_API_URL', '')), 'http://') ? '——目前走 HTTP 明文传输，不是 HTTPS' : ''),
         ],
         'terms' => [
-            ($hazardPlainHttp
-                ? '图片、文字会送到所选服务商的接口处理：DeepSeek、智谱、腾讯云走 HTTPS；隐患识别服务目前走 HTTP 明文（传输途中不加密），介意的话不要勾选它。'
-                : '图片、文字会以 HTTPS 送到所选服务商的接口处理。')
-                .'平台运行记录只保留文件名、识别结果与前 500 字输入，不保存原图。',
+            '图片、文字会以 HTTPS 送到所选服务商的接口处理；平台运行记录只保留文件名、识别结果与前 500 字输入，不保存原图。',
             '服务商可能按其隐私政策在境内服务器短期留存请求日志用于故障排查；平台已选择「不用于模型训练」的接口模式，但无法代服务商作最终承诺。',
             '涉及姓名、证件号、联系方式等个人信息的工具需单独授权「个人信息处理」；身份证识别模板暂不开放。',
             '随时可以在此关闭授权；关闭后已挂在表单上的小工具会提示「企业未授权」并停止调用，不影响已写入的数据。',

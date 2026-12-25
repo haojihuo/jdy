@@ -13,7 +13,7 @@ use Throwable;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 网关响应过滤（overlay 新增文件，审计 Z-144、Z-180）。只处理两个只读接口的 200 响应，其余原样返回：
+ * 网关响应过滤（overlay 新增文件，审计 Z-144、Z-180）。只处理下面几个只读接口的 200 响应，其余原样返回：
  *
  *  1. GET /api/v1/plans、/api/v1/plans/{id}：非平台企业只能看到「已上架且已确认」的套餐，
  *     未上架 / 未确认的（平台内部在配的、给个别客户的）过滤掉；单条命中过滤时回 404。
@@ -31,6 +31,8 @@ use Symfony\Component\HttpFoundation\Response;
  *       platform-manage_ai-models（AI 模型主备）、platform-manage_ai-rules（AI 生成规则）；
  *     与 ai-service 的判断一致（ModelsController / 平台规则接口只认「平台企业 + super_admin」），其他人不下发。
  *     菜单里没有「平台管理」这一级时连它一起补上（排在「个人中心」之前），做法同 InjectBillingPlatformMenu。
+ *  5. GET /api/v1/companies/me/subscription：扩展中心总开关开着时，最外层多一个 ext_center=true，手机端据此决定要不要查表单上的扩展
+ *     （契约 product/76 第 14 节）。关着时原样返回，不读也不重写。
  */
 class Jdy2GatewayResponseFilter
 {
@@ -54,9 +56,27 @@ class Jdy2GatewayResponseFilter
         if ($path === 'users/menu') {
             return $this->grantPlatformAiPages($request, $this->grantHiddenPages($request, $this->filterMenu($response)));
         }
+        if ($path === 'companies/me/subscription') {
+            return config('jdy2_enterprise_menu.ext_center') === true ? $this->markExtCenter($response) : $response;
+        }
         if ((bool) config('jdy2_guard.plan_read_filter', true) && preg_match('#^plans(/\d+)?$#', $path) === 1) {
             return $this->filterPlans($request, $response, $path !== 'plans');
         }
+
+        return $response;
+    }
+
+    /** 按对象读写，空对象不会变成空数组；最外层不是对象就不动 */
+    private function markExtCenter(JsonResponse $response): JsonResponse
+    {
+        $data = $response->getData();
+        if (! $data instanceof \stdClass) {
+            return $response;
+        }
+        $data->ext_center = true;
+        // 1.0 还写成 1.0，不变成 1
+        $response->setEncodingOptions($response->getEncodingOptions() | JSON_PRESERVE_ZERO_FRACTION);
+        $response->setData($data);
 
         return $response;
     }
@@ -152,6 +172,16 @@ class Jdy2GatewayResponseFilter
         'platform-manage_cost-accounting' => '成本核算', // 成本核算器（product/billing-handoff/CC-成本核算器.md），只给平台超管
     ];
 
+    /** 「AI 小工具模板」跟着扩展中心总开关改叫「扩展模板」，其余照表 */
+    private static function platformAiTitle(string $key): string
+    {
+        if ($key === 'platform-manage_sys-ai-tools' && config('jdy2_enterprise_menu.ext_center') === true) {
+            return '扩展模板';
+        }
+
+        return self::PLATFORM_AI_TITLES[$key] ?? $key;
+    }
+
     /** 侧栏图标以后端下发的 localIcon 为准；没写的用 menu-system-manage */
     private const PLATFORM_AI_ICONS = [
         'platform-manage_biz-flow' => 'menu-approval-flow',
@@ -218,7 +248,7 @@ class Jdy2GatewayResponseFilter
         }
         $children = isset($menus[$parentAt]['children']) && is_array($menus[$parentAt]['children']) ? $menus[$parentAt]['children'] : [];
         foreach ($keys as $key) {
-            $children[] = ['routeKey' => $key, 'title' => self::PLATFORM_AI_TITLES[$key] ?? $key, 'localIcon' => self::PLATFORM_AI_ICONS[$key] ?? 'menu-system-manage'];
+            $children[] = ['routeKey' => $key, 'title' => self::platformAiTitle($key), 'localIcon' => self::PLATFORM_AI_ICONS[$key] ?? 'menu-system-manage'];
         }
         $menus[$parentAt]['children'] = array_values($children);
         $data['menus'] = $menus;

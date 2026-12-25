@@ -9,7 +9,6 @@ use App\Support\Jdy2\ConfigChangeCatalog;
 use App\Support\Jdy2\Jdy2LogSpool;
 use App\Support\Jdy2\Jdy2OpsActor;
 use App\Support\Jdy2\Jdy2OpsSecondFactor;
-use App\Support\Jdy2\OpsStaff;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -122,9 +121,6 @@ class Jdy2ConfigChangeController extends Controller
             return $this->err(422, 'NO_CHANGE', '新值与当前值相同');
         }
         $actor = Jdy2OpsActor::of($request);
-        if (($why = OpsStaff::refusal(null, $actor['user_id'])) !== null) {
-            return $this->err(409, ...$why);
-        }
         $tfa = Jdy2OpsSecondFactor::check($request, $actor['staff_id']);
         if (! $tfa['ok']) {
             return $this->err(403, $tfa['code'], $tfa['message']);
@@ -183,9 +179,6 @@ class Jdy2ConfigChangeController extends Controller
         if ($this->isRequester($pre, $actor)) {
             return $this->err(403, 'TWO_PERSON_REQUIRED', '不能复核自己提交的变更单，请另外两位平台员工复核');
         }
-        if (($why = OpsStaff::refusal((int) $pre->requested_user, $actor['user_id'])) !== null) {
-            return $this->err(409, ...$why);
-        }
         $tfa = Jdy2OpsSecondFactor::check($request, $actor['staff_id']);
         if (! $tfa['ok']) {
             return $this->err(403, $tfa['code'], $tfa['message']);
@@ -205,9 +198,6 @@ class Jdy2ConfigChangeController extends Controller
             }
             if ($c->review1_by !== null && Jdy2OpsActor::same((int) $c->review1_by, (int) $c->review1_user, $actor)) {
                 return [403, 'ALREADY_REVIEWED', '你已复核过这张单，需要另一位员工做第二次复核'];
-            }
-            if ($c->review1_by !== null && OpsStaff::refusal((int) $c->review1_user, $actor['user_id']) !== null) {
-                return [409, 'REVIEWER_NOT_REGISTERED', '第一位复核人的账号没有登记为平台员工，这张单不能通过。请先到员工管理里登记他，或者拒绝后重新提交'];
             }
             // 基线：提交时记下的值与现在的快照对不上（期间被 SSH 改过）→ 409，单子保持 pending，由复核人拒绝后重提
             if ($cur !== null && $c->old_state !== 'UNKNOWN' && $cur['state'] !== 'UNKNOWN'

@@ -5,17 +5,23 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\FindsSurveys;
 use App\Models\SurveyFile;
 use App\Models\SurveyResponse;
-use App\Survey\AnswerFormatter;
-use App\Survey\ExamScorer;
+use App\Support\Audit\PlatformAudit;
+use App\Survey\Io\ExportFile;
+use App\Survey\Io\FileLink;
+use App\Survey\Io\IoException;
+use App\Survey\Io\ResponseExporter;
+use App\Survey\Io\ResponseFilter;
 use App\Survey\QuestionType;
 use App\Survey\SurveyPresenter;
-use App\Survey\XlsxWriter;
+use App\Survey\VersionBook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Throwable;
 
 class ResponseController extends Controller
 {
@@ -25,17 +31,14 @@ class ResponseController extends Controller
     {
         $survey = $this->findManageable($request, $id);
         $schema = $survey->published_schema ?? $survey->schema;
-        $q = $survey->responses()->orderByDesc('id');
-        $kw = trim((string) $request->query('keyword', ''));
-        if ($kw !== '') {
-            $like = '%'.addcslashes($kw, '%_\\').'%';
-            $q->where(fn ($w) => $w->where('user_name', 'like', $like)->orWhere('ip', 'like', $like)->orWhere('search_text', 'like', $like));
-        }
+        $q = ResponseFilter::apply($survey->responses()->orderByDesc('id'), $request, $survey);
         $perPage = max(1, min(100, (int) $request->query('page_size', 20)));
         $p = $q->paginate($perPage);
 
+        $book = new VersionBook($survey, array_values(array_unique(array_map('intval', $p->getCollection()->pluck('version')->all()))));
+
         return response()->json([
-            'data' => $p->getCollection()->map(fn (SurveyResponse $r) => SurveyPresenter::response($r, $schema))->values(),
+            'data' => $p->getCollection()->map(fn (SurveyResponse $r) => SurveyPresenter::response($r, $book))->values(),
             'meta' => ['total' => $p->total(), 'page' => $p->currentPage(), 'page_size' => $perPage, 'last_page' => $p->lastPage()],
             'questions' => array_values(array_map(
                 fn ($qq) => ['id' => $qq['id'], 'type' => $qq['type'], 'title' => $qq['title']],
@@ -52,7 +55,7 @@ class ResponseController extends Controller
             throw new NotFoundHttpException('答卷不存在');
         }
 
-        return response()->json(['data' => SurveyPresenter::response($r, $survey->published_schema ?? $survey->schema)]);
+        return response()->json(['data' => SurveyPresenter::response($r, new VersionBook($survey, [(int) $r->version]))]);
     }
 
     public function destroy(Request $request, int $id, int $rid): JsonResponse
@@ -78,59 +81,44 @@ class ResponseController extends Controller
         return response()->json(['data' => ['deleted' => true]]);
     }
 
-    /** Excel 导出（全部答卷） */
-    public function export(Request $request, int $id): BinaryFileResponse
+    /**
+     * 答卷导出（契约 product/68 §6）。只能是 GET：网关会拦没有问卷功能的企业的写请求，套餐到期后也要能把自己的数据导走。
+     */
+    public function export(Request $request, int $id, ResponseExporter $exporter): BinaryFileResponse
     {
         $survey = $this->findManageable($request, $id);
-        $schema = $survey->published_schema ?? $survey->schema;
-        $questions = array_values(array_filter($schema['questions'] ?? [], fn ($q) => QuestionType::isAnswerable($q['type'])));
+        $v2 = (bool) config('survey.export_v2_enabled');
+        $format = $v2 && $request->query('format') === 'expanded' ? 'expanded' : 'simple';
+        $ids = ResponseFilter::ids($request);
+        $q = SurveyResponse::query()->where('survey_id', $survey->id)->where('company_id', $survey->company_id);
+        $filtered = $ids === null && array_filter($request->only(['keyword', 'from', 'to', 'passed']), fn ($x) => $x !== null && $x !== '') !== [];
+        $ids !== null ? $q->whereIn('id', $ids) : ResponseFilter::apply($q, $request, $survey);
+        $opt = [
+            'format' => $format,
+            'single' => ! $v2,
+            'stats' => $v2 && $request->boolean('stats', true),
+            'links' => $v2 && $request->boolean('links'),
+            'meta' => $v2 && $request->boolean('meta'),
+            'origin' => FileLink::origin($request->query('origin') === null ? null : (string) $request->query('origin')),
+            'range' => $ids !== null ? '选中的答卷' : ($filtered ? '当前筛选结果' : '全部答卷'),
+        ];
 
-        $isExam = ExamScorer::enabled($schema);
-        $header = ['序号', '提交时间', '填写用时(秒)', '填写人', 'IP', '设备标识'];
-        if ($isExam) {
-            array_push($header, '得分（满分 '.ExamScorer::totalScore($schema).'）', '是否及格', '超时交卷');
+        $lock = Cache::lock('survey-export:'.$survey->company_id.':'.$this->userId($request), 110);
+        if (! $lock->get()) {
+            throw new IoException('SURVEY_EXPORT_BUSY', '上一次导出还没完成，请稍等再试', 429);
         }
-        $n = 0;
-        foreach ($questions as $q) {
-            $n++;
-            $header[] = "{$n}. ".mb_substr($q['title'], 0, 80);
+        $path = ExportFile::path('answers-'.$survey->id);
+        try {
+            $n = $exporter->write($path, $survey, $q, $opt);
+        } catch (Throwable $e) {
+            @unlink($path);
+            throw $e;
+        } finally {
+            $lock->release();
         }
-        $passScore = (float) ($schema['exam']['passScore'] ?? 0);
+        PlatformAudit::record($request, 'survey.responses.export', 'survey', (string) $survey->id,
+            ['count' => $n, 'format' => $format, 'range' => $opt['range'], 'with_identity' => $opt['meta'], 'with_file_links' => $opt['links']], null, 3, 'tenant');
 
-        $rows = (function () use ($survey, $questions, $isExam, $passScore) {
-            $i = 0;
-            foreach ($survey->responses()->orderBy('id')->lazy(500) as $r) {
-                /** @var SurveyResponse $r */
-                $i++;
-                $row = [
-                    $i,
-                    $r->submitted_at->format('Y-m-d H:i:s'),
-                    $r->duration_sec,
-                    $r->user_name ?? ($r->user_id ? "用户#{$r->user_id}" : '匿名'),
-                    $r->ip ?? '',
-                    $r->device_id ? substr($r->device_id, 0, 12) : '',
-                ];
-                if ($isExam) {
-                    array_push($row, $r->score ?? '', $r->score === null ? '' : ($r->score >= $passScore ? '及格' : '不及格'), $r->timed_out ? '是' : '');
-                }
-                foreach ($questions as $q) {
-                    $row[] = AnswerFormatter::toText($q, $r->answers[$q['id']] ?? null, $r->others[$q['id']] ?? []);
-                }
-                yield $row;
-            }
-        })();
-
-        $dir = storage_path('app/private/exports');
-        if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-        $path = $dir.'/survey-'.$survey->id.'-'.date('YmdHis').'-'.bin2hex(random_bytes(3)).'.xlsx';
-        XlsxWriter::write($path, '答卷', $header, $rows);
-
-        $name = preg_replace('/[\\\\\/:*?"<>|]/', '_', $survey->title).'-答卷-'.date('Ymd').'.xlsx';
-
-        return response()->download($path, $name, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend(true);
+        return ExportFile::download($path, $survey->title.'-答卷-'.date('Ymd').'.xlsx');
     }
 }

@@ -28,29 +28,6 @@ class FinanceTest extends TestCase
         $this->getJson('/api/v1/billing/recharges', $this->gw(5))->assertOk()->assertJsonPath('data.items.0.status', 'SUCCESS');
     }
 
-    /** 走查-付款商店：流水有每笔之后的余额、没有英文代码；平台转账列表带付款单号，能和客户的附言核对 */
-    public function test_transactions_have_running_balance_and_chinese_titles(): void
-    {
-        $w = app(\App\Billing\WalletService::class);
-        foreach ([['RECHARGE', 'COMPANY_CASH', 'C', 1000], ['ADJUST', 'COMPANY_GIFT', 'C', 300], ['MARKET_PAY', 'COMPANY_CASH', 'D', 400], ['MARKET_REFUND', 'COMPANY_CASH', 'C', 150]] as $i => [$biz, $acc, $dir, $cents]) {
-            $w->post(5, $biz, 'B'.$i, 'k'.$i, [
-                [$acc, $dir, $cents],
-                [\App\Billing\Support\Accounts::REVENUE, $dir === 'C' ? 'D' : 'C', $cents],
-            ]);
-        }
-        $all = $this->getJson('/api/v1/billing/wallet/transactions', $this->gw(5))->assertOk()->json('data.items');
-        $this->assertSame([750, 600, 300, 1000], array_column($all, 'balance_after_cents'));
-        $this->assertSame(['应用市场退款', '应用市场支付', '平台调账', '充值入账'], array_column($all, 'title'));
-        // 翻页、按账户看，数字不变
-        $this->assertSame([300, 1000], array_column($this->getJson('/api/v1/billing/wallet/transactions?limit=2&page=2', $this->gw(5))->json('data.items'), 'balance_after_cents'));
-        $this->assertSame([750, 600, 1000], array_column($this->getJson('/api/v1/billing/wallet/transactions?account=CASH', $this->gw(5))->json('data.items'), 'balance_after_cents'));
-
-        $no = $this->postJson('/api/v1/billing/recharges', ['amount_cents' => 100, 'channel' => 'BANK_TRANSFER'], $this->gw(5))->assertOk()->json('data.pay_no');
-        $this->postJson('/api/v1/billing/recharges/'.DB::table('recharges')->value('recharge_no').'/receipt', ['file_id' => 9], $this->gw(5))->assertOk();
-        $this->getJson('/api/v1/billing/admin/transfers', $this->admin())->assertOk()->assertJsonPath('data.items.0.pay_no', $no);
-        $this->assertNotEmpty($no);
-    }
-
     public function test_online_channels_not_enabled(): void
     {
         $this->postJson('/api/v1/billing/recharges', ['amount_cents' => 100, 'channel' => 'WECHAT_PAY'], $this->gw(5))

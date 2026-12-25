@@ -5,6 +5,7 @@ namespace App\Modules\Core\Http\Controllers\Admin;
 use App\Modules\Core\Http\Controllers\CoreController;
 use App\Modules\Core\Services\BillingClient;
 use App\Modules\Core\Services\DualReview;
+use App\Modules\Core\Services\NewPages;
 use App\Modules\Core\Services\PartnerDirectory;
 use App\Modules\Core\Services\PartnerLifecycle;
 use App\Modules\Core\Services\Rules;
@@ -98,12 +99,22 @@ class PartnerAdminController extends CoreController
         ]);
     }
 
-    /** 手动设 / 解除限制标记。解除 PLATFORM_FROZEN、EXPELLED 要双人（P1 §6.1），其余单人 + 审计 */
+    /** 手动设 / 解除限制标记。PLATFORM_FROZEN、EXPELLED 打上和解除都要双人（契约 61 §8：会锁住伙伴全部商品），其余单人 + 审计 */
     public function flag(Request $request, int $id): JsonResponse
     {
         $this->membership($id);
         $data = $request->validate(['flag' => 'required|string|in:'.implode(',', Rules::FLAGS), 'on' => 'required|boolean', 'reason' => 'required|string|max:255']);
-        if (! $data['on'] && in_array($data['flag'], ['PLATFORM_FROZEN', 'EXPELLED'], true)) {
+        if ($data['on'] && in_array($data['flag'], Rules::DUAL_FLAGS, true) && NewPages::live()) {
+            $m = $this->directory->membership($id);
+            if (in_array($data['flag'], $m['flags'], true)) {
+                return Api::ok($m); // 已经是这个状态，不用再审
+            }
+            $this->assertLive($m);
+            $reqId = $this->review->request($request, 'FLAG_ON', 'membership', (string) $id, ['membership_id' => $id, 'flag' => $data['flag']], $data['reason']);
+
+            return Api::ok(['admin_request_id' => $reqId, 'status' => 'PENDING_REVIEW', 'review' => DualReview::shape($reqId)], 'ok', 202);
+        }
+        if (! $data['on'] && in_array($data['flag'], Rules::DUAL_FLAGS, true)) {
             $reqId = $this->review->request($request, 'UNFLAG', 'membership', (string) $id, ['membership_id' => $id, 'flag' => $data['flag']], $data['reason']);
 
             return Api::ok(['admin_request_id' => $reqId, 'status' => 'PENDING_REVIEW', 'review' => DualReview::shape($reqId)], 'ok', 202);
@@ -130,17 +141,33 @@ class PartnerAdminController extends CoreController
     {
         $this->membership($id);
         $reason = $request->validate(['reason' => 'required|string|max:255'])['reason'];
-        $before = $this->directory->membership($id)['status'];
-        $this->lifecycle->deactivate($id, $reason, $this->uid($request));
-        $this->audit->log($request, 'membership.deactivate', 'membership', $id, ['status' => $before], ['status' => 'DEACTIVATED'], reason: $reason);
+        $m = $this->directory->membership($id);
+        if (! NewPages::live()) {
+            $this->lifecycle->deactivate($id, $reason, $this->uid($request));
+            $this->audit->log($request, 'membership.deactivate', 'membership', $id, ['status' => $m['status']], ['status' => 'DEACTIVATED'], reason: $reason);
 
-        return Api::ok($this->directory->membership($id));
+            return Api::ok($this->directory->membership($id));
+        }
+        if ($m['status'] === 'DEACTIVATED') {
+            return Api::ok($m);
+        }
+        $this->assertLive($m);
+        $reqId = $this->review->request($request, 'DEACTIVATE', 'membership', (string) $id, ['membership_id' => $id], $reason);
+
+        return Api::ok(['admin_request_id' => $reqId, 'status' => 'PENDING_REVIEW', 'review' => DualReview::shape($reqId)], 'ok', 202);
+    }
+
+    private function assertLive(array $m): void
+    {
+        if (! in_array($m['status'], Rules::DEPOSIT_COUNTED, true)) {
+            throw PartnerException::stateConflict((string) $m['status'], Rules::DEPOSIT_COUNTED, '这个伙伴身份已经不在合作中，不需要冻结或停用');
+        }
     }
 
     public function restore(Request $request, int $id): JsonResponse
     {
         $this->membership($id);
-        $data = $request->validate(['expires_at' => 'required|date|before_or_equal:2037-12-31', 'reason' => 'required|string|max:255']);
+        $data = $request->validate(['expires_at' => 'required|date', 'reason' => 'required|string|max:255']);
         $before = $this->directory->membership($id)['status'];
         $this->lifecycle->restore($id, $data['expires_at'], $data['reason'], $this->uid($request));
         $this->audit->log($request, 'membership.restore', 'membership', $id, ['status' => $before], ['status' => 'ACTIVE', 'expires_at' => $data['expires_at']], reason: $data['reason']);
@@ -177,7 +204,7 @@ class PartnerAdminController extends CoreController
         return Api::ok(['admin_request_id' => $reqId, 'status' => 'PENDING_REVIEW', 'review' => DualReview::shape($reqId)], 'ok', 202);
     }
 
-    /** J 前端的快捷动作：冻结 = 打 PLATFORM_FROZEN（单人）；解冻 = 解除（双人） */
+    /** J 前端的快捷动作：冻结 = 打 PLATFORM_FROZEN；解冻 = 解除（都要双人） */
     public function freeze(Request $request, int $id): JsonResponse
     {
         $request->merge(['flag' => 'PLATFORM_FROZEN', 'on' => true]);

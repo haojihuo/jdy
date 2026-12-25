@@ -11,6 +11,7 @@ use App\Modules\Core\Services\InstallerClient;
 use App\Modules\Core\Services\PartnerClient;
 use App\Modules\Pricing\Services\PolicyResolver;
 use App\Modules\Pricing\Services\PricingEngine;
+use App\Modules\Govern\Services\GovernNotifier;
 use App\Support\Clock;
 use App\Support\MarketException;
 use Illuminate\Support\Facades\DB;
@@ -44,11 +45,15 @@ final class Listings
     ) {}
 
     /** 本卖家的商品（404 = 不存在或不是你的） */
-    public function owned(int $productId, array $seller): array
+    /** $write：要改它；已删除的商品只读 */
+    public function owned(int $productId, array $seller, bool $write = false): array
     {
         $p = $this->catalog->product($productId);
         if ($p === null || (int) $p['owner_partner_id'] !== (int) $seller['subject_id'] || ((int) $seller['subject_id'] === 0 && (int) $p['owner_company_id'] !== (int) $seller['company_id'] && empty($seller['platform']))) {
             throw MarketException::productNotFound();
+        }
+        if ($write && $p['deleted_at'] !== null) {
+            throw new MarketException('PRODUCT_DELETED', '商品已删除，不能再改', 409);
         }
 
         return $p;
@@ -94,7 +99,7 @@ final class Listings
 
     public function update(int $productId, array $in, array $seller): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (in_array($p['status'], ['IN_REVIEW', 'FORCE_DELISTED', 'ARCHIVED', 'LOCKED'], true)) {
             throw MarketException::stateConflict((string) $p['status'], ['DRAFT', 'REJECTED', 'APPROVED', 'ON_SALE', 'OFF_SHELF', 'PAUSED'], '商品当前状态不能改资料');
         }
@@ -110,7 +115,7 @@ final class Listings
     /** 新增 / 改 SKU：价格先过定价规则（服务端校验，前端校验只是提示），改价写日志（改价频率与价格稳定性用） */
     public function saveSku(int $productId, array $in, array $seller, int $userId, ?int $skuId = null): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (in_array($p['status'], ['IN_REVIEW', 'FORCE_DELISTED', 'ARCHIVED', 'LOCKED'], true)) {
             throw MarketException::stateConflict((string) $p['status'], [], '商品当前状态不能改规格');
         }
@@ -146,7 +151,7 @@ final class Listings
     /** 同伙伴组合 / 搭配购的子项（子项必须是本伙伴在售商品或平台免费组件） */
     public function saveBundleItems(int $productId, array $items, array $seller): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if ($p['product_type'] !== 'BUNDLE') {
             throw MarketException::validation(['product_id' => ['不是组合商品']]);
         }
@@ -173,7 +178,7 @@ final class Listings
     /** 打包：installer package_export → build.done 回来登记包、清单 */
     public function build(int $productId, array $in, array $seller, int $userId): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (in_array($p['product_type'], self::PACKAGELESS, true)) {
             throw MarketException::validation(['product_id' => ['组合、服务商品没有安装包，不用打包']]);
         }
@@ -302,7 +307,7 @@ final class Listings
      */
     public function submit(int $productId, array $in, array $seller, int $userId): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (DB::table('mkl_reviews')->where('product_id', $productId)->where('open_key', 1)->exists()) {
             throw MarketException::stateConflict('IN_REVIEW', [], '这个商品已有进行中的审核');
         }
@@ -370,7 +375,7 @@ final class Listings
     /** 上架 / 重新上架（APPROVED、OFF_SHELF → ON_SALE）；带 on_sale_from 未来时间 = 定时上架（到点由 sweep 切） */
     public function publish(int $productId, array $in, array $seller, int $userId): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (! in_array($p['status'], ['APPROVED', 'OFF_SHELF'], true)) {
             throw MarketException::stateConflict((string) $p['status'], ['APPROVED', 'OFF_SHELF'], '只有待上架或已下架的商品能上架');
         }
@@ -378,6 +383,9 @@ final class Listings
         $to = isset($in['on_sale_to']) ? Clock::parse((string) $in['on_sale_to']) : null;
         if ($to !== null && $to <= ($from ?? Clock::now())) {
             throw MarketException::validation(['on_sale_to' => ['定时下架要晚于上架时间']]);
+        }
+        if (DB::table('mkt_product_holds')->where('product_id', $productId)->where('status', 'ACTIVE')->exists()) {
+            throw new MarketException('SALE_HOLD', '平台已限制这个商品销售，不能上架', 409); // 状态机还会再查；这里先挡，免得留下一个永远上不去的定时上架
         }
         DB::table('mkt_products')->where('id', $productId)->update(['on_sale_from' => $from ? Clock::ts($from) : null, 'on_sale_to' => $to ? Clock::ts($to) : null, 'updated_at' => now()]);
         if ($from !== null && $from > Clock::now()) {
@@ -397,20 +405,29 @@ final class Listings
                 throw MarketException::pricing($e['code'], '规格「'.$s['name'].'」：'.$e['message'], $e['field'] ?? null, $e['allowed'] ?? null);
             }
         }
-        if ((int) $p['owner_partner_id'] > 0) {
-            $this->quota->acquire((int) $p['id'], (int) $p['owner_partner_id'], (string) $p['product_type']);
-        }
-        $this->sm->transition((int) $p['id'], 'ON_SALE', $reason, $userId);
+        // 先转状态、后占配额，放一个事务：平台限制、已删除等原因转不成时根本不会去占；配额满了，状态一起退回
+        DB::transaction(function () use ($p, $reason, $userId) {
+            $this->sm->transition((int) $p['id'], 'ON_SALE', $reason, $userId);
+            if ((int) $p['owner_partner_id'] > 0) {
+                $this->quota->acquire((int) $p['id'], (int) $p['owner_partner_id'], (string) $p['product_type']);
+            }
+        });
     }
 
-    public function unpublish(int $productId, array $seller, int $userId): array
+    /** 伙伴自己下架。原因存进状态日志并告诉平台；null = 旧页面没带原因 */
+    public function unpublish(int $productId, array $seller, int $userId, ?string $reason = null): array
     {
-        $p = $this->owned($productId, $seller);
+        $p = $this->owned($productId, $seller, true);
         if (! in_array($p['status'], ['ON_SALE', 'PAUSED'], true)) {
             throw MarketException::stateConflict((string) $p['status'], ['ON_SALE', 'PAUSED'], '只有在售 / 暂停的商品能下架');
         }
-        $this->sm->transition($productId, 'OFF_SHELF', '伙伴下架', $userId, ['by' => 'owner']);
-        DB::table('mkt_products')->where('id', $productId)->update(['on_sale_to' => null, 'updated_at' => now()]);
+        DB::transaction(function () use ($p, $productId, $userId, $reason) {
+            $this->sm->transition($productId, 'OFF_SHELF', $reason !== null ? '伙伴下架：'.$reason : '伙伴下架', $userId, ['by' => 'owner']);
+            DB::table('mkt_products')->where('id', $productId)->update(['on_sale_to' => null, 'updated_at' => now()]);
+            if ((int) $p['owner_partner_id'] > 0) {
+                app(GovernNotifier::class)->platform('market.listing.unpublished', '伙伴下架了商品「'.$p['title'].'」', $reason !== null ? '原因：'.$reason : '没有写原因。', 'lun:'.$productId.':'.now()->format('YmdHis'), '/platform-manage/market-products?id='.$productId);
+            }
+        });
 
         return $this->detail($productId);
     }
@@ -418,6 +435,7 @@ final class Listings
     public function detail(int $productId): array
     {
         $p = $this->catalog->product($productId) ?? throw MarketException::productNotFound();
+        unset($p['deleted_by'], $p['delete_review_id']); // 平台内部的，伙伴端也用这个形状
         $p['skus'] = $this->catalog->skus($productId, null, false);
         $p['bundle_items'] = $p['product_type'] === 'BUNDLE' ? $this->catalog->bundleItems($productId) : [];
         $p['versions'] = DB::table('mkt_product_versions')->where('product_id', $productId)->orderByDesc('version_no')->limit(20)
@@ -442,36 +460,40 @@ final class Listings
     /** 提审必填（M2 §2.3，按类型）。缺什么一次说全，前端直接定位 */
     private function requireMaterials(array $p): void
     {
-        $e = [];
-        if (mb_strlen(trim((string) $p['title'])) < 2) {
-            $e['title'][] = '标题必填';
-        }
-        if (trim(strip_tags((string) $p['description'])) === '') {
-            $e['description'][] = '详细说明必填';
-        }
-        if (empty($p['back_category_id'])) {
-            $e['back_category_id'][] = '请选择类目';
-        }
-        if (preg_match('/<script|javascript:|\son\w+\s*=|<iframe/i', (string) $p['description'])) {
-            $e['description'][] = '说明里不能有脚本、事件属性或 iframe';
-        }
-        if (preg_match('/(第一|最好|最强|最佳|顶级|国家级|全网最)/u', (string) $p['title'].(string) $p['subtitle'])) {
-            $e['title'][] = '标题不能用极限词（「第一」「最」等）';
-        }
-        $media = (array) ($p['media'] ?? []);
-        $shots = array_filter($media, fn ($m) => is_array($m) ? (($m['type'] ?? 'image') === 'image') : is_string($m));
-        if (in_array($p['product_type'], ['APP_SYSTEM', 'TEMPLATE', 'AI_TOOL'], true) && (count($shots) < 3 || count($shots) > 10)) {
-            $e['media'][] = '截图要 3~10 张';
-        }
-        if ($this->catalog->skus((int) $p['id'], null, true) === []) {
-            $e['skus'][] = '至少一个规格';
-        }
-        if ($p['product_type'] === 'BUNDLE' && count($this->catalog->bundleItems((int) $p['id'])) < 2) {
-            $e['bundle_items'][] = '组合至少两个子商品';
-        }
+        $e = Materials::check($p, count($this->catalog->skus((int) $p['id'], null, true)), $p['product_type'] === 'BUNDLE' ? count($this->catalog->bundleItems((int) $p['id'])) : 0);
         if ($e !== []) {
             throw MarketException::validation($e, '提审资料不完整');
         }
+    }
+
+    /** 提审前自查：和 submit() 同一套资料、类目、价格校验，一次列全；只读，不改状态 @return array<int, array{field: string, message: string}> */
+    public function readiness(array $p, array $seller): array
+    {
+        $out = [];
+        $try = static function (\Closure $fn) use (&$out): void {
+            try {
+                $fn();
+            } catch (MarketException $e) {
+                foreach ((array) ($e->data['errors'] ?? []) as $field => $msgs) {
+                    foreach ((array) $msgs as $m) {
+                        $out[] = ['field' => (string) $field, 'message' => (string) $m];
+                    }
+                }
+                empty($e->data['errors']) && $out[] = ['field' => 'other', 'message' => $e->getMessage()];
+            }
+        };
+        $try(fn () => $this->requireMaterials($p));
+        $try(fn () => $this->checkCategory($p['back_category_id'] ?? null, $seller, true));
+        $try(function () use ($p, &$out): void {
+            $policy = $this->policy->resolve($this->pricing->contextFor($p))['policy'];
+            foreach ($this->catalog->skus((int) $p['id'], null, true) as $s) {
+                foreach ($this->pricing->skuErrors($s, $policy, (string) $p['product_type']) as $e) {
+                    $out[] = ['field' => 'price', 'message' => '规格「'.$s['name'].'」：'.$e['message']];
+                }
+            }
+        });
+
+        return $out;
     }
 
     /** 类目白名单（M2 §1.1 ④）：伙伴的白名单为空 = 平台还没限定（邀请制下白名单本身已是门槛） */

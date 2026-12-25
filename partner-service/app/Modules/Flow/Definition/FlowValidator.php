@@ -3,7 +3,6 @@
 namespace App\Modules\Flow\Definition;
 
 use App\Modules\Eligibility\Services\RuleEvaluator;
-use App\Modules\Flow\Support\AgreementText;
 use App\Modules\Flow\Support\J;
 use Illuminate\Support\Facades\DB;
 
@@ -584,9 +583,6 @@ final class FlowValidator
                 case 'self_check':
                     if (empty($c['items']) && empty($c['agreement'])) {
                         $this->err('V3', $id, "自查「{$n['name']}」没有检查项也没有协议");
-                    }
-                    if (! empty($c['agreement']) && ! AgreementText::ready($c['agreement'])) {
-                        $this->warn('V3', $id, "「{$n['name']}」的协议《".($c['agreement']['title'] ?? '').'》没有正文也没有链接：申请人会卡在这一步，不能勾选同意');
                     }
                     break;
                 case 'exam':

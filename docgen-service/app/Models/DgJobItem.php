@@ -39,6 +39,9 @@ class DgJobItem extends Model
     public const STATUS_FAILED = 'failed';
 
     /** 上一次建单中途断了，建没建成不知道：不自动重试，等人确认 */
+    /** 任务排好以后规则被停用、删除：没做的几张记这句话。自动生成的据此记成「已跳过」，不当成出错 */
+    public const RULE_OFF = '规则已停用或删除，没有生成';
+
     public const STATUS_UNCERTAIN = 'uncertain';
 
     protected $table = 'dg_job_items';

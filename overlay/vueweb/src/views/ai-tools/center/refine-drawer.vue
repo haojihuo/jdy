@@ -2,9 +2,12 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { ElButton, ElIcon, ElInput } from 'element-plus';
 import { CircleCheckFilled, Close, Promotion } from '@element-plus/icons-vue';
-import { type AiToolDefinition, type AiToolDraftResult, refineAiTool, toolErrorMessage } from '@/service/api/ai-tools';
+import { type AiToolDefinition, type AiToolDraftResult, refineAiTool, resolveToolError, toolErrorMessage } from '@/service/api/ai-tools';
 import { sendKeyHint, trySend } from '@/utils/jdy2-send-key';
 import { type DefinitionDiff, diffDefinitions } from './definition-diff';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '../shared/no-secret.vue';
+import { hasSecret } from '../shared/secret';
 
 /**
  * 搭建器右侧的「对话修改」面板（和主页面并排，不遮挡）：
@@ -62,6 +65,8 @@ function nextId(): number {
 
 const EXAMPLES = ['加一个「出厂编号」输出字段', '把风险等级的选项改成 高 / 中 / 低', '任务说明里补充：看不清的字不要猜', '去掉「补充说明」这个输入'];
 
+const NO_SECRET = '为了安全，密钥不能写在对话里。请不带密钥重新说一遍';
+
 const canSend = computed(() => draft.value.trim() !== '' && !busy.value);
 
 async function scrollToEnd() {
@@ -101,16 +106,22 @@ async function send() {
   const instruction = draft.value.trim();
   if (!instruction || busy.value) return;
   draft.value = '';
+  // 有密钥的那句不发、不显示
+  if (extName.enabled && hasSecret(instruction)) {
+    turns.value.push({ id: nextId(), side: 'user', text: '这句话里有密钥，没有发送' }, { id: nextId(), side: 'assistant', text: NO_SECRET, error: true });
+    return;
+  }
   // 新要求是相对当前草稿算的：之前没应用的方案作废，免得后应用的把先应用的盖掉
   turns.value.forEach((t) => {
     if (t.state === 'pending') t.state = 'stale';
   });
-  turns.value.push({ id: nextId(), side: 'user', text: instruction });
+  const asked = nextId();
+  turns.value.push({ id: asked, side: 'user', text: instruction });
   busy.value = true;
   try {
     const id = await resolveToolId();
     if (!id) {
-      turns.value.push({ id: nextId(), side: 'assistant', text: '需要先把工具保存一次才能对话修改。请先填写工具名称，再试一次。', error: true });
+      turns.value.push({ id: nextId(), side: 'assistant', text: `需要先把${extName.tool}保存一次才能对话修改。请先填写${extName.tool}名称，再试一次。`, error: true });
       return;
     }
     const before = JSON.parse(JSON.stringify(props.current())) as AiToolDefinition;
@@ -128,6 +139,10 @@ async function send() {
       state: changed ? 'pending' : undefined,
     });
   } catch (error) {
+    if (resolveToolError(error)?.code === 'EXT_SECRET_IN_TEXT') {
+      const mine = turns.value.find((t) => t.id === asked);
+      if (mine) mine.text = '这句话里有密钥，没有保存';
+    }
     turns.value.push({ id: nextId(), side: 'assistant', text: toolErrorMessage(error, '这次修改没有成功，请稍后再试'), error: true });
   } finally {
     busy.value = false;
@@ -161,7 +176,7 @@ function changeCount(t: Turn): number {
     <header class="rf-head">
       <div>
         <h2 class="atx-h3">对话修改</h2>
-        <p class="atx-sub">用一句话调整当前工具，确认后才会写进草稿。</p>
+        <p class="atx-sub">用一句话调整当前{{ extName.tool }}，确认后才会写进草稿。</p>
       </div>
       <button type="button" class="atx-icon-btn" aria-label="收起对话修改" @click="emit('update:visible', false)">
         <ElIcon><Close /></ElIcon>
@@ -170,7 +185,7 @@ function changeCount(t: Turn): number {
 
     <div class="rf-target">
       <span>正在编辑</span>
-      <b :title="toolName">{{ toolName || '未命名工具' }}</b>
+      <b :title="toolName">{{ toolName || `未命名${extName.tool}` }}</b>
     </div>
 
     <div ref="scroller" class="rf-log" role="log" aria-live="polite">
@@ -273,6 +288,7 @@ function changeCount(t: Turn): number {
         placeholder="想怎么改？例如：把风险等级改成 高 / 中 / 低"
         @keydown="(e: Event) => trySend(e, send)"
       />
+      <NoSecret />
       <div class="rf-composer__foot">
         <span class="atx-hint">{{ sendKeyHint() }}</span>
         <ElButton type="primary" plain :disabled="!canSend" :loading="busy" :icon="Promotion" @click="send">发送</ElButton>

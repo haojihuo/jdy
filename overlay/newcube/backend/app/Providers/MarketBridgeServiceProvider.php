@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Http\Controllers\Api\V1\Jdy2MarketPublicShotController;
 use App\Http\Controllers\Api\V1\MarketBridgeController;
 use App\Http\Middleware\AuthenticateWithUsersServiceToken;
 use App\Http\Middleware\EnforceBillingFeatures;
@@ -76,11 +75,6 @@ class MarketBridgeServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // 官网素材公开截图（F3 修复）：免登录，必须先于 market/{path} 通配注册（注册顺序 = 匹配顺序），否则被要求登录的通配吃掉
-        Route::middleware(['api', 'throttle:240,1,jdy2-market-shot:'])->prefix('api/v1')->group(function (): void {
-            Route::get('/market/public/site-items/{code}/shots/{n}', [Jdy2MarketPublicShotController::class, 'shot'])
-                ->where('code', Jdy2MarketPublicShotController::CODE_PATTERN)->where('n', '[0-9]{1,3}');
-        });
         // admin 先注册，否则会被 market/{path} 的通配先吃掉；platform-info 由控制器在通配里认出来
         Route::middleware(['api', 'users.service.token.auth'])->prefix('api/v1')->group(function (): void {
             Route::any('/market/admin/{path?}', [MarketBridgeController::class, 'admin'])->where('path', '.*');
@@ -88,6 +82,7 @@ class MarketBridgeServiceProvider extends ServiceProvider
         });
         Route::middleware(['api'])->prefix('api/v1')->group(function (): void {
             Route::get('/internal/market/platform-info', [MarketBridgeController::class, 'internalPlatformInfo']);
+            Route::get('/internal/market/platform-staff', [MarketBridgeController::class, 'platformStaff']);
             Route::post('/internal/market/cache-bust', [MarketBridgeController::class, 'cacheBust']);
         });
 

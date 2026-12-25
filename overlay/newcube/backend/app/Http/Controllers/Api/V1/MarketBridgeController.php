@@ -28,10 +28,12 @@ use Throwable;
  *
  *   GET  /api/v1/market/platform-info            登录用户：平台版本、schema 版本（包兼容检查）
  *   GET  /api/v1/internal/market/platform-info   同上，给 installer：认 X-Market-Internal-Token
+ *   GET  /api/v1/internal/market/platform-staff  market → 网关：?company_id&user_id 这个人此刻还是不是平台企业的有效管理员（双人审批执行前重查）
  *   POST /api/v1/internal/market/cache-bust      market → 网关：{company_id} 作废该企业的运行时快照与市场菜单缓存
  * 两个内部口：口令没配置 / 不对、或带反代头（从 nginx 进来的）一律 404，与 /internal/jdy2/* 一致。
  *
- * 请求头由网关重拼（契约 §2）：X-Market-Gateway-Token、X-Company-Id、X-User-Id、X-Company-Role、X-Platform-Admin、X-Forwarded-For；
+ * 请求头由网关重拼（契约 §2）：X-Market-Gateway-Token、X-Company-Id、X-User-Id、X-Company-Role、X-Platform-Admin、X-Forwarded-For、
+ * X-User-Name（rawurlencode，只给审批单、留痕显示用，不作身份依据）；
  * 浏览器带来的同名头一个都不带过去。
  */
 class MarketBridgeController extends Controller
@@ -109,6 +111,57 @@ class MarketBridgeController extends Controller
         return $this->platformInfo();
     }
 
+    /**
+     * 双人审批执行前重查（契约 product/61 §3）：此刻还是平台企业的 super_admin / admin，且员工名单里没有明确停用、离职、过期。
+     * 每次现查，不用缓存。查不到一律 503，绝不回 active=false：调用方会把单子标成失效。还没登记成员工的不算停用。
+     */
+    public function platformStaff(Request $request): JsonResponse
+    {
+        if (! $this->internalAuthorized($request)) {
+            return response()->json(['message' => 'Not Found'], 404);
+        }
+        $cid = (int) $request->query('company_id', 0);
+        $uid = (int) $request->query('user_id', 0);
+        if ($cid <= 0 || $uid <= 0) {
+            return response()->json(['code' => 'VALIDATION_FAILED', 'message' => 'company_id、user_id 必填', 'data' => null], 422);
+        }
+        $platform = GatewayIdentity::isPlatformCompany($cid);
+        if ($platform === false) {
+            return response()->json(['code' => 'VALIDATION_FAILED', 'message' => 'company_id 不是平台企业', 'data' => null], 422);
+        }
+        try {
+            $r = $platform === null ? null : Http::acceptJson()->withHeaders(['X-Company-Id' => (string) $cid])->connectTimeout(self::CONNECT_TIMEOUT)->timeout(5)
+                ->get(rtrim((string) config('atomic.company_url'), '/').'/api/v1/internal/admin-perm/effective', ['user_id' => $uid]);
+            $body = $r?->json();
+            if ($r === null || ! $r->successful() || ! is_array($body) || ! array_key_exists('permission_level', $body)) {
+                return $this->staffUnavailable($uid, 'company');
+            }
+            $level = is_string($body['permission_level']) ? $body['permission_level'] : '';
+            $reason = $level === '' ? 'NOT_MEMBER' : (in_array($level, ['super_admin', 'admin'], true) ? null : 'NOT_ADMIN');
+            if ($reason === null) {
+                // 不带 role：带 super_admin 会让 ops-service 顺手把这个人登记成员工，这里只查不写
+                $r = Http::acceptJson()->withHeaders(['X-Ops-Gateway-Token' => (string) config('jdy2_ops.gateway_token')])->connectTimeout(self::CONNECT_TIMEOUT)->timeout(5)
+                    ->get(rtrim((string) config('jdy2_ops.url'), '/').'/api/v1/internal/ops/staff/resolve', ['user_id' => $uid, 'company_id' => $cid]);
+                $staff = $r->json('data');
+                if (! $r->successful() || ! is_array($staff) || ! array_key_exists('is_staff', $staff)) {
+                    return $this->staffUnavailable($uid, 'ops');
+                }
+                $reason = $staff['is_staff'] === true && ($staff['active'] ?? false) !== true ? 'DISABLED' : null;
+            }
+        } catch (Throwable $e) {
+            return $this->staffUnavailable($uid, class_basename($e));
+        }
+
+        return response()->json(['code' => 'OK', 'message' => 'ok', 'data' => ['user_id' => $uid, 'active' => $reason === null, 'level' => $level !== '' ? $level : null, 'reason' => $reason]]);
+    }
+
+    private function staffUnavailable(int $uid, string $why): JsonResponse
+    {
+        Log::warning('jdy2_market.platform_staff_unavailable', ['user_id' => $uid, 'why' => $why]);
+
+        return response()->json(['code' => 'UPSTREAM_UNAVAILABLE', 'message' => '暂时查不到这个人的平台身份', 'data' => null], 503);
+    }
+
     public function cacheBust(Request $request): JsonResponse
     {
         if (! $this->internalAuthorized($request)) {
@@ -178,9 +231,12 @@ class MarketBridgeController extends Controller
         if (is_string($qs) && $qs !== '') {
             $url .= '?'.$qs;
         }
+        $me = $request->attributes->get('jdy2_me');
+        $name = is_array($me) ? (string) ($me['nickname'] ?? $me['name'] ?? $me['username'] ?? '') : '';
         $client = Http::withHeaders([
             'Accept' => 'application/json',
             'X-Market-Gateway-Token' => $token,
+            'X-User-Name' => rawurlencode(mb_substr($name, 0, 64)),
             'X-Company-Id' => (string) $companyId,
             'X-User-Id' => (string) $userId,
             'X-Company-Role' => BillingContext::companyRole($request),
@@ -298,7 +354,10 @@ class MarketBridgeController extends Controller
             return null;
         }
 
-        return (string) preg_replace('#/+#', '/', trim($path, '/'));
+        $path = (string) preg_replace('#/+#', '/', trim($path, '/'));
+
+        // 单独的「.」段会在发出时被合并掉（a/./b → a/b），网关按原样判的权限就对不上了
+        return in_array('.', explode('/', $path), true) ? null : $path;
     }
 
     private function unavailable(string $reason): Response

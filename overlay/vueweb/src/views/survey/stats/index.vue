@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElButton, ElEmpty, ElMessage, ElSkeleton, ElTabPane, ElTabs, ElTag } from 'element-plus';
+import { ElButton, ElEmpty, ElMessage, ElMessageBox, ElSkeleton, ElTabPane, ElTabs, ElTag } from 'element-plus';
 import { EditPen, Refresh, Share } from '@element-plus/icons-vue';
 import type { ECOption } from '@/hooks/common/echarts';
 import { jdy2EscapeHtml as esc } from '@/utils/jdy2-safe-url';
 import type { SurveyFull, SurveyStats, SurveyStatsQuestion } from '@/service/api/survey';
-import { fetchSurvey, fetchSurveyStats, surveyErrorMessage } from '@/service/api/survey';
+import { downloadSurveyFile, fetchSurvey, fetchSurveyStats, surveyErrorInfo, surveyErrorMessage } from '@/service/api/survey';
 import { useTabStore } from '@/store/modules/tab';
 import { STATUS_META, formatDuration } from '../shared/question-types';
 import ShareDialog from '../list/modules/share-dialog.vue';
@@ -61,6 +61,28 @@ async function load(fresh = false) {
   }
 }
 onMounted(() => load());
+
+/** 从导出的 Excel 里点附件链接进来：/survey/stats?id=&file=&exp=&sig= */
+let asking = false;
+async function openLinkedFile() {
+  const one = (v: unknown) => String((Array.isArray(v) ? v[0] : v) ?? '');
+  const file = one(route.query.file);
+  if (!file || asking || route.name !== 'survey_stats') return;
+  asking = true;
+  const signed = { exp: one(route.query.exp), sig: one(route.query.sig) };
+  try {
+    // 地址里的附件参数用完就去掉，免得刷新页面又弹一次
+    await router.replace({ query: { id: route.query.id } });
+    await ElMessageBox.confirm('要下载这个答卷附件吗？', '下载附件', { confirmButtonText: '下载', cancelButtonText: '取消', type: 'info' });
+    await downloadSurveyFile(file, '附件', signed);
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error((await surveyErrorInfo(e, '下载失败')).message);
+  } finally {
+    asking = false;
+  }
+}
+onMounted(openLinkedFile);
+onActivated(openLinkedFile);
 
 const trendOption = computed<ECOption>(() => {
   const t = stats.value?.trend ?? [];

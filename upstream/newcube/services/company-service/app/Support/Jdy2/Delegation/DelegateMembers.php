@@ -8,6 +8,7 @@ use App\Models\Tenant\OrgDept;
 use App\Models\Tenant\OrgUserDept;
 use App\Models\Tenant\SysAppAccessMember;
 use App\Services\Tenant\TenantMysqlMigrationService;
+use App\Support\Jdy2\Sandbox\SandboxCompanies;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -234,6 +235,13 @@ final class DelegateMembers
         $rows = $q->get();
         if ($rows->isEmpty()) {
             return [];
+        }
+        // 沙箱已经拆了（或正在拆）：人跟着库一起没了，只把登记收掉，不去碰租户库
+        if (SandboxCompanies::isGone($companyId) === true) {
+            $now = Carbon::now();
+            DB::table(self::TABLE)->whereIn('id', $rows->pluck('id')->all())->update(['removed_at' => $now, 'updated_at' => $now]);
+
+            return $rows->map(static fn (object $r): int => (int) $r->user_id)->values()->all();
         }
         app(TenantMysqlMigrationService::class)->ensureSchema($companyId);
         $out = [];

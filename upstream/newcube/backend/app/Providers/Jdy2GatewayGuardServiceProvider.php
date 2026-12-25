@@ -7,6 +7,7 @@ use App\Http\Middleware\AuthenticateWithUsersServiceToken;
 use App\Http\Middleware\Jdy2AuthenticateWithUsersServiceToken;
 use App\Http\Middleware\Jdy2GatewayResponseFilter;
 use App\Http\Middleware\Jdy2MustChangePasswordGuard;
+use App\Http\Middleware\Jdy2OaSessionGuard;
 use App\Http\Middleware\Jdy2PlatformRouteGuard;
 use App\Http\Middleware\Jdy2PublicAuthFlowGuard;
 use App\Http\Middleware\Jdy2RequestHygiene;
@@ -51,6 +52,7 @@ class Jdy2GatewayGuardServiceProvider extends ServiceProvider
         Jdy2PublicAuthFlowGuard::class,
         Jdy2PlatformRouteGuard::class,
         Jdy2MustChangePasswordGuard::class,
+        Jdy2OaSessionGuard::class, // XG：公众号自动登录的会话不能再出绑定二维码（OA_LOGIN_CONFIRM 打开后才有）
     ];
 
     public function register(): void

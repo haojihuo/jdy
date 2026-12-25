@@ -18,6 +18,9 @@ final class CellFormula
 
     private int $ops = 0;
 
+    /** 刚算过的开头那个函数，紧接着算整段时直接用，不重复算 @var array{0: string, 1: array<string, mixed>, 2: mixed}|null */
+    private ?array $leading = null;
+
     /** @var array<string, string>|null */
     private static ?array $pinyin = null;
 
@@ -42,6 +45,10 @@ final class CellFormula
         }
         if ($resultType === 'string' && $this->isPlainText($expr)) {
             return $expr[0] === "'" || $expr[0] === '"' ? self::stripQuotes($expr) : $expr;
+        }
+
+        if (str_contains($expr, '&') && ! $this->isPlainText($expr) && self::scan($expr)['ampersand']) {
+            return ''; // 不支持用 & 连接文字，和电脑端一样留空
         }
 
         return $this->arith($expr, $row);
@@ -187,6 +194,96 @@ final class CellFormula
         $i += $n;
 
         return is_nan($v) ? 0.0 : $v;
+    }
+
+    /** 数字参数：里面有函数时按完整公式算，如 INT(SUM([甲],1)/3)；没有函数的算法不变 */
+    private function numericArg(string $expr, array $row): float
+    {
+        return preg_match('/[A-Za-z_]\w*\(/', preg_replace('/\[[^\]]*\]/', '', $expr) ?? '') === 1
+            ? $this->number($expr, $row)
+            : $this->numeric($expr, $row);
+    }
+
+    /**
+     * 最外层（引号、[字段]、括号里面都不算）有没有函数、有没有比较；& 不分层
+     *
+     * @return array{call: bool, compare: bool, ampersand: bool}
+     */
+    private static function scan(string $s): array
+    {
+        $found = ['call' => false, 'compare' => false, 'ampersand' => false];
+        $depth = 0;
+        $n = strlen($s);
+        for ($i = 0; $i < $n; $i++) {
+            $c = $s[$i];
+            if ($c === "'" || $c === '"') {
+                for ($i++; $i < $n && ! ($s[$i] === $c && $s[$i - 1] !== '\\'); $i++);
+            } elseif ($c === '[') {
+                $i = strpos($s, ']', $i) ?: $i;
+            } elseif ($c === '(') {
+                $found['call'] = $found['call'] || ($depth === 0 && $i > 0 && preg_match('/\w/', $s[$i - 1]) === 1);
+                $depth++;
+            } elseif ($c === ')') {
+                $depth = max(0, $depth - 1);
+            } elseif ($c === '&') {
+                $found['ampersand'] = true;
+            } elseif ($depth === 0 && ($c === '>' || $c === '<' || $c === '=')) {
+                $found['compare'] = true;
+            }
+        }
+
+        return $found;
+    }
+
+    /** 有函数参与的比较，如 SUM([甲],1)>3：当结果用时是「是 / 否」 */
+    private static function isCallComparison(string $t): bool
+    {
+        if (self::findOp($t, '>') === null && self::findOp($t, '<') === null && self::findOp($t, '=') === null) {
+            return false;
+        }
+        $found = self::scan($t);
+
+        return $found['call'] && $found['compare'];
+    }
+
+    /**
+     * 以函数开头、后面还接着东西的一段，如 ROUND([甲]/3,0)+1、SUM([甲],1)>3：要整段一起算，不能只算开头那个函数。
+     * 开头的函数算出来是文字或日期（不是数字）时，加减乘除没有意义，仍按原来的办法处理。
+     */
+    private function continuesAfterCall(string $t, array $row): bool
+    {
+        if (preg_match('/^[A-Za-z_]\w*\(/', $t) !== 1 || strpbrk($t, '+-*/<>=') === false) {
+            return false;
+        }
+        if (self::isCallComparison($t)) {
+            return true;
+        }
+        $last = strlen($t) - 1;
+        if ((self::lastBinary($t, '+-') ?? $last) >= $last && (self::lastBinary($t, '*/') ?? $last) >= $last) {
+            return false;
+        }
+        $depth = 0;
+        for ($end = (int) strpos($t, '('); $end < $last; $end++) {
+            $depth += $t[$end] === '(' ? 1 : ($t[$end] === ')' ? -1 : 0);
+            if ($depth === 0) {
+                break;
+            }
+        }
+        $text = substr($t, 0, $end + 1);
+        $value = $this->atomic($text, $row);
+        if (is_string($value) && Js::trim($value) !== '' && ! self::isNumberText($value)) {
+            return false;
+        }
+        $this->leading = [$text, $row, $value];
+
+        return true;
+    }
+
+    private static function isNumberText(string $value): bool
+    {
+        $s = preg_replace('/['.Js::WS.']*[%％]$/Du', '', str_replace(',', '', Js::trim($value))) ?? '';
+
+        return $s !== '' && is_finite(Js::numOf($s));
     }
 
     /** 某个函数最外层括号里的内容；括号不全时为空 */
@@ -435,7 +532,7 @@ final class CellFormula
             case 'NUMBERCOMPARE':
                 $p = self::split(self::inner($t, $fn));
 
-                return $this->numeric($p[0] ?? '0', $row) > $this->numeric($p[1] ?? '0', $row);
+                return $this->numericArg($p[0] ?? '0', $row) > $this->numericArg($p[1] ?? '0', $row);
             case 'TIMECOMPARE':
                 $p = self::split(self::inner($t, $fn));
                 $a = $this->dates->parse($this->text($p[0] ?? '', $row));
@@ -443,9 +540,9 @@ final class CellFormula
 
                 return $a !== null && $b !== null && $a > $b;
             case 'ISEMPTY':
-                return self::isEmpty($this->generic(self::inner($t, $fn), $row));
+                return self::isEmpty($this->leadingCall(self::inner($t, $fn), $row));
             case 'ISNULL':
-                return Js::nil($this->generic(self::inner($t, $fn), $row));
+                return Js::nil($this->leadingCall(self::inner($t, $fn), $row));
             case 'GE': case 'GT': case 'LT': case 'NE': case 'EQ':
                 $p = self::split(self::inner($t, $fn));
                 if (count($p) < 2) {
@@ -500,7 +597,7 @@ final class CellFormula
 
     private function int(string $expr, array $row): float
     {
-        return Js::round($this->numeric($expr, $row));
+        return Js::round($this->numericArg($expr, $row));
     }
 
     /** 文本类函数；不是返回 null */
@@ -538,14 +635,14 @@ final class CellFormula
                 return implode('', array_slice($s, 0, $at)).$new.implode('', array_slice($s, $at + $n));
             case 'REPT':
                 $s = $this->text($p[0] ?? '', $row);
-                $n = (int) max(0, min(2000, floor($this->numeric($p[1] ?? '0', $row))));
+                $n = (int) max(0, min(2000, floor($this->numericArg($p[1] ?? '0', $row))));
                 if (strlen($s) * $n > self::MAX_TEXT) {
                     throw new CannotCompute(CannotCompute::TOO_HEAVY);
                 }
 
                 return str_repeat($s, $n);
             case 'RMBFORMAT':
-                return self::rmb($this->numeric($inner, $row));
+                return self::rmb($this->numericArg($inner, $row));
             case 'SEARCH':
                 $find = $this->text($p[0] ?? '', $row);
                 $within = $this->text($p[1] ?? '', $row);
@@ -677,7 +774,7 @@ final class CellFormula
     {
         $t = Js::trim($expr);
         $fn = self::head($t);
-        $known = ['CASCADEDATEINTERVALV2', 'CASCADEDATEINTERVAL', 'DATE_FORMAT', 'DATEDELTA', 'DAYBEGIN', 'DAYEND', 'DAYS360', 'NETWORKDAYS',
+        $known = ['CASCADEDATEINTERVALV2', 'CASCADEDATEINTERVAL', 'DATE_FORMAT', 'EDATE', 'DATEDIF', 'DATEDELTA', 'DAYBEGIN', 'DAYEND', 'DAYS360', 'NETWORKDAYS',
             'ISOWEEKNUM', 'YEARBEGIN', 'YEAREND', 'TIMESTAMP', 'TIMED', 'TIMEH', 'TIMEM', 'TIMES', 'SYSTIME', 'NOW', 'TODAY', 'WORKDAY', 'WEEKNUM',
             'MINUTE', 'SECOND', 'DATE', 'DAYS', 'TIME', 'HOUR', 'MONTH', 'YEAR', 'DAY'];
         if (! in_array($fn, $known, true)) {
@@ -705,7 +802,22 @@ final class CellFormula
             case 'DATEDELTA':
                 $d = $date($p[0] ?? null);
 
-                return $d === null ? '' : $D->ymdHms($d + $this->int($p[1] ?? '0', $row) * 864e5);
+                if ($d === null) {
+                    return '';
+                }
+                $delta = $this->int($p[1] ?? '0', $row);
+                $to = $d + $delta * 864e5;
+                $off = $this->dayOf($d) + $delta - $this->dayOf($to);
+                if ($off != 0) { // 有夏令时的时区按 24 小时加会差出一天，这时按日历加
+                    $x = $D->parts($d);
+                    $to = $D->make($x['y'], $x['m'], $x['d'] + (int) $delta, $x['h'], $x['i'], $x['s'], $x['ms']);
+                }
+
+                return $D->ymdHms($to);
+            case 'EDATE':
+                return $this->edate($p, $row);
+            case 'DATEDIF':
+                return $this->datedif($p, $row);
             case 'DAYBEGIN': case 'DAYEND':
                 $d = $date($inner);
                 if ($d === null) {
@@ -762,8 +874,8 @@ final class CellFormula
 
                 return $a === null || $b === null ? 0.0 : (float) $this->dayDiff($a, $b);
             case 'TIME':
-                return (floor($this->numeric($p[0] ?? '0', $row)) * 3600 + floor($this->numeric($p[1] ?? '0', $row)) * 60
-                    + floor($this->numeric($p[2] ?? '0', $row))) / 86400;
+                return (floor($this->numericArg($p[0] ?? '0', $row)) * 3600 + floor($this->numericArg($p[1] ?? '0', $row)) * 60
+                    + floor($this->numericArg($p[2] ?? '0', $row))) / 86400;
             case 'HOUR': case 'MINUTE': case 'SECOND':
                 $d = $date($inner);
 
@@ -773,6 +885,149 @@ final class CellFormula
 
                 return $d === null ? null : (float) $D->parts($d)[['MONTH' => 'm', 'YEAR' => 'y', 'DAY' => 'd'][$fn]];
         }
+    }
+
+    /**
+     * 公式里的日期，只取年月日和时间文字，和时区无关。没填返回 null，不对返回 false。
+     *
+     * @return array{y: int, m: int, d: int, time: string}|null|false
+     */
+    private function calendar(string $expr, array $row): array|null|false
+    {
+        $s = Js::trim($this->text($expr, $row));
+        if ($s === '') {
+            return null;
+        }
+        if (preg_match('#^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T'.Js::WS.']+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?$#Du', $s, $m) === 1) {
+            [$y, $mo, $d, $h, $i, $sec] = [(int) $m[1], (int) $m[2], (int) $m[3], (int) ($m[4] ?? 0), (int) ($m[5] ?? 0), (int) ($m[6] ?? 0)];
+            if ($y < 1000 || $mo < 1 || $mo > 12 || $d < 1 || $d > JsDate::monthDays($y, $mo) || $h > 23 || $i > 59 || $sec > 59) {
+                return false;
+            }
+
+            return ['y' => $y, 'm' => $mo, 'd' => $d, 'time' => isset($m[4]) ? sprintf('%02d:%02d:%02d', $h, $i, $sec) : ''];
+        }
+        if (preg_match('/^(\d{4})-(\d\d)-(\d\d)T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/D', $s, $m) === 1) {
+            if ($m[1] < 1000 || $m[2] < 1 || $m[2] > 12 || $m[3] < 1 || $m[3] > JsDate::monthDays((int) $m[1], (int) $m[2])) {
+                return false;
+            }
+        } elseif (preg_match('/^-?\d+(\.\d+)?$/D', $s) !== 1 || abs((float) $s) > 2.6e14) {
+            return false;
+        }
+        $at = $this->dates->parse($s);
+        if ($at === null || abs($at) > 2.0e14) {
+            return false;
+        }
+        $x = $this->dates->parts($at);
+
+        return ['y' => $x['y'], 'm' => $x['m'], 'd' => $x['d'], 'time' => sprintf('%02d:%02d:%02d', $x['h'], $x['i'], $x['s'])];
+    }
+
+    /** 月数：没填返回 null，不是数字返回 false。规则同电脑端 evalAmount */
+    private function amount(string $expr, array $row): float|null|false
+    {
+        $this->tick();
+        $t = self::stripParens(Js::trim($expr));
+        if ($t === '') {
+            return null;
+        }
+        foreach (['+-', '*/'] as $ops) {
+            $at = self::lastBinary($t, $ops);
+            if ($at !== null && Js::trim(substr($t, 0, $at)) !== '' && Js::trim(substr($t, $at + 1)) !== '') {
+                $l = $this->amount(substr($t, 0, $at), $row);
+                if ($l === false) {
+                    return false;
+                }
+                $r = $this->amount(substr($t, $at + 1), $row);
+                if ($r === false) {
+                    return false;
+                }
+                if ($ops === '+-') {
+                    return $l === null && $r === null ? null : ($t[$at] === '+' ? ($l ?? 0.0) + ($r ?? 0.0) : ($l ?? 0.0) - ($r ?? 0.0));
+                }
+                if ($l === null || $r === null) {
+                    return null;
+                }
+
+                return $t[$at] === '*' ? $l * $r : ($r == 0 ? false : fdiv($l, $r));
+            }
+            if ($ops === '+-' && ($t[0] === '-' || $t[0] === '+') && strlen($t) > 1) {
+                $v = $this->amount(substr($t, 1), $row);
+
+                return is_float($v) && $t[0] === '-' ? -$v : $v;
+            }
+        }
+        $fn = self::head($t);
+        if ($fn === 'IFS' || $fn === 'IF') {
+            $p = self::split(self::inner($t, $fn));
+            if ($fn === 'IF') {
+                return $this->amount(($this->condition($p[0] ?? '', $row) ? $p[1] ?? null : $p[2] ?? null) ?? '', $row);
+            }
+            for ($i = 0; $i + 1 < count($p); $i += 2) {
+                if ($this->condition($p[$i], $row)) {
+                    return $this->amount($p[$i + 1], $row);
+                }
+            }
+
+            return null;
+        }
+        $v = $this->generic($t, $row);
+        if (self::isEmpty($v)) {
+            return null;
+        }
+        if (! Js::isNum($v)) {
+            $s = Js::trim(str_replace(',', '', Js::str($v)));
+            if (preg_match('/^[+-]?(\d+(\.\d*)?|\.\d+)$/D', $s) !== 1) {
+                return false;
+            }
+            $v = Js::numOf($s);
+        }
+
+        return is_finite((float) $v) ? (float) $v : false;
+    }
+
+    /** EDATE(日期, 月数)：往后推几个月，目标月没有这一天就取最后一天；没填或不对都为空，不得 0 */
+    private function edate(array $p, array $row): string
+    {
+        $from = $this->calendar($p[0] ?? '', $row);
+        $n = $from === false ? false : $this->amount($p[1] ?? '', $row);
+        if (! is_array($from) || ! is_float($n)) {
+            return '';
+        }
+        $total = $from['y'] * 12 + $from['m'] - 1 + ($n < 0 ? ceil($n - 1e-9) : floor($n + 1e-9));
+        $y = floor($total / 12);
+        if (! ($y >= 1000 && $y <= 9999)) {
+            return '';
+        }
+        $m = (int) ($total - $y * 12) + 1;
+        $date = sprintf('%d-%02d-%02d', $y, $m, min($from['d'], JsDate::monthDays((int) $y, $m)));
+
+        return $from['time'] === '' ? $date : $date.' '.$from['time'];
+    }
+
+    /** DATEDIF(开始, 结束, "D" | "M" | "Y")：相差几天、满几个月、满几年，只看日期 */
+    private function datedif(array $p, array $row): float|string
+    {
+        $unit = strtoupper(Js::trim($this->text($p[2] ?? '', $row)));
+        if (! in_array($unit, ['D', 'M', 'Y'], true)) {
+            return '';
+        }
+        $a = $this->calendar($p[0] ?? '', $row);
+        $b = $a === false ? false : $this->calendar($p[1] ?? '', $row);
+        if (! is_array($a) || ! is_array($b)) {
+            return '';
+        }
+        if ($unit === 'D') {
+            return (float) (JsDate::dayNumber($b['y'], $b['m'], $b['d']) - JsDate::dayNumber($a['y'], $a['m'], $a['d']));
+        }
+        $back = [$a['y'], $a['m'], $a['d']] > [$b['y'], $b['m'], $b['d']];
+        if ($back) {
+            [$a, $b] = [$b, $a];
+        }
+        $n = ($b['y'] - $a['y']) * 12 + $b['m'] - $a['m'];
+        $n -= $b['d'] < min($a['d'], JsDate::monthDays($b['y'], $b['m'])) ? 1 : 0;
+        $n = $unit === 'Y' ? intdiv($n, 12) : $n;
+
+        return (float) ($back ? -$n : $n);
     }
 
     /** 0 = 星期日；1970-01-01 是星期四 */
@@ -931,7 +1186,7 @@ final class CellFormula
             return null;
         }
         $inner = self::inner($t, $fn);
-        $num = fn (string $e): float => $this->numeric($e, $row);
+        $num = fn (string $e): float => $this->numericArg($e, $row);
         switch ($fn) {
             case 'SUMIF':
                 $p = self::split($inner);
@@ -1095,6 +1350,14 @@ final class CellFormula
     private function generic(string $expr, array $row): mixed
     {
         $t = Js::trim($expr);
+
+        return $this->continuesAfterCall($t, $row) ? $this->arith($t, $row) : $this->leadingCall($t, $row);
+    }
+
+    /** 只看开头那个函数。ISEMPTY / ISNULL 判断的是它有没有值，后面接的加减乘除不参与 */
+    private function leadingCall(string $expr, array $row): mixed
+    {
+        $t = Js::trim($expr);
         if ($t === '') {
             return null;
         }
@@ -1130,6 +1393,9 @@ final class CellFormula
         $t = Js::trim($expr);
         if ($t === '') {
             return '';
+        }
+        if ($this->continuesAfterCall($t, $row)) {
+            return Js::str($this->arith($t, $row));
         }
         $this->tick();
         $fn = self::head($t);
@@ -1232,6 +1498,9 @@ final class CellFormula
         if ($t === '') {
             return null;
         }
+        if (self::isCallComparison($t)) {
+            return $this->condition($t, $row);
+        }
         $at = self::lastBinary($t, '+-');
         if ($at === null && $t[0] === '-' && strlen($t) > 1) {
             return -self::numberish($this->arith(substr($t, 1), $row));
@@ -1270,6 +1539,10 @@ final class CellFormula
 
     private function atomic(string $expr, array $row): mixed
     {
+        [$known, $this->leading] = [$this->leading, null];
+        if ($known !== null && $known[0] === $expr && $known[1] === $row) {
+            return $known[2];
+        }
         $fn = self::head($expr);
         if ($fn !== '') {
             if ($fn === 'CONCAT') {

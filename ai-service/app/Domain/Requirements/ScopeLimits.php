@@ -2,7 +2,10 @@
 
 namespace App\Domain\Requirements;
 
+use App\Domain\Generation\Blueprint\Blueprint;
+use App\Domain\Generation\Modify\LastChange;
 use App\Domain\Generation\Stage;
+use App\Models\AiGenBlueprint;
 use App\Models\AiGenMessage;
 use App\Models\AiGenSession;
 
@@ -48,6 +51,7 @@ final class ScopeLimits
      * @param  list<array{term: string, into: string, said: string}>  $merged  别单开的（并到 into 里，into 可为空）
      * @param  list<string>  $only  就要这几个（空 = 没限定）
      * @param  int|null  $count  就要几个
+     * @param  list<array{name: string, said: string}>  $removed  在对话里已经从目录去掉的那几张：只认名字，不拿来裁别的表
      */
     public function __construct(
         public readonly array $excluded = [],
@@ -56,6 +60,7 @@ final class ScopeLimits
         public readonly ?int $count = null,
         public readonly string $onlySaid = '',
         private readonly string $heard = '',
+        public readonly array $removed = [],
     ) {}
 
     public static function of(AiGenSession $session): self
@@ -67,22 +72,159 @@ final class ScopeLimits
             ->whereIn('stage', [Stage::Intent->value, Stage::Clarify->value, Stage::Outline->value])
             ->orderBy('id')
             ->limit(40)
-            ->pluck('content')
-            ->all();
+            ->get(['id', 'stage', 'content']);
+        $edits = self::outlineEdits($session, $said->filter(static fn (AiGenMessage $m): bool => $m->stage === Stage::Outline)->all());
+        $handled = [];
+        foreach ($said->values() as $i => $message) {
+            isset($edits[$message->id]) && $handled[$i + 1] = $edits[$message->id];
+        }
 
-        return self::fromSayings([(string) $session->intent_text, ...array_map('strval', $said)]);
+        if (array_filter(array_column($handled, 'removed')) !== []) {
+            // 去掉以后又在目录页上手工加回来的，也算加回来了
+            $now = AiGenBlueprint::query()->where('session_id', $session->id)->where('version', '>', 0)->orderByDesc('version')->first();
+            $names = $now === null ? [] : array_map(self::fold(...), array_map('strval', array_column(Blueprint::fromArray($now->blueprint_json)->formColumns(), 'name')));
+            foreach ($handled as $i => $edit) {
+                $handled[$i]['removed'] = array_values(array_filter($edit['removed'], static fn (string $n): bool => ! in_array(self::fold($n), $names, true)));
+            }
+        }
+
+        return self::fromSayings([(string) $session->intent_text, ...array_map('strval', $said->pluck('content')->all())], $handled);
     }
 
-    /** @param list<string> $sayings 按说话先后 */
-    public static function fromSayings(array $sayings): self
+    /**
+     * 目录排好以后说的「X不要了」，当场就改了目录，去掉的是哪几张是定了的。重新规划时不能再按词去套
+     * （说的是「安全操作规程」，却把名字里带「安全」的都裁掉），只认当时真去掉的那几张。
+     *
+     * 哪句话改了哪一版，看改动那条回复上记的版本；那一版和上一版一比就知道去掉、加上了哪几张。
+     * 后来又撤回了的，当没说过。
+     *
+     * @param  array<int, AiGenMessage>  $said  目录这一步里客户说的话
+     * @return array<int, array{terms: list<string>, removed: list<string>, added: list<string>}> 按消息 id
+     */
+    private static function outlineEdits(AiGenSession $session, array $said): array
     {
+        if ($said === []) {
+            return [];
+        }
+
+        $replies = AiGenMessage::query()
+            ->where('session_id', $session->id)
+            ->where('role', 'system')
+            ->where('id', '>', min(array_map(static fn (AiGenMessage $m): int => (int) $m->id, $said)))
+            ->whereNotNull('payload_json')
+            ->orderBy('id')
+            ->get(['id', 'stage', 'blueprint_id', 'payload_json']);
+        $reverted = $replies->map(static fn (AiGenMessage $m): mixed => $m->payload_json['requirements_reverted'] ?? null)
+            ->filter(static fn (mixed $r): bool => is_array($r) && ! ($r['restored'] ?? false));
+        $out = [];
+        $since = 0;
+
+        foreach ($replies as $reply) {
+            if ($reply->stage !== Stage::Outline || $reply->blueprint_id === null || ! is_array($reply->payload_json[LastChange::PAYLOAD_KEY] ?? null)) {
+                continue;
+            }
+
+            $before = array_filter($said, static fn (AiGenMessage $m): bool => $m->id > $since && $m->id < $reply->id);
+            $since = (int) $reply->id;
+            $change = $before === [] ? null : self::formsChanged($session, (int) $reply->blueprint_id);
+
+            if ($change === null) {
+                continue;
+            }
+
+            foreach ($before as $message) {
+                $undone = ($reply->payload_json['undone'] ?? false)
+                    || $reverted->contains(static fn (array $r): bool => $message->id > (int) ($r['after'] ?? 0) && $message->id < (int) ($r['until'] ?? 0));
+                $meant = self::meant((string) $message->content, $change, $undone);
+                $out[$message->id] = ['terms' => $meant['terms'], 'removed' => $undone ? [] : $meant['removed'], 'added' => $undone ? [] : $change['added']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array{removed: list<string>, added: list<string>, left: list<string>}|null 这一版比上一版少了、多了哪几张表单（改名的不算） */
+    private static function formsChanged(AiGenSession $session, int $blueprintId): ?array
+    {
+        $after = AiGenBlueprint::query()->where('session_id', $session->id)->find($blueprintId);
+        $before = $after === null ? null : AiGenBlueprint::query()->where('session_id', $session->id)
+            ->where('version', '<', $after->version)->where('version', '>', 0)->orderByDesc('version')->first();
+
+        if ($after === null || $before === null) {
+            return null;
+        }
+
+        $forms = static fn (AiGenBlueprint $b): array => array_map('strval', array_column(Blueprint::fromArray($b->blueprint_json)->formColumns(), 'name', 'key'));
+        [$old, $new] = [$forms($before), $forms($after)];
+
+        // 按名字比；编号没变、名字换成了一个新的，那是改名，两边都不算
+        $gone = static fn (array $from, array $to): array => array_values(array_unique(array_filter(
+            array_diff($from, $to),
+            static fn (string $key): bool => ! isset($to[$key]) || in_array($to[$key], $from, true),
+            ARRAY_FILTER_USE_KEY,
+        )));
+
+        return ['removed' => $gone($old, $new), 'added' => $gone($new, $old), 'left' => array_values($new)];
+    }
+
+    /**
+     * 这句话说的是去掉的哪几张、里面哪几个「不要」已经落实了。
+     * 「合同台账不要了，库存那些也不用弄」：前半句落实了，后半句目录里没有、没动到谁，照旧当成不要的一类。
+     * 「合同那些都不要了」一下去掉好几张、目录里也没剩的，说的就是这一类，也照旧。
+     * 没点名就少掉的（两张合成一张）不算客户说的不要。撤回了的，碰到过这几张的说法都不再算数。
+     *
+     * @param  array{removed: list<string>, added: list<string>, left: list<string>}  $change
+     * @return array{terms: list<string>, removed: list<string>}
+     */
+    private static function meant(string $saying, array $change, bool $undone): array
+    {
+        $terms = [];
+        $removed = [];
+
+        foreach (preg_split('/[\r\n，,。；;！!？?]+/u', self::withoutNotes($saying)) ?: [] as $clause) {
+            $refused = self::refusedIn($clause);
+
+            foreach ($refused as $term) {
+                $exact = array_filter($change['removed'], static fn (string $n): bool => self::fold($n) === self::fold($term));
+                $hit = $exact !== [] ? $exact : array_filter($change['removed'], static fn (string $n): bool => self::hits(self::fold($n), $term));
+                $removed = [...$removed, ...$hit];
+
+                if ($hit !== [] && ($undone || count($hit) === 1 || array_filter($change['left'], static fn (string $n): bool => self::hits(self::fold($n), $term)) !== [])) {
+                    $terms[] = $term;
+                }
+            }
+
+            // 「去掉X」「删掉X」：不要在前、名字在后
+            if ($refused === [] && preg_match('/(?:去掉|去除|删掉|删除|删了|砍掉|移除|不要|不用|不需要)(?<rest>.+)$/u', $clause, $m) === 1 && preg_match('/合并|并到|并进|并入|合成/u', $clause) !== 1) {
+                $rest = self::fold((string) $m['rest']);
+                $removed = [...$removed, ...array_filter($change['removed'], static fn (string $n): bool => str_contains($rest, self::fold($n))
+                    || self::core($rest) === self::core(self::fold($n)))];
+            }
+        }
+
+        return ['terms' => $terms, 'removed' => array_values(array_unique($removed))];
+    }
+
+    /**
+     * @param  list<string>  $sayings  按说话先后
+     * @param  array<int, array{terms: list<string>, removed: list<string>, added: list<string>}>  $handled  第几句话已经当场改过目录了：落实了哪几个「不要」，去掉、加上了哪几张
+     */
+    public static function fromSayings(array $sayings, array $handled = []): self
+    {
+        $removed = [];
         $excluded = [];
         $merged = [];
         $only = [];
         $onlySaid = '';
         $count = null;
 
-        foreach ($sayings as $saying) {
+        foreach ($sayings as $at => $saying) {
+            foreach ($handled[$at]['added'] ?? [] as $name) {
+                unset($removed[self::fold($name)]);
+            }
+            foreach ($handled[$at]['removed'] ?? [] as $name) {
+                $removed[self::fold($name)] = ['name' => $name, 'said' => mb_substr(trim($saying), 0, 40)];
+            }
             // intent_text 里攒着「补充说明：…」，按段拆开，后说的覆盖先说的「就要这几个」
             foreach (preg_split('/\n+|补充说明[:：]/u', $saying) ?: [] as $sentence) {
                 $sentence = trim($sentence);
@@ -105,7 +247,7 @@ final class ScopeLimits
                 $named = $sentenceOnly !== [];
 
                 foreach ($clauses as $i => $clause) {
-                    foreach (self::refusedIn($clause) as $term) {
+                    foreach (array_diff(self::refusedIn($clause), $handled[$at]['terms'] ?? []) as $term) {
                         $excluded[$term] = ['term' => $term, 'said' => $clause];
                     }
 
@@ -142,12 +284,12 @@ final class ScopeLimits
             unset($excluded[$want]);
         }
 
-        return new self(array_values($excluded), array_values($merged), array_values(array_unique($only)), $count, $onlySaid, self::fold(implode("\n", $sayings)));
+        return new self(array_values($excluded), array_values($merged), array_values(array_unique($only)), $count, $onlySaid, self::fold(implode("\n", $sayings)), array_values($removed));
     }
 
     public function isEmpty(): bool
     {
-        return $this->excluded === [] && $this->merged === [] && $this->only === [] && $this->count === null;
+        return $this->excluded === [] && $this->merged === [] && $this->only === [] && $this->count === null && $this->removed === [];
     }
 
     /** 客户说过不要 / 别单开它：返回他那句原话，没说过返回 null */
@@ -271,11 +413,11 @@ final class ScopeLimits
         }
 
         $isForm = static fn (array $c): bool => in_array((string) ($c['node_type'] ?? ''), ['form', 'flow_form'], true);
-        $refused = [];
+        $refused = $this->removedIn($columns, $isForm);
         $unwanted = [];
 
         foreach ($columns as $i => $column) {
-            if (! $isForm($column)) {
+            if (! $isForm($column) || isset($refused[$i])) {
                 continue;
             }
 
@@ -336,6 +478,35 @@ final class ScopeLimits
         }));
 
         return ['columns' => $left, 'dropped' => $dropped];
+    }
+
+    /**
+     * 对话里已经去掉过的那几张，新目录里是哪几个：先认名字一样的；没有一样的，再认只差「单 / 表 / 记录」这类尾巴、
+     * 而且只有一张的。对上好几张的不裁 —— 宁可多一张让客户再删，不能替他多删。
+     *
+     * @param  array<int, array<string, mixed>>  $columns
+     * @return array<int, string>  下标 => 原因
+     */
+    private function removedIn(array $columns, \Closure $isForm): array
+    {
+        $out = [];
+        $names = $this->removed === [] ? [] : array_map(static fn (array $c): string => self::fold((string) ($c['name'] ?? '')), array_filter($columns, $isForm));
+
+        foreach ($this->removed as $item) {
+            $name = self::fold($item['name']);
+            $hit = array_keys($names, $name, true);
+
+            if ($hit === []) {
+                $like = array_keys(array_map(static fn (string $n): string => self::core($n), $names), self::core($name), true);
+                $hit = count($like) === 1 ? $like : [];
+            }
+
+            foreach ($hit as $i) {
+                $out[$i] = '您说过「'.$item['said'].'」';
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -527,6 +698,9 @@ final class ScopeLimits
         if ($this->excluded !== []) {
             $lines[] = '- 明确不要：'.implode('、', array_column($this->excluded, 'term'));
         }
+        if ($this->removed !== []) {
+            $lines[] = '- 客户已经从目录里去掉的表（只是这几张，别的表照常）：'.implode('、', array_column($this->removed, 'name'));
+        }
         foreach ($this->merged as $m) {
             $lines[] = '- 「'.$m['term'].'」不单独成表'.($m['into'] !== '' ? '，并在「'.$m['into'].'」里' : '，记在原来那张单上');
         }
@@ -553,6 +727,11 @@ final class ScopeLimits
 
             // 「手机号不用填」这类说的是填写项，不是范围
             if (preg_match('/[填写拍]|选择|手动|改成/u', $obj) === 1) {
+                continue;
+            }
+
+            // 「我也不需要…」「他们都不要」：前面只有人称和语气词，没说不要哪样东西
+            if (preg_match('/^(?:我们?|咱们?|你们?|您|他们?|她们?|大家|自己|也|都|就|还|又|其实|反正|现在|目前|暂时|可能|好像|应该|真的|确实|觉得|说|是|那|这|的|[\s、])+$/u', $obj) === 1) {
                 continue;
             }
 

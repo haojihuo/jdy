@@ -156,16 +156,15 @@ watch(typedCode, () => {
 const total = computed(() => (wallet.value ? wallet.value.cash_cents + wallet.value.gift_cents : 0));
 
 function accountName(a?: string) {
-  const k = String(a ?? '').toUpperCase().replace(/^COMPANY_/, '');
+  const k = String(a ?? '').toUpperCase();
   if (k === 'GIFT') return '赠送金';
   if (k === 'CASH') return '现金';
-  if (k === 'FROZEN') return '冻结';
   return a || '—';
 }
 
 /** 微信 / 支付宝还没付的单：可以回来继续扫码 */
 function canContinue(r: Api.Billing.Recharge) {
-  return ['WECHAT_PAY', 'ALIPAY'].includes(String(r.channel).toUpperCase()) && String(r.status).toUpperCase() === 'PENDING';
+  return ['WECHAT_PAY', 'ALIPAY', 'HUIFU'].includes(String(r.channel).toUpperCase()) && String(r.status).toUpperCase() === 'PENDING';
 }
 
 function canUpload(r: Api.Billing.Recharge) {

@@ -47,7 +47,7 @@ class WechatOaLoginService
 
         $bind = $this->companyClient->findMemberBindByOpenid($companyId, $openid);
 
-        if ($bind !== null) {
+        if (\App\Support\Jdy2\OaLogin::allows($companyId, $bind, $openid)) { // jdy2-xg: confirmed bind only
             $userId = (int) $bind['user_id'];
             $user = User::query()->find($userId);
 
@@ -108,7 +108,7 @@ class WechatOaLoginService
         }
 
         $cacheKey = self::BIND_TICKET_CACHE_PREFIX.$bindTicket;
-        $cached = Cache::pull($cacheKey);
+        $cached = \App\Support\Jdy2\OaBindTicket::take($cacheKey); // jdy2-xg: ticket once
 
         if (! is_array($cached) || empty($cached['openid'])) {
             ApiError::field('WECHAT_BIND_TICKET_INVALID', 'bind_ticket', 'auth.wechat_bind_ticket_invalid');
@@ -132,8 +132,9 @@ class WechatOaLoginService
         );
 
         if ($bindResult === null) {
-            ApiError::field('WECHAT_BIND_FAILED', 'openid', 'auth.wechat_bind_failed');
+            ApiError::field('WECHAT_BIND_FAILED', 'openid', 'auth.wechat_bind_failed'); // jdy2-xg: confirm after bind
         }
+        \App\Support\Jdy2\OaLogin::confirm($companyId, $user, $openid);
 
         $tokenPayload = $this->auth->issueCompanySessionToken(
             $user,
@@ -160,7 +161,8 @@ class WechatOaLoginService
             ApiError::field('WECHAT_MOBILE_OR_PASSWORD_WRONG', 'mobile', 'auth.wechat_mobile_or_password_wrong');
         }
 
-        $this->auth->assertUserAccountLoginable($user);
+        $this->auth->assertUserAccountLoginable($user); // jdy2-xg: stale initial password
+        \App\Support\Jdy2\StaleInitialPassword::check($user, $password, 'mobile');
 
         return $user;
     }

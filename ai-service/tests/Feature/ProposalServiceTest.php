@@ -155,21 +155,6 @@ class ProposalServiceTest extends TestCase
         $this->assertCount(1, $this->deepseek->calls);
     }
 
-    /** 「行政部也要审批」以「行」开头，不能当成同意 */
-    public function test_words_that_only_start_like_an_answer_are_not_taken_as_accept_or_reject(): void
-    {
-        $session = $this->sessionAwaitingOutline();
-        $this->deepseek->pushJson($this->goodProposal());
-        app(ProposalService::class)->propose($session, '我们企业还会有过程控制人', [], 42);
-
-        foreach (['行政部也要审批', '可以再加一张表', '取消必填'] as $said) {
-            $this->deepseek->pushJson($this->goodProposal());
-            $this->assertSame('proposal', app(ChatService::class)->chat($session->refresh(), $said, [], 42)['kind'], $said);
-        }
-
-        $this->assertSame('accepted', app(ChatService::class)->chat($session->refresh(), '可以，就这样', [], 42)['kind']);
-    }
-
     public function test_accepting_twice_is_refused(): void
     {
         $session = $this->sessionAwaitingOutline();

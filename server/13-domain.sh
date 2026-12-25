@@ -119,17 +119,6 @@ fi
 if [[ -f "$JDY2_ROOT/bridge-service/.env" ]]; then
   set_env "$JDY2_ROOT/bridge-service/.env" BRIDGE_PUBLIC_BASE "${JDY2_BRIDGE_PUBLIC_BASE:-$PUBLIC_BASE}"; reload_app "$JDY2_ROOT/bridge-service"; echo "   bridge    BRIDGE_PUBLIC_BASE（普惠智巡 Atlas 的 base_url / launch_url / origin 要改成域名）"
 fi
-# 二维码：QR_PUBLIC_BASE_URL 和（没单独配时）移动 H5 地址都跟着域名走，由 16-qrstudio.sh 统一重写并重启服务。
-# 多机部署时 qrstudio 在任务机上：这里只提示，到任务机重跑 16-qrstudio.sh（jdy2.conf 已同步域名）。
-if [[ -f "$JDY2_ROOT/qrstudio/conf/qrstudio.env" ]]; then
-  if bash "$JDY2_BIN/16-qrstudio.sh" > "$JDY2_LOG/13-domain-16.log" 2>&1; then
-    echo "   qrstudio  QR_PUBLIC_BASE_URL / QR_MOBILE_H5_ORIGIN（已重跑 16-qrstudio.sh）"
-  else
-    warn "16-qrstudio.sh 重跑失败（输出在 $JDY2_LOG/13-domain-16.log）：二维码公网地址 / 移动 H5 地址可能还是旧值"
-  fi
-else
-  echo "   qrstudio  本机未安装；多机部署请到任务机重跑 16-qrstudio.sh（入口码的公网地址 / 移动 H5 地址跟着域名走）"
-fi
 
 # ---- 5. 前端重建（VITE_API_BASE_URL = https 域名） -----------------------------------------------
 if [[ "${SKIP_FRONTEND:-0}" == 1 ]]; then

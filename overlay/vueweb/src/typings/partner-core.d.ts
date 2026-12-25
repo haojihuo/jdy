@@ -125,6 +125,17 @@ declare namespace Api {
       can_apply?: boolean;
       is_platform?: boolean;
       todo_count?: number;
+      /** 最近一次入驻申请被驳回：原因和何时可再申请；没有、或没权限看申请时为空 */
+      last_rejection?: Rejection | null;
+    }
+
+    interface Rejection {
+      instance_no: string;
+      role_type_code: string;
+      reason: string | null;
+      reapply_at: string | null;
+      /** 还在不能申请的期限内（以服务端时间为准） */
+      cooling: boolean;
     }
 
     interface Todo {

@@ -42,6 +42,10 @@ class PlansGatewayTest extends TestCase
                 ], 200);
             }
 
+            if (str_contains($url, 'company.stub') && str_ends_with($path, '/companies/me/subscription')) {
+                return Http::response(['is_platform' => true], 200); // jdy2: 套餐增删改只有平台企业能做
+            }
+
             if (str_contains($url, 'rules.stub') && str_starts_with($path, '/api/v1/plans')) {
                 return $rulesHandler($request);
             }

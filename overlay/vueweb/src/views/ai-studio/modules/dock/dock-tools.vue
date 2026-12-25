@@ -5,6 +5,7 @@ import { ElButton } from 'element-plus';
 import type { AiTool } from '@/service/api/ai-tools';
 import type { AiToolSuggestion } from '../../composables/use-ai-tool-picker';
 import DockEmpty from './dock-empty.vue';
+import { extName } from '@/utils/ext-name';
 
 /** 企业已发布、自己能用的 AI 小工具；点一下把「挂到哪张表单」这句话填进输入框 */
 defineOptions({ name: 'AiStudioDockTools' });
@@ -30,10 +31,10 @@ function openCenter() {
 <template>
   <DockEmpty
     v-if="!tools.length"
-    title="还没有可用的小工具"
-    hint="小工具发布以后会出现在这里，可以挂到表单上，比如拍照后自动填好设备信息。"
+    :title="`还没有可用的${extName.item}`"
+    :hint="`${extName.item}发布以后会出现在这里，可以挂到表单上，比如拍照后自动填好设备信息。`"
   >
-    <ElButton v-if="canGoCenter" size="small" @click="openCenter">去做一个小工具</ElButton>
+    <ElButton v-if="canGoCenter" size="small" @click="openCenter">去做一个{{ extName.item }}</ElButton>
   </DockEmpty>
 
   <div v-else class="flex flex-col gap-2">
@@ -43,7 +44,7 @@ function openCenter() {
         <span class="min-w-0 flex-1 leading-relaxed">{{ s.text }}</span>
         <ElButton size="small" @click="emit('use', { tool: s.tool, formKey: s.formKey, formName: s.formName })">填入对话</ElButton>
       </div>
-      <div class="mt-2 text-13px font-600">全部小工具</div>
+      <div class="mt-2 text-13px font-600">全部{{ extName.item }}</div>
     </template>
 
     <article v-for="t in tools" :key="t.id" class="dock-card flex items-start gap-2 rd-8px p-3">
@@ -56,8 +57,8 @@ function openCenter() {
       </ElButton>
     </article>
 
-    <p v-if="!canUse" class="m-0 text-12px text-[var(--el-text-color-secondary)]">表单生成好以后，就能把小工具挂上去。</p>
-    <div v-if="canGoCenter"><ElButton size="small" text type="primary" @click="openCenter">管理小工具</ElButton></div>
+    <p v-if="!canUse" class="m-0 text-12px text-[var(--el-text-color-secondary)]">表单生成好以后，就能把{{ extName.item }}挂上去。</p>
+    <div v-if="canGoCenter"><ElButton size="small" text type="primary" @click="openCenter">管理{{ extName.item }}</ElButton></div>
   </div>
 </template>
 

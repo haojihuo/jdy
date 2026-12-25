@@ -21,13 +21,16 @@ use Throwable;
  *   1. 按编号看（详情、原文件、临时地址、缩略图，以及合作伙伴的 partner/files/{id}）：见 Jdy2FileAccess::reason，开关 jdy2_files.access；
  *   2. 删除、恢复、彻底删除、回收站：只给上传人本人和企业超管；已经被单据引用的不能删（没有开关）；
  *   3. 审批签名：提交的签名文件必须存在、属于本企业、是签名图、由本人上传、没被删（没有开关）；
- *   4. 保存业务数据：里面的文件编号必须是本人看得到的（跟 access 开关），附件地址必须是本人见过的（jdy2_files.refs）；
+ *   4. 保存业务数据：里面的文件编号必须是本人看得到的（跟 access 开关；只拦能换到权限的，见 references），附件地址必须是本人见过的（jdy2_files.refs）；
  *      通过之后先把这些文件记成「已引用」再往下传——宁可多记，不能让引用着的文件被删掉。
  */
 class Jdy2FileGuard
 {
     /** 企业名片、合同范本这类材料本来就展示给外部企业，本企业的人当然能看 */
     private const COMPANY_VISIBLE = ['partner-profile', 'partner-template'];
+
+    /** 这些接口的服务端会拿编号去取文件内容（识别执照、导入数据、AI 读附件） */
+    private const SERVER_READS = '#^(company-cert|data-factory|ai-generator|ai-insight|ai-tools|ai-guide)(/|$)#';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -78,7 +81,7 @@ class Jdy2FileGuard
 
         $meta = null;
         $denied = $this->read($request, $id, $companyId, $userId, $method, $meta);
-        if ($denied !== null || ! is_array($meta) || ! is_string($meta['object_key']) || Jdy2FileLink::key() === '' || $meta['enterprise_id'] !== $companyId) {
+        if ($denied !== null || ! is_array($meta) || ! is_string($meta['object_key']) || ! (bool) config('jdy2_files.sign', false) || Jdy2FileLink::key() === '' || $meta['enterprise_id'] !== $companyId) {
             return $denied ?? $next($request);
         }
         if ($method === 'temporaryUrl') {
@@ -215,7 +218,15 @@ class Jdy2FileGuard
         }
 
         foreach ($ids as $id) {
-            if (($denied = $this->read($request, $id, $companyId, $userId, 'reference')) !== null) {
+            $meta = null;
+            $denied = $this->read($request, $id, $companyId, $userId, 'reference', $meta);
+            // 只拦两种：存进去再读回来就能换到权限的（文件和接口是同一类业务），服务端会按编号去取内容的。
+            // 其余（比如审批单里带着同事传的表单附件）已经记了日志，不拦，免得「看过」的记录一清就交不了单
+            if ($denied !== null && $denied->getStatusCode() !== 503
+                && preg_match(self::SERVER_READS, $path) !== 1 && ! Jdy2FileAccess::inFamily($meta['biz_domain'] ?? null, $family)) {
+                continue;
+            }
+            if ($denied !== null) {
                 return $denied->getStatusCode() === 503 ? $denied
                     : response()->json(['code' => 'FILE_NOT_VISIBLE', 'message' => '引用的文件不存在，或你没有权限使用它，请重新上传'], 422);
             }

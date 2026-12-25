@@ -103,7 +103,9 @@ final class JsDate
                 throw new CannotCompute(CannotCompute::DATE_TEXT);
             }
             if (($m[4] ?? '') === '') {
-                return self::dayNumber($y, $mo, $d) * 86400000.0; // 只有日期时浏览器按 0 时区认
+                $t = self::dayNumber($y, $mo, $d) * 86400000.0; // 只有日期时浏览器按 0 时区认
+
+                return $this->parts($t)['d'] === $d ? $t : $this->make($y, $mo, $d); // 西半球会落到前一天，改取当地零点
             }
             [$h, $i, $sec] = [(int) $m[4], (int) $m[5], (int) ($m[6] ?? 0)];
             if ($h > 23 || $i > 59 || $sec > 59) {
@@ -128,7 +130,7 @@ final class JsDate
     }
 
     /** 某年某月有几天（不依赖 calendar 扩展） */
-    private static function monthDays(int $y, int $m): int
+    public static function monthDays(int $y, int $m): int
     {
         return $m === 2 ? (($y % 4 === 0 && $y % 100 !== 0) || $y % 400 === 0 ? 29 : 28) : (in_array($m, [4, 6, 9, 11], true) ? 30 : 31);
     }

@@ -496,7 +496,7 @@ class WeixinArticleService
             }
 
             if (! $partial || array_key_exists('content', $input)) {
-                $content = (string) ($input['content'] ?? '');
+                $content = \App\Support\RichHtmlSanitizer::clean((string) ($input['content'] ?? '')); // jdy2-xa: article content
                 if (trim(strip_tags($content)) === '') {
                     throw ValidationException::withMessages([
                         'content' => ["\u{8bf7}\u{8f93}\u{5165}\u{5185}\u{5bb9}"],
@@ -518,7 +518,7 @@ class WeixinArticleService
 
         if ($bizType === WeixinArticle::BIZ_MESSAGE) {
             if (array_key_exists('content', $input)) {
-                $content = (string) ($input['content'] ?? '');
+                $content = \App\Support\RichHtmlSanitizer::clean((string) ($input['content'] ?? '')); // jdy2-xa: article content
                 $out['content'] = trim($content) === '' ? null : $content;
             } elseif (! $partial) {
                 $out['content'] = null;

@@ -11,6 +11,7 @@
 #     JDY2_HS_PUBLISH_CONFIRM（默认 true）、JDY2_HS_CSP_SANDBOX（默认 off，见 4c）、JDY2_HS_GW_DIR_MODE（默认 0750，见 4b）。
 #     可选：HS_SMOKE=1 bash 10-hardsys.sh → 末尾顺带跑 hs:sandbox-smoke（不调模型，不花钱）。
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/strip-hook.sh"   # 公网入口清头，见该文件
 need_svc hardsys   # jdy2-multihost: 写死系统只在单机布局里有，多机不装
 [[ "$(id -u)" == 0 ]] || die "要 root"
 load_conf
@@ -425,9 +426,26 @@ if [[ -n "$HS_SEC_HDR" ]]; then HS_XFO=""; fi
 HS_CSP_SEC=""
 if [[ -n "$HS_CSP_HEADER" ]]; then HS_CSP_SEC="$HS_SEC_HDR"; fi
 inc=/etc/nginx/conf.d/jdy2-hs-front.inc; guard_path "$inc"
+# 2026-12-24：/hs/ 的地址检查。带点段、双斜杠、反斜杠、分号，或把它们编码（含多重编码）过的一律 404。
+# 控制面按原文认系统，nginx 按还原后的地址挑静态目录，/hs/甲/.%2e/乙/_proto/ 就能让甲的人看到乙的原型。控制面里还有同样的一道。
+hsp=/etc/nginx/conf.d/jdy2-00-hs-path.conf; guard_path "$hsp"
+cfg_track "$hsp"
+cat > "$hsp" <<'EOF'
+# 写死系统 /hs/ 的地址检查，由 /opt/jdy2/bin/10-hardsys.sh 生成，别手改。用法在 jdy2-hs-front.inc：if ($jdy2_hs_deny) { return 404; }
+# 看 $request_uri（浏览器发来的原文），查询串不查；文件名里的中文、空格、% 不受影响。
+map $request_uri $jdy2_hs_messy {
+    default 0;
+    "~^[^?]*(;|\x5c|//|/\.\.?(/|\?|$)|%(25)*(2[eEfF]|3[bB]|5[cC]|[01][0-9a-fA-F]|7[fF]))" 1;
+}
+map "$jdy2_hs_messy$uri" $jdy2_hs_deny {
+    default 0;
+    "~*^1/+hs(/|$|;)" 1;
+}
+EOF
 cfg_track "$inc"
 cat > "$inc" <<EOF
     # ---- 写死系统（hardsys）入口；由 /opt/jdy2/bin/10-hardsys.sh 生成，别手改 ----
+    if (\$jdy2_hs_deny) { return 404; }
     location = /_hs/auth {
         internal;
         proxy_pass http://$(svc_host hardsys):$HS_PORT/_hs/auth;
@@ -438,6 +456,8 @@ cat > "$inc" <<EOF
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Original-URI \$request_uri;
+        # 下面各 location 实际挑中的系统；控制面拿它和自己从原文认出的系统比，不一致就拒绝
+        proxy_set_header X-HS-Slug \$pslug;
         proxy_set_header X-Original-Method \$request_method;
         proxy_connect_timeout 3s;
         proxy_read_timeout 10s;
@@ -503,7 +523,7 @@ cat > "$inc" <<EOF
             add_header Cache-Control "private, max-age=3600" always;
             $HS_SEC_HDR
         }
-        location ~ ^/hs/ {
+        location ~ "^/hs/(?:(?<pslug>[a-z][a-z0-9-]{1,19})(?:/|\$))?" {
             auth_request /_hs/auth;
             auth_request_set \$hs_upstream \$upstream_http_x_hs_upstream;
             auth_request_set \$hs_user     \$upstream_http_x_hs_user;
@@ -548,6 +568,7 @@ front=/etc/nginx/conf.d/jdy2-front.conf
 if [[ -f "$front" ]] && ! grep -q 'jdy2-hs-front.inc' "$front"; then
   warn "$front 还没 include jdy2-hs-front.inc（04-fpm-nginx.sh 是旧版）；重跑 04-fpm-nginx.sh 后 /hs/ 入口才生效"
 fi
+strip_run /etc/nginx/conf.d   # 失败就退出，上面的 trap 会把配置还原
 if ! nginx -t >/dev/null 2>&1; then nginx -t || true; die "nginx 配置校验失败，未 reload（改写的配置会被还原）"; fi
 systemctl reload nginx; sleep 1
 cfg_commit

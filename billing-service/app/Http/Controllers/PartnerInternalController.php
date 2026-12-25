@@ -195,7 +195,7 @@ class PartnerInternalController extends Controller
     public function refundOrder(Request $request, string $no): JsonResponse
     {
         $in = $request->validate([
-            'amount_cents' => 'required|integer|min:1|max:100000000000',
+            'amount_cents' => 'required|integer|min:1',
             'to' => 'sometimes|nullable|string|max:16',
             'idempotency_key' => 'required|string|max:128',
             'reason' => 'required|string|max:255',
@@ -428,8 +428,7 @@ class PartnerInternalController extends Controller
         } catch (ProvisionPendingException) {
             // 上游问不到：版本留空
         }
-        $paidQ = DB::table('orders')->where('company_id', $id)->whereIn('status', ['PAID', 'REFUNDED'])->whereNotIn('type', ['WALLET_TOPUP', 'PENALTY']);
-        $refunded = (int) (clone $paidQ)->sum('refunded_cents'); // S13-5：退掉的不算消费
+        $paidQ = DB::table('orders')->where('company_id', $id)->where('status', 'PAID')->whereNotIn('type', ['WALLET_TOPUP', 'PENALTY']);
         $w = $this->wallets->get($id);
         $arrears = (int) DB::table('penalties')->where('company_id', $id)->where('status', 'EXECUTED')->sum(DB::raw('arrears_cents - arrears_paid_cents'));
         $first = (clone $paidQ)->min('paid_at');
@@ -440,9 +439,9 @@ class PartnerInternalController extends Controller
             'company_id' => $id,
             'edition' => $edition,
             'edition_rank' => $rank,
-            'paid_months' => (int) (clone $paidQ)->where('status', 'PAID')->whereIn('type', ['NEW', 'RENEW', 'DOWNGRADE'])->sum('months'),
-            'total_paid_cents' => (int) (clone $paidQ)->sum(DB::raw('paid_gift_cents + paid_cash_cents + paid_typed_cents')) - $refunded,
-            'total_cash_paid_cents' => (int) (clone $paidQ)->sum('paid_cash_cents') - $refunded,
+            'paid_months' => (int) (clone $paidQ)->whereIn('type', ['NEW', 'RENEW', 'DOWNGRADE'])->sum('months'),
+            'total_paid_cents' => (int) (clone $paidQ)->sum(DB::raw('paid_gift_cents + paid_cash_cents + paid_typed_cents')),
+            'total_cash_paid_cents' => (int) (clone $paidQ)->sum('paid_cash_cents'),
             'cash_cents' => (int) $w->cash_cents,
             'gift_cents' => (int) $w->gift_cents,
             'arrears_cents' => max(0, $arrears),

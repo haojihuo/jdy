@@ -205,12 +205,7 @@ import)
     while IFS= read -r src; do
       rel=${src#"$TMP/b/env/"}; dst=$JDY2_ROOT/$rel
       guard_path "$dst"
-      if [[ ! -d "$(dirname "$dst")" ]]; then
-        # 只在别的机器上跑的服务（比如没有共享盘时的官网 site-service 只在任务机）：这台本来就不放它的代码，跳过
-        svc=$(basename "$(dirname "$rel")"); svc=${svc%-service}
-        if svc_role "$svc" >/dev/null 2>&1 && ! svc_here "$svc"; then continue; fi
-        missing+=("$(dirname "$rel")"); continue
-      fi
+      if [[ ! -d "$(dirname "$dst")" ]]; then missing+=("$(dirname "$rel")"); continue; fi
       if [[ ! -f "$dst" ]]; then
         install -m 640 -o root -g "$RUN_GROUP" "$src" "$dst"; seeded=$((seeded+1)); continue
       fi

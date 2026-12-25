@@ -1,0 +1,25 @@
+{
+  "key": "steel-ridge",
+  "name": "钢脊",
+  "description": "全屏大图轮播，粗壮标题，黑白灰加一点警示黄。产品用大小不一的照片墙，适合有设备、有车间照片的制造企业。",
+  "version": "1.0.0",
+  "industry": ["制造", "设备", "能源", "建筑"],
+  "is_default": false, "dark": false, "owner": "platform", "price_mode": "free", "status": "listed",
+  "template": true, "group": "工业制造", "scene": "生产制造", "styles": ["全屏大图", "硬朗"],
+  "effects": ["首屏轮播推镜", "数字滚动", "滚动出现", "照片放大", "视差"],
+  "motion": true, "demo": "demo.json",
+  "sections": {
+    "nav": "../_kit/nav.blade.php", "hero": "hero.blade.php", "stats": "stats.blade.php", "service_grid": "services.blade.php",
+    "text_image": "about.blade.php", "case_wall": "cases.blade.php", "timeline": "steps.blade.php", "news_list": "news.blade.php", "cta": "cta.blade.php"
+  },
+  "css": ["../_base/base.css", "../_kit/kit.css", "tokens.css", "style.css"],
+  "layout": "layout.blade.php",
+  "tokens": {"--p": "#15181b", "--pd": "#0c0e10", "--a": "#ffb300", "--bg": "#fff", "--bg2": "#eef0f1", "--tx": "#15181b", "--tx2": "#5a6268", "--r": "0"},
+  "customizable": {
+    "primary": {"title": "主色", "var": "--p", "default": "#15181b", "format": "color"},
+    "accent": {"title": "辅色", "var": "--a", "default": "#ffb300", "format": "color"},
+    "font": {"title": "标题字体", "var": "--hf", "default": "sans", "enum": ["sans", "serif"], "x-enumNames": ["黑体（无衬线）", "宋体（衬线）"]}
+  },
+  "defaults": {"nav": "transparent", "footer": "columns", "hero": "carousel"},
+  "preview": {"swatches": ["#15181b", "#ffb300", "#fff", "#eef0f1"]}
+}

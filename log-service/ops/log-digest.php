@@ -878,18 +878,7 @@ function health_probes(): array
         $days = (int) floor(((int) $x['validTo_time_t'] - $now) / 86400);
         $out[] = $mk('cert:'.$domain, 'cert', $days >= 14, null, $days, 'expires '.gmdate('Y-m-d', (int) $x['validTo_time_t']));
     }
-    // 4) 员工对照表：双人审核认人全靠它，每分钟重写一次；满 30 分钟没更新，这台机器上的双审会全部被拒，所以 10 分钟就报
-    if (is_file(J.'/ops-service/artisan')) {
-        $map = J.'/run/ops/staff-map.json';
-        $j = json_decode((string) @file_get_contents($map, false, null, 0, 4194304), true);
-        $mtime = (int) @filemtime($map);
-        $at = is_array($j) && is_array($j['users'] ?? null) ? min($mtime, is_string($j['at'] ?? null) ? (int) strtotime($j['at']) : $mtime) : 0;   // 取早的：拷来的旧文件修改时间是新的
-        $age = $at > 0 ? (int) floor(($now - $at) / 60) : null;
-        // 目标名带机器名：每台各写各的，不能让正常的那台盖住坏的那台
-        $out[] = $mk('staff-map:'.(preg_replace('/[^A-Za-z0-9_.-]/', '-', (string) gethostname()) ?: 'host'), 'other', $at > 0 && $now - $at <= 600 && $at - $now <= 300, null, $age,
-            $at > 0 ? "age={$age}min limit=10min" : 'missing or broken');
-    }
-    // 5) 积压：网关审计 spool、cronwrap、本工具自己的 pending
+    // 4) 积压：网关审计 spool、cronwrap、本工具自己的 pending
     $spool = J.'/newcube/backend/storage/app/jdy2-log-spool';
     if (is_dir($spool)) {
         $old = 0;

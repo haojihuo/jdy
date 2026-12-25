@@ -5,6 +5,8 @@ import { type SystemConfigItem, getSystemConfigDetail } from '@/service/mock/sys
 import FormDesignerPage from '@/views/form-designer/index.vue';
 import FormPrintPage from '@/views/form-print/index.vue';
 import ColumnPage from './column-config/page.vue';
+import { ElMessage } from 'element-plus'; // jdy2-sysclose: shut import
+import { SHUT_TEXT } from './system-config/close/system-close-model';
 import SystemConfigDialog from './system-config/dialog.vue';
 import SystemConfigList from './system-config/list.vue';
 import { entersNewSystem, noteCreated, reportCubePage } from '@/jdy2/cube-ai/ui'; // jdy2-cube-ai: page import
@@ -140,6 +142,13 @@ async function syncSubViewFromQuery(raw: unknown) {
 
   const detail = await getSystemConfigDetail(systemAppId).catch(() => null);
   if (!detail) {
+    backToSystemList();
+    return;
+  }
+
+  // jdy2-sysclose: shut link
+  if (detail.closedAt) {
+    ElMessage.warning(SHUT_TEXT.closed);
     backToSystemList();
     return;
   }

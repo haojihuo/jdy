@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { ElAlert, ElButton, ElCard, ElMessage, ElMessageBox, ElTable, ElTableColumn, ElTag } from 'element-plus';
 import { formatDate } from '@/components/billing/billing-format';
 import { handlePartnerError } from '@/components/partner';
+import { approveOutcome } from '@/components/partner/approve-outcome';
 import { approveAdminReview, fetchAdminReviewQueue, rejectAdminReview } from '@/service/api/partner-core';
 import type { ReviewPostStatus } from '@/service/api/partner-core';
 
@@ -16,12 +17,16 @@ defineOptions({ name: 'PartnerAdminReviewsPanel' });
 const ACTION_LABELS: Record<string, string> = {
   FORCE_EXIT: '强制退出',
   EXPEL: '清退',
+  FLAG_ON: '打上限制标记',
+  DEACTIVATE: '停用伙伴',
   UNFLAG: '解除限制标记',
   WALLET_REFUND: '钱包退回企业余额',
   DEPOSIT_REFUND: '退出保证金退回',
   PENALTY_REVERSE: '违约账单执行后撤销（原路退回）',
   ROLE_FORCE_CAPS: '强制发布角色能力',
   SANDBOX_DESTROY: '销毁沙箱',
+  SCORE_RULE: '修改处罚规则',
+  SCORE_SETTINGS: '修改评分设置',
 };
 const MONEY = ['WALLET_REFUND', 'DEPOSIT_REFUND', 'PENALTY_REVERSE'];
 
@@ -34,6 +39,14 @@ const postWarning = computed(() => (post.value && post.value.enforced && !post.v
 
 function label(a: string) {
   return ACTION_LABELS[a] ?? a;
+}
+
+/** 冻结、清退都是「打上标记」，按标记说清楚是哪一种 */
+function reviewLabel(r: Api.PartnerCore.PendingReview) {
+  const flag = String(r.payload?.flag ?? '');
+  if (r.action === 'FLAG_ON') return ({ PLATFORM_FROZEN: '冻结伙伴', EXPELLED: '打上清退标记' } as Record<string, string>)[flag] ?? label(r.action);
+  if (r.action === 'UNFLAG' && flag === 'PLATFORM_FROZEN') return '解除冻结';
+  return label(r.action);
 }
 
 function isMoney(r: Api.PartnerCore.PendingReview) {
@@ -58,16 +71,20 @@ async function load() {
   }
 }
 
+function approveMessage(res: unknown) {
+  const o = approveOutcome(res, '已通过');
+  return { type: o.type, message: o.text, duration: o.type === 'success' ? 3000 : 6000 };
+}
+
 async function approve(r: Api.PartnerCore.PendingReview) {
   try {
-    await ElMessageBox.confirm(`确认通过「${label(r.action)}」？通过后立即执行。`, '复核通过', { type: 'warning' });
+    await ElMessageBox.confirm(`确认通过「${reviewLabel(r)}」？通过后立即执行。`, '复核通过', { type: 'warning' });
   } catch {
     return;
   }
   busy.value = r.id;
   try {
-    await approveAdminReview(r.id);
-    ElMessage.success('已通过');
+    ElMessage(approveMessage(await approveAdminReview(r.id)));
     await load();
   } catch (e) {
     handlePartnerError(e, '复核失败');
@@ -115,7 +132,7 @@ defineExpose({ load });
       <ElTable :data="items" size="small" stripe>
         <ElTableColumn label="动作" min-width="180">
           <template #default="{ row }">
-            {{ label(row.action) }}
+            {{ reviewLabel(row) }}
             <ElTag v-if="isMoney(row)" type="warning" size="small" class="ml-4px">资金</ElTag>
           </template>
         </ElTableColumn>

@@ -146,4 +146,30 @@ class OrderTest extends TestCase
     {
         $this->quote(1, ['type' => 'NEW', 'sku_code' => 'BASIC_MONTH'])->assertStatus(409)->assertJsonPath('code', 'BILLING_EXEMPT');
     }
+
+    /** 页面开着的时候套餐停售了：说清楚停售、怎么办；真的没有这个价格的还是原来的话。错误码不变，也不生成报价 */
+    public function test_discontinued_sku_says_so(): void
+    {
+        DB::table('skus')->where('code', 'BASIC_MONTH')->update(['status' => 0]);
+        $n = DB::table('quotes')->count();
+        foreach ([['sku_code' => 'BASIC_MONTH'], ['sku_code' => 'basic', 'cycle' => 'MONTH']] as $in) {
+            $this->quote(5, ['type' => 'NEW'] + $in)->assertStatus(422)->assertJsonPath('code', 'UNKNOWN_SKU')->assertJsonPath('message', '这个套餐已经停售了，请刷新页面，重新选一个')
+                ->assertJsonPath('data.sku_code', strtoupper($in['sku_code']));
+        }
+        foreach ([['sku_code' => 'NO_SUCH'], ['sku_code' => 'NO_SUCH', 'cycle' => 'MONTH']] as $in) {
+            $this->quote(5, ['type' => 'NEW'] + $in)->assertStatus(422)->assertJsonPath('code', 'UNKNOWN_SKU')->assertJsonPath('message', '没有这个价格（版本 / 周期）');
+        }
+        $this->assertSame($n, DB::table('quotes')->count());
+    }
+
+    /** 资源包也一样 */
+    public function test_discontinued_pack_says_so(): void
+    {
+        DB::table('packs')->where('code', 'PACK_PTS_500')->update(['status' => 0]);
+        $n = DB::table('quotes')->count();
+        foreach (['PACK_PTS_500' => '这个资源包已经停售了，请刷新页面，重新选一个', 'NO_SUCH' => '没有这个资源包'] as $code => $say) {
+            $this->quote(5, ['type' => 'PACK', 'sku_code' => $code])->assertStatus(422)->assertJsonPath('code', 'UNKNOWN_PACK')->assertJsonPath('message', $say)->assertJsonPath('data.sku_code', $code);
+        }
+        $this->assertSame($n, DB::table('quotes')->count());
+    }
 }

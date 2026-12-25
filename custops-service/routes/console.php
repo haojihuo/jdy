@@ -11,3 +11,10 @@ use Illuminate\Console\Scheduling\Schedule;
 $schedule = app(Schedule::class);
 $schedule->command('custops:snapshot')->dailyAt('02:10')->timezone('Asia/Shanghai')->withoutOverlapping(180);
 $schedule->command('custops:audit-flush')->everyMinute()->withoutOverlapping(10);
+
+// Y2：客户运维动作执行后的站内信通知，失败的每分钟按退避补发（app/Ops/OpsRequestService::dispatchNotifications）
+\Illuminate\Support\Facades\Artisan::command('custops:ops-notify', function (): void {
+    $s = app(\App\Ops\OpsRequestService::class)->dispatchNotifications();
+    $this->info('sent='.$s['sent'].' failed='.$s['failed'].' skipped='.$s['skipped']);
+})->purpose('补发客户运维动作的站内信通知');
+$schedule->command('custops:ops-notify')->everyMinute()->withoutOverlapping(10);

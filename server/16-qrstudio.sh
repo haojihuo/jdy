@@ -26,21 +26,8 @@ guard_path "$QR_ROOT"; guard_db "$QR_DB"
 [[ -f "$JDY2_GIT_CRED" ]] || die "缺 $JDY2_GIT_CRED"
 
 grep -qE '^JDY2_QRSTUDIO_PORT=' "$JDY2_CONF" || printf 'JDY2_QRSTUDIO_PORT=%s\n' "$QR_PORT" >> "$JDY2_CONF"
-grep -qE '^JDY2_QR_H5_ORIGIN=' "$JDY2_CONF" || printf '# 入口码扫码后 302 的移动 H5 站点（uniapp H5 构建，29-mobile-h5.sh 部署在 <公网地址>/m/）。\n# 留空 = 自动：配了域名（JDY2_DOMAIN）时取 JDY2_PUBLIC_BASE + /m；只有显式填了才用填的值\nJDY2_QR_H5_ORIGIN=\nJDY2_QR_H5_PATH=\n' >> "$JDY2_CONF"
+grep -qE '^JDY2_QR_H5_ORIGIN=' "$JDY2_CONF" || printf '# 入口码扫码后 302 的移动 H5 站点（uniapp H5 构建）；5174 还没部署 H5，留空则扫码提示「移动 H5 地址未配置」\nJDY2_QR_H5_ORIGIN=\nJDY2_QR_H5_PATH=\n' >> "$JDY2_CONF"
 load_conf
-
-# 移动 H5 地址（E04 P-07）：jdy2.conf 没填时，有域名就按 29-mobile-h5.sh 的固定部署位置推导 <公网地址>/m，
-# 不再要求人手配。单机 / 多机都一样：PUBLIC_BASE、PUBLIC_DOMAIN 来自同一份 jdy2.conf（lib.sh），与 qrstudio 跑在哪台机器无关。
-# 没域名（只有 IP:5174）时不推导：H5 的接口基址跟着域名走，IP 入口扫码打开也用不了。
-QR_H5_ORIGIN=${JDY2_QR_H5_ORIGIN:-}
-QR_H5_PATH=${JDY2_QR_H5_PATH:-}
-if [[ -z "$QR_H5_ORIGIN" && -n "${PUBLIC_DOMAIN:-}" && "$PUBLIC_BASE" == https://* ]]; then
-  QR_H5_ORIGIN=$PUBLIC_BASE
-  [[ -n "$QR_H5_PATH" ]] || QR_H5_PATH=/m
-  log "移动 H5 地址未单独配置，按域名推导：$QR_H5_ORIGIN$QR_H5_PATH/"
-elif [[ -z "$QR_H5_ORIGIN" ]]; then
-  warn "移动 H5 地址为空（没配域名，也没填 JDY2_QR_H5_ORIGIN）：入口码扫码会提示「移动 H5 地址未配置」"
-fi
 
 # ---- 1. JDK 17（编译需要 javac → -devel；只装 headless 系列）-------------------------------------
 if ! command -v javac >/dev/null 2>&1 || ! javac -version 2>&1 | grep '^javac 17' >/dev/null; then
@@ -132,8 +119,8 @@ QR_TENANT_DB_URL_TEMPLATE=jdbc:mysql://$(db_host):3306/${DB_PREFIX}%s?$JDBC_Q
 QR_TENANT_DB_USERNAME=$DB_USER
 QR_TENANT_DB_PASSWORD=$JDY2_DB_PASS
 QR_PUBLIC_BASE_URL=$PUBLIC_BASE/qr
-QR_MOBILE_H5_ORIGIN=$QR_H5_ORIGIN
-QR_MOBILE_H5_DEPLOY_PATH=$QR_H5_PATH
+QR_MOBILE_H5_ORIGIN=${JDY2_QR_H5_ORIGIN:-}
+QR_MOBILE_H5_DEPLOY_PATH=${JDY2_QR_H5_PATH:-}
 QR_CUBE_BASE_URL=$(svc_url gateway "$GW_PORT")
 QR_CUBE_BEARER_TOKEN=
 EOF

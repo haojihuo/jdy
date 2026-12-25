@@ -59,8 +59,11 @@ class AiGenImportRun extends Model
     /** 报表的数据源表单还是空表，数据工厂发布时推不出输出列（见 Publish\ImportFailure::SOURCE_EMPTY） */
     public const SOURCE_EMPTY = 'DATA_FLOW_SOURCE_EMPTY';
 
+    /** 套餐挡下、跳过没建的（见 Publish\PlanLimits） */
+    public const PLAN_LIMIT = 'PLAN_LIMIT';
+
     /** 不影响系统主体、条件满足后能续传补齐的那几种失败 */
-    public const SOFT_CODES = [self::QUOTA_EXCEEDED, self::SOURCE_EMPTY];
+    public const SOFT_CODES = [self::QUOTA_EXCEEDED, self::SOURCE_EMPTY, self::PLAN_LIMIT];
 
     public function isSync(): bool
     {

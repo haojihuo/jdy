@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElAlert, ElButton, ElEmpty, ElSkeleton, ElTag } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
-import { formatDate, formatDateTime, remainingDays } from '@/components/billing/billing-format';
+import { formatCents, formatDate, formatDateTime, remainingDays } from '@/components/billing/billing-format';
 import {
   PartnerStatusTag,
   SUBJECT_TYPES,
@@ -18,6 +18,10 @@ import {
   markPartnerNotificationRead,
 } from '@/service/api/partner-core';
 import { safeOpenUrl } from '@/utils/jdy2-safe-url';
+import { useRouteStore } from '@/store/modules/route';
+import { partnerPageDef, partnerStage } from '@/components/partner/partner-center-menu';
+import { ORDER_STATUS } from '@/components/market-seller/seller-dict';
+import { fetchPartnerSales } from '@/service/api/market-partner';
 import { TIER_ACTIONS, TIER_TAG, type TierSummary, fetchMyTier, rateText } from '@/service/api/partner-tier';
 import { type CommissionOverview, fetchCommissionOverview, yuan } from '@/service/api/partner-commission';
 
@@ -27,11 +31,62 @@ import { type CommissionOverview, fetchCommissionOverview, yuan } from '@/servic
  * 申请提交后（APPLYING 起）网关就下发本页，所以入驻中的身份也在这里显示进度入口。
  * 服务商体系 V2（product/20 V6）：加「合作等级」卡（当前等级、有效推广组织数、距下一级还差几家、待生效降级）和
  * 「推广收益」卡（本月预估 / 待结算 / 已结算，数据来自 N2 的 /partner/commission/overview；接口未上线或关闭时显示占位）。
+ * 菜单整理（product/62）：最上面是快捷入口，接着待办和收入，再是最近订单；入口只列左侧栏里有的页面，
+ * 最近订单只在有「商品订单与货款」菜单时才读。
  * 合作伙伴身份免费、长期有效：不再显示到期 / 自动续费 / 钱包补缴。
  */
 defineOptions({ name: 'PartnerCenterOverview' });
 
 const router = useRouter();
+const routeStore = useRouteStore();
+
+const menuKeys = computed(
+  () => routeStore.menus.find((m) => m.key === 'partner-center')?.children?.map((c) => c.key as string) ?? [],
+);
+/** 是否已入驻以身份数据为准（菜单慢或没取到时不会误显示成入驻中）；身份还没读到时先按菜单判断 */
+const stage = computed(() => {
+  if (!me.value) return partnerStage(routeStore.menus);
+  return memberships.value.some((m) => m.status !== 'APPLYING' && m.status !== 'ONBOARDING') ? 'established' : 'onboarding';
+});
+
+/** 快捷入口：按最常办的事排，没有权限或没开放的不出现，最多 6 个 */
+const QUICK_KEYS = ['promo', 'customers', 'earnings', 'market-products', 'market-sales', 'delegations', 'pool', 'profile', 'team', 'score'];
+const quickLinks = computed(() =>
+  stage.value === 'established'
+    ? QUICK_KEYS.map((k) => `partner-center_${k}`)
+        .filter((k) => menuKeys.value.includes(k))
+        .slice(0, 6)
+        .flatMap((k) => partnerPageDef(k) ?? [])
+    : [],
+);
+
+function goPage(name: string) {
+  router.push({ name: name as never }).catch(() => undefined);
+}
+
+/** 入驻中左侧栏只留「申请入驻 / 查看进度」，资料和团队这两页改从身份卡片进（有权限才显示，和原来的菜单一致） */
+const canPrepare = computed(
+  () =>
+    stage.value === 'onboarding' &&
+    routeStore.hasAuthoritativeMenuRoute('partner-center_profile') &&
+    routeStore.hasAuthoritativeMenuRoute('partner-center_team'),
+);
+
+const canSeeSales = computed(() => menuKeys.value.includes('partner-center_market-sales'));
+const orders = ref<Api.MarketPartner.SaleLine[]>([]);
+/** 订单读不到（没开放 / 没权限 / 出错）时整块不显示，不打扰 */
+const ordersReady = ref(false);
+
+async function loadOrders() {
+  ordersReady.value = false;
+  if (!canSeeSales.value) return;
+  try {
+    orders.value = (await fetchPartnerSales({ page: 1, per_page: 5 })).items.slice(0, 5);
+    ordersReady.value = true;
+  } catch {
+    orders.value = [];
+  }
+}
 
 const loading = ref(true);
 const me = ref<Api.PartnerCore.Me | null>(null);
@@ -66,6 +121,7 @@ async function load() {
     loading.value = false;
   }
   if (!me.value?.subject) return;
+  loadOrders();
   // 待办、通知、评分互不依赖，失败只影响各自区域
   const [t, n, s, tr, c] = await Promise.allSettled([
     fetchPartnerTodos({ status: 'OPEN' }),
@@ -105,7 +161,7 @@ const banner = computed(() => {
   if (arrears)
     return {
       type: 'warning' as const,
-      text: `${arrears.role_type_name} 有待处理的违约账单，部分能力受限，请到「身份与套餐」查看。`,
+      text: `${arrears.role_type_name} 有待处理的违约账单，部分能力受限，请到「合作身份与等级」查看。`,
       id: arrears.id,
       view: true,
     };
@@ -173,7 +229,7 @@ function overdue(t: Api.PartnerCore.Todo) {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>伙伴概览</h2>
+        <h2>{{ stage === 'established' ? '伙伴首页' : '入驻进度' }}</h2>
         <p v-if="me?.subject">
           {{ me.subject.name }} · {{ SUBJECT_TYPES[me.subject.subject_type] ?? me.subject.subject_type }}
           <template v-if="me.subject.first_joined_at"> · {{ formatDate(me.subject.first_joined_at) }} 入驻</template>
@@ -201,8 +257,60 @@ function overdue(t: Api.PartnerCore.Todo) {
         </template>
       </ElAlert>
 
-      <div v-if="tier" class="pp-split ov-v2">
-        <section class="pp-card ov-tier">
+      <nav v-if="quickLinks.length" class="ov-quick" aria-label="快捷入口">
+        <button v-for="q in quickLinks" :key="q.key" type="button" @click="goPage(q.key)">
+          <SvgIcon :local-icon="q.localIcon" class="ov-quick__icon" />
+          <span>
+            <strong>{{ q.title }}</strong>
+            <small>{{ q.desc }}</small>
+          </span>
+        </button>
+      </nav>
+
+      <div :class="{ 'pp-split': stage === 'established' }">
+        <section class="pp-card">
+          <div class="pp-card__head">
+            <h3 class="pp-card__title">
+              待办
+              <ElTag v-if="todos.length" type="danger" size="small" round>{{ todos.length }}</ElTag>
+            </h3>
+          </div>
+          <ElEmpty v-if="!todos.length" :image-size="64" description="暂无待办" />
+          <ul v-else class="ov-list">
+            <li v-for="t in todos" :key="t.id" :class="{ 'is-link': Boolean(t.link) }" @click="openLink(t.link)">
+              <span class="ov-list__title">{{ t.title }}</span>
+              <small :class="{ 'is-overdue': overdue(t) }">
+                {{ t.due_at ? `${overdue(t) ? '已超时' : '截止'} ${formatDateTime(t.due_at)}` : formatDateTime(t.created_at) }}
+              </small>
+            </li>
+          </ul>
+        </section>
+        <section v-if="stage === 'established'" class="pp-card ov-comm">
+          <div class="pp-card__head">
+            <h3 class="pp-card__title">推广收益</h3>
+            <ElButton v-if="commissionState === 'ok' && menuKeys.includes('partner-center_earnings')" link type="primary" @click="goEarnings">查看明细</ElButton>
+          </div>
+          <div class="ov-comm__grid">
+            <div>
+              <small>本月预估佣金</small>
+              <strong>{{ commissionState === 'ok' ? yuan(commission?.month_estimate_cents) : '—' }}</strong>
+            </div>
+            <div>
+              <small>待结算</small>
+              <strong>{{ commissionState === 'ok' ? yuan(commission?.pending_settlement_cents) : '—' }}</strong>
+            </div>
+            <div>
+              <small>已结算</small>
+              <strong>{{ commissionState === 'ok' ? yuan(commission?.settled_cents) : '—' }}</strong>
+            </div>
+          </div>
+          <p v-if="commissionState === 'pending'" class="pp-muted">推广收益数据暂未开通，开通后在这里显示。</p>
+          <p v-else-if="commissionState === 'off'" class="pp-muted">平台暂未开启推广收益。</p>
+        </section>
+      </div>
+
+      <div v-if="tier || ordersReady" :class="{ 'pp-split': tier && ordersReady }">
+        <section v-if="tier" class="pp-card ov-tier">
           <div class="pp-card__head">
             <h3 class="pp-card__title">
               合作等级
@@ -238,27 +346,22 @@ function overdue(t: Api.PartnerCore.Todo) {
           </p>
         </section>
 
-        <section class="pp-card ov-comm">
+        <section v-if="ordersReady" class="pp-card">
           <div class="pp-card__head">
-            <h3 class="pp-card__title">推广收益</h3>
-            <ElButton v-if="commissionState === 'ok'" link type="primary" @click="goEarnings">查看明细</ElButton>
+            <h3 class="pp-card__title">最近订单</h3>
+            <ElButton link type="primary" @click="goPage('partner-center_market-sales')">全部订单</ElButton>
           </div>
-          <div class="ov-comm__grid">
-            <div>
-              <small>本月预估佣金</small>
-              <strong>{{ commissionState === 'ok' ? yuan(commission?.month_estimate_cents) : '—' }}</strong>
-            </div>
-            <div>
-              <small>待结算</small>
-              <strong>{{ commissionState === 'ok' ? yuan(commission?.pending_settlement_cents) : '—' }}</strong>
-            </div>
-            <div>
-              <small>已结算</small>
-              <strong>{{ commissionState === 'ok' ? yuan(commission?.settled_cents) : '—' }}</strong>
-            </div>
-          </div>
-          <p v-if="commissionState === 'pending'" class="pp-muted">推广收益数据暂未开通，开通后在这里显示。</p>
-          <p v-else-if="commissionState === 'off'" class="pp-muted">平台暂未开启推广收益。</p>
+          <ElEmpty v-if="!orders.length" :image-size="64" description="还没有订单" />
+          <ul v-else class="ov-list">
+            <li v-for="o in orders" :key="`${o.order_no}-${o.line_no}`">
+              <span class="ov-list__title">{{ o.product_title || o.order_no }}</span>
+              <small>
+                {{ ORDER_STATUS[String(o.status ?? '')]?.label ?? o.status ?? '' }}
+                · {{ formatCents(o.amount_cents ?? 0) }}
+                <template v-if="o.paid_at"> · {{ formatDate(o.paid_at) }}</template>
+              </small>
+            </li>
+          </ul>
         </section>
       </div>
 
@@ -304,30 +407,16 @@ function overdue(t: Api.PartnerCore.Todo) {
             <ElButton v-if="m.status === 'APPLYING' || m.status === 'ONBOARDING'" type="primary" size="small" @click="goFlow(m)">
               查看入驻进度
             </ElButton>
-            <ElButton v-else size="small" @click="goMemberships(m.id)">身份与套餐</ElButton>
+            <ElButton v-else size="small" @click="goMemberships(m.id)">合作身份与等级</ElButton>
+            <template v-if="m.status === 'APPLYING' || m.status === 'ONBOARDING'">
+              <ElButton v-if="canPrepare" size="small" @click="goPage('partner-center_profile')">先填资料与主页</ElButton>
+              <ElButton v-if="canPrepare" size="small" @click="goPage('partner-center_team')">先加团队成员</ElButton>
+            </template>
           </div>
         </article>
       </div>
 
-      <div class="pp-split">
-        <section class="pp-card">
-          <div class="pp-card__head">
-            <h3 class="pp-card__title">
-              待办
-              <ElTag v-if="todos.length" type="danger" size="small" round>{{ todos.length }}</ElTag>
-            </h3>
-          </div>
-          <ElEmpty v-if="!todos.length" :image-size="64" description="暂无待办" />
-          <ul v-else class="ov-list">
-            <li v-for="t in todos" :key="t.id" :class="{ 'is-link': Boolean(t.link) }" @click="openLink(t.link)">
-              <span class="ov-list__title">{{ t.title }}</span>
-              <small :class="{ 'is-overdue': overdue(t) }">
-                {{ t.due_at ? `${overdue(t) ? '已超时' : '截止'} ${formatDateTime(t.due_at)}` : formatDateTime(t.created_at) }}
-              </small>
-            </li>
-          </ul>
-        </section>
-
+      <div>
         <div class="ov-side">
           <section v-if="score && score.score !== null" class="pp-card ov-score" @click="goScore">
             <div class="pp-card__head">
@@ -387,8 +476,61 @@ function overdue(t: Api.PartnerCore.Todo) {
   }
 }
 
-.ov-v2 {
-  margin-bottom: 16px;
+.ov-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--el-border-color-lighter);
+    border-radius: 12px;
+    background: var(--el-bg-color);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--el-color-primary);
+    }
+  }
+
+  &__icon {
+    flex: none;
+    font-size: 22px;
+    color: var(--el-color-primary);
+  }
+
+  strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--el-text-color-secondary);
+  }
+
+  // 手机宽度：两列、只留名字，不把待办挤到下一屏
+  @media (max-width: 639px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    button {
+      padding: 12px;
+    }
+
+    small {
+      display: none;
+    }
+  }
 }
 
 .ov-tier {
@@ -434,9 +576,14 @@ function overdue(t: Api.PartnerCore.Todo) {
 .ov-comm {
   &__grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 8px;
+
+    @media (max-width: 639px) {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
 
     div {
       padding: 12px;
@@ -458,6 +605,10 @@ function overdue(t: Api.PartnerCore.Todo) {
       color: var(--el-text-color-primary);
     }
   }
+}
+
+.pp-split > * {
+  min-width: 0;
 }
 
 .ov-side {

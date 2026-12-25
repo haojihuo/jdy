@@ -3,7 +3,6 @@ import { ElMessageBox } from 'element-plus';
 import { type ReviewApi, type ReviewRequest, createReviewApi } from '@/components/admin-review';
 import { GUIDE_CONFIG_BASE, requestGuideReview } from '@/service/api/ai-guide-config';
 import { guideErrorCode } from '@/service/api/ai-guide';
-import { useTabStore } from '@/store/modules/tab';
 import { reviewOutcome, reviewTitle } from './config-card';
 import { isCancelled, withIdentity } from './guide-verify';
 
@@ -40,16 +39,11 @@ export function useConfigReviews() {
   /** 后台有没有开配置功能；没开时只能问教程 */
   const enabled = ref(true);
 
-  const tabStore = useTabStore();
-  const tabId = tabStore.activeTabId;
-
   async function refresh() {
     try {
       const { items } = await api.list('pending', 50);
       mine.value = items.filter((i) => i.actions.approve).length;
       enabled.value = true;
-      // 配置功能开着，这一页才叫「AI 配置助手」（侧栏的名字由网关按同一个开关给）
-      tabStore.setTabLabel('AI 配置助手', tabId);
     } catch (e) {
       mine.value = 0;
       const status = (e as { response?: { status?: number } } | null)?.response?.status;

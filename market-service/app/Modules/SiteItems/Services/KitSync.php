@@ -12,6 +12,7 @@ use Throwable;
  * 审核 / 上下架结果回写 Q2（Q2-包格式 §7.2 POST versions/{id}/status）。只管经 Q2 提交（mks_site_packages.kit_version_id 有值）的包。
  *   版本 RELEASED            → listed（Q2 装进渲染器目录）
  *   版本 REJECTED / WITHDRAWN → rejected（撤回也报 rejected，Q2 才能再提交下一版）
+ *   版本 YANKED（召回）       → offline
  *   商品 OFF_SHELF / FORCE_DELISTED / ARCHIVED / LOCKED → 已 listed 的版本 offline（已发布静态页不受影响，J4）
  *   商品回到 ON_SALE         → offline 的过审版本重新 listed
  * 监听 catalog.version.status / catalog.product.status 事件（provider 注册，不改状态机）。
@@ -27,7 +28,7 @@ final class KitSync
     public function onVersionStatus(string $type, array $e): void
     {
         $to = (string) ($e['to'] ?? '');
-        if (! in_array($to, ['RELEASED', 'REJECTED', 'WITHDRAWN'], true)) {
+        if (! in_array($to, ['RELEASED', 'REJECTED', 'WITHDRAWN', 'YANKED'], true)) {
             return;
         }
         $row = DB::table('mks_site_packages')->where('version_id', (int) ($e['version_id'] ?? 0))->whereNotNull('kit_version_id')->first();
@@ -36,6 +37,8 @@ final class KitSync
         }
         if ($to === 'RELEASED') {
             $this->queue($row, 'listed');
+        } elseif ($to === 'YANKED') {
+            $this->queue($row, 'offline', ['reason' => '版本已召回']);
         } else {
             $this->queue($row, 'rejected', ['reason' => mb_substr($to === 'WITHDRAWN' ? '服务商撤回' : (string) ($e['reason'] ?? '审核未通过'), 0, 500)]);
         }
@@ -66,7 +69,7 @@ final class KitSync
         }
         DB::table('mks_site_packages')->where('id', $row->id)->update(['kit_status' => $status, 'kit_extra' => Clock::json($extra), 'kit_tries' => 0,
             'kit_error' => null, 'kit_synced_at' => null, 'updated_at' => now()]);
-        $this->send((int) $row->id);
+        DB::afterCommit(fn () => $this->send((int) $row->id)); // 在事务里（召回）时等提交后再发，回滚就不发
     }
 
     /** 发一次；成功记 kit_synced_at，失败记错误（不抛） */
@@ -132,6 +135,7 @@ final class KitSync
         return match ($reviewStatus) {
             'RELEASED', 'SUPERSEDED' => 'listed',
             'REJECTED', 'WITHDRAWN' => 'rejected',
+            'YANKED' => 'offline',
             default => 'review',
         };
     }

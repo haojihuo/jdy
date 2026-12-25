@@ -3,7 +3,13 @@
 namespace App\Providers;
 
 use App\Http\Middleware\Jdy2DataFactoryServiceGuard;
+use App\Http\Middleware\Jdy2DesignScopeGuard;
+use App\Models\DfDataSource;
+use App\Models\DfExternalConnection;
+use App\Models\DfFileImportJob;
+use App\Models\DfFlow;
 use App\Support\Jdy2FlowRunHealer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +25,7 @@ use Psr\Http\Message\RequestInterface;
  *     - Z-020 / Z-082 / Z-151 带 {flowId} 的路由先核对数据流属于当前企业，带 {logId} 的再核对运行记录属于这个数据流；
  *     - Z-154 探针、数据源调试接口缺省一律 404（DF_DEBUG_ROUTES_ENABLED，和内部口令无关）；Z-152 直传文件分支关闭；Z-151 草稿体积上限；
  *     - Z-043 连接测试 / 保存限速。
+ *     Jdy2DesignScopeGuard 排在它后面：网关透传来的请求按可搭建范围管（XL，规则见 App\Support\Jdy2DesignScope）。
  *  2. 出站请求统一补头（Z-044 配合、Z-131）：调 forms / company / oss 时带 X-Internal-Service-Token、
  *     当前操作人 X-User-Id；调 oss 时带当前企业 X-Company-Id（oss 侧据此校验文件归属）。
  *     为什么用全局请求中间件：上游几个 client 各写各的 Http::timeout()->get()，逐个打锚点太脆。
@@ -68,6 +75,9 @@ class Jdy2DataFactoryGuardServiceProvider extends ServiceProvider
         }
 
         Route::pushMiddlewareToGroup('api', Jdy2DataFactoryServiceGuard::class);
+        Route::pushMiddlewareToGroup('api', Jdy2DesignScopeGuard::class);
+        self::scopeLists();
+        self::rememberCreator();
 
         Http::globalRequestMiddleware(static function (RequestInterface $request): RequestInterface {
             Jdy2FlowRunHealer::beat();
@@ -79,6 +89,36 @@ class Jdy2DataFactoryGuardServiceProvider extends ServiceProvider
         DB::listen(static function (): void {
             Jdy2FlowRunHealer::beat();
         });
+    }
+
+    /** XL（RG-2）：三个列表只给范围内的。能看到哪些由 Jdy2DesignScopeGuard 算好放在请求上；别的查询不受影响 */
+    private static function scopeLists(): void
+    {
+        foreach ([DfFlow::class, DfDataSource::class, DfExternalConnection::class] as $model) {
+            $model::addGlobalScope('jdy2_design_scope', static function (Builder $query) use ($model): void {
+                $visible = app()->bound('request') ? request()->attributes->get(Jdy2DesignScopeGuard::VISIBLE) : null;
+                if (is_array($visible) && isset($visible[$model])) {
+                    $from = preg_split('/\s+as\s+/i', (string) $query->getQuery()->from);
+                    $query->whereIn(end($from).'.id', $visible[$model]);
+                }
+            });
+        }
+    }
+
+    /** XL（RG-2）：上游建流、建连接、传文件时没记是谁建的；没用到任何表单的东西要靠它判断归谁管 */
+    private static function rememberCreator(): void
+    {
+        foreach ([DfFlow::class, DfDataSource::class, DfExternalConnection::class, DfFileImportJob::class] as $model) {
+            $model::creating(static function ($row): void {
+                if ((int) $row->created_by > 0 || ! app()->bound('request')) {
+                    return;
+                }
+                $userId = (int) (request()->headers->get('X-Operator-Id') ?: request()->headers->get('X-User-Id', 0));
+                if ($userId > 0) {
+                    $row->created_by = $userId;
+                }
+            });
+        }
     }
 
     /**
@@ -94,6 +134,7 @@ class Jdy2DataFactoryGuardServiceProvider extends ServiceProvider
             $oss = self::authorityOfUrl((string) config('datafactory.oss_url'));
             $isOss = $oss !== '' && $target === $oss;
             $isPeer = $isOss
+                || $target === self::authorityOfUrl((string) config('datafactory.cron.server_base_url')) && self::isInternalHost($request->getUri()->getHost()) // XL（RG-3）：消息中心只认平台服务建的数据工厂任务
                 || $target === self::authorityOfUrl((string) config('datafactory.forms_url'))
                 || $target === self::authorityOfUrl((string) config('datafactory.company_url'));
             if (! $isPeer) {
@@ -122,6 +163,12 @@ class Jdy2DataFactoryGuardServiceProvider extends ServiceProvider
         }
 
         return $request;
+    }
+
+    private static function isInternalHost(string $host): bool
+    {
+        return $host === 'localhost' || (filter_var($host, FILTER_VALIDATE_IP) !== false
+            && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false);
     }
 
     private static function authorityOfUrl(string $url): string

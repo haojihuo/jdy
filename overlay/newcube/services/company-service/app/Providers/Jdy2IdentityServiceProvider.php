@@ -6,7 +6,9 @@ use App\Console\Commands\Jdy2RetryProvision;
 use App\Http\Controllers\Jdy2MemberDisplayNameController;
 use App\Http\Controllers\Jdy2MemberPasswordController;
 use App\Http\Middleware\Jdy2InternalServiceToken;
+use App\Http\Middleware\Jdy2InternalWriteGuard;
 use App\Http\Middleware\Jdy2OrgGuard;
+use App\Support\Jdy2\StaleGrants;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -38,7 +40,9 @@ class Jdy2IdentityServiceProvider extends ServiceProvider
             // prepend 是往最前面插，所以后插的先执行：先验服务间口令，再做调用者检查
             $kernel->prependMiddleware(Jdy2OrgGuard::class);
             $kernel->prependMiddleware(Jdy2InternalServiceToken::class);
+            $kernel->prependMiddleware(Jdy2InternalWriteGuard::class);
         }
+        StaleGrants::register();
 
         $this->attachInternalTokenToOutgoingCalls();
 

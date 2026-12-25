@@ -17,10 +17,14 @@ class AiInsightTurn extends Model
 
     protected $table = 'ai_insight_turns';
 
+    /** 不存库：这次没有新开工，只是把原来那一轮还回去（见 InsightService::ask） */
+    public bool $replayed = false;
+
     protected $fillable = [
         'session_id',
         'company_id',
         'user_id',
+        'client_id',
         'question',
         'status',
         'reasoning',

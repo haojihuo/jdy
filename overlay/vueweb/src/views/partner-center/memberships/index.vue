@@ -148,7 +148,7 @@ function onPaid() {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>身份与套餐</h2>
+        <h2>合作身份与等级</h2>
         <p>合作伙伴身份免费、长期有效，合作等级按推广成果自动调整。退出会进入退出流程，按提示办理即可。</p>
       </div>
       <div class="pp-head__actions">

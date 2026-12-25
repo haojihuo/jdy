@@ -10,6 +10,10 @@
  * 不能让他以为这次改动比实际更小。
  */
 
+import { extName } from '@/utils/ext-name';
+
+/** 关着时原样是「 AI 小工具」（前面有个空格），一个字都不变 */
+const toolWord = () => (extName.enabled ? extName.full : ` ${extName.full}`);
 interface Op {
   op?: string;
   key?: string;
@@ -112,9 +116,9 @@ const DESCRIBERS: Record<
     let host = '字段';
     if (typeof op.hostLabel === 'string' && op.hostLabel) host = `字段「${op.hostLabel}」`;
     else if (op.hostFieldId) host = '已有字段';
-    return `${inForm}把 AI 小工具 #${op.toolId ?? ''} 挂到${host}上，${how}${outputs ? `，回填 ${outputs} 个字段` : '，回填全部出参'}`;
+    return `${inForm}把${toolWord()} #${op.toolId ?? ''} 挂到${host}上，${how}${outputs ? `，回填 ${outputs} 个字段` : '，回填全部出参'}`;
   },
-  unbind_ai_tool: (op, inForm) => `${inForm}摘掉 AI 小工具${op.toolId ? ` #${op.toolId}` : ''}的绑定`,
+  unbind_ai_tool: (op, inForm) => `${inForm}摘掉${toolWord()}${op.toolId ? ` #${op.toolId}` : ''}的绑定`,
 };
 
 /**
@@ -175,9 +179,9 @@ const PLAIN: Record<string, (op: Op, inForm: string, names: Record<string, strin
   bind_ai_tool: (op, inForm) => {
     const how = op.trigger === 'button' ? '点按钮运行' : '上传后自动运行';
     const host = typeof op.hostLabel === 'string' && op.hostLabel ? `「${op.hostLabel}」` : '一项';
-    return `${inForm}在${host}上装了 AI 小工具，${how}，结果自动填好`;
+    return `${inForm}在${host}上装了${toolWord()}，${how}，结果自动填好`;
   },
-  unbind_ai_tool: (_op, inForm) => `${inForm}摘掉了 AI 小工具`,
+  unbind_ai_tool: (_op, inForm) => `${inForm}摘掉了${toolWord()}`,
 };
 
 /**

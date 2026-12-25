@@ -56,13 +56,6 @@ export const CARD_META: Record<LaunchItemCode, LaunchCardMeta> = {
     where: '从平台管理员里选。先到「员工与角色」确认对方有自己的账号，不能共用。',
     notes: ['同一个人的两个账号只算一个人。'],
   },
-  AGREEMENT: {
-    title: '合作伙伴协议',
-    what: '伙伴申请时要阅读并勾选同意的协议正文。',
-    without: '申请人看到「请联系平台」，勾不了同意，也就提交不了入驻申请。',
-    where: '请公司法务定稿。点「去填写」，在入驻流程的「自查与协议」步骤里粘贴正文，再发布新版本。',
-    notes: ['发布后，正在办理、还没同意的申请也会看到新正文。已经同意过的不受影响。'],
-  },
   WECHAT_PAY: {
     title: '微信支付',
     what: '客户用微信扫码，把钱充进企业钱包，付完自动到账。',
@@ -100,6 +93,28 @@ export const CARD_META: Record<LaunchItemCode, LaunchCardMeta> = {
       { key: 'alipay_public_key', label: '支付宝公钥', kind: 'pem', placeholder: '粘贴开放平台显示的「支付宝公钥」', hint: '不是「应用公钥」，两个容易弄混。' },
     ],
   },
+  HUIFU: {
+    title: '扫码支付（汇付）',
+    what: '客户扫一个码，用微信、支付宝或云闪付都能把钱充进企业钱包，付完自动到账。',
+    without: '客户看不到「扫码支付」这个选项，其他付款方式不受影响。',
+    where: '汇付斗拱控台：「开发设置」里有系统号、产品号，并在那里上传你们的公钥、复制汇付公钥；商户号是开户时给的；托管项目号要在「托管支付」里新建项目后得到。商户还要先开通「托管支付」。',
+    notes: [
+      '密钥只支持 RSA。「商户私钥」是你们自己生成、并把对应公钥上传到汇付控台的那一把；「汇付公钥」是控台给你们的那一把，两个不要弄混。',
+      '付款结果的通知地址会在下单时自动带给汇付，不用在控台另外填。',
+      '客户用电脑时扫码付款；在手机上打开付款单时，可以直接点「打开付款页」付款。',
+      '退款权限测试不了，正式开放前请先用 0.01 元付款再退一次。',
+    ],
+    testText: '测试',
+    testHint: '会向汇付下一张 0.01 元的单并马上关掉，没人能付它，不会扣款。',
+    fields: [
+      { key: 'sys_id', label: '系统号（sys_id）', kind: 'text', placeholder: '一串数字，直连商户一般就是自己的商户号' },
+      { key: 'product_id', label: '产品号（product_id）', kind: 'text', placeholder: '汇付分配的，例如 YYZY' },
+      { key: 'huifu_id', label: '商户号（huifu_id）', kind: 'text', placeholder: '一串数字，开户时生成' },
+      { key: 'project_id', label: '托管项目号', kind: 'text', placeholder: '控台「托管支付」里新建项目后的项目号' },
+      { key: 'private_key', label: '商户私钥', kind: 'pem', placeholder: '粘贴 RSA 商户私钥的全部内容' },
+      { key: 'huifu_public_key', label: '汇付公钥', kind: 'pem', placeholder: '粘贴汇付控台给的「汇付公钥」', hint: '不是你们自己生成的公钥，两个容易弄混。' },
+    ],
+  },
   MAIL: {
     title: '发信邮箱',
     what: '平台用它给合作伙伴发审核结果、合同到期这类通知。',
@@ -118,9 +133,9 @@ export const CARD_META: Record<LaunchItemCode, LaunchCardMeta> = {
   },
   EGRESS_IP: {
     title: '公众号服务器 IP',
-    what: '绑定公众号时，要把这些地址加进公众号后台的「IP 白名单」。',
+    what: '绑定公众号时，要把这些地址加进微信开发者平台的「API IP白名单」。',
     without: '白名单里没有它们，公众号的消息和菜单都会失败。',
-    where: '不用你填，由技术人员登记。点「复制」，再粘贴到公众号后台「设置与开发 → 基本配置 → IP 白名单」。',
+    where: '不用你填，由技术人员登记。点「复制」，再到微信开发者平台（developers.weixin.qq.com）「我的业务 → 服务号 → 基础信息」，在「API IP白名单」右边点「编辑」粘贴进去。',
   },
   TEST_COMPANY: {
     title: '演练用测试企业',
@@ -179,7 +194,7 @@ export function groupDigits(no: string): string {
 
 /** 客户现在看到的情况：一句话 */
 export function customerText(it: LaunchItem): string {
-  if (!['BANK_TRANSFER', 'WECHAT_PAY', 'ALIPAY'].includes(it.item) || it.state === 'UNKNOWN') return '';
+  if (!['BANK_TRANSFER', 'WECHAT_PAY', 'ALIPAY', 'HUIFU'].includes(it.item) || it.state === 'UNKNOWN') return '';
   if (it.disabled) return '已停用，客户现在看不到';
   if (it.pending_change && it.customer_visible) return '新填的还没启用，客户现在用的仍是上一次的';
   return it.customer_visible ? '客户付款时能看到' : '客户现在看不到';

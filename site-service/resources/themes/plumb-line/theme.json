@@ -1,0 +1,25 @@
+{
+  "key": "plumb-line",
+  "name": "准绳",
+  "description": "左边一条竖栏菜单，标尺线随着往下翻一路画到底；首屏照片被细线分成楼房立面一样的格子。适合建筑、市政、装修、钢结构企业。",
+  "version": "1.0.0",
+  "industry": ["建筑", "工程", "施工", "市政", "装修", "钢结构"],
+  "is_default": false, "dark": false, "owner": "platform", "price_mode": "free", "status": "listed",
+  "template": true, "group": "工程能源", "scene": "建筑工程", "styles": ["硬朗", "庄重"],
+  "effects": ["标尺线随滚动画下", "首屏百叶揭开", "铅垂线下落", "照片揭开", "数字滚动"],
+  "motion": true, "demo": "demo.json",
+  "sections": {
+    "nav": "../_kit/nav.blade.php", "hero": "hero.blade.php", "stats": "stats.blade.php", "service_grid": "services.blade.php",
+    "text_image": "about.blade.php", "case_wall": "cases.blade.php", "timeline": "steps.blade.php", "news_list": "news.blade.php", "cta": "cta.blade.php"
+  },
+  "css": ["../_base/base.css", "../_kit/kit.css", "tokens.css", "style.css"],
+  "layout": "layout.blade.php",
+  "tokens": {"--p": "#17191a", "--pd": "#0d0e0f", "--a": "#c5301d", "--bg": "#e4e5e3", "--bg2": "#d8dad7", "--tx": "#17191a", "--tx2": "#4f5455", "--r": "0"},
+  "customizable": {
+    "primary": {"title": "主色", "var": "--p", "default": "#17191a", "format": "color"},
+    "accent": {"title": "辅色", "var": "--a", "default": "#c5301d", "format": "color"},
+    "font": {"title": "标题字体", "var": "--hf", "default": "sans", "enum": ["sans", "serif"], "x-enumNames": ["黑体（无衬线）", "宋体（衬线）"]}
+  },
+  "defaults": {"nav": "bar", "footer": "columns", "hero": "carousel"},
+  "preview": {"swatches": ["#17191a", "#c5301d", "#e4e5e3", "#eff0ee"]}
+}

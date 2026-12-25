@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Http\Controllers\Jdy2ChunkUploadController;
 use App\Http\Controllers\Jdy2OssOwnerController;
-use App\Http\Controllers\Jdy2StorageController;
 use App\Http\Middleware\Jdy2OssServiceGuard;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -17,7 +16,6 @@ use Illuminate\Support\ServiceProvider;
  *     - 契约 2.1：不带 X-Company-Id 的是服务间内部调用（如平台方审核企业认证时读别家的营业执照），要求 X-Internal-Service-Token；
  *       INTERNAL_TOKEN_ENFORCE=false（缺省）时只记日志不拒绝；
  *     - Z-009 / Z-037 / Z-129：上传的类型、大小、企业容量（见 App\Support\Jdy2OssUploadPolicy）。
- *     附件地址的签名、过期、回收站判断在 Jdy2StorageController（GET /storage/{path}，S06-10）。
  *  2. GET /api/v1/internal/jdy2/oss/files/{id}/owner：只回文件属于哪家企业（含回收站里的），网关守卫用它做归属判断。
  *     上游的详情接口查不到回收站里的文件，恢复 / 物理删除就没法在网关判归属。
  *
@@ -56,8 +54,5 @@ class Jdy2OssGuardServiceProvider extends ServiceProvider
             Route::post('/oss/uploads/{uploadId}/complete', [Jdy2ChunkUploadController::class, 'complete'])->where('uploadId', '[a-f0-9]{32}');
             Route::delete('/oss/uploads/{uploadId}', [Jdy2ChunkUploadController::class, 'destroy'])->where('uploadId', '[a-f0-9]{32}');
         });
-
-        // 附件地址出口（S06-10）。不进 api / web 组：没有会话、没有登录态，只看签名
-        Route::get('/storage/{path}', [Jdy2StorageController::class, 'show'])->where('path', '.*');
     }
 }

@@ -45,7 +45,7 @@ final class DealLocks
     /** 确认订单时先查一次，早点告诉买家（真正的占用在 lock） */
     public function assertFree(array $sku): void
     {
-        if (($sku['private_company_id'] ?? null) === null) {
+        if ($sku['private_company_id'] === null) {
             return;
         }
         $q = $this->quoteOf((int) $sku['id']);
@@ -54,27 +54,19 @@ final class DealLocks
         }
     }
 
-    /**
-     * 只认专属规格（private_company_id 不为空）上的报价。R18 / RT3：报价数据指向公开规格时，
-     * 以前 lock / commit 也会占用它，结果所有企业都买不了这个公开规格，付款后还会把别人的报价标成已下单。
-     */
     private function quoteOf(int $skuId): ?object
     {
-        if ($skuId <= 0 || ! DB::table('mkt_skus')->where('id', $skuId)->whereNotNull('private_company_id')->exists()) {
-            return null;
-        }
-
-        return DB::table('mkq_quotes')->where('private_sku_id', $skuId)->first();
+        return $skuId > 0 ? DB::table('mkq_quotes')->where('private_sku_id', $skuId)->first() : null;
     }
 
     private static function used(object $q): MarketException
     {
         $q = DB::table('mkq_quotes')->where('id', $q->id)->first() ?? $q;
-        // R18 / RT3：不带报价号、订单号（出错时可能不是报价的主人在问）；买家在「我的订单」里能找到那张待付款的单子
         $msg = $q->status === 'ACCEPTED' && $q->order_no !== null
-            ? '这份报价已用在一张还没付款的订单上，请到「我的订单」付款或取消那张订单'
+            ? '这份报价已用在订单 '.$q->order_no.' 上，请先付款或取消那张订单'
             : '这份报价已经下过单了，需要再买请重新询价';
 
-        return new MarketException('STATE_CONFLICT', $msg, 409, ['state' => 'QUOTE_ORDERED', 'allowed' => []]);
+        return new MarketException('STATE_CONFLICT', $msg, 409, ['state' => 'QUOTE_ORDERED', 'allowed' => [], 'quote_no' => $q->quote_no,
+            'order_no' => $q->order_no]);
     }
 }

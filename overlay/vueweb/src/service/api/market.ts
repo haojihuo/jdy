@@ -120,7 +120,7 @@ export async function fetchMarketProduct(code: string): Promise<Api.Market.Produ
 
 export async function precheckMarketProduct(code: string, body: { sku_id: number; qty?: number; target?: Api.Market.InstallTarget | null }) {
   const d = await send<Api.Market.Precheck>('post', `/products/${enc(code)}/precheck`, { ...body, target: body.target ?? undefined });
-  return { ok: Boolean(d?.ok), items: arr<Api.Market.PrecheckItem>(d?.items) };
+  return { ok: Boolean(d?.ok), items: arr<Api.Market.PrecheckItem>(d?.items), usage: d?.usage ?? null };
 }
 
 /**
@@ -137,6 +137,7 @@ export async function fetchInstallWizard(
   return {
     ok: Boolean(d.ok ?? true),
     items: arr<Api.Market.PrecheckItem>(d.items),
+    usage: (d.usage as Api.Market.Usage | null | undefined) ?? null,
     wizard: {
       ...w,
       target_kinds: arr<Api.Market.TargetKind>(w.target_kinds),
@@ -184,7 +185,13 @@ export function quoteMarketCheckout(input: Api.Market.CheckoutInput) {
   return send<Api.Market.Quote>('post', '/checkout', input);
 }
 
-export function submitMarketOrder(body: { submit_token: string; invoice?: Api.Market.AnyRec | null; install_now?: boolean }) {
+export function submitMarketOrder(body: {
+  submit_token: string;
+  invoice?: Api.Market.AnyRec | null;
+  install_now?: boolean;
+  /** 付款前勾选的退款规则，服务端按版本存原文 */
+  refund_terms?: { version: string; agreed: true };
+}) {
   return send<Api.Market.SubmitResult>('post', '/orders', body);
 }
 
@@ -394,15 +401,19 @@ export async function downloadMarketTaskExport(taskId: string, fileName?: string
 // 售后（MA AfterSale）
 // =====================================================================================
 
-export async function fetchAfterSales(q: { status?: string; as_no?: string; page?: number; per_page?: number } = {}) {
-  return toPaged<Api.Market.AfterSale>(await get<unknown>('/after-sales', q));
+/** 服务端的 kind 是给旧页面看的写法，真正的类型在 kind_code；这里换好，页面只看 kind */
+const realKind = (r: Api.Market.AfterSale): Api.Market.AfterSale => ({ ...r, kind: r.kind_code ?? r.kind });
+
+export async function fetchAfterSales(q: { status?: string; page?: number; per_page?: number } = {}) {
+  const d = toPaged<Api.Market.AfterSale>(await get<unknown>('/after-sales', q));
+  return { ...d, items: d.items.map(realKind) };
 }
 
-export function fetchAfterSale(id: number) {
-  return get<Api.Market.AfterSale>(`/after-sales/${id}`);
+export async function fetchAfterSale(id: number) {
+  return realKind(await get<Api.Market.AfterSale>(`/after-sales/${id}`));
 }
 
-export function createAfterSale(body: {
+export async function createAfterSale(body: {
   order_no: string;
   kind: Api.Market.AfterSaleKind;
   line_nos?: number[];
@@ -410,11 +421,11 @@ export function createAfterSale(body: {
   evidence?: Api.Market.AnyRec[];
   whole_order?: boolean;
 }) {
-  return send<Api.Market.AfterSale>('post', '/after-sales', body);
+  return realKind(await send<Api.Market.AfterSale>('post', '/after-sales', body));
 }
 
-export function actAfterSale(id: number, act: 'confirm-fixed' | 'not-fixed' | 'escalate' | 'cancel', note?: string) {
-  return send<Api.Market.AfterSale>('post', `/after-sales/${id}/${act}`, { note });
+export async function actAfterSale(id: number, act: 'confirm-fixed' | 'not-fixed' | 'escalate' | 'cancel', note?: string) {
+  return realKind(await send<Api.Market.AfterSale>('post', `/after-sales/${id}/${act}`, { note }));
 }
 
 // =====================================================================================

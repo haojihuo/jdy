@@ -3,7 +3,6 @@
 namespace App\Rbac;
 
 use App\Support\OpsException;
-use App\Support\SelfReview;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,8 +11,7 @@ use Illuminate\Support\Facades\DB;
  *   role.update   修改角色（名称、说明、权限点；基准 = ops_roles.version）
  *   role.delete   删除角色（内置角色不可删；通过时一并收回已授出的）
  *   staff.roles   给员工授 / 收角色（整组替换；基准 = ops_staff.roles_version；SoD block 级冲突要超管带原因强制）
- *   staff.identity 登记 / 更正员工的证件（R18 / S13-2：两人审核按「人」判断；单子里只有摘要和末四位，不存原号）
- * 规则：复核人与提交人必须是不同员工（按 staff_id），而且不是同一个人（按登记的证件；任一方没登记证件就不能复核，引导期例外见 isBootstrapSuperGrant）；不能复核给自己授角色的单；涉及「超级管理员」角色的单只有超级管理员能提交和复核；
+ * 规则：复核人与提交人必须是不同员工（按 staff_id）；不能复核给自己授角色的单；涉及「超级管理员」角色的单只有超级管理员能提交和复核；
  * 同一对象同时只能有一张 pending；基准变了 → STALE_VERSION；超级管理员角色不能改不能删；不能收回最后一位在职超管的超管角色。
  */
 final class RoleChangeService
@@ -133,136 +131,22 @@ final class RoleChangeService
             '调整员工「'.$staff->name.'」的角色', $note);
     }
 
-    /**
-     * R18 / S13-2：给另一位员工登记（或更正）核对过的证件。只有超级管理员能提交，不能给自己提交，提交人自己必须已登记证件且不是这个证件的主人；
-     * 复核要另一位已登记证件、且不是同一个人的超级管理员。同一个证件已登记在另一位没离职的员工名下 → 拒绝（一个人只能有一个员工身份）。
-     *
-     * @param  array<string, mixed>  $actor
-     */
-    public function submitIdentity(array $actor, int $staffId, string $type, string $number, ?string $note): object
-    {
-        if (! $actor['is_super']) {
-            throw new OpsException('SUPER_ONLY', '登记证件只能由超级管理员提交', 403);
-        }
-        $staff = Directory::staff($staffId);
-        if ($staff === null) {
-            throw new OpsException('STAFF_NOT_FOUND', '员工不存在', 404);
-        }
-        if ($staff->status === 'left') {
-            throw new OpsException('STAFF_LEFT', '已离职的员工不能登记', 409);
-        }
-        if ((int) $staff->id === (int) $actor['staff_id']) {
-            throw new OpsException('SELF_FORBIDDEN', '不能给自己登记证件，请另一位超级管理员核对你的证件后登记', 409);
-        }
-        $mine = Identity::digestOf((int) $actor['staff_id']);
-        if ($mine === null) {
-            throw new OpsException('STAFF_IDENTITY_MISSING', '你自己还没有登记证件，不能给别人登记', 409);
-        }
-        $id = Identity::make($type, $number);
-        if (hash_equals($mine, $id['digest'])) {
-            throw new OpsException('SELF_FORBIDDEN', '这是你自己的证件：同一个人只能有一个员工身份', 409);
-        }
-        if (($staff->identity_digest ?? null) !== null && hash_equals((string) $staff->identity_digest, $id['digest'])) {
-            throw new OpsException('NO_CHANGE', '和已登记的证件相同', 422);
-        }
-        Identity::assertFree($id['digest'], (int) $staff->id);
-        $payload = ['digest' => $id['digest'], 'hint' => $id['hint'], 'type' => $id['type'], 'before_hint' => $staff->identity_hint ?? null];
-
-        return $this->insert($actor, 'staff.identity', 'staff', (int) $staff->id, 'identity:'.$staff->id, $payload, null,
-            (($staff->identity_digest ?? null) === null ? '登记' : '更正').'员工「'.$staff->name.'」的证件', $note);
-    }
-
-    /**
-     * FD8 F2（E10 P1-4）：「首位超管引导」。全平台只有一位在职超级管理员、且这张单就是他提交的「授予超级管理员」时，
-     * 按常规规则没有任何人能复核（复核超管单要另一位超管），界面上永远产生不了第二位超管，只能直改数据库。
-     * 这种单子放宽为：任何一位**另外的**在职员工（可以是被授予人本人），开启二次验证并完成验证后即可确认。
-     * 「同一人不能自审」不变：提交人（那位唯一的超管）仍不能自己通过；提交本身照旧要超管 + 二次验证。
-     * 一旦有了第二位在职超管，这条放宽自动失效，回到「只能由另一位超管复核」。
-     */
-    public function isBootstrapSuperGrant(object $c): bool
-    {
-        if ($c->kind !== 'staff.roles' || $c->status !== 'pending') {
-            return false;
-        }
-        $super = Directory::superRoleId();
-        $p = (array) json_decode((string) $c->payload, true);
-        $before = array_map('intval', (array) ($p['before_role_ids'] ?? []));
-        $after = array_map('intval', (array) ($p['role_ids'] ?? []));
-        if ($super <= 0 || in_array($super, $before, true) || ! in_array($super, $after, true)) {
-            return false;
-        }
-        $requester = (int) ($c->requested_by_staff_id ?? 0);
-        $rs = $requester > 0 ? Directory::staff($requester) : null;
-
-        return $rs !== null && Directory::inactiveReason($rs) === null && Directory::holdsSuper($requester)
-            && Directory::activeSuperCount() === 1;
-    }
-
-    /** 引导期还没确认的「授予超级管理员」单数（/ops/me 给前端提示用） */
-    public function pendingBootstrapCount(): int
-    {
-        if (Directory::activeSuperCount() !== 1) {
-            return 0;
-        }
-
-        return DB::table('ops_role_changes')->where('status', 'pending')->where('kind', 'staff.roles')->get()
-            ->filter(fn ($c) => $this->isBootstrapSuperGrant($c))->count();
-    }
-
     /** @param array<string, mixed> $actor */
     public function approve(array $actor, int $id, ?string $note): object
     {
         return DB::transaction(function () use ($actor, $id, $note) {
             $c = $this->lockPending($id);
-            if ($this->sameStaff($c, $actor) && ! $this->selfReviewOpen($c)) {
+            if ($this->sameStaff($c, $actor)) {
                 throw new OpsException('TWO_PERSON_REQUIRED', '不能复核自己提交的，请另一位员工复核', 403);
             }
-            if ((int) ($c->requested_by_staff_id ?? 0) <= 0 && ! $this->selfReviewOpen($c)) { // RT1：只记了账号的旧单子认不出提交人，不能按账号放行
-                throw new OpsException('REQUESTER_NOT_REGISTERED', '这张单没有记下提交人的员工身份，不能通过，请拒绝后由已登记的员工重新提交', 409);
-            }
             $p = json_decode((string) $c->payload, true);
-            if (! $this->selfReviewOpen($c) && ! $this->isBootstrapSuperGrant($c)) {
-                $this->assertDifferentPeople($c, $actor); // R18 / S13-2：按人判断，任一方没登记证件就不能通过
-            }
-            if ($c->kind === 'staff.identity') {
-                if (! $actor['is_super']) {
-                    throw new OpsException('SUPER_ONLY', '登记证件的单子只能由另一位超级管理员复核', 403);
-                }
-                $staff = DB::table('ops_staff')->where('id', $c->subject_id)->lockForUpdate()->first();
-                if ($staff === null || $staff->status === 'left') {
-                    throw new OpsException('STALE_VERSION', '员工已不存在或已离职，请拒绝这张单', 409);
-                }
-                if ((int) $staff->id === (int) $actor['staff_id']) {
-                    throw new OpsException('SELF_GRANT_FORBIDDEN', '不能复核给自己登记证件的单子', 403);
-                }
-                $mine = Identity::digestOf((int) $actor['staff_id']);
-                if ($mine !== null && hash_equals($mine, (string) $p['digest'])) {
-                    throw new OpsException('TWO_PERSON_REQUIRED', '这是你自己的证件，不能复核', 403);
-                }
-                Identity::assertFree((string) $p['digest'], (int) $staff->id);
-                // R18 第二包补丁：换下来的证件留在历史里（不能再给别人；对照表 past 仍算这个人的）
-                if (($staff->identity_digest ?? null) !== null && ! hash_equals((string) $staff->identity_digest, (string) $p['digest'])) {
-                    Identity::retire((int) $staff->id, (string) $staff->identity_digest, $staff->identity_hint ?? null, (int) $c->id);
-                }
-                DB::table('ops_staff')->where('id', $staff->id)->update(['identity_digest' => $p['digest'], 'identity_hint' => $p['hint'],
-                    'identity_set_by' => $c->requested_by_staff_id, 'identity_approved_by' => $actor['staff_id'], 'identity_change_id' => $c->id,
-                    'identity_via' => 'review', 'identity_set_at' => now(), 'updated_at' => now()]);
-                $this->close($c, 'approved', $actor, $note);
-                StaffMap::write();
-
-                return $this->find($id);
-            }
             if ($c->kind === 'staff.roles') {
-                $bootstrap = $this->isBootstrapSuperGrant($c);
-                if ($bootstrap && ! $actor['totp_enabled']) {
-                    throw new OpsException('OPS_STEP_UP_REQUIRED', '确认授予超级管理员之前，请先在「我的二次验证」开启二次验证', 428, ['totp_enabled' => false]);
-                }
-                if (! $bootstrap && (int) $c->subject_id === (int) $actor['staff_id']) {
+                if ((int) $c->subject_id === (int) $actor['staff_id']) {
                     throw new OpsException('SELF_GRANT_FORBIDDEN', '不能复核给自己调整角色的单子', 403);
                 }
                 $super = Directory::superRoleId();
                 $touchesSuper = in_array($super, $p['before_role_ids'], true) !== in_array($super, $p['role_ids'], true);
-                if ($touchesSuper && ! $actor['is_super'] && ! $bootstrap) {
+                if ($touchesSuper && ! $actor['is_super']) {
                     throw new OpsException('SUPER_ONLY', '涉及「超级管理员」的单子只能由另一位超级管理员复核', 403);
                 }
                 $staff = DB::table('ops_staff')->where('id', $c->subject_id)->lockForUpdate()->first();
@@ -343,7 +227,7 @@ final class RoleChangeService
 
         return DB::transaction(function () use ($actor, $id, $reason) {
             $c = $this->lockPending($id);
-            if ($this->sameStaff($c, $actor) && ! $this->selfReviewOpen($c)) {
+            if ($this->sameStaff($c, $actor)) {
                 throw new OpsException('TWO_PERSON_REQUIRED', '不能复核自己提交的；不想要了请撤回', 403);
             }
             $this->close($c, 'rejected', $actor, $reason);
@@ -385,20 +269,15 @@ final class RoleChangeService
     public function present(object $c, ?array $actor): array
     {
         $p = (array) json_decode((string) $c->payload, true);
-        $self = $actor !== null && $this->sameStaff($c, $actor);
+        $mine = $actor !== null && $this->sameStaff($c, $actor);
         $pending = $c->status === 'pending';
-        // 放开期内按「不是自己的」给前端：共用的审核卡片对 requested_by_me 一律不给通过按钮
-        $waived = $self && $pending && $this->selfReviewOpen($c);
-        $mine = $self && ! $waived;
-        $canReview = $actor !== null && $actor['active'] && ($actor['is_super'] || in_array('ops:system:role:approve', $actor['perms'], true));
-        $bootstrap = $pending && $this->isBootstrapSuperGrant($c);
 
         return [
             'id' => (int) $c->id,
             'kind' => (string) $c->kind,
             'status' => (string) $c->status,
             'title' => (string) $c->title,
-            'summary' => ($waived ? SelfReview::notice() : '').$this->summary($c, $p),
+            'summary' => $this->summary($c, $p),
             'effect' => $this->effect($c),
             'subject' => ['type' => (string) $c->subject_type, 'id' => $c->subject_id === null ? null : (string) $c->subject_id, 'label' => $this->subjectLabel($c, $p)],
             'note' => $c->note,
@@ -407,7 +286,6 @@ final class RoleChangeService
             'requested_by_name' => $c->requested_by_name,
             'requested_at' => Directory::iso($c->created_at),
             'requested_by_me' => $mine,
-            'self_review_waived' => $waived,
             'reviewed_by' => $c->reviewed_by === null ? null : (int) $c->reviewed_by,
             'reviewed_by_staff_id' => $c->reviewed_by_staff_id === null ? null : (int) $c->reviewed_by_staff_id,
             'reviewed_by_name' => $c->reviewed_by_name,
@@ -415,11 +293,11 @@ final class RoleChangeService
             'review_note' => $c->review_note,
             'diff' => $pending ? $this->diff($c, $p) : $this->historyDiff($c, $p),
             'actions' => [
-                'approve' => $pending && ! $mine && ($canReview || ($bootstrap && $actor !== null && $actor['active'])),
-                'reject' => $pending && ! $mine && ($canReview || ($bootstrap && $actor !== null && $actor['active'])),
+                'approve' => $pending && ! $mine && $actor !== null && $actor['active'] && ($actor['is_super'] || in_array('ops:system:role:approve', $actor['perms'], true)),
+                'reject' => $pending && ! $mine && $actor !== null && $actor['active'] && ($actor['is_super'] || in_array('ops:system:role:approve', $actor['perms'], true)),
                 'withdraw' => $pending && $mine,
             ],
-            'meta' => ['sod' => $p['sod'] ?? [], 'sod_override_reason' => $p['sod_override_reason'] ?? null, 'bootstrap_super_grant' => $bootstrap],
+            'meta' => ['sod' => $p['sod'] ?? [], 'sod_override_reason' => $p['sod_override_reason'] ?? null],
         ];
     }
 
@@ -469,28 +347,6 @@ final class RoleChangeService
     }
 
     /** 同一员工（按 staff_id；老单子没有 staff_id 时按 user_id，兼容） @param array<string, mixed> $actor */
-    /** 只放开员工角色调整；角色本身的新建 / 修改 / 删除仍要另一位员工复核 */
-    private function selfReviewOpen(object $c): bool
-    {
-        return $c->kind === 'staff.roles' && SelfReview::until() !== null;
-    }
-
-    /** 提交人和复核人都登记了证件，而且不是同一个人 @param array<string, mixed> $actor */
-    private function assertDifferentPeople(object $c, array $actor): void
-    {
-        $mine = Identity::digestOf((int) $actor['staff_id']);
-        if ($mine === null) {
-            throw new OpsException('STAFF_IDENTITY_MISSING', '你还没有登记证件，不能复核。请另一位超级管理员核对你的证件后登记', 409);
-        }
-        $theirs = Identity::digestOf((int) ($c->requested_by_staff_id ?? 0));
-        if ($theirs === null) {
-            throw new OpsException('REQUESTER_IDENTITY_MISSING', '提交人还没有登记证件，这张单不能通过。请先给提交人登记证件，或者拒绝后由已登记的员工重新提交', 409);
-        }
-        if (hash_equals($mine, $theirs) || Identity::samePerson((int) $actor['staff_id'], (int) $c->requested_by_staff_id)) {
-            throw new OpsException('TWO_PERSON_REQUIRED', '你和提交人是同一个人（证件相同，或用的是对方以前登记过的证件），请另一位员工复核', 403);
-        }
-    }
-
     private function sameStaff(object $c, array $actor): bool
     {
         if ($c->requested_by_staff_id !== null && (int) $c->requested_by_staff_id > 0) {
@@ -579,7 +435,6 @@ final class RoleChangeService
         return match ($c->kind) {
             'role.create' => '权限点 '.count($p['permissions'] ?? []).' 个',
             'role.delete' => '已授出 '.DB::table('ops_staff_roles')->where('role_id', $c->subject_id)->count().' 人，通过后一并收回',
-            'staff.identity' => (($p['before_hint'] ?? null) !== null ? $p['before_hint'].' → ' : '').($p['hint'] ?? ''),
             'staff.roles' => '角色 '.count($p['before_role_ids'] ?? []).' → '.count($p['role_ids'] ?? []).' 个'
                 .(($p['sod'] ?? []) !== [] ? '；职责分离提示 '.count($p['sod']).' 条' : '')
                 .(! empty($p['sod_override_reason']) ? '（超管强制：'.$p['sod_override_reason'].'）' : ''),
@@ -593,7 +448,6 @@ final class RoleChangeService
             'role.create' => '通过后新建角色，之后可以授给员工。',
             'role.delete' => '通过后删除角色，持有它的员工立即失去其中的权限点（网关最长 30 秒后生效）。',
             'staff.roles' => '通过后立即替换这位员工的全部角色（网关最长 30 秒后生效）。',
-            'staff.identity' => '通过后这位员工可以参加两人审核；和他证件相同的员工不能和他凑成两个人（各服务约 1 分钟后生效）。复核前请当面核对证件。',
             default => '通过后立即生效：持有这个角色的员工权限随之变化（网关最长 30 秒后生效）。',
         };
     }
@@ -625,8 +479,6 @@ final class RoleChangeService
                 return $out;
             case 'role.delete':
                 return [['key' => 'role', 'label' => '角色', 'kind' => 'value', 'before' => $p['name'] ?? null, 'after' => null]];
-            case 'staff.identity':
-                return [['key' => 'identity', 'label' => '证件', 'kind' => 'value', 'before' => $p['before_hint'] ?? null, 'after' => $p['hint'] ?? null]];
             default:
                 return [['key' => 'roles', 'label' => '角色', 'kind' => 'list', 'before' => $names($p['before_role_ids'] ?? []), 'after' => $names($p['role_ids'] ?? [])]];
         }
@@ -638,7 +490,6 @@ final class RoleChangeService
         return match ($c->kind) {
             'role.create' => [['key' => 'permissions', 'label' => '权限点', 'kind' => 'list', 'before' => [], 'after' => $p['permissions'] ?? []]],
             'staff.roles' => $this->diff($c, $p),
-            'staff.identity' => $this->diff($c, $p),
             default => [],
         };
     }

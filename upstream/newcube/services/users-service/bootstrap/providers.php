@@ -9,4 +9,5 @@ return [
     App\Providers\Jdy2IdentityServiceProvider::class, // jdy2-audit: identity provider
     App\Providers\Jdy2DelegationServiceProvider::class, // jdy2-partner-F: users delegation provider
     App\Providers\BridgeTokenServiceProvider::class,
+    App\Providers\Jdy2ReleaseExportServiceProvider::class, // 整包导出：短信验证（契约 67 §18.9）
 ];

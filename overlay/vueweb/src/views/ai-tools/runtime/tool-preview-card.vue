@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { ElButton, ElCheckbox, ElDialog, ElInput, ElInputNumber, ElOption, ElSelect, ElTag, ElTooltip } from 'element-plus';
-import type { AiParamType, AiToolRunResult } from '@/service/api/ai-tools';
+import type { AiParamType, AiToolCheck, AiToolRunResult } from '@/service/api/ai-tools';
 import { type ConvertedTable, displayValue } from '../shared/binding';
+import { checkText, checkTone, engineName, looksRight } from '../shared/checks';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 识别结果对照卡：左边现在填的、右边 AI 给的，逐项勾选后写入。
@@ -18,6 +20,8 @@ export interface PreviewRow {
   value: unknown;
   display: string;
   confidence: number;
+  /** 这一项的检查结论（校验通过 / 请核对 / 有疑点 / 没认出）；没有就看把握度 */
+  check?: AiToolCheck | null;
   blocked?: string;
   /** 写入模式是「只填空」且当前已有值 → 会被跳过 */
   willSkip?: boolean;
@@ -41,6 +45,8 @@ const props = defineProps<{
   title: string;
   rows: PreviewRow[];
   result: AiToolRunResult | null;
+  /** 处理方式：写「平台证照识别」这类说法用 */
+  mode?: string;
   applying?: boolean;
 }>();
 
@@ -63,7 +69,7 @@ watch(
     if (!visible) return;
     const next: Record<string, boolean> = {};
     for (const r of rows) {
-      next[r.key] = r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip && !r.judgement && r.confidence >= 0.6;
+      next[r.key] = r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip && !r.judgement && looksRight(r.check, r.confidence);
     }
     checked.value = next;
     edits.value = {};
@@ -126,7 +132,7 @@ function isEdited(key: string): boolean {
 /** 改过的行即使原来「不能写 / 没识别出来」也允许勾（调用方会按新值重新换算） */
 function selectable(r: PreviewRow): boolean {
   if (isEdited(r.key)) return !r.willSkip;
-  return r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip;
+  return r.value !== null && r.value !== undefined && !r.blocked && !r.willSkip && r.check?.level !== 'missing';
 }
 
 const selectedKeys = computed(() => props.rows.filter((r) => checked.value[r.key]).map((r) => r.key));
@@ -247,7 +253,7 @@ function apply() {
     @update:model-value="(v: boolean) => (v ? emit('update:visible', true) : onClose())"
   >
     <div class="ai-tool-preview__meta" v-if="result">
-      <span>模型 {{ result.model }}</span>
+      <span>{{ extName.enabled ? engineName(mode) : `模型 ${result.model}` }}</span>
       <span>·</span>
       <span>{{ (result.duration_ms / 1000).toFixed(1) }} 秒</span>
       <span>·</span>
@@ -272,7 +278,7 @@ function apply() {
           <th style="width: 150px">字段</th>
           <th style="width: 150px">当前值</th>
           <th>AI 识别结果</th>
-          <th style="width: 80px">把握</th>
+          <th :style="{ width: rows.some((r) => r.check) ? '132px' : '80px' }">{{ rows.some((r) => r.check) ? '检查' : '把握' }}</th>
           <th style="width: 56px"></th>
         </tr>
       </thead>
@@ -363,7 +369,8 @@ function apply() {
             <div v-if="row.evidence" class="ai-tool-preview__evidence">{{ row.origin === 'rule' ? '按规则算出' : '依据' }}：{{ row.evidence }}</div>
           </td>
           <td>
-            <ElTag size="small" :type="confidenceType(row.confidence)" effect="light">{{ confidenceText(row.confidence) }}</ElTag>
+            <ElTag v-if="row.check" size="small" :type="checkTone(row.check)" effect="light" class="ai-tool-preview__check">{{ checkText(row.check) }}</ElTag>
+            <ElTag v-else size="small" :type="confidenceType(row.confidence)" effect="light">{{ confidenceText(row.confidence) }}</ElTag>
           </td>
           <td class="ai-tool-preview__ops">
             <template v-if="!row.willSkip && !row.table">
@@ -430,6 +437,13 @@ function apply() {
 </template>
 
 <style scoped lang="scss">
+.ai-tool-preview__check {
+  height: auto;
+  min-height: 20px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
 .ai-tool-preview__meta {
   display: flex;
   flex-wrap: wrap;

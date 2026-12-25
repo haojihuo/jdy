@@ -83,9 +83,13 @@ final class TurnStream
     /** 没打开深度思考时，模型写的「我在想什么」一次只留一两句、整个回合也有上限 */
     private const BRIEF_SENTENCES = 2;
 
+    /** 软上限：到了就不再开新的一句，已经开始的那句说完 */
     private const BRIEF_CHARS = 120;
 
     private const BRIEF_TURN_CHARS = 360;
+
+    /** 硬上限：一句话实在太长，退到最近的逗号处用句号收尾 */
+    private const BRIEF_HARD_CHARS = 300;
 
     /** 心跳超过这个间隔没动，就当跑回合的进程已经死了 */
     public const STALE_AFTER_SECONDS = 10 * 60;
@@ -147,9 +151,19 @@ final class TurnStream
      * F5（HK5 H2）：没开深度思考时，模型写在结果开头的那段先按句攒着，凑够一句再过 ReasoningRelay::briefAllowed，
      * 整句放或整句丢（「他想在驾驶舱上加一张…我直接改就行」这类不放）。
      *
-     * @var array<string, array{text: string, scope: ?string, label: ?string}>
+     * @var array<string, array{text: string, scope: ?string, label: ?string, whole?: true}>
      */
     private array $briefHold = [];
+
+    /**
+     * 简述里已经过关、但整句还没说完的部分（分号隔开的长句）：凑齐一整句才放，界面上不会留半句。
+     *
+     * @var array<string, string>
+     */
+    private array $briefOpen = [];
+
+    /** @var array<string, true> 这一句太长、已经收尾，剩下的到句号为止都不要 */
+    private array $briefSkip = [];
 
     /** @var array<string, array<string, mixed>> 这一回合出过场的专家（expert_id + scope 认同一条），随状态行落库 */
     private array $agents = [];
@@ -456,6 +470,12 @@ final class TurnStream
     /** F5（HK5 H2）：按句攒，凑够一句再判断 */
     private function holdBrief(string $scopeKey, ?string $scope, ?string $scopeLabel, string $text): void
     {
+        if (ModelScope::deepThink() === false) {
+            $this->holdSentences($scopeKey, $scope, $scopeLabel, $text);
+
+            return;
+        }
+
         $hold = $this->briefHold[$scopeKey] ?? ['text' => '', 'scope' => $scope, 'label' => $scopeLabel];
         $hold['text'] .= $text;
         $hold['label'] = $scopeLabel ?? $hold['label'];
@@ -473,10 +493,103 @@ final class TurnStream
         $this->briefHold[$scopeKey] = $hold;
     }
 
+    /**
+     * 没开深度思考：一次放一整句。怎么分块流进来都一样 —— 句号后面还要再看到一个字才算说完
+     * （后引号、连着的标点归上一句），太长的一句在固定的字数处收尾，不看这一块来了多少字。
+     */
+    private function holdSentences(string $scopeKey, ?string $scope, ?string $scopeLabel, string $text): void
+    {
+        // whole：收尾时（已经出了 ModelScope）还认得这段要按整句放
+        $hold = $this->briefHold[$scopeKey] ?? ['text' => '', 'scope' => $scope, 'label' => $scopeLabel, 'whole' => true];
+        $hold['text'] .= $text;
+        $hold['label'] = $scopeLabel ?? $hold['label'];
+
+        while (true) {
+            $ended = preg_match('/^(.*?(?:[。！？；!?]++[”」』）]*+|\n++))(?=.)/su', $hold['text'], $m) === 1;
+            $piece = $ended ? $m[1] : $hold['text'];
+            if ($ended) {
+                $hold['text'] = substr($hold['text'], strlen($piece));
+            } elseif (mb_strlen($piece) <= self::BRIEF_HARD_CHARS || preg_match('/(?:[。！？；!?][”」』）]*|\n)$/u', $piece) === 1) {
+                break;
+            } else {
+                // 三百字还没说完一句：先收尾，剩下的到句号为止都不要
+                $hold['text'] = '';
+            }
+            $this->releaseSentence($scopeKey, $hold['scope'], $hold['label'], $piece);
+            if (! $ended) {
+                $this->briefSkip[$scopeKey] = true;
+            }
+        }
+
+        $this->briefHold[$scopeKey] = $hold;
+    }
+
+    private function releaseSentence(string $scopeKey, ?string $scope, ?string $scopeLabel, string $piece): void
+    {
+        $over = preg_match('/(?:[。！？!?][”」』）]*|\n)$/u', $piece) === 1;
+        if (isset($this->briefSkip[$scopeKey])) {
+            if ($over) {
+                unset($this->briefSkip[$scopeKey]);
+            }
+
+            return;
+        }
+
+        $long = mb_strlen($piece) > self::BRIEF_HARD_CHARS;
+        $text = $long ? mb_substr($piece, 0, self::BRIEF_HARD_CHARS + 1) : $piece;
+        $text = trim($text) !== '' && ReasoningRelay::briefAllowed($text) ? ReasoningRelay::plainWords(ltrim($text, "\n")) : '';
+        $this->briefOpen[$scopeKey] = ($this->briefOpen[$scopeKey] ?? '').$text;
+
+        if ($over || $long) {
+            $this->closeSentence($scopeKey, $scope, $scopeLabel);
+        }
+    }
+
+    /** 一整句齐了：没超软上限就放，太长的退到逗号处；这一回合同一范围里说过的不再说 */
+    private function closeSentence(string $scopeKey, ?string $scope, ?string $scopeLabel): void
+    {
+        $text = $this->briefOpen[$scopeKey] ?? '';
+        unset($this->briefOpen[$scopeKey]);
+        $used = $this->brief[$scopeKey] ?? ['chars' => 0, 'sentences' => 0];
+        if (trim($text) === '' || $used['sentences'] >= self::BRIEF_SENTENCES || $used['chars'] >= self::BRIEF_CHARS || $this->briefChars >= self::BRIEF_TURN_CHARS) {
+            return;
+        }
+
+        $text = self::endSentence($text, self::BRIEF_HARD_CHARS - $used['chars']);
+        $key = self::paragraphKey($text);
+        if (mb_strlen($key) >= 8) {
+            if (isset($this->saidSentences[$scopeKey][$key])) {
+                return;
+            }
+            $this->saidSentences[$scopeKey][$key] = true;
+        }
+
+        $used['chars'] += mb_strlen($text);
+        $used['sentences']++;
+        $this->briefChars += mb_strlen($text);
+        $this->brief[$scopeKey] = $used;
+        $this->pushThinking($text, $scope, $scopeLabel);
+    }
+
+    /** 不超过 $max 字的完整一句：超了就退到最近的逗号（没有逗号就在上限处），末尾一定是收句的标点 */
+    public static function endSentence(string $text, int $max): string
+    {
+        if (mb_strlen($text) > $max) {
+            $text = mb_substr($text, 0, max(1, $max - 1));
+            if (preg_match('/^(.{4,})[，、；：,;:][^，、；：,;:]*$/su', $text, $m) === 1) {
+                $text = $m[1];
+            }
+        }
+        if (preg_match('/[。！？!?][”」』）]*\s*$|\n$/u', $text) === 1) {
+            return $text;
+        }
+
+        return preg_replace('/[，、；：,;:…\s]+$/u', '', $text).'。';
+    }
+
     private function releaseBrief(string $scopeKey, ?string $scope, ?string $scopeLabel, string $sentence): void
     {
-        $brief = ModelScope::deepThink() === false;
-        if (trim($sentence) === '' || ! ($brief ? ReasoningRelay::briefAllowed($sentence) : ReasoningRelay::notMusing($sentence))) {
+        if (trim($sentence) === '' || ! ReasoningRelay::notMusing($sentence)) {
             return;
         }
 
@@ -489,13 +602,17 @@ final class TurnStream
             }
             $this->saidSentences[$scopeKey][$key] = true;
         }
-        $this->pushThinking($brief ? $this->briefly($scopeKey, $text) : $text, $scope, $scopeLabel);
+        $this->pushThinking($text, $scope, $scopeLabel);
     }
 
-    /** 一次调用说完了（或要发别的事件了）：没有句号的最后半句也判断掉 */
-    private function settleBrief(): void
+    /**
+     * 一次调用说完了：没有句号的最后半句也判断掉。
+     *
+     * @param  bool  $all  false = 只是中途要发别的事件：没开深度思考时，还没说完的半句接着攒
+     */
+    private function settleBrief(bool $all = true, ?string $only = null): void
     {
-        if ($this->briefHold === []) {
+        if ($this->briefHold === [] && $this->briefOpen === []) {
             return;
         }
 
@@ -503,8 +620,29 @@ final class TurnStream
         $this->briefHold = [];
 
         foreach ($holds as $scopeKey => $hold) {
-            if (trim($hold['text']) !== '') {
-                $this->releaseBrief((string) $scopeKey, $hold['scope'], $hold['label'], $hold['text']);
+            if (! isset($hold['whole'])) {
+                if (trim($hold['text']) !== '') {
+                    $this->releaseBrief((string) $scopeKey, $hold['scope'], $hold['label'], $hold['text']);
+                }
+
+                continue;
+            }
+            if ($only !== null && (string) $scopeKey !== $only) {
+                $this->briefHold[$scopeKey] = $hold;
+
+                continue;
+            }
+            if (! $all && preg_match('/[。！？!?][”」』）]*$|\n$/u', $hold['text']) !== 1) {
+                $this->briefHold[$scopeKey] = $hold;
+
+                continue;
+            }
+            if ($hold['text'] !== '') {
+                $this->releaseSentence((string) $scopeKey, $hold['scope'], $hold['label'], $hold['text']);
+            }
+            if ($all) {
+                $this->closeSentence((string) $scopeKey, $hold['scope'], $hold['label']);
+                unset($this->briefSkip[$scopeKey]);
             }
         }
     }
@@ -544,31 +682,6 @@ final class TurnStream
         if (($this->thinking[$scope ?? ''] ?? '') !== '') {
             $this->breakBefore[$scope ?? ''] = true;
         }
-    }
-
-    private function briefly(string $scopeKey, string $text): string
-    {
-        $used = $this->brief[$scopeKey] ?? ['chars' => 0, 'sentences' => 0];
-        $out = '';
-
-        foreach (mb_str_split($text) as $char) {
-            if ($used['sentences'] >= self::BRIEF_SENTENCES || $used['chars'] >= self::BRIEF_CHARS || $this->briefChars >= self::BRIEF_TURN_CHARS) {
-                break;
-            }
-            $out .= $char;
-            $used['chars']++;
-            $this->briefChars++;
-
-            if ($used['chars'] > 1 && in_array($char, ['。', '！', '？', "\n"], true)) {
-                $used['sentences']++;
-            } elseif ($used['chars'] >= self::BRIEF_CHARS || $this->briefChars >= self::BRIEF_TURN_CHARS) {
-                $out .= '…';
-            }
-        }
-
-        $this->brief[$scopeKey] = $used;
-
-        return $out;
     }
 
     private function pushThinking(string $text, ?string $scope, ?string $scopeLabel): void
@@ -830,11 +943,15 @@ final class TurnStream
         $this->close(self::FAILED, $reason);
     }
 
-    /** 把攒着的增量写出去。模型流很快时每 300ms 一行，很慢时每个 chunk 一行 */
-    public function flush(): void
+    /**
+     * 把攒着的增量写出去。模型流很快时每 300ms 一行，很慢时每个 chunk 一行。
+     *
+     * @param  string|null  $scope  几个模块同时生成时只收这一个的尾巴，别把其他模块正说着的半句当成说完了
+     */
+    public function flush(?string $scope = null): void
     {
         // F5（HK5 H2）：调用方在一次模型调用说完、或要发别的事件时才 flush，攒着的半句这时判断掉
-        $this->settleBrief();
+        $this->settleBrief(true, $scope);
         $this->writePending();
     }
 
@@ -910,7 +1027,8 @@ final class TurnStream
     private function emit(string $event, array $payload): void
     {
         // 非增量事件之前，先把攒着的增量写掉，顺序才不会乱
-        $this->flush();
+        $this->settleBrief(false);
+        $this->writePending();
 
         $row = AiGenTurnEvent::query()->create([
             'session_id' => $this->session->id,

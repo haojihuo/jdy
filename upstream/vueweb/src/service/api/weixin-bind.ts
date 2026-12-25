@@ -115,7 +115,7 @@ function problemFromStatus(status: number): BindProblem {
     return new BindProblem({
       status,
       message: '您没有绑定公众号的权限',
-      action: '请让企业管理员来操作，或请他给您开通「微信服务」权限。',
+      action: '请让企业管理员来操作，或请他给您开通「手机端入口」权限。',
     });
   }
   if (status === 429) {

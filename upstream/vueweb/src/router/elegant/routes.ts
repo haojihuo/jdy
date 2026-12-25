@@ -1441,6 +1441,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'platform-manage_market-operation',
+        path: '/platform-manage/market-operation',
+        component: 'view.platform-manage_market-operation',
+        meta: {
+          title: 'platform-manage_market-operation',
+          i18nKey: 'route.platform-manage_market-operation'
+        }
+      },
+      {
         name: 'platform-manage_market-orders',
         path: '/platform-manage/market-orders',
         component: 'view.platform-manage_market-orders',
@@ -1513,6 +1522,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         }
       },
       {
+        name: 'platform-manage_market-settings',
+        path: '/platform-manage/market-settings',
+        component: 'view.platform-manage_market-settings',
+        meta: {
+          title: 'platform-manage_market-settings',
+          i18nKey: 'route.platform-manage_market-settings'
+        }
+      },
+      {
         name: 'platform-manage_market-slots',
         path: '/platform-manage/market-slots',
         component: 'view.platform-manage_market-slots',
@@ -1528,6 +1546,24 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'platform-manage_market-supervision',
           i18nKey: 'route.platform-manage_market-supervision'
+        }
+      },
+      {
+        name: 'platform-manage_market-todo',
+        path: '/platform-manage/market-todo',
+        component: 'view.platform-manage_market-todo',
+        meta: {
+          title: 'platform-manage_market-todo',
+          i18nKey: 'route.platform-manage_market-todo'
+        }
+      },
+      {
+        name: 'platform-manage_market-trade',
+        path: '/platform-manage/market-trade',
+        component: 'view.platform-manage_market-trade',
+        meta: {
+          title: 'platform-manage_market-trade',
+          i18nKey: 'route.platform-manage_market-trade'
         }
       },
       {
@@ -1907,6 +1943,15 @@ export const generatedRoutes: GeneratedRoute[] = [
           title: 'platform-manage_sys-website',
           i18nKey: 'route.platform-manage_sys-website'
         }
+      },
+      {
+        name: 'platform-manage_system-trash',
+        path: '/platform-manage/system-trash',
+        component: 'view.platform-manage_system-trash',
+        meta: {
+          title: 'platform-manage_system-trash',
+          i18nKey: 'route.platform-manage_system-trash'
+        }
       }
     ]
   },
@@ -2186,6 +2231,15 @@ export const generatedRoutes: GeneratedRoute[] = [
         meta: {
           title: 'website_delegate',
           i18nKey: 'route.website_delegate'
+        }
+      },
+      {
+        name: 'website_domain',
+        path: '/website/domain',
+        component: 'view.website_domain',
+        meta: {
+          title: 'website_domain',
+          i18nKey: 'route.website_domain'
         }
       },
       {

@@ -258,6 +258,7 @@ final class ImportService
                 return ['result' => 'failed', 'errors' => [['field' => null, 'label' => '', 'message' => '要更新的记录已不存在']]];
             }
             try {
+                \App\Jdy2\GuardedInstanceWrite::see(request(), $id, null, $before); // jdy2-auto: guarded write —— 规则是按这份内容查的
                 $detail = app(FormInstanceService::class)->updateInstance(
                     $this->ctx->companyId, $this->ctx->definitionId, $id, $values, null, null,
                     $this->ctx->headerSystemId, $this->ctx->access, $this->ctx->userId, (string) ($idx->updated_at ?? '')

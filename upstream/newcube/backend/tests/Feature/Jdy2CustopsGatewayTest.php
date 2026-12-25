@@ -208,9 +208,9 @@ class Jdy2CustopsGatewayTest extends TestCase
         foreach (['企业超级管理员', '管理员'] as $who) {
             GatewayIdentity::flushMemo();
             $out = $mw->handle($this->menuRequest(1, $who), fn () => new JsonResponse(['menus' => $menus]))->getData(true)['menus'];
-            $this->assertSame(['platform-manage_customer-manage', 'platform-manage_customer-center'], array_column($out[1]['children'], 'routeKey'));
+            $this->assertSame(['platform-manage_customer-manage', 'platform-manage_customer-center', 'platform-manage_data-release', 'platform-manage_system-trash'], array_column($out[1]['children'], 'routeKey'));
             $again = $mw->handle($this->menuRequest(1, $who), fn () => new JsonResponse(['menus' => $out]))->getData(true)['menus'];
-            $this->assertCount(2, $again[1]['children'], '再过一遍不重复');
+            $this->assertCount(4, $again[1]['children'], '再过一遍不重复');
         }
         GatewayIdentity::flushMemo();
         $this->assertSame($menus, $mw->handle($this->menuRequest(1, '企业成员'), fn () => new JsonResponse(['menus' => $menus]))->getData(true)['menus']);
@@ -232,7 +232,7 @@ class Jdy2CustopsGatewayTest extends TestCase
         $pm = Jdy2PlatformMenuGrouper::group($out, $conf)[0]['children'];
         $g = array_values(array_filter($pm, fn ($n) => ($n['routeKey'] ?? '') === 'platform-manage_g-customer'));
         $this->assertCount(1, $g);
-        $this->assertSame(['platform-manage_customer-center', 'platform-manage_customer-manage', 'platform-manage_contract-list'], array_column($g[0]['children'], 'routeKey'));
+        $this->assertSame(['platform-manage_customer-center', 'platform-manage_data-release', 'platform-manage_customer-manage', 'platform-manage_system-trash', 'platform-manage_contract-list'], array_column($g[0]['children'], 'routeKey'));
         $this->assertEmpty(array_filter($pm, fn ($n) => ($n['routeKey'] ?? '') === 'platform-manage_g-other'));
     }
 

@@ -178,12 +178,16 @@ class MarketInstanceStore
         if ($set === []) {
             return;
         }
-        $this->withTenant($companyId, function (string $conn, string $dbName) use ($systemId, $columnId, $instanceId, $set): void {
+        $this->withTenant($companyId, function (string $conn, string $dbName) use ($companyId, $systemId, $columnId, $instanceId, $set): void {
             $indexTable = $this->names->formInstancesIndex($systemId);
             $idx = DB::connection($conn)->table($indexTable)
                 ->where('system_id', $systemId)->where('column_id', $columnId)->where('mongo_instance_id', $instanceId)->first();
             if ($idx === null || in_array((string) $idx->status, [self::STATUS_DELETED, self::STATUS_WRITING], true)) {
                 throw new MarketRejected(404, 'NOT_FOUND', '记录不存在或已删除', ['instance_id' => $instanceId]);
+            }
+            $set = \App\Jdy2Counter\CounterWrites::without($companyId, $conn, $systemId, $columnId, $set); // jdy2-counter: 由系统加减的数不改
+            if ($set === []) {
+                return;
             }
             $coll = $this->names->mongoFormInstances($systemId);
             $main = $this->mongo->findOneById($dbName, $coll, $instanceId);
@@ -197,12 +201,16 @@ class MarketInstanceStore
                     $update['root_values.'.$code] = $value;
                 }
             }
-            $this->mongo->updateById($dbName, $coll, $instanceId, $update);
             $mysql = ['updated_at' => now()];
             if (property_exists($idx, 'version')) {
                 $mysql['version'] = DB::raw('`version` + 1');
             }
-            DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update($mysql);
+            $touch = static fn () => DB::connection($conn)->table($indexTable)->where('id', (int) $idx->id)->update($mysql);
+            // jdy2-counter: 改到规则用的数量或条件，和页面保存一样补差额
+            if (! $this->counted($companyId, $conn, $dbName, $systemId, $instanceId, (array) $main, (string) ($main['status'] ?? ''), array_merge($existing, $set), $update, ['table' => $indexTable, 'id' => (int) $idx->id, 'version' => property_exists($idx, 'version')], $touch)) {
+                $this->mongo->updateById($dbName, $coll, $instanceId, $update);
+                $touch();
+            }
         });
     }
 
@@ -217,7 +225,7 @@ class MarketInstanceStore
     public function insertDemo(int $companyId, int $systemId, array $scope, int $createdBy, string $status, string $tag, array $rows, callable $onInserted): void
     {
         $this->assertReady();
-        $this->withTenant($companyId, function (string $conn, string $dbName) use ($systemId, $scope, $createdBy, $status, $tag, $rows, $onInserted): void {
+        $this->withTenant($companyId, function (string $conn, string $dbName) use ($companyId, $systemId, $scope, $createdBy, $status, $tag, $rows, $onInserted): void {
             $indexTable = $this->names->formInstancesIndex($systemId);
             $this->ensureIndexTable($conn, $indexTable, $systemId);
             $coll = $this->names->mongoFormInstances($systemId);
@@ -261,6 +269,7 @@ class MarketInstanceStore
                     }
                 }
                 DB::connection($conn)->table($indexTable)->where('id', $idxId)->update(['status' => $status, 'updated_at' => now()]);
+                app(\App\Jdy2Counter\CounterRules::class)->opened($companyId, $conn, $systemId, (int) $scope['column_id'], (string) $oid, $row['data'], $createdBy); // jdy2-counter: 示例里填的数当起点
             }
         });
     }
@@ -276,7 +285,7 @@ class MarketInstanceStore
     {
         $this->assertReady();
 
-        return $this->withTenant($companyId, function (string $conn, string $dbName) use ($systemId, $ids, $tag): array {
+        return $this->withTenant($companyId, function (string $conn, string $dbName) use ($companyId, $systemId, $ids, $tag): array {
             $indexTable = $this->names->formInstancesIndex($systemId);
             if ($ids === [] || ! Schema::connection($conn)->hasTable($indexTable)) {
                 return [];
@@ -297,11 +306,15 @@ class MarketInstanceStore
                 if ((string) ($doc['market_demo_tag'] ?? '') !== $tag || (int) ($doc['system_id'] ?? 0) !== $systemId) {
                     continue;
                 }
-                if ((string) ($doc['status'] ?? '') !== self::STATUS_DELETED) {
-                    $this->mongo->updateById($dbName, $coll, $id, ['status' => self::STATUS_DELETED]);
-                }
-                DB::connection($conn)->table($indexTable)->where('mongo_instance_id', $id)->where('system_id', $systemId)
+                $touch = static fn () => DB::connection($conn)->table($indexTable)->where('mongo_instance_id', $id)->where('system_id', $systemId)
                     ->update(['status' => self::STATUS_DELETED, 'updated_at' => now()]);
+                $idxId = (int) DB::connection($conn)->table($indexTable)->where('mongo_instance_id', $id)->where('system_id', $systemId)->value('id');
+                // jdy2-counter: 示例单子本身不计数；有人拿它改过、重新提交过的，删掉要退
+                if ((string) ($doc['status'] ?? '') === self::STATUS_DELETED || ! $this->counted($companyId, $conn, $dbName, $systemId, $id, $doc, self::STATUS_DELETED, (array) ($doc['root_values'] ?? []),
+                    ['status' => self::STATUS_DELETED], ['table' => $indexTable, 'id' => $idxId, 'status' => self::STATUS_DELETED], $touch, 'delete')) {
+                    (string) ($doc['status'] ?? '') === self::STATUS_DELETED || $this->mongo->updateById($dbName, $coll, $id, ['status' => self::STATUS_DELETED]);
+                    $touch();
+                }
                 $done[] = $id;
             }
 
@@ -362,6 +375,23 @@ class MarketInstanceStore
         }
 
         return false;
+    }
+
+    /** jdy2-counter: 走加减的写法；false = 和加减没关系 */
+    private function counted(int $companyId, string $conn, string $dbName, int $systemId, string $id, array $main, string $after, array $root, array $set, array $index, \Closure $touch, string $reason = 'edit'): bool
+    {
+        try {
+            return \App\Jdy2Counter\CounterWrites::run($companyId, $conn, $dbName, $this->names->mongoFormInstances($systemId), $id, 0, $main, $after, $root, function () use ($dbName, $systemId, $id): array {
+                $out = [];
+                foreach ($this->mongo->findPaged($dbName, $this->names->mongoFormInstanceLines($systemId), ['instance_id' => new ObjectId($id)], ['subform_field_id' => 1, 'line_no' => 1], 0, 50000) as $l) {
+                    $out[(string) ($l['subform_field_id'] ?? '')][] = (array) ($l['values'] ?? []);
+                }
+
+                return $out;
+            }, $set, $index, $touch, null, $reason);
+        } catch (\App\Jdy2Counter\CounterRejected $e) {
+            throw new MarketRejected($e->status(), $e->reason, $e->getMessage(), ['instance_id' => $id]);
+        }
     }
 
     private function assertReady(): void

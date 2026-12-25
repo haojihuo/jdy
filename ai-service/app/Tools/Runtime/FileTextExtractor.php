@@ -48,7 +48,7 @@ class FileTextExtractor
         } catch (ToolException $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw ToolException::unavailable('抽取文件文字失败：'.$e->getMessage(), retryable: true);
+            throw ToolException::service($e, '抽取文件文字失败：', true, '这个文件读不出文字，请换一个文件，或者稍后再试');
         }
 
         $text = $this->normalize($text);

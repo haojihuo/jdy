@@ -19,6 +19,7 @@ use RuntimeException;
  *                    POST /api/v1/platform/customers/{id}/extend-period   同一套餐改到期
  *                    GET  /api/v1/platform/customers?plan_id=&page=&limit=  按套餐列企业（存量迁移用）
  *                    POST /api/v1/platform/customers/resolve-names        企业名称
+ *                    GET  /api/v1/internal/companies/{id}/summary         企业在不在
  *   rules-service    GET  /api/v1/plans?limit=200、POST /api/v1/plans、PUT /api/v1/plans/{id}
  * 失败一律抛 RuntimeException，调用方决定是记下来重试还是忽略。
  */
@@ -51,7 +52,8 @@ class UpstreamClient
     {
         if (! $r->successful()) {
             $msg = is_array($r->json()) ? (string) ($r->json('message') ?? '') : '';
-            throw new RuntimeException($what.' 失败：HTTP '.$r->status().($msg !== '' ? ' '.$msg : ''));
+            $code = is_array($r->json()) && is_string($r->json('code')) ? $r->json('code') : '';
+            throw new UpstreamHttpException($what.' 失败：HTTP '.$r->status().($msg !== '' ? ' '.$msg : ''), $r->status(), $code);
         }
         $body = $r->json();
         if (! is_array($body)) {
@@ -73,6 +75,48 @@ class UpstreamClient
             ->get($this->company('/api/v1/companies/me/subscription'));
 
         return $this->json($r, '查询企业订阅快照');
+    }
+
+    /**
+     * 企业是不是确实不存在。只有上游明确回「404 + COMPANY_NOT_FOUND」才算；
+     * 连不上、超时、5xx、限流照抛（现在判断不了，稍后再问）；其他回应（口令没配、老版本没有这个接口）按存在处理。
+     */
+    public function companyMissing(int $companyId): bool
+    {
+        try {
+            $this->json($this->http()->get($this->company('/api/v1/internal/companies/'.$companyId.'/summary')), '查企业是否存在');
+        } catch (UpstreamHttpException $e) {
+            if ($e->status >= 500 || in_array($e->status, [408, 429], true)) {
+                throw $e;
+            }
+
+            return $e->status === 404 && $e->errorCode === 'COMPANY_NOT_FOUND';
+        }
+
+        return false;
+    }
+
+    /**
+     * 沙箱登记表里这家企业的现状：{company_id, origin_company_id, delegation_id, status, destroyed_at}。
+     * 上游明确回「404 + SANDBOX_NOT_FOUND」才是 null（不是沙箱）；其他失败一律抛。
+     *
+     * @return array<string, mixed>|null
+     */
+    public function sandboxByCompany(int $companyId): ?array
+    {
+        try {
+            $body = $this->json($this->http()->get($this->company('/api/v1/internal/jdy2/sandbox-companies/'.$companyId)), '查沙箱登记');
+        } catch (UpstreamHttpException $e) {
+            if ($e->status === 404 && $e->errorCode === 'SANDBOX_NOT_FOUND') {
+                return null;
+            }
+            throw $e;
+        }
+        if (! is_array($body['data'] ?? null)) {
+            throw new RuntimeException('查沙箱登记 返回的内容不对');
+        }
+
+        return $body['data'];
     }
 
     /** @return list<array<string, mixed>> */

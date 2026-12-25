@@ -8,7 +8,6 @@ use App\Modules\Flow\Definition\FormSchema;
 use App\Modules\Flow\Definition\NodeTypes;
 use App\Modules\Flow\Ports\CorePort;
 use App\Modules\Flow\Services\DefinitionService;
-use App\Modules\Flow\Support\AgreementText;
 use App\Modules\Flow\Support\FlowException;
 use App\Modules\Flow\Support\J;
 use Illuminate\Database\QueryException;
@@ -811,19 +810,61 @@ class Engine
     // =====================================================================
 
     /** 企业暂存（form / upload / self_check） */
-    public function saveDraft(object $instRow, int $runId, array $data, int $rev, array $actor): array
+    public function saveDraft(object $instRow, int $runId, array $data, int $rev, array $actor, ?string $clientId = null): array
     {
-        return $this->tx(function () use ($instRow, $runId, $data, $rev, $actor) {
+        return $this->tx(function () use ($instRow, $runId, $data, $rev, $actor, $clientId) {
             $inst = $this->lock($instRow->id);
-            $run = $this->openEnterpriseRun($inst, $runId, $rev);
+            $run = $this->openEnterpriseRun($inst, $runId, null);
             if (! in_array($run->node_type, ['form', 'upload', 'self_check'], true)) {
                 throw FlowException::state($run->node_type, ['form', 'upload', 'self_check'], '这个节点不能暂存');
             }
+            unset($data[self::DRAFT_META]);
+            $old = J::dec($run->draft);
+            $meta = (array) ($old[self::DRAFT_META] ?? []);
+            unset($old[self::DRAFT_META]);
+            // 内容和已存的一样：不改版本号。自动保存会反复来；断网重发时上一次可能已经存进去了
+            if ($run->draft !== null && self::canon($old) === self::canon($data)) {
+                return ['run_id' => $runId, 'rev' => (int) $run->rev, 'saved_at' => $meta['at'] ?? null];
+            }
+            // 版本号对不上就拒绝，不覆盖别人的。只有一种例外：现存的草稿就是同一个页面自己存的（它没收到上次的回包）
+            $own = $clientId !== null && $clientId !== '' && hash_equals((string) ($meta['client'] ?? ''), $clientId) && (int) ($meta['by'] ?? 0) === (int) ($actor['id'] ?? 0);
+            if (! $own) {
+                $this->assertRev($run, $rev);
+            }
+            $at = now()->toDateTimeString();
+            $data[self::DRAFT_META] = ['at' => $at, 'by' => $actor['id'] ?? null, 'client' => $clientId];
             DB::table('pf_node_runs')->where('id', $runId)->update(['draft' => J::enc($data), 'rev' => (int) $run->rev + 1, 'updated_at' => now()]);
-            $this->event($inst, 'draft_saved', $actor, $runId);
+            // 自动保存几秒一次：同一个人连续存只记第一条，换人才再记
+            $last = DB::table('pf_events')->where('instance_id', $inst->id)->orderByDesc('id')->first(['event_type', 'node_run_id', 'actor_id']);
+            if ($last === null || $last->event_type !== 'draft_saved' || (int) $last->node_run_id !== $runId || (int) $last->actor_id !== (int) ($actor['id'] ?? 0)) {
+                $this->event($inst, 'draft_saved', $actor, $runId);
+            }
 
-            return ['run_id' => $runId, 'rev' => (int) $run->rev + 1];
+            return ['run_id' => $runId, 'rev' => (int) $run->rev + 1, 'saved_at' => $at];
         });
+    }
+
+    /** 草稿里记「谁、什么时候、哪个页面存的」；只在服务端用，给页面前由 InstancePresenter 去掉 */
+    public const DRAFT_META = '_meta';
+
+    /** 严格比较用：键排好序再转文本（"01" 和 "1"、空和 0 都算不同） */
+    private static function canon(array $a): string
+    {
+        $sort = static function (array $x) use (&$sort): array {
+            array_is_list($x) || ksort($x);
+
+            return array_map(static fn ($v) => is_array($v) ? $sort($v) : $v, $x);
+        };
+
+        return (string) J::enc($sort($a));
+    }
+
+    private function assertRev(object $run, int $rev): void
+    {
+        if ((int) $run->rev !== $rev) {
+            $meta = (array) (J::dec($run->draft)[self::DRAFT_META] ?? []);
+            throw FlowException::state('STALE_REV', ['rev='.$run->rev], '这个节点已被其他人更新，请刷新后再提交', ['current_rev' => (int) $run->rev, 'saved_at' => $meta['at'] ?? null]);
+        }
     }
 
     /** 企业提交节点（P2 §7.1 submit）：带 rev 乐观锁 */
@@ -836,7 +877,7 @@ class Engine
             [$clean, $vars] = match ($node['type']) {
                 'form' => $this->checkForm($node, $data),
                 'upload' => $this->checkUpload($node, $data),
-                'self_check' => $this->checkSelfCheck($inst, $node, $run, $data),
+                'self_check' => $this->checkSelfCheck($node, $run, $data),
                 default => throw FlowException::state($node['type'], ['form', 'upload', 'self_check'], '这个节点不能直接提交'),
             };
             $clean['_submitted_by'] = $actor['id'] ?? null;
@@ -857,8 +898,8 @@ class Engine
         if ($run->actor !== 'E' || ! in_array($run->status, ['active', 'waiting'], true)) {
             throw FlowException::state((string) $run->status, ['waiting'], '这个节点现在不需要企业办理');
         }
-        if ($rev !== null && (int) $run->rev !== $rev) {
-            throw FlowException::state('STALE_REV', ['rev='.$run->rev], '这个节点已被其他人更新，请刷新后再提交', ['current_rev' => (int) $run->rev]);
+        if ($rev !== null) {
+            $this->assertRev($run, $rev);
         }
 
         return $run;
@@ -910,7 +951,7 @@ class Engine
         return [['slots' => $clean], $vars];
     }
 
-    private function checkSelfCheck(object $inst, array $node, object $run, array $data): array
+    private function checkSelfCheck(array $node, object $run, array $data): array
     {
         $c = $node['config'];
         $checked = array_map('strval', (array) ($data['checked'] ?? []));
@@ -921,15 +962,10 @@ class Engine
             }
         }
         if (! empty($c['agreement'])) {
-            $agreement = AgreementText::forInstance($inst, $node);
-            if (! AgreementText::ready($agreement)) {
-                // 没有正文就没有可同意的内容：勾没勾都不收
-                throw FlowException::invalid(['agreement' => ['协议正文还没有准备好，请联系平台']], '《'.($agreement['title'] ?? '合作协议').'》的正文还没有准备好，暂时不能提交，请联系平台');
-            }
             if (empty($data['agreement_accepted'])) {
                 $errs['agreement'][] = '请阅读并同意协议';
             }
-            $min = (int) ($agreement['min_read_seconds'] ?? 0);
+            $min = (int) ($c['agreement']['min_read_seconds'] ?? 0);
             // 阅读计时以服务端节点进入时间为下限，防止前端伪造
             if ($min > 0 && strtotime((string) $run->entered_at) + $min > time()) {
                 $errs['agreement'][] = "协议至少阅读 {$min} 秒";
@@ -943,13 +979,34 @@ class Engine
             $allOk = $allOk && in_array((string) $it['key'], $checked, true);
         }
 
-        $accepted = ['agreement_accepted' => (bool) ($data['agreement_accepted'] ?? false)];
-        if (isset($agreement['flow_version'])) { // 看的是后来版本的正文：记下是哪一版，方便以后核对
-            $accepted['agreement_flow_version'] = $agreement['flow_version'];
+        $clean = ['checked' => $checked, 'notes' => (array) ($data['notes'] ?? []), 'agreement_accepted' => (bool) ($data['agreement_accepted'] ?? false)];
+        if (! empty($c['agreement'])) {
+            $clean['agreement_record'] = self::agreementRecord((array) $c['agreement']);
         }
 
-        return [['checked' => $checked, 'notes' => (array) ($data['notes'] ?? [])] + $accepted,
-            ['check.'.$node['id'].'.all_ok' => $allOk]];
+        return [$clean, ['check.'.$node['id'].'.all_ok' => $allOk]];
+    }
+
+    /** 企业看得到的协议是哪种：content 页面里的正文 / url 外部链接 / none 平台还没提供。编辑器留下的空标签不算正文 */
+    public static function agreementSource(array $agreement): string
+    {
+        $html = (string) ($agreement['content'] ?? '');
+        $text = preg_replace('/[\s\x{00A0}\x{200B}\x{FEFF}]+/u', '', html_entity_decode(strip_tags($html, '<img>'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return $text !== '' && $text !== null ? 'content' : (trim((string) ($agreement['url'] ?? '')) !== '' ? 'url' : 'none');
+    }
+
+    /** 随提交记下同意时协议是什么样（只由服务端写，不收页面传来的）。needs_reconfirm：当时没有正文，补上后要重新确认 */
+    private static function agreementRecord(array $agreement): array
+    {
+        $source = self::agreementSource($agreement);
+
+        return [
+            'title' => (string) ($agreement['title'] ?? ''), 'source' => $source, 'needs_reconfirm' => $source === 'none',
+            'content_sha256' => $source === 'content' ? hash('sha256', (string) $agreement['content']) : null,
+            'url' => $source === 'url' ? trim((string) $agreement['url']) : null,
+            'accepted_at' => now()->toDateTimeString(),
+        ];
     }
 
     /** 企业撤回（P2 §4.6） */

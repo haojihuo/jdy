@@ -67,7 +67,6 @@ class PenaltyBills
         if ($errors !== []) {
             throw PartnerException::validation($errors);
         }
-        DualReview::assertStaff($userId);
         $no = S::no('PB');
         DB::table('ps_penalty_bills')->insert([
             'bill_no' => $no, 'subject_id' => $sid, 'membership_id' => $mid, 'company_id' => $s->company_id, 'amount_cents' => $amount,
@@ -137,7 +136,7 @@ class PenaltyBills
         if ($b->status !== 'PENDING_REVIEW') {
             throw PartnerException::stateConflict((string) $b->status, ['PENDING_REVIEW']);
         }
-        DualReview::assertNotSelf((int) $b->created_by, $userId);
+        DualReview::assertReviewers((int) $b->created_by, $userId, false);
         DB::table('ps_penalty_bills')->where('id', $b->id)->update(['status' => 'REJECTED', 'reviewed_by' => $userId, 'review_note' => $note, 'updated_at' => now()]);
         app(Notifier::class)->resolveTodo('score:bill:'.$no);
 
@@ -193,7 +192,6 @@ class PenaltyBills
         if (trim($reason) === '') {
             throw PartnerException::validation(['reason' => ['必须写撤销原因']]);
         }
-        DualReview::assertStaff($userId);
         DB::table('ps_penalty_bills')->where('id', $b->id)->update(['status' => 'CANCEL_PENDING', 'prev_status' => $b->status, 'cancel_requested_by' => $userId, 'cancel_reason' => mb_substr($reason, 0, 500), 'updated_at' => now()]);
         foreach (S::platformCompanies() as $pc) {
             app(Notifier::class)->todo('score.penalty_bill_cancel', $pc, null, '违约账单撤销待复核：'.$no, 'platform-manage_partner-complaints?tab=bills&no='.$no, null, 'score:bill-cancel:'.$no);
@@ -221,7 +219,7 @@ class PenaltyBills
         if ($b->status !== 'CANCEL_PENDING') {
             throw PartnerException::stateConflict((string) $b->status, ['CANCEL_PENDING']);
         }
-        DualReview::assertNotSelf((int) $b->cancel_requested_by, $userId);
+        DualReview::assertReviewers((int) $b->cancel_requested_by, $userId, false);
         DB::table('ps_penalty_bills')->where('id', $b->id)->update(['status' => $b->prev_status ?: 'FROZEN', 'cancel_reviewed_by' => $userId, 'review_note' => $note, 'updated_at' => now()]);
         app(Notifier::class)->resolveTodo('score:bill-cancel:'.$no);
 
@@ -256,9 +254,6 @@ class PenaltyBills
         if (trim($reason) === '') {
             throw PartnerException::validation(['reason' => ['必须写撤销原因']]);
         }
-        if ($userId > 0) {
-            DualReview::assertStaff($userId);
-        }
         if ($userId > 0 && ! DualReview::inReviewPost($userId)) {
             throw new PartnerException('REVIEWER_NOT_IN_POST', '资金类操作的发起人必须在「'.config('partner.dual_review_post').'」审核岗', 403);
         }
@@ -285,7 +280,9 @@ class PenaltyBills
             throw PartnerException::stateConflict((string) $b->status, ['EXECUTED']);
         }
         $operator = $requesterId > 0 ? $requesterId : (int) config('partner.system_operator_id', 1);
-        DualReview::assertTwoPeople($operator, $approverId, $requesterId <= 0);
+        if ($operator === $approverId) {
+            throw PartnerException::dualReviewRequired();
+        }
         $data = $this->billing->reversePenalty((int) $b->company_id, (string) $b->billing_no, $operator, $approverId, mb_substr($reason, 0, 255), 'pnrev:'.$b->billing_no);
         $this->markReversed($b, (array) ($data['penalty'] ?? []), $approverId);
 

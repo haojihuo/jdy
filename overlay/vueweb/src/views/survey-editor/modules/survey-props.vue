@@ -188,6 +188,7 @@ const cover = computed({
         <ElSwitch v-model="settings.collect_meta" active-text="记录 IP / 设备信息" />
         <ElSwitch v-model="settings.allow_preview_draft" active-text="允许未发布时用链接预览" />
       </div>
+      <p class="sp__tip">没登录填的答卷，任何地方都不显示 IP 和设备标识。关掉「记录」后，新答卷也不再保存它们；「限填一次」照常有效。</p>
       <ElAlert class="mt-10px" type="info" :closable="false" show-icon title="收集设置保存后即时生效，不需要重新发布。" />
     </template>
   </ElForm>

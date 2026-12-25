@@ -256,7 +256,7 @@ class PipelineFlowTest extends TestCase
         $this->assertStringContainsString('类型检查', (string) $run->error);
         $this->assertSame(2, $this->world->repairCalls);
         $models = HsModelCall::query()->where('stage', 'repair')->orderBy('id')->pluck('model')->all();
-        $this->assertSame(['deepseek-flash', 'kimi-k2.7-code-highspeed'], $models, '逐级升级');
+        $this->assertSame(['deepseek-flash', 'glm-5.3'], $models, '逐级升级');
         $this->assertSame('failed', $run->steps->firstWhere('name', 'selfcheck')->status);
         $this->assertSame('pending', $run->steps->firstWhere('name', 'deploy')->status);
         $this->assertSame(0, $this->deploys, '没过自检不部署');

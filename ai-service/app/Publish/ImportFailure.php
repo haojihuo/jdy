@@ -29,8 +29,14 @@ class ImportFailure extends RuntimeException
      */
     public const SOURCE_EMPTY = 'DATA_FLOW_SOURCE_EMPTY';
 
+    /**
+     * 报表、数据流、单据生成规则被套餐挡下，跳过没建（见 PlanLimits）。是本服务自己的码，不是下游回的：
+     * 下游的 402 / 403 里还有点数不足、没权限、别的付费功能，那些不能一起跳过。
+     */
+    public const PLAN_LIMIT = 'PLAN_LIMIT';
+
     /** 「系统主体是好的，只差几张报表」的那几种失败：不该把整次发布判成失败 */
-    public const SOFT_CODES = [self::QUOTA_EXCEEDED, self::SOURCE_EMPTY];
+    public const SOFT_CODES = [self::QUOTA_EXCEEDED, self::SOURCE_EMPTY, self::PLAN_LIMIT];
 
     public static function isSoft(?string $remoteCode): bool
     {
@@ -106,6 +112,8 @@ class ImportFailure extends RuntimeException
         string $message,
         public readonly int $httpStatus = 0,
         public readonly ?string $remoteCode = null,
+        /** @var array<string, mixed> 下游回包里的 data（额度类拒绝据此认是哪一项） */
+        public readonly array $data = [],
     ) {
         parent::__construct($message);
     }

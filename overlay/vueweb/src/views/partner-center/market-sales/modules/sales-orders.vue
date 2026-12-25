@@ -48,12 +48,8 @@ async function onExpand(row: Api.MarketPartner.SaleLine) {
 }
 
 function buyer(row: Api.MarketPartner.SaleLine) {
-  return [row.buyer_industry, row.buyer_scale, row.buyer_region].filter(Boolean).join(' · ') || (row.buyer_ref ? `买家 ${row.buyer_ref}` : '—');
+  return [row.buyer_industry, row.buyer_scale, row.buyer_region].filter(Boolean).join(' · ') || '—';
 }
-
-const FULFILL_TYPE: Record<string, string> = { INSTALL: '安装', ENTITLE: '开通授权', SERVICE: '服务', SITE_ITEM: '官网素材' };
-/** 一张订单可能有多行，行号一起才唯一 */
-const rowKey = (row: Api.MarketPartner.SaleLine) => `${row.order_no}#${row.line_no}`;
 
 function search() {
   page.value = 1;
@@ -73,7 +69,7 @@ onMounted(load);
       </ElSelect>
       <ElButton type="primary" @click="search">查询</ElButton>
     </div>
-    <ElTable v-loading="loading" :data="rows" size="small" :row-key="rowKey" @expand-change="onExpand">
+    <ElTable v-loading="loading" :data="rows" size="small" row-key="order_no" @expand-change="onExpand">
       <ElTableColumn type="expand">
         <template #default="{ row }">
           <div class="so-detail">
@@ -84,10 +80,10 @@ onMounted(load);
               <ElTableColumn label="规格" prop="sku_name" min-width="120" />
               <ElTableColumn label="数量" prop="qty" width="70" />
               <ElTableColumn label="分摊金额" width="120">
-                <template #default="{ row: l }">{{ formatCents(l.amount_cents ?? l.alloc_cents) }}</template>
+                <template #default="{ row: l }">{{ formatCents(l.alloc_cents ?? l.amount_cents) }}</template>
               </ElTableColumn>
               <ElTableColumn label="履约" width="100">
-                <template #default="{ row: l }">{{ FULFILL_TYPE[String(l.fulfill_type)] ?? '—' }}</template>
+                <template #default="{ row: l }">{{ l.fulfill_type || '—' }}</template>
               </ElTableColumn>
               <ElTableColumn label="状态" width="110">
                 <template #default="{ row: l }"><SellerStatusTag :map="ORDER_STATUS" :value="l.status" /></template>
@@ -109,7 +105,7 @@ onMounted(load);
         <template #default="{ row }">{{ buyer(row) }}</template>
       </ElTableColumn>
       <ElTableColumn label="金额" width="120" align="right">
-        <template #default="{ row }"><span class="pp-money">{{ formatCents(row.amount_cents ?? row.alloc_cents) }}</span></template>
+        <template #default="{ row }"><span class="pp-money">{{ formatCents(row.alloc_cents ?? row.amount_cents) }}</span></template>
       </ElTableColumn>
       <ElTableColumn label="状态" width="110">
         <template #default="{ row }"><SellerStatusTag :map="ORDER_STATUS" :value="row.status" /></template>

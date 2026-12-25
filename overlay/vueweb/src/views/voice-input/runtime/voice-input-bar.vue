@@ -9,6 +9,7 @@ import { getTextMaxLength } from '@/views/form-designer/utils/text-length-valida
 import { handleBillingError, resolveBillingError } from '@/components/billing/billing-guard';
 import { clock, tidyForSingleLine, voiceInputEnabled } from '../shared/voice';
 import { VoiceRecorder, VoiceRecorderError, type VoiceRecorderFailure, type VoiceSegment, claimMicrophone, voiceRecorderSupport } from './recorder';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 挂在运行态单行文本 / 多行文本下方的「语音输入」（runtime-field.vue 锚点插入）。
@@ -113,7 +114,7 @@ async function precheck(): Promise<boolean> {
     return false;
   }
   if (!status.consent_ok) {
-    ElMessage.warning('企业还没有授权使用语音识别。请企业管理员在「AI 小工具 → 外部 AI 授权」里开启后再用。');
+    ElMessage.warning(`企业还没有授权使用语音识别。请企业管理员在「${extName.center} → 外部 AI 授权」里开启后再用。`);
     return false;
   }
   const q = status.quota;

@@ -1,0 +1,37 @@
+[Unit]
+Description=官网机转发员（只转留言和访问统计）
+After=network-online.target sitebox-firewall.service
+Wants=network-online.target
+Wants=sitebox-firewall.service
+Before=nginx.service
+[Service]
+User=sitebox-relay
+Group=www-data
+SupplementaryGroups=sitebox-relay
+RuntimeDirectory=sitebox
+RuntimeDirectoryMode=0750
+ExecStart=/opt/sitebox/bin/sitebox-relay
+Restart=always
+RestartSec=3
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+TasksMax=256
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

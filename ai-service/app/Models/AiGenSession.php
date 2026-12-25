@@ -47,6 +47,8 @@ class AiGenSession extends Model
         'turn_json',
         'working_json',
         'attach_scope_json',
+        // E3：检查器「不用管」的几条 + 最近一次角色复核
+        'review_json',
         // 计划模式（契约 43 · 2.1）：null = 没选过按默认；direct / plan = 客户选过
         'edit_mode',
         'heartbeat_at',
@@ -75,6 +77,7 @@ class AiGenSession extends Model
         'turn_json' => 'array',
         'working_json' => 'array',
         'attach_scope_json' => 'array',
+        'review_json' => 'array',
         'heartbeat_at' => 'datetime',
         'confirmed_stage_at' => 'datetime',
     ];

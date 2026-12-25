@@ -17,6 +17,10 @@ final class AnswerFormatter
             return '';
         }
         $type = $question['type'];
+        // 改过题型的问卷，旧答案和现在的题型对不上（多选的数组遇到单选）：按样子给文字，不能报错
+        if (! AnswerShape::fits($type, $value)) {
+            return self::loose($question, $value);
+        }
         $optLabel = self::labelMap($question['options'] ?? []);
         $rowLabel = self::labelMap($question['rows'] ?? []);
         $withOther = function (string $optId) use ($optLabel, $others): string {
@@ -89,6 +93,35 @@ final class AnswerFormatter
             default:
                 return is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
         }
+    }
+
+    /**
+     * 不管题型，把答案变成能看的文字：认得的选项 / 行编号换成文字，附件给文件名。
+     *
+     * @param  array<string, mixed>  $question
+     */
+    public static function loose(array $question, mixed $value): string
+    {
+        $label = self::labelMap([...($question['options'] ?? []), ...($question['rows'] ?? [])]);
+        $text = function (mixed $v) use (&$text, $label): string {
+            if (! is_array($v)) {
+                return is_scalar($v) ? ($label[(string) $v] ?? (string) $v) : '';
+            }
+            if (isset($v['file_id'])) {
+                return (string) ($v['name'] ?? $v['file_id']);
+            }
+            $parts = [];
+            foreach ($v as $k => $x) {
+                $t = $text($x);
+                if ($t !== '') {
+                    $parts[] = array_is_list($v) ? $t : ($label[(string) $k] ?? $k).'：'.$t;
+                }
+            }
+
+            return implode('；', $parts);
+        };
+
+        return $text($value);
     }
 
     /**

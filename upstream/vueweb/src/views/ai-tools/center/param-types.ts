@@ -19,6 +19,7 @@ import {
   User,
 } from '@element-plus/icons-vue';
 import type { AiParamSpec, AiParamType } from '@/service/api/ai-tools';
+import { extName } from '@/utils/ext-name';
 
 /** 搭建器左侧「控件」面板：每种参数类型一张卡片 */
 export interface ParamTypeMeta {
@@ -48,7 +49,9 @@ export const PARAM_TYPE_METAS: ParamTypeMeta[] = [
   { type: 'table', label: '明细表', icon: Grid, hint: '多行多列，列在属性里定义', outputOk: true, controls: '子表' },
   { type: 'member', label: '成员', icon: User, hint: '以姓名文本传给 AI；暂不自动回填', outputOk: true, controls: '成员' },
   { type: 'department', label: '部门', icon: OfficeBuilding, hint: '以部门名文本传给 AI；暂不自动回填', outputOk: true, controls: '部门' },
-  { type: 'json', label: '整张表单', icon: Notebook, hint: '把当前记录所有字段一起给 AI（检查类工具常用）', outputOk: false, controls: '—' },
+  { type: 'json', label: '整张表单', icon: Notebook, get hint() {
+    return `把当前记录所有字段一起给 AI（检查类${extName.tool}常用）`;
+  }, outputOk: false, controls: '—' },
 ];
 
 export const PARAM_TYPE_META_MAP: Record<AiParamType, ParamTypeMeta> = Object.fromEntries(PARAM_TYPE_METAS.map((m) => [m.type, m])) as Record<

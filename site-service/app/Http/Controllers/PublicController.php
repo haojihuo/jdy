@@ -150,6 +150,6 @@ class PublicController extends Controller
     {
         $v = $site->published_version_id !== null ? SiteVersion::query()->find($site->published_version_id) : null;
 
-        return $v !== null ? (array) $v->config : [];
+        return $v !== null ? $v->liveConfig() : [];
     }
 }

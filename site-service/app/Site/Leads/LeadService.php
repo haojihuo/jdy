@@ -5,6 +5,8 @@ namespace App\Site\Leads;
 use App\Site\Content\PlatformClient;
 use App\Site\Models\Site;
 use App\Site\Support\SiteException;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +23,9 @@ use Throwable;
  */
 class LeadService
 {
+    /** 访客提交时最多等表单服务几秒；超过就先回「提交成功」，留言已加密存下，由 5 分钟任务补写 */
+    private const SYNC_SECONDS = 4.0;
+
     public const FIELDS = ['name' => 50, 'phone' => 30, 'company' => 100, 'email' => 100, 'need' => 500, 'message' => 1000, 'address' => 100];
 
     /** 留言字段的中文名（「没送达的留言」卡片里显示用；和主题 lead_form/_form.blade.php 的默认标签一致） */
@@ -136,18 +141,36 @@ class LeadService
         // 同 IP 同内容 1 小时去重
         ksort($fields);
         $contentHash = hash('sha256', $ipHash.json_encode($fields, JSON_UNESCAPED_UNICODE));
-        $dup = DB::table('site_leads_log')->where('site_id', $site->id)->where('content_hash', $contentHash)
-            ->whereIn('status', ['ok', 'pending'])->where('created_at', '>=', now()->subHour())->exists();
-        if ($dup) {
-            return ['status' => 'ok'];
-        }
-
         $values = $this->values($lead, $fields);
         if ($values === []) {
             throw new SiteException(503, 'SITE_LEAD_NOT_BOUND', '留言表单字段没有设置好');
         }
-        $logId = $this->log($site, 'pending', null, $ipHash, $contentHash, Crypt::encryptString(json_encode($values, JSON_UNESCAPED_UNICODE)));
-        $status = $this->deliver($site, $lead, $logId, $values);
+        // 查重和入库要连着做：连点两下时后一次等前一次先落库，再认出是同一条
+        try {
+            $logId = Cache::lock('site-lead-once:'.$site->id.':'.$contentHash, 10)->block(3, function () use ($site, $ipHash, $contentHash, $values): int {
+                $payload = Crypt::encryptString(json_encode($values, JSON_UNESCAPED_UNICODE));
+                $old = DB::table('site_leads_log')->where('site_id', $site->id)->where('content_hash', $contentHash)
+                    ->where('created_at', '>=', now()->subHour())
+                    ->where(fn ($q) => $q->whereIn('status', ['ok', 'pending'])->orWhere(fn ($f) => $f->where('status', 'failed')->whereNotNull('payload_enc')))
+                    ->orderByDesc('id')->first(['id', 'status', 'reason']);
+                if ($old === null) {
+                    return $this->log($site, 'pending', null, $ipHash, $contentHash, $payload);
+                }
+                if ($old->status !== 'failed' || $old->reason === 'SITE_LEAD_UNCERTAIN') {
+                    return 0;   // 已经收下了；说不清写没写进去的等管理员核对，不自动再写
+                }
+                // 上次被表单拒收、访客又点了一次：接着用原来那条，不另存一条（updated_at 刷新，免得补写任务同时来投）
+                DB::table('site_leads_log')->where('id', $old->id)->update(['status' => 'pending', 'payload_enc' => $payload, 'updated_at' => now()]);
+
+                return (int) $old->id;
+            });
+        } catch (LockTimeoutException) {
+            throw new SiteException(503, 'SITE_LEAD_UNAVAILABLE', '留言暂时提交不了，请稍后再试');
+        }
+        if ($logId === 0) {
+            return ['status' => 'ok'];
+        }
+        $status = $this->deliver($site, $lead, $logId, $values, self::SYNC_SECONDS);
         if ($status === 'failed') {
             // 表单拒收：不能再让访客以为成功了。内容已加密留在 site_leads_log，管理员在概览里能看到并重新投递
             throw new SiteException(424, 'SITE_LEAD_NOT_DELIVERED', self::NOT_DELIVERED_MESSAGE);
@@ -189,37 +212,50 @@ class LeadService
     }
 
     /** @return string ok / pending / failed */
-    private function deliver(Site $site, array $lead, int $logId, array $values): string
+    private function deliver(Site $site, array $lead, int $logId, array $values, ?float $seconds = null): string
     {
+        $until = $seconds !== null ? microtime(true) + $seconds : null;
+        $left = static fn (): ?float => $until !== null ? max(0.5, round($until - microtime(true), 2)) : null;
+        $row = DB::table('site_leads_log')->where('id', $logId)->first(['status', 'content_hash', 'reason', 'attempts']);
+        if (($row->status ?? null) === 'ok') {
+            return 'ok';   // 别的进程刚写成
+        }
+        // 一条留言一个键：超时后补写、重新投递都带它，表单服务认得出是同一条
+        $once = 'site-lead-'.$logId.'-'.substr((string) ($row->content_hash ?? ''), 0, 16);
+        if (($row->reason ?? null) === 'SITE_LEAD_UNCERTAIN') {
+            $once .= '-r'.(int) $row->attempts;   // 管理员核对过、确认要再投：换新键
+        }
         try {
-            $def = $this->platform->publishedDefinitionId((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], (int) $lead['column_id']);
+            $def = $this->platform->publishedDefinitionId((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], (int) $lead['column_id'], $seconds !== null ? $seconds / 2 : null);
             if ($def === null) {
                 throw new SiteException(503, 'SITE_LEAD_UNAVAILABLE', '留言表单没发布或问不到');
             }
             try {
-                $id = $this->platform->createInstance((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], $def, $values);
+                $id = $this->platform->createInstance((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], $def, $values, $once, $left());
             } catch (SiteException $e) {
                 // 访客留空的非必填项、或留言里本来就没有的字段，被表单要求必填：补占位文字再投一次（只补空的，不改访客填的）
                 $fill = $e->status === 422 ? $this->blankFill($values, (array) ($e->data['fields'] ?? [])) : [];
                 if ($fill === []) {
                     throw $e;
                 }
-                $id = $this->platform->createInstance((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], $def, $fill + $values);
+                $id = $this->platform->createInstance((int) $site->company_id, (int) $site->owner_user_id, (int) $lead['system_id'], $def, $fill + $values, $once, $left());
             }
-            DB::table('site_leads_log')->where('id', $logId)->update(['status' => 'ok', 'payload_enc' => null, 'form_instance_id' => $id, 'reason' => null, 'updated_at' => now()]);
-            LeadNotifier::delivered($site, $lead, $logId); // jdy2-g7: notify
+            $first = DB::table('site_leads_log')->where('id', $logId)->where('status', '<>', 'ok')->update(['status' => 'ok', 'payload_enc' => null, 'form_instance_id' => $id, 'reason' => null, 'updated_at' => now()]);
+            if ($first > 0) {
+                LeadNotifier::delivered($site, $lead, $logId); // jdy2-g7: notify
+            }
 
             return 'ok';
         } catch (SiteException $e) {
             if ($e->status === 422) {
                 // 加密正文不清空：留给「没送达的留言」卡片查看、重新投递
-                DB::table('site_leads_log')->where('id', $logId)->update(['status' => 'failed', 'reason' => mb_substr($e->errorCode, 0, 200), 'attempts' => DB::raw('attempts + 1'), 'updated_at' => now()]);
+                DB::table('site_leads_log')->where('id', $logId)->where('status', '<>', 'ok')->update(['status' => 'failed', 'reason' => mb_substr($e->errorCode, 0, 200), 'attempts' => DB::raw('attempts + 1'), 'updated_at' => now()]);
                 Log::warning('site.lead.rejected', ['site_id' => $site->id, 'code' => $e->errorCode]);
                 LeadNotifier::failed($site, $logId, (string) $e->errorCode); // jdy2-g7: notify
 
                 return 'failed';
             }
-            DB::table('site_leads_log')->where('id', $logId)->update(['reason' => mb_substr($e->errorCode, 0, 200), 'attempts' => DB::raw('attempts + 1'), 'updated_at' => now()]);
+            DB::table('site_leads_log')->where('id', $logId)->where('status', '<>', 'ok')->update(['reason' => mb_substr($e->errorCode, 0, 200), 'attempts' => DB::raw('attempts + 1'), 'updated_at' => now()]);
 
             return 'pending';
         }
@@ -308,6 +344,7 @@ class LeadService
     {
         return match (true) {
             $code === 'SITE_LEAD_REJECTED' => '接收留言的表单拒收了（表单被删、字段改过，或有必填项留言里没有）。先检查表单，再点「重新投递」',
+            $code === 'SITE_LEAD_UNCERTAIN' => '上次写表单时中途断了，可能已经写进去。先到表单里核对：有了就点「已处理」，没有再点「重新投递」',
             $code === 'gave_up' => '自动重试多次仍没写进表单，请检查接收留言的表单后重新投递',
             $code === 'SITE_LEAD_UNAVAILABLE' => $status === 'pending' ? '表单暂时写不进（没发布或服务忙），系统每 5 分钟自动重试' : '表单暂时写不进（没发布或服务忙）',
             $code === 'SITE_SOURCE_INVALID' => '接收留言的表单设置不完整，请到「站点设置」重新绑定',

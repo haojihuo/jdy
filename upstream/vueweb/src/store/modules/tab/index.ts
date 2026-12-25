@@ -7,6 +7,7 @@ import { useRouteStore } from '@/store/modules/route';
 import { useRouterPush } from '@/hooks/common/router';
 import { localStg } from '@/utils/storage';
 import { SetupStoreId } from '@/enum';
+import { migrateTabs } from '@/components/market-govern/market-admin-nav'; // jdy2-mktadm
 import { useThemeStore } from '../theme';
 import {
   dedupeNonMultiTabs,
@@ -64,7 +65,7 @@ export const useTabStore = defineStore(SetupStoreId.Tab, () => {
     const storageTabs = localStg.get('globalTabs');
 
     if (themeStore.tab.cache && storageTabs) {
-      const extractedTabs = extractTabsByAllRoutes(router, storageTabs);
+      const extractedTabs = extractTabsByAllRoutes(router, migrateTabs(storageTabs)) /* jdy2-mktadm: 旧市场页签换到新菜单 */;
       tabs.value = dedupeNonMultiTabs(router, updateTabsByI18nKey(extractedTabs));
     }
 

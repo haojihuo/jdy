@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { computed } from 'vue';
-import { useRoute } from 'vue-router'; // jdy2-audit: Z-176 import
+import { computed, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router'; // jdy2-audit: Z-176 import
+import { useRouteStore } from '@/store/modules/route'; // jdy2-partner-sider
 import { useRouterPush } from '@/hooks/common/router';
 import { $t } from '@/locales';
 
@@ -35,12 +36,37 @@ const icon = computed(() => iconMap[props.type]);
 // 原来异常页只有一张大图和「返回首页」，用户不知道是没权限、套餐没开还是服务出错。
 // ?reason=plan 时按套餐原因提示（路由守卫目前不带 reason，默认按权限说明）。
 const jdy2Route = useRoute();
+// jdy2-partner-sider: 伙伴中心菜单没取到（路由守卫带 reason=menu-failed），给重试，成功后回到原来要去的伙伴页面
+const menuFailed = computed(
+  () =>
+    props.type === '403' &&
+    jdy2Route.query.reason === 'menu-failed' &&
+    /^\/partner-(center|join)([/?]|$)/.test(String(jdy2Route.query.from ?? '')),
+);
+const router = useRouter();
+const retrying = ref(false);
+async function retryMenu() {
+  retrying.value = true;
+  try {
+    const routeStore = useRouteStore();
+    await routeStore.refreshAuthoritativeMenu();
+    if (routeStore.menuLoadState === 'ready') await router.replace(String(jdy2Route.query.from));
+  } finally {
+    retrying.value = false;
+  }
+}
 const jdy2ExceptionText = computed(() => {
   if (props.type === '403') {
     if (jdy2Route.query.reason === 'plan') {
       return {
         title: '当前套餐未包含此功能',
         description: '企业当前的套餐没有开通这个功能。如需使用，请联系企业管理员升级套餐。',
+      };
+    }
+    if (menuFailed.value) {
+      return {
+        title: '菜单没有加载出来',
+        description: '可能是网络慢或服务暂时忙，不是你没有权限。请点「重试」。',
       };
     }
     return {
@@ -61,7 +87,7 @@ const jdy2ExceptionText = computed(() => {
 <template>
   <div class="size-full min-h-520px flex-col-center gap-24px overflow-hidden">
     <div class="flex text-400px text-primary">
-      <SvgIcon :local-icon="icon" />
+      <SvgIcon :local-icon="menuFailed ? iconMap['500'] : icon" />
     </div>
     <!-- jdy2-audit: Z-176 exception template -->
     <div class="max-w-480px px-16px text-center">
@@ -70,7 +96,8 @@ const jdy2ExceptionText = computed(() => {
         {{ jdy2ExceptionText.description }}
       </p>
     </div>
-    <ElButton type="primary" @click="routerPushByKey('root')">
+    <ElButton v-if="menuFailed" type="primary" :loading="retrying" @click="retryMenu">重试</ElButton>
+    <ElButton :type="menuFailed ? undefined : 'primary'" class="!ml-0" @click="routerPushByKey('root')">
       {{ $t('common.backToHome') }}
     </ElButton>
   </div>

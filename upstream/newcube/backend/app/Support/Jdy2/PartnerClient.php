@@ -107,6 +107,41 @@ final class PartnerClient
         return false;
     }
 
+    /** 企业菜单版本号的保存时间：必须比旧结果（24 小时）长，版本号先过期会让旧结果重新命中 */
+    public const MENU_VERSION_TTL = 172800;
+
+    /**
+     * 作废一家企业所有人的伙伴菜单（新鲜 + 旧）：换这家企业的版本号，旧键不再命中、到点自然过期。不影响别的企业。
+     * 缓存是几台网关共用的（正式环境）就一次全部生效；是本机文件（开发服）只对本机生效，别的机器等 60 秒过期。
+     */
+    public static function forgetCompanyMenus(int $companyId): bool
+    {
+        if ($companyId <= 0) {
+            return false;
+        }
+        try {
+            return (bool) Cache::put(self::versionKey($companyId), bin2hex(random_bytes(6)), self::MENU_VERSION_TTL);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private static function versionKey(int $companyId): string
+    {
+        return 'jdy2:partner:menu-ver:'.$companyId;
+    }
+
+    private static function menuVersion(int $companyId): string
+    {
+        try {
+            $v = Cache::get(self::versionKey($companyId));
+
+            return is_string($v) && $v !== '' ? $v : '0';
+        } catch (Throwable) {
+            return '0';
+        }
+    }
+
     /** 测试和排障用：清掉某人的菜单缓存（新鲜 + 旧） */
     public static function forgetMenu(int $companyId, int $userId): void
     {
@@ -126,7 +161,7 @@ final class PartnerClient
     {
         $role = ($companyRole === null || $companyRole === '') ? '-' : preg_replace('/[^a-z_]/', '', strtolower($companyRole));
 
-        return 'jdy2:partner:menu:'.$companyId.':'.$userId.':'.$role.':'.($platformAdmin === null ? '-' : (int) $platformAdmin);
+        return 'jdy2:partner:menu:'.$companyId.':'.$userId.':'.$role.':'.($platformAdmin === null ? '-' : (int) $platformAdmin).':'.self::menuVersion($companyId);
     }
 
     // ---------------------------------------------------------------------------------------------

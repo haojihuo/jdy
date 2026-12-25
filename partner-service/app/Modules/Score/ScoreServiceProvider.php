@@ -37,6 +37,7 @@ final class ScoreServiceProvider extends ServiceProvider
         if (class_exists($dual)) {
             $dual::executor('PENALTY_REVERSE', static fn (array $p, object $req): array => app(\App\Modules\Score\Services\PenaltyBills::class)
                 ->reverse((string) $p['bill_no'], (int) $req->requested_by, (int) $req->reviewer_id, (string) $req->reason));
+            \App\Modules\Score\Services\PenaltyGate::register();
         }
         $admin = 'App\\Modules\\Core\\Http\\Controllers\\Admin\\PartnerAdminController';
         if (class_exists($admin) && method_exists($admin, 'report')) {

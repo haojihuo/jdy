@@ -35,6 +35,8 @@ class FormulaNormalizer
         // 时间差用 TIMESTAMP（秒）相减；模型写了 DATEDIFF 的由 rewriteDateDiff 换掉
         'TODAY', 'NOW', 'YEAR', 'MONTH', 'DAY', 'DAYS', 'TIMESTAMP', 'DATEDELTA',
         'WORKDAY', 'NETWORKDAYS', 'DATE_FORMAT',
+        // E1 / E2（product/54）：按月、按年推算和相差几个月、几年。和 config/formula_assist.php 的写法对着
+        'EDATE', 'DATEDIF', 'DATE', 'YEARBEGIN', 'YEAREND', 'TIMECOMPARE',
     ];
 
     /**
@@ -313,7 +315,8 @@ class FormulaNormalizer
         }
 
         return [
-            'text' => strtr($formula, $replacements),
+            // IF(x,ROUND(a,0)+1,0) 这种，引擎会把 +1 丢掉：补上括号
+            'text' => \App\FormulaAssist\Ast::engineSafe(strtr($formula, $replacements)),
             'deps' => array_values(array_unique($deps)),
         ];
     }

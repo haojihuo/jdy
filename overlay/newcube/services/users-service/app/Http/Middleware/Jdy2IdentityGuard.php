@@ -55,7 +55,7 @@ class Jdy2IdentityGuard
             return $blocked;
         }
 
-        $denied = $this->denyMemberMobileChange($request) ?? $this->denyWeakPassword($request) ?? $this->denyLongCompanyName($request);
+        $denied = $this->denyMemberMobileChange($request);
         if ($denied !== null) {
             return $denied;
         }
@@ -147,7 +147,7 @@ class Jdy2IdentityGuard
         if (! is_string($name) || mb_strlen(trim($name)) <= self::COMPANY_NAME_MAX) {
             return null;
         }
-        $message = '企业名称长度不能超过 '.self::COMPANY_NAME_MAX.' 个字符';
+        $message = '企业名称最多 '.self::COMPANY_NAME_MAX.' 个字，请改短一点'; // 和页面、company-service 的提示同一句
 
         return response()->json(['code' => 'VALIDATION_FAILED', 'message' => $message, 'errors' => ['name' => [$message]]], 422);
     }
@@ -197,7 +197,8 @@ class Jdy2IdentityGuard
         if ($request->isMethod('POST') && $request->is('api/v1/auth/change-password')) {
             $user = $request->user('sanctum');
             $token = $user?->currentAccessToken();
-            if ($user instanceof User && OaLogin::isOaToken($token)) {
+            // 开关没开也更新：打开那天他不用再输一次
+            if ($user instanceof User && (string) ($token->name ?? '') === OaLogin::tokenName()) {
                 OaLogin::renew((int) $token->company_id, $user);
             }
         }

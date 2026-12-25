@@ -171,7 +171,7 @@ const REVOKE_LABELS: Record<string, string> = {
 <template>
   <div class="ai-flow h-full min-h-0 flex overflow-hidden">
     <div class="min-w-0 flex flex-col flex-1 overflow-hidden">
-      <ElEmpty v-if="!flow" class="m-auto" description="这张表单没有审批流" :image-size="70" />
+      <ElEmpty v-if="!flow" class="m-auto" description="这张表单没有流转" :image-size="70" />
 
       <template v-else>
         <div
@@ -203,7 +203,7 @@ const REVOKE_LABELS: Record<string, string> = {
           <div class="ai-flow__graph">
             <div class="ai-flow__endpoint ai-flow__endpoint--start">
               <span class="ai-flow__endpoint-title">开始</span>
-              <span class="ai-flow__endpoint-sub">审批流开始</span>
+              <span class="ai-flow__endpoint-sub">流转开始</span>
             </div>
 
             <FlowChain :chain="ctx.flow.nodes" />

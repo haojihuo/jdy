@@ -2,6 +2,7 @@
 
 namespace App\Domain\Generation;
 
+use App\Domain\Expert\SessionExpert;
 use App\Domain\Generation\Blueprint\Blueprint;
 use App\Domain\Generation\Blueprint\BlueprintRepository;
 use App\Domain\Generation\Exceptions\StageConflictException;
@@ -59,11 +60,14 @@ class SessionService
      *
      * 同一个人已有一个没动过的空白会话（没说过话、没传过附件、没改过名）就直接给回那一个，
      * 免得「创建系统」点几次就攒几个空壳。按人加锁：连点两次也只会建一个。
+     *
+     * @param  bool  $autoExpert  页面说了「专家改回自动挑」：给回旧的那个时，把上次选了没用上的专家清掉
+     * @param  string|null  $openId  页面这次「新搭一套」的编号：同一个编号只清一次，连点的第二下不会清掉刚选的专家
      */
-    public function createBlank(int $companyId, int $userId): AiGenSession
+    public function createBlank(int $companyId, int $userId, bool $autoExpert = false, ?string $openId = null): AiGenSession
     {
-        $open = function () use ($companyId, $userId): AiGenSession {
-            $existing = AiGenSession::query()
+        $open = function () use ($companyId, $userId, $autoExpert, $openId): AiGenSession {
+            $unused = static fn () => AiGenSession::query()
                 ->where('company_id', $companyId)
                 ->where('user_id', $userId)
                 ->where('mode', SessionMode::Studio->value)
@@ -73,11 +77,24 @@ class SessionService
                 ->whereDoesntHave('messages')
                 ->whereNotExists(static fn ($q) => $q->selectRaw('1')->from('ai_session_attachments')->whereColumn('ai_session_attachments.session_id', 'ai_gen_sessions.id'))
                 // 绑定了手建系统的空白会话不能拿来给工作台用（契约 37）
-                ->whereNotExists(static fn ($q) => $q->selectRaw('1')->from('ai_cube_bindings')->whereColumn('ai_cube_bindings.session_id', 'ai_gen_sessions.id'))
-                ->orderByDesc('id')
-                ->first();
+                ->whereNotExists(static fn ($q) => $q->selectRaw('1')->from('ai_cube_bindings')->whereColumn('ai_cube_bindings.session_id', 'ai_gen_sessions.id'));
+            $existing = $unused()->orderByDesc('id')->first();
+            $seen = $openId === null ? null : 'ai:blank-open:'.sha1("{$companyId}:{$userId}:{$openId}");
 
-            return $existing ?? $this->create($companyId, $userId, '', SessionMode::Studio, self::UNNAMED);
+            if ($existing !== null && $autoExpert && ($seen === null || ! Cache::has($seen))) {
+                // 锁住这一行再核一遍还是没用过的：另一个页面可能刚好在它里面说了第一句，那就不碰它，另建一个
+                $existing = DB::transaction(static function () use ($unused, $existing): ?AiGenSession {
+                    $fresh = $unused()->whereKey($existing->id)->lockForUpdate()->first();
+                    $fresh?->update(SessionExpert::UNPICKED);
+
+                    return $fresh;
+                });
+            }
+
+            $session = $existing ?? $this->create($companyId, $userId, '', SessionMode::Studio, self::UNNAMED);
+            $seen !== null && Cache::put($seen, 1, 3600);
+
+            return $session;
         };
 
         try {

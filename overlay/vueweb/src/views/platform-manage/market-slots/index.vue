@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import {
   ElButton,
   ElDatePicker,
@@ -24,19 +25,21 @@ import { PROMOTION_STATUS, SellerFeatureOff, SellerStatusTag, featureName, handl
 import { SLOT_PLACEMENTS, actAdminPromotion, disableSlot, fetchAdminPromotions, fetchSlots, fetchTopics, saveSlot, saveTopic } from '@/service/api/market-admin';
 
 /**
- * 平台管理 · 应用市场 · 坑位与专题（契约 §8 platform-manage_market-slots；后端 MB Discovery、MS2 Promotion）。
+ * 平台管理 · 应用市场 · 首页推荐位与专题（契约 §8 platform-manage_market-slots；后端 MB Discovery、MS2 Promotion）。
  *
- * - 首页坑位（MB mks_slots，一行 = 一个排期条目）：位置 BANNER / RECOMMEND / TOPIC、标题、图、链接、指向商品或专题、排序、起止时间；停用即下线；
+ * - 首页推荐位（MB mks_slots，一行 = 一个排期条目）：位置 BANNER / RECOMMEND / TOPIC、标题、图、链接、指向商品或专题、排序、起止时间；停用即下线；
  * - 专题：标题、封面、摘要、商品清单（企业端 app-market_topic?id=）；
- * - 付费推广位审核（开关 paid_promotion）：伙伴购买后由平台审核内容；推广位加权 ≤ 15%、每页 ≤ 3、标「推广」由 MS2 服务端保证。
+ * - 推广位审核（开关 paid_promotion）：伙伴购买后由平台审核内容；推广位加权 ≤ 15%、每页 ≤ 3、标「推广」由 MS2 服务端保证。
  * MB / MS2 未交付或开关关闭时各标签页显示占位，不影响其他标签。
  */
 defineOptions({ name: 'PlatformManageMarketSlots' });
 
-const tab = ref('slots');
+const route = useRoute();
+/** ?sub= 指定页签；带活动号进来的都是看推广 */
+const tab = ref(String(route.query.sub ?? (route.query.no ? 'promos' : 'slots')));
 type Off = { off: boolean; feature?: string; notReady?: boolean };
 
-// ---------------- 坑位 ----------------
+// ---------------- 推荐位 ----------------
 const slots = ref<Api.MarketAdmin.Slot[]>([]);
 const slotsOff = ref<Off>({ off: false });
 const slotsLoading = ref(false);
@@ -48,7 +51,7 @@ async function loadSlots() {
     slotsOff.value = { off: false };
   } catch (e) {
     slotsOff.value = isFeatureOff(e);
-    if (!slotsOff.value.off) handleSellerError(e, '加载坑位失败');
+    if (!slotsOff.value.off) handleSellerError(e, '加载推荐位失败');
   } finally {
     slotsLoading.value = false;
   }
@@ -115,7 +118,7 @@ async function submitSlot() {
 
 async function offSlot(s: Api.MarketAdmin.Slot) {
   try {
-    await ElMessageBox.confirm(`停用坑位「${s.title}」？停用后首页不再展示。`, '停用', { type: 'warning' });
+    await ElMessageBox.confirm(`停用推荐位「${s.title}」？停用后首页不再展示。`, '停用', { type: 'warning' });
     await disableSlot(s.id);
     ElMessage.success('已停用');
     loadSlots();
@@ -177,7 +180,7 @@ async function submitTopic() {
   }
 }
 
-// ---------------- 付费推广位审核 ----------------
+// ---------------- 推广位审核 ----------------
 const promos = ref<Api.MarketPartner.Promotion[]>([]);
 const promosOff = ref<Off>({ off: false });
 const promoStatus = ref('PENDING_REVIEW');
@@ -192,18 +195,18 @@ async function loadPromos() {
   }
 }
 
-async function actPromo(row: Api.MarketPartner.Promotion, act: 'approve' | 'reject' | 'offline') {
+async function actPromo(row: Api.MarketPartner.Promotion, act: 'approve' | 'reject') {
   try {
     let reason: string | undefined;
     if (act !== 'approve') {
-      const r = await ElMessageBox.prompt(act === 'reject' ? '驳回原因（伙伴可见，已付款项按 MS2 规则退回）' : '下线原因', act === 'reject' ? '驳回推广' : '下线推广', {
+      const r = await ElMessageBox.prompt('驳回原因（伙伴可见，已付款项会退回）', '驳回推广', {
         inputValidator: (v) => !!v?.trim() || '请填写原因',
       });
       reason = r.value;
     }
     const r = await actAdminPromotion(row, act, { reason });
-    // 驳回 = 全额退款，走双人（MS2_PROMO_REJECT），在「市场订单 → 双人审核」由另一位管理员批准
-    ElMessage.success(r?.dual_review_id ? '已发起驳回退款，待另一位管理员在双人审核里批准' : '已处理');
+    // 驳回 = 全额退款，要两个人（MS2_PROMO_REJECT），在「待我处理」由另一位平台人员批准
+    ElMessage.success(r?.dual_review_id ? '已发起驳回退款，等另一位平台人员在「待我处理」批准' : '已处理');
     loadPromos();
   } catch (e) {
     if (e !== 'cancel' && e !== 'close') handleSellerError(e, '操作失败');
@@ -223,8 +226,8 @@ onMounted(loadAll);
   <div class="pp-page">
     <div class="pp-head">
       <div>
-        <h2>坑位与专题</h2>
-        <p>首页坑位排期、专题编排、付费推广位内容审核。</p>
+        <h2>首页推荐位与专题</h2>
+        <p>推荐位排期、专题编排、付费推广位内容审核。</p>
       </div>
       <div class="pp-head__actions">
         <ElButton :icon="Refresh" @click="loadAll">刷新</ElButton>
@@ -233,12 +236,12 @@ onMounted(loadAll);
 
     <div class="pp-card">
       <ElTabs v-model="tab">
-        <ElTabPane label="首页坑位" name="slots">
-          <SellerFeatureOff v-if="slotsOff.off" :feature="slotsOff.feature ? featureName(slotsOff.feature) : '首页坑位'" :not-ready="slotsOff.notReady" @retry="loadSlots" />
+        <ElTabPane label="首页推荐位" name="slots">
+          <SellerFeatureOff v-if="slotsOff.off" :feature="slotsOff.feature ? featureName(slotsOff.feature) : '首页推荐位'" :not-ready="slotsOff.notReady" @retry="loadSlots" />
           <template v-else>
             <div class="ms-toolbar">
               <span class="ms-toolbar__grow" />
-              <ElButton :icon="Plus" type="primary" size="small" @click="openSlot()">新增坑位</ElButton>
+              <ElButton :icon="Plus" type="primary" size="small" @click="openSlot()">新增推荐位</ElButton>
             </div>
             <ElTable v-loading="slotsLoading" :data="slots" size="small">
               <ElTableColumn label="位置" width="130">
@@ -299,7 +302,7 @@ onMounted(loadAll);
           </template>
         </ElTabPane>
 
-        <ElTabPane label="付费推广位审核" name="promos">
+        <ElTabPane label="推广位审核" name="promos">
           <SellerFeatureOff v-if="promosOff.off" :feature="promosOff.feature ? featureName(promosOff.feature) : '付费推广位'" :not-ready="promosOff.notReady" @retry="loadPromos" />
           <template v-else>
             <div class="ms-toolbar">
@@ -341,7 +344,7 @@ onMounted(loadAll);
       </ElTabs>
     </div>
 
-    <ElDialog v-model="slotVisible" :title="slotId ? '编辑坑位' : '新增坑位'" width="680px">
+    <ElDialog v-model="slotVisible" :title="slotId ? '编辑推荐位' : '新增推荐位'" width="680px">
       <ElForm label-width="80px">
         <ElFormItem label="位置" required>
           <ElSelect v-model="slotForm.placement" :disabled="!!slotId">

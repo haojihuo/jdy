@@ -16,6 +16,9 @@ use App\Site\Support\SiteException;
  */
 class StaticBuilder
 {
+    /** 详情页或列表分页的写法变了就加 1：已上线的网站下一轮自动更新时重新生成一次，不用重新发布 */
+    private const DETAIL_REV = 'd3|';
+
     public function __construct(
         private readonly Renderer $renderer,
         private readonly AssetBundle $bundle,
@@ -58,6 +61,8 @@ class StaticBuilder
             }
         }
 
+        $files += \App\SiteDomain\Services\SeoFiles::write($site, $dir, $this->fs);   // 有自有主域名时写站点地图（契约 51）
+
         return ['files' => $files, 'bytes' => $bytes, 'hashes' => $hashes];
     }
 
@@ -71,6 +76,8 @@ class StaticBuilder
         $pre = [];
         $hashes = [];
         $details = [];
+        $paging = $this->renderer->listPaging($page);
+        $listAll = null;
         foreach ((array) $page['sections'] as $sec) {
             if (! ($sec['visible'] ?? true) || ! isset($sec['source'])) {
                 continue;
@@ -82,26 +89,37 @@ class StaticBuilder
             $r = $this->readSafe($site, $sec, $def['slots'], $page);
             $pre[$sec['id']] = $r;
             $hashes[$sec['id']] = hash('sha256', json_encode([$r['items'], $r['total']], JSON_UNESCAPED_UNICODE) ?: '');
-            if ($def['detail']) {
+            $isList = $paging !== null && $paging['id'] === $sec['id'];
+            if ($def['detail'] || $isList) {   // 详情页和列表分页共用这一份（最多 max 条）
                 $max = (int) config('site.max_detail_items', 200);
                 $all = $r['total'] > count($r['items']) && $max > count($r['items'])
                     ? $this->readSafe($site, $sec, $def['slots'], $page, $max)['items']
                     : $r['items'];
-                $details[] = [$sec, array_slice($all, 0, $max)];
-                $hashes[$sec['id']] = hash('sha256', $hashes[$sec['id']].json_encode($all, JSON_UNESCAPED_UNICODE));
+                $all = array_slice($all, 0, $max);
+                if ($def['detail']) {
+                    $details[] = [$sec, $all];
+                }
+                if ($isList) {
+                    $listAll = $all;
+                }
+                $hashes[$sec['id']] = hash('sha256', self::DETAIL_REV.$hashes[$sec['id']].json_encode($all, JSON_UNESCAPED_UNICODE));
             }
         }
         $opt = ['mode' => 'publish', 'strict' => true, 'asset_version' => $assetVersion, 'items' => $pre];
-        $html = \App\Support\FileLink::forever($this->renderer->renderPage($site, $config, $page['key'], $opt));
         $base = $page['path'] === '' ? '' : $page['path'].'/';
-        $bytes = $this->fs->write($dir, $base.'index.html', $html);
-        $files = 1;
+        $bytes = 0;
+        $files = 0;
+        $chunks = $listAll === null || $listAll === [] ? [null] : array_chunk($listAll, $paging['per']);
+        foreach ($chunks as $i => $chunk) {   // 列表页：第 1 页是原来的网址，第 2 页起 <path>/page/<n>/
+            $html = $this->renderer->renderPage($site, $config, $page['key'], $opt + ($chunk === null ? [] : ['list' => ['items' => $chunk, 'page' => $i + 1, 'pages' => count($chunks)]]));
+            $bytes += $this->fs->write($dir, $base.($i === 0 ? '' : 'page/'.($i + 1).'/').'index.html', $html);
+            $files++;
+        }
         foreach ($details as [$sec, $items]) {
-            foreach ($items as $item) {
-                if (preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) ($item['id'] ?? '')) !== 1) {
-                    continue;
-                }
-                $d = \App\Support\FileLink::forever($this->renderer->renderDetail($site, $config, $page['key'], $sec, $item, $opt));
+            // 上一篇 / 下一篇就是这份已经排好序的条目里挨着的两条（同列表的次序和范围），不再另外查
+            $items = array_values(array_column(array_filter($items, static fn (array $i): bool => preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string) ($i['id'] ?? '')) === 1), null, 'id'));
+            foreach ($items as $n => $item) {
+                $d = $this->renderer->renderDetail($site, $config, $page['key'], $sec, $item, ['prev' => self::sibling($items[$n - 1] ?? null), 'next' => self::sibling($items[$n + 1] ?? null)] + $opt);
                 $bytes += $this->fs->write($dir, $base.'item/'.$item['id'].'/index.html', $d);
                 $files++;
             }
@@ -139,6 +157,22 @@ class StaticBuilder
         return $out;
     }
 
+    /**
+     * 详情页之间的链接：都在同一个 item/ 目录下。
+     *
+     * @param  array<string, mixed>|null  $item
+     * @return array{title: string, url: string}|null
+     */
+    private static function sibling(?array $item): ?array
+    {
+        if ($item === null) {
+            return null;
+        }
+        $title = trim((string) ($item['title'] ?? $item['name'] ?? ''));
+
+        return ['title' => $title !== '' ? $title : '未命名', 'url' => '../'.$item['id'].'/'];
+    }
+
     /** 渲染器抽出来的内联脚本 → _assets/inline-*.js */
     private function writeScripts(string $dir): array
     {
@@ -154,10 +188,16 @@ class StaticBuilder
         return [$files, $bytes];
     }
 
-    /** 当前版本的 _assets 版本串（内容重渲时沿用，不改 css/js） */
-    public function assetVersion(Site $site, array $config): string
+    /**
+     * 线上目录里现有 css/js 的版本串（内容重渲时沿用，不改 css/js）。按目录里的文件算，不按程序现在会生成的算：
+     * 平台改过样式、网站还没重新发布时两者不一样，写错了浏览器会把旧样式当新的长期留着。
+     */
+    public function assetVersion(Site $site, array $config, string $dir): string
     {
-        return $this->bundle->build($site, $config)['version'];
+        $css = @file_get_contents($dir.'/_assets/site.css');
+        $js = @file_get_contents($dir.'/_assets/site.js');
+
+        return $css !== false && $js !== false ? AssetBundle::version($css, $js) : $this->bundle->build($site, $config)['version'];
     }
 
     /** @return array{items: list<array<string, mixed>>, total: int} */

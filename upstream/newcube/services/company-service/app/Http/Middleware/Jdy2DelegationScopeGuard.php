@@ -49,7 +49,7 @@ class Jdy2DelegationScopeGuard
             return self::deny('委托身份无效或已结束', 403, 'DELEGATE_CONTEXT_INVALID');
         }
         $scope = DelegateMembers::scopeOf($row);
-        $path = substr($request->path(), strlen('api/v1/'));
+        $path = substr($request->decodedPath(), strlen('api/v1/')); // 和路由匹配用同一个（解码后的）路径，否则编码过的地址能绕过
         $method = strtoupper($request->method());
         $isRead = in_array($method, ['GET', 'HEAD', 'OPTIONS'], true);
 

@@ -77,10 +77,6 @@ fi
 pnpm install --no-frozen-lockfile --prefer-offline 2>&1 | tail -3
 
 log "3) vite build → dist.new"
-# node 默认堆上限约 4 GB，前端全量构建已经会顶到它（FATAL ERROR: heap out of memory）。机器内存够 12 GB 才放宽到 8 GB
-if [[ "${NODE_OPTIONS:-}" != *max-old-space-size* ]] && (( $(awk '/^MemAvailable/{print int($2/1024)}' /proc/meminfo) > 12000 )); then
-  export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--max-old-space-size=8192"
-fi
 rm -rf dist.new
 # 不跑 package.json 的 postbuild（只是打印横幅）；typecheck 由上游 CI 负责，这里只出产物
 VITE_BUILD_OUT_DIR=dist.new pnpm exec vite build 2>&1 | grep -vE '^\s*$|transforming|rendering chunks|computing gzip' | tail -8
@@ -104,7 +100,7 @@ rm -rf dist.prev
 [[ -d dist ]] && mv dist dist.prev
 mv dist.new dist
 chmod -R a+rX,go-w dist
-chmod 600 .env.local; [[ ! -f .env ]] || chmod 640 .env   # S19 L1：前端的 .env 只有构建（root）用
+chmod 600 .env.local
 printf '   5174 index=%s\n' "$(http_code "http://127.0.0.1:$FRONT_PORT/")"
 log "完成 $(date '+%F %T')"
 echo JDY2_05_DONE

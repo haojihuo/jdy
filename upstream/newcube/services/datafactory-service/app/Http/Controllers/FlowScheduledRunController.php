@@ -53,6 +53,12 @@ class FlowScheduledRunController extends Controller
             ], 404);
         }
 
+        if (($frozen = \App\Release\CompanyFrozen::why((int) $companyId)) !== null) { // jdy2-freeze: scheduled —— 跳过这次，不补跑
+            $scheduleService->markScheduledRun($schedule, Carbon::now(), $scheduleService->computeNextRunAt(true, $schedule->preset_key, $schedule->cron_expression, Carbon::now()));
+
+            return response()->json(['ok' => true, 'skipped' => true, 'message' => '企业已冻结，本次没有运行：'.$frozen]);
+        }
+
         $tx = DB::transaction(function () use ($appId, $flowId, $companyId, $runner) {
             $locked = DfFlow::query()->where('id', $flowId)->where('app_id', $appId)->lockForUpdate()->first();
             if (! $locked) {

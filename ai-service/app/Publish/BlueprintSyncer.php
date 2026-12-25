@@ -163,9 +163,19 @@ class BlueprintSyncer
             $row = $journal->start($step, $executor->inverseBefore($step), $index);
 
             try {
+                if (($limit = $this->planBlocks($step, $writer, $journal)) !== null) {
+                    throw $limit;
+                }
                 $result = $executor->run($step, $row);
                 $journal->done($row, $result['platform_id'], $result['inverse'] + ['change' => $result['change']], $result['patch']);
             } catch (Throwable $e) {
+                // 套餐放不下的新报表 / 新规则：跳过这一样，不把整趟退回；什么都还没写进去才算（写了一半的照旧退回）
+                $limit = $this->planRefusal($step, $e, $writer);
+                if ($limit !== null && (string) $row->refresh()->platform_id === '') {
+                    $journal->done($row, null, ['op' => 'none', 'plan_skipped' => $limit->toArray(), 'change' => $limit->getMessage()]);
+
+                    continue;
+                }
                 $journal->fail($row, $e);
                 $failure = SyncJournal::errorOf($e, (string) $step['kind'], (string) $step['object_key']);
                 $failedPhase = (string) $step['phase'];
@@ -183,7 +193,7 @@ class BlueprintSyncer
         }
 
         if ($failure === null) {
-            return $this->atomicOutcome('succeeded', $this->changesOf($journal), $executor->idMap(), [], $appId, $reached ?? SyncSteps::DELETE);
+            return $this->atomicOutcome('succeeded', $this->changesOf($journal), $executor->idMap(), self::planSkips($journal), $appId, $reached ?? SyncSteps::DELETE);
         }
 
         if ($failedPhase === SyncSteps::DELETE && ! $deleteRollback) {
@@ -300,6 +310,69 @@ class BlueprintSyncer
      * @param  array<string, mixed>  $idMap
      * @param  array<int, array<string, mixed>>  $errors
      */
+    private ?string $rulesOff = null;
+
+    private bool $rulesAsked = false;
+
+    /** 不用真去建就知道建不了的：套餐不许新建规则；报表页要用的报表刚被套餐挡下 */
+    private function planBlocks(array $step, TenantWriter $writer, SyncJournal $journal): ?ImportFailure
+    {
+        if ($step['action'] !== 'create') {
+            return null;
+        }
+        $key = (string) $step['object_key'];
+        if ($step['kind'] === 'doc_rule') {
+            if (! $this->rulesAsked) {
+                [$this->rulesOff, $this->rulesAsked] = [PlanLimits::rulesOff($writer->companyId(), $writer->operatorId()), true];
+            }
+
+            return $this->rulesOff === null ? null : PlanLimits::skipped('doc_rules', $key, self::planName($step), $this->rulesOff, 403);
+        }
+        if ($step['kind'] === 'page') {
+            $flows = array_column(array_filter((array) ($step['needs'] ?? []), static fn ($n): bool => is_array($n) && ($n[0] ?? '') === 'data_flows'), 1);
+            foreach (self::planSkips($journal) as $skip) {
+                if ($skip['step'] === 'data_flows' && in_array($skip['object_key'], $flows, true)) {
+                    return PlanLimits::skipped('pages', $key, self::planName($step), '它要用的报表受套餐限制没有建成，报表补上它就跟着补上');
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function planRefusal(array $step, Throwable $e, TenantWriter $writer): ?ImportFailure
+    {
+        if (! $e instanceof ImportFailure || $step['action'] !== 'create' || ! in_array($step['kind'], ['data_flow', 'page', 'doc_rule'], true)) {
+            return null;
+        }
+        if ($e->remoteCode === ImportFailure::PLAN_LIMIT) {
+            return $e;
+        }
+        if ($step['kind'] === 'data_flow' && $e->remoteCode === ImportFailure::QUOTA_EXCEEDED) {
+            $e = new ImportFailure('data_flows', (string) $step['object_key'], $e->getMessage(), 402, 'QUOTA_EXCEEDED', ['meter' => 'data_factory_cards'] + $e->data);
+        }
+
+        return PlanLimits::refusal($e, self::planName($step), $writer->companyId());
+    }
+
+    private static function planName(array $step): string
+    {
+        return ['data_flow' => '报表', 'page' => '报表页', 'doc_rule' => '单据生成规则'][$step['kind']].'「'.$step['label'].'」';
+    }
+
+    /** @return list<array<string, mixed>> 这一趟被套餐挡下的；续跑时前一段记下的也在 */
+    private static function planSkips(SyncJournal $journal): array
+    {
+        $out = [];
+        foreach ($journal->rows() as $row) {
+            if ($row->phase !== SyncSteps::ROLLBACK && $row->status === AiGenSyncStep::DONE && is_array($row->inverse_json['plan_skipped'] ?? null)) {
+                $out[] = $row->inverse_json['plan_skipped'];
+            }
+        }
+
+        return $out;
+    }
+
     private function atomicOutcome(string $status, array $changes, array $idMap, array $errors, int $appId, ?string $phase): SyncOutcome
     {
         return new SyncOutcome($status, $changes, $idMap, $errors, $appId, $phase, 'atomic');
@@ -331,7 +404,7 @@ class BlueprintSyncer
             try {
                 $result = \App\Publish\Sync\DocRuleSync::run($docgen, $step, $current, $appId, $this->idMap);
             } catch (ImportFailure $e) {
-                $this->errors[] = $e->toArray();
+                $this->errors[] = (PlanLimits::refusal($e, self::planName($step), $writer->companyId()) ?? $e)->toArray();
 
                 continue;
             }

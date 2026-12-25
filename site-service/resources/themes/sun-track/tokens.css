@@ -1,0 +1,9 @@
+:root{
+  --p:#0f4a3c;--pd:#0a352b;--a:#ff8f1f;--bg:#fbfaf4;--bg2:#eef2e4;--tx:#12332b;--tx2:#4a635b;--r:24px;--on-p:#fff;--on-a:#2a1600;--card:#fff;--line:#d4dccb;--nav-bg:#ffffff;--nav-tx:#12332b;--foot-bg:#0a352b;--foot-tx:#a9c2b8;--foot-h:#fff;--foot-line:#24513f;--shadow:0 14px 40px rgba(18,51,43,.14);--w:1320px;--pad:128px;
+  --hf:-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;--bf:var(--hf)
+}
+@media (max-width:768px){:root{--pad:72px}}
+/* 主色、辅色当文字用时的深浅；客户换了颜色由程序重算。--pd 跟着主色变 */
+/* --al 浅底上的辅色线条，--pu 深底上的主色线条 */
+:root{--al:var(--a);--pu:var(--p);--pt:#0f4a3c;--ac:#a15a14}
+@supports (color:oklch(from red l c h)){:root{--al:oklch(from var(--a) min(l,.76) c h);--pu:oklch(from var(--p) max(l,.55) c h);--pd:oklch(from var(--p) calc(l*.84) c h)}}

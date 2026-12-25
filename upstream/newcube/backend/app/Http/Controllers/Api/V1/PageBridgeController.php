@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Support\Jdy2\PlainUpstreamError;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
@@ -24,12 +26,12 @@ class PageBridgeController extends Controller
     private const TIMEOUT = 60;
 
     /** POST /api/v1/pages/{id}/query：页面取数（读操作，单独一条路由，不过套餐的写守卫）。 */
-    public function query(Request $request, int $id): Response
+    public function query(Request $request, int $id): Response|JsonResponse
     {
         return $this->proxy($request, $id.'/query');
     }
 
-    public function proxy(Request $request, ?string $path = null): Response
+    public function proxy(Request $request, ?string $path = null): Response|JsonResponse
     {
         $token = (string) config('atomic.page_internal_token');
         $companyId = (int) $request->attributes->get('company_id', 0);
@@ -75,6 +77,10 @@ class PageBridgeController extends Controller
         }
         if ($response === null) {
             return response()->json(['code' => 'HTTP_405', 'message' => '不支持的请求方式'], 405);
+        }
+
+        if ($plain = PlainUpstreamError::of($response, 'PAGE_SERVICE_ERROR', '自定义页面服务出了点问题，请稍后再试。')) {
+            return $plain;
         }
 
         $out = response($response->body(), $response->status())->header('Content-Type', 'application/json');

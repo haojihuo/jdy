@@ -1,7 +1,7 @@
 import type { PayMethodOption } from './billing-format';
 
 export interface ChannelOption extends PayMethodOption {
-  code: 'BANK_TRANSFER' | 'WECHAT_PAY' | 'ALIPAY';
+  code: 'BANK_TRANSFER' | 'WECHAT_PAY' | 'ALIPAY' | 'HUIFU';
 }
 
 /**
@@ -13,6 +13,7 @@ export function resolveChannels(fromCatalog?: Api.Billing.ChannelInfo[] | null):
     { code: 'BANK_TRANSFER', name: '对公转账', desc: '企业账户转账，上传回单后平台审核入账' },
     { code: 'WECHAT_PAY', name: '微信支付', desc: '微信扫码付款，付完自动到账' },
     { code: 'ALIPAY', name: '支付宝', desc: '支付宝扫码付款，付完自动到账' },
+    { code: 'HUIFU', name: '扫码支付（微信/支付宝/云闪付）', desc: '一个码，用微信、支付宝或云闪付扫码都能付，付完自动到账' },
   ];
   return all
     .filter((c) => fromCatalog?.some((x) => String(x.code).toUpperCase() === c.code && Boolean(x.enabled)))

@@ -31,7 +31,7 @@ class SystemAppsGatewayTest extends TestCase
             if (str_contains($request->url(), '/form-designer/maintain-access')) {
                 return Http::response(['access' => 'edit'], 200);
             }
-            if ($request->method() === 'DELETE' && $request->url() === 'http://company.stub/api/v1/system-apps/3') {
+            if ($request->method() === 'POST' && $request->url() === 'http://company.stub/api/v1/system-apps/3/destroy') { // jdy2-close: test stub
                 return Http::response(['id' => 3, 'deleted' => true, 'deleted_form_column_ids' => [11, 12]]);
             }
             if ($request->url() === 'http://crontab.stub/Api.disablecompanyformtasks') {
@@ -41,7 +41,7 @@ class SystemAppsGatewayTest extends TestCase
             return Http::response(['message' => 'unexpected request'], 500);
         });
 
-        $this->deleteJson('/api/v1/system-apps/3', [], ['Authorization' => 'Bearer fake-token'])
+        $this->postJson('/api/v1/system-apps/3/destroy', ['confirm_text' => 'x'], ['Authorization' => 'Bearer fake-token']) // jdy2-close: test call
             ->assertOk()
             ->assertJsonPath('push_task_stop.stopped', 2);
 
@@ -76,6 +76,9 @@ class SystemAppsGatewayTest extends TestCase
                     'username' => 'testuser',
                 ], 200);
             }
+            if (preg_match('#/system-apps/(accessible|designable)$#', $path)) { // jdy2-xc: enterable list
+                return Http::response([['id' => 1], ['id' => 3]], 200);
+            }
             if (str_contains($url, 'company.stub')
                 && $request->method() === 'GET'
                 && preg_match('#^/api/v1/system-apps$#', $path)) {
@@ -103,7 +106,7 @@ class SystemAppsGatewayTest extends TestCase
 
         Http::assertSent(function (Request $request): bool {
             return $request->method() === 'GET'
-                && $request->url() === 'http://company.stub/api/v1/system-apps'
+                && $request->url() === 'http://company.stub/api/v1/system-apps?state=active' // jdy2-close: test list
                 && ($request->header('X-Company-Id')[0] ?? '') === '1'
                 && ($request->header('X-User-Id')[0] ?? '') === '5';
         });
@@ -127,6 +130,9 @@ class SystemAppsGatewayTest extends TestCase
                     'company_id' => 1,
                     'username' => 'testuser',
                 ], 200);
+            }
+            if (preg_match('#/system-apps/(accessible|designable)$#', $path)) { // jdy2-xc: enterable list
+                return Http::response([['id' => 1], ['id' => 3]], 200);
             }
             if (str_contains($url, 'company.stub')
                 && $request->method() === 'GET'
@@ -278,6 +284,9 @@ class SystemAppsGatewayTest extends TestCase
                     'company_id' => 1,
                     'username' => 'testuser',
                 ], 200);
+            }
+            if (preg_match('#/system-apps/(accessible|designable)$#', $path)) { // jdy2-xc: enterable show
+                return Http::response([['id' => 1], ['id' => 3]], 200);
             }
             if (str_contains($url, 'company.stub')
                 && $request->method() === 'GET'

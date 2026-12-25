@@ -405,6 +405,14 @@ export const FORMULA_FUNCTION_CATALOG: FormulaFunctionCategory[] = [
         insertSnippet: 'DATE()',
       },
       {
+        name: 'DATEDIF',
+        description:
+          '两个日期相差几天、满几个月、满几年。单位 "D" 天、"M" 月、"Y" 年；结束早于开始得负数，有一项没填就留空。',
+        usage: 'DATEDIF(开始, 结束, "单位")',
+        example: 'DATEDIF([入职日期],[离职日期],"M")',
+        insertSnippet: 'DATEDIF(, , "M")',
+      },
+      {
         name: 'DATEDELTA',
         description: '在指定日期上加减整数天，返回 Y-m-d H:i:s。',
         usage: 'DATEDELTA(日期, 天数)',
@@ -445,6 +453,14 @@ export const FORMULA_FUNCTION_CATALOG: FormulaFunctionCategory[] = [
         usage: 'DAYS360(日期1, 日期2)',
         example: 'DAYS360([到期],[起息])',
         insertSnippet: 'DAYS360(, )',
+      },
+      {
+        name: 'EDATE',
+        description:
+          '往后推几个月，负数往前推；目标月没有这一天就取当月最后一天。按年推写成 12*年数。日期或月数没填就留空。',
+        usage: 'EDATE(日期, 月数)',
+        example: 'EDATE([开始日期],[有效月数])',
+        insertSnippet: 'EDATE(, )',
       },
       {
         name: 'HOUR',
@@ -789,6 +805,11 @@ export function findUnsupportedDataFactoryFunctions(expression: string): string[
 
 /** 给用户看的提示；没有问题时返回空串 */
 export function describeUnsupportedDataFactoryFunctions(expression: string): string {
+  const plain = String(expression ?? '').replace(
+    /\[[^\]]*\]|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g,
+    ' ',
+  );
+  if (plain.includes('&')) return '公式里不支持用 & 连接文字，请改用 CONCAT。';
   const names = findUnsupportedDataFactoryFunctions(expression);
   if (!names.length) return '';
   return `数据工厂暂不支持这些函数：${names.join('、')}，算出来会不对。请改用函数面板里列出的函数。`;

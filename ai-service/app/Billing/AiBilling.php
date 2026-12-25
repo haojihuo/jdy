@@ -69,6 +69,9 @@ final class AiBilling
     /** 这条路由（模板，如 tools/{*}/run）归哪个功能开关；不归任何开关回 null */
     public static function featureOf(string $rel): ?string
     {
+        if ($rel === 'formula-assist/ask') {
+            return 'f_ai_tools'; // 固定规则那条（parse）不看套餐
+        }
         $head = explode('/', $rel, 2)[0];
 
         return self::FEATURES[$head] ?? null;
@@ -79,9 +82,9 @@ final class AiBilling
      *
      * @return array{exempt: bool, unlimited: bool, overage: bool, limit: float, used: float, edition: ?string, meter: array<string, mixed>}|null
      */
-    public function points(int $companyId, bool $fresh = false): ?array
+    public function points(int $companyId): ?array
     {
-        $snap = $this->billing->entitlements($companyId, $fresh);
+        $snap = $this->billing->entitlements($companyId);
         if ($snap === null) {
             return null;
         }
@@ -117,26 +120,22 @@ final class AiBilling
         }
     }
 
-    /** 用量 / 预占变了：丢掉缓存的权益快照，下一次读额度去 billing 拿新数（RT4-6） */
-    public function forget(int $companyId): void
-    {
-        if ($companyId > 0) {
-            $this->billing->forget($companyId);
-        }
-    }
-
     public function release(int $companyId, ?string $reservationId): void
     {
         try {
             $this->billing->release($companyId, $reservationId);
         } catch (Throwable $e) {
-            Log::warning('ai.billing.release_failed', ['company_id' => $companyId, 'error' => $e->getMessage()]);
+            Log::warning('ai.billing.release_failed', ['company_id' => $companyId, 'error' => \App\Tools\Runtime\ErrorText::log($e)]);
         }
     }
 
     /** 落了一行账：交给 billing（不可用时进待补账）。绝不能把记账 / 生成打断：任何异常只记日志。 */
     public function ledgerCreated(AiUsageLedger $row): void
     {
+        // 一件事还没做完（ChargeScope）：先留着，做成了再交
+        if (ChargeScope::capture($row)) {
+            return;
+        }
         if (! $this->billing->enabled() || (int) $row->company_id <= 0 || (float) $row->points <= 0) {
             return;
         }
@@ -144,37 +143,14 @@ final class AiBilling
         if (str_starts_with((string) $row->scene, 'hardsys_')) {
             return;
         }
-        $extra = [
-            'ref_type' => $row->ref_type ?? $row->scene,
-            'ref_id' => $row->ref_id,
-            'detail' => ['scene' => $row->scene, 'model' => $row->model, 'tokens' => (int) $row->total_tokens, 'period' => $row->period],
-        ];
-        // 这次用量冲了哪几笔预占（UsageRecorder 放的）：分开记，每份带上预留号、从预留里扣（keep_reservation：预留还剩的继续占着）。
-        // 不带预留号时 billing 会把这次用量记进已用、预留却原样占着，同一份点数算两遍，后面补占就会被误拒（RT4-2 复测）
-        $context = UsageContext::current();
-        $parts = $context->companyId() === (int) $row->company_id ? ($context->takeCommitParts() ?? []) : [];
-        $pieces = [];
-        $covered = 0.0;
-        foreach ($parts as $part) {
-            if (! empty($part['b']) && (float) $part['p'] > 0) {
-                $pieces[] = [(float) $part['p'], (string) $part['b']];
-                $covered += (float) $part['p'];
-            }
-        }
-        $rest = round((float) $row->points - $covered, 4);
-        if ($rest > 0 || $pieces === []) {
-            $pieces[] = [max($rest, 0.0), null];
-        }
-        foreach ($pieces as $n => [$qty, $reservationId]) {
-            if ($qty <= 0) {
-                continue;
-            }
-            try {
-                // 第一份沿用老的幂等键（ledger:编号），重试时不会重复记
-                $this->billing->commit((int) $row->company_id, self::METER_POINTS, $qty, 'ledger:'.$row->id.($n === 0 ? '' : ':'.$n), $extra + ($reservationId !== null ? ['keep_reservation' => true] : []), $reservationId, (int) ($row->user_id ?? 0));
-            } catch (Throwable $e) {
-                Log::error('ai.billing.commit_failed', ['ledger_id' => $row->id, 'error' => $e->getMessage()]);
-            }
+        try {
+            $this->billing->commit((int) $row->company_id, self::METER_POINTS, (float) $row->points, 'ledger:'.$row->id, [
+                'ref_type' => $row->ref_type ?? $row->scene,
+                'ref_id' => $row->ref_id,
+                'detail' => ['scene' => $row->scene, 'model' => $row->model, 'tokens' => (int) $row->total_tokens, 'period' => $row->period],
+            ], null, (int) ($row->user_id ?? 0));
+        } catch (Throwable $e) {
+            Log::error('ai.billing.commit_failed', ['ledger_id' => $row->id, 'error' => \App\Tools\Runtime\ErrorText::log($e)]);
         }
     }
 
@@ -225,7 +201,7 @@ final class AiBilling
             $companyId = (int) AiGenSession::query()->whereKey($sessionId)->value('company_id');
             $this->billing->releaseSlot($companyId, self::METER_CONCURRENT, self::runSlot($sessionId));
         } catch (Throwable $e) {
-            Log::warning('ai.billing.release_slot_failed', ['session_id' => $sessionId, 'error' => $e->getMessage()]);
+            Log::warning('ai.billing.release_slot_failed', ['session_id' => $sessionId, 'error' => \App\Tools\Runtime\ErrorText::log($e)]);
         }
     }
 }

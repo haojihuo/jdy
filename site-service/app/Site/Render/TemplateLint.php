@@ -40,7 +40,8 @@ final class TemplateLint
         }
         foreach ((array) config('site.theme_paths', []) as $root) {
             foreach (glob(rtrim((string) $root, '/').'/*/*.blade.php') ?: [] as $f) {
-                $files[$f] = 'theme';
+                // _kit 和模板目录里的版式文件按区块的严格规则查；只有骨架 layout 能输出 $css / $content 这些变量
+                $files[$f] = basename($f) === 'layout.blade.php' || str_contains($f, '/_base/') ? 'theme' : 'section';
             }
         }
         foreach (glob(resource_path('views/site-pages/*.blade.php')) ?: [] as $f) {

@@ -11,11 +11,15 @@ import { type MenuLoadDecision, hasMenuGrant } from '@/router/server-menu-access
 import { SetupStoreId } from '@/enum';
 import { createStaticRoutes, getAuthVueRoutes } from '@/router/routes';
 import { getRouteName } from '@/router/elegant/transform';
+import { collectKeys, foldMarketMenus, marketSearchItems } from '@/components/market-govern/market-admin-nav'; // jdy2-mktadm
+import { grantedMenuKeys, setGrantedMenuKeys } from '@/components/market-govern/market-nav-state'; // jdy2-mktadm
+import { SHOW_AFTER_SALES } from '@/components/market-govern/trade-flags'; // jdy2-mktadm
 import { useAuthStore } from '../auth';
 import { useHardsysStore } from '../hardsys';
 import { useSystemConfigListStore } from '../system-config-list';
 import { useTabStore } from '../tab';
 import { createRouteMenuController } from './menu-load';
+import { type MenuLoadState, arrangePartnerMenus } from '@/components/partner/partner-center-menu'; // jdy2-partner-sider: import
 import {
   getBreadcrumbsByRoute,
   getCacheRouteNames,
@@ -23,10 +27,21 @@ import {
   getSelectedMenuKeyPathByKey,
   injectCubeSystemSubmenus,
   isRouteExistByRouteName,
+  makePartnerMenuNode, // jdy2-partner-sider
   transformBackendMenuToAppMenu,
   transformMenuToSearchMenus,
   updateLocaleOfGlobalMenus,
 } from './shared';
+
+// jdy2-partner-sider: 菜单请求序号
+let menuLoadSerial = 0;
+function nextMenuLoadSerial() {
+  menuLoadSerial += 1;
+  return menuLoadSerial;
+}
+function isLatestMenuLoad(serial: number) {
+  return serial === menuLoadSerial;
+}
 
 export const useRouteStore = defineStore(SetupStoreId.Route, () => {
   const authStore = useAuthStore();
@@ -114,7 +129,15 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
   /** Global menus */
   const menus = ref<App.Global.Menu[]>([]);
-  const searchMenus = computed(() => transformMenuToSearchMenus(menus.value));
+  const searchMenus = computed(() => {
+    const list = transformMenuToSearchMenus(menus.value);
+    // jdy2-mktadm: 市场菜单合并后，每个标签和原来的菜单名都还能搜到
+    const extra = marketSearchItems(grantedMenuKeys.value, { showAfterSales: SHOW_AFTER_SALES }).flatMap((i) => {
+      const menu = list.find((m) => m.key === i.routeKey);
+      return menu ? [{ ...menu, ...i, i18nKey: null } as App.Global.Menu] : [];
+    });
+    return [...list, ...extra];
+  });
   const menuConfig = ref<App.Menu.Config>({ menus: [] });
   /** 仅 GET /users/menu 成功时为 true。失败、未加载和空授权都不能放行受限路由。 */
   const menuAuthoritative = ref(false);
@@ -145,7 +168,11 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
 
   function commitMenuDecision(decision: MenuLoadDecision) {
     if (decision.authoritative && decision.menus !== null) {
-      menuConfig.value = transformBackendMenuToAppMenu(decision.menus as App.Menu.Item[]);
+      // jdy2-mktadm: 17 个旧市场菜单折成 6 个；准入仍看原始集合，不放宽也不收紧
+      setGrantedMenuKeys(collectKeys(decision.menus as App.Menu.Item[]));
+      menuConfig.value = transformBackendMenuToAppMenu(
+        foldMarketMenus(decision.menus as App.Menu.Item[], { showAfterSales: SHOW_AFTER_SALES }),
+      );
       jdy2RawMenuKeys.value = jdy2CollectRawMenuKeys(decision.menus); // jdy2-audit: Z-104 raw commit
       menuAuthoritative.value = true;
       return;
@@ -153,6 +180,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     menuAuthoritative.value = false;
     menuConfig.value = { menus: [] };
     jdy2RawMenuKeys.value = new Set(); // jdy2-audit: Z-104 raw reset
+    setGrantedMenuKeys(new Set()); // jdy2-mktadm
   }
 
   const menuRuntime = createRouteMenuController({
@@ -179,8 +207,14 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     menuRuntime.invalidate();
   }
 
+  // jdy2-partner-sider: 菜单取到没有；伙伴中心用它区分「没入驻」和「菜单没加载出来」。计数不进状态，旧请求不能改新请求的结果
+  const menuLoadState = ref<MenuLoadState>('loading');
+
   async function initMenuConfig() {
+    const serial = nextMenuLoadSerial();
+    menuLoadState.value = 'loading';
     await menuRuntime.load();
+    if (isLatestMenuLoad(serial)) menuLoadState.value = menuAuthoritative.value ? 'ready' : 'failed';
   }
 
   async function refreshAuthoritativeMenu() {
@@ -194,7 +228,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
       const base = getGlobalMenusFromBackendConfig(menuConfig.value);
       const merged = injectCubeSystemSubmenus(base, systemListStore.accessibleItems);
       useHardsysStore().injectSubmenus(merged);
-      menus.value = updateLocaleOfGlobalMenus(merged);
+      // jdy2-partner-sider: 伙伴中心改名 / 排序 / 入驻中只留两项；只影响显示，准入仍看 menuConfig
+      menus.value = updateLocaleOfGlobalMenus(arrangePartnerMenus(merged, makePartnerMenuNode));
     } catch {
       menus.value = [];
     }
@@ -427,6 +462,7 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
     resetStore,
     routeHome,
     menus,
+    menuLoadState,
     searchMenus,
     hasAuthoritativeMenuRoute,
     invalidateMenuAuthorization,

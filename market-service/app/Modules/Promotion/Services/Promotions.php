@@ -6,9 +6,11 @@ use App\Modules\Catalog\Services\Catalog;
 use App\Modules\Core\Services\BillingClient;
 use App\Modules\Core\Services\Notifier;
 use App\Modules\Core\Services\Sequence;
+use App\Modules\Refund\Services\RefundSwitches;
 use App\Support\Clock;
 use App\Support\MarketException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -20,7 +22,7 @@ use Throwable;
  *   → 平台审核通过 APPROVED（到开始日 RUNNING，过结束日 ENDED）；驳回 = 全额退款，走双人审核（MS2_PROMO_REJECT，复核人即 billing 退款审批人）。
  *   未付超时 / 伙伴取消：关 billing 单，CANCELLED。
  *   建支付单报错：只查不建。查到就接着付；billing 明确没有才取消、释放推广位；问不清楚先留着 PENDING_PAY，由 sweep 核对。
- *   取消以后才收到款：档期还空着 → IN_REVIEW；不行 → 留在 CANCELLED（paid_at 有值）并原路退款，退款提交成功才记 refund_cents。
+ *   取消以后才收到款：档期还空着 → IN_REVIEW；不行 → 留在 CANCELLED（paid_at 有值）并退款，退款提交成功才记 refund_cents。
  */
 final class Promotions
 {
@@ -237,7 +239,7 @@ final class Promotions
         return true;
     }
 
-    /** 取消以后才收到款：锁住推广位重新排一次，档期还在就恢复待审核，否则原路退款。只处理一次（paid_at 为空才进） */
+    /** 取消以后才收到款：锁住推广位重新排一次，档期还在就恢复待审核，否则退款。只处理一次（paid_at 为空才进） */
     private function paidLate(object $c, array $v): void
     {
         $ok = DB::transaction(function () use ($c, $v): ?bool {
@@ -250,7 +252,7 @@ final class Promotions
             $free = $slot !== null && $slot->status === 'ACTIVE' && $start->format('Y-m-d') > Clock::now()->format('Y-m-d')
                 && $this->slotConflict($slot, (int) $now->product_id, $start, Clock::parse((string) $now->end_date)) === null;
             DB::table('mkm_campaigns')->where('id', $c->id)->update(['status' => $free ? 'IN_REVIEW' : 'CANCELLED', 'paid_at' => Clock::ts(), 'billing_order_no' => $now->billing_order_no ?: (string) $v['order_no'],
-                'review_note' => $free ? null : '付款时档期已经不能用，费用原路退回', 'updated_at' => now()]);
+                'review_note' => $free ? null : '付款时档期已经不能用，费用退回企业余额', 'updated_at' => now()]);
 
             return $free;
         });
@@ -263,20 +265,26 @@ final class Promotions
         }
     }
 
-    /** 全额原路退。幂等键固定，重复提交 billing 只退一次；没提交成功的 refund_cents 仍是 0，由 sweep 重试。和订单自动退款一样，billing 那边由平台审批 */
+    /** 全额退回企业余额。幂等键固定，重复提交 billing 只退一次；没提交成功的 refund_cents 仍是 0，由 sweep 重试。和订单自动退款一样，billing 那边由平台审批 */
     private function refundLate(object $c): void
     {
+        if (! RefundSwitches::allowed('promo_late', $c->paid_at)) { // 开关关着：钱先留着，告诉平台人工处理
+            Cache::add('mkt:promo-late:'.$c->id, 1, 86400) && $this->notifier->notify('market.promotion.late', [['company_id' => 0, 'role' => 'PLATFORM_ADMIN']], ['title' => '推广取消后才付款，自动退款已关闭，请人工处理',
+                'content' => $c->campaign_no, 'link' => '/platform-manage/market-promotions?no='.$c->campaign_no, 'ref' => 'pml:'.$c->campaign_no]);
+
+            return;
+        }
         $this->billing->refund((int) $c->company_id, (string) $c->billing_order_no, ['idempotency_key' => 'promo:'.$c->campaign_no.':late', 'lines' => [['line_no' => 1, 'amount_cents' => (int) $c->amount_cents]],
             'reason' => '推广取消后才付款，档期已经不能用', 'reason_kind' => 'PLATFORM', 'operator_id' => 0]);
         if (DB::table('mkm_campaigns')->where('id', $c->id)->where('refund_cents', 0)->update(['refund_cents' => (int) $c->amount_cents, 'updated_at' => now()]) === 1) {
-            $this->notifyPartner($c, '推广付款将退回', '推广 '.$c->campaign_no.' 付款时档期已经不能用，已提交全额原路退款');
+            $this->notifyPartner($c, '推广付款将退回', '推广 '.$c->campaign_no.' 付款时档期已经不能用，已提交全额退款，钱退回企业余额');
         }
     }
 
     private function notifyReview(object $c): void
     {
         $this->notifier->notify('market.promotion.review', [['company_id' => 0, 'role' => 'PLATFORM_ADMIN']], ['title' => '推广活动待审核', 'content' => $c->campaign_no,
-            'link' => '/platform-manage/market-promo?no='.$c->campaign_no, 'ref' => 'pmr:'.$c->campaign_no]);
+            'link' => '/platform-manage/market-slots?no='.$c->campaign_no, 'ref' => 'pmr:'.$c->campaign_no]);
     }
 
     /** 没有单号的先反查，问不清楚会抛错、不取消。$onlyExpired：定时任务的超时取消，billing 说没到期 / 回单在审就不取消 */
@@ -439,6 +447,6 @@ final class Promotions
     private function notifyPartner(object $c, string $title, string $content): void
     {
         $this->notifier->notify('market.promotion.update', [['company_id' => (int) $c->company_id, 'role' => 'SUPER_ADMIN']], ['title' => $title, 'content' => $content,
-            'link' => '/partner-center/market-promotion?no='.$c->campaign_no, 'ref' => 'pmu:'.$c->campaign_no.':'.md5($title)]);
+            'link' => '/partner-center/market-promotions?no='.$c->campaign_no, 'ref' => 'pmu:'.$c->campaign_no.':'.md5($title)]);
     }
 }

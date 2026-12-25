@@ -6,7 +6,6 @@ use App\Audit\Audit;
 use App\Http\Actor;
 use App\Rbac\Catalog;
 use App\Rbac\Directory;
-use App\Rbac\RoleChangeService;
 use App\Support\Api;
 use App\TwoFactor\TwoFactorService;
 use Illuminate\Http\JsonResponse;
@@ -33,11 +32,6 @@ class MeController
             'scopes' => (object) $a['scopes'],
             'totp_enabled' => $a['totp_enabled'],
             'is_super' => $a['is_super'],
-            // FD8 F2：首位超管引导提示（只有一位在职超管时，前端提示怎样产生第二位、谁来确认）
-            'bootstrap' => [
-                'single_super' => Directory::activeSuperCount() === 1,
-                'pending_super_grants' => $a['active'] ? app(RoleChangeService::class)->pendingBootstrapCount() : 0,
-            ],
         ]);
     }
 

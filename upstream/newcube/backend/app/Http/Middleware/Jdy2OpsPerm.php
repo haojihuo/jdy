@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Jdy2\BillingContext;
 use App\Support\Jdy2\GatewayIdentity;
 use App\Support\Jdy2\OpsDirectory;
 use App\Support\Jdy2\OpsStepUp;
@@ -19,6 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
  *     （请求属性 jdy2_ops_rule_perm）→ 路径落在 platform_prefixes 里却都没有 = unmapped。不是平台接口：不管。
  *  3. JDY2_OPS_RBAC_ENFORCE：off = 不判员工 / 权限点（按 platform_admin 现状）；shadow = 判了只记日志 jdy2_ops_perm.shadow_denied；
  *     on = 403（OPS_NOT_STAFF / OPS_STAFF_DISABLED / OPS_FORBIDDEN），问不到 ops-service = 503 OPS_UNAVAILABLE；unmapped 只放超级管理员。
+ *     表里带 'enforce' => true 的行（契约 product/61 §3：应用市场的删除、处理伙伴商品、申诉）不看全局开关，一律按 on 判，并且：
+ *       - 平台企业超级管理员（登录、平台企业、super_admin 都由网关自己查实）放行，哪怕还没登记成员工、或 ops-service 连不上（记日志）；
+ *         例外：员工名单里明确是停用 / 离职 / 过期的，照样 403。
+ *       - 其他人：有点才放行；ops-service 连不上一律 503，不放行。
  *  4. 2FA 凭证（X-Ops-Verify-Token，OpsStepUp 校验）：表里 'stepup' => 'always' 的写请求**任何模式**都要（JDY2_OPS_STEPUP_ENFORCE=off 是唯一的紧急关闭）；
  *     其余命中 L3 点（stepup_perms）的写请求按 JDY2_OPS_STEPUP_ENFORCE（shadow 只记 jdy2_ops_perm.stepup_missing；on = 428）。
  *     凭证必须是本人的（uid = 登录用户；已解析到员工时 sid 也要一致）。428 体 data.totp_enabled 告诉前端要不要先开启 2FA。
@@ -48,6 +53,7 @@ class Jdy2OpsPerm
         }
         $isRead = in_array(strtoupper($request->getMethod()), ['GET', 'HEAD', 'OPTIONS'], true);
         [$need, $always] = $perm !== null ? [$perm, false] : self::lookup($path, $isRead, $request);
+        $enforce = $perm === null && (self::row($path, $isRead)['enforce'] ?? false) === true;
         if ($need === null) {
             return $next($request);
         }
@@ -55,7 +61,8 @@ class Jdy2OpsPerm
             return $next($request);
         }
 
-        $mode = (string) config('jdy2_ops.enforce', 'shadow');
+        $mode = $enforce ? 'on' : (string) config('jdy2_ops.enforce', 'shadow');
+        $super = $enforce && BillingContext::companyRole($request) === BillingContext::ROLE_SUPER_ADMIN; // 平台企业上面已查实
         $stepMode = (string) config('jdy2_ops.stepup_enforce', 'shadow');
         $ctx = ['user_id' => $uid, 'method' => $request->getMethod(), 'path' => $path, 'perm' => $need];
         $request->attributes->set('jdy2_ops_perm', $need);
@@ -64,14 +71,22 @@ class Jdy2OpsPerm
         if ($mode !== 'off') {
             $staff = OpsDirectory::resolve($request);
             if ($staff === null) {
-                if ($mode === 'on') {
+                if ($super) {
+                    Log::warning('jdy2_ops_perm.super_passed', $ctx + ['why' => 'unavailable']);
+                } elseif ($mode === 'on') {
                     Log::error('jdy2_ops_perm.unavailable', $ctx);
 
                     return self::fail(503, 'OPS_UNAVAILABLE', '权限服务暂时不可用，请稍后再试', null);
                 }
-                Log::warning('jdy2_ops_perm.shadow_unavailable', $ctx);
+                if (! $super) {
+                    Log::warning('jdy2_ops_perm.shadow_unavailable', $ctx);
+                }
             } else {
                 $deny = self::decide($staff, $need);
+                if ($deny !== null && $super && $deny[1] !== 'OPS_STAFF_DISABLED') {
+                    Log::info('jdy2_ops_perm.super_passed', $ctx + ['why' => $deny[1]]);
+                    $deny = null;
+                }
                 if ($deny !== null) {
                     if ($mode === 'on') {
                         Log::warning('jdy2_ops_perm.denied', $ctx + ['code' => $deny[1], 'staff_id' => $staff['staff_id'] ?? null]);
@@ -128,18 +143,9 @@ class Jdy2OpsPerm
      */
     public static function lookup(string $path, bool $isRead, ?Request $request = null): array
     {
-        $method = $isRead ? 'R' : 'W';
-        foreach ((array) config('jdy2_ops_perm.routes', []) as $row) {
-            if (! is_array($row) || ! isset($row['p'], $row['perm'])) {
-                continue;
-            }
-            $m = (string) ($row['m'] ?? '*');
-            if ($m !== '*' && $m !== $method) {
-                continue;
-            }
-            if (@preg_match('#^(?:'.$row['p'].')#i', $path) === 1) {
-                return [(string) $row['perm'], ($row['stepup'] ?? null) === 'always'];
-            }
+        $row = self::row($path, $isRead);
+        if ($row !== null) {
+            return [(string) $row['perm'], ($row['stepup'] ?? null) === 'always'];
         }
         $rulePerm = $request?->attributes->get('jdy2_ops_rule_perm');
         if (is_string($rulePerm) && $rulePerm !== '') {
@@ -150,6 +156,26 @@ class Jdy2OpsPerm
         }
 
         return [null, false];
+    }
+
+    /** routes 表里第一条命中的行 */
+    private static function row(string $path, bool $isRead): ?array
+    {
+        $method = $isRead ? 'R' : 'W';
+        foreach ((array) config('jdy2_ops_perm.routes', []) as $row) {
+            if (! is_array($row) || ! isset($row['p'], $row['perm'])) {
+                continue;
+            }
+            $m = (string) ($row['m'] ?? '*');
+            if ($m !== '*' && $m !== $method) {
+                continue;
+            }
+            if (@preg_match('#^(?:'.$row['p'].')#i', $path) === 1) {
+                return $row;
+            }
+        }
+
+        return null;
     }
 
     /**

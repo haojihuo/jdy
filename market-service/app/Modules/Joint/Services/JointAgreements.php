@@ -187,10 +187,20 @@ final class JointAgreements
             $this->log((int) $ag->id, 'active', null, null, null, null);
         });
         $p = $this->catalog->product((int) $ag->bundle_product_id);
-        if ($resume && $p !== null && $p['status'] === 'PAUSED') {
-            $this->sm->transition((int) $ag->bundle_product_id, 'ON_SALE', '联合协议已重新生效 '.$ag->agreement_no);
+        $tail = '，可以提交审核';
+        if ($resume) {
+            $tail = '，组合已恢复在售';
+            if ($p !== null && $p['status'] === 'PAUSED') {
+                try { // 平台限制销售时组合上不去：保持暂停，协议照常生效（契约 61 §1.3）
+                    $this->sm->transition((int) $ag->bundle_product_id, 'ON_SALE', '联合协议已重新生效 '.$ag->agreement_no);
+                } catch (MarketException $e) {
+                    $tail = '，但组合暂时不能恢复在售：'.$e->getMessage();
+                }
+            } elseif ($p === null || $p['status'] !== 'ON_SALE') {
+                $tail = '，组合现在不在售，需要您自己重新上架';
+            }
         }
-        $this->notifyLead($ag, '联合组合协议已生效', '协议 '.$ag->agreement_no.' 各方均已同意'.($resume ? '，组合已恢复在售' : '，可以提交审核'));
+        $this->notifyLead($ag, '联合组合协议已生效', '协议 '.$ag->agreement_no.' 各方均已同意'.$tail);
     }
 
     /** 一方退出（伙伴自己 / 伙伴退出事件）：ACTIVE → PAUSED 14 天，组合在售的暂停 */

@@ -169,7 +169,7 @@ onMounted(() => {
   <div class="pp-page">
     <header class="pp-head">
       <div>
-        <h2>定价助手</h2>
+        <h2>定价试算</h2>
         <p>查看对你生效的定价规则、试算到手、处理越界价格。所有价格以平台实时校验为准，已售订单按下单时快照结算。</p>
       </div>
       <div class="pp-head__actions">

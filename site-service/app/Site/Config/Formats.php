@@ -77,6 +77,15 @@ final class Formats
         return strlen($v) <= 500 && preg_match('#^https://#i', $v) === 1 && self::httpUrl($v) && preg_match('/[\s<>"\'`\\\\]/', $v) !== 1;
     }
 
+    /**
+     * 平台素材 lib:<id>（契约 product/50）。单独一种，故意不并进 image()：服务商主题包、AI 产出、custom_css 都用 image() 判断，
+     * 那几处继续不认；只有站点配置校验器在确认库里真有这个 id 之后才放行。
+     */
+    public static function library(string $v): bool
+    {
+        return preg_match('/^lib:[a-z0-9][a-z0-9-]{1,62}$/D', trim($v)) === 1;
+    }
+
     /** 站内路径：/xxx（不带 //、..、引号空白） */
     public static function sitePath(string $v): bool
     {

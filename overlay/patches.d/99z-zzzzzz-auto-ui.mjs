@@ -1,0 +1,24 @@
+/**
+ * 分文件补丁 · 自动化第一期前端（2026-12-23）：只管没有 overlay 副本的三个上游文件，其余新文件和改动在 overlay/vueweb/src 里。
+ *   column-config/preview.vue          按钮「生成规则」改名「自动化」
+ *   system-manage/.../table.vue        「仅由规则生成」的提示文字
+ *   system-manage/index.vue            从站内通知点进来：翻到那张表单并打开那张单据
+ * 幂等；排在 20 组、99w 之后。
+ */
+const OPS = [
+  { file: "src/views/basic-settings/cube-system/column-config/preview.vue", marker: "          自动化\n", search: "          生成规则\n", replacement: "          自动化\n" },
+  { file: "src/views/cube/system-manage/pages/data-manage/table.vue", marker: "由自动化规则生成，不能手工新增", search: "由生成规则生成，不能手工新增", replacement: "由自动化规则生成，不能手工新增" },
+  { file: "src/views/cube/system-manage/index.vue", marker: "const linked = reactive({", search: "import { computed, provide, ref } from 'vue';\n", replacement: "import { computed, defineAsyncComponent, provide, reactive, ref, watch } from 'vue';\nimport { useRoute, useRouter } from 'vue-router';\nimport { ElMessage } from 'element-plus';\n" },
+  { file: "src/views/cube/system-manage/index.vue", marker: "// ---------- 从通知点进来", search: "function enterDashboardFullscreen(", replacement: "// ---------- 从通知点进来：地址里带着栏目和单据，直接翻到那张表单并打开那张单据 ----------\n\nconst DocgenRecordViewDialog = defineAsyncComponent(() => import('@/views/docgen/record-view-dialog.vue'));\n\ntype LinkNode = NonNullable<(typeof page.selectedNode)['value']>;\n\nconst route = useRoute();\nconst router = useRouter();\nconst linked = reactive({ visible: false, systemId: 0, columnId: 0, recordId: '', title: '' });\n/** 已经处理过的那个地址：栏目树会反复刷新，同一个地址只翻一次 */\nlet handledLink = '';\nlet openWhenReady = false;\n\nfunction columnIdOf(node: LinkNode): number {\n  return Number(node.column_id ?? node.id);\n}\n\nfunction findColumnNode(nodes: LinkNode[], columnId: number): LinkNode | null {\n  for (const node of nodes) {\n    if (node.kind !== 'group' && columnIdOf(node) === columnId) return node;\n    const inside = findColumnNode((node.children ?? []) as LinkNode[], columnId);\n    if (inside) return inside;\n  }\n  return null;\n}\n\n/** 看完就把地址里的单据去掉：再点同一条通知时地址有变化，才会再打开一次 */\nfunction clearLink() {\n  handledLink = '';\n  openWhenReady = false;\n  const { columnId: _column, recordId: _record, ...query } = route.query;\n  router.replace({ path: route.path, query }).catch(() => undefined);\n}\n\n// 排在「栏目树变了就选第一张表单」之后执行，所以这里选的算数\nwatch(\n  () => [page.treeData.value, page.treeLoading.value, route.query.systemId, route.query.columnId, route.query.recordId] as const,\n  ([tree, treeLoading, rawSystem, rawColumn, rawRecord], before) => {\n    const columnId = Number(rawColumn);\n    const systemId = Number(rawSystem);\n    if (!Number.isInteger(columnId) || columnId <= 0 || treeLoading) return;\n    // 空的栏目树：刚取完还是空的，才是真的一张表单都看不到；没开始取的先等着\n    if (!tree.length && !before?.[1]) return;\n    const recordId = typeof rawRecord === 'string' ? rawRecord : '';\n    const node = findColumnNode(tree as LinkNode[], columnId);\n    const key = `${systemId}/${columnId}/${recordId}`;\n    if (key === handledLink) return;\n    if (!node) {\n      ElMessage.warning('打不开这张单据：它所在的表单已经不在了，或者你没有查看权限');\n      clearLink();\n      return;\n    }\n    handledLink = key;\n    page.selectedNodeId.value = node.id;\n    if (!recordId) return;\n    Object.assign(linked, { visible: false, systemId, columnId, recordId, title: node.name });\n    openWhenReady = true;\n  },\n  { immediate: true, deep: true },\n);\n\n// 等这张表单的权限查完再开：没有权限的显示原来的「无访问权限」，不再叠一个打不开的框\nwatch(\n  () => [linked.recordId, page.formContextLoading.value, page.currentColumnId.value, showColumnAccessDenied.value] as const,\n  ([recordId, contextLoading, columnId, denied]) => {\n    if (!openWhenReady || !recordId || contextLoading || columnId !== linked.columnId) return;\n    openWhenReady = false;\n    if (!denied) linked.visible = true;\n  },\n  { flush: 'post' },\n);\n\nwatch(\n  () => linked.visible,\n  (open) => {\n    if (!open && !openWhenReady && linked.recordId && route.query.recordId === linked.recordId) clearLink();\n  },\n);\n\nfunction enterDashboardFullscreen(" },
+  { file: "src/views/cube/system-manage/index.vue", marker: ":record-id=\"linked.recordId\"", search: "    </section>\n  </div>\n</template>", replacement: "    </section>\n\n    <DocgenRecordViewDialog\n      v-if=\"linked.recordId\"\n      v-model:visible=\"linked.visible\"\n      :system-id=\"linked.systemId\"\n      :column-id=\"linked.columnId\"\n      :definition-id=\"0\"\n      :record-id=\"linked.recordId\"\n      :title=\"linked.title\"\n    />\n  </div>\n</template>" },
+];
+
+export default function autoFrontend({ vueweb, path, fs, patchReplaceAll }) {
+  if (!vueweb) return;
+  for (const op of OPS) {
+    const file = path.join(vueweb, op.file);
+    // 替换后的文字里仍含原片段的，靠 marker 判断打过没有
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(op.marker) && op.replacement.includes(op.search)) continue;
+    patchReplaceAll({ ...op, file, expect: 1 });
+  }
+}

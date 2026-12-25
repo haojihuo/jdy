@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ElAlert,
@@ -20,9 +20,9 @@ import {
 } from 'element-plus';
 import { ArrowLeft, MoreFilled, User } from '@element-plus/icons-vue';
 import { type AiPrecheckIssue, type AiStage, fetchAiFieldTypesCached, resolveAiError } from '@/service/api/ai-generator';
-import { createBlankStudioSession, fetchStudioDataFlow, fetchStudioPrintTemplate } from '@/service/api/ai-studio';
+import { aiErrorCode, createBlankStudioSession, fetchStudioDataFlow, fetchStudioPrintTemplate } from '@/service/api/ai-studio';
 import type { AiAttachment } from '@/service/api/ai-context';
-import type { AiTool } from '@/service/api/ai-tools';
+import { type AiTool, fetchAiTools } from '@/service/api/ai-tools';
 import MarketAiHint from '@/components/market/market-ai-hint.vue';
 import AgentsStrip from './modules/agents-strip.vue';
 import DirectoryPlaceholder from './modules/blank/directory-placeholder.vue';
@@ -187,8 +187,11 @@ const partiallyPublished = computed(
 /** 缺口明细（已建好 / 还差 / 逐条）默认收起：先看一句话，想看再展开 */
 const gapDetailOpen = ref(false);
 
-/** 缺口按钮的字：只差报表叫「补齐报表」，其余都是「继续发布」 */
-const gapActionText = computed(() => ((publishGap.value?.kind ?? 'soft') === 'soft' ? '补齐报表' : '继续发布'));
+/** 缺口按钮的字：和对话里那个按钮用同一个说法（服务端按缺的是什么给），其余都是「继续发布」 */
+const gapActionText = computed(() => {
+  if ((publishGap.value?.kind ?? 'soft') !== 'soft') return '继续发布';
+  return session.value?.publish_facts?.actions?.find((a) => a.key === 'resume')?.label ?? '补齐报表';
+});
 
 // ---------- H2：自检问题标色 ----------
 
@@ -208,10 +211,13 @@ watch(
   { immediate: true },
 );
 
+/** 剩下的错都能先不建（服务端给了这个按钮）时，不再说「改好才能发布」 */
+const canSkipBroken = computed(() => session.value?.publish_facts?.actions?.some((a) => a.key === 'publish_skip') ?? false);
+
 /** 顶部横条那一句：有错误先说错误，警告另起一截、颜色淡一点 */
 const issuesHeadline = computed(() =>
   precheckMarks.value.errors
-    ? `自检：${precheckMarks.value.errors} 处要改（改好才能发布）`
+    ? `自检：${precheckMarks.value.errors} 处要改（${canSkipBroken.value ? '改好再发布，或有问题的先不建' : '改好才能发布'}）`
     : '自检：没有必须改的',
 );
 const issuesSoftText = computed(() =>
@@ -679,6 +685,20 @@ async function jumpToIssue(issue: AiPrecheckIssue, fromKey = '') {
   }
 }
 
+/** 检查建议的「去看看」：和自检问题同一套跳转，审批类的切到审批页签 */
+function onReviewPlace(place: { form: string; field: string }, rule: string) {
+  const flow = rule === 'no_approval' || rule.startsWith('tier_');
+  void jumpToIssue({
+    level: 'warning',
+    category: flow ? 'approval' : 'field',
+    code: rule,
+    message: '',
+    locator: flow
+      ? { stage: 'artifacts', artifact_kind: 'approval_flow', column_key: place.form }
+      : { stage: 'fields', column_key: place.form, field_id: place.field },
+  } as AiPrecheckIssue);
+}
+
 function onSelectFlow(kind: 'flow_node' | 'flow_branch', ids: string[]) {
   studio.setSelection({ kind, formKey: activeColumnKey.value, ids });
 }
@@ -883,7 +903,10 @@ async function openBlankSession() {
     // 会话号在这一页里是定死的，换会话就整页换
     window.location.replace(router.resolve({ name: 'ai-studio' as never, query: { session: String(created.id) } }).href);
   } catch (error) {
-    loadError.value = resolveAiError(error, '没能新建系统，请返回后再试一次');
+    // 再试一次后台会给回同一个没用过的空白系统，不会多建
+    loadError.value = aiErrorCode(error) === 'AI_SERVICE_UNREACHABLE'
+      ? 'AI 现在连不上，系统没有建成，请稍后再试。'
+      : resolveAiError(error, '没能新建系统，请返回后再试一次');
   }
 }
 
@@ -973,6 +996,69 @@ async function onQuoteAttachment(attachment: AiAttachment) {
 
 function onUseTool(payload: { tool: AiTool; formKey: string }) {
   chatRef.value?.pickTool(payload.tool, payload.formKey || undefined);
+}
+
+// ---------- 说话生成扩展 ----------
+
+const ExtBuildDialog = defineAsyncComponent(() => import('@/views/ai-tools/build/ext-build-dialog.vue'));
+/** key 为空 = 从「/」菜单来的，不对应哪条建议 */
+const extBuild = ref<{ open: boolean; key: string; template: string | null; text: string } | null>(null);
+
+function openExtBuild(action: { [key: string]: unknown }) {
+  const form = String(action.form ?? '');
+  extBuild.value = {
+    open: true,
+    key: String(action.key ?? ''),
+    template: action.template ? String(action.template) : null,
+    text: form ? `给「${form}」做一个${String(action.name ?? '识别')}` : '',
+  };
+}
+
+/** 试过、发布好了：是从建议来的就挂上；从菜单来的放进输入框，挂到哪张表由人说 */
+async function onExtPublished({ toolId }: { toolId: number }) {
+  const key = extBuild.value?.key;
+  if (extBuild.value) extBuild.value.open = false;
+  if (key) {
+    const done = await studio.acceptExt(key, toolId);
+    if (done?.added) ElMessage.success('加上了');
+    return;
+  }
+  const tool = (await fetchAiTools().catch(() => null))?.tools.find((t) => t.id === toolId);
+  if (tool) onUseTool({ tool, formKey: '' });
+  ElMessage.success('已经发布。说一下要挂到哪张表，就能加上');
+}
+
+/** E4：输入框「/」菜单里选的动作。会改线上系统的一律先问一声，不直接执行 */
+async function onComposerAct(action: { type: string; [key: string]: unknown }) {
+  if (action.type === 'focus') {
+    issuesOpen.value = true;
+    await nextTick();
+    document.querySelector('.ai-studio__issues-bar')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } else if (action.type === 'ext_build') {
+    openExtBuild(action);
+  } else if (action.type === 'dock') {
+    openDock(action.section as DockSection);
+  } else if (action.type === 'experts') {
+    await Promise.all([dockRef.value?.reloadExperts(), studio.reloadAll()]);
+  } else if (action.type === 'refresh') {
+    await studio.reloadAll();
+  } else if (action.type === 'publish') {
+    if (!published.value && !publishGap.value?.resumable) {
+      await onPublish();
+      return;
+    }
+    try {
+      await ElMessageBox.confirm(
+        published.value ? '会把刚才的改动更新到已经在用的系统里。' : '会接着上次没发布完的地方继续，系统已经建好的部分不会重复建。',
+        published.value ? '同步到系统' : '继续发布',
+        { confirmButtonText: published.value ? '同步' : '继续发布', cancelButtonText: '再看看', type: 'info' },
+      );
+    } catch {
+      return;
+    }
+    if (published.value && !publishGap.value?.resumable) await studio.sync();
+    else await onPublish();
+  }
 }
 
 /** 悬浮球别盖住输入框和发送按钮 */
@@ -1214,6 +1300,9 @@ async function copyIntent() {
           :selection-form-key="selectionFormKey"
           :form-names="columnNames"
           :swarm-progress="swarm.progress.value"
+          @publish="onPublish"
+          @act="onComposerAct"
+          @place="onReviewPlace"
           @open-dock="openDock"
         />
         <div v-else class="ai-studio__chat h-full shrink-0" />
@@ -1495,6 +1584,17 @@ async function copyIntent() {
       :avoid="dockAvoid"
       @quote="onQuoteAttachment"
       @use-tool="onUseTool"
+    />
+
+    <ExtBuildDialog
+      v-if="extBuild && session"
+      :key="`${extBuild.key}-${extBuild.template ?? ''}`"
+      v-model:visible="extBuild.open"
+      origin="studio"
+      :studio-session-id="session.id"
+      :template-key="extBuild.template"
+      :initial-text="extBuild.text"
+      @published="onExtPublished"
     />
   </div>
 </template>

@@ -18,6 +18,9 @@ class HardsysBridgeController extends Controller
 {
     private const DEFAULT_TIMEOUT = 30;
 
+    /** 只限「连上」这一步（框架默认 10 秒）；连上以后要跑多久还是看下面各自的时限 */
+    private const CONNECT_TIMEOUT = 2;
+
     /** 部署要等沙箱 healthz；读图也要跑一次大模型 —— 最长 2 分钟多一点 */
     private const DEPLOY_TIMEOUT = 150;
 
@@ -49,8 +52,14 @@ class HardsysBridgeController extends Controller
         }
 
         $method = strtoupper($request->method());
+        // 没装写死系统的环境（正式多机，HS_MENU_INJECT=false）：页面每次打开仍会来问菜单，直接回空清单，不去连一个不存在的服务
+        if ($method === 'GET' && $path === '/menu' && ! (bool) config('atomic.hardsys_menu_inject', true)) {
+            return response()->json(['items' => [], 'can_manage' => false]);
+        }
+
         $client = Http::withHeaders($this->headers($request))
             ->acceptJson()
+            ->connectTimeout(self::CONNECT_TIMEOUT)
             ->timeout($this->timeoutFor($path, $method));
 
         try {

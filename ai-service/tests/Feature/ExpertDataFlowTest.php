@@ -142,12 +142,7 @@ class ExpertDataFlowTest extends TestCase
     /** 模型这一轮只关心审批流和打印模板，数据流交给知识包铺 */
     private function pushEmptyArtifacts(): void
     {
-        // 审批打印 8 张表单一批：报表补到 18 条后，夹具里的数据源表单有 16 张，要两批（product/45 S5）
-        $batches = intdiv(count($this->fixture($this->safetyExpert())['columns']) + 7, 8);
-
-        for ($i = 0; $i < $batches; $i++) {
-            $this->deepseek->pushJson(['approval_flows' => [], 'print_templates' => []]);
-        }
+        $this->deepseek->pushJson(['approval_flows' => [], 'print_templates' => []]);
     }
 
     /** @return array<int, string> */
@@ -333,7 +328,6 @@ class ExpertDataFlowTest extends TestCase
         $codes = $this->flowCodes($session->refresh());
         $doomed = $codes[0];
         $rebuilt = $codes[1];
-        $before = count($this->deepseek->calls);
 
         $this->deepseek->pushJson([
             'reply' => '已调整。',
@@ -353,7 +347,7 @@ class ExpertDataFlowTest extends TestCase
 
         $this->assertFalse($result['needs_clarification']);
         // 一次就过：ops 被拒会重问一轮，而这两条都是合法的
-        $this->assertCount($before + 1, $this->deepseek->calls);
+        $this->assertCount(2, $this->deepseek->calls);
 
         $after = $this->blueprintOf($session)->dataFlows();
         $this->assertNotContains($doomed, array_column($after, 'pattern_code'));

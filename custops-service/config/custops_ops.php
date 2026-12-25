@@ -31,6 +31,7 @@ return [
 
     'downstream' => [
         'billing' => $url('CS_OPS_BILLING_URL', 'http://127.0.0.1:9225'),
+        'billing_release' => $url('CS_OPS_BILLING_URL', 'http://127.0.0.1:9225'), // 到期与数据释放（契约 67），同一个计费服务
         'company' => $url('CS_OPS_COMPANY_URL', 'http://127.0.0.1:9207'),
         'partner' => $url('CS_OPS_PARTNER_URL', 'http://127.0.0.1:9229'),
         // company 是上游服务：另带它全局「先带后验」守卫要的 X-Internal-Service-Token（与 customer-stats 同一个值 CS_SRC_COMPANY_TOKEN）

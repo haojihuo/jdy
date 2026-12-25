@@ -32,6 +32,7 @@ import {
   membershipStatusMeta,
   metaOf,
 } from '@/components/partner';
+import { approveOutcome } from '@/components/partner/approve-outcome';
 import { approveAdminReview, fetchAdminSubject, rejectAdminReview } from '@/service/api/partner-core';
 import MembershipCard from './membership-card.vue';
 import MembershipOpDialog from './membership-op-dialog.vue';
@@ -100,6 +101,8 @@ function membershipLabel(id: number | null | undefined): string {
 
 /** 审计动作名：身份操作用中文名，其余原样 */
 function actionLabel(action: string): string {
+  const review = ({ FLAG_ON: '打上限制标记', DEACTIVATE: '停用', UNFLAG: '解除限制标记', FORCE_EXIT: '强制退出', EXPEL: '清退' } as Record<string, string>)[action];
+  if (review) return review;
   const op = (MEMBERSHIP_OPS as Record<string, { label: string }>)[action];
   return op?.label ?? action;
 }
@@ -116,8 +119,8 @@ async function approve(r: Api.PartnerCore.PendingReview) {
   }
   reviewBusy.value = r.id;
   try {
-    await approveAdminReview(r.id);
-    ElMessage.success('已通过');
+    const o = approveOutcome(await approveAdminReview(r.id), '已通过');
+    ElMessage({ type: o.type, message: o.text, duration: o.type === 'success' ? 3000 : 6000 });
     await load();
   } catch (e) {
     // DUAL_REVIEW_REQUIRED（发起人自己复核）在这里统一出文案

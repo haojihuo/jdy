@@ -3,12 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Acl\AclService;
+use App\Billing\ChargeScope;
 use App\Billing\UsageContext;
+use App\Domain\Generation\ExtWords;
+use App\Extensions\Build\BuildService;
+use App\Extensions\ExtException;
+use App\Extensions\ExtName;
+use App\Extensions\PhotoGuard;
+use App\Extensions\Publisher;
+use App\Extensions\SecretScanner;
+use App\Extensions\TrialGate;
 use App\Http\Concerns\ResolvesRequestContext;
 use App\Jobs\RunToolBatchJob;
 use App\Jobs\RunToolWorkflowJob;
 use App\Models\AiTool;
 use App\Models\AiToolBatch;
+use App\Models\AiToolBatchItem;
 use App\Models\AiToolRun;
 use App\Models\AiToolRunStep;
 use App\Models\AiToolVersion;
@@ -24,6 +34,7 @@ use App\Tools\Generation\ToolDrafter;
 use App\Tools\Runtime\RunContext;
 use App\Tools\Runtime\ToolBatchRunner;
 use App\Tools\Runtime\ToolException;
+use App\Tools\Runtime\ToolPrice;
 use App\Tools\Runtime\ToolResult;
 use App\Tools\Runtime\ToolRunner;
 use App\Tools\Templates\TemplateRegistry;
@@ -57,6 +68,8 @@ class ToolsController extends Controller
         private readonly HazardApi $hazard,
         private readonly UsageContext $usage,
         private readonly ExternalAiConsent $consent,
+        private readonly TrialGate $gate,
+        private readonly Publisher $publisher,
     ) {}
 
     // ---------- 元数据 ----------
@@ -86,6 +99,12 @@ class ToolsController extends Controller
             'data' => $this->consent->get($this->companyId($request)),
             'meta' => $this->consentMeta($request),
         ]);
+    }
+
+    /** 同上，给内部服务读（X-Ai-Internal-Token）；只回授权本身，不回「谁能改」 */
+    public function consentInternal(Request $request): JsonResponse
+    {
+        return response()->json(['data' => $this->consent->get($this->companyId($request))]);
     }
 
     /** 只有企业超级管理员能改五项授权 */
@@ -124,7 +143,7 @@ class ToolsController extends Controller
         return [
             'can_grant' => $this->canGrantConsent($request),
             'providers' => $providers,
-            'terms' => array_values((array) config('tools.consent.terms', [])),
+            'terms' => array_map(ExtWords::of(...), array_values((array) config('tools.consent.terms', []))),
             'labels' => ExternalAiConsent::LABELS,
             'current_providers' => array_values(array_unique(array_filter([
                 (string) config('tools.vision.main_provider', ''),
@@ -195,7 +214,7 @@ class ToolsController extends Controller
                 ],
                 'async' => (bool) config('tools.workflow.async', true),
             ],
-        ];
+        ] + (ExtName::enabled() ? ['ext' => ExtName::meta()] : []);
     }
 
     // ---------- 列表 / 详情 ----------
@@ -238,9 +257,16 @@ class ToolsController extends Controller
                 ->groupBy('tool_id')
                 ->pluck('c', 'tool_id')
             : collect();
+        // 扩展中心：能不能发布、这个月用了几次，都一次查好
+        $ext = ExtName::enabled();
+        $trials = $ext ? $this->gate->states($models) : [];
+        $usage = $ext ? $this->monthUsage($models->pluck('id')->all()) : [];
         $items = $models
-            ->map(function (AiTool $t) use ($withDraft, $runCounts): array {
-                $row = $this->present($t, $withDraft, false);
+            ->map(function (AiTool $t) use ($withDraft, $runCounts, $ext, $trials, $usage): array {
+                $row = $this->present($t, $withDraft, false, $trials[$t->id] ?? null);
+                if ($ext) {
+                    $row['usage'] = ['forms' => null, 'steps' => null] + ($usage[$t->id] ?? ['month_runs' => 0, 'month_ok' => 0]);
+                }
                 if ($withDraft) {
                     $row['run_count'] = (int) ($runCounts[$t->id] ?? 0);
                 }
@@ -256,6 +282,27 @@ class ToolsController extends Controller
         }
 
         return response()->json(['data' => $items, 'meta' => $meta]);
+    }
+
+    /**
+     * 本月正式用了几次、成了几次（试跑不算）。
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array{month_runs: int, month_ok: int}>
+     */
+    private function monthUsage(array $ids): array
+    {
+        $out = [];
+        $rows = AiToolRun::query()->whereIn('tool_id', $ids)->where('kind', '!=', AiToolRun::KIND_TEST)->where('created_at', '>=', now()->startOfMonth())
+            ->selectRaw('tool_id, status, count(*) as c')->groupBy('tool_id', 'status')->toBase()->get();
+        foreach ($rows as $r) {
+            $row = $out[$r->tool_id] ?? ['month_runs' => 0, 'month_ok' => 0];
+            $row['month_runs'] += (int) $r->c;
+            $row['month_ok'] += $r->status === AiToolRun::STATUS_SUCCEEDED ? (int) $r->c : 0;
+            $out[$r->tool_id] = $row;
+        }
+
+        return $out;
     }
 
     /** @return array<string, array{tools: int, runs: int, accept_rate: int|null}> */
@@ -321,6 +368,10 @@ class ToolsController extends Controller
             // 来源：AI 生成（ai）/ 从表单反推（form）—— 采纳率按来源分开统计
             'source' => ['nullable', Rule::in([AiTool::SOURCE_CUSTOM, AiTool::SOURCE_AI, AiTool::SOURCE_FORM])],
         ]);
+        // 扩展中心：没试过的不能发布，新建时一起发布也不行，什么都不建
+        if (ExtName::enabled() && $request->boolean('publish')) {
+            throw ExtException::trialRequired();
+        }
         $companyId = $this->companyId($request);
         $userId = $this->userId($request);
 
@@ -341,6 +392,8 @@ class ToolsController extends Controller
             }
         }
         $definition = $data['definition'] ?? $template['definition'] ?? ['inputs' => [], 'outputs' => [], 'logic' => ['mode' => 'prompt']];
+
+        self::assertNoSecret($data);
 
         // 草稿允许不完整，但给了就先校验一遍把错误带回去（不阻止保存）
         $errors = $this->definitionErrors($definition);
@@ -383,6 +436,7 @@ class ToolsController extends Controller
             'visibility' => ['sometimes', Rule::in([AiTool::VISIBILITY_PRIVATE, AiTool::VISIBILITY_COMPANY])],
             'definition' => ['sometimes', 'array'],
         ]);
+        self::assertNoSecret($data, [$model->name, $model->description, $model->draft]);
         $errors = [];
         if (array_key_exists('definition', $data)) {
             $errors = $this->definitionErrors($data['definition']);
@@ -411,13 +465,46 @@ class ToolsController extends Controller
     {
         $model = $this->find($request, $tool);
         $data = $request->validate(['note' => ['nullable', 'string', 'max:200']]);
+        self::assertNoSecret($data);
         $errors = $this->definitionErrors((array) $model->draft);
         if ($errors !== []) {
             return response()->json(['code' => 'TOOL_DEFINITION_INVALID', 'message' => $errors[0], 'errors' => $errors], 422);
         }
-        DB::transaction(fn () => $this->doPublish($model, $this->userId($request), $data['note'] ?? null));
+        \App\Market\MarketToolPolicy::assertModuleOpen($model, $this->companyId($request)); // 所属功能没开通的不能发布
+        if (ExtName::enabled()) {
+            // 锁住这一行再核对试跑凭据，没有例外
+            $this->publisher->publish($this->companyId($request), (int) $model->id, $this->userId($request), $data['note'] ?? null);
+        } else {
+            DB::transaction(fn () => $this->doPublish($model, $this->userId($request), $data['note'] ?? null));
+        }
 
         return response()->json(['data' => $this->present($model->refresh(), true)]);
+    }
+
+    /** 人看过试跑结果：「都对」记下凭据，以后可以发布；「有不对的」什么都不记 */
+    public function confirmTrial(Request $request, int $tool, int $run): JsonResponse
+    {
+        if (! ExtName::enabled()) {
+            throw ExtException::disabled();
+        }
+        $model = $this->find($request, $tool);
+        $data = $request->validate([
+            'ok' => ['required', 'boolean'],
+            'wrong_keys' => ['nullable', 'array', 'max:100'],
+            'wrong_keys.*' => ['string', 'max:64'],
+        ]);
+        if (! AiToolRun::query()->where('company_id', $model->company_id)->where('tool_id', $model->id)->whereKey($run)->exists()) {
+            throw ToolException::notFound('运行记录不存在');
+        }
+        if ($request->boolean('ok')) {
+            $this->gate->confirm((int) $model->company_id, (int) $model->id, $run, $this->userId($request));
+        } else {
+            $this->gate->reject((int) $model->company_id, (int) $model->id, $run);
+        }
+
+        return response()->json(['data' => [
+            'run_id' => $run, 'ok' => $request->boolean('ok'), 'wrong_keys' => array_values($data['wrong_keys'] ?? []), 'trial' => $this->gate->state($model),
+        ]]);
     }
 
     /** 上 / 下架（企业内停用）。后续工具市场的上下架在 listing 字段上扩展，这里先留口 */
@@ -428,9 +515,16 @@ class ToolsController extends Controller
         if ($data['status'] === AiTool::STATUS_PUBLISHED && $model->version <= 0) {
             return response()->json(['code' => 'TOOL_NOT_PUBLISHED', 'message' => '还没有发布过版本，请先发布'], 409);
         }
-        $model->status = $data['status'];
-        $model->updated_by = $this->userId($request);
-        $model->save();
+        if ($data['status'] === AiTool::STATUS_PUBLISHED) {
+            \App\Market\MarketToolPolicy::assertModuleOpen($model, $this->companyId($request)); // 停用随时可以，启用要看功能开通没有
+        }
+        if (\App\Market\MarketToolMeta::isMarket($model)) {
+            $model = app(\App\Market\ToolPorter::class)->setCompanyStatus($model, $data['status'], $this->userId($request));
+        } else {
+            $model->status = $data['status'];
+            $model->updated_by = $this->userId($request);
+            $model->save();
+        }
 
         return response()->json(['data' => $this->present($model, true)]);
     }
@@ -494,9 +588,12 @@ class ToolsController extends Controller
             'node_id' => ['nullable', 'string', 'max:32'],
             'vars' => ['nullable', 'array'],
         ]);
+        self::assertNoSecret(['inputs' => $data['inputs'], 'vars' => $data['vars'] ?? [], 'dynamic_outputs' => $data['dynamic_outputs'] ?? []]);
         $def = $this->definitionOrFail((array) $model->draft, $data['dynamic_outputs'] ?? null);
         $nodeId = trim((string) ($data['node_id'] ?? ''));
-        $ctx = new RunContext($this->companyId($request), $this->userId($request), AiToolRun::KIND_TEST, ['trigger' => $nodeId !== '' ? 'node_test' : 'test']);
+        $ctx = new RunContext($this->companyId($request), $this->userId($request), AiToolRun::KIND_TEST, ['trigger' => $nodeId !== '' ? 'node_test' : 'test']
+            // 指纹只由后台按现在的草稿算；只试了一部分的不给
+            + TrialGate::context($model, $nodeId !== '' || (! empty($data['dynamic_outputs']) && ! $def->dynamicOutputs)));
 
         return $this->runAndRespond($model, 0, $def, $data['inputs'], $ctx, $nodeId !== '' ? $nodeId : null, (array) ($data['vars'] ?? []));
     }
@@ -534,13 +631,14 @@ class ToolsController extends Controller
         $this->usage->tag(UsageContext::SCENE_TOOL, 'tool_draft', null);
         $images = array_values($data['sample_images'] ?? []);
 
-        try {
+        return $this->drafted([$data['brief'], $data['name'] ?? '', $data['inputs_hint'] ?? '', $data['outputs_hint'] ?? '', $data['form_name'] ?? '', $data['form_fields'] ?? []], $images, function () use ($request, $data, $images): array {
             $this->consent->assertDraftAllowed(
                 $this->companyId($request),
                 $images !== [],
                 $images !== [] ? (string) config('tools.vision.provider', '') : (string) config('tools.vision.main_provider', ''),
             );
-            $out = $this->drafter->draft(
+
+            return $this->drafter->draft(
                 $data['brief'],
                 $images,
                 [
@@ -550,11 +648,73 @@ class ToolsController extends Controller
                     'form_name' => $data['form_name'] ?? '',
                 ],
             );
-        } catch (ToolException $e) {
-            return response()->json($e->toResponse(), $e->status);
-        }
+        });
+    }
 
-        return response()->json(['data' => $out]);
+    /**
+     * 让模型起草 / 修改的公共外壳。总开关开着时：话里有密钥的不发出去；没做成的不扣点，并且说清楚。
+     *
+     * @param  list<mixed>  $said  打的字
+     * @param  list<string>  $images  样例图地址
+     */
+    private function drafted(array $said, array $images, \Closure $work): JsonResponse
+    {
+        try {
+            if (ExtName::enabled()) {
+                $words = array_filter(\Illuminate\Support\Arr::flatten($said), 'is_string');
+                if (PhotoGuard::anyIn($images) || SecretScanner::hitAny([$said, $images], true) || array_filter($words, SecretScanner::inWords(...)) !== []) {
+                    throw ExtException::secret();
+                }
+            }
+
+            return response()->json(['data' => ChargeScope::guard($work)]);
+        } catch (ToolException $e) {
+            $plain = ExtName::enabled() && ! $e instanceof ExtException ? ['message' => BuildService::plain($e), 'charged' => false] : [];
+
+            return response()->json($plain + $e->toResponse(), $e->status);
+        }
+    }
+
+    /**
+     * 总开关开着时：手工填、手工改的内容里有像密钥的就不收，说清楚是哪一栏。
+     * $old = 库里原来的：一模一样的不查，免得老工具改个名字都存不了。
+     *
+     * @param  array<string, mixed>  $new
+     */
+    private static function assertNoSecret(array $new, mixed $old = null): void
+    {
+        if (! ExtName::enabled()) {
+            return;
+        }
+        $had = array_flip(array_filter(\Illuminate\Support\Arr::flatten([$old]), 'is_string'));
+        foreach (\Illuminate\Support\Arr::dot($new) as $path => $v) {
+            // 节点编号、变量名这类短标识只认一看就是密钥的写法
+            $id = is_string($v) && preg_match('/^[a-z][a-z0-9_]{0,31}(?:\.[a-z][a-z0-9_]{0,31})?$/', $v) === 1;
+            // 试跑内容里有照片地址，按照片查；名字、说明这些是打的字
+            $try = preg_match('/^(?:inputs|vars)\./', (string) $path) === 1;
+            $bad = is_string($v) && ! isset($had[$v]) && ($id ? SecretScanner::known($v) : ($try ? PhotoGuard::badUrl($v) || SecretScanner::hitInput($v) : SecretScanner::inWords($v)));
+            // 键名：带上值一起看（"password": "xxx"）
+            $key = (string) preg_replace('/^.*\./', '', (string) $path);
+            if ($bad || SecretScanner::hit($key) || (is_string($v) && ! isset($had[$v]) && $v !== '' && SecretScanner::mentions($key) && SecretScanner::bare($v))) {
+                throw ExtException::secretIn(self::fieldName((string) $path));
+            }
+        }
+    }
+
+    private static function fieldName(string $path): string
+    {
+        return match (true) {
+            $path === 'name' => '名称',
+            $path === 'description' => '说明',
+            $path === 'note' => '发布说明',
+            str_starts_with($path, 'inputs.') || str_starts_with($path, 'vars.') => '试跑内容',
+            str_starts_with($path, 'definition.inputs') => '要填的内容',
+            str_starts_with($path, 'definition.outputs') => '要读出的内容',
+            preg_match('/^definition\.logic\.(?:nodes|edges)\b/', $path) === 1 => '工作流步骤',
+            str_starts_with($path, 'definition.logic.examples') => '例子',
+            str_starts_with($path, 'definition.logic') => '任务说明',
+            default => '填的内容',
+        };
     }
 
     /**
@@ -572,7 +732,7 @@ class ToolsController extends Controller
         $current = is_array($data['definition'] ?? null) ? $data['definition'] : (array) $model->draft;
         // 对话修改现在只会改单步处理的定义；让它改工作流会把节点和连线改坏，先不放开（工作流方案 §6 第二步）
         if (($current['logic']['mode'] ?? 'prompt') === 'workflow') {
-            return response()->json(['code' => 'TOOL_REFINE_UNSUPPORTED', 'message' => '工作流方式的工具暂时不能用对话修改，请在画布上直接调整节点'], 422);
+            return response()->json(['code' => 'TOOL_REFINE_UNSUPPORTED', 'message' => \App\Extensions\Wording::of('工作流方式的工具暂时不能用对话修改，请在画布上直接调整节点')], 422);
         }
         // 隐患识别调的是专用接口，输入输出固定、没有提示词，没有可以让模型改的东西
         if (($current['logic']['mode'] ?? 'prompt') === 'hazard') {
@@ -580,14 +740,11 @@ class ToolsController extends Controller
         }
         $this->usage->tag(UsageContext::SCENE_TOOL, 'tool_draft', $model->id);
 
-        try {
+        return $this->drafted([$data['instruction'], $current, (string) $model->name, (string) $model->description], [], function () use ($request, $model, $current, $data): array {
             $this->consent->assertDraftAllowed($this->companyId($request), false, (string) config('tools.vision.main_provider', ''));
-            $out = $this->drafter->refine($current, ['name' => $model->name, 'description' => $model->description], $data['instruction']);
-        } catch (ToolException $e) {
-            return response()->json($e->toResponse(), $e->status);
-        }
 
-        return response()->json(['data' => $out]);
+            return $this->drafter->refine($current, ['name' => $model->name, 'description' => $model->description], $data['instruction']);
+        });
     }
 
     // ---------- 使用 ----------
@@ -627,11 +784,24 @@ class ToolsController extends Controller
                 $item['version'] = $definition === null ? null : ($wanted !== (int) $t->version && AiToolVersion::definitionOf($t->id, $wanted) !== null ? $wanted : (int) $t->version);
                 $item['current_version'] = (int) $t->version;
                 $item['definition'] = $definition;
+                if ($definition !== null && ExtName::enabled()) {
+                    $item['price'] = $this->price($definition);
+                }
             }
             $out[] = $item;
         }
 
         return response()->json(['data' => $out, 'meta' => $this->meta()]);
+    }
+
+    /** 填表按钮旁写的点数 @return array{points: float|null, text: string} */
+    private function price(array $definition): array
+    {
+        try {
+            return ToolPrice::of(ToolDefinition::fromArray($definition));
+        } catch (ToolDefinitionException) {
+            return ['points' => null, 'text' => '按用量扣点'];
+        }
     }
 
     public function estimate(Request $request, int $tool): JsonResponse
@@ -706,7 +876,20 @@ class ToolsController extends Controller
         }
 
         try {
-            $batch = $this->batchRunner->create($model, $version, $def, $companyId, $userId, $data['items'], $context);
+            $create = fn (array $items): AiToolBatch => $this->batchRunner->create($model, $version, $def, $companyId, $userId, $items, $context);
+            // 地址不对的几条：不存原地址，建好就标成没做成，其余照常跑。关着时 $bad 总是空的
+            $bad = array_keys(array_filter($data['items'], static fn (array $row): bool => PhotoGuard::bad($def, $row['inputs'])));
+            $batch = $bad === [] ? $create($data['items']) : DB::transaction(static function () use ($create, $data, $bad): AiToolBatch {
+                $items = $data['items'];
+                foreach ($bad as $i) {
+                    $items[$i]['inputs'] = [];
+                }
+                $batch = $create($items);
+                $n = $batch->items()->whereIn('seq', $bad)->update(['status' => AiToolBatchItem::STATUS_FAILED, 'error' => PhotoGuard::SAY]);
+                $batch->fill(['done' => $n, 'failed_count' => $n])->save();
+
+                return $batch->load('items');
+            });
         } catch (ToolException $e) {
             return response()->json($e->toResponse(), $e->status);
         }
@@ -778,6 +961,10 @@ class ToolsController extends Controller
             if (! $access['can_write']) {
                 return response()->json(['code' => 'TOOL_FORBIDDEN', 'message' => '你对这个表单没有填写 / 修改权限，不能使用 AI 填充', 'reason' => $access['reason']], 403);
             }
+        }
+
+        if (PhotoGuard::bad($def, $data['inputs'])) {
+            throw ExtException::invalid(PhotoGuard::SAY.'，请重新上传照片再试');
         }
 
         $ctx = new RunContext($companyId, $userId, AiToolRun::KIND_RUN, $context);
@@ -865,6 +1052,7 @@ class ToolsController extends Controller
         if ((int) $row->user_id !== $this->userId($request) && ! $this->canBuild($request)) {
             throw ToolException::forbidden('只能反馈自己的运行结果');
         }
+        self::assertNoSecret($data);
         $outputs = is_array($row->outputs) ? $row->outputs : [];
         $applied = array_values($data['applied_keys'] ?? []);
 
@@ -948,15 +1136,15 @@ class ToolsController extends Controller
     private function publishedDefinition(AiTool $model, int $wanted, ?array $dynamicOutputs): array
     {
         if ($model->status === AiTool::STATUS_DISABLED) {
-            throw ToolException::notAvailable('这个工具已停用，请联系管理员');
+            throw ToolException::notAvailable(\App\Extensions\Wording::of('这个工具已停用，请联系管理员'));
         }
         if (! $model->isPublished()) {
-            throw ToolException::notAvailable('这个工具还没有发布');
+            throw ToolException::notAvailable(\App\Extensions\Wording::of('这个工具还没有发布'));
         }
         $version = $wanted > 0 && AiToolVersion::definitionOf($model->id, $wanted) !== null ? $wanted : (int) $model->version;
         $raw = AiToolVersion::definitionOf($model->id, $version);
         if ($raw === null) {
-            throw ToolException::notAvailable('工具版本不存在');
+            throw ToolException::notAvailable(\App\Extensions\Wording::of('工具版本不存在'));
         }
 
         return [$version, $this->definitionOrFail($raw, $dynamicOutputs)];
@@ -968,7 +1156,7 @@ class ToolsController extends Controller
         try {
             $def = ToolDefinition::fromArray($raw);
         } catch (ToolDefinitionException $e) {
-            throw new ToolException('工具定义不合法：'.$e->errors[0], 'TOOL_DEFINITION_INVALID', 422, false, ['errors' => $e->errors]);
+            throw new ToolException(\App\Extensions\Wording::of('工具定义不合法：').$e->errors[0], 'TOOL_DEFINITION_INVALID', 422, false, ['errors' => $e->errors]);
         }
         if ($dynamicOutputs !== null && $dynamicOutputs !== []) {
             $errors = [];
@@ -996,7 +1184,7 @@ class ToolsController extends Controller
                 $allowed = array_map(static fn (ParamSpec $p): string => $p->key, $def->outputs);
                 $outputs = array_values(array_filter($def->outputs, static fn (ParamSpec $p): bool => isset($seen[$p->key])));
                 if ($outputs === []) {
-                    throw ToolException::badRequest('选择的目标字段与工具出参不匹配，可选：'.implode(' / ', $allowed));
+                    throw ToolException::badRequest(\App\Extensions\Wording::of('选择的目标字段与工具出参不匹配，可选：').implode(' / ', $allowed));
                 }
             }
             $def = $def->withOutputs($outputs);
@@ -1007,20 +1195,7 @@ class ToolsController extends Controller
 
     private function doPublish(AiTool $tool, int $userId, ?string $note): void
     {
-        $definition = ToolDefinition::fromArray((array) $tool->draft)->toArray();
-        $next = (int) $tool->version + 1;
-        AiToolVersion::query()->create([
-            'tool_id' => $tool->id,
-            'version' => $next,
-            'definition' => $definition,
-            'note' => $note,
-            'published_by' => $userId,
-            'published_at' => now(),
-        ]);
-        $tool->version = $next;
-        $tool->status = AiTool::STATUS_PUBLISHED;
-        $tool->updated_by = $userId;
-        $tool->save();
+        Publisher::write($tool, $userId, $note);
     }
 
     /** @return list<string> */
@@ -1057,7 +1232,7 @@ class ToolsController extends Controller
             throw ToolException::notFound();
         }
         if ($builderOnly && ! $this->canBuild($request)) {
-            throw ToolException::forbidden('当前账号不能修改 AI 小工具');
+            throw ToolException::forbidden(ExtName::enabled() ? '没有权限，请联系企业管理员' : '当前账号不能修改 AI 小工具');
         }
 
         return $model;
@@ -1088,7 +1263,7 @@ class ToolsController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function present(AiTool $t, bool $withDraft, bool $withStats = true): array
+    private function present(AiTool $t, bool $withDraft, bool $withStats = true, ?array $trial = null): array
     {
         $published = $t->version > 0 ? AiToolVersion::definitionOf($t->id, (int) $t->version) : null;
         $out = [
@@ -1125,6 +1300,9 @@ class ToolsController extends Controller
             if ($withStats) {
                 $out['stats'] = $this->stats($t);
             }
+        }
+        if (ExtName::enabled() && ($withDraft || $trial !== null)) {
+            $out['trial'] = $trial ?? $this->gate->state($t);
         }
 
         return $out;

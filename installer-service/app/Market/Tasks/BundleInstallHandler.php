@@ -3,6 +3,7 @@
 namespace App\Market\Tasks;
 
 use App\Market\Support\UndoScope;
+use App\Market\Support\UsageCheck;
 use App\Market\Ports\PortContext;
 use App\Support\InstallerException;
 use App\Tasks\TaskContext;
@@ -20,8 +21,26 @@ use Jdy2\TenantKit\Portable\PackageInstaller;
  * children[i]：{license_id, product_code, version_id, package_sha256, mode, depends_on:[license_id], required?, target?}；
  * target 缺省用父任务的 target；模板子包可写 {"$child": <license_id>, "form": "form:hazard"} 指向同一次安装里另一个子包刚建的表单。
  */
-final class BundleInstallHandler extends MarketHandler
+final class BundleInstallHandler extends MarketHandler implements ChecksUsage
 {
+    /** 整个组合加起来放不下就一个都不装（逐个装的时候 InstallService 还会按当时的数再查） */
+    public function checkUsage(array $payload): void
+    {
+        $usage = app(UsageCheck::class);
+        $all = [];
+        $systems = [];
+        foreach ((array) $payload['children'] as $c) {
+            $pkg = $this->repo->inspect((string) $c['package_sha256'])['package'];
+            $t = (array) ($c['target'] ?? []) ?: (array) ($payload['target'] ?? []);
+            $tk = isset($t['$child']) ? 'onto_form' : $this->installer->targetKind($pkg->kind(), in_array($t['kind'] ?? '', ['', 'bundle'], true) ? '' : (string) $t['kind']);
+            $all[] = $usage->demand($pkg, $tk);
+            if ($tk === 'into_system') {
+                $systems[] = (int) ($t['system_id'] ?? 0);
+            }
+        }
+        $usage->guard((int) $payload['company_id'], UsageCheck::sum($all), count(array_unique($systems)) === 1 ? $systems[0] : 0);
+    }
+
     public function validate(array $payload): array
     {
         $this->requireInt($payload, 'company_id');
@@ -44,6 +63,14 @@ final class BundleInstallHandler extends MarketHandler
         $this->guardOrigin($ctx);
         $p = (array) $ctx->task->payload;
         $company = (int) $p['company_id'];
+        try {
+            $this->checkUsage($p);
+        } catch (InstallerException $e) {
+            $ctx->log('安装前检查没通过：'.$e->getMessage(), 'error', 'precheck');
+
+            return $this->done($ctx, 'FAILED', ['error' => $e->errorCode, 'message' => $e->getMessage(), 'data' => $e->data, 'outcome' => 'failed'],
+                'installation.failed', ['license_id' => $p['license_id'] ?? null], ['error' => $e->getMessage(), 'code' => $e->errorCode]);
+        }
         $tokens = (array) (json_decode((string) ($this->ext($ctx)?->token_json ?? ''), true)['children'] ?? []);
         $atomic = (bool) ($p['atomic'] ?? false);
         $results = [];
@@ -78,7 +105,11 @@ final class BundleInstallHandler extends MarketHandler
                 'target' => $this->targetOf($c, (array) ($p['target'] ?? []), $results + $prior), 'bindings' => (array) ($p['bindings'] ?? []),
                 'field_map' => (array) ($c['field_map'] ?? []), 'option_overrides' => (array) ($p['option_overrides'] ?? []), 'name' => $i === 0 ? ($p['name'] ?? null) : null];
             try {
-                $r = $this->step($ctx, 'child:'.$lid, fn () => $this->installer->install($ctx, $spec));
+                $r = $this->step($ctx, 'child:'.$lid, function () use ($ctx, $spec): array {
+                    $this->market->assertNotRecalled([$spec['version_id']]);
+
+                    return $this->installer->install($ctx, $spec);
+                });
             } catch (InstallerException $e) {
                 $r = ['status' => 'failed', 'installation_id' => null, 'errors' => [['message' => $e->getMessage(), 'code' => $e->errorCode]]];
             }

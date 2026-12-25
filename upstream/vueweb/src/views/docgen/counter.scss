@@ -1,0 +1,328 @@
+/* 自动加减：沿用 docgen.scss 的 dg- 样式，这里只放它自己多出来的 */
+.dc-section {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--el-border-color-lighter);
+
+  &__head {
+    margin-bottom: 12px;
+
+    .dg-hint {
+      margin: 4px 0 0;
+    }
+  }
+}
+
+.dc-cards .dg-cards__ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}
+
+.dc-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 24px;
+  align-items: start;
+
+  &__main {
+    min-width: 0;
+  }
+}
+
+.dc-preview {
+  position: sticky;
+  top: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--el-fill-color-lighter);
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+
+  &__title {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .dg-recap {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+  }
+
+  &__list {
+    margin: 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+
+.dc-sub {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dc-line {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .el-form-item:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.dc-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+
+  &__kind {
+    width: 150px;
+    flex: none;
+  }
+
+  &__value {
+    max-width: 320px;
+  }
+}
+
+.dc-tell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dc-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 12px;
+  font-size: 13px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .el-input {
+    width: 120px;
+  }
+}
+
+.dc-enable .dc-enable__next {
+  margin-top: 24px;
+}
+
+.dc-calc,
+.dc-opening {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  font-size: 13px;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 9px 14px;
+
+    & + li {
+      border-top: 1px solid var(--el-border-color-lighter);
+    }
+  }
+
+  .dg-warn-text {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+.dc-calc__nums,
+.dc-runlist__nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-opening {
+  max-height: 300px;
+  margin-top: 12px;
+  overflow-y: auto;
+
+  &__name {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+
+  &__input {
+    width: 120px;
+  }
+}
+
+.dc-review {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--el-color-danger-light-5);
+  border-left: 4px solid var(--el-color-danger);
+  border-radius: 6px;
+  background: var(--el-color-danger-light-9);
+  font-size: 13px;
+  line-height: 1.8;
+
+  p {
+    margin: 0;
+  }
+
+  &__title {
+    margin: 0 0 4px;
+    color: var(--el-color-danger);
+    font-size: 15px;
+  }
+
+  &__how {
+    margin: 4px 0 10px;
+    padding-left: 20px;
+    list-style: decimal;
+  }
+
+  &__list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 16px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      background: var(--el-bg-color);
+      overflow-wrap: anywhere;
+    }
+
+    strong {
+      margin-right: 8px;
+    }
+  }
+}
+
+.dc-runlist {
+  .dg-runlist__row {
+    grid-template-columns: 136px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.6fr) 44px;
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  b {
+    margin: 0 6px;
+    font-weight: 600;
+  }
+
+  .is-minus {
+    color: var(--el-color-danger);
+  }
+
+  .is-plus {
+    color: var(--el-color-success);
+  }
+}
+
+.dc-fix__item {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+
+  .el-input {
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dc-editor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .dc-preview {
+    position: static;
+  }
+
+  .dc-row {
+    flex-direction: column;
+
+    &__kind,
+    &__value {
+      width: 100%;
+      max-width: none;
+    }
+  }
+
+  .dc-runlist .dg-runlist__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .dc-fix {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+.dc-new__item {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  line-height: 1.5;
+
+  small {
+    color: var(--el-text-color-secondary);
+  }
+}
+
+.dc-unit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  width: 100%;
+  margin: 6px 0 0;
+  line-height: 1.6;
+
+  .dg-warn-text {
+    flex-basis: 100%;
+  }
+}

@@ -7,7 +7,6 @@ use App\Site\Config\Formats;
 use App\Site\Config\HtmlSanitizer;
 use App\Site\Models\Site;
 use App\Site\Support\SiteException;
-use App\Support\FileLink;
 
 /**
  * 内容源读取（H8）：区块 source = {system_id, column_id, filter, sort, limit, map} → 统一形状的条目
@@ -129,7 +128,7 @@ class ContentReader
         if ($type === 'image' || $type === 'file') {
             $url = self::firstUrl($raw);
 
-            return $url === null ? null : FileLink::forever($url);
+            return $url;
         }
         if ($type === 'richtext') {
             return is_string($raw) ? HtmlSanitizer::clean($raw) : null;

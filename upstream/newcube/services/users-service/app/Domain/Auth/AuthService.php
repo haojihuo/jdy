@@ -315,8 +315,9 @@ class AuthService
             ApiError::field('AUTH_ACCOUNT_FROZEN', 'username', 'auth.account_frozen');
         }
         if ($status === AuthConstants::USER_ACCOUNT_PENDING_ACTIVATION) {
-            ApiError::field('AUTH_ACCOUNT_PENDING', 'username', 'auth.account_pending');
+            ApiError::field('AUTH_ACCOUNT_PENDING', 'username', 'auth.account_pending'); // jdy2-xg: stale initial password
         }
+        \App\Support\Jdy2\StaleInitialPassword::check($user, $password, 'username');
 
         return $user;
     }
@@ -389,7 +390,7 @@ class AuthService
     {
         $ttlMinutes = (int) config('sanctum.expiration', 0);
         $expiresAt = $ttlMinutes > 0 ? now()->addMinutes($ttlMinutes) : null;
-        $newToken = $user->createToken($name, ['*'], $expiresAt);
+        $newToken = $user->createToken($name, \App\Support\Jdy2\OaLogin::abilitiesFor($name), $expiresAt); // jdy2-xg: token abilities
         $accessToken = $newToken->accessToken;
         $accessToken->company_id = $companyId;
         $accessToken->save();

@@ -158,4 +158,33 @@ class Catalog
 
         return null;
     }
+
+    /**
+     * 这些量全都放得下的最低一档对外售卖版本（应用商店自检：差好几项时，只提某一项够用的档会让人白升一次）。
+     *
+     * @param  array<string, int>  $needs  计量项 / 功能键 => 总量；目录里没有的、没开拦截的不参与比较
+     */
+    public function fittingEdition(array $needs, int $currentRank): ?object
+    {
+        foreach ($this->editions() as $e) {
+            if (! $e->sellable || (int) $e->status !== 1 || (int) $e->rank <= $currentRank) {
+                continue;
+            }
+            $quotas = $this->currentQuotas($e->code);
+            foreach ($needs as $key => $need) {
+                $m = $this->meter((string) $key);
+                $limit = $quotas[$key] ?? 0;
+                if ($m === null || ! $m->enforce || $limit === -1) {
+                    continue;
+                }
+                if ($m->reverse ? $need < $limit : $limit < $need) {
+                    continue 2;
+                }
+            }
+
+            return $e;
+        }
+
+        return null;
+    }
 }

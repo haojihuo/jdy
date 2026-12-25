@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { ElButton, ElDialog, ElMessage, ElSwitch } from 'element-plus';
 import { contextErrorMessage, fetchContextSettings, saveContextSettings } from '@/service/api/ai-context';
+import { extName } from '@/utils/ext-name';
 
 /**
  * AI 系统设置 → 「附件与联网」（AI 生成增强 · AIK）：企业明确关闭 studio 的附件分析与联网调研。
@@ -69,7 +70,7 @@ defineExpose({ open });
         <ElSwitch v-model="webSearch" />
       </div>
       <div class="text-12px text-[var(--el-text-color-placeholder)]">
-        默认开启。企业在「AI 小工具 → 外部 AI 授权」里明确关闭外部 AI 时，这两项也不可用。
+        默认开启。企业在「{{ extName.center }} → 外部 AI 授权」里明确关闭外部 AI 时，这两项也不可用。
       </div>
       <div class="rounded bg-[var(--el-fill-color-light)] p-2 text-12px leading-18px text-[var(--el-text-color-secondary)]">
         授权说明：AI 生成的主链路（需求澄清、目录、字段、能力匹配、需求书、演示数据等）一直使用第三方大模型（DeepSeek、Kimi 等），

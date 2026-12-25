@@ -58,12 +58,12 @@ class TakenOver extends Error {}
 
 function need(editable = true): ApprovalState {
   const s = readApprovalState();
-  if (!s) throw new ApprovalActionError('designer_closed', '审批流设计器没有打开', true);
+  if (!s) throw new ApprovalActionError('designer_closed', '流转设计器没有打开', true);
   if (editable && s.status !== 'draft') {
     throw new ApprovalActionError(
       'readonly',
       s.status === 'active'
-        ? '这条审批流正在启用，启用中的版本不能改。要改的话，请你点右上角「新建版本」，再让我继续'
+        ? '这条流转正在启用，启用中的版本不能改。要改的话，请你点右上角「新建版本」，再让我继续'
         : '打开的是历史版本，不能改。请你点右上角「新建版本」，或换到设计中的版本，再让我继续',
       true,
     );
@@ -594,16 +594,16 @@ async function open(ctx: ApprovalContext, p: OpenParams): Promise<void> {
     // 只有设计器自己放的空白节点，不算没保存的修改
     const onlySeed = other && !other.saved.nodes.length && other.flow.nodes.length === 1 && isBlankNode(other.flow.nodes[0]);
     if (other?.dirty && !onlySeed) {
-      throw new ApprovalActionError('unsaved', '另一条审批流还有没保存的修改，先保存或放弃它');
+      throw new ApprovalActionError('unsaved', '另一条流转还有没保存的修改，先保存或放弃它');
     }
     if (location.pathname.replace(/\/$/, '') !== LIST_PATH) {
       const menu = Array.from(document.querySelectorAll<HTMLElement>('.el-menu-item')).find(
-        (m) => visible(m) && m.textContent?.trim() === '审批流设置',
+        (m) => visible(m) && ['流转设置', '审批流设置'].includes(m.textContent?.trim() || ''), // jdy2-r4: menu renamed
       );
-      if (menu) await tap(ctx, menu, '菜单「审批流设置」');
+      if (menu) await tap(ctx, menu, '菜单「流转设置」');
       else await ctx.push(LIST_PATH);
     }
-    await waitFor(ctx, () => find(mark('approval.tree')), '审批流设置页', 15000);
+    await waitFor(ctx, () => find(mark('approval.tree')), '流转设置页', 15000);
     const column = () => find(attr('tree', `col-${p.system_app_id}-${p.column_id}`));
     const closed = () =>
       Array.from(document.querySelectorAll<HTMLElement>(`${mark('approval.tree')} .el-tree-node:not(.is-expanded)`)).find((n) => {
@@ -624,7 +624,7 @@ async function open(ctx: ApprovalContext, p: OpenParams): Promise<void> {
     }
     await tap(ctx, column()!, `「${p.column_name ?? '流程表单'}」`);
     await tap(ctx, await waitFor(ctx, () => find(`${mark('approval.configure')}${attr('column', p.column_id)}`), '「配置流程」'), '「配置流程」');
-    await waitFor(ctx, here, '审批流设计器', 15000);
+    await waitFor(ctx, here, '流转设计器', 15000);
     forgetLost(ctx);
   }
   const { nodes } = need().flow;
@@ -635,7 +635,7 @@ async function open(ctx: ApprovalContext, p: OpenParams): Promise<void> {
     own ||= mine.has(n.id);
   });
   if (!own) {
-    throw new ApprovalActionError('occupied', '这条审批流里已经有内容了，我不往上面加。你可以接着自己改；要我来搭，请先把原来的节点删掉', true);
+    throw new ApprovalActionError('occupied', '这条流转里已经有内容了，我不往上面加。你可以接着自己改；要我来搭，请先把原来的节点删掉', true);
   }
 }
 
@@ -686,10 +686,10 @@ async function saveDraft(ctx: ApprovalContext): Promise<Record<string, unknown>>
     const res = lastSave();
     if (!res.ok) {
       if (res.status === 409) {
-        throw new ApprovalActionError('conflict', res.message || '这条审批流刚被别人改过，要先看看最新的', false, res.code);
+        throw new ApprovalActionError('conflict', res.message || '这条流转刚被别人改过，要先看看最新的', false, res.code);
       }
       if (res.status === 403 || res.status === 423) {
-        throw new ApprovalActionError('denied', res.message || '你没有修改这条审批流的权限', false, res.code);
+        throw new ApprovalActionError('denied', res.message || '你没有修改这条流转的权限', false, res.code);
       }
       if (res.status === 0 || res.status >= 500) {
         throw new ApprovalActionError('save_network', '保存没有送到，检查网络后再试', true, res.code);
@@ -717,12 +717,12 @@ async function saveDraft(ctx: ApprovalContext): Promise<Record<string, unknown>>
 /** 只看现状，不动鼠标。null = 已经做到了 */
 export function checkStep(ctx: ApprovalContext, step: ApprovalStep): string | null {
   const s = readApprovalState();
-  if (!s) return '审批流设计器没有打开';
+  if (!s) return '流转设计器没有打开';
   const get = (key: string) => (ctx.refs[key] ? lookup(ctx.refs[key]!) : null);
   const p = step.params;
   switch (step.action) {
     case 'approval.open':
-      return s.systemAppId === p.system_app_id && s.columnId === p.column_id && !s.loading ? null : '打开的不是这张表单的审批流';
+      return s.systemAppId === p.system_app_id && s.columnId === p.column_id && !s.loading ? null : '打开的不是这张表单的流转';
     case 'approval.add_node': {
       const id = ctx.refs[p.key];
       const chain = p.in ? ctx.refs[p.in] : 'main';
@@ -756,7 +756,7 @@ export function checkStep(ctx: ApprovalContext, step: ApprovalStep): string | nu
       return ruleText(b) === wantedRules(p.rules ?? [], p.logic ?? 'all') ? null : `「${b.name}」的条件和计划不一样`;
     }
     case 'approval.save_draft':
-      if (s.status !== 'draft') return '这条审批流已经不是草稿';
+      if (s.status !== 'draft') return '这条流转已经不是草稿';
       return s.flowId && !s.dirty ? null : '还没有保存';
     default:
       return null;
@@ -882,7 +882,7 @@ export function undoApproval(
 ): { ok: boolean; reason: string } {
   const s = readApprovalState();
   if (!s || !receipt.before) return { ok: false, reason: '这一步不能撤销' };
-  if (s.status !== 'draft') return { ok: false, reason: '这条审批流已经不是草稿' };
+  if (s.status !== 'draft') return { ok: false, reason: '这条流转已经不是草稿' };
   if (fingerprint(s.flow) !== receipt.after) return { ok: false, reason: '你后来又改过，直接撤销会丢掉你的改动' };
   designerPort()!.restore(JSON.parse(receipt.before));
   reset(ctx.refs, receipt.prior.refs);

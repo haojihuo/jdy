@@ -45,6 +45,15 @@ class SiteConfigValidator
         return array_values(array_unique($keys));
     }
 
+    /** AI 起稿时挑的主题：官网模板不在里面，那是起稿完再配的（TemplateDresser） @return list<string> */
+    public function draftThemes(): array
+    {
+        $registry = 'App\\Site\\Catalog\\ThemeRegistry';
+        $all = class_exists($registry) ? (array) app($registry)->all() : [];
+
+        return array_values(array_filter($this->themes(), static fn (string $k): bool => ($all[$k]['template'] ?? false) !== true));
+    }
+
     /** 用的是不是 S1 的校验器 */
     public function external(): ?string
     {

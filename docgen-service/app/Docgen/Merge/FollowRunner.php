@@ -2,6 +2,7 @@
 
 namespace App\Docgen\Merge;
 
+use App\Docgen\Auto\Turns;
 use App\Docgen\Generate\RecordChecks;
 use App\Docgen\Generate\ValueMapper;
 use App\Docgen\Platform\CompanyClient;
@@ -14,7 +15,7 @@ use App\Docgen\Writeback\AfterWriteback;
 use App\Models\DgFollow;
 use App\Models\DgLink;
 use App\Models\DgRule;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -65,19 +66,11 @@ class FollowRunner
     {
         $before = now()->subSeconds((int) config('docgen.follow_retry_seconds'));
 
-        return DB::transaction(function () use ($before): ?DgFollow {
-            $candidate = DgFollow::acrossCompanies()
-                ->where('status', DgFollow::STATUS_PENDING)
-                ->where(fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before))
-                ->orderBy('id')->limit(1)->lock('FOR UPDATE SKIP LOCKED')
-                ->first(['id', 'company_id']);
-            if ($candidate === null) {
-                return null;
-            }
-            DgFollow::acrossCompanies()->whereKey($candidate->id)->update(['locked_at' => now(), 'updated_at' => now()]);
+        // 企业之间轮流：一家积压很多时，别家不用等它做完
+        $row = Turns::claim(static fn (): Builder => DgFollow::acrossCompanies()->where('status', DgFollow::STATUS_PENDING)
+            ->where(static fn ($q) => $q->whereNull('locked_at')->orWhere('locked_at', '<', $before)), 'follow');
 
-            return DgFollow::acrossCompanies()->whereKey($candidate->id)->first();
-        });
+        return $row instanceof DgFollow ? $row : null;
     }
 
     public function run(DgFollow $follow): void
@@ -104,6 +97,16 @@ class FollowRunner
         }
         if ($rule->status !== DgRule::STATUS_ENABLED) {
             $this->finish($follow, self::SKIPPED, '规则已经停用，没有更新');
+
+            return;
+        }
+        if (($shut = app(\App\Docgen\Platform\ShutSystems::class)->why((int) $rule->updated_by, [(int) $rule->source_system_id => '来源', (int) $rule->target_system_id => '目标'])) !== null) { // jdy2-close: follow
+            $this->finish($follow, self::SKIPPED, $shut['message']);
+
+            return;
+        }
+        if (\App\Release\CompanyFrozen::why((int) $follow->company_id) !== null) { // jdy2-freeze: follow
+            $this->finish($follow, self::SKIPPED, '企业已冻结，没有更新');
 
             return;
         }

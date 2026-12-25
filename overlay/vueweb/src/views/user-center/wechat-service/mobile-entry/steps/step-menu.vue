@@ -149,12 +149,13 @@ onMounted(() => {
   >
     <ol class="wxb-todo">
       <li>
-        <p>在微信后台左侧找到“内容与互动”，进入“自定义菜单”。</p>
-        <p class="wxb-todo__hint">找不到时，可在微信后台搜索“自定义菜单”。</p>
-        <OpenPlatformButton />
+        <p>登录微信公众平台，在左侧找到“内容与互动”，进入“自定义菜单”。</p>
+        <p class="wxb-todo__hint">找不到时，可在微信公众平台里搜索“自定义菜单”。</p>
+        <OpenPlatformButton site="mp" />
       </li>
       <li>
         <p>添加一个菜单，类型选“跳转网页”，把下面的链接粘进去。用得上哪个就加哪个。</p>
+        <p class="wxb-todo__hint">原来的菜单不要删，只在后面加。</p>
         <CopyRow v-for="item in links" :key="item.url" :label="item.name" :text="item.url" />
       </li>
       <li><p>在微信里点“保存并发布”。</p></li>
@@ -184,6 +185,10 @@ onMounted(() => {
       <p>正在读取公众号现在的菜单…</p>
     </div>
     <template v-else>
+      <div v-if="hasOld" class="wxb-note wxb-note--alert" data-test="menu-warning">
+        <p><b>先看清楚再点“发布菜单”：所有关注的人看到的菜单都会换成新的，客户也会看到。</b></p>
+        <p>先问负责人要不要换。不换，就点“不动菜单，我自己加链接”。</p>
+      </div>
       <div ref="phones" class="wxb-phones">
         <template v-if="hasOld">
           <MenuPhone title="现在的菜单" :items="menu.current" muted />

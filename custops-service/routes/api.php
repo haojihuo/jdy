@@ -52,6 +52,13 @@ Route::prefix('v1/platform/customer-center/ops-requests')->middleware('custops.a
     Route::post('/{action}', [\App\Ops\OpsController::class, 'submit'])->whereIn('action', array_keys(\App\Ops\OpsActions::DEFS));
 });
 
+// 已删除系统留底（契约 product/60 §3.2）；找回、延长走上面的运维单
+Route::prefix('v1/platform/customer-center/system-trash')->middleware('custops.admin')->group(function (): void {
+    Route::get('/', [\App\Ops\SystemTrashController::class, 'index']);
+    Route::get('/settings', [\App\Ops\SystemTrashController::class, 'settings']);
+    Route::put('/settings', [\App\Ops\SystemTrashController::class, 'saveSettings']);
+});
+
 /*
  * Y3 只读代查看（契约 product/24 Y3；控制器 SupportView*Controller，业务 app/SupportView）。开关 CUSTOMER_SUPPORT_VIEW_ENABLED 关 = 一律 404。
  *   平台端 /api/v1/platform/support-view/*（网关口令 + 平台管理员）；企业端 /api/v1/tenant/support-grants*（网关口令 + 企业超管）；

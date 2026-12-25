@@ -64,6 +64,16 @@ class DgRule extends Model
         'writeback_since' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // 换了人保存：记着的名字作废，下次执行时再记新的（owner_name = 最后保存的人叫什么，人走了以后还说得清是谁）
+        static::saving(static function (self $rule): void {
+            if ($rule->exists && $rule->isDirty('updated_by')) {
+                $rule->owner_name = null;
+            }
+        });
+    }
+
     /** 任务里存的规则快照：执行只看快照，不回头读规则 */
     public function snapshot(): array
     {

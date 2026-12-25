@@ -12,11 +12,40 @@ abstract class TestCase extends BaseTestCase
 {
     use RefreshDatabase;
 
+    /** 订单 / 分润 / 退款这些算法用例用固定的一套价格和额度算账，不跟着线上调价变；要测线上现价的用例把它设成 false */
+    protected bool $fixedCatalog = true;
+
     protected function setUp(): void
     {
         parent::setUp();
-        \Jdy2\OpsClient\SameStaff::useMap(array_combine(range(1, 9999), range(1, 9999))); // 默认每个账号都登记为一位员工
         $this->seed(CatalogSeeder::class);
+        if ($this->fixedCatalog) {
+            $this->useFixedCatalog();
+        }
+    }
+
+    private function useFixedCatalog(): void
+    {
+        // 假的对公账户，只为走通转账流程
+        config(['billing.channels.BANK_TRANSFER.payee_name' => '测试收款户', 'billing.channels.BANK_TRANSFER.payee_account' => '000111']);
+        foreach (['BASIC_MONTH' => 39900, 'BASIC_YEAR' => 399000, 'PRO_MONTH' => 99900, 'PRO_YEAR' => 999000, 'FLAGSHIP_YEAR' => 2999000] as $code => $price) {
+            DB::table('skus')->where('code', $code)->update(['price_cents' => $price, 'status' => 1]);
+        }
+        foreach (['FREE' => 100, 'BASIC' => 1000, 'PRO' => 3000, 'FLAGSHIP' => 10000] as $code => $points) {
+            DB::table('point_monthly')->where('edition_code', $code)->update(['points' => $points]);
+        }
+        foreach (['FREE' => '免费版', 'BASIC' => '基础版', 'PRO' => '专业版', 'FLAGSHIP' => '旗舰版'] as $code => $name) {
+            DB::table('editions')->where('code', $code)->update(['name' => $name]);
+        }
+        $limits = [
+            'max_employees' => [10, 30, 100, 500], 'max_cube_systems' => [1, 3, 10, 50],
+            'max_records' => [5000, 100000, 1000000, 10000000], 'storage_mb' => [1024, 20480, 102400, 1048576],
+        ];
+        foreach ($limits as $meter => $values) {
+            foreach (['FREE', 'BASIC', 'PRO', 'FLAGSHIP'] as $i => $code) {
+                DB::table('edition_quotas')->where('edition_code', $code)->where('meter_key', $meter)->update(['limit_value' => $values[$i]]);
+            }
+        }
     }
 
     /** 内部接口请求头 */
@@ -75,53 +104,5 @@ abstract class TestCase extends BaseTestCase
                 $w->post($cid, 'ADJUST', 'T', 'test-fund-gift-'.$cid.'-'.uniqid(), [['ADJUSTMENT', 'D', $gift], ['COMPANY_GIFT', 'C', $gift]]);
             }
         });
-    }
-
-    /** 双审认人被拒时可能的错误码 */
-    protected const STAFF_REFUSED = ['STAFF_NOT_REGISTERED', 'REQUESTER_NOT_REGISTERED', 'STAFF_MAP_UNAVAILABLE', 'STAFF_IDENTITY_MISSING', 'REQUESTER_IDENTITY_MISSING',
-        'TWO_PERSON_REQUIRED', 'DUAL_REVIEW_REQUIRED', 'SAME_PERSON'];
-
-    /**
-     * RT1：认不出人的每一种情况都跑一遍 $refused（应当被拒绝且什么都不改）：审核人没登记、发起人没登记、两个都没登记、对照表没有、坏了、过期。
-     * $requester = 0：只查一个人的入口（发起，或发起人本来就不是员工）。跑完恢复成默认对照表。
-     */
-    protected function eachBadStaffMap(int $requester, int $reviewer, callable $refused): void
-    {
-        $all = array_combine(range(1, 9999), range(1, 9999));
-        $people = array_map(static fn (int $s): string => 'staff-'.$s, $all);
-        $f = tempnam(sys_get_temp_dir(), 'rt1map');
-        $file = static function (string $body) use ($f): void {
-            \Jdy2\OpsClient\SameStaff::useMap(null);
-            file_put_contents($f, $body);
-            \Jdy2\OpsClient\SameStaff::useMapFile($f);
-        };
-        $bad = ['审核人没登记' => static fn () => \Jdy2\OpsClient\SameStaff::useMap(array_diff_key($all, [$reviewer => 1]))]
-            + ($requester > 0 ? ['发起人没登记' => static fn () => \Jdy2\OpsClient\SameStaff::useMap(array_diff_key($all, [$requester => 1])),
-                '两个都没登记' => static fn () => \Jdy2\OpsClient\SameStaff::useMap(array_diff_key($all, [$requester => 1, $reviewer => 1]))] : [])
-            + ['审核人没登记证件' => static fn () => \Jdy2\OpsClient\SameStaff::useMap($all, [], array_diff_key($people, [$reviewer => 1]))]
-            + ($requester > 0 ? ['发起人没登记证件' => static fn () => \Jdy2\OpsClient\SameStaff::useMap($all, [], array_diff_key($people, [$requester => 1])),
-                '同一个人登记成两位员工' => static fn () => \Jdy2\OpsClient\SameStaff::useMap($all, [], [$requester => 'same-person-zz', $reviewer => 'same-person-zz'] + $people)] : [])
-            + ['对照表坏了' => static fn () => $file('{bad'), '对照表过期' => static fn () => $file((string) json_encode(['v' => 1, 'at' => date(DATE_ATOM, time() - 7200), 'users' => $all])),
-                '对照表没有' => static function () use ($f): void {
-                    \Jdy2\OpsClient\SameStaff::useMap(null);
-                    \Jdy2\OpsClient\SameStaff::useMapFile($f.'-none');
-                }];
-        try {
-            foreach ($bad as $name => $set) {
-                $set();
-                $refused($name);
-            }
-        } finally {
-            @unlink($f);
-            \Jdy2\OpsClient\SameStaff::useMapFile(null);
-            \Jdy2\OpsClient\SameStaff::useMap($all);
-        }
-    }
-
-    /** 被拒绝的应答：409 + 双审认人的错误码；认出是同一个人时是各处原来的「不能自己审」码 */
-    protected function assertStaffRefused(\Illuminate\Testing\TestResponse $r, string $name): void
-    {
-        $this->assertContains($r->status(), [403, 409], $name.' '.$r->getContent());
-        $this->assertContains($r->json('code'), self::STAFF_REFUSED, $name.' '.$r->getContent());
     }
 }

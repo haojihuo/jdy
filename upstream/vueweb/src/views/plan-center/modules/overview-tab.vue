@@ -14,6 +14,8 @@ import {
 } from '@/components/billing/billing-format';
 import MeterBar from './meter-bar.vue';
 import { usePlanCenter } from './context';
+import { useReleaseStore } from '@/store/modules/data-release'; // jdy2-release: overview import
+import ReleaseExportRow from '@/components/data-release/release-export-row.vue'; // jdy2-release: export row import
 
 defineOptions({ name: 'PlanCenterOverviewTab' });
 
@@ -58,6 +60,8 @@ const meters = computed(() =>
 const notice = computed<{ tone: 'warn' | 'bad' | 'info'; text: string } | null>(() => {
   if (o.value.exempt_reason === 'bridge') return { tone: 'info', text: '本企业的套餐由普惠智巡统一管理，津点云一期不单独计费。' };
   if (statusUpper.value === 'FROZEN') return { tone: 'bad', text: '企业套餐已冻结，数据只读。请联系平台恢复。' };
+  const releaseStore = useReleaseStore(); // jdy2-release: 到期规则生效后不能再写「数据不会删除」
+  if (releaseStore.banner && ['EXPIRED', 'GRACE'].includes(statusUpper.value)) return { tone: releaseStore.banner.tone === 'red' ? 'bad' : 'warn', text: releaseStore.banner.text };
   if (statusUpper.value === 'EXPIRED') return { tone: 'bad', text: '套餐已到期并回落到免费版：超出免费版的数据不会删除，但无法继续新增。续费后立即恢复。' };
   if (statusUpper.value === 'GRACE') {
     return { tone: 'warn', text: `套餐已到期，宽限期内照常可用（截止 ${formatDate(o.value.grace_ends_at)}），之后回落免费版。` };
@@ -86,6 +90,7 @@ const overageText = computed(() => {
 
 <template>
   <div class="ov">
+    <ReleaseExportRow />
     <div v-if="notice" class="ov-notice" :class="`is-${notice.tone}`">
       <ElIcon><WarningFilled v-if="notice.tone !== 'info'" /><InfoFilled v-else /></ElIcon>
       <span>{{ notice.text }}</span>

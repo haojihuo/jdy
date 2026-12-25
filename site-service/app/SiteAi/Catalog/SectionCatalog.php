@@ -132,6 +132,9 @@ final class SectionCatalog
             $req = (array) ($schema['required'] ?? []);
             $parts = [];
             foreach ($schema['properties'] as $k => $p) {
+                if (is_array($p) && ($p['x-ai'] ?? true) === false) {
+                    continue;   // 不让模型填的参数（如首屏文字颜色：跟着图片走）
+                }
                 $parts[] = $k.(in_array($k, $req, true) ? '*' : '').':'.(is_array($p) ? $this->outline($p, $depth + 1) : 'any');
             }
 

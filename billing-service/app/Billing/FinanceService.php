@@ -8,8 +8,6 @@ use App\Billing\Payments\OnlinePayments;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\Limits;
-use App\Billing\Support\TwoPerson;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -24,10 +22,12 @@ use Illuminate\Support\Facades\DB;
  *   退款申请       借 企业现金     贷 企业冻结（钱先冻住，不能再花）
  *   退款通过       借 企业冻结     贷 渠道在途（原路退回）
  *   退款驳回       借 企业冻结     贷 企业现金
- *   订单退款       借 平台收入     贷 企业现金（套餐 / 资源包，见 OrderRefundService）
  */
 class FinanceService
 {
+    /** 手工退款的原因：退充值余额、重复扣款、扣错、没提醒就续费、法院或监管要求、支付渠道拒付、其他 */
+    public const REFUND_REASONS = ['BALANCE_WITHDRAW', 'DUPLICATE_CHARGE', 'WRONG_CHARGE', 'RENEWAL_NO_NOTICE', 'LEGAL', 'CHARGEBACK', 'OTHER'];
+
     public function __construct(
         private readonly WalletService $wallets,
         private readonly ChannelRegistry $channels,
@@ -88,14 +88,7 @@ class FinanceService
     /** @return array<string, mixed> */
     public function submitReceipt(int $companyId, string $rechargeNo, array $in): array
     {
-        $url = trim((string) ($in['url'] ?? '')) ?: null;
-        if ($url !== null && ! Limits::publicUrl($url)) {
-            if (! isset($in['file_id'])) {
-                throw BillingException::invalid('URL_NOT_ALLOWED', '回单链接只能是 http 或 https 的公网地址');
-            }
-            $url = null; // 有文件编号就够了，平台审核按文件打开
-        }
-        $out = DB::transaction(function () use ($companyId, $rechargeNo, $in, $url) {
+        $out = DB::transaction(function () use ($companyId, $rechargeNo, $in) {
             $r = DB::table('recharges')->where('recharge_no', $rechargeNo)->where('company_id', $companyId)->lockForUpdate()->first();
             if ($r === null) {
                 throw BillingException::notFound('充值单不存在');
@@ -108,7 +101,7 @@ class FinanceService
             }
             DB::table('recharges')->where('id', $r->id)->update([
                 'receipt_file_id' => isset($in['file_id']) ? (string) $in['file_id'] : null,
-                'receipt_url' => $url,
+                'receipt_url' => $in['url'] ?? null,
                 'receipt_note' => $in['note'] ?? ($in['name'] ?? null),
                 'status' => 'SUBMITTED',
                 'submitted_at' => now(),
@@ -204,8 +197,9 @@ class FinanceService
             if (empty($r->receipt_file_id) && empty($r->receipt_url)) {
                 throw BillingException::conflict('RECEIPT_REQUIRED', '企业还没上传转账回单，不能审核', ['status' => $r->status]);
             }
-            // 充值单是客户自己建的，发起人本来就不是平台员工：只要求审核人登记过
-            TwoPerson::assertPair((int) $r->created_by, $operator, new BillingException('TWO_PERSON_REQUIRED', '不能审核自己发起的充值单', 403), true);
+            if (((int) $r->created_by === $operator || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $r->created_by, $operator))) && $operator > 0) { // Y1：按员工判（packages/jdy-ops-client）
+                throw new BillingException('TWO_PERSON_REQUIRED', '不能审核自己发起的充值单', 403);
+            }
             $p = DB::table('payments')->where('pay_no', $r->pay_no)->first();
             if ($p === null || (int) $p->amount_cents !== (int) $r->amount_cents) {
                 throw BillingException::conflict('AMOUNT_MISMATCH', '支付单金额和充值单不一致，请核查', ['recharge_cents' => (int) $r->amount_cents, 'payment_cents' => $p ? (int) $p->amount_cents : null]);
@@ -306,16 +300,11 @@ class FinanceService
         if ($amount <= 0) {
             throw BillingException::invalid('AMOUNT_INVALID', '金额必须大于 0');
         }
-        Limits::cents($amount);
         // 有效期只对赠送金有意义；给了就必须晚于现在
         $giftExpiresAt = $account === 'GIFT' ? $giftExpiresAt : null;
         if ($giftExpiresAt !== null && $giftExpiresAt !== '' && Carbon::parse($giftExpiresAt)->lte(now())) {
             throw BillingException::invalid('INVALID_EXPIRES_AT', '赠送金有效期必须晚于现在');
         }
-        if ($giftExpiresAt !== null && $giftExpiresAt !== '') {
-            Limits::date(Carbon::parse($giftExpiresAt), '赠送金有效期');
-        }
-        TwoPerson::assertRequester($operator);
         $adjNo = Ids::make($kind === 'ADMIN_CREDIT' ? 'AC' : 'AJ');
         DB::table('wallet_adjustments')->insert([
             'adj_no' => $adjNo, 'company_id' => $companyId, 'kind' => $kind, 'account' => $account, 'direction' => $direction,
@@ -339,7 +328,9 @@ class FinanceService
             if ($a->status !== 'PENDING') {
                 throw BillingException::conflict('ADJUSTMENT_NOT_PENDING', '调账单已处理', ['status' => $a->status]);
             }
-            TwoPerson::assertPair((int) $a->requested_by, $operator, new BillingException('TWO_PERSON_REQUIRED', '发起人和审批人必须是不同的人', 403));
+            if ((int) $a->requested_by === $operator || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $a->requested_by, $operator))) { // Y1：按员工判
+                throw new BillingException('TWO_PERSON_REQUIRED', '发起人和审批人必须是不同的人', 403);
+            }
             $acct = $a->account === 'GIFT' ? Accounts::GIFT : Accounts::CASH;
             $amt = (int) $a->amount_cents;
             if ($a->kind === 'ADMIN_CREDIT') {
@@ -445,58 +436,83 @@ class FinanceService
     // ---------------- 退款（只退现金，D6；双人） ----------------
 
     /**
-     * 退款申请。两条路：
-     *   1. 套餐 / 资源包订单（order_no 是订单号）：退到企业余额，并收回权益、改订单状态、冲佣金（OrderRefundService，S13-5）；
-     *   2. 原路退款（余额打回银行 / 微信 / 支付宝）：
-     *        给了原充值单（recharge_no；也接受页面把充值单号填在 order_no 里，或后台入账单号 AC…）：≤ 该单入账 − 该单已退；
-     *        任何情况下都 ≤ 这家企业真正付进来且还没退的现金（S13-4：两种口径叠加不能超过实付）。
-     *      另外仍受现金余额约束（冻结时余额不够就 402）。检查和冻结在同一把钱包锁里，并发申请不会一起超额。
+     * 退款申请（复核 P2-1：金额受原单约束）。
+     *   - 给了原充值单（recharge_no；也接受页面把充值单号填在 order_no 里，或后台入账单号 AC…）：
+     *     ≤ 该单入账的现金 − 该单已申请 / 已退的金额；
+     *   - 给了订单号：≤ 订单现金实付 − 该订单已申请 / 已退；
+     *   - 任何情况下都 ≤ 这家企业真正付进来且还没退的现金（S13-4：几种口径叠加不能超过实付）；
+     *   - 订单号和充值单号只能填一个。
+     * 另外仍受现金余额约束（冻结时余额不够就 402）。检查和冻结在同一把钱包锁里，并发申请不会一起超额。
      *
      * @return array<string, mixed>
      */
-    public function requestRefund(int $companyId, int $amount, string $reason, ?string $rechargeNo, int $operator, ?string $orderNo = null, bool $entitlementHandled = false): array
+    public function requestRefund(int $companyId, int $amount, string $reason, ?string $rechargeNo, int $operator, ?string $orderNo = null, ?string $reasonCode = null, ?string $evidence = null): array
     {
+        [$reasonCode, $evidence] = $this->refundGrounds($reasonCode, $evidence, $reason);
         if ($amount <= 0) {
             throw BillingException::invalid('AMOUNT_INVALID', '金额必须大于 0');
         }
-        TwoPerson::assertRequester($operator);
         $rechargeNo = $rechargeNo !== null && trim($rechargeNo) !== '' ? trim($rechargeNo) : null;
         $orderNo = $orderNo !== null && trim($orderNo) !== '' ? trim($orderNo) : null;
-        // 页面「原充值单号」字段名是 order_no：先看它是不是订单
-        if ($orderNo !== null && DB::table('orders')->where('order_no', $orderNo)->where('company_id', $companyId)->exists()) {
-            if ($rechargeNo !== null) {
-                throw BillingException::invalid('REFUND_SOURCE_CONFLICT', '订单号和充值单号只能填一个：订单退款退到企业余额，充值退款原路退回');
-            }
-
-            return $this->presentRefund(app(OrderRefundService::class)->request($companyId, $orderNo, $amount, $reason, $operator, $entitlementHandled));
+        // 页面「原充值单号」字段名是 order_no：先看它是不是充值单 / 后台入账单
+        if ($rechargeNo === null && $orderNo !== null && ! DB::table('orders')->where('order_no', $orderNo)->where('company_id', $companyId)->exists()) {
+            $rechargeNo = $orderNo;
+            $orderNo = null;
         }
-        if ($rechargeNo !== null && $orderNo !== null && $rechargeNo !== $orderNo) {
+
+        if ($rechargeNo !== null && $orderNo !== null) {
             throw BillingException::invalid('REFUND_SOURCE_CONFLICT', '订单号和充值单号只能填一个');
         }
-        $rechargeNo ??= $orderNo;
 
+        // 应用市场 K8：套餐订单退款时，已安装的赠品按目录价从可退额里扣（market 给数；只有付款时版本配了赠品的单才问，
+        // 问不到 fail-closed 503）。HTTP 调用放在事务外，不在持钱包锁时等网络
+        $giftDeduct = 0;
+        if ($orderNo !== null) {
+            $po = DB::table('orders')->where('order_no', $orderNo)->where('company_id', $companyId)->first();
+            if ($po !== null && $po->status === 'PAID') {
+                $giftDeduct = app(\App\Billing\Market\EditionGiftService::class)->refundDeduction($po);
+            }
+        }
         $refundNo = Ids::make('RF');
         $this->wallets->ensure($companyId);
-        DB::transaction(function () use ($companyId, $amount, $reason, $rechargeNo, $operator, $refundNo): void {
+        DB::transaction(function () use ($companyId, $amount, $reason, $rechargeNo, $operator, $refundNo, $orderNo, $giftDeduct, $reasonCode, $evidence): void {
             // 事务里第一条就是锁钱包：同一企业的退款申请串行；先读后锁的话，MySQL 的快照会停在等锁之前，看不到刚提交的那笔退款
             $this->wallets->lockedQuery($companyId)->first();
             $channel = 'BANK_TRANSFER';
-            $scope = ['company_id' => $companyId];
             $total = $this->refundableCash($companyId);
-            $limit = $total;
             if ($rechargeNo !== null) {
                 [$paidIn, $channel] = $this->refundSource($companyId, $rechargeNo);
                 $already = (int) $this->openPayouts($companyId)->where('recharge_no', $rechargeNo)->sum('amount_cents');
-                $own = ['paid_cents' => $paidIn, 'refunded_cents' => $already, 'refundable_cents' => max(0, $paidIn - $already)];
                 $scope = ['recharge_no' => $rechargeNo];
-                if ($own['refundable_cents'] <= $total['refundable_cents']) {
-                    $limit = $own;
-                } else {
-                    $scope['limited_by'] = 'COMPANY_TOTAL';
+            } elseif ($orderNo !== null) {
+                $o = DB::table('orders')->where('order_no', $orderNo)->where('company_id', $companyId)->first();
+                if ($o === null || $o->status !== 'PAID') {
+                    throw BillingException::notFound('原订单不存在或未支付');
                 }
+                if (\App\Billing\Market\MarketOrderService::isMarketType($o->type)) {
+                    // 市场订单只走原路退款（product/15 MH3：由市场售后发起，按行退回原支付来源）
+                    throw BillingException::conflict('USE_MARKET_REFUND', '应用市场订单请在市场售后发起退款（退回企业余额）', ['order_no' => $o->order_no]);
+                }
+                $paidIn = (int) $o->paid_cash_cents;
+                $already = (int) $this->openPayouts($companyId)->where('order_no', $orderNo)->sum('amount_cents');
+                $scope = ['order_no' => $orderNo];
+                if ($giftDeduct > 0) {
+                    $paidIn = max(0, $paidIn - $giftDeduct);
+                    $scope['gift_deduct_cents'] = $giftDeduct;
+                }
+            } else {
+                [$paidIn, $already] = [$total['paid_cents'], $total['refunded_cents']];
+                $scope = ['company_id' => $companyId];
             }
-            if ($amount > $limit['refundable_cents']) {
-                throw BillingException::conflict('REFUND_EXCEEDS_PAID', isset($scope['limited_by']) ? '这张充值单的钱已经从别的退款里退过一部分，退款金额超过这家企业实际付进来且还没退的金额' : '退款金额超过原单可退金额', $scope + $limit);
+            $refundable = max(0, $paidIn - $already);
+            if ($refundable > $total['refundable_cents']) { // 原单还能退，但这家企业付进来的钱已经从别的退款里退走了
+                [$paidIn, $already, $refundable] = [$total['paid_cents'], $total['refunded_cents'], $total['refundable_cents']];
+                $scope['limited_by'] = 'COMPANY_TOTAL';
+            }
+            if ($amount > $refundable) {
+                throw BillingException::conflict('REFUND_EXCEEDS_PAID', isset($scope['limited_by']) ? '这笔钱已经从别的退款里退过一部分，退款金额超过这家企业实际付进来且还没退的金额' : '退款金额超过原单可退金额', $scope + [
+                    'paid_cents' => $paidIn, 'refunded_cents' => $already, 'refundable_cents' => $refundable,
+                ]);
             }
             // 钱先冻住：赠送金不退（D6），所以只从现金里冻
             $this->wallets->post($companyId, 'REFUND_FREEZE', $refundNo, 'refund-freeze:'.$refundNo, [
@@ -504,25 +520,25 @@ class FinanceService
                 [Accounts::FROZEN, 'C', $amount],
             ], '退款冻结 '.$refundNo, $operator);
             DB::table('refunds')->insert([
-                'refund_no' => $refundNo, 'company_id' => $companyId, 'amount_cents' => $amount, 'channel' => $channel, 'kind' => 'PAYOUT',
-                'recharge_no' => $rechargeNo, 'order_no' => null, 'reason' => mb_substr($reason, 0, 255), 'status' => 'PENDING',
-                'requested_by' => $operator, 'created_at' => now(), 'updated_at' => now(),
+                'refund_no' => $refundNo, 'company_id' => $companyId, 'amount_cents' => $amount, 'channel' => $channel,
+                'recharge_no' => $rechargeNo, 'order_no' => $orderNo, 'reason' => mb_substr($reason, 0, 255), 'status' => 'PENDING',
+                'reason_code' => $reasonCode, 'evidence_note' => $evidence,
+                'requested_by' => $operator, 'gift_deduct_cents' => (int) ($scope['gift_deduct_cents'] ?? 0), 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
 
         return $this->presentRefund(DB::table('refunds')->where('refund_no', $refundNo)->first());
     }
 
-    /** 已经打出去或正要打出去的原路退款（订单退款只是退到余额，不算） */
+    /** 已经打出去、或正要打出去的手工退款 */
     private function openPayouts(int $companyId, int $exceptId = 0): \Illuminate\Database\Query\Builder
     {
-        return DB::table('refunds')->where('company_id', $companyId)->where('kind', '<>', 'ORDER')->where('id', '<>', $exceptId)
-            ->whereIn('status', ['PENDING', 'PROCESSING', 'APPROVED']);
+        return DB::table('refunds')->where('company_id', $companyId)->where('id', '<>', $exceptId)->whereIn('status', ['PENDING', 'PROCESSING', 'APPROVED']);
     }
 
     /**
      * 这家企业真正付进来、还没退的现金（S13-4）：充值 + 后台入账 + 推广收益提到余额的（N2），
-     * 减去平台调减掉的（先抵平台自己调增送的，抵完才算动了客户的钱），再减去所有原路退款。调用方要先锁钱包行。
+     * 减去平台调减掉的（先抵平台自己调增送的，抵完才算动了客户的钱），再减去所有手工退款。调用方要先锁钱包行。
      *
      * @return array{paid_cents:int, refunded_cents:int, refundable_cents:int}
      */
@@ -563,39 +579,19 @@ class FinanceService
     /** @return array<string, mixed> */
     public function reviewRefund(int $id, bool $approve, int $operator, ?string $note): array
     {
-        $assert = static function (?object $f) use ($approve, $operator): void {
+        $refund = DB::transaction(function () use ($id, $approve, $operator, $note) {
+            $f = DB::table('refunds')->where('id', $id)->lockForUpdate()->first();
             if ($f === null) {
                 throw BillingException::notFound('退款单不存在');
             }
             if ($f->status !== 'PENDING') {
                 throw BillingException::conflict('REFUND_NOT_PENDING', '退款单已处理', ['status' => $f->status]);
             }
-            if ($approve) {
-                TwoPerson::assertPair((int) $f->requested_by, $operator, new BillingException('TWO_PERSON_REQUIRED', '发起人和审批人必须是不同的人', 403));
+            if ($approve && ((int) $f->requested_by === $operator || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $f->requested_by, $operator)))) { // Y1：按员工判
+                throw new BillingException('TWO_PERSON_REQUIRED', '发起人和审批人必须是不同的人', 403);
             }
-        };
-        $peek = DB::table('refunds')->where('id', $id)->first();
-        if ($approve && $peek !== null && $peek->kind === 'ORDER') {
-            $assert($peek);
-            $done = app(OrderRefundService::class)->approve($peek, $operator, $note, $assert);
-            $this->settle->afterCredit((int) $done->company_id); // 钱回到余额：先结按量欠费，和其他入账一样
-
-            return $this->presentRefund($done);
-        }
-        $refund = DB::transaction(function () use ($id, $approve, $operator, $note, $assert) {
-            $f = DB::table('refunds')->where('id', $id)->lockForUpdate()->first();
-            $assert($f);
             $amt = (int) $f->amount_cents;
-            if ($f->kind === 'ORDER') { // 驳回订单退款：发起时没动过钱和权益，只改状态
-                DB::table('refunds')->where('id', $f->id)->update(['status' => 'REJECTED', 'reviewed_by' => $operator, 'reviewed_at' => now(), 'review_note' => $note, 'updated_at' => now()]);
-
-                return DB::table('refunds')->where('id', $f->id)->first();
-            }
-            if ($approve) {
-                if (! empty($f->order_no)) {
-                    // 改口径之前发起的「按订单退款」：冻的是客户自己的现金，不能照旧打出去
-                    throw BillingException::conflict('REFUND_OUTDATED', '这笔订单退款是旧办法发起的（扣的是客户自己的余额），请驳回后重新发起', ['order_no' => $f->order_no]);
-                }
+            if ($approve) { // 从申请到批准这段时间，可能又有别的退款或平台调减：先锁钱包再算一次
                 $this->wallets->lockedQuery((int) $f->company_id)->first();
                 $total = $this->refundableCash((int) $f->company_id, (int) $f->id);
                 if ($amt > $total['refundable_cents']) {
@@ -615,6 +611,10 @@ class FinanceService
                 ], '退款 '.$f->refund_no, $operator);
                 // 原路退回：线下渠道返回 MANUAL，由财务线下打款
                 $this->channels->get((string) $f->channel)->refund((string) ($f->recharge_no ?? ''), (string) $f->refund_no, $amt, (string) $f->reason);
+                if (! empty($f->order_no)) {
+                    // 服务商体系 V2 · N2：订单退款冲销 / 追偿推广佣金（冷静期内未结算直接冲销，已结算生成追偿）
+                    app(\App\Billing\Commission\CommissionService::class)->onRefund('order:'.$f->order_no, $amt, 'refund:'.$f->refund_no);
+                }
             } else {
                 $this->wallets->post((int) $f->company_id, 'REFUND_UNFREEZE', $f->refund_no, 'refund-unfreeze:'.$f->refund_no, [
                     [Accounts::FROZEN, 'D', $amt],
@@ -650,6 +650,9 @@ class FinanceService
                     [Accounts::FROZEN, 'D', $amt],
                     [Accounts::IN_TRANSIT, 'C', $amt],
                 ], '退款 '.$f->refund_no, (int) $f->reviewed_by);
+                if (! empty($f->order_no)) {
+                    app(\App\Billing\Commission\CommissionService::class)->onRefund('order:'.$f->order_no, $amt, 'refund:'.$f->refund_no);
+                }
             } else {
                 $this->wallets->post((int) $f->company_id, 'REFUND_UNFREEZE', $f->refund_no, 'refund-unfreeze:'.$f->refund_no, [
                     [Accounts::FROZEN, 'D', $amt],
@@ -664,6 +667,31 @@ class FinanceService
     }
 
     /** @return array<string, mixed> */
+    /** 手工退款为什么退、凭什么退（契约 69 §5）。旧页面不带原因码：没打开强制就照旧放行，记成空 @return array{0: ?string, 1: ?string} */
+    private function refundGrounds(?string $code, ?string $evidence, string $reason): array
+    {
+        $code = trim((string) $code);
+        $evidence = trim((string) $evidence);
+        if ($code === '') {
+            if ((bool) config('billing.refund_reason_required', false)) {
+                throw BillingException::invalid('REFUND_REASON_REQUIRED', '请选退款原因，并写明凭证');
+            }
+
+            return [null, $evidence === '' ? null : mb_substr($evidence, 0, 1000)];
+        }
+        if (! in_array($code, self::REFUND_REASONS, true)) {
+            throw BillingException::invalid('REFUND_REASON_INVALID', '没有这个退款原因');
+        }
+        if ($evidence === '') {
+            throw BillingException::invalid('REFUND_EVIDENCE_REQUIRED', '请写明凭证，比如付款单号、聊天记录编号、文书编号');
+        }
+        if ($code === 'OTHER' && mb_strlen(trim($reason)) < 20) {
+            throw BillingException::invalid('REFUND_REASON_TOO_SHORT', '选「其他」要写清楚原因，不少于 20 个字');
+        }
+
+        return [$code, mb_substr($evidence, 0, 1000)];
+    }
+
     public function presentRefund(object $f): array
     {
         return $this->reviewable($f, 'requested_by') + [
@@ -671,9 +699,7 @@ class FinanceService
             'recharge_no' => $f->recharge_no, 'order_no' => $f->order_no ?? null,
             'requested_by' => (int) $f->requested_by, 'reviewed_by' => (int) $f->reviewed_by,
             'gift_deduct_cents' => (int) ($f->gift_deduct_cents ?? 0),
-            // ORDER = 套餐 / 资源包订单退到企业余额；PAYOUT = 余额原路退回
-            'kind' => $f->kind ?? 'PAYOUT', 'entitlement_action' => $f->entitlement_action ?? null, 'entitlement_note' => $f->entitlement_note ?? null,
-            'unused_cents' => isset($f->unused_cents) ? (int) $f->unused_cents : null,
+            'reason_code' => $f->reason_code ?? null, 'evidence_note' => $f->evidence_note ?? null,
             // 在线原路退款的进度（退款中 / 失败原因）
             'channel_status' => $f->channel_status ?? null, 'channel_error' => $f->channel_error ?? null,
         ];

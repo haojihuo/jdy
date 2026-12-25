@@ -1,0 +1,105 @@
+{
+ "key": "floor-plan",
+ "name": "户型",
+ "description": "首屏左边是一张画出来的平面图，点哪个房间，右边就换成哪个房间的样子。数字标在尺寸线上，案例照片用墙隔开排成一套房，工期画成进度条。适合装修公司、全屋定制、家具、建材、软装设计。",
+ "version": "1.0.0",
+ "industry": [
+  "装修",
+  "家居",
+  "全屋定制",
+  "家具",
+  "建材",
+  "软装",
+  "室内设计"
+ ],
+ "is_default": false,
+ "dark": false,
+ "owner": "platform",
+ "price_mode": "free",
+ "status": "listed",
+ "template": true,
+ "group": "生活消费",
+ "scene": "家居装修",
+ "styles": [
+  "杂志排版",
+  "温和",
+  "硬朗"
+ ],
+ "effects": [
+  "点房间换图",
+  "页签切换",
+  "尺寸线画出来",
+  "进度条伸展",
+  "滚动出现"
+ ],
+ "motion": true,
+ "demo": "demo.json",
+ "sections": {
+  "nav": "../_kit/nav.blade.php",
+  "hero": "hero.blade.php",
+  "stats": "dims.blade.php",
+  "service_grid": "tabs.blade.php",
+  "case_wall": "house.blade.php",
+  "timeline": "gantt.blade.php",
+  "text_image": "board.blade.php",
+  "news_list": "sheet.blade.php",
+  "cta": "block.blade.php"
+ },
+ "css": [
+  "../_base/base.css",
+  "../_kit/kit.css",
+  "tokens.css",
+  "style.css"
+ ],
+ "layout": "layout.blade.php",
+ "tokens": {
+  "--p": "#8a5527",
+  "--pd": "#6b411b",
+  "--a": "#24485c",
+  "--bg": "#f1f0ed",
+  "--bg2": "#e2e0da",
+  "--tx": "#26282a",
+  "--tx2": "#5e605f",
+  "--r": "0"
+ },
+ "customizable": {
+  "primary": {
+   "title": "主色",
+   "var": "--p",
+   "default": "#8a5527",
+   "format": "color"
+  },
+  "accent": {
+   "title": "辅色",
+   "var": "--a",
+   "default": "#24485c",
+   "format": "color"
+  },
+  "font": {
+   "title": "标题字体",
+   "var": "--hf",
+   "default": "sans",
+   "enum": [
+    "sans",
+    "serif"
+   ],
+   "x-enumNames": [
+    "黑体（无衬线）",
+    "宋体（衬线）"
+   ]
+  }
+ },
+ "defaults": {
+  "nav": "bar",
+  "footer": "columns",
+  "hero": "carousel"
+ },
+ "preview": {
+  "swatches": [
+   "#8a5527",
+   "#24485c",
+   "#f1f0ed",
+   "#e2e0da"
+  ]
+ }
+}

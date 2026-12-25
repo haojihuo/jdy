@@ -109,7 +109,7 @@ class CommissionTest extends TestCase
         $this->assertSame('2026-11-25', Carbon::parse($i->cooling_ends_at)->toDateString());
 
         // 规则改版：之后的付款按新版本，已计提的不动
-        $rules = $this->getJson('/api/v1/billing/admin/commission/rules', $this->admin())->assertOk()->assertJsonPath('data.required_approvals', 1)->json('data.rules');
+        $rules = $this->getJson('/api/v1/billing/admin/commission/rules', $this->admin())->assertOk()->json('data.rules');
         foreach ($rules as &$r) {
             if ($r['revenue_type'] === 'RENEWAL' && $r['tier_code'] === 'CORE') {
                 $r['rate_bp'] = 2200;

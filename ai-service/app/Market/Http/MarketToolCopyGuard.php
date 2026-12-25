@@ -48,7 +48,7 @@ class MarketToolCopyGuard
         if ($toolId > 0 && $companyId > 0) {
             $tool = AiTool::query()->where('company_id', $companyId)->whereKey($toolId)->first(['id', 'source']);
             if ($tool !== null && MarketToolMeta::isMarket($tool)) {
-                return Resp::error('MARKET_TOOL_COPY_FORBIDDEN', '应用市场安装的 AI 小工具不能导出或复制', 403, ['tool_id' => $toolId]);
+                return Resp::error('MARKET_TOOL_COPY_FORBIDDEN', \App\Extensions\Wording::of('应用市场安装的 AI 小工具不能导出或复制'), 403, ['tool_id' => $toolId]);
             }
         }
 

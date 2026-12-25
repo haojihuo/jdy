@@ -46,7 +46,7 @@ export const TEMPLATE_SUBTYPES: Record<string, string> = {
 
 export const BUNDLE_KINDS: Record<string, string> = {
   SAME_OWNER: '同服务商组合',
-  CURATED: '平台策展组合',
+  CURATED: '平台组合',
   JOINT: '联合组合',
   SOLUTION: '软服一体',
   ADD_ON: '搭配购',
@@ -71,7 +71,7 @@ export const PRICING_MODES: Record<string, string> = {
   QUOTE: '询价',
 };
 
-export const INSTALL_MODES: Record<string, string> = { COPY: '副本', MANAGED: '托管' };
+export const INSTALL_MODES: Record<string, string> = { COPY: '一次性安装', MANAGED: '平台持续更新' };
 
 export const SOURCE_TYPES: Record<string, string> = {
   own_system: '本企业系统',
@@ -91,8 +91,8 @@ export const PRODUCT_STATUS: Record<string, StatusMeta> = {
   ON_SALE: m('在售', 'success'),
   OFF_SHELF: m('已下架', 'info', '下架不影响已售授权、服务与结算'),
   PAUSED: m('暂停销售', 'warning', '可见不可买：价格越界宽限期满、或组合子项下架'),
-  FORCE_DELISTED: m('强制下架', 'danger', '平台强制下架，整改后复制为新版本重提'),
-  LOCKED: m('已锁定', 'danger', '伙伴暂停 / 退出 / 清退：全部不可买，已售不受影响'),
+  FORCE_DELISTED: m('违规下架', 'danger', '平台强制下架，整改后复制为新版本重提'),
+  LOCKED: m('伙伴已冻结或退出', 'danger', '伙伴暂停 / 退出 / 清退：全部不可买，已售不受影响'),
   ARCHIVED: m('已归档', 'info', '下架满 180 天，只读，释放名额'),
 };
 
@@ -187,10 +187,12 @@ export const ORDER_STATUS: Record<string, StatusMeta> = {
 export const AFTER_SALE_KINDS: Record<string, string> = {
   // MA AfterSales::KINDS
   UNUSED_REFUND: '未安装退款',
-  BUNDLE_PARTIAL: '组合部分退',
-  MANAGED_NO_REASON: '托管无理由退款',
+  BUNDLE_PARTIAL: '组合部分退（K3）',
+  MANAGED_NO_REASON: '平台持续更新的无理由退款',
   SUB_CANCEL: '订阅退订',
   INSTALL_FAILED: '安装失败退款',
+  UNAVAILABLE: '商品装不了，退款',
+  REPAIR: '报修',
   REFUND: '退款',
   NO_REASON_REFUND: '无理由退款',
   QUALITY: '质量问题',
@@ -350,7 +352,7 @@ export const STATEMENT_STATUS: Record<string, StatusMeta> = {
 
 export const STATEMENT_KINDS: Record<string, string> = {
   PURCHASE_PAYABLE: '货款结算单',
-  COMMISSION_INVOICE: '佣金单（撮合）',
+  COMMISSION_INVOICE: '佣金单（伙伴直接收款）',
   RECEIVABLE: '应付平台款',
 };
 
@@ -395,7 +397,7 @@ export const RULE_LAYERS: { value: string; label: string; desc: string }[] = [
   { value: 'L3', label: '角色套餐', desc: '伙伴角色类型 × 伙伴套餐' },
   { value: 'L4', label: '伙伴等级', desc: '按伙伴等级 / 评分档' },
   { value: 'L5', label: '伙伴合同', desc: '战略伙伴合同' },
-  { value: 'L6', label: '单品特批', desc: '可破锁；双人审批、写原因、有效期 ≤ 180 天' },
+  { value: 'L6', label: '单品特批', desc: '可破锁；要另一位平台人员批准、写原因、有效期 ≤ 180 天' },
   { value: 'LC', label: '营销活动', desc: '只作用于促销字段与佣金减免，有起止时间，不能破锁' },
 ];
 
@@ -518,7 +520,7 @@ export const FEATURE_NAMES: Record<string, string> = {
   solution_bundle: '软服一体',
   joint_bundle: '联合组合',
   addon_bundle: '搭配购',
-  curated_subsidy: '策展补贴',
+  curated_subsidy: '平台组合补贴',
   cart: '采购清单',
   flash_sale: '限时折扣',
   paid_promotion: '付费推广位',
@@ -528,7 +530,7 @@ export const FEATURE_NAMES: Record<string, string> = {
   coupon: '优惠券',
   quote: '询价报价',
   regional_pricing: '地区 / 行业差价',
-  marketplace: '撮合制',
+  marketplace: '伙伴直接收款',
   edition_gift_partner: '套餐赠送伙伴商品',
 };
 

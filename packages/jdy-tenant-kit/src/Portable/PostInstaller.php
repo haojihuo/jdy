@@ -5,6 +5,7 @@ namespace Jdy2\TenantKit\Portable;
 use Jdy2\TenantKit\Adapters\DataFactory;
 use Jdy2\TenantKit\Merge\ProductionWriter;
 use Jdy2\TenantKit\Merge\WriteFailure;
+use Jdy2\TenantKit\Merge3\ThreeWayMerger;
 
 /**
  * 合并之后的补装（MergeApplier 之后、示例数据之前）：
@@ -28,7 +29,7 @@ final class PostInstaller
     /**
      * @param  array<string, string>  $installed  业务键 → 真实逻辑键（会补上打印模板）
      * @param  array<string, mixed>  $opt  {only?: list<业务键>（升级只重写变了的）, keep_scopes?: bool（升级：不动已有发布范围）,
-     *                                     installer_iam_user_id?: int}
+     *                                     installer_iam_user_id?: int, admin_iam_user_ids?: list<int>（在职超级管理员，给只许管理员看的页面用）}
      * @param  callable|null  $dfFields  数据流业务键 → [字段名 => fieldId]（DataFactory::fieldsResolver）
      * @return array{journal: list<array<string, mixed>>, changes: list<string>, errors: list<array<string, mixed>>, pending_publish: list<string>}
      */
@@ -119,8 +120,34 @@ final class PostInstaller
                 }
                 $schema = $this->refs->fromPortable($schema, $idScope(), $biz);
                 $old = $w->publishedPageDefinitionId($sys, $col);
+                if ($old !== null) {
+                    // 先把正在用的这一版原样再发一次：发不出去（比如名单里有被冻结的员工）就在这里停，不留下一版没发布的新稿
+                    $w->publishPage($sys, $col, $old, null);
+                }
                 $def = $w->createPageDefinition($sys, $col, (string) ($o['data']['kind'] ?? 'dashboard'), $schema);
                 $scopes = null;
+                if ($old === null && ($o['meta']['audience'] ?? '') === 'admins') {
+                    // 升级时另放的新看板：只发给系统管理员；一位都发不到就先不发布，不能落到「不给范围 = 全员可见」，也不因为这个让整次升级失败
+                    [$sent, $missed] = $this->publishToAdmins($w, $sys, $col, $def, (array) ($opt['admin_iam_user_ids'] ?? []));
+                    $why = [];
+                    foreach (array_count_values($missed) as $m => $n) {
+                        $why[] = $n.' 位没发到：'.$m;
+                    }
+                    $who = match (true) {
+                        $sent === [] && $missed === [] => '先存着，没有发布，现在谁都打不开。没找到系统管理员，请先设一位，再把这个栏目给他看',
+                        $sent === [] => '先存着，没有发布，现在谁都打不开。系统管理员里有 '.implode('；', $why),
+                        $missed !== [] => '只给系统管理员看，其中有 '.implode('；', $why),
+                        default => '只给系统管理员看',
+                    };
+                    $name = (string) ($pkg->get('col:'.$slug)['name'] ?? $o['name']);
+                    $notice = ['notice' => ['page:'.$slug => ThreeWayMerger::sideNotice($name, DashboardDefaults::scope($o) === 'all', $who)]];
+                    $journal[] = $notice + ($sent !== [] ? ['op' => 'page_published', 'app' => $sys, 'col' => $col, 'new' => $def, 'old' => null]
+                        : ['op' => 'definition_saved', 'app' => $sys, 'col' => $col, 'def' => $def, 'old_schema' => null, 'col_is_new' => true]);
+                    $changes[] = '新建页面「'.$o['name'].'」，'.$who;
+                    $installed['page:'.$slug] = 'page:'.$col;
+
+                    continue;
+                }
                 if (! ($opt['keep_scopes'] ?? false) && $old === null) {
                     $scopes = $gray ? $grayScopes : $this->scopes($pkg->get('publish:'.$slug), $idScope());
                     $donePublish['publish:'.$slug] = true;
@@ -161,6 +188,54 @@ final class PostInstaller
         }
 
         return ['journal' => $journal, 'changes' => $changes, 'errors' => $errors, 'pending_publish' => array_values(array_unique($pending))];
+    }
+
+    /**
+     * 新页面只发给系统管理员。企业服务对名单是整份拒绝：里面有一位被冻结，谁都发不到。整份发不出去就一位一位加，发不到的那位不算进名单。
+     *
+     * @param  list<int|string>  $admins
+     * @return array{0: list<int>, 1: array<int, string>} [发到的人, 没发到的人 => 原因和怎么办]
+     */
+    private function publishToAdmins(ProductionWriter $w, int $sys, int $col, int $def, array $admins): array
+    {
+        $admins = array_values(array_unique(array_filter(array_map('intval', $admins))));
+        $publish = static fn (array $ids) => $w->publishPage($sys, $col, $def, [['data_scope' => 'manage_all', 'member_scope' => 'custom', 'sort_order' => 0, 'iam_user_ids' => $ids]]);
+        if ($admins === []) {
+            return [[], []];
+        }
+        try {
+            $publish($admins);
+
+            return [$admins, []];
+        } catch (\Throwable $e) {
+            if (count($admins) === 1) {
+                return [[], [$admins[0] => self::notSent($e)]];
+            }
+        }
+        $sent = [];
+        $missed = [];
+        foreach ($admins as $id) {
+            try {
+                $publish([...$sent, $id]);
+                $sent[] = $id;
+            } catch (\Throwable $e) {
+                $missed[$id] = self::notSent($e);
+            }
+        }
+
+        return [$sent, $missed];
+    }
+
+    /** 没发到的原因和怎么办，给客户看的 */
+    private static function notSent(\Throwable $e): string
+    {
+        $frozen = str_contains($e->getMessage(), '冻结');
+
+        return match (true) {
+            $frozen && $e instanceof WriteFailure && $e->step === 'access_members' => '加不进这个系统的「已授权人员」，因为里面有已冻结的员工。请先到「组织权限 → 系统管理」移除已冻结的员工，再把这个栏目给他看；他自己被冻结的，要先解冻',
+            $frozen => '账号已冻结。请先解冻，再把这个栏目给他看',
+            default => '没发成（'.$e->getMessage().'）。请稍后再把这个栏目给他看',
+        };
     }
 
     /**

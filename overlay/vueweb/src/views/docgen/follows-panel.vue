@@ -9,7 +9,7 @@ defineOptions({ name: 'DocgenFollowsPanel' });
 
 /**
  * 一条并单规则「最近的跟随更新」：来源单据被回写以后（或者有人点了「按来源更新」），合并出来的单据里哪几行跟着变了、
- * 没变是为什么；没成的可以重试。放在「生成规则」对话框里，和「回写记录」是同一个样子。
+ * 没变是为什么；没成功的可以重试。放在「自动化」对话框里，和「回写记录」是同一个样子。
  */
 const props = defineProps<{
   rule: DocgenRule;
@@ -34,7 +34,7 @@ const STATUS_TEXT: Record<DocgenFollow['status'], { text: string; tone: string }
   pending: { text: '等处理', tone: 'new' },
   done: { text: '已更新', tone: 'done' },
   skipped: { text: '不用更新', tone: 'disabled' },
-  failed: { text: '没成', tone: 'bad' },
+  failed: { text: '没成功', tone: 'bad' },
 };
 
 const targetName = computed(() => props.rule.target_name || '目标表单');
@@ -42,7 +42,8 @@ const stopCount = computed(() => props.rule.config.merge?.follow.stop.length ?? 
 
 /** 处理完了但一格都没改（来源改的不是带过来的那几列）：不说「已更新」 */
 function statusOf(f: DocgenFollow): { text: string; tone: string } {
-  if (f.status === 'done' && !(f.result?.rows ?? []).some((r) => r.state === 'updated')) {
+  // 内容隐去的那几条，改了什么是看不到，不是没变
+  if (!f.hidden && f.status === 'done' && !(f.result?.rows ?? []).some((r) => r.state === 'updated')) {
     return { text: '没有变化', tone: 'disabled' };
   }
   return STATUS_TEXT[f.status];
@@ -154,15 +155,16 @@ defineExpose({ reload, loading });
         按这条规则合并出来的「{{ targetName }}」，里面的每一行对应一条来源单据。来源单据被回写改了内容以后（或者有人在「关联单据」里点了「按来源更新」），这里记一行：哪几行跟着变了、没变是为什么。只更新规则带过来的那几列和汇总数，手工填写的列不动；行被删掉的不再跟随。
         <template v-if="data && !data.rule.follow_enabled">这条规则没有开「跟随来源」，来源单据变了不会自动更新，只能手工点「按来源更新」。</template>
         <template v-else-if="stopCount">规则配了停止条件（比如已封账），成立以后这张单据不再更新。</template>
-        没成的先按「说明」把原因处理掉，再点「重试」；重试按来源单据现在的内容重新做一遍。
+        没成功的先按「说明」把原因处理掉，再点「重试」；重试按来源单据现在的内容重新做一遍。
       </p>
-      <ElCheckbox v-model="onlyFailed" @change="load()">只看没成的</ElCheckbox>
+      <ElCheckbox v-model="onlyFailed" @change="load()">只看没成功的</ElCheckbox>
     </div>
     <ElAlert v-if="error" :title="error" type="error" show-icon :closable="false" class="dg-block" />
     <ElTable v-else-if="data?.items.length" :data="data.items" class="dg-table" row-key="id" max-height="460">
       <ElTableColumn :label="`被更新的${targetName}`" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">
-          <ElButton link type="primary" @click="viewRecord(row)">{{ row.record_title || '查看单据' }}</ElButton>
+          <span v-if="row.hidden" class="dg-muted">（无权查看）</span>
+          <ElButton v-else link type="primary" @click="viewRecord(row)">{{ row.record_title || '查看单据' }}</ElButton>
         </template>
       </ElTableColumn>
       <ElTableColumn label="起因" width="128">
@@ -190,7 +192,7 @@ defineExpose({ reload, loading });
         </template>
       </ElTableColumn>
     </ElTable>
-    <ElEmpty v-else-if="!loading" :image-size="88" :description="onlyFailed ? '没有没成的' : '还没有跟随更新的记录'">
+    <ElEmpty v-else-if="!loading" :image-size="88" :description="onlyFailed ? '没有不成功的' : '还没有跟随更新的记录'">
       <p v-if="!onlyFailed" class="dg-hint dg-hint--center">
         按这条规则合并出单据以后，来源单据的内容被回写改动时会在这里记一行，一般几秒钟内出现。
       </p>

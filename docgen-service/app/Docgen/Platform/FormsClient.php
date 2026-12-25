@@ -103,6 +103,9 @@ class FormsClient
             return null;
         }
         $resp = $this->base($systemId, $userId)->get($this->baseUrl.'/api/v1/forms/designer/definitions', ['system_id' => $systemId, 'column_id' => $columnId]);
+        if ($resp->serverError() || $resp->status() === 429) {
+            throw new RuntimeException('forms-service latest definition failed: '.$resp->status());   // 问不到，不是没有
+        }
         $definition = $resp->successful() ? $resp->json('definition') : null;
         if (! is_array($definition) || (int) ($definition['system_id'] ?? 0) !== $systemId || (int) ($definition['column_id'] ?? 0) !== $columnId) {
             return null;
@@ -212,6 +215,39 @@ class FormsClient
     }
 
     /**
+     * 规则表很大时：按条件到库里找「可能对得上」的记录。只会多、不会漏，到底对不对得上仍由 LookupResolver 判断。
+     * 读的范围和 listRecords 一样（本企业、这个栏目、已提交的）；限条数、限时间。
+     *
+     * @param  list<list<array{code: string, id: string, given: list<string>, blank_any: bool}>>  $queries  满足其中一组就要
+     * @return array{state: string, items: list<array{id: string, created_at: string, root_values: array<string, mixed>}>}
+     *                                                                                                                    state：ok；too_many 找到的太多；too_big 表太大；unsupported 表单服务不认（还是老版本）
+     */
+    public function lookupCandidates(int $systemId, int $definitionId, array $queries, int $max): array
+    {
+        $seconds = max(1, min(15, (int) config('docgen.lookup_seconds')));
+        try {
+            $resp = Http::acceptJson()->asJson()->connectTimeout(5)->timeout($seconds + 5)
+                ->withHeaders(['X-Docgen-Internal-Token' => $this->internalToken])
+                ->post($this->baseUrl.'/api/v1/internal/docgen/lookup-candidates', [
+                    'company_id' => $this->context->id(), 'system_id' => $this->positive($systemId), 'definition_id' => $this->positive($definitionId),
+                    'max' => $max, 'scan_max' => (int) config('docgen.lookup_scan_max'), 'seconds' => $seconds, 'queries' => $queries,
+                ]);
+        } catch (ConnectionException) {
+            throw new PlatformUnavailable(PlatformUnavailable::MESSAGE);
+        }
+        // 老版本没有这个入口，或者参数它不认：再试也没用
+        if (in_array($resp->status(), [403, 404, 422], true)) {
+            return ['state' => 'unsupported', 'items' => []];
+        }
+        $state = $resp->json('state');
+        if (! $resp->successful() || ! in_array($state, ['ok', 'too_many', 'too_big'], true)) {
+            throw new PlatformUnavailable(PlatformUnavailable::MESSAGE);
+        }
+
+        return ['state' => $state, 'items' => array_values(array_filter((array) $resp->json('items'), 'is_array'))];
+    }
+
+    /**
      * 内部建单：按给定的创建人建一条记录，带防重复键。只读字段不剔除。
      *
      * @param  array<string, mixed>  $rootValues
@@ -226,6 +262,7 @@ class FormsClient
         array $rootValues,
         array $subformValues,
         string $idemKey,
+        string $note = '',
     ): array {
         if ($this->internalToken === '') {
             return $this->outcome(self::INVALID, null, null, '没有配置内部口令（DOCGEN_INTERNAL_TOKEN），不能生成');
@@ -245,7 +282,7 @@ class FormsClient
                     'root_values' => $rootValues === [] ? (object) [] : $rootValues,
                     'subform_values' => $subformValues === [] ? (object) [] : $subformValues,
                     'idem_key' => $idemKey,
-                ]);
+                ] + ($note !== '' ? ['note' => $note] : []));
         } catch (ConnectionException $e) {
             // 超时也在这里：建没建成不知道，但防重复键没变，原样重试是安全的
             return $this->outcome(self::RETRY, null, null, '连不上表单服务或超时');
@@ -409,6 +446,50 @@ class FormsClient
         }
 
         return $out(self::RETRY, [], [], '表单服务返回 '.$status);
+    }
+
+    /**
+     * 自动化：哪些普通表单刚提交（表单服务 overlay 的 Jdy2RecordEventsController）。只有编号和时间，没有表单内容。
+     * 问不到返回 null。
+     *
+     * @param  list<string>  $sources  「系统号:栏目号」
+     * @return array{enabled: bool, now_ts: int, settled_id: int|null, items: list<array{id: int, system_id: int, column_id: int, record_id: string, source: string, actor_id: int, occurred_ts: int, created_ts: int}>}|null
+     */
+    public function recordEvents(array $sources, int $afterId, int $limit): ?array
+    {
+        if ($this->internalToken === '' || $sources === []) {
+            return null;
+        }
+        try {
+            $resp = Http::timeout($this->timeout)->acceptJson()
+                ->withHeaders(['X-Docgen-Internal-Token' => $this->internalToken] + ServiceAuth::token())
+                ->get($this->baseUrl.'/api/v1/internal/docgen/record-events', [
+                    'company_id' => $this->context->id(), 'sources' => implode(',', $sources), 'after_id' => $afterId, 'limit' => $limit,
+                ]);
+        } catch (ConnectionException) {
+            return null;
+        }
+        if (! $resp->successful() || ! is_array($resp->json('items'))) {
+            return null;
+        }
+        $items = [];
+        foreach ($resp->json('items') as $i) {
+            if (is_array($i) && (int) ($i['id'] ?? 0) > 0 && $this->isRecordId((string) ($i['record_id'] ?? ''))) {
+                $items[] = [
+                    'id' => (int) $i['id'], 'system_id' => (int) $i['system_id'], 'column_id' => (int) $i['column_id'],
+                    'record_id' => (string) $i['record_id'], 'source' => mb_substr((string) ($i['source'] ?? ''), 0, 16), 'actor_id' => max(0, (int) ($i['actor_id'] ?? 0)),
+                    'occurred_ts' => (int) $i['occurred_ts'], 'created_ts' => (int) $i['created_ts'],
+                ];
+            }
+        }
+
+        return [
+            'enabled' => $resp->json('enabled') !== false,
+            'now_ts' => (int) $resp->json('now_ts'),
+            // 这个编号以前（含）的都已经落定，不会再冒出更小的；老版本的表单服务不回，是 null
+            'settled_id' => is_int($resp->json('settled_id')) ? $resp->json('settled_id') : null,
+            'items' => $items,
+        ];
     }
 
     public function isRecordId(string $id): bool

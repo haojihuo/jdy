@@ -8,13 +8,19 @@ use App\Billing\QuotaException;
 use App\Billing\QuotaReservations;
 use App\Billing\QuotaService;
 use App\Billing\UsageContext;
+use App\Domain\Generation\Blueprint\Blueprint;
+use App\Domain\Generation\Blueprint\BlueprintRepository;
 use App\Domain\Generation\SessionMode;
+use App\Domain\Generation\Stage;
 use App\Domain\Generation\Turn\StudioSender;
+use App\Extensions\Build\BuildGate;
 use App\Http\Support\RouteRel;
+use App\Models\AiGenBlueprint;
 use App\Models\AiGenSession;
 use App\Models\AiInsightSession;
 use App\Models\AiReport;
 use App\Models\AiTool;
+use App\Domain\Generation\Publishing\PublishChat;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +53,12 @@ class PlanGate
     /** 请求属性：控制器发现这次没有真的开工（重复提交），预占要还掉 */
     public const NO_CHARGE = 'ai_no_charge';
 
+    /** 请求属性：这一问已经收过，只还原来那一轮，不许开工（没有限流、没有冻结点数） */
+    public const REPLAY = 'ai_replay';
+
+    /** 请求属性：这次请求自己放的那笔预占的编号 */
+    private const HELD = 'ai_held_reservation';
+
     /**
      * 会调模型的写操作：路由模板正则 → [scene, min_points 配置键|null]。按顺序匹配。
      *
@@ -72,6 +84,10 @@ class PlanGate
         // AI 小工具：运行 / 测试台 / 批量 / AI 生成与改写工具草稿都调模型
         ['#^tools/\*/(run|test|batch|refine)$#', UsageContext::SCENE_TOOL, 'tool'],
         ['#^tools/draft$#', UsageContext::SCENE_TOOL, 'tool'],
+        // 扩展中心：说话生成。这一句其实不用调模型的，见 handle() 里的 BuildGate
+        ['#^tools/build-sessions(/\*/(messages|trial))?$#', UsageContext::SCENE_TOOL, 'tool'],
+        // 表单设计器「用一句话设置」：固定规则认不出、用户点了「让 AI 试试」
+        ['#^formula-assist/ask$#', UsageContext::SCENE_TOOL, 'tool'],
         // AG1（契约 17）：附件识别（看图 / 文件抽取 + 整理摘要）、联网调研
         ['#^sessions/\*/(attachments|attachments/\*/retry|research)$#', UsageContext::SCENE_GENERATE, null],
         // AG2（契约 17）：重跑能力匹配、让 AI 重写自定义页面需求书
@@ -116,6 +132,10 @@ class PlanGate
         '#^sessions/\*/fields/\*$#',
         '#^sessions/\*/(fields|artifacts|precheck)/confirm$#',
         '#^sessions/\*/pipeline/stop$#',
+        // E3：检查建议的不用管 / 找回 / 一键修，都是程序做的
+        '#^sessions/\*/composer/approver-fix$#',
+        '#^sessions/\*/review/(dismiss|restore|fix|skip)$#',
+        '#^sessions/\*/ext-suggest/(accept|dismiss)$#',
         '#^sessions/\*/proposals/\*/(accept|reject)$#',
         // 契约 43：点开关记住「直接改 / 先看方案」，不调模型
         '#^sessions/\*/edit-mode$#',
@@ -125,11 +145,16 @@ class PlanGate
         '#^insight/sessions(/\*)?$#',
         '#^insight/sessions/\*/turns/\*/cancel$#',
         '#^insight/reports/\*$#',
+        // 「用一句话设置」的固定规则：不调模型，频率由控制器限
+        '#^formula-assist/parse$#',
         '#^tools$#',
         '#^tools/(consent|resolve)$#',
         '#^tools/\*$#',
         '#^tools/\*/(publish|status|estimate|batch/estimate)$#',
         '#^tools/\*/versions/\*/restore$#',
+        // 扩展中心：人确认试跑结果、对话里的确认 / 发布 / 挂上 / 不做了，都不调模型
+        '#^tools/\*/trials/\*/confirm$#',
+        '#^tools/build-sessions/\*/(confirm|publish|bound|close)$#',
         '#^tools/runs/\*/feedback$#',
         '#^tools/batches/\*/cancel$#',
         // AG1（契约 17）：删附件、企业联网 / 附件开关、平台模型主备的切换与探测（探测只给平台超管，点数记平台企业、不判额，XA）
@@ -213,10 +238,30 @@ class PlanGate
             if (is_string($clientId) && StudioSender::received($companyId, (int) $request->route('session', 0), $clientId)) {
                 return $next($request);
             }
-            // 空白会话的第一句话就是需求，开的是「理解需求」，按生成算
-            if ($this->isBlankSession($companyId, (int) $request->route('session', 0))) {
+            // E3：问发布状态由程序照记录回答，不调模型：只限频率，不判额也不冻结点数（额度用完也要能问、能发布）
+            if (($request->input('attachment_ids') ?? []) === [] && $this->asksPublish($companyId, (int) $request->route('session', 0), (string) $request->input('text', ''))) {
+                return $this->rateLimited($companyId, $userId) ?? $next($request);
+            }
+            // 空白会话的第一句话就是需求，开的是「理解需求」，按生成算；点数模式下，目录还从没出来过时再说几句也一样
+            if ($this->isBlankSession($companyId, (int) $request->route('session', 0))
+                || (PointsGate::enabled() && $this->isBeforeOutline($companyId, (int) $request->route('session', 0)))) {
                 $match = [UsageContext::SCENE_GENERATE, null];
             }
+        }
+        // 问数：手机流式没收到字会带同一个编号再问一次，收过的只还原来那一轮，不限流、不判额、不冻结；上次失败要重做的照常走下面
+        if ($rel === 'insight/sessions/*/chat' || $rel === 'insight/sessions/*/chat/stream') {
+            $clientId = $request->input('client_id');
+            if (is_string($clientId) && \App\Insight\InsightService::received($companyId, $userId, (int) $request->route('session', 0), trim($clientId))) {
+                $request->attributes->set(self::REPLAY, true);
+
+                return $next($request);
+            }
+        }
+        // 扩展中心的对话：认证照、点选项这些由程序回答，只限频率，不判额也不冻结点数
+        if (str_starts_with($rel, 'tools/build-sessions') && app(BuildGate::class)->free($request, $rel, $companyId, $userId)) {
+            $request->attributes->set(BuildGate::FREE, true);
+
+            return $this->rateLimited($companyId, $userId) ?? $next($request);
         }
         [$scene, $minKey] = $match;
         $this->context->tag($scene);
@@ -268,6 +313,7 @@ class PlanGate
                 return $e->toResponse();
             }
         }
+        $request->attributes->set(self::HELD, $reservationId);
         // 预检已过：本次请求内执行层不必再判（进行中不中断）
         $this->context->admit();
 
@@ -293,6 +339,16 @@ class PlanGate
         }
 
         return $response;
+    }
+
+    private function asksPublish(int $companyId, int $sessionId, string $text): bool
+    {
+        if ($sessionId <= 0 || trim($text) === '' || mb_strlen($text) > 80) {
+            return false;
+        }
+        $session = \App\Models\AiGenSession::query()->where('company_id', $companyId)->find($sessionId);
+
+        return $session !== null && PublishChat::asks($session, trim($text)) !== null;
     }
 
     /**
@@ -346,6 +402,9 @@ class PlanGate
     {
         if (PointsGate::enabled()) {
             app(PointsGate::class)->terminate($request, $response);
+        } elseif ($request->attributes->get(self::REPLAY) === true) {
+            // 流式问数推完才知道只是还原（两个请求几乎同时到）：没开工，这次的预占马上还，不等 15 分钟过期
+            $this->reservations->release((int) $request->headers->get('X-Company-Id', 0), $request->attributes->get(self::HELD));
         }
     }
 
@@ -384,6 +443,32 @@ class PlanGate
     {
         return AiGenSession::query()->where('company_id', $companyId)->whereKey($sessionId)
             ->where('mode', SessionMode::Studio->value)->where('intent_text', '')->exists();
+    }
+
+    /**
+     * 目录从没出来过：还在需求确认，或者目录那一步没生成成功。这时说的话 StudioSender 开的是「理解需求 / 复核需求 / 规划目录」，不是改系统。
+     * 目录出来过、后来被删空的不算，照旧按改系统。查不到按原来的算。
+     */
+    private function isBeforeOutline(int $companyId, int $sessionId): bool
+    {
+        try {
+            $session = AiGenSession::query()->where('company_id', $companyId)->whereKey($sessionId)->where('mode', SessionMode::Studio->value)
+                ->whereIn('stage', [Stage::Intent->value, Stage::Clarify->value, Stage::Outline->value])->first();
+
+            if ($session === null || app(BlueprintRepository::class)->latest($session)->columns() !== []) {
+                return false;
+            }
+
+            foreach (AiGenBlueprint::query()->where('session_id', $session->id)->orderBy('id')->lazy(20) as $old) {
+                if (Blueprint::fromArray($old->blueprint_json)->columns() !== []) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

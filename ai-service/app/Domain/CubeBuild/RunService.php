@@ -630,7 +630,7 @@ class RunService
             ? $this->reader->definition($run->company_id, $userId, $run->system_app_id, $column)
             : $this->reader->flow($run->company_id, $userId, $run->system_app_id, $column));
 
-        return $this->leases->within($run->company_id, $userId, $run->system_app_id, $lease, function (CubeSystem $sys) use ($run, $batch, $reason, $current, $snapshot, $live): array {
+        $out = $this->leases->within($run->company_id, $userId, $run->system_app_id, $lease, function (CubeSystem $sys) use ($run, $batch, $reason, $current, $snapshot, $live): array|CubeError {
             $run = CubeRun::query()->lockForUpdate()->find($run->id);
             $batch->refresh();
             if (! in_array($run->status, ['planning', 'running', 'paused'], true) || ! in_array($batch->status, ['claimed', 'parked'], true)) {
@@ -643,8 +643,11 @@ class RunService
             }
             if ($reason === 'failed') {
                 if ($run->free_replans >= (int) config('cube_build.free_replans', 3)) {
-                    $this->park($run, $batch, '已经重新安排过几次还是没做成，先放进待处理');
-                    throw new CubeError('CUBE_REPLAN_LIMIT', 'AI 已经重新安排了几次还是没做成。这一张先放进待处理，您可以自己改，或者告诉 AI 怎么做。', 409, ['next' => ['action' => 'next_batch']]);
+                    // 页面会自动重发：已经放进去的不再记一遍
+                    $batch->status === 'parked' || $this->park($run, $batch, '已经重新安排过几次还是没做成，先放进待处理');
+
+                    // 只能带出去再抛：在事务里抛，刚放进待处理的又被撤掉，这一批就一直占着「正在做」
+                    return new CubeError('CUBE_REPLAN_LIMIT', 'AI 已经重新安排了几次还是没做成。这一张先放进待处理，您可以自己改，或者告诉 AI 怎么做。', 409, ['next' => ['action' => 'next_batch']]);
                 }
                 $run->update(['free_replans' => $run->free_replans + 1]);
             }
@@ -719,6 +722,8 @@ class RunService
 
             return $this->replanned($run, $this->store->present($run, $batch, $reload), $changes, 'continue');
         });
+
+        return $out instanceof CubeError ? throw $out : $out;
     }
 
     /** @param array<string, mixed>|null $view  @param list<string> $changes  @return array<string, mixed> */

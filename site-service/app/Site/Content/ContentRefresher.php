@@ -74,7 +74,7 @@ class ContentRefresher
             if (! $hasSource) {
                 continue;
             }
-            $assetVersion ??= $this->builder->assetVersion($site, $config);
+            $assetVersion ??= $this->builder->assetVersion($site, $config, $dir);
             // 先生成到临时目录，比哈希；变了才把文件搬进 current
             $tmp = $this->fs->buildDir($site->id, 0);
             try {
@@ -115,7 +115,7 @@ class ContentRefresher
         return ['pages' => $pages, 'errors' => $errors];
     }
 
-    /** 把临时目录里这一页的文件逐个原子替换进 current（详情页目录里多出来的旧条目删掉） */
+    /** 把临时目录里这一页的文件逐个原子替换进 current（多出来的旧详情页、旧的列表第 n 页删掉） */
     private function moveInto(string $tmp, string $dir, string $path): void
     {
         $base = $path === '' ? '' : $path.'/';
@@ -138,14 +138,17 @@ class ContentRefresher
         foreach (glob($tmp.'/_assets/inline-*.js') ?: [] as $js) {
             $this->fs->write($dir, '_assets/'.basename($js), (string) file_get_contents($js));
         }
-        $items = $dir.'/'.$base.'item';
-        if (is_dir($items)) {
-            foreach (scandir($items) ?: [] as $id) {
-                if ($id === '.' || $id === '..') {
-                    continue;
-                }
-                if (! isset($written[$base.'item/'.$id.'/index.html'])) {
-                    $this->fs->remove($items.'/'.$id);
+        // 首页没有列表分页，而且根目录下的 page/ 可能是客户自己建的页面，不动它
+        foreach ($path === '' ? ['item'] : ['item', 'page'] as $sub) {
+            $items = $dir.'/'.$base.$sub;
+            if (is_dir($items)) {
+                foreach (scandir($items) ?: [] as $id) {
+                    if ($id === '.' || $id === '..') {
+                        continue;
+                    }
+                    if (! isset($written[$base.$sub.'/'.$id.'/index.html'])) {
+                        $this->fs->remove($items.'/'.$id);
+                    }
                 }
             }
         }

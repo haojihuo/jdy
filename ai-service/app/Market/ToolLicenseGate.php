@@ -33,16 +33,18 @@ final class ToolLicenseGate
     public const RENEW_URL = '/app-market/my-apps';
 
     /**
+     * @return array<string, mixed> 放行时的判定结果（同 verdict），给功能检查接着用，免得再问一次
+     *
      * @throws ToolException 不允许运行时 403 APP_LICENSE_READONLY / APP_LICENSE_SUSPENDED
      */
-    public static function assertCanRun(AiTool $tool, int $companyId): void
+    public static function assertCanRun(AiTool $tool, int $companyId): array
     {
         if (! MarketToolMeta::isMarket($tool) || $companyId <= 0) {
-            return;
+            return [];
         }
         $v = self::verdict((int) $tool->id, $companyId);
         if ($v['allowed']) {
-            return;
+            return $v;
         }
         $meta = MarketToolMeta::get($tool);
         $state = $v['state'] !== null ? strtoupper((string) $v['state']) : null;
@@ -56,7 +58,7 @@ final class ToolLicenseGate
         ];
 
         throw new ToolException(
-            $readonly ? '这个 AI 小工具的授权处于只读状态，续费后可继续使用' : '这个 AI 小工具的授权已停用，请续费或联系管理员',
+            $readonly ? \App\Extensions\Wording::of('这个 AI 小工具的授权处于只读状态，续费后可继续使用') : \App\Extensions\Wording::of('这个 AI 小工具的授权已停用，请续费或联系管理员'),
             $readonly ? 'APP_LICENSE_READONLY' : 'APP_LICENSE_SUSPENDED',
             403,
             false,
@@ -66,8 +68,9 @@ final class ToolLicenseGate
 
     /**
      * 判定结果。source：live 现查 / cache 60 秒缓存 / last_good 最后成功值 / fail_open 放行。
+     * split_rev：功能划分的版本，null = 没有划分；fail_open 和老格式的缓存里没有这个键（= 不知道）。
      *
-     * @return array{allowed: bool, state: ?string, license_id: mixed, product_id: mixed, source: string}
+     * @return array{allowed: bool, state: ?string, license_id: mixed, product_id: mixed, source: string, split_rev?: ?string, split_revs?: list<string>|null}
      */
     public static function verdict(int $toolId, int $companyId): array
     {
@@ -101,7 +104,7 @@ final class ToolLicenseGate
         Cache::forget(self::cacheKey($companyId, $toolId));
     }
 
-    /** @return array{allowed: bool, state: ?string, license_id: mixed, product_id: mixed}|null 拿不到可信结果返回 null */
+    /** @return array{allowed: bool, state: ?string, license_id: mixed, product_id: mixed, split_rev: ?string, split_revs: list<string>|null}|null 拿不到可信结果返回 null */
     private static function fetch(int $toolId, int $companyId): ?array
     {
         try {
@@ -128,9 +131,11 @@ final class ToolLicenseGate
                 'state' => isset($d['state']) && is_string($d['state']) ? $d['state'] : null,
                 'license_id' => $d['license_id'] ?? null,
                 'product_id' => $d['product_id'] ?? null,
+                ModuleWire::SPLIT_REV => ModuleWire::splitRev($d),
+                ModuleWire::SPLIT_REVS => ModuleWire::splitRevs($d),
             ];
         } catch (Throwable $e) {
-            Log::warning('market.tool_license.unreachable', ['company_id' => $companyId, 'tool_id' => $toolId, 'error' => $e->getMessage()]);
+            Log::warning('market.tool_license.unreachable', ['company_id' => $companyId, 'tool_id' => $toolId, 'error' => \App\Tools\Runtime\ErrorText::log($e)]);
 
             return null;
         }

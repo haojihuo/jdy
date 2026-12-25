@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1/website/market')->middleware(['site.tenant'])->group(function (): void {
     Route::get('/catalog', [C::class, 'catalog']);
     Route::get('/mine', [C::class, 'mine']);
-    Route::post('/refresh', [C::class, 'refresh'])->middleware('throttle:site-market-refresh');
+    Route::post('/refresh', [C::class, 'refresh'])->middleware('throttle:10,1');
     Route::get('/status', [C::class, 'status']);
     Route::get('/editor-sections', [C::class, 'editorSections']);
     Route::post('/try-on', [C::class, 'tryOn']);

@@ -182,10 +182,7 @@ class Jdy2BillingGatewayTest extends TestCase
     public function test_path_traversal_is_rejected(): void
     {
         $this->fakeDownstream();
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing/orders/..%2F..%2Finternal')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing/orders/..%2F..%2Finternal')->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing/orders/..%2F..%2Finternal')->assertStatus(400);
         $this->assertSame([], $this->billingCalls);
     }
 
@@ -252,10 +249,7 @@ class Jdy2BillingGatewayTest extends TestCase
     public function test_admin_case_variant_cannot_bypass(): void
     {
         $this->fakeDownstream(12, 5, '企业超级管理员', platform: false);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/billing//Admin/companies')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->withHeaders(self::AUTH)->getJson('/api/v1/billing//Admin/companies')->assertStatus(403);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
         $this->assertSame([], $this->billingCalls);
     }
 

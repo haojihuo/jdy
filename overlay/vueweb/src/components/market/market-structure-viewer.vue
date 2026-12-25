@@ -33,7 +33,7 @@ const formByKey = computed(() => new Map(forms.value.map((f) => [f.key, f])));
 const COUNT_LABEL: Record<string, string> = {
   column: '栏目',
   form: '表单',
-  flow: '审批流程',
+  flow: '流转',
   print: '打印模板',
   page: '看板 / 页面',
   dataflow: '数据工厂',
@@ -242,7 +242,7 @@ const printRows = computed(() => forms.value.flatMap((f) => f.prints.map((p) => 
             </ElTable>
 
             <div v-if="selectedForm.flow?.nodes.length" class="msv__block">
-              <h5>审批流程</h5>
+              <h5>流转</h5>
               <div class="msv__flow">
                 <template v-for="(n, i) in selectedForm.flow.nodes" :key="n.id || i">
                   <span class="msv__flow-node" :class="`is-${n.type}`">
@@ -303,7 +303,7 @@ const printRows = computed(() => forms.value.flatMap((f) => f.prints.map((p) => 
 
     <!-- ========== 流程 ========== -->
     <template v-else-if="section === 'flow'">
-      <ElEmpty v-if="!flowForms.length" description="这个商品不含审批流程" :image-size="64" />
+      <ElEmpty v-if="!flowForms.length" description="这个商品不含流转" :image-size="64" />
       <div v-for="f in flowForms" :key="f.key" class="msv__block">
         <h5>{{ f.name }}</h5>
         <div class="msv__flow">

@@ -45,6 +45,8 @@ final class SurveyPresenter
     public static function full(Survey $s, bool $canManage): array
     {
         return self::brief($s, $canManage) + [
+            // 草稿的版本号：保存时带回来（base_rev），对不上说明别处改过
+            'rev' => SurveyRev::of($s),
             'schema' => $s->schema,
             'settings' => $s->settings,
             'published_schema' => $s->published_schema,
@@ -97,9 +99,14 @@ final class SurveyPresenter
         return $out;
     }
 
-    /** @return array<string, mixed> */
-    public static function response(SurveyResponse $r, ?array $schema = null): array
+    /**
+     * 答卷。匿名填写的不给 IP、设备标识、浏览器信息：以这份答卷提交时有没有登录为准，不看问卷现在的设置。
+     *
+     * @return array<string, mixed>
+     */
+    public static function response(SurveyResponse $r, ?VersionBook $book = null): array
     {
+        $named = $r->user_id !== null;
         $out = [
             'id' => $r->id,
             'survey_id' => $r->survey_id,
@@ -107,10 +114,11 @@ final class SurveyPresenter
             'answers' => $r->answers,
             'others' => $r->others ?? [],
             'user_id' => $r->user_id,
-            'user_name' => $r->user_name,
-            'device_id' => $r->device_id,
-            'ip' => $r->ip,
-            'ua' => $r->ua,
+            'user_name' => $named ? $r->user_name : null,
+            'anonymous' => ! $named,
+            'device_id' => $named ? PrivacyDigest::visible($r->device_id) : null,
+            'ip' => $named ? PrivacyDigest::visible($r->ip) : null,
+            'ua' => $named ? $r->ua : null,
             'duration_sec' => $r->duration_sec,
             'score' => $r->score,
             'exam_result' => $r->exam_result,
@@ -118,15 +126,30 @@ final class SurveyPresenter
             'started_at' => $r->started_at?->toDateTimeString(),
             'submitted_at' => $r->submitted_at->toDateTimeString(),
         ];
-        if ($schema !== null) {
-            $texts = [];
-            foreach ($schema['questions'] ?? [] as $q) {
+        if ($book !== null) {
+            $answers = $r->answers ?? [];
+            $texts = $typeWas = [];
+            foreach ($book->current()['questions'] ?? [] as $q) {
                 if (! QuestionType::isAnswerable($q['type'])) {
                     continue;
                 }
-                $texts[$q['id']] = AnswerFormatter::toText($q, $r->answers[$q['id']] ?? null, $r->others[$q['id']] ?? []);
+                // 按提交时那一版的题翻译：题型、选项改过也显示当时填的
+                $def = $book->question((int) $r->version, $q['id']) ?? $q;
+                $texts[$q['id']] = AnswerFormatter::toText($def, $answers[$q['id']] ?? null, $r->others[$q['id']] ?? []);
+                if ($def['type'] !== $q['type'] && $texts[$q['id']] !== '') {
+                    $typeWas[$q['id']] = $def['type'];
+                }
             }
             $out['texts'] = $texts;
+            $out['type_was'] = $typeWas;
+            // 现在已经删掉、但这份答卷当时填了的题
+            $removed = [];
+            foreach ($book->schema((int) $r->version)['questions'] ?? [] as $q) {
+                if (QuestionType::isAnswerable($q['type']) && ! array_key_exists($q['id'], $texts) && isset($answers[$q['id']])) {
+                    $removed[] = ['id' => $q['id'], 'type' => $q['type'], 'title' => $q['title'], 'text' => AnswerFormatter::toText($q, $answers[$q['id']], $r->others[$q['id']] ?? [])];
+                }
+            }
+            $out['removed'] = $removed;
         }
 
         return $out;

@@ -4,12 +4,11 @@ namespace App\Http\Middleware;
 
 use App\Domain\Companies\CompanySubscriptionService;
 use App\Domain\Menus\AdminPermService;
+use App\Domain\Org\UsersServiceClient;
 use App\Domain\Plans\RulesPlanClient;
 use App\Models\Company;
 use App\Models\Tenant\IamUser;
 use App\Services\Tenant\TenantConnectionManager;
-use App\Domain\Org\UsersServiceClient;
-use App\Support\Jdy2\MemberCreateGuard;
 use App\Support\Jdy2\MemberRank;
 use App\Support\Jdy2\PlanCache;
 use App\Support\Jdy2\StaleGrants;
@@ -44,14 +43,16 @@ use Throwable;
  *     前端可以据此把输入框置灰或给出固定文案。
  *   - R3-10：改成员姓名 / 头像、企业改名成功后，通知 users-service 丢掉 /auth/me 的短缓存，刷新页面就能看到新值。
  *
- * 九、新增成员（FD8 F2 / E01 P1-1）：进控制器前先查名额；新增失败后撤掉 users-service 里多出来的成员关系（见 MemberCreateGuard）。
+ * 九、XC1（2026-12-23）：级别低的不能动级别高的人的账号（员工 < 管理员 < 超级管理员）。
+ *   手机号、账号状态、解绑公众号微信都算；角色、移除、代绑、重置密码原来就有检查。改了手机号就能拿初始密码登录，等于拿到对方账号。
+ *   只拦「对方比自己高」：同级之间、超管之间和以前一样。平台微信代绑在 users-service 的 DelegateBindGuard::assertNotHigher。
+ *   路径一律用解码后的：路由匹配的是解码后的路径，按原始路径判断的话 org/%6dembers/5 能绕过整个守卫。
  *
  * 十、XC（product/fix-handoff/XC-管理员权限.md）：
- *   - 改别人的手机号、账号状态、角色，移除、代绑微信，一律要求对方级别低于自己（MemberRank，企业创建人高于其他超管）；
+ *   - 「谁能动谁」统一用 MemberRank，两个开关也在那里，缺省都关；
  *   - 改系统成员（PUT system-apps/{id}/access-members）：除了上游要的「系统管理」编辑权，还要对这个系统有搭建范围和维护权。
  *     AI、应用安装、复制都是调这个接口，所以放在这里一处就都管到；
- *   - 移除 / 改角色 / 重新加入时收回了哪些旧授权（StaleGrants），放进响应的 revoked_grants；
- *   - 路径一律用解码后的：路由匹配的是解码后的路径，按原始路径判断的话 org/%6dembers/5 能绕过整个守卫。
+ *   - 移除 / 改角色 / 重新加入时收回了哪些旧授权（StaleGrants），放进响应的 revoked_grants。
  *
  * 检查本身出错（查库失败等）时拒绝请求，不放行。企业不存在 / 租户库没就绪时不拦：上游自己会回 404 / 409，也写不进任何东西。
  */
@@ -113,50 +114,13 @@ class Jdy2OrgGuard
             return $denied;
         }
 
-        // 九、新增成员不留「幽灵成员」（FD8 F2 / E01 P1-1）：事前查名额，失败后撤掉 users-service 里多出来的成员关系
-        $memberCreate = $request->isMethod('POST') && $request->decodedPath() === 'api/v1/org/members' && $companyId > 0 && $operatorId > 0;
-        $memberBefore = null;
-        if ($memberCreate) {
-            try {
-                $memberCreate = $this->tenantReady($companyId);
-            } catch (Throwable $e) {
-                $memberCreate = false;
-            }
-        }
-        if ($memberCreate) {
-            $quotaDenied = MemberCreateGuard::precheckQuota($request, $companyId);
-            if ($quotaDenied !== null) {
-                return $quotaDenied;
-            }
-            // 部门、工号不对的，在 users-service 写任何东西之前就挡回去
-            $invalid = MemberCreateGuard::precheckLocal($request, $companyId, $operatorId);
-            if ($invalid !== null) {
-                return $invalid;
-            }
-            $memberBefore = MemberCreateGuard::snapshot($request, $companyId);
-        }
-        $importBefore = null;
-        if ($request->isMethod('POST') && $request->decodedPath() === 'api/v1/org/members/import' && $companyId > 0) {
-            $importBefore = MemberCreateGuard::snapshotImport($request, $companyId);
-        }
-
         StaleGrants::take();
         $response = $next($request);
         $this->reportRevokedGrants($request, $response);
-        if ($importBefore !== null) {
-            MemberCreateGuard::rollbackImport($companyId, $importBefore);
-        }
 
         $ok = $response->getStatusCode() >= 200 && $response->getStatusCode() < 300;
         if ($removedUserId > 0 && $ok) {
             $this->notifyMembershipRemoved($companyId, $removedUserId);
-        }
-        if ($memberCreate && ! $ok) {
-            try {
-                MemberCreateGuard::rollbackGhost($request, $companyId, $memberBefore);
-            } catch (Throwable $e) {
-                Log::error('jdy2.org_guard.member_rollback_failed', ['company_id' => $companyId, 'error' => $e->getMessage()]);
-            }
         }
 
         try {
@@ -184,12 +148,13 @@ class Jdy2OrgGuard
         $isMemberCreate = $method === 'POST' && $path === 'api/v1/org/members';
         $isMemberImport = $method === 'POST' && $path === 'api/v1/org/members/import';
         $isBindTicket = $method === 'POST' && $path === 'api/v1/weixin/member-bind/ticket';
+        $isUnbind = $method === 'DELETE' && $path === 'api/v1/weixin/member-bind/me';
         $isAdminPermWrite = str_starts_with($path, 'api/v1/admin-perm/');
         $isSystemAppCreate = $method === 'POST' && $path === 'api/v1/system-apps';
         $accessSystemId = $method === 'PUT' && preg_match('#^api/v1/system-apps/(\d+)/access-members$#', $path, $m) === 1 ? (int) $m[1] : 0;
 
         if (! ($isMemberPatch || $isMemberDelete || $isMemberCreate || $isMemberImport
-            || $isBindTicket || $isAdminPermWrite || $isSystemAppCreate || $accessSystemId > 0)) {
+            || $isBindTicket || $isUnbind || $isAdminPermWrite || $isSystemAppCreate || $accessSystemId > 0)) {
             return null;
         }
         if ($companyId <= 0 || ! $this->tenantReady($companyId)) {
@@ -219,6 +184,8 @@ class Jdy2OrgGuard
         }
         $operatorLevel = $this->levelOf($companyId, $operatorId);
         $operatorIsSuper = $operatorLevel === IamUser::PERMISSION_SUPER_ADMIN;
+        $creatorId = MemberRank::creatorOf($companyId);
+        $operatorRank = MemberRank::of($creatorId, $operatorId, $operatorLevel);
 
         if ($accessSystemId > 0) {
             return $operatorIsSuper || $this->canBuildSystem($companyId, $operatorId, $accessSystemId)
@@ -249,11 +216,21 @@ class Jdy2OrgGuard
                 return null; // 给自己绑，不涉及越权
             }
             $targetLevel = $this->levelOf($companyId, $targetUserId, false);
-            if ($targetLevel !== null && ! $this->outranks($companyId, $operatorId, $operatorLevel, $targetUserId, $targetLevel)) {
+            if ($targetLevel !== null && MemberRank::of($creatorId, $targetUserId, $targetLevel) >= $operatorRank) {
                 return $this->deny('只能为级别低于自己的成员代绑微信，对方请本人登录后自行绑定');
             }
 
             return null;
+        }
+
+        if ($isUnbind) {
+            // 取值和上游 WeixinMemberBindController::destroy 一样
+            $targetUserId = (int) $request->query('user_id', $request->input('user_id', 0));
+            $targetLevel = $targetUserId > 0 && $targetUserId !== $operatorId ? $this->levelOf($companyId, $targetUserId, false) : null;
+
+            return $targetLevel !== null && ! MemberRank::mayManage($operatorRank, MemberRank::of($creatorId, $targetUserId, $targetLevel))
+                ? $this->deny(MemberRank::peerGuard() ? '只能解绑级别低于自己的成员的微信，对方请本人登录后自行解绑' : '不能解绑级别比自己高的成员的微信')
+                : null;
         }
 
         // 以下是针对某个已有成员的修改 / 移除
@@ -264,17 +241,17 @@ class Jdy2OrgGuard
         }
         $targetLevel = (string) $target->permission_level;
         $targetIsSuper = $targetLevel === IamUser::PERMISSION_SUPER_ADMIN;
-
         $targetUserId = (int) $target->user_id;
-        $mayManage = $targetUserId === $operatorId
-            || $this->outranks($companyId, $operatorId, $operatorLevel, $targetUserId, $targetLevel);
+        $targetRank = MemberRank::of($creatorId, $targetUserId, $targetLevel);
+        $isSelf = $targetUserId === $operatorId;
+        $mayManage = $isSelf || MemberRank::mayManage($operatorRank, $targetRank);
 
         if ($isMemberDelete) {
             if ($targetIsSuper && ! $operatorIsSuper) {
                 return $this->deny('只有超级管理员可以移除超级管理员');
             }
             // 创建人谁也不能移除，由上游回它自己的提示；普通员工没有成员管理权，也由上游回
-            if (! $mayManage && $targetUserId !== MemberRank::creatorOf($companyId) && $operatorLevel !== IamUser::PERMISSION_EMPLOYEE) {
+            if (MemberRank::peerGuard() && ! $mayManage && $targetUserId !== $creatorId && $operatorLevel !== IamUser::PERMISSION_EMPLOYEE) {
                 return $this->deny('只能移除级别低于自己的成员。管理员请由超级管理员移除，超级管理员请由企业创建人移除');
             }
             // 记下平台 user_id：上游软删之后要拿它去通知 users-service
@@ -287,8 +264,16 @@ class Jdy2OrgGuard
             && (string) $request->input('member_status') !== 'active') {
             return $this->deny('只有超级管理员可以冻结超级管理员');
         }
+
+        // XC1：手机号、账号状态。成员编辑表单每次都把原值带上来，没变不算改
         if (! $mayManage && $this->changesAccount($request, $companyId, $targetUserId)) {
-            return $this->deny('只能修改级别低于自己的成员的手机号和账号状态。管理员请由超级管理员修改，超级管理员请由企业创建人修改');
+            return $this->deny(MemberRank::peerGuard()
+                ? '只能修改级别低于自己的成员的手机号和账号状态。管理员请由超级管理员修改，超级管理员请由企业创建人修改'
+                : '不能修改级别比自己高的成员的手机号和账号状态，请联系超级管理员');
+        }
+        if (! $isSelf && ! MemberRank::mayChangeLogin($operatorRank, $targetRank)
+            && $this->changesAccount($request, $companyId, $targetUserId, ['mobile'])) {
+            return $this->deny('这位管理员还没有登录过，手机号只能由超级管理员修改');
         }
 
         if (! $request->has('permission_level')) {
@@ -317,21 +302,41 @@ class Jdy2OrgGuard
         return null;
     }
 
-    /** 对方级别是否低于自己 */
-    private function outranks(int $companyId, int $operatorId, ?string $operatorLevel, int $targetUserId, string $targetLevel): bool
+    private function tenantReady(int $companyId): bool
     {
-        $creator = MemberRank::creatorOf($companyId);
+        $status = Company::query()->whereKey($companyId)->value('provision_status');
+        if ($status !== 'ready') {
+            return false;
+        }
+        $this->tenants->configureMysql($companyId);
 
-        return MemberRank::of($creator, $operatorId, $operatorLevel) > MemberRank::of($creator, $targetUserId, $targetLevel);
+        return true;
     }
 
     /**
-     * 请求里的手机号 / 账号状态和现在的是不是不一样。成员编辑表单每次都把原值带上来，没变不算改。
-     * 现值查不到就抛错，由 handle() 回 503，不放行。
+     * @param  bool  $activeOnly  操作者必须是在职成员才有级别；查代绑目标时离职的也按原级别算（宁严勿松）
      */
-    private function changesAccount(Request $request, int $companyId, int $targetUserId): bool
+    private function levelOf(int $companyId, int $userId, bool $activeOnly = true): ?string
     {
-        $fields = array_filter(['mobile', 'member_status'], static fn (string $f): bool => $request->has($f));
+        if ($userId <= 0) {
+            return null;
+        }
+        if ($activeOnly) {
+            return $this->adminPerm->getPermissionLevel($companyId, $userId);
+        }
+        $level = IamUser::query()->where('company_id', $companyId)->where('user_id', $userId)->value('permission_level');
+
+        return $level !== null ? (string) $level : null;
+    }
+
+    /**
+     * 请求里的手机号 / 账号状态和现在的是不是不一样。现值查不到就抛错，由 handle() 回 503，不放行
+     *
+     * @param  list<string>  $fields
+     */
+    private function changesAccount(Request $request, int $companyId, int $targetUserId, array $fields = ['mobile', 'member_status']): bool
+    {
+        $fields = array_filter($fields, static fn (string $f): bool => $request->has($f));
         if ($fields === []) {
             return false;
         }
@@ -372,33 +377,6 @@ class Jdy2OrgGuard
             $body->revoked_grants = $revoked;
             $response->setContent((string) json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         }
-    }
-
-    private function tenantReady(int $companyId): bool
-    {
-        $status = Company::query()->whereKey($companyId)->value('provision_status');
-        if ($status !== 'ready') {
-            return false;
-        }
-        $this->tenants->configureMysql($companyId);
-
-        return true;
-    }
-
-    /**
-     * @param  bool  $activeOnly  操作者必须是在职成员才有级别；查代绑目标时离职的也按原级别算（宁严勿松）
-     */
-    private function levelOf(int $companyId, int $userId, bool $activeOnly = true): ?string
-    {
-        if ($userId <= 0) {
-            return null;
-        }
-        if ($activeOnly) {
-            return $this->adminPerm->getPermissionLevel($companyId, $userId);
-        }
-        $level = IamUser::query()->where('company_id', $companyId)->where('user_id', $userId)->value('permission_level');
-
-        return $level !== null ? (string) $level : null;
     }
 
     private function importHasNonEmployee(mixed $rows): bool
@@ -563,8 +541,8 @@ class Jdy2OrgGuard
             return;
         }
 
-        $creator = MemberRank::creatorOf($companyId);
-        $operatorRank = MemberRank::of($creator, $operatorId, $this->tenantReady($companyId) ? $this->levelOf($companyId, $operatorId) : null);
+        $creatorId = MemberRank::creatorOf($companyId);
+        $operatorRank = MemberRank::of($creatorId, $operatorId, $this->tenantReady($companyId) ? $this->levelOf($companyId, $operatorId) : null);
 
         // $rows 里放的是对象，改它们就是改 $body 里的同一批对象
         foreach ($rows as $row) {
@@ -575,8 +553,9 @@ class Jdy2OrgGuard
             if ($uid <= 0 || ! isset($flags[(string) $uid])) {
                 continue;
             }
+            // 自己动不了的人（MemberRank），手机号和代绑入口也不显示（级别认不出来按最高算）
             $managed = (bool) ($flags[(string) $uid]['managed'] ?? false)
-                && $operatorRank > MemberRank::of($creator, $uid, isset($row->permission_level) ? (string) $row->permission_level : IamUser::PERMISSION_SUPER_ADMIN);
+                && MemberRank::mayChangeLogin($operatorRank, MemberRank::of($creatorId, $uid, (string) ($row->permission_level ?? IamUser::PERMISSION_SUPER_ADMIN)));
             $row->mobile_editable = $managed;
             $row->can_delegate_bind = $managed || ($operatorId > 0 && $uid === $operatorId);
         }

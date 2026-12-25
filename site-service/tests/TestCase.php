@@ -71,6 +71,15 @@ abstract class TestCase extends BaseTestCase
 
     protected bool $fpInstalled = false;
 
+    /** @var array<int, array<string, mixed>>  某个人的 effective-access */
+    protected array $formAccess = [];
+
+    /** @var list<int>  不能搭建 / 维护表单的人 */
+    protected array $noManage = [];
+
+    /** @var list<string> */
+    protected array $hiddenFields = [];
+
     /**
      * 假 company / forms / billing / log。
      *   - 等级：user_id ≥ 200 当 employee，其余 super_admin
@@ -97,7 +106,16 @@ abstract class TestCase extends BaseTestCase
 
                 return Http::response(['permission_level' => (int) ($q['user_id'] ?? 0) >= 200 ? 'employee' : 'super_admin']);
             },
+            // XK：表单的数据权限、维护权限、字段清单。缺省都有权限、没有隐藏字段；测试里改 $this->formAccess / $this->noManage / $this->hiddenFields
+            'company.test/api/v1/system-apps/*/effective-access' => fn (HttpRequest $r) => Http::response(
+                $this->formAccess[(int) ($r->header('X-User-Id')[0] ?? 0)] ?? ['can_read' => true, 'is_super_admin' => true, 'data_scope' => 'manage_all', 'created_by_user_ids' => null]),
+            'company.test/api/v1/form-designer/maintain-access' => fn (HttpRequest $r) => Http::response(['access' => in_array((int) ($r->header('X-User-Id')[0] ?? 0), $this->noManage, true) ? 'none' : 'edit']),
+            'forms.test/api/v1/forms/designer/definitions*' => fn () => Http::response(['definition' => ['id' => 908], 'schema' => ['fieldSchema' => array_map(
+                fn (string $c): array => ['id' => $c, 'code' => $c, 'label' => '字段'.$c, 'visible' => ! in_array($c, $this->hiddenFields, true)], ['f_t', 'f_b', 'f_s', 'f_h'])]]),
             'company.test/api/v1/system-apps/*' => function (HttpRequest $r) {
+                if (in_array((int) ($r->header('X-User-Id')[0] ?? 0), $this->noManage, true)) {
+                    return Http::response(['message' => '该应用不在表单设计器可用范围内'], 403);
+                }
                 preg_match('#/columns/(\d+)/publish#', $r->url(), $m);
 
                 return Http::response(['definition_id' => 900 + (int) ($m[1] ?? 0)]);

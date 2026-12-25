@@ -78,6 +78,7 @@ function heat(percent: number) {
           {{ meta.label }}
         </ElTag>
         <span>{{ q.answered }} / {{ total }} 人作答</span>
+        <span v-if="q.mismatched">另有 {{ q.mismatched }} 份是改题型前填的，没有计入</span>
       </div>
     </header>
 

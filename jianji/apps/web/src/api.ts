@@ -63,8 +63,6 @@ export interface EditorLoad {
   sample_video: AssetView | null;
   /** return_url：调用方在签发编辑链接时登记的回跳地址（发布后显示「返回」按钮），没有为 null */
   session: { mode: 'edit' | 'view'; expires_at: string; return_url?: string | null };
-  /** 示例视频（底片）上传上限（MB），浏览器先校验 */
-  limits?: { max_sample_mb?: number };
 }
 
 const EH = { 'x-zhenyin-editor': '1' };

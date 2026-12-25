@@ -9,6 +9,9 @@ export interface SystemConfigItem {
   name: string;
   code: string;
   iconUrl?: string;
+  /** 有值 = 已关闭 */
+  closedAt?: string; // jdy2-sysclose: item closed
+  closedByName?: string;
 }
 
 /** 创建 / 更新表单入参（前端） */
@@ -26,6 +29,8 @@ export interface SystemAppDto {
   icon: string | null;
   code: string;
   created_by_user_id?: number | null;
+  closed_at?: string | null; // jdy2-sysclose: dto closed
+  closed_by_name?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -55,6 +60,8 @@ export function mapSystemAppToConfigItem(dto: SystemAppDto): SystemConfigItem {
     name: dto.name,
     code: dto.code,
     iconUrl: dto.icon ?? undefined,
+    closedAt: dto.closed_at || undefined, // jdy2-sysclose: map closed
+    closedByName: dto.closed_by_name || undefined,
   };
 }
 

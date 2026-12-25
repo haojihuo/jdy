@@ -80,6 +80,7 @@ final class DataFactoryQuota
         if ($companyId === null || $companyId <= 0 || ! in_array($initialStatus, ['pending', 'running'], true)) {
             return;
         }
+        \App\Release\CompanyFrozen::check($companyId); // jdy2-freeze: run
         $userId = (int) ($operatorUserId ?? 0);
         try {
             BillingGate::flow($companyId, 'df_runs', 1, $userId);

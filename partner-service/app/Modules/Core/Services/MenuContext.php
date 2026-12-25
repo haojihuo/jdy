@@ -31,9 +31,22 @@ class MenuContext
     /** $companyRole / $platformAdmin 由网关传（推荐）；不传时超管查只读库、平台管理员按平台企业 + 超管判断 */
     public function build(int $companyId, int $userId, ?string $companyRole = null, ?bool $platformAdmin = null): array
     {
-        $key = 'pt:menu:'.$companyId.':'.$userId.':'.($companyRole ?? '-').':'.($platformAdmin === null ? '-' : (int) $platformAdmin);
+        $key = 'pt:menu:'.$companyId.':'.$userId.':'.($companyRole ?? '-').':'.($platformAdmin === null ? '-' : (int) $platformAdmin).':'.$this->fingerprint($companyId, $userId);
 
         return Cache::remember($key, (int) config('partner.menu_cache_seconds', 60), fn () => $this->compute($companyId, $userId, $companyRole, $platformAdmin));
+    }
+
+    /**
+     * 这家企业的身份状态 + 这个人的团队分工，拼进缓存键：申请、撤回、审核结果、标记、分工一变就换键，旧缓存不再命中。
+     * 直接读库而不是发「清缓存」：缓存放本机文件还是共用都对，不会漏掉别的机器，也不影响别的企业。
+     */
+    private function fingerprint(int $companyId, int $userId): string
+    {
+        $ms = DB::table('pt_memberships as m')->join('pt_subjects as s', 's.id', '=', 'm.subject_id')
+            ->where('s.company_id', $companyId)->orderBy('m.id')->get(['m.id', 'm.status', 'm.revision', 's.status as subject_status']);
+        $roles = DB::table('pt_company_staff')->where('company_id', $companyId)->where('user_id', $userId)->orderBy('role')->pluck('role')->all();
+
+        return substr(sha1(json_encode([$ms->all(), $roles])), 0, 16);
     }
 
     private function compute(int $companyId, int $userId, ?string $companyRole, ?bool $platformAdmin): array

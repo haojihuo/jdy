@@ -1,15 +1,19 @@
 <template>
 	<view class="dashboard-page" :style="pageShellStyle">
 		<DashboardPageSkeleton v-if="loading" />
-		<view v-else-if="loadError" class="state-wrap">
-			<text class="state-text">{{ loadError }}</text>
-			<view class="state-btn" @click="reloadPage">
-				<text class="state-btn__text">重新加载</text>
+		<column-state v-else-if="loadError" :system-id="systemAppId" :column-id="columnId" :message="loadError" @retry="reloadPage()">
+			<view class="state-wrap">
+				<text class="state-text">{{ loadError }}</text>
+				<view class="state-btn" @click="reloadPage">
+					<text class="state-btn__text">重新加载</text>
+				</view>
 			</view>
-		</view>
-		<view v-else-if="emptyMessage" class="state-wrap">
-			<text class="state-text">{{ emptyMessage }}</text>
-		</view>
+		</column-state>
+		<column-state v-else-if="emptyMessage" :system-id="systemAppId" :column-id="columnId" kind="unready">
+			<view class="state-wrap">
+				<text class="state-text">{{ emptyMessage }}</text>
+			</view>
+		</column-state>
 		<view v-else-if="detailWidget" class="detail-screen">
 			<scroll-view scroll-y class="detail-scroll" :style="detailScrollStyle">
 				<view class="detail-content">
@@ -95,7 +99,6 @@
 					<text class="hero__title">{{ pageTitle }}</text>
 					<text v-if="pageDesc" class="hero__desc">{{ pageDesc }}</text>
 					<text v-if="updatedText" class="hero__time">最近更新：{{ updatedText }}</text>
-					<text v-if="scopeNote" class="hero__scope">{{ scopeNote }}</text>
 				</view>
 				<template v-for="(block, index) in blocks" :key="blockKey(block, index)">
 					<view v-if="block.type === 'filter'" :id="`filter-${block.widget.widgetId}`">
@@ -211,10 +214,10 @@
 <script setup>
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { onReady } from '@dcloudio/uni-app'
+import ColumnState from '@/components/column-state/column-state.vue'
 import MobileChoiceSheet from '@/components/mobile-choice-sheet/MobileChoiceSheet.vue'
 import DashboardPageSkeleton from './DashboardPageSkeleton.vue'
 import DashboardWidget from './DashboardWidget.vue'
-import { aggregateNotice, dataScopeNote, isDashboardRefusal, refusalText } from '@/utils/dashboard/data-scope.js'
 import DashboardFilterWidget from './DashboardFilterWidget.vue'
 import DashboardChart from './DashboardChart.vue'
 import DashboardRankView from './DashboardRankView.vue'
@@ -302,8 +305,6 @@ let pendingFilterApplyId = ''
 let disposed = false
 
 const theme = computed(() => resolveTheme(parsed.value?.globalSettings || {}))
-// 统计范围说明，和电脑端查看页顶上那行一样（RT3 第三轮）
-const scopeNote = computed(() => (parsed.value ? dataScopeNote(parsed.value.globalSettings) : ''))
 const widgets = computed(() => parsed.value?.widgets || [])
 const filterWidgets = computed(() => widgets.value
 	.filter((widget) => widget.widgetType === 'filter')
@@ -410,8 +411,6 @@ function resetWidgetState(list) {
 		widgetState[widget.widgetId] = {
 			loading: widgetNeedsQuery(widget),
 			error: '',
-			refused: false,
-			notice: '',
 			result: null
 		}
 	})
@@ -518,19 +517,8 @@ async function queryWidget(widget, { silent = false } = {}) {
 		}
 		state.result = interpreted
 		state.error = ''
-		state.refused = false
-		state.notice = aggregateNotice(payload)
 	} catch (error) {
 		if (disposed || widgetTokens[widget.widgetId] !== token) return
-		if (isDashboardRefusal(error)) {
-			// 按统计范围规则不给的：照服务端说的原因显示，重试也一样，不出「点击重试」
-			state.result = null
-			state.refused = true
-			state.notice = ''
-			state.error = refusalText(error?.message)
-			return
-		}
-		state.refused = false
 		if (!silent || !state.result) state.error = formatLoadError(error, '数据加载失败')
 	} finally {
 		if (!disposed && widgetTokens[widget.widgetId] === token) state.loading = false
@@ -1026,17 +1014,6 @@ uni-page-body {
 	margin-top: 8rpx;
 	font-size: 24rpx;
 	color: #64748b;
-}
-
-.hero__scope {
-	display: block;
-	margin-top: 12rpx;
-	padding: 12rpx 16rpx;
-	border-radius: 12rpx;
-	background: rgba(37, 99, 235, 0.08);
-	font-size: 24rpx;
-	line-height: 1.6;
-	color: #475569;
 }
 
 .metric-row {

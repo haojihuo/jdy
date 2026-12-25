@@ -10,12 +10,13 @@ final class ToolResult
 {
     /**
      * @param  array<string, mixed>  $outputs
-     * @param  array<string, float>  $confidence
+     * @param  array<string, float|null>  $confidence  null = 服务没给
      * @param  list<string>  $warnings
      * @param  array<string, string>  $evidence  出参键 → 原文依据 / 引用的资料名（第三批）
      * @param  list<array{name: string, source: string}>  $sources  本次实际喂给模型的企业参考资料（来源追溯）
      * @param  array<string, array{node: string, name: string, kind: string}>  $origins  工作流：出参键 → 这个值出自哪个节点、怎么来的（llm / ocr / rule / input / knowledge）
      * @param  list<array<string, mixed>>|null  $steps  工作流：每个节点的执行记录；单步处理为 null
+     * @param  array<string, array{level: string, text: string}>  $checks  出参键 → 可不可靠（ResultChecks）；总开关关着时为空、不返回
      */
     public function __construct(
         public readonly int $runId,
@@ -31,6 +32,7 @@ final class ToolResult
         public readonly array $sources = [],
         public readonly array $origins = [],
         public readonly ?array $steps = null,
+        public readonly array $checks = [],
     ) {}
 
     /** 从运行记录还原（异步运行跑完后，前端轮询拿到的结果要和同步返回的一模一样） */
@@ -52,6 +54,7 @@ final class ToolResult
             array_values((array) ($o['sources'] ?? [])),
             is_array($o['origins'] ?? null) ? $o['origins'] : [],
             $run->mode === 'workflow' ? AiToolRunStep::listFor((int) $run->id) : null,
+            is_array($o['checks'] ?? null) ? $o['checks'] : [],
         );
     }
 
@@ -71,6 +74,9 @@ final class ToolResult
             'duration_ms' => $this->durationMs,
             'repair_rounds' => $this->repairRounds,
         ];
+        if (ResultChecks::on()) {
+            $out['checks'] = (object) $this->checks;
+        }
         if ($this->steps !== null) {
             $out['origins'] = (object) $this->origins;
             $out['steps'] = $this->steps;

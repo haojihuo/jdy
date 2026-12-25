@@ -19,6 +19,7 @@ import { extractSystemAppErrorMessage, isSystemAppAuthError } from '@/service/ap
 import { fetchVisibleSystemColumnTree } from '@/service/api/system-column';
 import type { FormSchema } from '@/views/form-designer/types/schema';
 import { defaultFormSchema } from '@/views/form-designer/types/schema';
+import { lockCounterFields } from '@/views/docgen/counter-fields';
 import { ROW_MONGO_INSTANCE_ID, mapInstanceItemToRow } from '../runtime/instance';
 import type { DynamicTableColumn, DynamicTableRow, FdEntry, RuntimeMode } from '../types';
 import type { InstanceQueryParams } from './instance-query-params';
@@ -214,7 +215,9 @@ export function useSystemManageApiData(options: {
       currentSystemId.value = res.definition?.system_id ?? systemId;
       currentColumnId.value = res.definition?.column_id ?? columnId;
 
-      const schema = (res.schema || defaultFormSchema) as FormSchema;
+      const saved = (res.schema || defaultFormSchema) as FormSchema;
+      const counterFields = (res as { counter_fields?: unknown }).counter_fields;
+      const schema: FormSchema = { ...saved, fieldSchema: lockCounterFields(saved.fieldSchema ?? [], counterFields) };
       const columnName = node.name?.trim();
       currentFd.value = schemaToFdEntry({
         formId: node.id,

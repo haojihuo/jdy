@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Support\Jdy2\AuthMeCache;
+use App\Support\Jdy2\LoginSource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -95,7 +96,7 @@ class Jdy2SmsAuthController extends Controller
             $body['password'] = (string) $request->input('password'); // 密码不 trim
         }
 
-        $headers = ['X-Jdy2-Client-Ip' => (string) $request->ip()];
+        $headers = ['X-Jdy2-Client-Ip' => (string) $request->ip()] + LoginSource::headers($request);
         foreach (['Accept-Language', 'User-Agent'] as $h) {
             $v = $request->header($h);
             if (is_string($v) && $v !== '') {

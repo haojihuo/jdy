@@ -6,6 +6,7 @@ import type { AiParamSpec, AiWfNode, AiWfOperand } from '@/service/api/ai-tools'
 import { PARAM_TYPE_META_MAP } from '../param-types';
 import OperandInput from './operand-input.vue';
 import { type WfContext, endMapping, varGroups } from './model';
+import { extName } from '@/utils/ext-name';
 
 /**
  * 结束节点：工具的每个输出从哪儿来。可以排几个备用来源，按顺序取第一个有值的
@@ -67,11 +68,11 @@ function accept(o: AiParamSpec) {
 <template>
   <div class="ns-sections">
     <p class="atx-hint ns-p">
-      给工具的每个输出指定来源。排了几个来源时，按顺序取第一个有值的。
+      给{{ extName.tool }}的每个输出指定来源。排了几个来源时，按顺序取第一个有值的。
       <button type="button" class="atx-link" @click="emit('goto-params')">增减输出字段</button>
     </p>
 
-    <p v-if="!ctx.outputs.length" class="we-empty">工具还没有输出字段，先到「输入与输出」里添加。</p>
+    <p v-if="!ctx.outputs.length" class="we-empty">{{ extName.tool }}还没有输出字段，先到「输入与输出」里添加。</p>
 
     <section v-for="o in ctx.outputs" :key="o.key" class="ns-sec we-out">
       <h4 class="we-out__title">

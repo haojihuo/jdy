@@ -194,7 +194,7 @@ onMounted(loadAll);
   <div class="pp-page promo-page">
     <div class="pp-head">
       <div>
-        <h2>推广</h2>
+        <h2>邀请码与推广视频</h2>
         <p>用平台提供的视频模板一键生成带你品牌和邀请二维码的推广视频；客户扫码注册后自动绑定为你的客户。</p>
       </div>
     </div>

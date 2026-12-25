@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /**
  * 改生成规则、作废关联之前的权限核对（S06-6）：和审批流程、打印模板一个口径——
  *   1) 是企业管理员；
- *   2) 有「表单设计维护」权限；
+ *   2) 开了 DOCGEN_NEED_MAINTAIN 时，还要有「表单设计维护」权限（缺省不看，老样子）；
  *   3) 牵涉到的每一个系统都在他的搭建范围里（来源、目标、匹配用的表、回写到的上游单据，改规则时新旧两份都算）。
  * 超级管理员不受搭建范围限制（平台本来就给他全部系统；系统被删掉以后，留下的规则也只有他能停用、删除）。
  * 平台问不到时不放行，但说清楚是「暂时核对不了」，不说成没权限。
@@ -25,16 +25,18 @@ class BuildGate
         if ($request->attributes->get('is_admin') !== true) {
             return $this->refuse('DOCGEN_ADMIN_ONLY', "只有企业管理员可以{$what}");
         }
-        $userId = (int) $request->attributes->get('user_id');
-        $maintain = $this->company->canMaintainForms($userId);
-        if ($maintain === null) {
-            return $this->unavailable();
-        }
-        if (! $maintain) {
-            return $this->refuse('DOCGEN_NO_MAINTAIN', "你没有表单设计的维护权限，不能{$what}。请联系超级管理员在管理员权限里开通");
-        }
         if ($request->attributes->get('level') === 'super_admin') {
             return null;
+        }
+        $userId = (int) $request->attributes->get('user_id');
+        if ((bool) config('docgen.need_maintain', false)) {
+            $maintain = $this->company->canMaintainForms($userId);
+            if ($maintain === null) {
+                return $this->unavailable();
+            }
+            if (! $maintain) {
+                return $this->refuse('DOCGEN_NO_MAINTAIN', "你没有表单设计的维护权限，不能{$what}。请联系超级管理员在管理员权限里开通");
+            }
         }
         $systemIds = array_values(array_unique(array_filter($systemIds, static fn (int $id): bool => $id > 0)));
         if ($systemIds === []) {

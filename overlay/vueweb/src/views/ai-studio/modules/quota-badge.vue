@@ -102,7 +102,7 @@ const label = computed(() => {
   if (q.unlimited || !q.enforced) return props.compact ? 'AI 额度 不限' : `本月 AI 已用 ${formatPoints(q.used)} 点 · 不限额`;
   if (!q.in_plan) return '套餐不含 AI';
   const body = `${formatPoints(q.used)} / ${formatPoints(q.limit)} 点`;
-  return props.compact ? body : `本月 AI 额度 ${body}`;
+  return props.compact ? body : `本月算力点 ${body}`; // jdy2-billing: E badge label
 });
 
 const tip = computed(() => {
@@ -137,7 +137,7 @@ const tip = computed(() => {
       scenes.map(([k, v]) => `${q.scene_labels?.[k] ?? k} ${formatPoints(v ?? 0)} 点`).join(' · '),
     );
   }
-  lines.push(`1 点 ≈ ${q.tokens_per_point.toLocaleString('zh-CN')} token（推理模型加权）。${isPlatformCompany.value ? '' : '点击查看套餐中心。'}`);
+  lines.push(`1 点 ≈ ${q.tokens_per_point.toLocaleString('zh-CN')} token（推理模型加权）。${isPlatformCompany.value ? '' : '点击查看费用中心。' /* jdy2-billing: E badge tip */}`);
   return lines.join('\n');
 });
 

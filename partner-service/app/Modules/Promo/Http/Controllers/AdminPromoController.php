@@ -21,9 +21,7 @@ final class AdminPromoController extends Controller
         PromoGate::assertEnabled();
 
         return Api::ok(['items' => $this->templates->index($r->only(['status', 'zy_template'])), 'roles' => $this->roleOptions(),
-            'zhenyin_configured' => app(\App\Modules\Promo\Zhenyin\ZhenyinClient::class)->configured(),
-            // F3：底片直传上限（MB）与可收的格式，前端先校验
-            'upload_mb' => (int) config('promo.upload_mb', 20), 'video_formats' => ['mp4', 'mov', 'webm']]);
+            'zhenyin_configured' => app(\App\Modules\Promo\Zhenyin\ZhenyinClient::class)->configured()]);
     }
 
     public function show(int $id): JsonResponse
@@ -38,7 +36,7 @@ final class AdminPromoController extends Controller
         PromoGate::assertEnabled();
         $file = $r->file('video');
         if ($file !== null && ! $file->isValid()) {
-            throw PartnerException::validation(['video' => ['底片上传失败：可能超过 '.(int) config('promo.upload_mb', 20).'MB 上传上限，请压缩后再传，或改填底片的 https 地址']]);
+            throw PartnerException::validation(['video' => ['底片上传失败（可能超过服务器上传大小限制）']]);
         }
         $roles = $r->input('roles', []);
         if (is_string($roles)) {

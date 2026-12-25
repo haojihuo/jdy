@@ -7,6 +7,7 @@ use App\Models\AiTool;
 use App\Models\AiToolRun;
 use App\Tools\Definition\ToolDefinition;
 use App\Tools\Definition\ToolDefinitionException;
+use App\Tools\Runtime\ErrorText;
 use App\Tools\Runtime\RunContext;
 use App\Tools\Runtime\ToolException;
 use App\Tools\Runtime\ToolRunner;
@@ -39,6 +40,9 @@ class RunToolWorkflowJob implements ShouldQueue
 
     public int $tries = 1;
 
+    /** 框架认这个属性。故意不给初值：没设过就不会写进任务参数 */
+    public bool $shouldBeEncrypted;
+
     /**
      * @param  array<string, mixed>  $definition  已校验过的定义（ToolDefinition::toArray）
      * @param  array<string, mixed>  $inputs
@@ -52,12 +56,19 @@ class RunToolWorkflowJob implements ShouldQueue
         public readonly array $form = [],
         public readonly ?string $onlyNode = null,
         public readonly array $seed = [],
-    ) {}
+    ) {
+        // 总开关开着时参数加密存：任务失败会原样留在 failed_jobs 里，里面有人填的内容。关着时不设，存的和以前一样
+        if (ErrorText::on()) {
+            $this->shouldBeEncrypted = true;
+        }
+    }
 
     public function handle(ToolRunner $runner): void
     {
         try {
             $this->runJob($runner);
+        } catch (Throwable $e) {
+            throw ErrorText::wrap($e, ErrorText::BROKEN); // 会整段记进 failed_jobs：开着时不带原话
         } finally {
             // 统一点数：受理时冻结的点，成了结算、失败退（PointsGate）
             \App\Billing\PointsGate::finishToolRun($this->runId);
@@ -73,14 +84,14 @@ class RunToolWorkflowJob implements ShouldQueue
         }
         $tool = AiTool::query()->find($run->tool_id);
         if ($tool === null) {
-            $this->markFailed($run, '工具不存在', 'TOOL_NOT_FOUND');
+            $this->markFailed($run, \App\Extensions\Wording::of('工具不存在'), 'TOOL_NOT_FOUND');
 
             return;
         }
         try {
             $def = ToolDefinition::fromArray($this->definition);
         } catch (ToolDefinitionException $e) {
-            $this->markFailed($run, '工具定义不合法：'.$e->errors[0], 'TOOL_DEFINITION_INVALID');
+            $this->markFailed($run, \App\Extensions\Wording::of('工具定义不合法：').$e->errors[0], 'TOOL_DEFINITION_INVALID');
 
             return;
         }
@@ -105,7 +116,7 @@ class RunToolWorkflowJob implements ShouldQueue
     {
         $run = AiToolRun::query()->find($this->runId);
         if ($run !== null && $run->isPending()) {
-            $this->markFailed($run, '运行中断：'.$e->getMessage(), 'TOOL_INTERNAL');
+            $this->markFailed($run, ErrorText::show($e, '运行中断：', ErrorText::BROKEN), 'TOOL_INTERNAL');
         }
         \App\Billing\PointsGate::finishToolRun($this->runId);
     }

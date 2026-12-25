@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Forms\WorkflowRuntimeClient;
 use App\Infrastructure\Mongo\TenantMongoWriter;
 use App\Jdy2\InstanceWriteState;
+use App\Jdy2Automation\RecordEvents;
 use App\Services\Tenant\AppObjectNames;
 use App\Services\Tenant\TenantConnectionManager;
 use Illuminate\Console\Command;
@@ -103,7 +104,7 @@ class Jdy2ReconcileInstances extends Command
                 ->where('created_at', '<', $before)
                 ->orderBy('id')
                 ->limit($limit)
-                ->get(['id', 'mongo_instance_id']);
+                ->get(['id', 'mongo_instance_id', 'system_id', 'column_id', 'created_by', 'created_at']);
             $promoted = 0;
             $removed = 0;
             foreach ($writing as $row) {
@@ -114,10 +115,22 @@ class Jdy2ReconcileInstances extends Command
                     $status = in_array($status, ['draft', 'submitted', 'deleted'], true) ? $status : 'draft';
                     $this->line("  [{$mode}] 索引行 #{$row->id}（{$hex}）主单已写入 → 状态改为 {$status}");
                     if ($apply) {
-                        DB::connection($conn)->table($indexTable)
-                            ->where('id', (int) $row->id)
-                            ->where('status', InstanceWriteState::WRITING)
-                            ->update(['status' => $status, 'updated_at' => now()]);
+                        // jdy2-auto: 补成「已提交」的单子也补一条首次提交的记录，不然自动化会漏掉它
+                        // jdy2-counter: 有加减规则的，同时把数量补计上；不够扣就转成草稿
+                        try {
+                            app(\App\Jdy2Counter\CounterRecovery::class)->promote($companyId, $conn, (int) $row->system_id, (int) $row->column_id, $hex, (int) $row->created_by, $doc, $status,
+                                fn (string $as) => RecordEvents::commit($conn, $companyId, (int) $row->system_id, (int) $row->column_id, $hex, (int) $row->created_by,
+                                    $as === 'submitted', 'recovered',
+                                    fn () => DB::connection($conn)->table($indexTable)
+                                        ->where('id', (int) $row->id)
+                                        ->where('status', InstanceWriteState::WRITING)
+                                        ->update(['status' => $as, 'updated_at' => now()]),
+                                    \Illuminate\Support\Carbon::parse((string) $row->created_at)->getTimestamp()));
+                        } catch (\App\Jdy2Counter\CounterRejected $e) {
+                            $this->line("  索引行 #{$row->id}（{$hex}）先不动：".$e->getMessage());
+
+                            continue;
+                        }
                     }
                     $promoted++;
 

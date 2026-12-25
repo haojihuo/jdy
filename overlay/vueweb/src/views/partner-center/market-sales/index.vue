@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
 import { ElAlert, ElButton, ElSkeleton, ElTabPane, ElTabs } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import { formatCents } from '@/components/billing/billing-format';
@@ -25,17 +24,7 @@ import Debts from './modules/debts.vue';
  */
 defineOptions({ name: 'PartnerCenterMarketSales' });
 
-const route = useRoute();
-const TABS = ['orders', 'services', 'after-sales', 'items', 'statements', 'payments', 'debts'];
 const tab = ref('orders');
-/** 通知链接 ?tab=after-sales&no=…：直接到对应页签 */
-watch(
-  () => (route.path === '/partner-center/market-sales' ? String(route.query.tab ?? '') : ''),
-  (t) => {
-    if (TABS.includes(t)) tab.value = t;
-  },
-  { immediate: true },
-);
 const loading = ref(true);
 const summary = ref<Api.MarketSettlement.Summary | null>(null);
 const summaryError = ref('');
@@ -89,7 +78,7 @@ onMounted(loadSummary);
   <div class="pp-page ms-sales">
     <div class="pp-head">
       <div>
-        <h2>订单与结算</h2>
+        <h2>商品订单与货款</h2>
         <p>销售订单、服务履约、售后、待结算货款与结算单。平台为卖方并向买家开票；货款按结算单确认、开采购发票后由平台付款。</p>
       </div>
       <div class="pp-head__actions">

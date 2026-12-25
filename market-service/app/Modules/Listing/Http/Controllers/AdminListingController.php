@@ -8,6 +8,8 @@ use App\Modules\Core\Services\DualReview;
 use App\Modules\Core\Services\Features;
 use App\Modules\Listing\Services\Listings;
 use App\Modules\Listing\Services\PartnerWorks;
+use App\Modules\Listing\Services\PlatformRelease;
+use App\Modules\Listing\Services\ReviewFindings;
 use App\Modules\Listing\Services\ReviewPipeline;
 use App\Modules\Listing\Services\Whitelist;
 use App\Modules\Pricing\Services\PolicyResolver;
@@ -60,6 +62,8 @@ final class AdminListingController extends Controller
         $policy = app(PolicyResolver::class)->resolve(app(PricingEngine::class)->contextFor($p, null, true))['policy'];
         $out['pricing'] = array_map(fn ($s) => ['sku_id' => (int) $s['id'], 'name' => $s['name'], 'errors' => app(PricingEngine::class)->skuErrors($s, $policy, (string) $p['product_type'])], $p['skus']);
         $out['consent_ref'] = $p['ip_consent_ref'] ?? null;
+        // 机审逐条明细：审核单里只存了数量，哪一类、在哪一项向安装服务要，不带命中的原文
+        $out['machine_detail'] = app(ReviewFindings::class)->of((string) DB::table('mkl_reviews')->where('id', $id)->value('verify_task_id'), (array) ($rv['reports']['verify'] ?? []));
 
         return Api::ok($out);
     }
@@ -146,15 +150,31 @@ final class AdminListingController extends Controller
     public function platformBuild(Request $r, int $id): JsonResponse
     {
         $r->validate(['version' => 'required|string|max:32', 'system_ids' => 'nullable|array']);
+        $rel = app(PlatformRelease::class);
 
-        return Api::ok($this->listings->build($id, $r->all(), $this->platformSeller($r), Ctx::userId($r)));
+        return $rel->once($id, function () use ($r, $id, $rel) {
+            $rel->assertNewer($id, (string) $r->input('version'));
+
+            return Api::ok($this->listings->build($id, $r->all(), $this->platformSeller($r), Ctx::userId($r)));
+        });
+    }
+
+    /** 打新版本 / 提交审核页面要的信息（只读） */
+    public function platformRelease(Request $r, int $id): JsonResponse
+    {
+        return Api::ok(app(PlatformRelease::class)->info($this->listings->owned($id, $this->platformSeller($r)), $this->platformSeller($r), Ctx::userId($r)));
+    }
+
+    public function packedSystems(Request $r): JsonResponse
+    {
+        return Api::ok(app(PlatformRelease::class)->packedSystems(Ctx::companyId($r)));
     }
 
     public function platformSubmit(Request $r, int $id): JsonResponse
     {
         $b = $r->validate(['version_id' => 'nullable|integer']);
 
-        return Api::ok($this->listings->submit($id, $b, $this->platformSeller($r), Ctx::userId($r)));
+        return app(PlatformRelease::class)->once($id, fn () => Api::ok($this->listings->submit($id, $b, $this->platformSeller($r), Ctx::userId($r))));
     }
 
     // ---------- 强制安全更新（双人，M3 §6.3） ----------

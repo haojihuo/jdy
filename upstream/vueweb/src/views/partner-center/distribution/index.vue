@@ -224,7 +224,7 @@ onMounted(load);
   <div class="dist-page">
     <div class="head">
       <div>
-        <h2>分销中心</h2>
+        <h2>分销赚佣金</h2>
         <p class="sub">把服务商上架的官网主题、区块和建站服务推荐给客户：买家 30 天内经你的链接下单，佣金按卖家设的比例从卖家收入里扣给你，结算走「推广收益」。</p>
       </div>
       <div class="actions">

@@ -57,6 +57,8 @@ export const METER_META: Record<string, MeterMeta> = {
   storage_mb: { name: '存储', type: 'STOCK', unit: 'MB', pack: true },
   single_file_mb: { name: '单文件大小', type: 'CAP', unit: 'MB' },
   data_factory_cards: { name: '数据工厂卡片', type: 'STOCK', unit: '个' },
+  max_docgen_rules: { name: '自动生成规则', type: 'STOCK', unit: '条' },
+  max_reports: { name: '报表', type: 'STOCK', unit: '张' },
   df_runs: { name: '数据工厂运行', type: 'FLOW', unit: '次' },
   df_min_schedule_minutes: { name: '定时最短间隔', type: 'CAP', unit: '分钟' },
   docgen_docs: { name: '单据生成', type: 'FLOW', unit: '份' },
@@ -82,7 +84,7 @@ export const METER_GROUPS: { title: string; desc: string; keys: string[] }[] = [
   {
     title: '人员与搭建',
     desc: '当前存量 / 上限',
-    keys: ['max_employees', 'max_admins', 'max_super_admins', 'max_cube_systems', 'max_custom_pages', 'data_factory_cards', 'max_surveys', 'crontab_tasks'],
+    keys: ['max_employees', 'max_admins', 'max_super_admins', 'max_cube_systems', 'max_custom_pages', 'data_factory_cards', 'max_docgen_rules', 'max_reports', 'max_surveys', 'crontab_tasks'],
   },
   { title: '数据与存储', desc: '当前存量 / 上限', keys: ['max_records', 'storage_mb'] },
   {
@@ -107,6 +109,8 @@ export const FEATURE_NAMES: Record<string, string> = {
   f_page_assist: '页面助手',
   f_data_factory: '数据工厂',
   f_docgen: '单据生成',
+  f_docgen_custom: '自建生成规则',
+  f_df_external: '外部数据源（连数据库、传文件）',
   f_weboffice: '在线文档',
   f_survey: '问卷',
   f_message_push: '消息推送',
@@ -255,6 +259,7 @@ export const CHANNEL_NAMES: Record<string, string> = {
   BANK_TRANSFER: '对公转账',
   WECHAT_PAY: '微信支付',
   ALIPAY: '支付宝',
+  HUIFU: '扫码支付',
   ADMIN_CREDIT: '平台入账',
 };
 

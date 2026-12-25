@@ -103,7 +103,6 @@ class HardeningTest extends TestCase
 
     public function test_delete_only_by_creator_or_verified_admin(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 旧规则只在应急档里还在；默认档见 DocumentAccessTest
         $doc = $this->register(42);
         $url = '/api/v1/weboffice/documents/'.$doc['file_id'];
 
@@ -122,7 +121,6 @@ class HardeningTest extends TestCase
 
     public function test_editable_is_decided_by_server(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 旧规则只在应急档里还在；默认档见 DocumentAccessTest
         $doc = $this->register(42);
         $url = '/api/v1/weboffice/documents/'.$doc['file_id'].'/token';
 
@@ -141,7 +139,6 @@ class HardeningTest extends TestCase
 
     public function test_dedupe_key_cannot_bypass_creator_only_editing(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 旧规则只在应急档里还在；默认档见 DocumentAccessTest
         // 复核 R2-21：列表会返回 dedupe_key，别的成员带同一个 key 重新上传，不能给别人的文档叠新版本
         $doc = $this->register(42, ['key' => 'report-1', 'source_rev' => 'v1']);
         $this->assertSame(1, $doc['version']);
@@ -163,7 +160,6 @@ class HardeningTest extends TestCase
 
     public function test_readonly_token_cannot_export(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 旧规则只在应急档里还在；默认档见 DocumentAccessTest
         $doc = $this->register(42);
         $fid = $doc['file_id'];
         $ro = $this->postJson("/api/v1/weboffice/documents/{$fid}/token", ['editable' => false], $this->as(43))->json('data.token.token');
@@ -324,7 +320,6 @@ class HardeningTest extends TestCase
 
     public function test_token_endpoint_is_throttled_per_user(): void
     {
-        config(['weboffice.access_mode' => 'log']); // 这里只测额度和限流，用同企业共用文档最省事；谁能看见 DocumentAccessTest
         config(['weboffice.rate_write_per_minute' => 3]);
         $doc = $this->register(42);   // 占掉 42 号用户的 1 次
         $url = '/api/v1/weboffice/documents/'.$doc['file_id'].'/token';

@@ -3,6 +3,7 @@
 namespace App\Market\Services;
 
 use App\Market\Support\MarketClient;
+use App\Market\Tasks\ChecksUsage;
 use App\Market\Support\SandboxRegistry;
 use App\Models\Task;
 use App\Support\InstallerException;
@@ -113,6 +114,9 @@ final class MarketTasks
         }
         $handler = $this->registry->handler($kind);
         $payload = $handler->validate($payload);
+        if ($handler instanceof ChecksUsage && ! $sandbox && empty($payload['preview'])) {
+            $handler->checkUsage($payload); // 装不下当场就说，不用等任务跑起来；任务里拿到企业锁后还会再查一次
+        }
 
         try {
             $task = DB::transaction(function () use ($kind, $lane, $key, $company, $payload, $b, $token) {

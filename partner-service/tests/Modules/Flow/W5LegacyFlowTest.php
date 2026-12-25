@@ -108,7 +108,6 @@ class W5LegacyFlowTest extends FlowTestCase
 
     public function test_platform_publishes_seed_draft_then_standard_join_needs_review(): void
     {
-        $this->fillAgreements();
         $v1 = $this->versions()[0];
         $this->adm('POST', 'flows/SW_STD_JOIN/publish')->assertOk()->assertJsonPath('data.version', 2);
         $this->assertSame(2, (int) app(DefinitionService::class)->liveVersion('SW_STD_JOIN')->version);

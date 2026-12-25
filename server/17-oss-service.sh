@@ -38,20 +38,16 @@ code=$(http_code "http://127.0.0.1:$OSS_PORT/health" 10)
 [[ "$code" == 200 ]] || die "oss-service /health 返回 $code"
 log "oss-service /health 200"
 
-# 自检直接打 oss 的端口，没经过网关：自己带上服务间口令（S19 M2，拦截档下不带会 403）。口令从标准输入给 curl，不进进程参数
-load_conf
-oss_curl() { printf 'X-Internal-Service-Token: %s\n' "${JDY2_INTERNAL_SERVICE_TOKEN:-}" | curl -s -H @- -H 'Accept: application/json' "$@"; }
-
 # 真上传一张 1x1 PNG（enterprise_id=0 不合法会 422，用 1；biz_domain 标记为自检，随后删掉）
 tmp=/tmp/jdy2-oss-probe.png; guard_path "$tmp"
 printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==' | base64 -d > "$tmp"
-resp=$(oss_curl -m 20 -X POST "http://127.0.0.1:$OSS_PORT/api/v1/oss/files" \
+resp=$(curl -s -m 20 -X POST "http://127.0.0.1:$OSS_PORT/api/v1/oss/files" -H 'Accept: application/json' \
   -F enterprise_id=1 -F biz_domain=jdy2-selfcheck -F visibility=public -F "file=@$tmp;type=image/png" || true)
 rm -f "$tmp"
 # POST 返回模型本身（object_key），前端随后 GET /oss/files/{id} 拿 access_url —— 自检也照这个顺序走
 id=$(printf '%s' "$resp" | php -r '$j=json_decode(stream_get_contents(STDIN),true); echo $j["id"]??"";')
 [[ -n "$id" ]] || die "上传自检失败：$resp"
-url=$(oss_curl -m 10 "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" | php -r '$j=json_decode(stream_get_contents(STDIN),true); echo $j["access_url"]??"";')
+url=$(curl -s -m 10 -H 'Accept: application/json' "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" | php -r '$j=json_decode(stream_get_contents(STDIN),true); echo $j["access_url"]??"";')
 [[ -n "$url" ]] || die "GET /oss/files/$id 没有 access_url"
 log "上传 OK：#$id → $url"
 # 上传目录不执行 PHP 的自检：放一个探针文件，直接访问必须拿不到「执行结果」（04 的 jdy2-sec-php.inc 没生效就停）
@@ -62,19 +58,11 @@ rm -f "$probe"
 [[ "$body" != *JDY2-PHP-EXECUTED* ]] || die "严重：oss 站点会执行上传目录里的 PHP（/storage/*.php），04 的站点模板没带 jdy2-sec-php.inc？"
 log "上传目录不执行 PHP ✔"
 # 通过 5174 前端站拿回来（走 location ^~ /storage/ → 9209）
-# jdy2-multihost: 前端站的 /storage/ 转到主应用机的 oss（svc_host oss）；本机不是它时，刚传到本机 oss 的文件
-# 那边本来就没有，这一步只在真正对外提供 oss 的机器上验
 path=${url#*://*/}
-if svc_here oss; then
-  c2=$(http_code "http://127.0.0.1:$FRONT_PORT/$path" 10)
-  # 附件地址要签名（XD）：强制档下不带签名回 403 才对，记录档照给 200。两种都说明请求走到了 oss-service
-  want=200; [[ "${JDY2_OSS_LINK_MODE:-log}" != enforce ]] || want=403
-  [[ "$c2" == "$want" ]] || die "前端站 /$path 返回 $c2，应为 $want（04 的 /storage/ location 没生效？）"
-  log "前端站 /storage/ OK：/$path = $c2（附件地址签名：${JDY2_OSS_LINK_MODE:-log}）"
-else
-  log "前端站直出：本机不对外提供 oss（/storage/ → $(svc_host oss)），跳过；在 $(svc_host oss) 上验"
-fi
-[[ -z "$id" ]] || oss_curl -m 10 -o /dev/null -X DELETE "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" || true
+c2=$(http_code "http://127.0.0.1:$FRONT_PORT/$path" 10)
+[[ "$c2" == 200 ]] || die "前端站 /$path 返回 $c2（04 的 /storage/ location 没生效？）"
+log "前端站直出 OK：/$path"
+[[ -z "$id" ]] || curl -s -m 10 -o /dev/null -X DELETE "http://127.0.0.1:$OSS_PORT/api/v1/oss/files/$id" || true
 
 # ---- 5. 网关指向：ATOMIC_OSS_URL 早在 03 里就写成 127.0.0.1:9209，确认一下 ----------------------
 grep -qE "^ATOMIC_OSS_URL=$(svc_url oss "$OSS_PORT")" "$JDY2_BE/backend/.env" || warn "网关 .env 的 ATOMIC_OSS_URL 不是 $(svc_host oss):$OSS_PORT，网关侧上传仍会失败"

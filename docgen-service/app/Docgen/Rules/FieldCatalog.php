@@ -33,6 +33,9 @@ final class FieldCatalog
     /** @var array<string, array<string, mixed>> 「选择数据」字段的设置（指向哪个栏目、显示哪几个字段）；并单认「来源标识列」用 */
     private array $picks = [];
 
+    /** @var array<string, array<string, string>> 选项字段：值 => 文字（只记两者不一样的） */
+    private array $optionLabels = [];
+
     /** @param  list<array<string, mixed>>  $fieldSchema */
     public function __construct(array $fieldSchema)
     {
@@ -79,6 +82,10 @@ final class FieldCatalog
             foreach ((is_array($settings['options'] ?? null) ? $settings['options'] : []) as $opt) {
                 if (is_array($opt) && isset($opt['value']) && is_scalar($opt['value'])) {
                     $options[] = (string) $opt['value'];
+                    $label = is_scalar($opt['label'] ?? null) ? trim((string) $opt['label']) : '';
+                    if ($label !== '' && $label !== (string) $opt['value']) {
+                        $this->optionLabels[$id][(string) $opt['value']] = $label;
+                    }
                 }
             }
             $maxLength = null;
@@ -137,6 +144,20 @@ final class FieldCatalog
     public function pick(string $id): ?array
     {
         return $this->picks[$id] ?? null;
+    }
+
+    /** 给人看的值：下拉、单选、多选换成选项的文字；别的字段、选项里已经没有的值，原样返回 */
+    public function labelled(string $id, mixed $value): mixed
+    {
+        if (! isset($this->optionLabels[$id])) {
+            return $value;
+        }
+        if (is_array($value)) {
+            return array_is_list($value) ? array_map(fn (mixed $v): mixed => $this->labelled($id, $v), $value)
+                : (is_scalar($value['value'] ?? null) && ! is_scalar($value['label'] ?? null) ? $this->labelled($id, $value['value']) : $value);
+        }
+
+        return is_scalar($value) && ! is_bool($value) ? $this->optionLabels[$id][(string) $value] ?? $value : $value;
     }
 
     /** 实际只读：自己只读，或者它所在的容器只读（页面保存、接口建单时服务端都不收它的值） */

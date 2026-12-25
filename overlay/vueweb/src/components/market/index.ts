@@ -15,6 +15,7 @@
 export { default as MarketProductCard } from './market-product-card.vue';
 export { default as MarketStructureViewer } from './market-structure-viewer.vue';
 export { default as MarketPrecheckCard } from './market-precheck-card.vue';
+export { default as MarketUsageTable } from './market-usage-table.vue';
 export { default as MarketStatusTag } from './market-status-tag.vue';
 export { default as MarketLicenseBanner } from './market-license-banner.vue';
 export { default as MarketBindingsEditor } from './market-bindings-editor.vue';

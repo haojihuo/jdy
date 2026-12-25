@@ -170,7 +170,6 @@ final class PromptContentService
         if ($t->is_active && $this->sameIds($t->company_ids, $companyIds)) {
             throw new ContentException(422, 'NO_CHANGE', '这个版本已经按同样的范围生效了。');
         }
-        StaffReview::assertRequester($userId);
 
         return DB::transaction(function () use ($slot, $t, $companyIds, $note, $userId, $userName): AiPromptChange {
             $exists = AiPromptChange::query()->where('slot', $slot)->where('status', AiPromptChange::PENDING)->lockForUpdate()->exists();
@@ -196,7 +195,9 @@ final class PromptContentService
     {
         return DB::transaction(function () use ($changeId, $userId, $userName, $note): AiPromptChange {
             $c = $this->lockPending($changeId);
-            StaffReview::assertPair((int) $c->requested_by, $userId);
+            if ((int) $c->requested_by === $userId || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $c->requested_by, $userId))) { // Y1：按员工判（packages/jdy-ops-client）
+                throw new ContentException(403, 'TWO_PERSON_REQUIRED', '不能复核自己提交的申请，请另一位平台管理员复核。');
+            }
             $t = AiPromptTemplate::query()->whereKey($c->template_id)->lockForUpdate()->first();
             if ($t === null || $this->slotOf($t) !== $c->slot) {
                 throw new ContentException(409, 'STALE_VERSION', '申请里的版本已不存在，请拒绝后重新提交。');

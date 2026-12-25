@@ -4,19 +4,24 @@ namespace App\Docgen\Generate;
 
 use App\Docgen\Auto\AutoAudit;
 use App\Docgen\Auto\TriggerRunner;
+use App\Docgen\Auto\Turns;
 use App\Docgen\Notify\DocgenNotifier; // jdy2-g7: notify
 use App\Docgen\Billing\DocgenBilling;
 use App\Docgen\Merge\FollowRunner;
 use App\Docgen\Merge\MergeLinks;
 use App\Docgen\Platform\CompanyClient;
 use App\Docgen\Platform\FormsClient;
+use App\Docgen\Platform\PlatformUnavailable;
 use App\Docgen\Tenancy\CompanyContext;
 use App\Docgen\Writeback\WritebackRegistrar;
 use App\Models\DgJob;
 use App\Models\DgJobItem;
 use App\Models\DgLink;
 use App\Models\DgRule;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -39,47 +44,88 @@ class JobRunner
         private readonly DocgenBilling $billing,
     ) {}
 
+    private int $streak = 0;
+
     /**
      * 认领一个任务：排队中的，或者上一个 worker 中途没了（心跳超时）的。
+     * 手工点的、审批触发的先来，「表单提交后」生成的排在后面；同一类里企业之间轮流，
+     * 同一家企业里最久没轮到的先来（刚做完一段放回去的排到后面）。
      * 一家企业同时只跑 max_running_jobs_per_company 个，免得一家把队列占满。
-     * 【全代码唯一跨企业的查询】只取任务号和企业号，取到以后立刻进入那家企业的上下文。
+     * 【跨企业】只取任务号和企业号，取到以后立刻进入那家企业的上下文。
      */
     public function claim(): ?DgJob
     {
-        $stale = now()->subSeconds((int) config('docgen.job_stale_seconds'));
-        $limit = max(1, (int) config('docgen.max_running_jobs_per_company'));
+        for ($try = 0; $try < 5; $try++) {
+            $next = $this->next();
+            if ($next === null) {
+                return null;
+            }
+            if (($job = $this->take((int) $next->id, (int) $next->company_id)) !== null) {
+                $this->streak = (int) $job->lane === DgJob::LANE_FIRST ? $this->streak + 1 : 0;
 
-        return DB::transaction(function () use ($stale, $limit): ?DgJob {
-            $candidates = DgJob::acrossCompanies()
-                ->where(function ($q) use ($stale): void {
-                    $q->where('status', DgJob::STATUS_QUEUED)
-                        ->orWhere(fn ($q2) => $q2->where('status', DgJob::STATUS_RUNNING)->where('locked_at', '<', $stale));
-                })
-                ->orderBy('id')->limit(20)->lock('FOR UPDATE SKIP LOCKED')
-                ->get(['id', 'company_id', 'status', 'started_at']);
+                return $job;
+            }
+        }
 
-            foreach ($candidates as $candidate) {
-                $busy = DgJob::acrossCompanies()
-                    ->where('company_id', $candidate->company_id)
-                    ->where('status', DgJob::STATUS_RUNNING)
-                    ->where('locked_at', '>=', $stale)
-                    ->where('id', '!=', $candidate->id)
-                    ->count();
-                if ($busy >= $limit) {
-                    continue;
+        return null;
+    }
+
+    private function stale(): CarbonInterface
+    {
+        return now()->subSeconds((int) config('docgen.job_stale_seconds'));
+    }
+
+    /** 能认领的：排队中（平台不可用时挂起的，要等到点）；或者认领了却很久没有心跳的 */
+    private function claimable(Builder $q, string $status): Builder
+    {
+        return $q->where('status', $status)->where(fn ($w) => $status === DgJob::STATUS_QUEUED
+            ? $w->whereNull('locked_at')->orWhere('locked_at', '<=', now())
+            : $w->where('locked_at', '<', $this->stale()));
+    }
+
+    /** 轮到哪一个（还没认领） */
+    private function next(): ?DgJob
+    {
+        $busy = DgJob::acrossCompanies()->where('status', DgJob::STATUS_RUNNING)->where('locked_at', '>=', $this->stale())
+            ->groupBy('company_id')->havingRaw('COUNT(*) >= ?', [max(1, (int) config('docgen.max_running_jobs_per_company'))])->pluck('company_id')->all();
+        // 做到一半没人管的先接上（单据可能已经建了一半）
+        $stuck = $this->claimable(DgJob::acrossCompanies(), DgJob::STATUS_RUNNING)->whereNotIn('company_id', $busy)->orderBy('id')->first(['id', 'company_id']);
+        if ($stuck !== null) {
+            return $stuck;
+        }
+        $lanes = $this->streak >= Turns::YIELD_AFTER ? [DgJob::LANE_SUBMITTED, DgJob::LANE_FIRST] : [DgJob::LANE_FIRST, DgJob::LANE_SUBMITTED];
+        foreach ($lanes as $lane) {
+            $row = Turns::next($this->claimable(DgJob::acrossCompanies(), DgJob::STATUS_QUEUED)->where('lane', $lane)->whereNotIn('company_id', $busy), 'job:'.$lane, 'updated_at');
+            if ($row instanceof DgJob) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /** 认领它。被别人抢先、或这家企业刚好有别的任务在跑，返回 null */
+    private function take(int $id, int $companyId): ?DgJob
+    {
+        // 几个 worker 同时要认领同一家企业的任务：先锁住这家最早那个没做完的任务，一个一个来
+        $first = DgJob::acrossCompanies()->where('company_id', $companyId)->whereIn('status', [DgJob::STATUS_QUEUED, DgJob::STATUS_RUNNING])->min('id');
+
+        return DB::transaction(function () use ($id, $companyId, $first): ?DgJob {
+            DgJob::acrossCompanies()->whereKey($first ?? $id)->lockForUpdate()->first(['id']);
+            $busy = DgJob::acrossCompanies()->where('company_id', $companyId)->where('id', '!=', $id)
+                ->where('status', DgJob::STATUS_RUNNING)->where('locked_at', '>=', $this->stale())->count();
+            if ($busy >= max(1, (int) config('docgen.max_running_jobs_per_company'))) {
+                return null;
+            }
+            $set = ['status' => DgJob::STATUS_RUNNING, 'locked_at' => now(), 'started_at' => DB::raw('COALESCE(started_at, '.DB::getPdo()->quote(now()->format('Y-m-d H:i:s')).')'), 'updated_at' => now()];
+            foreach ([DgJob::STATUS_QUEUED, DgJob::STATUS_RUNNING] as $status) {
+                if ($this->claimable(DgJob::acrossCompanies()->whereKey($id), $status)->update($set) === 1) {
+                    return DgJob::acrossCompanies()->whereKey($id)->first();
                 }
-                DgJob::acrossCompanies()->whereKey($candidate->id)->update([
-                    'status' => DgJob::STATUS_RUNNING,
-                    'locked_at' => now(),
-                    'started_at' => $candidate->started_at ?? now(),
-                    'updated_at' => now(),
-                ]);
-
-                return DgJob::acrossCompanies()->whereKey($candidate->id)->first();
             }
 
             return null;
-        });
+        }, 3);
     }
 
     public function run(DgJob $job): void
@@ -106,28 +152,95 @@ class JobRunner
             ->whereIn('status', [DgJobItem::STATUS_PENDING, DgJobItem::STATUS_RUNNING])
             ->orderBy('seq')->get();
 
+        // jdy2-close: job —— 排好以后系统关了 / 删了：不再建单
+        $shut = null;
+        if ($ruleOn && $items->isNotEmpty()) {
+            try {
+                $shut = app(\App\Docgen\Platform\ShutSystems::class)->why((int) $live->updated_by, [(int) $live->source_system_id => '来源', (int) $live->target_system_id => '目标']);
+            } catch (PlatformUnavailable) {
+                if ($this->hold($job)) {
+                    return;
+                }
+                $shut = ['message' => PlatformUnavailable::MESSAGE.'，没有生成；可以稍后重试'];
+            }
+        }
+        if ($shut !== null) {
+            foreach ($items as $item) {
+                $this->finishItem($item, DgJobItem::STATUS_FAILED, $shut['message']);
+            }
+            $this->settle($job);
+
+            return;
+        }
+
+        // jdy2-freeze: job —— 排好以后企业停用了：不再建单。续费后可以点重试
+        if ($items->isNotEmpty() && \App\Release\CompanyFrozen::why((int) $job->company_id) !== null) {
+            foreach ($items as $item) {
+                $this->finishItem($item, DgJobItem::STATUS_FAILED, '企业已冻结，没有生成；续费后可以重试');
+            }
+            $this->settle($job);
+
+            return;
+        }
+
+        // 一次最多做几张就放回去排队（手工批量的也一样）：别的企业、本企业后来的任务不用等它整个做完
+        $slice = max(1, (int) config('docgen.job_slice'));
         foreach ($items as $item) {
+            if ($slice-- <= 0) {
+                break;
+            }
             if (! $ruleOn) {
-                $this->finishItem($item, DgJobItem::STATUS_FAILED, '规则已停用或删除，没有生成');
+                $this->finishItem($item, DgJobItem::STATUS_FAILED, DgJobItem::RULE_OFF);
 
                 continue;
             }
             $actor = (int) $item->actor_user_id;
-            $members[$actor] ??= $this->company->isMember($actor);
+            try {
+                $members[$actor] ??= $this->company->strictly(fn (): bool => $this->company->isMember($actor));
+            } catch (PlatformUnavailable) {
+                // 问不到 ≠ 离职：整个任务挂起，过一会儿接着做；试太多次才算没成
+                if ($this->hold($job)) {
+                    return;
+                }
+                $this->finishItem($item, DgJobItem::STATUS_FAILED, PlatformUnavailable::MESSAGE.'，没能核对生成人，没有生成；可以稍后重试');
+
+                continue;
+            }
             if (! $members[$actor]) {
                 $this->finishItem($item, DgJobItem::STATUS_FAILED, '生成人已经不是本企业的成员，没有生成');
 
                 continue;
             }
-            $this->runItem($job, $item, $rule);
+            if (! $this->runItem($job, $item, $rule)) {
+                return;   // 表单服务暂时不可用，任务已经挂起
+            }
             DgJob::query()->whereKey($job->id)->update(['locked_at' => now()]);
         }
 
         $this->settle($job);
     }
 
-    /** @param  array<string, mixed>  $rule  任务里存的规则快照 */
-    private function runItem(DgJob $job, DgJobItem $item, array $rule): void
+    /**
+     * 平台暂时不可用：任务放回队列，过 job_hold_seconds 才会再被认领。试得太多了返回 false，由调用方记成没成。
+     */
+    private function hold(DgJob $job): bool
+    {
+        $key = 'docgen:job:held:'.$job->id;
+        $held = (int) Cache::get($key, 0) + 1;
+        if ($held > ($job->trigger_type === DgJob::TRIGGER_AUTO ? (int) config('docgen.job_hold_max') : 4)) {
+            return false;
+        }
+        Cache::put($key, $held, 3600);
+        DgJob::query()->whereKey($job->id)->update(['status' => DgJob::STATUS_QUEUED, 'locked_at' => now()->addSeconds((int) config('docgen.job_hold_seconds'))]);
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rule  任务里存的规则快照
+     * @return bool  false = 表单服务暂时不可用，任务挂起了，后面的先不做
+     */
+    private function runItem(DgJob $job, DgJobItem $item, array $rule): bool
     {
         $merge = is_array($item->payload['merge'] ?? null) ? $item->payload['merge'] : null;
         if ($merge !== null) {
@@ -137,27 +250,28 @@ class JobRunner
                 $this->finishItem($item, DgJobItem::STATUS_DONE, null, $made);
                 $this->lateTotals($job, $rule, $made, $merge);
 
-                return;
+                return true;
             }
             if (! MergeLinks::reserved((string) $item->link_key)) {
                 $this->finishItem($item, DgJobItem::STATUS_FAILED, '这次合并的占位已经不在（排队期间被作废了），请重新预览后再生成');
 
-                return;
+                return true;
             }
         }
         // 关系已经在了（另一个任务抢先建成，或者上回建成了、记完关系没来得及改明细）
         $link = $merge !== null ? null : DgLink::query()->where('link_key', $item->link_key)->first();
         if ($link !== null) {
             if ($link->status === DgLink::STATUS_ACTIVE) {
-                $this->finishItem($item, DgJobItem::STATUS_DONE, null, (string) $link->dst_record_id);
+                $this->finishItem($item, DgJobItem::STATUS_DONE, self::notesOf($item), (string) $link->dst_record_id);
             } else {
                 $this->finishItem($item, DgJobItem::STATUS_FAILED, '这张单据的关系在排队期间被作废了，请重新预览后再生成');
             }
 
-            return;
+            return true;
         }
 
-        $maxTries = max(1, (int) config('docgen.item_max_attempts'));
+        // 自动生成的没成会挂起再试（hold），这里不多等，别占着 worker
+        $maxTries = max(1, min((int) config('docgen.item_max_attempts'), $job->trigger_type === DgJob::TRIGGER_AUTO ? 2 : PHP_INT_MAX));
         $values = is_array($item->payload['root_values'] ?? null) ? $item->payload['root_values'] : [];
         // 整表带过去的子表（按目标子表的 id 分桶）；老任务的明细里没有这一项
         $subforms = is_array($item->payload['subform_values'] ?? null) ? $item->payload['subform_values'] : [];
@@ -172,6 +286,7 @@ class JobRunner
                 $values,
                 $subforms,
                 $item->idemKey(),
+                (string) self::notesOf($item),
             );
             if (! in_array($result['outcome'], [FormsClient::RETRY, FormsClient::IN_PROGRESS], true)) {
                 break;
@@ -180,6 +295,12 @@ class JobRunner
             sleep(min(8, 2 * (int) $item->tries));
         }
 
+        if ($job->trigger_type === DgJob::TRIGGER_AUTO && in_array($result['outcome'] ?? FormsClient::RETRY, [FormsClient::RETRY, FormsClient::IN_PROGRESS], true) && $this->hold($job)) {
+            // 自动生成没有人在等：不记失败，过一会儿带着同一个防重复键再建
+            $item->forceFill(['status' => DgJobItem::STATUS_PENDING, 'tries' => 0])->save();
+
+            return false;
+        }
         switch ($result['outcome'] ?? FormsClient::RETRY) {
             case FormsClient::CREATED:
             case FormsClient::REPLAYED:
@@ -218,6 +339,8 @@ class JobRunner
                 'outcome' => (string) ($result['outcome'] ?? FormsClient::RETRY),
             ]);
         }
+
+        return true;
     }
 
     /** @param  array<string, mixed>  $rule */
@@ -248,13 +371,13 @@ class JobRunner
                 // 流程表单：单据建成了但启流失败（表单服务不抛错，只在结果里说）。单据已经在了，关系照记，把情况写明。
                 $note = is_array($approval) && ($approval['ok'] ?? true) === false
                     ? '单据已生成，但审批流程没有启动（'.mb_substr((string) ($approval['error'] ?? $approval['reason'] ?? '原因不明'), 0, 120).'），请到目标表单里处理这一张'
-                    : null;
+                    : self::notesOf($item);
                 $this->finishItem($item, DgJobItem::STATUS_DONE, $note, $recordId, $approval);
             });
         } catch (UniqueConstraintViolationException) {
             // 同一张单据的关系已经被另一个任务记下了：两边拿到的是同一条记录（防重复键相同）
             $link = DgLink::query()->where('link_key', $item->link_key)->first();
-            $this->finishItem($item, DgJobItem::STATUS_DONE, null, (string) ($link->dst_record_id ?? $recordId), $approval);
+            $this->finishItem($item, DgJobItem::STATUS_DONE, self::notesOf($item), (string) ($link->dst_record_id ?? $recordId), $approval);
         }
     }
 
@@ -291,6 +414,14 @@ class JobRunner
         } catch (Throwable $e) {
             Log::warning('docgen.merge.totals_failed', ['company_id' => $job->company_id, 'job_id' => $job->id, 'error' => $e->getMessage()]);
         }
+    }
+
+    /** 生成了草稿、但有必填项要人补的说明（Planner::memberDepts）；没有就是 null */
+    public static function notesOf(DgJobItem $item): ?string
+    {
+        $notes = $item->payload['notes'] ?? null;
+
+        return is_array($notes) && $notes !== [] ? implode('；', array_map('strval', $notes)) : null;
     }
 
     private function finishItem(DgJobItem $item, string $status, ?string $error, ?string $recordId = null, mixed $approval = null): void

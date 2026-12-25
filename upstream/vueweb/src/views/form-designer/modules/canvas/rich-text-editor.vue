@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } fro
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
 import type { IDomEditor } from '@wangeditor/editor';
 import { cacheVideoDimensions, getCachedVideoDimensions } from './video-metadata';
-import { jdy2NeutralizeHtmlLinks } from '@/utils/jdy2-safe-url'; // jdy2-audit: Z-172 import
+import { jdy2SanitizeRichHtml } from '@/utils/jdy2-rich-html'; // jdy2-xa: rich text import（换掉 jdy2-audit: Z-172 import）
 import {
   type RichTextImageUploadHandler,
   type RichTextVideoUploadHandler,
@@ -15,19 +15,17 @@ defineOptions({ name: 'RichTextEditor' });
 
 const modelValue = defineModel<string>({ default: '' });
 
-// jdy2-audit: Z-172 watch —— 富文本里的链接 / 资源地址只留安全协议（见 @/utils/jdy2-safe-url）
-watch(
-  modelValue,
-  (next) => {
-    if (typeof next !== 'string' || !next) return;
-    const cleaned = jdy2NeutralizeHtmlLinks(next);
-    if (cleaned === next) return;
-    Promise.resolve().then(() => {
-      if (modelValue.value === next) modelValue.value = cleaned;
-    });
-  },
-  { immediate: true, flush: 'sync' },
+// jdy2-xa: rich text value —— 编辑器解析内容时会直接执行 <img onerror> 这类脚本，所以只把清理过的内容交给它
+// （换掉原来的 jdy2-audit: Z-172 watch：那一版是内容进了编辑器之后才回写，晚了一步）。
+// 编辑器自己刚吐出来的内容不再清理：它已经在编辑器里，每次按键都重新解析一遍会卡。
+let editorEmitted: string | null = null;
+const safeHtml = computed(() =>
+  modelValue.value === editorEmitted ? editorEmitted : jdy2SanitizeRichHtml(modelValue.value),
 );
+function handleEditorUpdate(html: string): void {
+  editorEmitted = html;
+  modelValue.value = html;
+}
 
 const props = defineProps<{
   minHeight?: number;
@@ -199,6 +197,10 @@ function normalizeEditorHtml(html: string | undefined | null): string {
 
 function handleCreated(editor: IDomEditor) {
   editorRef.value = editor;
+  // jdy2-xa: rich text paste —— 从别的网页复制来的内容也先清理（编辑器粘贴时同样直接解析原文）
+  const insertHtml = editor.dangerouslyInsertHtml.bind(editor);
+  editor.dangerouslyInsertHtml = (html: string, isRecursive?: boolean) =>
+    insertHtml(isRecursive ? html : jdy2SanitizeRichHtml(html), isRecursive);
   // 创建时若父级已是空值，确保编辑器不残留上一次实例的内容
   const next = normalizeEditorHtml(modelValue.value);
   if (!next && normalizeEditorHtml(editor.getHtml())) {
@@ -207,7 +209,8 @@ function handleCreated(editor: IDomEditor) {
 }
 
 /** 外部 v-model 被清空/替换时，同步到编辑器内部 HTML（wangEditor 对外部置空不一定自动清空） */
-watch(modelValue, (next) => {
+// jdy2-xa: rich text sync —— 外部换内容时，同样只用清理过的
+watch(safeHtml, (next) => {
   const editor = editorRef.value;
   if (!editor) return;
   const nextHtml = normalizeEditorHtml(next);
@@ -247,8 +250,9 @@ onBeforeUnmount(() => {
       :default-config="toolbarConfig"
     />
     <Editor
-      v-model="modelValue"
+      :model-value="safeHtml"
       class="rt-editor__editor"
+      @update:model-value="handleEditorUpdate"
       :default-config="editorConfig"
       @on-created="handleCreated"
     />

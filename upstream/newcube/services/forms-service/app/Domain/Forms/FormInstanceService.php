@@ -158,7 +158,7 @@ class FormInstanceService
      * @param  array<int, array<string, mixed>>  $fieldSchema
      * @return array<string, mixed>
      */
-    private function buildApprovalFormData(array $rootValues, array $subformValues, array $fieldSchema): array
+    private function buildApprovalFormData(array $rootValues, array $subformValues, array $fieldSchema, bool $withEmpty = false): array
     {
         $formData = $rootValues;
         $subformCodeById = [];
@@ -176,6 +176,9 @@ class FormInstanceService
             }
             $code = trim((string) ($field['code'] ?? ''));
             $subformCodeById[$id] = $code !== '' ? $code : $id;
+            if ($withEmpty) { // jdy2-base: 明细删光了也要带过去，不然审批里还是原来的行
+                $subformValues += [$id => []];
+            }
         }
 
         $byFieldId = [];
@@ -273,6 +276,7 @@ class FormInstanceService
      */
     private function prepareWriteValues(array $fieldSchema, ?array $rootValues, ?array $subformValues, string $readonlyMode): array
     {
+        \App\Jdy2\InstanceWritePolicy::assertShape($fieldSchema, $rootValues, $subformValues); // jdy2-xb: shape
         if ($readonlyMode === 'create') {
             [$rootValues, $subformValues] = $this->readonlyGuard->stripForCreate($fieldSchema, $rootValues ?? [], $subformValues ?? []);
         } elseif ($readonlyMode === 'update') {
@@ -281,7 +285,7 @@ class FormInstanceService
 
         $this->submittedValueChecker->assertValid($fieldSchema, $rootValues, $subformValues);
 
-        return $this->numberNormalizer->normalize($fieldSchema, $rootValues, $subformValues);
+        return \App\Support\FormRichTextValues::clean($fieldSchema, $this->numberNormalizer->normalize($fieldSchema, $rootValues, $subformValues)); // jdy2-xa: rich text values
     }
 
     /**
@@ -362,6 +366,7 @@ class FormInstanceService
         if (! (bool) config('tenant.mongodb_enabled', true) || ! class_exists(Manager::class)) {
             throw new \RuntimeException('mongodb extension not installed or mongodb disabled');
         }
+        \App\Release\CompanyFrozen::check($companyId); // jdy2-freeze: store
 
         $rootValues = $this->uploadSanitizer->stripUploadingFiles($rootValues);
         $subformValues = $this->uploadSanitizer->stripUploadingFilesInSubforms($subformValues);
@@ -384,24 +389,35 @@ class FormInstanceService
             $systemId = (int) ($def->system_id ?? 0);
             $columnId = (int) ($def->column_id ?? 0);
             $formKey = $def->form_key ?? null;
+            \App\Support\Jdy2\SystemShut::assertWritable($conn, $systemId); // jdy2-close: store
 
             $status = $submitMode === 'draft' ? 'draft' : 'submitted';
 
             $approvalRequired = $status === 'submitted'
                 && $this->resolveApprovalRequired($conn, $companyId, $systemId, $columnId);
 
-            $definitionFieldSchema = $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($def->mongo_object_id ?? ''));
+            $definitionFieldSchema = \App\Jdy2\InstanceWritePolicy::schema($companyId, $systemId, $columnId, $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($def->mongo_object_id ?? ''))); // jdy2-xb: latest schema (store)
+            [$rootValues, $subformValues] = \App\Jdy2\SubformRows::create($companyId, $createdBy, $definitionFieldSchema, $rootValues, $subformValues, $readonlyMode === 'none'); // jdy2-xb: subform rows (store)
             [$rootValues, $subformValues] = $this->prepareWriteValues($definitionFieldSchema, $rootValues, $subformValues, in_array($readonlyMode, ['create', 'none'], true) ? $readonlyMode : 'create'); // jdy2-overlay: docgen readonly mode (use)
+            $counterGuard = \App\Jdy2Counter\CounterGuard::of($companyId, $conn, $systemId, $columnId); // jdy2-counter: controlled —— 由系统加减的数从 0 起，不收填的
+            $rootValues = $counterGuard->create($rootValues);
 
             // jdy2-xi: formula check (store)
             [$rootValues, $subformValues] = \App\Jdy2Formula\FormulaGate::create($companyId, $definitionFieldSchema, $rootValues, $subformValues,
                 ['system' => $systemId, 'column' => $columnId, 'user' => $createdBy, 'trusted' => $readonlyMode === 'none', 'submit' => $status === 'submitted'],
                 fn (): array => $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($def->mongo_object_id ?? '')));
+            if ($status === 'submitted') { // jdy2-counter: formula —— 加减的数量是公式的，由服务端算
+                [$rootValues, $subformValues] = $counterGuard->formulas($definitionFieldSchema, true, '', [], static fn (): array => [], $rootValues, $subformValues);
+            }
 
             // jdy2-g1: submit guard (store) —— 正式提交时服务端把关：必填（表单页面提交）、成员字段不能选自己；草稿、单据生成等内部写入不拦
             if ($status === 'submitted' && $readonlyMode !== 'none') {
                 \App\Jdy2\SubmitGuard::check($createdBy, $definitionFieldSchema, is_array($rootValues) ? $rootValues : [], is_array($subformValues) ? $subformValues : [],
                     ['required' => \App\Jdy2\SubmitGuard::pageSubmit(), 'conn' => $conn]);
+            }
+
+            if ($readonlyMode !== 'none') { // jdy2-xb: no client serial (store)
+                $rootValues = \App\Jdy2\InstanceWritePolicy::dropSerials($definitionFieldSchema, $rootValues);
             }
 
             // 正式提交时服务端生成流水号（草稿不占号，避免空号）；客户端传值一律被覆盖。
@@ -418,6 +434,10 @@ class FormInstanceService
                     );
                 }
             }
+
+            // jdy2-counter: create —— 先照规则算好要加减多少：没填数量、选错记录、暂停中的在这里就拦下，什么都不写
+            $counter = \App\Jdy2Counter\CounterOp::forCreate($companyId, $conn, $systemId, $columnId, $createdBy, $status, is_array($rootValues) ? $rootValues : [], $subformValues, $counterGuard->rules());
+            $counter->assertNoApproval($approvalRequired);
 
             // 1) Mongo: 主单
             $mongoInstanceId = $this->jdy2InsertMainDocument($conn, $indexTable, $dbName, $instancesColl, [ // jdy2-audit: Z-088 index row first
@@ -461,14 +481,18 @@ class FormInstanceService
                 // 3) MySQL: 索引行
                 $savedAt = now();
                 // jdy2-audit: Z-088 finalize index row —— 索引行在写 Mongo 之前已经以 writing 占好，这里把它转正
-                DB::connection($conn)->table($indexTable)
+                // jdy2-auto: record event (store) —— 普通表单首次提交的记录和索引行转正在同一个事务里；总开关关着时只做 update
+                // jdy2-counter: create —— 扣数和索引行转正在同一个事务里，不够就一起回滚，走下面原来的补偿
+                $counter->create($mongoInstanceId, fn () => \App\Jdy2Automation\RecordEvents::commit($conn, $companyId, $systemId, $columnId, $mongoInstanceId, $createdBy,
+                    $status === 'submitted', \App\Jdy2Automation\RecordEvents::sourceOf($readonlyMode),
+                    fn () => DB::connection($conn)->table($indexTable)
                     ->where('mongo_instance_id', $mongoInstanceId)
                     ->where('status', \App\Jdy2\InstanceWriteState::WRITING)
                     ->update([
                         'status' => $status,
                         'created_at' => $savedAt,
                         'updated_at' => $savedAt,
-                    ]);
+                    ])));
             } catch (\Throwable $e) {
                 // 补偿：删除主单；子表行可能已写入，后续可按 instance_id 做清理，这里先保证主单不悬挂。
                 $this->mongoWriter->deleteById($dbName, $mongoInstanceId, $instancesColl);
@@ -494,15 +518,14 @@ class FormInstanceService
                 ]
             );
 
-            return [
+            return $counter->warnings() + $counterGuard->notice() + [
                 'instance_id' => $mongoInstanceId,
                 'definition_id' => $definitionId,
                 'mongo_instance_id' => $mongoInstanceId,
                 'lines_inserted' => $linesInserted,
-                'tenant_mysql' => $dbName,
-                'tenant_mongodb' => $dbName,
-                'approval' => $approvalRequired
-                    ? $this->tryStartApproval(
+                // jdy2-xb: no database name (store)
+                'approval' => ! $approvalRequired ? null : \App\Jdy2\InstanceWritePolicy::withoutFlowData( // jdy2-xb: no flow data (store)
+                    $this->tryStartApproval(
                         $companyId,
                         $createdBy,
                         $systemId,
@@ -517,7 +540,7 @@ class FormInstanceService
                             : \App\Jdy2Formula\FormulaGate::fieldMap($companyId, $this->buildFieldMap($fieldSchema), $definitionFieldSchema, is_array($rootValues) ? $rootValues : [], $subformValues),
                         $definitionId
                     )
-                    : null,
+                ),
             ];
         } finally {
             DB::purge($conn);
@@ -1018,7 +1041,8 @@ class FormInstanceService
         int $systemId = 0,
         ?array $access = null,
         int $actorId = 0,
-        ?string $expectedUpdatedAt = null
+        ?string $expectedUpdatedAt = null,
+        ?\App\Jdy2\FieldBase $base = null // jdy2-base: field base
     ): array {
         if ($rootValues === null && $subformValues === null && ($submitMode === null || $submitMode === '')) {
             throw new \InvalidArgumentException('at least one of root_values, subform_values or submit_mode is required');
@@ -1056,6 +1080,12 @@ class FormInstanceService
         $conn = $ctx['conn'];
         $dbName = $ctx['dbName'];
         $main = $ctx['main'];
+        // jdy2-auto: draft keep —— 普通表单已经提交过的单子不能变回草稿：内容照常保存，状态不动，返回里说明（流程表单的退回、撤回各有各的路，不在这里管）。
+        // 从这里往下就是一次普通的「修改已提交的单」：公式、必填、不能选自己都照查；校验规则在 FormRulesGuard 里按同一个条件查
+        $draftIgnored = $submitMode === 'draft' && $grant['mode'] === self::EDIT_FREE && (string) ($main['status'] ?? '') === 'submitted';
+        if ($draftIgnored) {
+            $submitMode = null;
+        }
 
         $oldRootValues = isset($main['root_values']) && is_array($main['root_values'])
             ? $main['root_values']
@@ -1063,29 +1093,95 @@ class FormInstanceService
         $previousStatusForPush = (string) ($main['status'] ?? '');
         $formKeyForPush = trim((string) ($main['form_key'] ?? ''));
 
-        try {
+        // jdy2-base: field base
+        $jdy2Lines = fn (): array => $this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [];
+        // 明细是分开读的：读的时候别人正在写，读到的是半截，不能拿来比、也不能拿来合，稍后整个重来
+        $jdy2Quiet = function () use ($dbName, $ctx, $mongoInstanceId, $main): void {
+            if (! \App\Jdy2\FieldBase::linesQuiet($main, $this->mongoWriter->findOneById($dbName, $ctx['instancesColl'], $mongoInstanceId) ?? [])) {
+                throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+            }
+        };
+        // 审批页看到的值来自审批快照。上回同步没成的话快照一直是旧的，重新打开还是旧值、还是被拦：先把快照补成单子上的
+        $jdy2Conflict = function (\App\Jdy2\FieldConflict $conflict) use ($approverEdit, $main, $base, $companyId, $definitionId, $mongoInstanceId, $systemId, $actorId, $conn, $dbName): never {
             if ($approverEdit) {
-                [$rootValues, $subformValues] = $this->restrictToEditable(
-                    $conn,
-                    $dbName,
-                    $companyId,
-                    $definitionId,
-                    $mongoInstanceId,
-                    $systemId,
-                    $rootValues,
-                    $subformValues,
-                    $grant
-                );
+                try {
+                    $raw = $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? ''));
+                    $this->jdy2ResyncIfChanged($main, $base, [], [], $companyId, $definitionId, $mongoInstanceId, $systemId, $actorId,
+                        \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($main['system_id'] ?? 0), (int) ($main['column_id'] ?? 0), $raw), $raw);
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('jdy2.field_base.resync_failed', ['company_id' => $companyId, 'instance_id' => $mongoInstanceId, 'error' => $e->getMessage()]);
+                }
+            }
+            throw $conflict;
+        };
+
+        try {
+            if ($approverEdit) { // jdy2-xb: approver subform keys
+                $jdy2Schema = \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($main['system_id'] ?? 0), (int) ($main['column_id'] ?? 0),
+                    $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '')));
+                $base?->assertCodes($jdy2Schema, $rootValues, (array) ($grant['hidden_field_ids'] ?? [])); // jdy2-base: field base
+                $subformValues = \App\Jdy2\SubformRows::keyed($jdy2Schema, $subformValues);
+                $sentRows = $subformValues ?? [];
+                try {
+                    [$rootValues, $subformValues] = $this->restrictToEditable(
+                        $conn,
+                        $dbName,
+                        $companyId,
+                        $definitionId,
+                        $mongoInstanceId,
+                        $systemId,
+                        $rootValues,
+                        $subformValues,
+                        $grant,
+                        (int) ($main['system_id'] ?? 0),
+                        (int) ($main['column_id'] ?? 0)
+                    );
+                } catch (\InvalidArgumentException $e) {
+                    // jdy2-base: 行数和他打开时一样、和现在不一样：是别人加删过行，不是他加的
+                    $moved = $base?->given() ? $base->rowsMoved($jdy2Schema, $sentRows, $jdy2Lines(), (array) ($grant['hidden_field_ids'] ?? [])) : [];
+                    $base?->given() && $jdy2Quiet();
+                    if ($moved === []) {
+                        throw $e;
+                    }
+                    $jdy2Conflict(new \App\Jdy2\FieldConflict($moved));
+                }
             }
             $guardObjectId = (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '');
             // 审批人按节点授权编辑，授权可放开设计器只读，那条路径已在上面裁剪，这里不再剔除
-            $jdy2Schema = $this->loadDefinitionFieldSchema($dbName, $systemId, $guardObjectId); // jdy2-xi: schema (update)
+            $jdy2Schema = \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($main['system_id'] ?? 0), (int) ($main['column_id'] ?? 0), $this->loadDefinitionFieldSchema($dbName, $systemId, $guardObjectId)); // jdy2-xi: schema (update) jdy2-xb: latest schema (update)
+            $approverEdit || $base?->assertCodes($jdy2Schema, $rootValues);
+            [$rootValues, $subformValues] = \App\Jdy2\SubformRows::update($companyId, $actorId, $jdy2Schema, $oldRootValues, // 子表行：和主表同一套规矩
+                fn (): array => $this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [],
+                $rootValues, $subformValues, $approverEdit ? array_values(array_map('strval', $grant['editable_field_ids'])) : null);
             [$rootValues, $subformValues] = $this->prepareWriteValues(
                 $jdy2Schema,
                 $rootValues,
                 $subformValues,
-                $approverEdit ? 'none' : 'update'
+                $approverEdit ? 'none' : 'update' // 审批人按授权裁，不按只读裁
             );
+            $rootValues = \App\Jdy2\InstanceWritePolicy::dropSerials($jdy2Schema, $rootValues);
+            $counterGuard = \App\Jdy2Counter\CounterGuard::of($companyId, $conn, (int) ($main['system_id'] ?? 0), (int) ($main['column_id'] ?? 0)); // jdy2-counter: controlled —— 由系统加减的数保持原样
+            $rootValues = $counterGuard->update($rootValues, $oldRootValues);
+            // jdy2-auto: formula refresh —— 审批人改了数量，合计由服务端按新数量重算，一起存；页面交来的合计不采信。放在比对前面：两个人各改一个数都会带动合计，合计不能算冲突
+            $linesRead = false;
+            [$computed, $kept] = [[], []];
+            if ($approverEdit) {
+                [$rootValues, $subformValues, $linesRead, $computed, $kept] = \App\Jdy2Formula\FormulaRefresh::run($companyId, $jdy2Schema, $oldRootValues,
+                    fn (): array => $this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [],
+                    $rootValues, $subformValues,
+                    ['system' => (int) ($main['system_id'] ?? 0), 'column' => (int) ($main['column_id'] ?? 0), 'user' => $actorId, 'instance' => $mongoInstanceId, 'editable' => (array) $grant['editable_field_ids']]);
+                if ($linesRead && \App\Jdy2\FieldBase::linesBusy($main)) { // 别人明细正写到一半，读到的不全
+                    throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+                }
+            }
+            // jdy2-base: field base —— 页面带了「改之前看到的值」：这次要改的字段打开以后被别人改过就不存。比完到写之间又变了，由下面的条件写拦住
+            $base?->given() && is_array($subformValues) && $jdy2Quiet();
+            try {
+                $base?->check($jdy2Schema, $main, $jdy2Lines, $rootValues, $subformValues, $approverEdit ? array_merge((array) ($grant['hidden_field_ids'] ?? []), $computed) : [], self::ERR_INSTANCE_STALE);
+            } catch (\App\Jdy2\FieldConflict $conflict) {
+                $jdy2Quiet();
+                $jdy2Conflict($conflict);
+            }
             // jdy2-xi: formula check (update)
             [$rootValues, $subformValues] = \App\Jdy2Formula\FormulaGate::update($companyId, $jdy2Schema, $oldRootValues,
                 fn (): array => $this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [],
@@ -1095,6 +1191,16 @@ class FormInstanceService
                     'draft' => $submitMode === 'draft' || (($submitMode === null || $submitMode === '') && $previousStatusForPush === 'draft')],
                 $approverEdit ? (array) ($grant['hidden_field_ids'] ?? []) : [],
                 fn (): array => $this->loadDefinitionFieldSchema($dbName, $systemId, $guardObjectId));
+            // jdy2-counter: formula —— 加减的数量是公式的，由服务端算
+            if ($submitMode === 'submit' || (($submitMode === null || $submitMode === '') && $previousStatusForPush === 'submitted')) {
+                [$rootValues, $subformValues] = $counterGuard->formulas($jdy2Schema, $previousStatusForPush !== 'submitted', $mongoInstanceId, $oldRootValues,
+                    fn (): array => $this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [], $rootValues, $subformValues);
+            }
+            // jdy2-xb: rules for approval grants —— 凭审批任务或退回 / 撤回拿到写入权的人，多半不在数据范围里，规则中间件管不到。
+            // 放在公式核对后面：按真正要存下的值查；存草稿和中间件一样只查锁定
+            if ($grant['mode'] !== self::EDIT_FREE) {
+                \App\Jdy2Rules\ApproverEditRules::assertAllowed($companyId, $main, $rootValues, $subformValues, $mongoInstanceId, $actorId, $access, $approverEdit, $submitMode === 'draft', (array) ($grant['hidden_field_ids'] ?? []));
+            }
             // jdy2-g1: submit guard (update) —— 正式提交（含退回 / 撤回后重交、编辑已提交的单子）时服务端把关；存草稿不拦。
             // 必填只在表单页面提交、且不是审批人改授权字段时查（审批人改不了别的字段）；不能选自己只看这次新交上来的值
             if ($submitMode === 'submit' || (($submitMode === null || $submitMode === '') && $previousStatusForPush === 'submitted')) {
@@ -1125,7 +1231,7 @@ class FormInstanceService
                 $approvalRequired = $this->resolveApprovalRequired(
                     $conn,
                     $companyId,
-                    $systemId,
+                    (int) ($main['system_id'] ?? $systemId), // jdy2-xb: own system (required)
                     (int) ($main['column_id'] ?? 0)
                 );
 
@@ -1146,51 +1252,144 @@ class FormInstanceService
                         null,
                         true
                     );
+                    $newSerials = array_keys(array_filter($set['root_values'], static fn ($v, $k): bool => $v !== ($mergedRootValues[$k] ?? null), ARRAY_FILTER_USE_BOTH)); // jdy2-auto: 这次刚领的流水号
                 }
             }
 
-            // 放在所有校验之后：校验失败不应刷新版本，否则用户改正后重试会被误判为冲突
-            if ($expectedUpdatedAt !== null && $expectedUpdatedAt !== '') {
-                $this->claimInstanceVersion($conn, $ctx['indexTable'], $ctx['idx'], $expectedUpdatedAt);
+            // jdy2-auto: guarded write —— 校验规则查的时候看到的，和这里读到的不是一个样子：规则等于没查，不能存
+            if (! \App\Jdy2\GuardedInstanceWrite::unchangedSinceSeen(request(), $mongoInstanceId, $main, $status ?? $previousStatus, $set['root_values'] ?? $oldRootValues)) {
+                throw new \RuntimeException(self::ERR_INSTANCE_STALE);
             }
 
-            if ($set !== []) {
-                $this->mongoWriter->updateById($dbName, $ctx['instancesColl'], $mongoInstanceId, $set);
+            // jdy2-rowver: 带着打开时间来换整张明细，而别人正在改其中一行：现在读到的版本号可能还是旧的，等他写完再存
+            $rowSafe = $expectedUpdatedAt !== null && $expectedUpdatedAt !== '' && array_filter((array) $subformValues, 'is_array') !== [];
+            if ($rowSafe && \App\Jdy2\FieldBase::linesBusy($main)) {
+                throw new \RuntimeException(self::ERR_INSTANCE_STALE);
             }
 
-            if (is_array($subformValues)) {
-                $createdBy = (int) ($main['created_by'] ?? 0);
-                foreach ($subformValues as $subformFieldId => $rows) {
-                    if (! is_string($subformFieldId) && ! is_int($subformFieldId)) {
-                        continue;
+            // jdy2-counter: update —— 存完以后应该算多少；没有规则的表单是空操作
+            $counter = \App\Jdy2Counter\CounterOp::forChange($companyId, $conn, $main, $mongoInstanceId, $actorId, $status ?? $previousStatus, $set['root_values'] ?? $oldRootValues,
+                fn (): array => array_replace($this->loadSubformValuesForInstances($dbName, $ctx['linesColl'], [$ctx['instanceOid']])[strtolower($mongoInstanceId)] ?? [], array_filter((array) $subformValues, 'is_array')), 'edit', $counterGuard->rules());
+            $counter->assertNoApproval($approvalRequired);
+
+            // jdy2-auto: 连点两下 —— 要回「被他人修改」之前再看一眼：库里的状态和内容已经就是这次要存的，算成功，后面的明细、推送、启流都不再做一遍。
+            // 要启流的、审批里改的、带明细行的不算：那些不能只看主表
+            $settled = fn (): bool => ! $approvalRequired && ! $approverEdit && ! $returnedResubmit && ! $revokedResubmit
+                && array_filter((array) $subformValues, static fn ($rows): bool => is_array($rows)) === []
+                && \App\Jdy2\GuardedInstanceWrite::alreadySaved($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $main, $set, $newSerials ?? []);
+            $done = function () use ($companyId, $definitionId, $mongoInstanceId, $systemId, $status, $previousStatus, $draftIgnored): array {
+                $detail = $this->getInstanceDetail($companyId, $definitionId, $mongoInstanceId, $systemId);
+                $detail['status'] = $status ?? $previousStatus;
+
+                return $detail + ($draftIgnored ? \App\Jdy2\GuardedInstanceWrite::DRAFT_IGNORED : []);
+            };
+
+            // 放在所有校验之后，校验失败不应刷新版本，否则用户改正后重试会被误判为冲突
+            // jdy2-counter: claim —— 「够不够」也是校验：先只比打开时间（不写库），占到数以后再抢版本；抢不到就把占的放开
+            $claim = function (bool $only) use ($conn, $ctx, $expectedUpdatedAt, $settled, $done): ?array {
+                if ($expectedUpdatedAt !== null && $expectedUpdatedAt !== '') {
+                    try {
+                        $this->claimInstanceVersion($conn, $ctx['indexTable'], $ctx['idx'], $expectedUpdatedAt, $only);
+                    } catch (\RuntimeException $stale) {
+                        if ($stale->getMessage() === self::ERR_INSTANCE_STALE && $settled()) {
+                            return $done();
+                        }
+                        throw $stale;
                     }
-                    $fieldId = trim((string) $subformFieldId);
-                    if ($fieldId === '' || ! is_array($rows)) {
-                        continue;
-                    }
-                    $this->replaceSubformValuesForInstance(
-                        $dbName,
-                        $ctx['linesColl'],
-                        $ctx['instanceOid'],
-                        $fieldId,
-                        $rows,
-                        $createdBy
-                    );
+                } elseif (! $only && property_exists($ctx['idx'], 'version')) {
+                    // jdy2-auto: guarded write —— 没带打开时间的保存也先占一个版本：正文写了、索引行还没更新的这一下，别人拿旧的打开时间来存才拦得住
+                    DB::connection($conn)->table($ctx['indexTable'])->where('id', (int) $ctx['idx']->id)
+                        ->update(['version' => DB::raw('`version` + 1'), 'updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]);
                 }
+
+                return null;
+            };
+            if (($same = $claim(true)) !== null) {
+                return $same;
             }
 
-            $mysqlUpdate = ['updated_at' => now()];
+            // jdy2-base: field base —— 要写明细的，先在主单上留记号，写完归零
+            $linesToken = array_filter((array) $subformValues, 'is_array') === [] ? '' : bin2hex(random_bytes(8));
+
+            // jdy2-counter: update —— 先占住，再写正文；没占到就不存
+            $firstSubmit = $status === 'submitted' && (string) ($ctx['idx']->status ?? '') !== 'submitted';
+            try {
+                $counter->hold(['table' => $ctx['indexTable'], 'id' => (int) $ctx['idx']->id, 'version' => property_exists($ctx['idx'], 'version'),
+                    'status' => $status !== null && ! ($status === 'draft' && (string) ($ctx['idx']->status ?? '') === 'draft') ? $status : null,
+                    'event' => $firstSubmit && \App\Jdy2Automation\RecordEvents::sourceOf() !== null]);
+            } catch (\App\Jdy2Counter\CounterRejected $busy) {
+                if ($busy->reason === \App\Jdy2Counter\CounterRejected::BUSY && $settled()) {
+                    return $done();
+                }
+                throw $busy;
+            }
+            try {
+                $same = $claim(false);
+            } catch (\Throwable $e) {
+                $counter->cancel();
+                throw $e;
+            }
+            if ($same !== null) {
+                $counter->cancel();
+
+                return $same;
+            }
+
+            // jdy2-lines: queue —— 整张明细是先删后插，两个人同时存会互相插进对方的行：从写主单到明细写完排队，后存的整张盖掉先存的
+            $linesQueue = \App\Jdy2\FieldBase::queue($linesToken, $dbName, $mongoInstanceId);
+            try {
+                // jdy2-auto: guarded write —— 状态、内容还是上面检查时的样子才写；明细、索引行、提交记录、审批都在它后面，没写成就都不会发生
+                if (! \App\Jdy2\GuardedInstanceWrite::write($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $main, $set + \App\Jdy2\FieldBase::linesMark($linesToken) + $counter->marks(), ($base?->where($main) ?? []) + ($linesRead || $rowSafe ? \App\Jdy2\FieldBase::linesWhere($main) : []) + $counter->where())) {
+                    $counter->cancel(); // jdy2-counter
+                    if ($settled()) {
+                        return $done();
+                    }
+                    throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+                }
+
+                if (is_array($subformValues)) {
+                    $createdBy = (int) ($main['created_by'] ?? 0);
+                    foreach ($subformValues as $subformFieldId => $rows) {
+                        if (! is_string($subformFieldId) && ! is_int($subformFieldId)) {
+                            continue;
+                        }
+                        $fieldId = trim((string) $subformFieldId);
+                        if ($fieldId === '' || ! is_array($rows)) {
+                            continue;
+                        }
+                        $this->replaceSubformValuesForInstance(
+                            $dbName,
+                            $ctx['linesColl'],
+                            $ctx['instanceOid'],
+                            $fieldId,
+                            $rows,
+                            $createdBy
+                        );
+                    }
+                    \App\Jdy2\FieldBase::linesDone($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $linesToken); // jdy2-base: field base
+                }
+            } finally {
+                $linesQueue();
+            }
+
+            $mysqlUpdate = ['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)];
             // jdy2-audit: Z-115 version bump —— 版本列存在时每次保存 + 1（列是抢版本时按需加的）
             if (property_exists($ctx['idx'], 'version')) {
                 $mysqlUpdate['version'] = DB::raw('`version` + 1');
             }
-            if ($status !== null) {
+            // 索引行本来就是草稿就不再写一遍草稿，免得盖掉别人刚写的「已提交」
+            if ($status !== null && ! ($status === 'draft' && (string) ($ctx['idx']->status ?? '') === 'draft')) {
                 $mysqlUpdate['status'] = $status;
             }
 
-            DB::connection($conn)->table($ctx['indexTable'])
+            // jdy2-auto: record event (update) —— 草稿第一次转提交；看的是索引行的状态：上回正文写完、索引行没写就断了的，重试时照样补得上
+            // jdy2-counter: update —— 落账和更新索引行在同一个事务里
+            $counter->settle(fn () => \App\Jdy2Automation\RecordEvents::commit($conn, $companyId, (int) ($main['system_id'] ?? $systemId), (int) ($main['column_id'] ?? 0), $mongoInstanceId, $actorId,
+                $firstSubmit, \App\Jdy2Automation\RecordEvents::sourceOf(),
+                fn () => DB::connection($conn)->table($ctx['indexTable'])
                 ->where('id', (int) $ctx['idx']->id)
-                ->update($mysqlUpdate);
+                ->where('status', '!=', self::STATUS_DELETED) // 刚被删掉的不能写回「已提交」
+                ->update($mysqlUpdate)));
 
             $detail = $this->getInstanceDetail($companyId, $definitionId, $mongoInstanceId, $systemId);
 
@@ -1205,8 +1404,8 @@ class FormInstanceService
                 $finalSubforms = is_array($detail['subform_values'] ?? null) ? $detail['subform_values'] : [];
                 $mongoObjectId = $this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '';
                 $fieldSchema = $this->loadDefinitionFieldSchema($dbName, $systemId, $mongoObjectId);
-                $approvalFormData = $this->buildApprovalFormData($finalRoot, $finalSubforms, $fieldSchema);
-                $approvalFieldMap = $this->buildFieldMap($fieldSchema);
+                $approvalFormData = $this->buildApprovalFormData($finalRoot, $finalSubforms, $fieldSchema, $approverEdit);
+                $approvalFieldMap = array_replace_recursive($this->buildFieldMap($fieldSchema), $this->buildFieldMap($jdy2Schema)); // jdy2-xb: field map
                 // jdy2-xi: formula values (update)
                 if ($approverEdit) {
                     $approvalFormData = \App\Jdy2Formula\FormulaGate::syncData($companyId, $approvalFormData, $jdy2Schema, $finalRoot, $finalSubforms);
@@ -1219,9 +1418,11 @@ class FormInstanceService
                     $sync = $this->workflowRuntime->syncFormData(
                         $companyId,
                         $actorId,
-                        $systemId,
+                        (int) ($main['system_id'] ?? $systemId), // jdy2-xb: own system (sync)
                         $mongoInstanceId,
-                        $approvalFormData
+                        $approvalFormData,
+                        false,
+                        \App\Jdy2Formula\FormulaRefresh::fields($jdy2Schema) // jdy2-auto: formula refresh
                     );
 
                     // 同步失败不能当没发生过：条件分支、成员字段审批人读的都是审批快照，
@@ -1232,6 +1433,7 @@ class FormInstanceService
                             self::ERR_APPROVAL_SYNC_FAILED.'：'.(string) ($sync['error'] ?? '未知原因')
                         );
                     }
+                    $sync = $this->jdy2ResyncIfChanged($main, $base, $sync, $detail, $companyId, $definitionId, $mongoInstanceId, $systemId, $actorId, $jdy2Schema, $fieldSchema); // jdy2-base: field base
 
                     $detail['approval'] = $sync;
                 } else {
@@ -1243,7 +1445,7 @@ class FormInstanceService
                         ? $this->workflowRuntime->resubmitApproval(
                             $companyId,
                             (int) ($main['created_by'] ?? 0),
-                            $systemId,
+                            (int) ($main['system_id'] ?? $systemId), // jdy2-xb: own system (resubmit)
                             $mongoInstanceId,
                             $approvalFormData,
                             $approvalFieldMap,
@@ -1252,7 +1454,7 @@ class FormInstanceService
                         : $this->tryStartApproval(
                             $companyId,
                             (int) ($main['created_by'] ?? 0),
-                            $systemId,
+                            (int) ($main['system_id'] ?? $systemId), // jdy2-xb: own system (start)
                             (int) ($main['column_id'] ?? 0),
                             $mongoInstanceId,
                             $approvalFormData,
@@ -1288,14 +1490,121 @@ class FormInstanceService
                 ]
             );
 
+            $detail += $counter->warnings() + $counterGuard->notice(); // jdy2-counter
+            if ($draftIgnored) { // jdy2-auto: draft keep
+                $detail += \App\Jdy2\GuardedInstanceWrite::DRAFT_IGNORED;
+            }
+
+            // jdy2-base: field base —— 带了旧值的，把「这次存进去的样子」还给页面当下一次的旧值（服务端可能整理过）。
+            // 用自己写的，不用刚读回来的：读之前别人可能又改了，页面拿去当旧值就拦不住了
+            $saved = $base?->saved($jdy2Schema, $rootValues, $subformValues, $approverEdit ? (array) ($grant['hidden_field_ids'] ?? []) : []) ?? [];
+            if ($approverEdit) { // jdy2-xb: slim result —— 整单里有对审批人隐藏的字段
+                return \App\Jdy2\InstanceWritePolicy::approverResult($detail) + $saved + ($base?->given() ? \App\Jdy2\FieldBase::kept($jdy2Schema, $kept, (array) ($grant['hidden_field_ids'] ?? [])) : []);
+            }
+            if (array_key_exists('approval', $detail)) {
+                $detail['approval'] = \App\Jdy2\InstanceWritePolicy::withoutFlowData($detail['approval']);
+            }
+            foreach ($saved as $part => $values) {
+                $detail[$part] = array_replace((array) ($detail[$part] ?? []), $values);
+            }
+
             return $detail;
         } finally {
             DB::purge($conn);
         }
     }
 
+    /** jdy2-auto: guarded write —— 审批那边确实没有在办的（问不到不算） */
+    private function jdy2NoApprovalRunning(int $companyId, int $systemId, string $formInstanceId): bool
+    {
+        $state = $this->workflowRuntime->instanceState($companyId, $systemId, $formInstanceId);
+
+        return ($state['ok'] ?? false) === true && in_array($state['status'] ?? null, [null, 'revoked'], true);
+    }
+
+    /** jdy2-auto: guarded write —— 审批已经在办，单子就得是「已提交」：被退成草稿的改回来，只改状态；删掉的不动 */
+    private function jdy2KeepSubmitted(int $companyId, int $systemId, string $formInstanceId): void
+    {
+        $dbName = $this->connections->tenantMysqlDatabaseName($companyId);
+        for ($try = 0, $ok = false; $try < 5 && ! $ok; $try++) {
+            $now = $this->mongoWriter->findOneById($dbName, $this->instancesColl($systemId), $formInstanceId);
+            if (! in_array((string) ($now['status'] ?? ''), ['draft', 'submitted'], true)) {
+                return;
+            }
+            $ok = $now['status'] === 'submitted'
+                || \App\Jdy2\GuardedInstanceWrite::write($this->connections->buildMongoDsn(), $dbName, $this->instancesColl($systemId), $formInstanceId, $now, ['status' => 'submitted']);
+        }
+        if (! $ok) {
+            throw new \RuntimeException('单子一直在被修改，没能改回已提交');
+        }
+        DB::connection(TenantConnectionManager::MYSQL_CONNECTION)->table($this->indexTable($systemId))
+            ->where('mongo_instance_id', $formInstanceId)
+            ->where('status', 'draft')
+            ->update(['status' => 'submitted']);
+    }
+
+    /** jdy2-base: field base —— 单独改明细时，主单上那个记号的编号 */
+    private string $jdy2LinesToken = '';
+
     /**
-     * 软删除实例（status=deleted）；列表与详情不再返回。
+     * jdy2-base: field base —— 两个审批人同时改不同字段，两边都会存下来；先存的人可能后同步，把审批快照里别人刚改的又同步回旧值。
+     * 同步完再看一眼单子，变过就按最新的再同步一次。谁最后同步，谁负责看到最新的。
+     */
+    private function jdy2ResyncIfChanged(array $main, ?\App\Jdy2\FieldBase $base, array $sync, array $sent, int $companyId, int $definitionId, string $id, int $systemId, int $actorId, array $jdy2Schema, array $fieldSchema): array
+    {
+        for ($i = 0; $base !== null && $base->given() && $i < 5; $i++) {
+            $now = $this->getInstanceDetail($companyId, $definitionId, $id, $systemId);
+            if (($now['root_values'] ?? []) == ($sent['root_values'] ?? []) && ($now['subform_values'] ?? []) == ($sent['subform_values'] ?? [])) {
+                break;
+            }
+            [$root, $subforms] = [(array) ($now['root_values'] ?? []), (array) ($now['subform_values'] ?? [])];
+            $again = $this->workflowRuntime->syncFormData($companyId, $actorId, (int) ($main['system_id'] ?? $systemId), $id,
+                \App\Jdy2Formula\FormulaGate::syncData($companyId, $this->buildApprovalFormData($root, $subforms, $fieldSchema, true), $jdy2Schema, $root, $subforms), true);
+            if (($again['ok'] ?? false) !== true) {
+                throw new \RuntimeException(self::ERR_APPROVAL_SYNC_FAILED.'：'.(string) ($again['error'] ?? '未知原因'));
+            }
+            [$sync, $sent] = [$again, $now];
+        }
+
+        return $sync;
+    }
+
+    /** jdy2-counter: lines —— 单独改明细：$edit 拿到现有的明细行，返回改完以后的 */
+    private function jdy2LineCounter(int $companyId, array $ctx, string $mongoInstanceId, int $actorId, \Closure $edit): \App\Jdy2Counter\CounterOp
+    {
+        $counter = \App\Jdy2Counter\CounterOp::forChange($companyId, $ctx['conn'], $ctx['main'], $mongoInstanceId, $actorId, (string) ($ctx['main']['status'] ?? ''),
+            is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [],
+            function () use ($ctx, $edit): array {
+                $out = [];
+                foreach ($edit($this->mongoWriter->findLimitedSorted($ctx['dbName'], $ctx['linesColl'], ['instance_id' => $ctx['instanceOid']], ['subform_field_id' => 1, 'line_no' => 1],
+                    max(1, (int) config('forms.instance_list_max_lines', 20000)))) as $l) {
+                    $out[(string) ($l['subform_field_id'] ?? '')][] = (array) ($l['values'] ?? []);
+                }
+
+                return $out;
+            });
+        $counter->assertNoFormula(static fn (): array => \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($ctx['main']['system_id'] ?? 0), (int) ($ctx['main']['column_id'] ?? 0), []));
+
+        return $counter;
+    }
+
+    /** jdy2-auto: guarded write —— 改明细前确认主单还是检查时的样子（状态变了、内容变了都不行），顺带记下修改时刻 */
+    private function assertUnchangedForLines(array $ctx, string $dbName, string $mongoInstanceId, \App\Jdy2Counter\CounterOp $counter): null
+    {
+        $counter->hold(['table' => $ctx['indexTable'], 'id' => (int) $ctx['idx']->id, 'version' => false, 'status' => null, 'event' => false]); // jdy2-counter: lines
+        $root = is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [];
+        if (! \App\Jdy2\GuardedInstanceWrite::unchangedSinceSeen(request(), $mongoInstanceId, $ctx['main'], (string) ($ctx['main']['status'] ?? ''), $root)
+            || ! \App\Jdy2\GuardedInstanceWrite::write($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $ctx['main'], \App\Jdy2\FieldBase::rowMark($this->jdy2LinesToken = bin2hex(random_bytes(8))) + $counter->marks(), \App\Jdy2\FieldBase::rowWhere($ctx['main']) + $counter->where())) {
+            $counter->cancel(); // jdy2-counter: lines
+            throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+        }
+        \App\Jdy2\InstanceWriteState::bump($ctx['conn'], $ctx['indexTable'], $ctx['idx']); // jdy2-rowver: 正在整单保存的人抢不到版本，不会用旧明细盖掉这一行
+
+        return null;
+    }
+
+    /**
+     * 软删除一条实例（status=deleted），列表与详情不再返回。
      */
     public function deleteInstance(
         int $companyId,
@@ -1311,16 +1620,26 @@ class FormInstanceService
         $dbName = $ctx['dbName'];
 
         try {
-            $this->mongoWriter->updateById($dbName, $ctx['instancesColl'], $mongoInstanceId, [
-                'status' => self::STATUS_DELETED,
-            ]);
+            // jdy2-auto: guarded write —— 能不能删是看着刚才的状态和内容定的，变了就不删
+            $seenRoot = is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [];
+            \App\Jdy2Counter\CounterGuard::assertDeletable($companyId, $conn, (int) ($ctx['main']['system_id'] ?? 0), (int) ($ctx['main']['column_id'] ?? 0), $mongoInstanceId); // jdy2-counter: delete
+            // jdy2-counter: delete —— 删掉就全退；退完会超上限的在这里拦下
+            $counter = \App\Jdy2Counter\CounterOp::forChange($companyId, $conn, $ctx['main'], $mongoInstanceId, (int) request()->headers->get('X-User-Id', 0), self::STATUS_DELETED, $seenRoot, static fn (): array => [], 'delete');
+            if (! \App\Jdy2\GuardedInstanceWrite::unchangedSinceSeen(request(), $mongoInstanceId, $ctx['main'], self::STATUS_DELETED, $seenRoot)) {
+                throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+            }
+            $counter->hold(['table' => $ctx['indexTable'], 'id' => (int) $ctx['idx']->id, 'version' => false, 'status' => self::STATUS_DELETED, 'event' => false]);
+            if (! \App\Jdy2\GuardedInstanceWrite::write($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $ctx['main'], ['status' => self::STATUS_DELETED] + $counter->marks(), $counter->where())) {
+                $counter->cancel();
+                throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+            }
 
-            DB::connection($conn)->table($ctx['indexTable'])
+            $counter->settle(fn () => DB::connection($conn)->table($ctx['indexTable'])
                 ->where('id', (int) $ctx['idx']->id)
                 ->update([
                     'status' => self::STATUS_DELETED,
                     'updated_at' => now(),
-                ]);
+                ]));
         } finally {
             DB::purge($conn);
         }
@@ -1396,14 +1715,18 @@ class FormInstanceService
                 'instance_id' => $instanceOid,
                 'subform_field_id' => $subformFieldId,
             ];
-            $values = $this->prepareSubformLineValues($conn, $dbName, $systemId, $definitionId, $subformFieldId, $values);
-            $jdy2Schema = $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '')); // jdy2-xi: schema (line add)
+            $jdy2Schema = \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($ctx['main']['system_id'] ?? 0), (int) ($ctx['main']['column_id'] ?? 0), $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? ''))); // jdy2-xb: line checks (add)
+            $filter['subform_field_id'] = $subformFieldId = \App\Jdy2\InstanceWritePolicy::lineTarget($jdy2Schema, $subformFieldId, true);
+            $values = \App\Jdy2\SubformRows::line($companyId, $createdBy, $jdy2Schema, is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [], $subformFieldId, $values, null);
+            $values = $this->prepareSubformLineValues($conn, $dbName, $systemId, $definitionId, $subformFieldId, $values); // 长度、数字
             $values = \App\Jdy2Formula\FormulaGate::line($companyId, $jdy2Schema, is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [], $subformFieldId, $values, null, // jdy2-xi: formula check (line add)
                 ['system' => (int) ($ctx['main']['system_id'] ?? 0), 'column' => (int) ($ctx['main']['column_id'] ?? 0), 'user' => $createdBy, 'instance' => $mongoInstanceId]);
             if ((string) ($ctx['main']['status'] ?? '') !== 'draft') { // jdy2-g1: submit guard (line add)
                 \App\Jdy2\SubmitGuard::check($createdBy, $jdy2Schema, [], [$subformFieldId => [$values]], ['conn' => $conn, 'incoming_root' => []]);
             }
 
+            $counter = $this->jdy2LineCounter($companyId, $ctx, $mongoInstanceId, $createdBy, static fn (array $l): array => [...$l, ['subform_field_id' => $subformFieldId, 'values' => $values]]); // jdy2-counter: lines
+            $this->assertUnchangedForLines($ctx, $dbName, $mongoInstanceId, $counter); // jdy2-auto: guarded write
             $last = $this->mongoWriter->findPaged($dbName, $linesColl, $filter, ['line_no' => -1], 0, 1);
             $lineNo = isset($last[0]['line_no']) ? ((int) $last[0]['line_no']) + 1 : 1;
 
@@ -1415,9 +1738,10 @@ class FormInstanceService
                 'created_by' => $createdBy,
             ]);
 
-            DB::connection($conn)->table($ctx['indexTable'])
+            \App\Jdy2\FieldBase::linesDone($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $this->jdy2LinesToken); // jdy2-base: field base
+            $counter->settle(fn () => DB::connection($conn)->table($ctx['indexTable']) // jdy2-counter: lines
                 ->where('id', (int) $ctx['idx']->id)
-                ->update(['updated_at' => now()]);
+                ->update(['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]));
 
             return [
                 'mongo_line_id' => $mongoLineId,
@@ -1471,6 +1795,10 @@ class FormInstanceService
                 throw new \RuntimeException('subform line not found');
             }
 
+            $jdy2Schema = \App\Jdy2\InstanceWritePolicy::schema($companyId, (int) ($ctx['main']['system_id'] ?? 0), (int) ($ctx['main']['column_id'] ?? 0), $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? ''))); // jdy2-xb: line checks (update)
+            \App\Jdy2\InstanceWritePolicy::lineTarget($jdy2Schema, (string) ($line['subform_field_id'] ?? ''), false);
+            $values = \App\Jdy2\SubformRows::line($companyId, $actorId, $jdy2Schema, is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [],
+                (string) ($line['subform_field_id'] ?? ''), $values, is_array($line['values'] ?? null) ? $line['values'] : []);
             $values = $this->prepareSubformLineValues(
                 $conn,
                 $dbName,
@@ -1479,7 +1807,6 @@ class FormInstanceService
                 (string) ($line['subform_field_id'] ?? ''),
                 $values
             );
-            $jdy2Schema = $this->loadDefinitionFieldSchema($dbName, $systemId, (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '')); // jdy2-xi: schema (line update)
             $values = \App\Jdy2Formula\FormulaGate::line($companyId, $jdy2Schema, is_array($ctx['main']['root_values'] ?? null) ? $ctx['main']['root_values'] : [], (string) ($line['subform_field_id'] ?? ''), $values, is_array($line['values'] ?? null) ? $line['values'] : [], // jdy2-xi: formula check (line update)
                 ['system' => (int) ($ctx['main']['system_id'] ?? 0), 'column' => (int) ($ctx['main']['column_id'] ?? 0), 'user' => $actorId, 'instance' => $mongoInstanceId]);
             if ((string) ($ctx['main']['status'] ?? '') !== 'draft') { // jdy2-g1: submit guard (line update)
@@ -1487,13 +1814,17 @@ class FormInstanceService
                     'stored_subforms' => static fn (): array => [(string) ($line['subform_field_id'] ?? '') => [is_array($line['values'] ?? null) ? $line['values'] : []]]]);
             }
 
+            $counter = $this->jdy2LineCounter($companyId, $ctx, $mongoInstanceId, $actorId, static fn (array $l): array => array_map( // jdy2-counter: lines
+                static fn (array $x): array => (string) ($x['_id'] ?? '') === strtolower($mongoLineId) ? ['values' => $values] + $x : $x, $l));
             $this->mongoWriter->updateById($dbName, $linesColl, $mongoLineId, [
-                'values' => $values,
+                // jdy2-auto: guarded write —— 写之前先确认主单没变
+                'values' => $this->assertUnchangedForLines($ctx, $dbName, $mongoInstanceId, $counter) ?? $values,
             ]);
 
-            DB::connection($conn)->table($ctx['indexTable'])
+            \App\Jdy2\FieldBase::linesDone($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $this->jdy2LinesToken); // jdy2-base: field base
+            $counter->settle(fn () => DB::connection($conn)->table($ctx['indexTable']) // jdy2-counter: lines
                 ->where('id', (int) $ctx['idx']->id)
-                ->update(['updated_at' => now()]);
+                ->update(['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]));
 
             return [
                 'mongo_line_id' => $mongoLineId,
@@ -1539,11 +1870,15 @@ class FormInstanceService
                 throw new \RuntimeException('subform line not found');
             }
 
+            $counter = $this->jdy2LineCounter($companyId, $ctx, $mongoInstanceId, $actorId, static fn (array $l): array => array_values(array_filter( // jdy2-counter: lines
+                $l, static fn (array $x): bool => (string) ($x['_id'] ?? '') !== strtolower($mongoLineId))));
+            $this->assertUnchangedForLines($ctx, $dbName, $mongoInstanceId, $counter); // jdy2-auto: guarded write
             $this->mongoWriter->deleteById($dbName, $mongoLineId, $linesColl);
 
-            DB::connection($conn)->table($ctx['indexTable'])
+            \App\Jdy2\FieldBase::linesDone($this->connections->buildMongoDsn(), $dbName, $ctx['instancesColl'], $mongoInstanceId, $this->jdy2LinesToken); // jdy2-base: field base
+            $counter->settle(fn () => DB::connection($conn)->table($ctx['indexTable']) // jdy2-counter: lines
                 ->where('id', (int) $ctx['idx']->id)
-                ->update(['updated_at' => now()]);
+                ->update(['updated_at' => \App\Jdy2\GuardedInstanceWrite::nextUpdatedAt($conn)]));
         } finally {
             DB::purge($conn);
         }
@@ -1573,6 +1908,9 @@ class FormInstanceService
             throw new \InvalidArgumentException('mongo_instance_id must be a 24-char hex ObjectId');
         }
 
+        if ($requireMutate) { // jdy2-freeze: mutate —— 改、删、动明细都先到这里
+            \App\Release\CompanyFrozen::check($companyId);
+        }
         if ($access !== null) {
             if (! ($access['can_read'] ?? false)) {
                 throw new \RuntimeException('instance access denied');
@@ -1599,6 +1937,9 @@ class FormInstanceService
         $scopeSystemId = (int) ($def->system_id ?? 0);
         $scopeColumnId = (int) ($def->column_id ?? 0);
 
+        if ($requireMutate) { // jdy2-close: mutate —— 改、删、动明细都先到这里
+            \App\Support\Jdy2\SystemShut::assertWritable($conn, $scopeSystemId);
+        }
         $idxQuery = DB::connection($conn)->table($indexTable)
             ->where('system_id', $scopeSystemId)
             ->where('column_id', $scopeColumnId)
@@ -1689,7 +2030,7 @@ class FormInstanceService
      * 比对通过后用条件更新抢占版本，避免两个请求同时通过比对。
      * updated_at 只到秒，同一秒内的先后保存无法区分。
      */
-    private function claimInstanceVersion(string $conn, string $indexTable, object $idx, string $expectedUpdatedAt): void
+    private function claimInstanceVersion(string $conn, string $indexTable, object $idx, string $expectedUpdatedAt, bool $onlyCompare = false): void
     {
         try {
             $expected = Carbon::parse($expectedUpdatedAt)->getTimestamp();
@@ -1703,6 +2044,9 @@ class FormInstanceService
         }
         if (Carbon::parse((string) $current)->getTimestamp() !== $expected) {
             throw new \RuntimeException(self::ERR_INSTANCE_STALE);
+        }
+        if ($onlyCompare) { // jdy2-counter: claim —— 只比，不抢
+            return;
         }
 
         // jdy2-audit: Z-115 version claim —— 用整型 version 抢版本（updated_at 只到秒，同一秒内分不出先后）
@@ -1848,10 +2192,34 @@ class FormInstanceService
         }
 
         if ($grant['mode'] === self::EDIT_FREE) {
-            throw new \RuntimeException($denied->getMessage());
+            if (! $this->isOwnRevokedDraft($ctx, $companyId, $mongoInstanceId, $actorId)) { // jdy2-revoked: own draft
+                throw new \RuntimeException($denied->getMessage());
+            }
+            $grant['mode'] = self::EDIT_REVOKED;
         }
 
         return [$ctx, $grant];
+    }
+
+    /**
+     * jdy2-revoked: own draft —— 自己撤回的审批单，先存了一次草稿，还是自己的单。
+     *
+     * 存过草稿，状态就从「已提交」变成「草稿」，不再去问审批；只能新增、看不到数据的人就再也提交不了。
+     * 只在按数据范围查不到时才多问这一次；从没进过审批的草稿、别人撤回的、问不到结论的，一律不放行。
+     *
+     * @param  array{main: array<string, mixed>, conn: string}  $ctx
+     */
+    private function isOwnRevokedDraft(array $ctx, int $companyId, string $mongoInstanceId, int $actorId): bool
+    {
+        $main = $ctx['main'];
+        $systemId = (int) ($main['system_id'] ?? 0);
+        $columnId = (int) ($main['column_id'] ?? 0);
+        if ($actorId <= 0 || $columnId <= 0 || (string) ($main['status'] ?? '') !== 'draft' || ! $this->isFlowFormColumn($ctx['conn'], $systemId, $columnId)) {
+            return false;
+        }
+        $state = $this->workflowRuntime->instanceState($companyId, $systemId, $mongoInstanceId, $actorId);
+
+        return ($state['ok'] ?? false) === true && ($state['status'] ?? null) === 'revoked' && (int) ($state['initiator_id'] ?? 0) === $actorId;
     }
 
     private function ensureFlowFormEditable(
@@ -1901,9 +2269,12 @@ class FormInstanceService
         ?array $rootValues,
         ?array $subformValues,
         array $grant,
+        int $formSystemId = 0,
+        int $columnId = 0,
     ): array {
         $mongoObjectId = (string) ($this->resolveDefinitionMongoObjectId($conn, $systemId, $definitionId) ?? '');
-        $map = $this->buildFieldMap($this->loadDefinitionFieldSchema($dbName, $systemId, $mongoObjectId));
+        // jdy2-xb: 授权按最新版表单对应到字段，拿旧版表单来改不会对到别的字段上
+        $map = $this->buildFieldMap(\App\Jdy2\InstanceWritePolicy::schema($companyId, $formSystemId, $columnId, $this->loadDefinitionFieldSchema($dbName, $systemId, $mongoObjectId)));
         $codes = $map['codes'];
         $subforms = $map['subforms'];
 
@@ -1934,6 +2305,17 @@ class FormInstanceService
                 // 子表整体可编辑时，行的增删改都在授权内
                 if (! isset($subformsWithHidden[$fieldId])) {
                     $wholeSubforms[$fieldId] = true;
+                }
+            }
+        }
+
+        // jdy2-xb: 整张明细可编辑、里面又有隐藏列：看得见的列都能改（行不能增删），不能回成功却什么都没存
+        foreach (array_keys($subformsWithHidden) as $subformId) {
+            if (in_array((string) $subformId, array_map('strval', $grant['editable_field_ids']), true) && ! isset($columnCodes[$subformId])) {
+                foreach (array_keys($subforms, $subformId) as $columnId) {
+                    if (! in_array((string) $columnId, array_map('strval', $grant['hidden_field_ids']), true)) {
+                        $columnCodes[$subformId][] = trim((string) ($codes[$columnId] ?? '')) ?: (string) $columnId;
+                    }
                 }
             }
         }
@@ -1984,7 +2366,10 @@ class FormInstanceService
 
             $allowed = $columnCodes[$subformFieldId] ?? [];
             $base = is_array($stored[$subformFieldId] ?? null) ? array_values($stored[$subformFieldId]) : [];
-            if ($allowed === [] || $base === []) {
+            if ($allowed !== [] && count($rows) !== count($base)) { // jdy2-xb: approver row count
+                throw new \InvalidArgumentException('这张明细只能改已有的行，不能增加或删除行');
+            }
+            if ($allowed === [] || $base === []) { // 没授权的子表照旧不动
                 continue;
             }
 
@@ -2245,6 +2630,13 @@ class FormInstanceService
     {
         $failed = ($result['ok'] ?? true) === false || ! empty($result['skipped']);
         if (! $failed) {
+            // jdy2-auto: guarded write —— 审批发起成功了，单子却正好被另一次没发起成功的提交退成了草稿：改回来
+            try {
+                $this->jdy2KeepSubmitted($companyId, $systemId, $formInstanceId);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('forms.keep_submitted_failed', ['company_id' => $companyId, 'system_id' => $systemId, 'form_instance_id' => $formInstanceId, 'error' => $e->getMessage()]);
+            }
+
             return $result;
         }
 
@@ -2260,11 +2652,29 @@ class FormInstanceService
 
             $conn = TenantConnectionManager::MYSQL_CONNECTION;
             $dbName = $this->connections->tenantMysqlDatabaseName($companyId);
-            $this->mongoWriter->updateById($dbName, $this->instancesColl($systemId), $formInstanceId, ['status' => 'draft']);
+            // jdy2-auto: guarded write —— 只改状态，不碰内容。单子还是「已提交」、审批那边确实没有在办的才退；内容刚被别人改过，就重新看一遍两边再退
+            for ($try = 0, $back = false; $try < 5 && ! $back; $try++) {
+                $now = $this->mongoWriter->findOneById($dbName, $this->instancesColl($systemId), $formInstanceId);
+                if ((string) ($now['status'] ?? '') !== 'submitted' || ($try > 0 && ! $this->jdy2NoApprovalRunning($companyId, $systemId, $formInstanceId))) {
+                    return $result;
+                }
+                $back = \App\Jdy2\GuardedInstanceWrite::write($this->connections->buildMongoDsn(), $dbName, $this->instancesColl($systemId), $formInstanceId, $now, ['status' => 'draft']);
+            }
+            if (! $back) {
+                throw new \RuntimeException('单子一直在被修改，没能退回草稿');
+            }
             DB::connection($conn)->table($this->indexTable($systemId))
                 ->where('mongo_instance_id', $formInstanceId)
                 ->where('status', 'submitted')
                 ->update(['status' => 'draft', 'updated_at' => now()]);
+
+            // jdy2-auto: guarded write —— 退完再问一次：别人的那次提交正好在这中间发起成功了，就改回「已提交」
+            $state = $this->workflowRuntime->instanceState($companyId, $systemId, $formInstanceId);
+            if (($state['ok'] ?? false) === true && ! in_array($state['status'] ?? null, [null, 'revoked'], true)) {
+                $this->jdy2KeepSubmitted($companyId, $systemId, $formInstanceId);
+
+                return $result;
+            }
 
             $result['reverted_to_draft'] = true;
             $result['message'] = \App\Jdy2\ApprovalStartReason::draftMessage($result); // jdy2-p4: start reason

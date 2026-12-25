@@ -1,0 +1,20 @@
+{
+  "service": "workflow-service",
+  "format": 1,
+  "stores": [
+    {"kind": "mysql", "name": "sessions", "db": "jdy2_newcube_workflow", "none": "框架会话表，没有用到"},
+    {"kind": "mysql", "name": "users", "db": "jdy2_newcube_workflow", "none": "框架自带，没有用到"},
+    {"kind": "mysql", "name": "migrations", "db": "jdy2_newcube_workflow", "none": "建表记录"},
+    {"kind": "mysql", "name": "cache", "db": "jdy2_newcube_workflow", "none": "框架缓存"},
+    {"kind": "mysql", "name": "cache_locks", "db": "jdy2_newcube_workflow", "none": "框架缓存锁"},
+    {"kind": "mysql", "name": "failed_jobs", "db": "jdy2_newcube_workflow", "none": "框架失败任务"},
+    {"kind": "mysql", "name": "job_batches", "db": "jdy2_newcube_workflow", "none": "框架任务批次"},
+    {"kind": "mysql", "name": "jobs", "db": "jdy2_newcube_workflow", "none": "框架任务队列"},
+    {"kind": "mysql", "name": "password_reset_tokens", "db": "jdy2_newcube_workflow", "none": "框架自带，没有用到"},
+    {"kind": "mysql", "name": "system_{num}_approval_flows", "db": "jdy2_company_{company}", "company": "@db", "what": "审批流程", "export": {"do": true, "where": "流程设计/"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "system_{num}_approval_instances", "db": "jdy2_company_{company}", "company": "@db", "what": "审批单", "export": {"do": true, "where": "流程记录/"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "system_{num}_approval_node_runs", "db": "jdy2_company_{company}", "company": "@db", "what": "审批走过的步骤", "export": {"do": true, "where": "流程记录/"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "system_{num}_approval_tasks", "db": "jdy2_company_{company}", "company": "@db", "what": "审批待办", "export": {"do": true, "where": "流程记录/"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}},
+    {"kind": "mysql", "name": "system_{num}_approval_actions", "db": "jdy2_company_{company}", "company": "@db", "what": "审批意见和签字", "export": {"do": true, "where": "流程记录/"}, "company_purge": {"do": true}, "system_purge": {"do": true, "field": "@num"}, "backup": {"do": true, "where": "每日库备份"}}
+  ]
+}

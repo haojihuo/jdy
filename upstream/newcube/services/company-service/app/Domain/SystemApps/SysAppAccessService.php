@@ -250,7 +250,7 @@ class SysAppAccessService
 
         $level = $this->adminPerm->getPermissionLevel($companyId, $platformUserId);
         if ($level === IamUser::PERMISSION_SUPER_ADMIN) {
-            return $this->systemApps->list(null)->values()->all();
+            return \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::pick($this->systemApps->list(null), \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::designableState()); // jdy2-close: hide closed
         }
 
         /** @var IamUser|null $iam */
@@ -282,8 +282,7 @@ class SysAppAccessService
             ->whereIn('id', $appIds)
             ->orderBy('id')
             ->get()
-            ->values()
-            ->all();
+            ->pipe(static fn ($apps) => \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::pick($apps, \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::designableState())); // jdy2-close: hide closed ids
     }
 
     /**
@@ -298,7 +297,7 @@ class SysAppAccessService
 
         $ids = $this->adminPerm->effectiveBuildScopeSystemIds($companyId, $platformUserId);
         if ($ids === null) {
-            return $this->systemApps->list(null)->values()->all();
+            return \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::pick($this->systemApps->list(null), \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::designableState()); // jdy2-close: hide closed
         }
         if ($ids === []) {
             return [];
@@ -308,8 +307,7 @@ class SysAppAccessService
             ->whereIn('id', $ids)
             ->orderBy('id')
             ->get()
-            ->values()
-            ->all();
+            ->pipe(static fn ($apps) => \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::pick($apps, \App\Domain\SystemApps\Jdy2Close\SystemLifecycle::designableState())); // jdy2-close: hide closed ids
     }
 
     private function assertSystemAppExists(int $systemAppId): void

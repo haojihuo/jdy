@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MarketTodoBadge from '@/components/market-govern/market-todo-badge.vue'; // jdy2-mktadm
+
 interface Props {
   item: App.Global.Menu;
 }
@@ -28,6 +30,7 @@ const hasChildren = item.children && item.children.length > 0;
       <component :is="item.icon" />
     </ElIcon>
     <span class="ib-ellipsis">{{ item.label }}</span>
+    <MarketTodoBadge v-if="item.key === 'platform-manage_market-todo'" />
   </ElMenuItem>
 </template>
 

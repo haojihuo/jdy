@@ -4,6 +4,7 @@ namespace App\Docgen\Rules;
 
 use App\Docgen\Platform\CompanyClient;
 use App\Docgen\Platform\FormsClient;
+use App\Docgen\Notify\RuleNotifier;
 use App\Models\DgRule;
 
 /**
@@ -46,6 +47,7 @@ class RuleValidator
     public function __construct(
         private readonly CompanyClient $company,
         private readonly FormsClient $forms,
+        private readonly FixedTargets $fixed,
     ) {}
 
     /**
@@ -74,6 +76,9 @@ class RuleValidator
                     break;
                 }
             }
+        }
+        if (! RuleConfig::generates(is_array($input['config'] ?? null) ? $input['config'] : [])) {
+            return $this->notifyOnly($name, $ids, $input['config'], $adminUserId, $errors);
         }
         if (min($ids) <= 0) {
             $errors[] = '请选择来源表单和目标表单';
@@ -144,6 +149,17 @@ class RuleValidator
             array_merge(self::lookupTargets($config['lookups'] ?? null), self::aggregateTargets($config['merge'] ?? null)),
             ($config['submit_mode'] ?? 'submit') === 'draft',
         );
+        // 固定的人、固定的部门：去平台核实是本企业的、在职的；名称一起存下来给页面回显
+        foreach ($mappings as $i => $m) {
+            if (FixedTargets::handles($m['source']['kind'])) {
+                $was = collect(is_array($config['mappings'] ?? null) ? $config['mappings'] : [])->first(static fn ($r): bool => is_array($r) && trim((string) ($r['target'] ?? '')) === $m['target']);
+                $found = $this->fixed->resolve($m['source'] + ['names' => $was['source']['names'] ?? []], $dst->get($m['target']), $adminUserId);
+                if ($found['problem'] !== null) {
+                    $mapErrors[] = $found['problem'];
+                }
+                $mappings[$i]['source']['names'] = $found['names'];
+            }
+        }
         $errors = array_merge($errors, $lookupErrors, $subformErrors, $mergeErrors, $mapErrors);
         $warnings = array_merge($warnings, $mapWarnings, $mergeWarnings);
 
@@ -151,19 +167,15 @@ class RuleValidator
         $manual = (bool) ($config['manual']['enabled'] ?? true);
         $auto = (bool) ($config['auto']['enabled'] ?? false);
         $autoOn = (string) ($config['auto']['on'] ?? RuleConfig::ON_APPROVED);
-        if (! in_array($autoOn, [RuleConfig::ON_APPROVED, RuleConfig::ON_REJECTED], true)) {
-            $errors[] = '「什么时候自动生成」只能选流程通过时或流程被拒绝时';
+        if (! in_array($autoOn, [RuleConfig::ON_APPROVED, RuleConfig::ON_REJECTED, RuleConfig::ON_SUBMITTED], true)) {
+            $errors[] = '「什么时候自动生成」只能选流程通过时、流程被拒绝时，或表单提交后';
             $autoOn = RuleConfig::ON_APPROVED;
         }
         if (! $manual && ! $auto) {
             $errors[] = '「手工生成」和「自动生成」至少要开一个';
         }
         if ($auto) {
-            // 自动生成靠审批流程结束来触发，普通表单没有流程
-            $nodeType = $this->company->visibleColumns($adminUserId, $ids['source_system_id'])[$ids['source_column_id']]['node_type'] ?? '';
-            if ($nodeType !== 'flow_form') {
-                $errors[] = '自动生成是在审批流程结束时触发的，来源表单要是流程表单；普通表单请用手工生成';
-            }
+            $errors = array_merge($errors, $this->triggerProblem($adminUserId, $ids['source_system_id'], $ids['source_column_id'], $autoOn));
         }
 
         $actorMode = (string) ($config['actor']['mode'] ?? 'trigger');
@@ -210,6 +222,10 @@ class RuleValidator
         [$writebacks, $writebackErrors] = $this->writebacks($config['writebacks'] ?? null, $ids, $src, $dst, $adminUserId);
         $errors = array_merge($errors, $writebackErrors);
 
+        // 发通知：只和「表单提交后」一起用
+        [$notify, $notifyErrors] = $this->notify($config, $src, true);
+        $errors = array_merge($errors, $notifyErrors);
+
         $limit = (int) config('docgen.max_items_limit');
         $maxItems = (int) ($config['max_items'] ?? config('docgen.max_items_default'));
         if ($maxItems < 1 || $maxItems > $limit) {
@@ -253,8 +269,127 @@ class RuleValidator
                 'lock_target' => $lockTarget,
                 'require_target_create' => $requireTargetCreate,
                 'writebacks' => $writebacks,
-            ] + ($group ? ['merge' => $merge] : []),
+            ] + ($group ? ['merge' => $merge] : [])
+                // 只有「表单提交后」的规则才带这两项，审批触发和手工的规则存的内容和以前一样
+                + ($auto && $autoOn === RuleConfig::ON_SUBMITTED ? ['generate' => ['enabled' => true], 'notify' => $notify] : []),
         ], $errors, $warnings);
+    }
+
+    /**
+     * 触发时机和来源表单的类型对不对得上：流程表单靠审批结束触发，普通表单靠提交触发。
+     *
+     * @return list<string>
+     */
+    private function triggerProblem(int $adminUserId, int $systemId, int $columnId, string $on): array
+    {
+        $nodeType = $this->company->visibleColumns($adminUserId, $systemId)[$columnId]['node_type'] ?? '';
+        if ($on === RuleConfig::ON_SUBMITTED) {
+            return $nodeType === 'form' ? [] : ['「表单提交后」只能用在普通表单上；流程表单请选流程通过时或流程被拒绝时'];
+        }
+
+        return $nodeType === 'flow_form' ? [] : ['这个时机是在审批流程结束时触发的，来源表单要是流程表单；普通表单请选「表单提交后」或手工生成'];
+    }
+
+    /**
+     * 只发通知、不生成单据的规则：没有目标表单（目标的几个号都是 0）。
+     *
+     * @param  array<string, int>  $ids
+     * @param  array<string, mixed>  $config
+     * @param  list<string>  $errors
+     * @return array{attributes: array<string, mixed>, errors: list<string>, warnings: list<string>}
+     */
+    private function notifyOnly(string $name, array $ids, array $config, int $adminUserId, array $errors): array
+    {
+        if ($ids['source_system_id'] <= 0 || $ids['source_column_id'] <= 0) {
+            return $this->result([], [...$errors, '请选择来源表单'], []);
+        }
+        if ($ids['target_system_id'] !== 0 || $ids['target_column_id'] !== 0) {
+            $errors[] = '只发通知的规则没有目标表单；要生成单据请打开「生成单据」';
+        }
+        if (! RuleConfig::onSubmit($config)) {
+            $errors[] = '只发通知的规则要选「表单提交后」触发';
+        }
+        $def = $this->company->publishedDefinitionId($adminUserId, $ids['source_system_id'], $ids['source_column_id']);
+        if ($def === null) {
+            return $this->result([], [...$errors, '来源表单还没有发布，或者你没有它的设计权限'], []);
+        }
+        $schema = $this->forms->fieldSchema($adminUserId, $ids['source_system_id'], $def);
+        if ($schema === null) {
+            return $this->result([], [...$errors, '读不到表单定义，请稍后再试'], []);
+        }
+        $src = new FieldCatalog($schema);
+        $extras = $this->extras(['conditions' => $config['conditions'] ?? null], $src);
+        [$notify, $notifyErrors] = $this->notify($config, $src, false);
+        if (! $notify['enabled']) {
+            $notifyErrors[] = '「生成单据」和「发通知」至少要开一个';
+        }
+
+        return $this->result([
+            'name' => $name,
+            'source_system_id' => $ids['source_system_id'], 'source_column_id' => $ids['source_column_id'], 'source_definition_id' => $def,
+            'target_system_id' => 0, 'target_column_id' => 0, 'target_definition_id' => 0,
+            'split_mode' => DgRule::SPLIT_RECORD,
+            'source_subform_id' => null,
+            'config' => [
+                'mappings' => [], 'manual' => ['enabled' => false],
+                'auto' => ['enabled' => true, 'on' => RuleConfig::ON_SUBMITTED],
+                'conditions' => $extras['conditions'], 'require' => [], 'lock_target' => false, 'writebacks' => [],
+                'generate' => ['enabled' => false], 'notify' => $notify,
+            ],
+        ], array_merge($errors, $this->triggerProblem($adminUserId, $ids['source_system_id'], $ids['source_column_id'], RuleConfig::ON_SUBMITTED), $extras['errors'], $notifyErrors), []);
+    }
+
+    /**
+     * 发通知的设置。保存规则时查；表单重新发布以后执行前也查（Planner）。$checkUsers = false 时不去问指定的人还在不在（发的时候会自动略过）。
+     *
+     * @param  array<string, mixed>  $config
+     * @return array{0: array<string, mixed>, 1: list<string>}  [整理过的设置, 错误]
+     */
+    public function notify(array $config, FieldCatalog $src, bool $generates, bool $checkUsers = true): array
+    {
+        $notify = RuleConfig::notify($config);
+        if (! $notify['enabled']) {
+            return [$notify, []];
+        }
+        $errors = [];
+        if (! RuleConfig::onSubmit($config)) {
+            $errors[] = '「发通知」要和「表单提交后」一起用';
+        }
+        if ($notify['title'] === '' || mb_strlen($notify['title']) > 50) {
+            $errors[] = '通知标题必填，不超过 50 个字';
+        }
+        if ($notify['content'] === '' || mb_strlen($notify['content']) > 500) {
+            $errors[] = '通知内容必填，不超过 500 个字';
+        }
+        foreach (RuleNotifier::placeholders($notify['title'].$notify['content']) as $id) {
+            if (! $src->isRootData($id)) {
+                $errors[] = '通知里引用了一个不在来源表单主表里的字段';
+            }
+        }
+        $to = $notify['to'];
+        if ($to['users'] === [] && $to['roles'] === [] && $to['depts'] === [] && ! $to['submitter'] && $to['fields'] === []) {
+            $errors[] = '请选择通知发给谁';
+        }
+        if (count($to['users']) > 100 || count($to['depts']) > 20 || count($to['fields']) > 10) {
+            $errors[] = '收件人选得太多：指定的人最多 100 个、部门最多 20 个、成员字段最多 10 个';
+        } elseif ($checkUsers) {
+            foreach ($to['users'] as $userId) {
+                if (! $this->company->isMember($userId)) {
+                    $errors[] = '通知指定的人里有一个不是本企业的成员';
+                    break;
+                }
+            }
+        }
+        foreach ($to['fields'] as $id) {
+            if (! $src->isRootData($id) || ! in_array($src->get($id)['type'] ?? '', self::MEMBER, true)) {
+                $errors[] = '通知选的成员字段不在来源表单的主表里，或者不是成员字段';
+            }
+        }
+        if ($notify['link'] === 'target' && ! $generates) {
+            $errors[] = '不生成单据时，通知只能打开提交的那张单';
+        }
+
+        return [$notify, array_values(array_unique($errors))];
     }
 
     /**
@@ -518,7 +653,11 @@ class RuleValidator
                 }
                 $bad = false;
                 foreach (is_array($a['where'] ?? null) ? array_slice(array_values($a['where']), 0, 5) : [] as $w) {
-                    $colId = trim((string) (is_array($w) ? ($w['column'] ?? '') : ''));
+                    if (! is_array($w) || ! is_scalar($w['column'] ?? '') || ! is_scalar($w['op'] ?? '')) {
+                        $bad = true;
+                        break;
+                    }
+                    $colId = trim((string) ($w['column'] ?? ''));
                     $col = $dst->get($colId);
                     $op = (string) (is_array($w) ? ($w['op'] ?? '') : '');
                     $value = is_array($w) && is_scalar($w['value'] ?? null) && ! is_bool($w['value']) ? trim((string) $w['value']) : '';
@@ -563,7 +702,7 @@ class RuleValidator
     }
 
     /**
-     * 字段对应：目标字段 ← 来源主表字段 / 来源子表这一行的列 / 固定值 / 当前时间。
+     * 字段对应：目标字段 ← 来源主表字段 / 来源子表这一行的列 / 固定值 / 当前时间 / 固定的人和部门（这里只查写法，核实在 validate 和生成时做）。
      *
      * @param  list<string>  $covered  已经由「按规则表匹配」来填的目标字段 id：不能再配来源，也不算漏配
      * @return array{0: list<array<string, mixed>>, 1: list<string>, 2: list<string>}
@@ -676,7 +815,25 @@ class RuleValidator
 
                     continue;
                 }
-                $out[] = ['target' => $targetId, 'source' => ['kind' => 'now']];
+                $add = [];
+                foreach (['add_days' => [3650, '天'], 'add_months' => [120, '个月']] as $key => [$max, $unit]) {
+                    $n = $source[$key] ?? 0;
+                    if ((! is_int($n) && ! (is_string($n) && preg_match('/^-?\d{1,5}$/', $n))) || abs((int) $n) > $max) {
+                        $errors[] = "「{$target['label']}」生成时的时间往后加的{$unit}数，要填 -{$max} 到 {$max} 之间的整数";
+
+                        continue 2;
+                    }
+                    $add += (int) $n !== 0 ? [$key => (int) $n] : [];
+                }
+                $out[] = ['target' => $targetId, 'source' => ['kind' => 'now'] + $add];
+            } elseif (FixedTargets::handles($kind)) {
+                [$clean, $problem] = FixedTargets::shape($source, $target);
+                if ($clean === null) {
+                    $errors[] = (string) $problem;
+
+                    continue;
+                }
+                $out[] = ['target' => $targetId, 'source' => $clean];
             } elseif ($kind === 'days') {
                 // 两个日期差几天（to − from，只看日期不看时分）：比如「整改完成日期」比「整改期限」晚了几天
                 $fromId = trim((string) ($source['from'] ?? ''));
@@ -1171,6 +1328,11 @@ class RuleValidator
             if (! is_array($c)) {
                 continue;
             }
+            if (! is_scalar($c['field'] ?? '') || ! is_scalar($c['op'] ?? '')) {
+                $errors[] = "{$what}填得不对：字段和怎么比都要是一段文字";
+
+                continue;
+            }
             $fieldId = trim((string) ($c['field'] ?? ''));
             $op = (string) ($c['op'] ?? '');
             $field = $catalog->get($fieldId);
@@ -1486,6 +1648,64 @@ class RuleValidator
         }
 
         return false;
+    }
+
+    /**
+     * 保存、启用时提醒：这条规则和别的启用规则会不会互相触发（带条件的回头路是允许的，但条件写松了就会一直生成）。
+     * 只在圈上有「表单提交后」的规则时提醒：审批触发的回头路中间有人把关。
+     * rows = 其中有按明细行拆分的，启用前要管理员再确认一次。
+     *
+     * @param  array{name: string, source_column_id: int, target_column_id: int, split_mode: string, config: array<string, mixed>}  $mine
+     * @param  iterable<DgRule>  $enabledRules  本企业已启用的其它规则
+     * @return array{message: string, rows: bool}|null
+     */
+    public function loop(array $mine, iterable $enabledRules): ?array
+    {
+        if ($mine['target_column_id'] <= 0) {
+            return null;
+        }
+        $out = [];
+        foreach ($enabledRules as $rule) {
+            if ((int) $rule->target_column_id > 0) {
+                $out[(int) $rule->source_column_id][] = $rule;
+            }
+        }
+        // 从目标出发走回来源，记下一路经过的规则
+        $paths = [[$mine['target_column_id'], []]];
+        $visited = [];
+        $loop = null;
+        while ($paths !== []) {
+            [$node, $via] = array_shift($paths);
+            if ($node === $mine['source_column_id']) {
+                $loop = $via;
+                break;
+            }
+            if (isset($visited[$node])) {
+                continue;
+            }
+            $visited[$node] = true;
+            foreach ($out[$node] ?? [] as $rule) {
+                $paths[] = [(int) $rule->target_column_id, [...$via, $rule]];
+            }
+        }
+        if ($loop === null) {
+            return null;
+        }
+        $submit = RuleConfig::onSubmit($mine['config']);
+        $rows = $mine['split_mode'] === DgRule::SPLIT_ROW;
+        $names = [];
+        foreach ($loop as $rule) {
+            $submit = $submit || RuleConfig::onSubmit($rule->config);
+            $rows = $rows || $rule->split_mode === DgRule::SPLIT_ROW;
+            $names[] = '「'.$rule->name.'」';
+        }
+        if (! $submit) {
+            return null;
+        }
+
+        return ['rows' => $rows, 'message' => ($names === [] ? '这条规则生成的单据又会触发它自己' : '这条规则和'.implode('、', array_slice($names, 0, 5)).'会互相触发').'：只要条件一直满足，就会接着生成。'
+            .($rows ? '其中有按明细行一行生成一张的，数量会成倍增加。' : '')
+            .'系统最多连续执行 '.(int) config('docgen.submit_max_depth').' 层，同一张最初的单子最多生成 '.(int) config('docgen.submit_root_max_docs').' 张（手工批量或审批后生成的一批，合计最多 '.(int) config('docgen.submit_batch_root_max_docs').' 张），到了就停；请确认生成条件一定会停下来，启用前先试运行'];
     }
 
     /** @return array{attributes: array<string, mixed>, errors: list<string>, warnings: list<string>} */

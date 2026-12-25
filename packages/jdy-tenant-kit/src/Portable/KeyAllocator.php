@@ -17,6 +17,8 @@ final class KeyAllocator
     /** @var array<string, true> 已占用的业务键 */
     private array $taken = [];
 
+    private bool $ownById = false;
+
     /**
      * @param  array<string, string>  $previous  业务键 → 源逻辑键（上一版 keys.json；或安装后的 installedKeys）
      */
@@ -26,6 +28,15 @@ final class KeyAllocator
             $this->byLogical[(string) $logical] = (string) $biz;
             $this->taken[(string) $biz] = true;
         }
+    }
+
+    /**
+     * 没有映射的对象（升级时：客户自己建的）按真实编号发键，不按名字：每次升级都是同一个键，改名也不变。
+     * slug 里不会有「-」，所以和应用现在、以后的任何键都撞不上。
+     */
+    public function ownById(): void
+    {
+        $this->ownById = true;
     }
 
     /** 已有映射（沿用）或 null */
@@ -44,7 +55,7 @@ final class KeyAllocator
             return $this->byLogical[$logicalKey];
         }
         $sep = str_contains($prefix, ':') ? '/' : ':';
-        $base = $prefix.$sep.self::slug($name);
+        $base = $prefix.$sep.($this->ownById ? 'own-'.substr((string) strrchr(strtr($logicalKey, '/', ':'), ':'), 1) : self::slug($name));
         $key = $base;
         for ($i = 2; isset($this->taken[$key]); $i++) {
             $key = $base.'_'.$i;

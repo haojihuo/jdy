@@ -2,7 +2,8 @@
 import { computed, inject, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { extractSystemAppErrorMessage, isSystemAppAuthError } from '@/service/api/system-app';
+import { isSystemAppAuthError } from '@/service/api/system-app';
+import { showCounterWarnings, showSaveError } from '@/views/docgen/counter-errors';
 import FormRuntime from '@/views/form-designer/modules/runtime/form-runtime.vue';
 import type { RuntimeScope } from '@/views/form-designer/modules/runtime/context';
 import type { FormSchema, PersistedFieldSchema } from '@/views/form-designer/types/schema';
@@ -127,16 +128,17 @@ async function submitCreateOnly(): Promise<void> {
 
   submitting.value = true;
   try {
-    await createInstance({
+    const created = await createInstance({
       submit_mode: 'submit',
       root_values,
       subform_values,
     });
     ElMessage.success('提交成功');
+    showCounterWarnings(created);
     initCreateOnlyRuntimeModel();
   } catch (error) {
     if (handleApiAuthError(error)) return;
-    ElMessage.error(extractSystemAppErrorMessage(error));
+    if (showSaveError(error)) initCreateOnlyRuntimeModel();
   } finally {
     submitting.value = false;
   }

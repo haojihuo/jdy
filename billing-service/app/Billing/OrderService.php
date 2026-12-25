@@ -141,7 +141,7 @@ class OrderService
                 'UPGRADE' => '升级立即生效，到期日不变',
                 'DOWNGRADE' => '降级在本期到期后生效',
                 'RENEW' => '从原到期日顺延',
-                'PACK' => empty($b['expires_at']) ? null : '资源包有效期至 '.Carbon::parse($b['expires_at'])->timezone('Asia/Shanghai')->format('Y-m-d H:i'),
+                'PACK' => '资源包有效期至 '.($b['expires_at'] ?? ''),
                 default => null,
             },
             'quote_id' => $q->quote_no,
@@ -168,7 +168,9 @@ class OrderService
             $sku = $this->catalog->skuFor($code, strtoupper((string) $in['cycle']));
         }
         if ($sku === null || (int) $sku->status !== 1) {
-            throw BillingException::invalid('UNKNOWN_SKU', '没有这个价格（版本 / 周期）', ['sku_code' => $code]);
+            // 有这个套餐、只是停售了，和真的没有分开说
+            $off = $sku !== null || (isset($in['cycle']) && DB::table('skus')->where('edition_code', $code)->where('cycle', strtoupper((string) $in['cycle']))->exists());
+            throw BillingException::invalid('UNKNOWN_SKU', $off ? '这个套餐已经停售了，请刷新页面，重新选一个' : '没有这个价格（版本 / 周期）', ['sku_code' => $code]);
         }
 
         return $sku;
@@ -212,11 +214,9 @@ class OrderService
                     throw BillingException::conflict('USE_RENEW_OR_UPGRADE', '当前已是付费版本，请选择续费、升级或降级');
                 }
 
-                $start = $this->newStart($sub, $target);
-
                 return $base + ['list_cents' => $price, 'credit_cents' => 0, 'payable_cents' => $price, 'breakdown' => [
                     'from' => $current->code, 'to' => $target->code, 'unit_price_cents' => (int) $sku->price_cents, 'qty' => $qty,
-                    'starts_at' => $start->toIso8601String(), 'expires_at' => $start->copy()->addMonthsNoOverflow($months)->toIso8601String(),
+                    'starts_at' => now()->toIso8601String(), 'expires_at' => now()->addMonthsNoOverflow($months)->toIso8601String(),
                 ]];
 
             case 'RENEW':
@@ -318,7 +318,7 @@ class OrderService
         $code = strtoupper((string) ($in['sku_code'] ?? $in['pack_code'] ?? ''));
         $pack = $this->catalog->pack($code);
         if ($pack === null || (int) $pack->status !== 1) {
-            throw BillingException::invalid('UNKNOWN_PACK', '没有这个资源包', ['sku_code' => $code]);
+            throw BillingException::invalid('UNKNOWN_PACK', $pack === null ? '没有这个资源包' : '这个资源包已经停售了，请刷新页面，重新选一个', ['sku_code' => $code]);
         }
         if ((int) $current->rank < (int) $pack->min_edition_rank || $sub->is_trial || in_array($current->code, ['INTERNAL', 'SANDBOX'], true)) {
             throw BillingException::conflict('PACK_NOT_ALLOWED', '当前版本不能购买资源包，请先升级到基础版及以上', ['upgrade_to' => 'BASIC']);
@@ -584,36 +584,6 @@ class OrderService
         }
     }
 
-    /** 升级当期的月度额度（S13-3）：只有 prorated 才折；返回 null = 整月给 */
-    private function upgradeQuota(object $sub, object $target): ?string
-    {
-        $days = (int) ceil(now()->diffInSeconds(Carbon::parse($sub->expires_at), false) / 86400);
-        if (config('billing.upgrade_quota_mode') !== 'prorated' || $days >= 30) {
-            return null;
-        }
-        $old = EntitlementService::subQuotas($sub, $this->catalog->quotas((string) $sub->edition_code, (int) $sub->edition_version));
-        $q = [];
-        foreach ($this->catalog->quotas($target->code, (int) $target->version) as $k => $new) {
-            $from = (int) ($old[$k] ?? 0);
-            // 只折按月清零的用量类；不限量（-1）和没变多的不折
-            if ($this->catalog->meter((string) $k)?->type === 'FLOW' && (int) $new > $from && $from >= 0) {
-                $q[$k] = $from + intdiv(((int) $new - $from) * max(0, $days), 30);
-            }
-        }
-
-        return json_encode(['edition' => $target->code, 'until' => Carbon::parse($sub->expires_at)->getTimestamp(), 'days' => $days, 'quotas' => $q]);
-    }
-
-    /** 新购从哪天起算（S13-6）：默认付款当天；开了 from_expiry 时，宽限期内买同版本或更低版本从原到期日接着算 */
-    private function newStart(object $sub, object $target): Carbon
-    {
-        $current = $this->catalog->edition((string) $sub->edition_code);
-        $continue = config('billing.grace_new_mode') === 'from_expiry' && $sub->status === 'GRACE' && $sub->expires_at !== null
-            && ! $sub->is_trial && $current !== null && (int) $target->rank <= (int) $current->rank;
-
-        return $continue ? Carbon::parse($sub->expires_at) : now();
-    }
-
     private function fulfil(object $sub, object $order, int $userId): void
     {
         $grace = (int) config('billing.grace_days');
@@ -623,16 +593,15 @@ class OrderService
         switch ($order->type) {
             case 'NEW':
                 $edition = $this->catalog->editionOrFail((string) $order->edition_code);
-                $start = $this->newStart($sub, $edition);
-                $expires = $start->copy()->addMonthsNoOverflow($months);
+                $expires = now()->addMonthsNoOverflow($months);
                 $this->subscriptions->apply($sub, [
                     'edition_code' => $edition->code, 'edition_version' => (int) $edition->version, 'cycle' => $order->cycle,
-                    'status' => 'ACTIVE', 'is_trial' => false, 'started_at' => $start, 'expires_at' => $expires,
+                    'status' => 'ACTIVE', 'is_trial' => false, 'started_at' => now(), 'expires_at' => $expires,
                     'grace_ends_at' => $expires->copy()->addDays($grace), 'source' => 'ORDER', 'last_order_no' => $order->order_no,
                 ], 'ORDER_NEW', $order->order_no, $userId, null);
                 // 新买：之前的段（宽限期里的旧订阅等）作废，只记这一笔
                 $this->subscriptions->voidPeriods($cid, 'ORDER_NEW');
-                $this->subscriptions->addPeriod($cid, $order->order_no, $edition->code, $start, $expires, $paid);
+                $this->subscriptions->addPeriod($cid, $order->order_no, $edition->code, now(), $expires, $paid);
                 break;
             case 'RENEW':
                 $from = Carbon::parse($sub->expires_at);
@@ -651,7 +620,6 @@ class OrderService
                 $this->subscriptions->apply($sub, [
                     'edition_code' => $edition->code, 'edition_version' => (int) $edition->version,
                     'source' => 'ORDER', 'last_order_no' => $order->order_no,
-                    'upgrade_quota' => $this->upgradeQuota($sub, $edition),
                 ], 'ORDER_UPGRADE', $order->order_no, $userId, null);
                 // 旧版本的段价值已经折进这一单：作废旧段，新记一段 [现在, 到期]，价值 = 带过来的抵扣 + 升级实付
                 $this->subscriptions->voidPeriods($cid, 'ORDER_UPGRADE');
@@ -750,9 +718,6 @@ class OrderService
                 'paid_cash_cents' => (int) $o->paid_cash_cents,
                 'breakdown' => json_decode((string) $o->breakdown, true),
             ];
-            if (! PartnerOrderService::isPartnerType($o->type) && ! MarketOrderService::isMarketType($o->type)) {
-                $out['refunded_cents'] = (int) ($o->refunded_cents ?? 0); // S13-5：退到余额的现金
-            }
             if ((int) ($o->paid_typed_cents ?? 0) > 0) {
                 $out['paid_cents'] += (int) $o->paid_typed_cents;
                 $out['paid_typed_cents'] = (int) $o->paid_typed_cents;

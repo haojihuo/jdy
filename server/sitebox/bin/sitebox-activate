@@ -1,0 +1,261 @@
+#!/usr/bin/python3 -I
+"""官网机：切换。root 执行（systemd 在 next.json 变化时拉起）。不信任 next.json 的写法：逐个字段按格式核对后，
+由本程序自己生成 nginx 的映射和防火墙名单 → nginx -t → 平滑重载；哪一步不过就恢复原样，网站继续用旧的。
+  sitebox-activate            按 next.json 切换
+  sitebox-activate --force    内容没变也重新生成并切换一次（升级配置格式后用）
+  sitebox-activate --init     装机时用：生成「一个域名都没有、名单为空」的初始配置，不重载"""
+import grp, ipaddress, json, os, re, shutil, stat, subprocess, sys, time
+
+GEN = "/etc/sitebox/gen"
+NEXT = "/var/lib/sitebox/next.json"
+RES = "/var/lib/sitebox-activate"      # 只有 root 能写的目录：不放在收货员的目录里，免得被换成软链
+WWW = "/srv/sitebox/www"
+R_HOST = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
+R_TREE = re.compile(r"[0-9]{1,18}-[a-f0-9]{16}")
+R_KEY = re.compile(r"[A-Za-z0-9_-]{32,128}")
+R_PUB = re.compile(r"[a-z0-9]{20}")
+R_HDR = re.compile(r"X-[A-Za-z0-9-]{3,60}")
+DIGEST = re.compile(r"[a-f0-9]{64}")
+
+
+class Bad(Exception):
+    pass
+
+
+def need(ok, msg):
+    if not ok:
+        raise Bad(msg)
+
+
+def ports():
+    c = {}
+    with open("/etc/sitebox/sitebox.conf") as f:
+        for line in f:
+            k, sep, v = line.strip().partition("=")
+            if sep:
+                c[k] = v
+    out = [c.get("HTTP_PORT", "0"), c.get("HTTPS_PORT", "51101")]
+    need(all(re.fullmatch(r"[0-9]{1,5}", x) for x in out) and out != ["0", "0"], "端口写法不对")
+    return [None if x == "0" else x for x in out] + [c.get("SNI_STRICT", "0") != "0"]      # 端口写 0 = 不开
+
+
+def render(n):
+    """返回 (nginx / nft 片段, 转发员用的站点表, 提醒)。"""
+    warn, doms, nets4, nets6 = [], [], [], []
+    for k in ("key_header", "host_header"):
+        need(isinstance(n.get(k), str) and R_HDR.fullmatch(n[k]), "请求头名不对：" + k)
+    need(n.get("host_mode") in ("host", "header"), "host_mode 只能是 host 或 header")
+    for c in n["egress"]:
+        try:
+            net = ipaddress.ip_network(c, strict=False)
+        except (ValueError, TypeError):
+            raise Bad("回源 IP 名单里有不是 IP 的值")
+        # 名单里混进「所有地址」这种大网段等于没有名单：整份拒绝
+        need(isinstance(c, str) and net.prefixlen >= (24 if net.version == 4 else 48), "回源 IP 名单里的网段太大：%s" % net)
+        (nets4 if net.version == 4 else nets6).append(net)
+    nets4 = sorted(ipaddress.collapse_addresses(nets4))
+    nets6 = sorted(ipaddress.collapse_addresses(nets6))
+    if not nets4 and not nets6:
+        warn.append("回源 IP 名单是空的：现在拒绝所有访问")
+    seen, relay = set(), {}
+    for s in n["sites"]:
+        need(isinstance(s, dict), "站点条目不对")
+        sid = s.get("site")
+        need(isinstance(sid, int) and not isinstance(sid, bool) and 0 < sid < 10 ** 18, "站点编号不对")
+        need(s.get("state") in ("live", "maintenance", "closed"), "站点 %d 状态不对" % sid)
+        need(isinstance(s.get("pub"), str) and R_PUB.fullmatch(s["pub"]), "站点 %d 公开编号不对" % sid)
+        need(s.get("auth") in ("header_ip", "ip_only"), "站点 %d origin_auth 不对" % sid)
+        keys = s.get("keys") or []
+        need(isinstance(keys, list) and len(keys) <= 3 and all(isinstance(k, str) and R_KEY.fullmatch(k) for k in keys), "站点 %d 密钥写法不对" % sid)
+        if s["auth"] == "header_ip" and not keys:
+            warn.append("站点 %d 没有回源密钥：拒绝访问" % sid)
+        need(isinstance(s.get("fkey"), str) and DIGEST.fullmatch(s["fkey"]), "站点 %d 转发密钥不对" % sid)
+        tree = s.get("tree")
+        if s["state"] == "live":
+            need(isinstance(tree, str) and R_TREE.fullmatch(tree) and tree.split("-")[0] == str(sid), "站点 %d 目录名不对" % sid)
+            need(stat.S_ISDIR(os.lstat(WWW + "/" + tree).st_mode), "站点 %d 目录不存在" % sid)
+        need(isinstance(s.get("domains"), list), "站点 %d 域名不对" % sid)
+        mine = set()
+        for d in s["domains"]:
+            need(isinstance(d, list) and len(d) == 2 and isinstance(d[0], str) and R_HOST.fullmatch(d[0]), "站点 %d 域名写法不对" % sid)
+            need(d[0] not in seen, "域名重复：%s" % d[0])
+            seen.add(d[0])
+            mine.add(d[0])
+        for h, red in s["domains"]:
+            if red is not None and (red not in mine or red == h):     # 只能跳到同一个站点的另一个域名
+                warn.append("%s 要跳去的域名不在同一站点，不跳" % h)
+                red = None
+            doms.append((h, s, red))
+            if s["state"] == "live":
+                relay[h] = {"site": sid, "key": s["fkey"]}
+    live = [x for x in doms if x[1]["state"] == "live"]
+    lines = lambda it: "".join(it)
+    f = {}
+    f["cdn.geo"] = lines("%s 1;\n" % x for x in nets4 + nets6)
+    # 只有直接来连的是 CDN 时才采信它带来的访客地址
+    f["realip.conf"] = lines("set_real_ip_from %s;\n" % x for x in nets4 + nets6)
+    http, https, strict = ports()
+    v6 = os.path.exists("/proc/net/if_inet6")
+    listen = lambda p, x: ("listen %s%s;\n" % (p, x) + ("listen [::]:%s%s;\n" % (p, x) if v6 else "")) if p else ""
+    if n["host_mode"] == "host":
+        # 域名不认识：http 直接断开；https 不给证书、不握手。SNI_STRICT=0（默认；CDN 回源不一定带访客域名的 SNI）：先握手，再按 Host 断开
+        tls = "ssl_reject_handshake on;\n" if strict else "ssl_certificate /etc/sitebox/origin.crt;\nssl_certificate_key /etc/sitebox/origin.key;\nssl_protocols TLSv1.2 TLSv1.3;\nssl_session_tickets off;\n"
+        f["default.conf"] = "".join("server {\n%sserver_name _;\n%saccess_log off;\nreturn 444;\n}\n" % (listen(p, x + " default_server"), t)
+                                    for p, x, t in ((http, "", ""), (https, " ssl", tls)) if p)
+        f["names.conf"] = listen(http, "") + listen(https, " ssl") + (lines("server_name %s;\n" % x[0] for x in doms) or "server_name sitebox-none.invalid;\n")
+        f["host.conf"] = "map $host $sb_h { default $host; }\n"
+    else:
+        # CDN 不保留访客域名时：密钥对得上才认它写的那个请求头；其余照样断开
+        f["default.conf"] = ""
+        f["names.conf"] = listen(http, " default_server") + listen(https, " ssl default_server") + "server_name _;\n"
+        hh, kh = ("$http_" + n[k].lower().replace("-", "_") for k in ("host_header", "key_header"))
+        f["host.conf"] = 'map "%s:%s" $sb_h {\n    default $host;\n%s}\n' % (
+            hh, kh, lines('    "%s:%s" %s;\n' % (x[0], k, x[0]) for x in doms if x[1]["auth"] == "header_ip" for k in x[1]["keys"]))
+    f["key.conf"] = 'map "$sb_h:$http_%s" $sb_key_hit {\n    default 0;\n%s}\nmap $sb_h $sb_ip_only {\n    default 0;\n%s}\n' % (
+        n["key_header"].lower().replace("-", "_"),
+        lines('    "%s:%s" 1;\n' % (x[0], k) for x in doms if x[1]["auth"] == "header_ip" for k in x[1]["keys"]),
+        lines('    "%s" 1;\n' % x[0] for x in doms if x[1]["auth"] == "ip_only"))
+    f["known.map"] = lines('"%s" 1;\n' % x[0] for x in doms)
+    f["gate.map"] = lines('"0:%s" %s;\n' % (x[0], x[1]["state"]) for x in doms)
+    f["tree.map"] = lines('"%s" %s;\n' % (x[0], x[1]["tree"]) for x in live)
+    f["site.map"] = lines('"%s" %d;\n' % (x[0], x[1]["site"]) for x in doms)
+    f["api.map"] = lines('"%s:/site-api/v1/s/%s/leads" lead;\n"%s:/site-api/v1/s/%s/visit" visit;\n' % (x[0], x[1]["pub"], x[0], x[1]["pub"]) for x in live)
+    f["redirect.map"] = lines('"0:%s" %s;\n' % (x[0], x[2]) for x in live if x[2])
+    nft = "flush set inet sitebox cdn4\nflush set inet sitebox cdn6\n"
+    if nets4:
+        nft += "add element inet sitebox cdn4 { %s }\n" % ", ".join(map(str, nets4))
+    if nets6:
+        nft += "add element inet sitebox cdn6 { %s }\n" % ", ".join(map(str, nets6))
+    f["cdn.nft"] = nft
+    return f, relay, warn
+
+
+def write_relay(relay):
+    """转发员的站点表：只有 root 能写、转发员能读，nginx 读不到。"""
+    p = "/etc/sitebox/relay-sites.json"
+    with open(p + ".tmp", "w") as o:
+        os.fchmod(o.fileno(), 0o640)
+        os.fchown(o.fileno(), 0, grp.getgrnam("sitebox-relay").gr_gid)
+        json.dump(relay, o)
+    os.rename(p + ".tmp", p)
+
+
+def write_gen(files):
+    tmp = GEN + ".new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.mkdir(tmp, 0o700)
+    for name, body in files.items():
+        with open(tmp + "/" + name, "w") as o:
+            os.fchmod(o.fileno(), 0o600)
+            o.write(body)
+    old = GEN + ".old"
+    shutil.rmtree(old, ignore_errors=True)
+    if os.path.isdir(GEN):
+        os.rename(GEN, old)
+    os.rename(tmp, GEN)
+
+
+def restore():
+    if os.path.isdir(GEN + ".old"):
+        shutil.rmtree(GEN, ignore_errors=True)
+        os.rename(GEN + ".old", GEN)
+
+
+def run(*a, **k):
+    return subprocess.run(a, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60, **k)
+
+
+def result(**kw):
+    kw["at"] = int(time.time())
+    p = RES + "/result.json"
+    with open(p + ".tmp", "w") as o:
+        os.fchmod(o.fileno(), 0o644)
+        json.dump(kw, o, ensure_ascii=False)
+    os.rename(p + ".tmp", p)
+
+
+def read_next():
+    fd = os.open(NEXT, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd) as f:
+        need(stat.S_ISREG(os.fstat(fd).st_mode), "next.json 不是普通文件")
+        n = json.loads(f.read(32 << 20))
+    need(isinstance(n, dict), "next.json 格式不对")
+    return n
+
+
+def next_digest():
+    try:
+        return read_next().get("digest")
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, Bad):
+        return ""
+
+
+def done_digest():
+    try:
+        r = json.load(open(RES + "/result.json"))
+        return r.get("digest") if r.get("ok") else None
+    except (OSError, ValueError):
+        return None
+
+
+def main():
+    """切换期间又来了新的就接着切（systemd 的路径监视在服务运行时可能漏掉变化；另有定时器每 20 秒兜底）。"""
+    if sys.argv[1:] == ["--init"]:
+        return once()
+    rc = 0
+    for _ in range(5):
+        d = next_digest()
+        if d is None or (d == done_digest() and sys.argv[1:] != ["--force"]):
+            return rc
+        rc = once()
+        if rc or sys.argv[1:] == ["--force"]:
+            return rc
+    return rc
+
+
+def once():
+    if sys.argv[1:] == ["--init"]:
+        files, relay, _ = render({"key_header": "X-Sitebox-Unset", "host_header": "X-Sitebox-Unset", "host_mode": "host", "egress": [], "sites": []})
+        write_gen(files)
+        write_relay(relay)
+        return 0
+    try:
+        prev = json.load(open(RES + "/result.json"))
+    except (OSError, ValueError):
+        prev = {}
+    prev_digest = prev.get("digest") if prev.get("ok") else prev.get("prev")
+    digest = None
+    try:
+        n = read_next()
+        digest = n.get("digest")
+        need(isinstance(digest, str) and DIGEST.fullmatch(digest), "digest 不对")
+        need(isinstance(n.get("sites"), list) and isinstance(n.get("egress"), list), "缺 sites / egress")
+        files, relay, warn = render(n)
+        write_gen(files)
+        try:
+            r = run("/usr/sbin/nginx", "-t")
+            need(r.returncode == 0, "nginx 配置没过检查：" + r.stdout[-300:])
+            r = run("/usr/sbin/nft", "-f", GEN + "/cdn.nft")
+            need(r.returncode == 0, "防火墙名单没写进去：" + r.stdout[-300:])
+            r = run("/usr/bin/systemctl", "reload", "nginx")
+            need(r.returncode == 0, "nginx 重载失败：" + r.stdout[-300:])
+        except Exception:
+            restore()
+            run("/usr/sbin/nft", "-f", GEN + "/cdn.nft")
+            raise
+        write_relay(relay)
+        count = sum(len(s["domains"]) for s in n["sites"])
+        result(ok=True, digest=digest, seq=n.get("seq"), warnings=warn[:20], domains=count)
+        print("已切换到 %s：域名 %d 个" % (n.get("seq"), count))
+        return 0
+    except Exception as e:
+        msg = str(e) if isinstance(e, Bad) else "%s: %s" % (type(e).__name__, e)
+        result(ok=False, digest=digest if isinstance(digest, str) else None, prev=prev_digest, error=msg[:500])
+        print("没有切换，继续用原来的：" + msg)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

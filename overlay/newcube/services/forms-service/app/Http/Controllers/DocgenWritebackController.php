@@ -61,6 +61,9 @@ class DocgenWritebackController extends Controller
                 strtolower((string) $request->input('record_id')),
                 $set,
             );
+        } catch (\App\Jdy2Counter\CounterRejected $e) { // jdy2-counter: 不够扣、正在处理：带上原因，调用方照原来的失败处理
+            return $e->status() === 422 ? response()->json(['code' => 'DOCGEN_INVALID', 'reason' => 'value', 'message' => $e->getMessage()], 422)
+                : response()->json(['code' => 'DOCGEN_UNAVAILABLE', 'reason' => $e->reason, 'message' => $e->getMessage()], 503);
         } catch (DocgenWriteRejected $e) {
             return $e->reason === DocgenWriteRejected::NOT_FOUND
                 ? response()->json(['code' => 'DOCGEN_NOT_FOUND', 'reason' => $e->reason, 'message' => $e->getMessage()], 404)
@@ -108,6 +111,9 @@ class DocgenWritebackController extends Controller
                 (string) $request->input('key_code'),
                 $rows,
             );
+        } catch (\App\Jdy2Counter\CounterRejected $e) { // jdy2-counter: 不够扣、正在处理：带上原因，调用方照原来的失败处理
+            return $e->status() === 422 ? response()->json(['code' => 'DOCGEN_INVALID', 'reason' => 'value', 'message' => $e->getMessage()], 422)
+                : response()->json(['code' => 'DOCGEN_UNAVAILABLE', 'reason' => $e->reason, 'message' => $e->getMessage()], 503);
         } catch (DocgenWriteRejected $e) {
             return $e->reason === DocgenWriteRejected::NOT_FOUND
                 ? response()->json(['code' => 'DOCGEN_NOT_FOUND', 'reason' => $e->reason, 'message' => $e->getMessage()], 404)

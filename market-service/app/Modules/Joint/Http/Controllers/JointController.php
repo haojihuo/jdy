@@ -3,7 +3,9 @@
 namespace App\Modules\Joint\Http\Controllers;
 
 use App\Http\Middleware\MarketContext as Ctx;
+use App\Modules\Core\Services\DualReview;
 use App\Modules\Core\Services\Features;
+use App\Modules\Core\Services\NewPages;
 use App\Modules\Joint\Services\JointAgreements;
 use App\Support\Api;
 use App\Support\MarketException;
@@ -78,11 +80,21 @@ final class JointController extends Controller
         return Api::ok($this->svc->shape($this->svc->byNo($no)));
     }
 
+    /** 会让组合下架，影响参与的伙伴：两个人才能做（契约 61 §7），执行见 JointServiceProvider */
     public function adminTerminate(Request $r, string $no): JsonResponse
     {
         $in = $r->validate(['reason' => 'required|string|max:500']);
 
-        return Api::ok($this->svc->shape($this->svc->terminate($this->svc->byNo($no), '平台终止：'.$in['reason'], Ctx::userId($r))));
+        $ag = $this->svc->byNo($no);
+        if (! NewPages::live()) { // 旧页面看不懂「等批准」，会显示成已终止
+            return Api::ok($this->svc->shape($this->svc->terminate($ag, '平台终止：'.$in['reason'], Ctx::userId($r))));
+        }
+        if ($ag->status === 'TERMINATED') {
+            throw MarketException::stateConflict('TERMINATED', [], '这份协议已经终止了');
+        }
+        $id = app(DualReview::class)->request($r, 'JOINT_TERMINATE', 'joint', $no, ['product_id' => (int) $ag->bundle_product_id, 'agreement_no' => $no], $in['reason']);
+
+        return Api::ok(['review_id' => $id, 'status' => 'PENDING'], '已提交，等另一位平台管理员批准', 202);
     }
 
     /** 写开关：JOINT → joint_bundle，SOLUTION → solution_bundle（退出、拒绝、终止不拦，方便收尾） */

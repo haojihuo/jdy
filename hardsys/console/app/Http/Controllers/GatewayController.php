@@ -39,11 +39,17 @@ class GatewayController extends Controller
         if ($slug === null) {
             return $this->deny(404, 'bad path');
         }
+        // 判断归属、签名、转发必须是同一个地址：nginx 会把 .%2e 这类写法还原后再挑静态目录，这里却按原文认系统，
+        // 甲系统的人就能看到乙系统的原型（2026-12-24）。还原后会变样、或指向别的系统的，一律不收；收下的原样签名、原样转发。
+        $path = $this->plainPath($uri);
+        $picked = $request->header('X-HS-Slug');   // nginx 实际挑中的系统（它自己填，外面带来的会被盖掉）
+        if ($path === null || $this->slugFromUri($path) !== $slug || ($picked !== null && $picked !== $slug)) {
+            return $this->deny(403, 'ambiguous path');
+        }
         $system = HsSystem::query()->where('slug', $slug)->first();
         if ($system === null) {
             return $this->deny(404, 'no such system');
         }
-        $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
         if ($this->isProtoPath($path, $slug)) {
             // 设计级原型（第 3 批）：nginx alias 直出 workspaces/{slug}/proto/current 的静态文件，
             // 不要求系统已部署、没有上游也没有身份签名；只认会话 cookie（和真系统同一张，Path=/hs/{slug}）。
@@ -146,6 +152,27 @@ class GatewayController extends Controller
         $prefix = rtrim((string) config('hardsys.gateway.path_prefix'), '/');
         if (preg_match('#^'.preg_quote($prefix, '#').'/([a-z][a-z0-9-]{1,19})(/|$|\?)#', $uri, $m)) {
             return $m[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * 把地址反复解码到不再变化，返回还原后的路径（不含查询串）；中途出现能改变路径层次的写法就返回 null：
+     * 点段、双斜杠、反斜杠、分号、控制字符，以及编码过的 . / \ ;。中文、空格、文件名里的 % # 不受影响。
+     */
+    public function plainPath(string $uri): ?string
+    {
+        $path = explode('?', $uri, 2)[0];
+        for ($i = 0; $i < 10; $i++) {
+            if (preg_match('~[;\\\\\x00-\x1f\x7f]|//|/\.{1,2}(?:/|$)|%(?:2[ef]|3b|5c|[01][0-9a-f]|7f)~i', $path) === 1) {
+                return null;
+            }
+            $next = rawurldecode($path);
+            if ($next === $path) {
+                return $path;
+            }
+            $path = $next;
         }
 
         return null;

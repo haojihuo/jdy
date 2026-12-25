@@ -4,7 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Domain\Menus\MenuAssemblyService;
 use App\Http\Controllers\Api\V1\DataFactoryEngineController;
+use App\Support\Jdy2\GatewayIdentity;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -22,6 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class Jdy2DataFactoryGuard
 {
+    /** 本次请求的可搭建范围；Jdy2DataPlaneGuardServiceProvider 发往 datafactory-service 时变成 X-Jdy2-Design-Scope 头 */
+    public const SCOPE_ATTR = 'jdy2_df_scope';
+
     /** 只用于联调的接口：探针会在租户库建表写数，数据源 test 返回完整模型 */
     private const DEBUG_PATHS = ['tenant/self-crud-probe', 'data-sources/test'];
 
@@ -68,11 +73,11 @@ class Jdy2DataFactoryGuard
 
         // 3) 菜单权限
         $mode = (string) config('jdy2_dataplane.datafactory_menu_guard', 'enforce');
-        if ($mode === 'off' || $this->isMemberReadable($request, $normalized)) {
+        if ($this->isMemberReadable($request, $normalized)) {
             return $next($request);
         }
 
-        if (! $this->hasDataFactoryMenu($companyId, $userId)) {
+        if ($mode !== 'off' && ! $this->hasDataFactoryMenu($companyId, $userId)) {
             Log::warning('jdy2.datafactory_guard.menu_denied', [
                 'company_id' => $companyId,
                 'user_id' => $userId,
@@ -85,7 +90,80 @@ class Jdy2DataFactoryGuard
             }
         }
 
+        // 4) 可搭建范围（XL，RG-2）：在这里算，带给 datafactory-service 去核对（流、数据源属于哪个系统只有它知道）
+        if (config('jdy2_dataplane.datafactory_scope_guard', 'enforce') !== 'off') {
+            $scope = $this->designScope($request, $companyId, $userId);
+            if ($scope instanceof JsonResponse) {
+                return $scope;
+            }
+            $request->attributes->set(self::SCOPE_ATTR, $scope);
+            // 开关 MANAGE_NEED_MAINTAIN（缺省关）：改动和运行还要表单设计器的维护权限，和设计器保存一致（XL / R18 扫描）
+            if ($scope !== 'all' && (bool) config('jdy2_dataplane.manage_need_maintain', false) && $this->isChange($request, $normalized) && ! $this->hasMaintain($request, $companyId, $userId)) {
+                Log::warning('jdy2.datafactory_guard.maintain_denied', ['company_id' => $companyId, 'user_id' => $userId, 'method' => $request->method(), 'path' => $path]);
+
+                return response()->json(['message' => '没有维护权限，不能修改或运行数据工厂'], 403);
+            }
+        }
+
         return $next($request);
+    }
+
+    /** all = 企业超管；否则是系统编号清单。缓存 15 秒：设计器一个页面会连发十几个请求 */
+    private function designScope(Request $request, int $companyId, int $userId): string|JsonResponse
+    {
+        $key = 'jdy2:df-scope:'.$companyId.':'.$userId;
+        try {
+            $cached = Cache::get($key);
+            if (is_string($cached) && $cached !== '') {
+                return $cached;
+            }
+        } catch (\Throwable) {
+            // 缓存不可用就直接问
+        }
+        if (GatewayIdentity::isSuperAdmin($companyId, $userId)) {
+            $scope = 'all';
+        } else {
+            $ids = Jdy2FormsGuardSupport::designableAppIds($request);
+            if ($ids instanceof JsonResponse) {
+                return $ids;
+            }
+            $scope = $ids === [] ? '0' : implode(',', $ids);
+        }
+        try {
+            Cache::put($key, $scope, 15);
+        } catch (\Throwable) {
+        }
+
+        return $scope;
+    }
+
+    /** 除了读和「预览表单数据」以外都算改动：保存、改名、发布、复制、草稿、定时、运行、重跑、删除、导入、连接、建数据集 */
+    private function isChange(Request $request, string $path): bool
+    {
+        if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+            return false;
+        }
+
+        return preg_match('#^cube/menus/\d+/preview$#', $path) !== 1;
+    }
+
+    private function hasMaintain(Request $request, int $companyId, int $userId): bool
+    {
+        $key = 'jdy2:df-maintain:'.$companyId.':'.$userId;
+        try {
+            $cached = Cache::get($key);
+            if ($cached === 1 || $cached === 0) {
+                return $cached === 1;
+            }
+        } catch (\Throwable) {
+        }
+        $ok = Jdy2FormsGuardSupport::hasDesignerMaintain($request);
+        try {
+            Cache::put($key, $ok ? 1 : 0, 15);
+        } catch (\Throwable) {
+        }
+
+        return $ok;
     }
 
     /**

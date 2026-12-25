@@ -202,7 +202,8 @@
 					</view>
 					<view class="sys-text">
 						<text class="sys-name">{{ item.name }}</text>
-						<text class="sys-desc">{{ item.code ? `编码 ${item.code}` : '企业业务系统' }}</text>
+						<text v-if="systemTodos[item.id]" class="sys-desc sys-desc--todo">您有 {{ systemTodos[item.id] }} 件事要做</text>
+						<text v-else class="sys-desc">{{ item.code ? `编码 ${item.code}` : '企业业务系统' }}</text>
 					</view>
 					<text class="sys-arrow">{{ '>' }}</text>
 				</view>
@@ -305,6 +306,7 @@ import { fetchStudioSessions } from '@/api/ai.js'
 import { toFeedSession } from '@/utils/ai/studio.js'
 import { ensureAiAccess, useAiAccessStore } from '@/store/ai-access.js'
 import { getCachedAvatarUrl } from '@/utils/ui/avatar.js'
+import { todoCountsFor } from '@/utils/app/product-todos.js'
 import AppTabBar from '@/components/app-tab-bar/app-tab-bar.vue'
 
 const userStore = useUserStore()
@@ -473,7 +475,11 @@ onShow(async () => {
 		await app.refreshRuntimeGate({ showGraceModal: false }).catch(() => undefined)
 	}
 	syncApprovalBadges()
+	todoCountsFor(systemList.value).then((n) => { systemTodos.value = n })
 })
+
+/** 每个系统有几件要做的（只有开了产品首页的系统才有） */
+const systemTodos = ref({})
 
 const systemList = computed(() => systemStore.accessibleSystems || [])
 
@@ -1264,6 +1270,10 @@ const goScan = async () => {
 	font-size: 22rpx;
 	color: #94a3b8;
 	margin-top: 4rpx;
+}
+.sys-desc--todo {
+	color: #dc2626;
+	font-weight: 600;
 }
 
 .sys-arrow {

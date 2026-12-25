@@ -295,20 +295,22 @@ final class Verdict
                 $items[] = ['title' => mb_substr($clause, 0, 60), 'detail' => ''];
             }
         }
+        // E4：@ 了人却没设成审批人 / 抄送人的，照实说
+        $people = \App\Domain\Composer\MentionWishes::unmet(\App\Domain\Composer\Mentions::currentSession(), $instruction, $after);
         if ($items === []) {
-            return ['unmet' => [], 'verdict' => [], 'unsure' => [], 'promises' => []];
+            return ['unmet' => $people, 'verdict' => [], 'unsure' => [], 'promises' => []];
         }
         try {
             // 复测 F17：这里的条目是客户自己的原话（要求），不是方案卡的说明——照原话拆，不按操作收窄
             $promises = PromiseCheck::extract($items, $ops, $before, false);
             $checked = PromiseCheck::verify($promises, $before, $after, ['stage' => 'final', 'said' => $instruction]);
         } catch (\Throwable) {
-            return ['unmet' => [], 'verdict' => [], 'unsure' => [], 'promises' => []];
+            return ['unmet' => $people, 'verdict' => [], 'unsure' => [], 'promises' => []];
         }
         // 每一小句只认拆出了承诺的；没拆出的不算（不制造「假失败」）
         $titles = array_values(array_unique(array_map(static fn (array $p): string => (string) ($p['item'] ?? ''), $checked)));
         $verdict = self::items(array_map(static fn (string $t): array => ['title' => $t], $titles), $checked);
-        $unmet = [];
+        $unmet = $people;
         foreach ($verdict as $item => $v) {
             if ($v['status'] === self::UNMET && $v['why'] !== []) {
                 $unmet[] = '您说的「'.$item.'」没做到：'.implode('；', $v['why']).'。';

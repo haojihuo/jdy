@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1/internal/billing')->middleware(['billing.internal', 'throttle:billing-internal'])->group(function (): void {
     Route::get('/entitlements/{companyId}', [InternalController::class, 'entitlements'])->whereNumber('companyId');
     Route::post('/check', [InternalController::class, 'check']);
+    Route::post('/fit', [InternalController::class, 'fit']);
     Route::post('/reserve', [InternalController::class, 'reserve']);
     Route::post('/commit', [InternalController::class, 'commit']);
     Route::post('/release', [InternalController::class, 'release']);
@@ -271,3 +272,6 @@ require __DIR__.'/cost.php';
 
 // 开票（H5 2026-12-20）：企业端 /billing/invoice/* + 平台端 /billing/admin/invoice/*，规则全部在平台开票配置里
 require __DIR__.'/invoice.php';
+
+// AI 换角色试用：试用间登记成沙箱版、拆除后收回（product/88 §10.1），默认关
+require __DIR__.'/tryrun.php';

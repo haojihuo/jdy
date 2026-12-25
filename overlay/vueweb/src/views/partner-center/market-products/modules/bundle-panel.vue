@@ -55,7 +55,7 @@ import { leftText } from './seller-roles';
  *   同服务商组合（SAME_OWNER）：本伙伴在售商品 2~8 件；硬线——组合价 ≤ Σ 子项现价、折扣 ≤ 上限（默认 40%，K2）、≥ 底价；不叠促销。
  *   联合组合（JOINT，MS2，开关 joint_bundle）：发起方建草稿 → 各方管理员逐个同意 → 全部同意才能提审；Σ 分成 = 100%，
  *     每方分到的 ≥ 该方最低到手；任一方退出 → 组合暂停 14 天。
- *   参与平台策展（CURATED）：平台挑商品组合售卖，伙伴只在商品上开「允许参与」+ 底价；这里列出含我商品的策展组合。
+ *   参与平台组合（CURATED）：平台挑商品组合售卖，伙伴只在商品上开「允许参与」+ 底价；这里列出含我商品的平台组合。
  * 硬线最终以服务端 bundles/check 为准，前端只做即时提示。
  */
 defineOptions({ name: 'MarketBundlePanel' });
@@ -331,7 +331,7 @@ async function saveJoint() {
   }
 }
 
-// ---------------- 参与平台策展 ----------------
+// ---------------- 参与平台组合 ----------------
 
 const curLoading = ref(false);
 const curRows = ref<Record<string, any>[]>([]);
@@ -345,7 +345,7 @@ async function loadCurated() {
   } catch (e) {
     const f = isFeatureOff(e);
     if (f.off) curOff.value = f;
-    else handleSellerError(e, '策展组合加载失败');
+    else handleSellerError(e, '平台组合加载失败');
   } finally {
     curLoading.value = false;
   }
@@ -457,18 +457,18 @@ onMounted(loadOwn);
       </template>
     </ElTabPane>
 
-    <ElTabPane label="参与平台策展" name="curated">
-      <SellerFeatureOff v-if="curOff.off" :feature="featureName(curOff.feature) || '策展组合'" :not-ready="curOff.notReady" @retry="loadCurated" />
+    <ElTabPane label="参与平台组合" name="curated">
+      <SellerFeatureOff v-if="curOff.off" :feature="featureName(curOff.feature) || '平台组合'" :not-ready="curOff.notReady" @retry="loadCurated" />
       <template v-else>
         <ElAlert
           type="info"
           :closable="false"
           show-icon
           class="bd-tip"
-          title="在「在售与全部商品 → 更多 → 参与平台策展」里打开开关并设底价，平台即可把你的商品放进策展组合；分摊按子项标价比例，结算照常进你的结算单。"
+          title="在「在售与全部商品 → 更多 → 参与平台组合」里打开开关并设底价，平台即可把你的商品放进平台组合；分摊按子项标价比例，结算照常进你的结算单。"
         />
-        <ElTable v-loading="curLoading" :data="curRows" empty-text="还没有策展组合包含你的商品">
-          <ElTableColumn label="策展组合" min-width="200">
+        <ElTable v-loading="curLoading" :data="curRows" empty-text="还没有平台组合包含你的商品">
+          <ElTableColumn label="平台组合" min-width="200">
             <template #default="{ row }">
               <div class="bd-title">{{ row.title }}</div>
               <div class="ms-sub">{{ labelOf(BUNDLE_KINDS, row.bundle_kind ?? 'CURATED') }}</div>

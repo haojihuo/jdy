@@ -3,6 +3,8 @@
 namespace App\Market;
 
 use App\Market\Console\MarketEvents;
+use App\Market\Console\StoreFitReady;
+use App\Market\Console\UndoHeal;
 use App\Market\Http\RequireMarketToken;
 use App\Market\Ports\PortFactory;
 use App\Market\Services\DataExporter;
@@ -76,7 +78,7 @@ final class MarketServiceProvider extends ServiceProvider
         $lr->register('review', (int) ($lanes['review'] ?? config('installer_market.lanes.review', 1)), array_keys(self::REVIEW_KINDS), true);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([MarketEvents::class]);
+            $this->commands([MarketEvents::class, StoreFitReady::class, UndoHeal::class]);
         }
     }
 }

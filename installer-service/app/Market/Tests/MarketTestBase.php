@@ -66,6 +66,7 @@ abstract class MarketTestBase extends TestCase
         $this->tenants = new FakeTenants();
         $this->writers = new ScriptedWriters($this->tenants);
         $this->ports = new FakePorts();
+        $this->ports->tenants = $this->tenants;
         $this->market = new FakeMarket();
         $this->sandboxes = new FakeSandboxes();
         $this->sandboxes->registered[self::SBX] = true;
@@ -88,6 +89,8 @@ abstract class MarketTestBase extends TestCase
         $tdb = $this->tenants->db(self::TGT);
         $tdb->exec('CREATE TABLE org_dept (id INTEGER PRIMARY KEY, name TEXT, parent_id INTEGER, path TEXT, deleted_at TEXT)');
         $tdb->exec("INSERT INTO org_dept (id, name, parent_id, path) VALUES (501, '安环部', 0, '/501/'), (502, '生产部', 0, '/502/')");
+        $tdb->exec('CREATE TABLE iam_user (id INTEGER PRIMARY KEY, company_id INTEGER, user_id INTEGER, permission_level TEXT, employment_status INTEGER, deleted_at TEXT)');
+        $tdb->exec("INSERT INTO iam_user (id, company_id, user_id, permission_level, employment_status) VALUES (1, 22, 900, 'super_admin', 1), (2, 22, 4321, 'super_admin', 1), (3, 22, 4400, 'admin', 1)");
     }
 
     protected function tearDown(): void

@@ -35,6 +35,11 @@ final class TemplateRegistry
 
     private int $cachedGeneration = -1;
 
+    /** 证照上有法定代表人姓名等个人信息的模板：扩展中心总开关开着时标上，没同意外发个人信息就先不识别。平台改过版的也标 */
+    private const PERSONAL_DATA = ['biz_license'];
+
+    private bool $cachedOn = false;
+
     public static function bump(): void
     {
         self::$generation++;
@@ -89,9 +94,11 @@ final class TemplateRegistry
     /** @return array<string, array<string, mixed>> 生效模板（库 + JSON 兜底，去掉下架的），按 order 排序 */
     public function all(): array
     {
-        if ($this->cache !== null && $this->cachedGeneration === self::$generation) {
+        $on = (bool) config('extensions.enabled', false);
+        if ($this->cache !== null && $this->cachedGeneration === self::$generation && $this->cachedOn === $on) {
             return $this->cache;
         }
+        $this->cachedOn = $on;
         $this->cachedGeneration = self::$generation;
         $result = $this->builtin();
         foreach ($this->dbRows() as $row) {
@@ -111,6 +118,11 @@ final class TemplateRegistry
                 continue;
             }
             $result[$key] = $entry;
+        }
+        foreach ($on ? self::PERSONAL_DATA : [] as $key) {
+            if (isset($result[$key])) {
+                $result[$key]['definition']['personal_data'] = true;
+            }
         }
         uasort($result, static fn (array $a, array $b): int => $a['order'] <=> $b['order']);
 

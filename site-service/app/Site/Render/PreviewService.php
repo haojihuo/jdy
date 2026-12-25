@@ -14,7 +14,7 @@ class PreviewService
     {
         $token = bin2hex(random_bytes(32));
         $ttl = (int) config('site.preview_ttl', 600);
-        Cache::put('site:preview:'.$token, ['site_id' => $site->id, 'config' => $config], $ttl);
+        Cache::put('site:preview:'.$token, ['site_id' => (int) $site->id, 'company_id' => (int) $site->company_id, 'config' => $config], $ttl);   // site_id 0 = 还没开通时看 AI 方案
 
         return ['token' => $token, 'expires_at' => now()->addSeconds($ttl)->toIso8601String()];
     }

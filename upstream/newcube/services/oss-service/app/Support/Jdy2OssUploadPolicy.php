@@ -119,6 +119,7 @@ final class Jdy2OssUploadPolicy
         if ($quotaMb > 0 && $enterpriseId > 0) {
             // 回收站里的文件物理上还占着空间，一起算；已物理删除的行不在表里
             $used = (int) OssFile::query()->withTrashed()->where('enterprise_id', $enterpriseId)->sum('size');
+            $used = \App\Jdy2Billing\TrashedSystems::usedBytes($enterpriseId); // jdy2-close: used
             if ($used + $sizeBytes > $quotaMb * 1024 * 1024) {
                 Log::warning('jdy2.oss_upload.quota_'.($enforceQuota ? 'rejected' : 'would_reject'), $context + ['used_bytes' => $used, 'quota_mb' => $quotaMb]);
                 if ($enforceQuota) {

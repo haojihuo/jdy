@@ -39,14 +39,19 @@ class ImportController extends Controller
     {
         $model = $this->findSession($request, $session);
         \App\Domain\CubeBuild\BoundSession::assertFree((int) $model->company_id, (int) $model->id);
+        $alreadyRunning = $this->runs->importInFlight($model);
         $run = $this->runs->claim($model, $this->userId($request));
 
         return response()->json([
             'data' => [
                 'run' => $this->presenter->importRun($run),
                 'session' => $this->presenter->session($model->refresh()),
-                // 网关需要蓝图全文才能落库，这是唯一会下发完整蓝图的地方
-                'blueprint' => $this->blueprints->latest($model)->toArray(),
+                // 网关需要蓝图全文才能落库，这是唯一会下发完整蓝图的地方。
+                // 续传写的必须正好是这一趟绑定的那一版（见 ImportRunService::resumeFrom），不是此刻的最新
+                'blueprint' => ((int) $run->attempt > 1 ? $this->runBlueprint($model, $run) : null)
+                    ?? $this->blueprints->latest($model)->toArray(),
+                // 上一次点的还在跑：别再派一个任务
+                'already_running' => $alreadyRunning,
             ],
         ]);
     }

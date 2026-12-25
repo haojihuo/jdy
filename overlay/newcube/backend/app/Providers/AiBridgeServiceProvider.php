@@ -54,6 +54,7 @@ class AiBridgeServiceProvider extends ServiceProvider
         // 平台后台 M1：「平台管理」菜单分组（Jdy2PlatformMenuGrouper，booted 里插到所有平台菜单注入器外层）；放最后注册 = 最后启动
         $this->app->register(Jdy2AdminMenuServiceProvider::class);
         $this->app->register(Jdy2OpsConfigServiceProvider::class); // 平台后台 W4：/api/v1/ops/config/*、「系统设置」8 个只读页菜单
+        $this->app->register(Jdy2AmapServiceProvider::class); // 高德地图：/api/v1/amap/*、/api/v1/ops/config/amap*（安全密钥只在服务端）
         $this->app->register(Jdy2ConfigChangeServiceProvider::class); // 平台后台 Y5：/api/v1/ops/config-changes*、「配置变更单」菜单
         $this->app->register(Jdy2LaunchServiceProvider::class); // 上线准备（product/32 C1）：/api/v1/ops/launch*、「上线准备」菜单
         $this->app->register(Jdy2OpsServiceProvider::class); // 平台后台 Y1：ops.perm、/api/v1/ops/{me|2fa|staff|roles|…}、「员工与角色」菜单
@@ -64,6 +65,7 @@ class AiBridgeServiceProvider extends ServiceProvider
         $this->app->register(Jdy2WebsiteMenuServiceProvider::class); // 企业官网 S3：企业端「官网」菜单（f_website + 管理员；接口由 S1 WebsiteBridge 转发）
         $this->app->register(Jdy2WebsiteAdminServiceProvider::class); // 企业官网 S5：平台「企业官网」菜单（接口由 S1 WebsiteBridge 转发 website-admin/*）
         $this->app->register(Jdy2SiteMarketMenuServiceProvider::class); // 官网上架与分销 Q5：「官网 → 主题与区块市场」「伙伴中心 → 分销中心」「平台 → 分销报表」菜单
+        $this->app->register(Jdy2SiteDomainMenuServiceProvider::class); // 官网自有域名 D3：「官网 → 域名」菜单，JDY2_SITE_DOMAIN_MENU=true 才下发
         $this->app->register(Jdy2SiteDelegateServiceProvider::class); // 官网代建 Q3：/api/v1/website-delegate/{grant}/*、/api/v1/site-delegate/*（只认 SITE_DELEGATE_ENABLED）
         $this->app->register(Jdy2EnterpriseMenuServiceProvider::class); // 企业端左侧栏整理（2026-12-10）：隐藏官网、AI小工具进基础设置、改名、排序；必须最后注册
         $this->app->register(Jdy2AiAppMenuServiceProvider::class); // R1 AI 应用权限：按管理员权限配置去掉没权限的 AI / 问卷菜单（放 api 组最外层，所以排在整理器之后注册）

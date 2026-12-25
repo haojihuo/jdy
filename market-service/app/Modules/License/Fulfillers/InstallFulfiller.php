@@ -35,6 +35,11 @@ final class InstallFulfiller implements LineFulfiller
             ->whereIn('state', ['ACTIVE', 'TRIAL_FROZEN'])->orderByDesc('id')->first();
         // 上次已经转正、只是没走完（重试）：接着往下走，不能再发一份新授权
         $converted = DB::table('lic_licenses')->where('order_line_id', $line->id)->where('company_id', $order->company_id)->where('source_ref', '<>', 'ol:'.$order->order_no.':'.$line->line_no)->first();
+        // 付款后、开通前版本被召回又没有替代的：不发授权，走「开通失败」（可申请退款，48 小时自动退）。试用已经装好在用的照常转正
+        $own = $line->bundle_group === null ? ($converted ?? $trial) : null;
+        if ($own === null || ! DB::table('lic_installations')->where('license_id', $own->id)->where('state', 'ACTIVE')->exists()) {
+            app(\App\Modules\Catalog\Services\InstallGate::class)->assertLine($line);
+        }
         if (($converted !== null || $trial !== null) && $line->bundle_group === null) {
             $converted === null && DB::transaction(function () use ($trial, $isSub, $sku, $order, $line, $seats, $months, $expires) {
                 DB::table('lic_licenses')->where('id', $trial->id)->update(['type' => $isSub ? 'SUBSCRIPTION' : $sku['license_type'], 'sku_id' => $sku['id'], 'source' => 'ORDER',

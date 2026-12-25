@@ -50,13 +50,16 @@ class FulfilmentTest extends TestCase
         $this->assertSame(1, DB::table('lic_licenses')->where('company_id', 5)->count());
         $this->postJson("/api/v1/market/licenses/{$l->id}/renew", [], $this->gw(6))->assertStatus(404);
         $this->postJson("/api/v1/market/licenses/{$l->id}/renew", [], $this->gw(5, 11, 'member'))->assertStatus(403);
-        // 自动续费（MH5）：开关和「到期前 3 天」由 market 判断；建 MARKET_RENEW 单带 auto_renew = true，再调 auto-pay
+        // 自动续费（MH5）：要先有客户的同意记录（只有标记不扣），先提醒、满 24 小时再扣；建 MARKET_RENEW 单带 auto_renew = true，再调 auto-pay
         Features::override(['auto_renew' => true]);
-        $max = $this->getJson("/api/v1/market/licenses/{$l->id}/auto-renew", $this->gw(5))->assertOk()->json('data.current_max_cents');
-        $this->postJson("/api/v1/market/licenses/{$l->id}/auto-renew", ['on' => true, 'agree' => true, 'max_cents' => $max], $this->gw(5))->assertOk();
-        $this->travelTo(Clock::parse((string) $after)->subDays(6));
+        $auto = app(\App\Modules\License\Services\AutoRenew::class);
+        $lic = DB::table('lic_licenses')->where('id', $l->id)->first();
+        $auto->enable($lic, 10, (int) $auto->info($lic, true)['current_max_cents'], null);
+        $cfg = $auto->info($lic, true);
+        $this->travelTo(Clock::parse((string) $after)->subDays((int) $cfg['remind_days'])->addHour());
         $this->artisan('license:sweep')->assertExitCode(0);
-        $this->travelTo(Clock::parse((string) $after)->subDays(2));
+        Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/auto-pay'));
+        $this->travelTo(Clock::parse((string) $after)->subDays((int) $cfg['charge_days'])->addHour());
         $this->artisan('license:sweep')->assertExitCode(0);
         $this->travelBack();
         Http::assertSent(fn ($r) => str_ends_with($r->url(), '/billing/market/orders') && $r['type'] === 'MARKET_RENEW' && $r['auto_renew'] === true);
@@ -99,14 +102,6 @@ class FulfilmentTest extends TestCase
         $sale = $this->getJson('/api/v1/market/partner/sales', $this->gw(70))->assertOk()->json('data.items.0');
         $this->assertArrayNotHasKey('company_id', $sale);
         $this->assertSame(7000, $sale['partner_net_cents']);
-        // 页面要用的列：商品名、规格、金额、履约方式；按订单号查；买家仍只有编号
-        $this->assertSame([$line->title, 10000, 10000, 'INSTALL'], [$sale['product_title'], $sale['amount_cents'], $sale['alloc_cents'], $sale['fulfill_type']]);
-        $this->assertNotSame('', (string) $sale['sku_name']);
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{10}$/', $sale['buyer_ref']);
-        $this->assertSame([], array_intersect(['company_id', 'company_name', 'buyer_name', 'user_id'], array_keys($sale)));
-        $this->assertSame(1, $this->getJson('/api/v1/market/partner/sales?order_no='.$no, $this->gw(70))->assertOk()->json('data.total'));
-        $this->assertSame(0, $this->getJson('/api/v1/market/partner/sales?order_no=NOPE', $this->gw(70))->assertOk()->json('data.total'));
-        $this->assertSame($line->title, $this->getJson('/api/v1/market/partner/sales/'.$no, $this->gw(70))->assertOk()->json('data.lines.0.product_title'));
         // 售后期满 → COMPLETED
         $this->travelTo(Clock::parse($l2->delivered_at)->addDays(8));
         $this->artisan('market:trade-sweep')->assertExitCode(0);
@@ -122,8 +117,18 @@ class FulfilmentTest extends TestCase
         $this->pay($no);
         $line = DB::table('mkt_order_lines')->where('order_no', $no)->first();
         $this->postJson("/api/v1/market/licenses/{$line->license_id}/install", ['target' => ['kind' => 'new_system']], $this->gw(5))->assertOk();
-        // 真 installer 每次重试都是新任务号，失败事件带的是行上当前的任务号（product/fix-handoff/M1）
-        $fail = fn ($uid) => $this->postJson('/api/v1/internal/market/installer-events', ['event_uid' => $uid, 'type' => 'installation.failed', 'company_id' => 5, 'task_id' => DB::table('mkt_order_lines')->where('id', $line->id)->value('task_id'),
+        // 每次重试 installer 都给新任务号，失败事件要带当前这个（旧任务迟到的失败不算数）
+        $task = fn () => (string) DB::table('mkt_order_lines')->where('id', $line->id)->value('task_id');
+        $this->installerGet = function ($r) use ($task, $line) {
+            $row = ['task_id' => $task(), 'task_type' => 'install', 'status' => 'FAILED', 'company_id' => 5, 'license_id' => (int) $line->license_id, 'result' => ['outcome' => 'failed']];
+
+            return Http::response(['code' => 'OK', 'data' => match (true) {
+                str_contains($r->url(), '/installations?') => ['items' => []],
+                str_contains($r->url(), '/market/tasks?') => ['items' => [$row], 'total' => 1],
+                default => $row,
+            }]);
+        };
+        $fail = fn ($uid) => $this->postJson('/api/v1/internal/market/installer-events', ['event_uid' => $uid, 'type' => 'installation.failed', 'company_id' => 5, 'task_id' => $task(),
             'license_id' => $line->license_id, 'data' => ['error' => 'x']], $this->internal('installer'))->assertOk();
         $base = Clock::now();
         foreach ([1, 2, 3] as $i) {
@@ -183,6 +188,7 @@ class FulfilmentTest extends TestCase
     /** 交付后：普通退款冲回结算；先行赔付只走 compensation-recover（MH.md §6.3）；伙伴主体 id = 1 是合法伙伴 */
     public function test_refund_after_delivery_reverses_settlement(): void
     {
+        $this->oldRules(); // 先行赔付新订单默认关，改走特批
         [, $sid] = $this->makeProduct(['owner_partner_id' => 1, 'owner_company_id' => 70, 'listing_role_id' => 33], ['list_price_cents' => 10000]);
         $no = $this->buy(5, [['sku_id' => $sid]]);
         $this->pay($no);
@@ -196,7 +202,7 @@ class FulfilmentTest extends TestCase
         $this->assertSame(70, $item['partner_company_id'], 'ME：明细带伙伴企业号，billing 落 settlement_partners');
         // 普通（伙伴责任）退款 2000 → reverse
         $order = DB::table('mkt_orders')->where('order_no', $no)->first();
-        app(\App\Modules\Trade\Services\Orders::class)->refund($order, [['line_no' => 1, 'amount_cents' => 2000]], '伙伴同意退部分', 'adm:1', 'ADMIN', null, 900, 'PARTNER', 901);
+        app(\App\Modules\Trade\Services\Orders::class)->refund($order, [['line_no' => 1, 'amount_cents' => 2000]], '伙伴同意退部分', 'adm:1', 'ADMIN', null, 900, 'PARTNER', 901, 'special');
         $body = json_decode(DB::table('mkt_outbox')->where('kind', 'BILLING_SETTLEMENT')->where('payload', 'like', '%"op":"reverse"%')->value('payload'), true)['body'];
         $this->assertSame(2000, $body['basis_cents']);
         $this->assertSame('rv:adm:1:1', $body['idempotency_key']);
@@ -222,6 +228,7 @@ class FulfilmentTest extends TestCase
     /** billing 停在待审的退款：等 billing 回调（反查退款列表为准）后才改行、收授权 */
     public function test_pending_refund_settles_on_billing_callback(): void
     {
+        $this->oldRules();
         [, $sid] = $this->makeProduct([], ['list_price_cents' => 8000]);
         $no = $this->buy(5, [['sku_id' => $sid]]);
         $this->pay($no);

@@ -28,14 +28,14 @@ import { formatCents, formatDateTime } from '@/components/billing/billing-format
 import { SellerStatusTag, handleSellerError } from '@/components/market-seller';
 import type { StatusMeta } from '@/components/market-seller';
 import { closeAdminOrder, fetchAdminOrder, fetchAdminOrders, retryAdminInstall } from '@/service/api/market-admin';
-import DualPanel from './modules/dual-panel.vue';
+import { refreshTodoSummary } from '@/components/market-govern';
 import LicensePanel from './modules/license-panel.vue';
 import ServicePanel from './modules/service-panel.vue';
 
 /**
  * 平台管理 · 市场订单与授权（契约 §8 platform-manage_market-orders；后端 MA Trade / License / Core DualReview，MS2 Service）。
  *
- * 页签：订单 / 服务工单 / 授权 / 双人审核。
+ * 页签：订单 / 服务工单 / 授权；审批统一在「待我处理」。网址 ?sub= 指定页签。
  * - 订单字段照 MA Orders::shape（金额全是分）：list / discount / owned_deduct（凑单抵扣）/ coupon / pay / paid / refunded；
  *   详情另带 lines_full（含快照 id、分摊、结算模式）、logs、refunds；billing 单号可拿去「伙伴结算 → 退款审批」对照。
  * - 后端列表按 company_id / status / kind / order_no / owner_partner_id / product_id 精确过滤，日期区间走 from / to（MKI 补，含两端）。
@@ -45,7 +45,7 @@ import ServicePanel from './modules/service-panel.vue';
 defineOptions({ name: 'PlatformManageMarketOrders' });
 
 const route = useRoute();
-const tab = ref(String(route.query.tab ?? 'orders'));
+const tab = ref(String(route.query.sub ?? 'orders'));
 
 /** MA 订单状态（Trade/Services/Orders.php）；seller-dict 的 ORDER_STATUS 没覆盖到的在这里补 */
 const MA_ORDER_STATUS: Record<string, StatusMeta> = {
@@ -167,8 +167,6 @@ async function retryInstall(no: string, lineNo: number) {
   }
 }
 
-const dualRef = ref<InstanceType<typeof DualPanel>>();
-
 onMounted(() => {
   load();
   if (route.query.no) openDetail(String(route.query.no));
@@ -180,7 +178,7 @@ onMounted(() => {
     <div class="pp-head">
       <div>
         <h2>市场订单与授权</h2>
-        <p>订单查询与关单、服务工单监管、授权查询与补发 / 撤销。补发、撤销等资金与授权操作一律双人：一人发起，另一位平台管理员批准。</p>
+        <p>订单查询与关单、服务工单监管、授权查询与补发 / 撤销。补发、撤销授权由一人发起，另一位平台人员在「待我处理」批准后才生效。</p>
       </div>
     </div>
 
@@ -245,11 +243,7 @@ onMounted(() => {
           </div>
         </ElTabPane>
         <ElTabPane label="服务工单" name="services" lazy><ServicePanel /></ElTabPane>
-        <ElTabPane label="授权" name="licenses" lazy><LicensePanel @requested="dualRef?.load()" /></ElTabPane>
-        <ElTabPane label="双人审核" name="dual" lazy>
-          <!-- MKI：这里是全平台统一的双人队列（推广驳回退款、撮合切换等没有别的审批入口），不再限定类型 -->
-          <DualPanel ref="dualRef" />
-        </ElTabPane>
+        <ElTabPane label="授权" name="licenses" lazy><LicensePanel @requested="refreshTodoSummary" /></ElTabPane>
       </ElTabs>
     </div>
 

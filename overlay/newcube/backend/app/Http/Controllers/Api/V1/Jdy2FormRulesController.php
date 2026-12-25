@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Middleware\Jdy2FormsGuardSupport;
 use App\Services\SystemApps\DesignableSystemAuthorizer;
 use App\Support\Jdy2\GatewayIdentity;
 use App\Support\Jdy2\Jdy2LogSpool;
@@ -97,11 +96,6 @@ class Jdy2FormRulesController extends Controller
             // 试算锁定规则「企业超管不受限」时要知道当前人是不是超管
             $headers['X-Form-Is-Super-Admin'] = GatewayIdentity::isSuperAdmin($companyId, $userId) ? '1' : '0';
         }
-
-        // 「关联前置」要读另一张表的字段：那张表可能在别的系统里。把我能搭建哪些系统告诉 forms-service，
-        // 不在里面的它再按我对那张表的查看权限判（S05-08）
-        $designable = $method === 'PUT' || $method === 'DELETE' ? [] : Jdy2FormsGuardSupport::designableIds($request);
-        $headers['X-Jdy2-Designable'] = implode(',', $designable);
 
         $url = rtrim((string) config('atomic.forms_url'), '/').'/api/v1/forms/rules'.$suffix;
         $client = Http::timeout(20)->withHeaders($headers);

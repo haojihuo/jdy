@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
 import {
   ElAlert,
   ElButton,
@@ -24,7 +23,6 @@ import {
 import { formatCents, formatDateTime } from '@/components/billing/billing-format';
 import { AFTER_SALE_STATUS, SellerFeatureOff, SellerStatusTag, featureName, handleSellerError, isFeatureOff, labelOf, optionsOf } from '@/components/market-seller';
 import type { StatusMeta } from '@/components/market-seller';
-import { aftersaleText } from '@/components/market/market-dict';
 import { actPartnerAfterSale, fetchPartnerAfterSale, fetchPartnerAfterSales } from '@/service/api/market-partner';
 
 /**
@@ -36,12 +34,11 @@ import { actPartnerAfterSale, fetchPartnerAfterSale, fetchPartnerAfterSales } fr
 defineOptions({ name: 'MarketPartnerAfterSales' });
 
 const props = defineProps<{ canOperate: boolean }>();
-const route = useRoute();
 
 const m = (label: string, type: StatusMeta['type'], desc = ''): StatusMeta => ({ label, type, desc });
 const STATUS: Record<string, StatusMeta> = {
   ...AFTER_SALE_STATUS,
-  PARTNER_HANDLING: m('待我处理', 'warning', '请在截止时间前处理，超时视同同意'),
+  PARTNER_HANDLING: m('待我处理', 'warning', '请在截止时间前处理，超时转平台处理'),
   PARTNER_REJECTED: m('我已拒绝', 'danger', '买家 7 天内可申请平台介入'),
   PLATFORM_ARBITRATION: m('平台仲裁中', 'danger'),
   REFUND_REVIEW: m('待平台审核退款', 'warning', '退款需平台财务审核一次后才执行'),
@@ -50,10 +47,12 @@ const STATUS: Record<string, StatusMeta> = {
 const KINDS: Record<string, string> = {
   UNUSED_REFUND: '未安装退款',
   BUNDLE_PARTIAL: '组合部分退',
-  MANAGED_NO_REASON: '托管无理由退款',
+  MANAGED_NO_REASON: '平台持续更新的无理由退款',
   QUALITY: '质量问题',
   SUB_CANCEL: '订阅退订',
   INSTALL_FAILED: '安装失败',
+  UNAVAILABLE: '商品装不了',
+  REPAIR: '报修',
 };
 const ACTORS: Record<string, string> = { BUYER: '买家', PARTNER: '服务商', PLATFORM: '平台', SYSTEM: '系统' };
 
@@ -97,22 +96,6 @@ async function open(row: Api.MarketPartner.AfterSale) {
     detailLoading.value = false;
   }
 }
-
-/** 通知里的链接带 ?no=售后单号：直接打开那一张 */
-watch(
-  () => (route.path === '/partner-center/market-sales' ? String(route.query.no ?? '') : ''),
-  async (no) => {
-    if (!no) return;
-    try {
-      const hit = (await fetchPartnerAfterSales({ as_no: no, per_page: 1 })).items.find((i) => i.as_no === no);
-      if (hit) open(hit);
-      else ElMessage.warning(`没有找到售后单 ${no}`);
-    } catch (e) {
-      if (!isFeatureOff(e).off) handleSellerError(e, '售后详情加载失败');
-    }
-  },
-  { immediate: true },
-);
 
 // —— 处理 ——
 const actDialog = ref(false);
@@ -170,7 +153,7 @@ onMounted(load);
       :closable="false"
       show-icon
       class="as-tip"
-      title="同意退款后，退款要平台财务审核一次才执行；已安装的买断商品只接受质量问题售后；组合只能退未安装的子项。"
+      title="装成功的应用不支持退款，客户有问题会来报修，请在 48 小时内处理，超时转平台处理。退款都要平台财务审核一次才执行。"
     />
     <div class="ms-toolbar">
       <ElSelect v-model="status" placeholder="全部状态" clearable @change="(page = 1), load()">
@@ -188,7 +171,7 @@ onMounted(load);
         <template #default="{ row }">{{ labelOf(KINDS, row.kind) }}</template>
       </ElTableColumn>
       <ElTableColumn label="申请金额" width="110" align="right">
-        <template #default="{ row }">{{ formatCents(row.request_cents ?? row.amount_cents) }}</template>
+        <template #default="{ row }">{{ row.kind === 'REPAIR' ? '—' : formatCents(row.request_cents ?? row.amount_cents) }}</template>
       </ElTableColumn>
       <ElTableColumn label="状态" width="140">
         <template #default="{ row }"><SellerStatusTag :map="STATUS" :value="row.status" /></template>
@@ -230,8 +213,8 @@ onMounted(load);
         </ElDescriptions>
 
         <div v-if="current.status === 'PARTNER_HANDLING' && props.canOperate" class="pp-actions">
-          <ElButton type="primary" @click="openAct('agree')">同意退款</ElButton>
-          <ElButton type="warning" plain @click="openAct('repair')">承诺修复</ElButton>
+          <ElButton v-if="current.kind !== 'REPAIR'" type="primary" @click="openAct('agree')">同意退款</ElButton>
+          <ElButton :type="current.kind === 'REPAIR' ? 'primary' : 'warning'" :plain="current.kind !== 'REPAIR'" @click="openAct('repair')">承诺修复</ElButton>
           <ElButton type="danger" plain @click="openAct('reject')">不同意</ElButton>
         </div>
 
@@ -240,7 +223,7 @@ onMounted(load);
           <ElTimelineItem v-for="(l, i) in logs" :key="i" :timestamp="formatDateTime(l.created_at)" placement="top">
             <b>{{ labelOf(ACTORS, l.actor) }}</b>
             {{ l.from ? `${STATUS[l.from]?.label ?? l.from} → ` : '' }}{{ STATUS[l.to]?.label ?? l.to }}
-            <div v-if="l.note" class="ms-sub">{{ aftersaleText(l.note) }}</div>
+            <div v-if="l.note" class="ms-sub">{{ l.note }}</div>
           </ElTimelineItem>
         </ElTimeline>
         <ElEmpty v-else description="暂无记录" :image-size="48" />
@@ -248,7 +231,7 @@ onMounted(load);
     </ElDrawer>
 
     <ElDialog v-model="actDialog" :title="ACT_TITLE[act]" width="500px">
-      <ElAlert v-if="act === 'agree'" type="info" :closable="false" show-icon title="同意后进入「待平台审核退款」，审核通过后按原路退给买家，并冲回对应的待结算货款。" />
+      <ElAlert v-if="act === 'agree'" type="info" :closable="false" show-icon title="同意后进入「待平台审核退款」，审核通过后退到买家的企业余额，并冲回对应的待结算货款。" />
       <ElAlert v-if="act === 'reject'" type="warning" :closable="false" show-icon title="拒绝必须写明原因并给出凭证；买家可在 7 天内申请平台介入。" />
       <ElForm label-width="80px" class="as-form">
         <ElFormItem :label="act === 'repair' ? '修复方案' : '说明'" :required="act !== 'agree'">

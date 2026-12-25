@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Docgen\Merge\FollowRunner;
+use App\Docgen\Platform\BuildGate;
 use App\Docgen\Platform\CompanyClient;
 use App\Docgen\Platform\FormsClient;
+use App\Docgen\Platform\TableGate;
 use App\Docgen\Rules\FieldCatalog;
 use App\Docgen\Rules\RuleConfig;
 use App\Models\DgFollow;
 use App\Models\DgLink;
 use App\Models\DgRule;
-use App\Docgen\Platform\BuildGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,6 +30,7 @@ class FollowsController extends Controller
         private readonly FormsClient $forms,
         private readonly FollowRunner $runner,
         private readonly BuildGate $gate,
+        private readonly TableGate $tables,
     ) {}
 
     public function index(Request $request, int $id): JsonResponse
@@ -37,7 +39,11 @@ class FollowsController extends Controller
             return $deny;
         }
         $rule = DgRule::query()->find($id);
-        if ($rule === null) {
+        $see = $this->tables->see($request, TableGate::ofRule($rule));
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
+        if ($rule === null || $see === TableGate::NONE) {
             return response()->json(['code' => 'DOCGEN_RULE_NOT_FOUND', 'message' => '规则不存在'], 404);
         }
         $limit = min(100, max(1, (int) $request->query('limit', 30)));
@@ -57,7 +63,7 @@ class FollowsController extends Controller
                 'follow_enabled' => (bool) ($merge['follow']['enabled'] ?? false),
             ],
             'failed_count' => DgFollow::query()->where('rule_id', $rule->id)->where('status', DgFollow::STATUS_FAILED)->count(),
-            'items' => $query->limit($limit)->get()->map(static fn (DgFollow $f): array => [
+            'items' => $query->limit($limit)->get()->map(fn (DgFollow $f): array => $this->shown($request, $rule, $f) + [
                 'id' => (int) $f->id,
                 'origin' => (string) $f->origin,
                 'status' => (string) $f->status,
@@ -69,6 +75,7 @@ class FollowsController extends Controller
                 // 更新了什么：{rows: [{record_id, title, state, changed: [列名]}], totals: [{label, value}]}
                 'result' => is_array($f->result) ? $f->result : null,
                 'can_retry' => $f->status === DgFollow::STATUS_FAILED,
+                'hidden' => false,
             ])->values(),
         ]);
     }
@@ -80,11 +87,16 @@ class FollowsController extends Controller
             return $deny;
         }
         $follow = DgFollow::query()->find($id);
-        if ($follow === null) {
+        $rule = $follow === null ? null : DgRule::withTrashed()->find($follow->rule_id);
+        $see = $follow === null ? TableGate::NONE : $this->tables->see($request, [[(int) $follow->dst_system_id, (int) $follow->dst_column_id], ...TableGate::ofRule($rule)]);
+        if ($see === TableGate::DOWN) {
+            return TableGate::unavailable();
+        }
+        // 牵涉到的表有一张没有设计权限，就当没有这一条（不说有没有）
+        if ($follow === null || $see !== TableGate::ALL || ($rule === null && $request->attributes->get('level') !== 'super_admin')) {
             return response()->json(['code' => 'DOCGEN_FOLLOW_NOT_FOUND', 'message' => '这条记录不存在'], 404);
         }
-        // XL：重试是改动，和改规则同一个口径（维护权限 + 牵涉的系统都在搭建范围里）
-        $rule = DgRule::withTrashed()->find($follow->rule_id);
+        // XL：重试是改动，规则牵涉的系统都要在搭建范围里
         if ($deny = $this->gate->deny($request, $rule === null ? [PHP_INT_MAX] : BuildGate::ofRule($rule), '重试跟随更新')) {
             return $deny;
         }
@@ -185,6 +197,18 @@ class FollowsController extends Controller
         $blocked = $this->runner->blocked($merge, new FieldCatalog($schema), $root);
 
         return $blocked !== null ? $out(false, $blocked) : $out(true, '');
+    }
+
+    /**
+     * 有一张表他没有设计权限（或者一时核对不了）：只留「有这么一条、成没成、什么时候」，内容隐去，也不给重试。
+     *
+     * @return array<string, mixed>
+     */
+    private function shown(Request $request, DgRule $rule, DgFollow $f): array
+    {
+        return $this->tables->see($request, [[(int) $f->dst_system_id, (int) $f->dst_column_id], ...TableGate::ofRule($rule)]) === TableGate::ALL ? [] : [
+            'reason' => TableGate::HIDDEN, 'record_id' => '', 'record_title' => '', 'result' => null, 'can_retry' => false, 'hidden' => true,
+        ];
     }
 
     private function denyUnlessAdmin(Request $request): ?JsonResponse

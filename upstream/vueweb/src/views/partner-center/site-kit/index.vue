@@ -140,7 +140,7 @@ onMounted(load);
         <template #header>
           <div class="hd">
             <div>
-              <b>素材工具</b>
+              <b>官网素材制作</b>
               <span class="sub">在线制作官网主题和区块，检查、预览后提交到应用市场上架</span>
             </div>
             <div>

@@ -20,7 +20,7 @@ final class LaunchController
 
     public function index(): JsonResponse
     {
-        return Api::ok(['items' => [$this->launch->present('MAIL'), $this->launch->reviewers(), $this->launch->agreements(), $this->launch->present(LaunchService::TEST_COMPANY)], 'admins' => $this->launch->platformAdmins()]);
+        return Api::ok(['items' => [$this->launch->present('MAIL'), $this->launch->reviewers(), $this->launch->present(LaunchService::TEST_COMPANY)], 'admins' => $this->launch->platformAdmins()]);
     }
 
     public function save(Request $request, string $item): JsonResponse

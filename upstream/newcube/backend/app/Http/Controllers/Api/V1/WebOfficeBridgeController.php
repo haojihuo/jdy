@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
@@ -20,7 +21,7 @@ class WebOfficeBridgeController extends Controller
 {
     private const TIMEOUT = 120;
 
-    public function proxy(Request $request, ?string $path = null): Response
+    public function proxy(Request $request, ?string $path = null): Response|JsonResponse
     {
         // FD3 安全：路径里不许有 ..、反斜杠、% 或控制字符（防止拼到上游的 /api/v1/internal/* 上，网关会自动带内部口令）
         if ($path !== null && preg_match('#(^|/)\.\.(/|$)|\\\\|%|[\x00-\x1f]#', $path)) {
@@ -137,6 +138,10 @@ class WebOfficeBridgeController extends Controller
         // weboffice 只在网关口令（X-Gateway-Internal-Token）校验通过时才认它。
         if (\App\Support\Jdy2\GatewayIdentity::isCompanyAdmin($request)) {
             $headers['X-User-Is-Admin'] = '1';
+        }
+        // 企业超管（S06-3）：能看能改本企业全部在线文档的只有创建人、被授权的人和超管，普通管理员不算
+        if (\App\Support\Jdy2\GatewayIdentity::isSuperAdmin($companyId, $userId)) {
+            $headers['X-User-Is-Super-Admin'] = '1';
         }
 
         return $headers;

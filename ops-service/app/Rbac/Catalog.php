@@ -111,10 +111,16 @@ final class Catalog
                 ['ops:customer:subscription:edit', '改套餐版本（上游 change-plan / extend-period、运维动作改版本）', 3, null],
                 ['ops:customer:partner-grant:delete', '运维动作：撤销服务商授权', 3, null],
                 ['ops:customer:admin-reset:sensitive', '运维动作：重置企业超管（发重置链接）', 3, null],
+                ['ops:customer:system-trash:view', '已删除系统留底：查看', 1, 'system-trash'],
+                ['ops:customer:system-trash:edit', '已删除系统留底：找回 / 延长 / 改保留期', 3, null],
                 // Y3 只读代查看
                 ['ops:customer:support:view', '代查看：查看授权与会话记录', 1, null],
                 ['ops:customer:support:sensitive', '代查看：发起只读代查看', 3, null],
                 ['ops:customer:support:approve', '代查看：复核他人发起的代查看', 3, null],
+                // 到期与数据释放（product/67）
+                ['ops:customer:data-release:view', '到期与数据释放：查看', 1, 'data-release'],
+                ['ops:customer:data-release:edit', '到期与数据释放：改规则、提交批次、暂停、单家延长或恢复', 3, null],
+                ['ops:customer:data-release:approve', '到期与数据释放：批准规则、批次、恢复运行', 3, null],
             ],
             'g-billing' => [
                 ['ops:billing:plan:view', '套餐与价格 / 钱包类型：查看', 1, 'billing-plans'],
@@ -190,6 +196,11 @@ final class Catalog
             'g-market' => [
                 ['ops:market:product:view', '市场商品：查看', 1, 'market-products'],
                 ['ops:market:product:edit', '市场商品：修改、强制下架、召回', 2, null],
+                // product/61 应用市场管理：这四个点网关一律拦（不看全局开关）
+                ['ops:market:product:delete', '平台自己的商品：删除、找回', 2, null],
+                ['ops:market:dispose:create', '伙伴商品：发起下架、暂停、删除、召回，撤回自己的单，通知伙伴', 2, null],
+                ['ops:market:dispose:approve', '伙伴商品处理单：批准、驳回', 3, null],
+                ['ops:market:appeal:edit', '伙伴申诉：处理', 2, null],
                 ['ops:market:review:view', '上架审核：查看', 1, 'market-reviews'],
                 ['ops:market:review:approve', '上架审核：通过 / 驳回 / 重跑', 2, null],
                 ['ops:market:listing:view', '上架申请与白名单：查看', 1, 'market-applications'],
@@ -260,6 +271,9 @@ final class Catalog
                 ['ops:content:website-status:edit', '企业官网：发起下线 / 恢复', 3, null],
                 ['ops:content:website-status:approve', '企业官网：下线 / 恢复复核', 3, null],
                 ['ops:content:website-assist:sensitive', '企业官网：代客调整（需客户授权）', 3, null],
+                // 官网自有域名（product/51）。接口只认超级管理员，点用来进权限表和审计
+                ['ops:content:website-domain:view', '官网自有域名与 CDN：查看、测试连接（仅超级管理员）', 1, null],
+                ['ops:content:website-domain:edit', '官网自有域名与 CDN：设置、确认备案、停用 / 解绑（仅超级管理员）', 3, null],
             ],
             'g-audit' => [
                 ['ops:audit:log:view', '日志中心：查看各类日志与时间线', 1, 'log-timeline'],

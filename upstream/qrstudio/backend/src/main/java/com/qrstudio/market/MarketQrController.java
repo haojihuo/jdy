@@ -108,13 +108,13 @@ public class MarketQrController {
     @PostMapping("/qr-configs/suspend")
     public MarketResponse suspend(HttpServletRequest request, @RequestBody IdsRequest body) {
         enterTenant(request);
-        return MarketResponse.ok(service.suspend(body == null ? null : body.ids));
+        return MarketResponse.ok(service.suspend(body == null ? null : body.ids, body == null ? null : body.reason));
     }
 
     @PostMapping("/qr-configs/resume")
     public MarketResponse resume(HttpServletRequest request, @RequestBody ResumeRequest body) {
         enterTenant(request);
-        return MarketResponse.ok(service.resume(body == null ? null : body.items, body == null ? null : body.ids));
+        return MarketResponse.ok(service.resume(body == null ? null : body.items, body == null ? null : body.ids, body == null ? null : body.reason));
     }
 
     @PostMapping("/qr-configs/enable")

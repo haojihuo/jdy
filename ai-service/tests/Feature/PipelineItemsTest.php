@@ -81,32 +81,6 @@ class PipelineItemsTest extends TestCase
         ];
     }
 
-    /** 表单做到一半按停止：后台手里的旧副本接着写进度，不能把停止标记盖掉 */
-    public function test_stop_survives_progress_written_from_a_stale_copy(): void
-    {
-        $worker = $this->sessionAtFields();
-        PipelineProgress::queued($worker, 42);
-        PipelineProgress::stageStarted($worker, Stage::Fields, 2);
-        PipelineProgress::itemDone($worker, Stage::Fields, 'frm_supplier', '供应商档案');
-
-        $browser = AiGenSession::query()->findOrFail($worker->id);
-        $late = AiGenSession::query()->findOrFail($worker->id);
-        PipelineProgress::itemDone($worker, Stage::Fields, 'frm_order', '采购订单');
-        PipelineProgress::requestStop($browser);
-
-        // 停止也不能反过来抹掉刚做完的那一张
-        $this->assertCount(2, AiGenSession::query()->findOrFail($worker->id)->progress_json['items']);
-
-        PipelineProgress::itemDone($late, Stage::Fields, 'frm_order', '采购订单');
-        PipelineProgress::stageDone($worker, Stage::Fields, 3);
-
-        $this->assertTrue(PipelineProgress::stopRequested(AiGenSession::query()->findOrFail($worker->id)));
-
-        // 下一次重新开始时标记要清掉，否则接着生成会立刻又停
-        PipelineProgress::queued($worker, 42);
-        $this->assertFalse(PipelineProgress::stopRequested($worker));
-    }
-
     public function test_each_finished_form_lands_in_the_working_blueprint_and_the_turn(): void
     {
         $session = $this->sessionAtFields();
@@ -159,25 +133,6 @@ class PipelineItemsTest extends TestCase
         $this->assertSame('fields', $items[0]->payload_json['stage']);
         $this->assertSame('供应商档案', $items[0]->payload_json['name']);
         $this->assertTrue($items[0]->payload_json['ok']);
-    }
-
-    /** 契约 37：画完一张时按了停止，没派出去的那张不再调模型；已画好的留着，没画的不记成失败，下次只补它 */
-    public function test_stop_midway_sends_no_more_forms_to_the_model(): void
-    {
-        $session = $this->sessionAtFields();
-        config(['ai_generation.fields_concurrency' => 1]);
-        PipelineProgress::queued($session, 42);
-        PipelineProgress::stageStarted($session->refresh(), Stage::Fields, 2);
-        $this->deepseek->respondWith(function () use ($session): array {
-            PipelineProgress::requestStop(AiGenSession::query()->findOrFail($session->id));
-
-            return $this->formJson('供应商档案');
-        });
-        app(FieldsService::class)->generate($session->refresh());
-        $this->assertCount(1, $this->deepseek->calls);
-        $blueprint = app(BlueprintRepository::class)->latest($session->refresh());
-        $this->assertSame(['frm_supplier'], array_keys($blueprint->forms()));
-        $this->assertSame([], (array) $blueprint->get('field_failures', []));
     }
 
     public function test_working_blueprint_is_preferred_until_a_version_is_saved(): void

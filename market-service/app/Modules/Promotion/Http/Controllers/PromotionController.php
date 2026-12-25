@@ -5,6 +5,7 @@ namespace App\Modules\Promotion\Http\Controllers;
 use App\Http\Middleware\MarketContext as Ctx;
 use App\Modules\Core\Services\DualReview;
 use App\Modules\Promotion\Services\Promotions;
+use App\Modules\Refund\Services\RefundSwitches;
 use App\Support\Api;
 use App\Support\MarketException;
 use Illuminate\Http\JsonResponse;
@@ -95,6 +96,7 @@ final class PromotionController extends Controller
             throw MarketException::stateConflict((string) $c->status, ['IN_REVIEW', 'APPROVED'], '只有待审核或未开始的推广能驳回退款');
         }
         $in = $r->validate(['reason' => 'required|string|max:500']);
+        RefundSwitches::assert('promo_reject', $c->paid_at, '驳回推广并退款暂未开放，请走平台特批');
         $id = $dual->request($r, 'MS2_PROMO_REJECT', 'promotion', $c->campaign_no, ['campaign_no' => $c->campaign_no, 'amount_cents' => (int) $c->amount_cents], $in['reason']);
 
         return Api::ok(['dual_review_id' => $id, 'status' => 'PENDING_REVIEW']);

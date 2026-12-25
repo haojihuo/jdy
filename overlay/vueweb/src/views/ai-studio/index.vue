@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ElAlert,
@@ -19,10 +19,10 @@ import {
   ElTag,
 } from 'element-plus';
 import { ArrowLeft, MoreFilled, User } from '@element-plus/icons-vue';
-import { type AiStage, fetchAiFieldTypesCached, resolveAiError } from '@/service/api/ai-generator';
-import { createBlankStudioSession, fetchStudioDataFlow, fetchStudioPrintTemplate } from '@/service/api/ai-studio';
+import { type AiPrecheckIssue, type AiStage, fetchAiFieldTypesCached, resolveAiError } from '@/service/api/ai-generator';
+import { aiErrorCode, createBlankStudioSession, fetchStudioDataFlow, fetchStudioPrintTemplate } from '@/service/api/ai-studio';
 import type { AiAttachment } from '@/service/api/ai-context';
-import type { AiTool } from '@/service/api/ai-tools';
+import { type AiTool, fetchAiTools } from '@/service/api/ai-tools';
 import MarketAiHint from '@/components/market/market-ai-hint.vue';
 import AgentsStrip from './modules/agents-strip.vue';
 import DirectoryPlaceholder from './modules/blank/directory-placeholder.vue';
@@ -30,6 +30,7 @@ import ExamplesBoard from './modules/blank/examples-board.vue';
 import ChatPanel from './modules/chat-panel.vue';
 import ColumnTree from './modules/column-tree.vue';
 import { addLaterText } from './modules/outline-extra';
+import { TAB_LABELS, blockingSummary, buildPrecheckMarks, columnKeyOf, tabMarks, tabOf } from './modules/precheck-marks';
 import CompletenessBadge from './modules/completeness-badge.vue';
 import QuotaBadge from './modules/quota-badge.vue';
 import DataFlowCanvas from './modules/data-flow-canvas.vue';
@@ -175,6 +176,68 @@ const readyToPublish = computed(
   () => !published.value && session.value?.phase === 'ready' && !busy.value,
 );
 
+/**
+ * H2：上一趟发布停在半路、已经建出了系统（带硬错误的部分成功 / 建了应用后中途失败）。
+ * 这种会话不能再表现得像从没发布过：按钮叫「继续发布」，状态标签写「部分发布」。
+ */
+const partiallyPublished = computed(
+  () => !published.value && publishGap.value !== null && (publishGap.value.kind ?? 'soft') !== 'soft',
+);
+
+/** 缺口明细（已建好 / 还差 / 逐条）默认收起：先看一句话，想看再展开 */
+const gapDetailOpen = ref(false);
+
+/** 缺口按钮的字：和对话里那个按钮用同一个说法（服务端按缺的是什么给），其余都是「继续发布」 */
+const gapActionText = computed(() => {
+  if ((publishGap.value?.kind ?? 'soft') !== 'soft') return '继续发布';
+  return session.value?.publish_facts?.actions?.find((a) => a.key === 'resume')?.label ?? '补齐报表';
+});
+
+// ---------- H2：自检问题标色 ----------
+
+/** 自检问题按栏目 / 页签归好：目录树标红橙、页签打点、顶部清单都从这里取 */
+const precheckMarks = computed(() => buildPrecheckMarks(view.value?.precheck?.issues, columns.value));
+
+/** 当前栏目各页签上的点 */
+const activeTabMarks = computed(() => tabMarks(precheckMarks.value.byColumn[activeColumnKey.value]));
+
+/** 顶部「自检」清单展开没有。有错误时默认展开；只有警告时收起，别吓人 */
+const issuesOpen = ref(false);
+watch(
+  () => precheckMarks.value.errors,
+  (n, old) => {
+    if (n > 0 && !old) issuesOpen.value = true;
+  },
+  { immediate: true },
+);
+
+/** 剩下的错都能先不建（服务端给了这个按钮）时，不再说「改好才能发布」 */
+const canSkipBroken = computed(() => session.value?.publish_facts?.actions?.some((a) => a.key === 'publish_skip') ?? false);
+
+/** 顶部横条那一句：有错误先说错误，警告另起一截、颜色淡一点 */
+const issuesHeadline = computed(() =>
+  precheckMarks.value.errors
+    ? `自检：${precheckMarks.value.errors} 处要改（${canSkipBroken.value ? '改好再发布，或有问题的先不建' : '改好才能发布'}）`
+    : '自检：没有必须改的',
+);
+const issuesSoftText = computed(() =>
+  precheckMarks.value.errors
+    ? `；另有 ${precheckMarks.value.warnings} 条建议`
+    : `，有 ${precheckMarks.value.warnings} 条建议（不影响发布，可以不改）`,
+);
+
+/** 顶部清单：全局问题在前，然后按目录顺序一栏一组 */
+const issueGroups = computed(() => {
+  const marks = precheckMarks.value;
+  const groups: Array<{ key: string; name: string; issues: AiPrecheckIssue[] }> = [];
+  if (marks.global.length) groups.push({ key: '', name: '整体', issues: marks.global });
+  columns.value.forEach((c) => {
+    const mark = marks.byColumn[c.key];
+    if (mark) groups.push({ key: c.key, name: c.name, issues: mark.issues });
+  });
+  return groups;
+});
+
 /** 目录已经出来但还没确认：这是工作台的第二道也是最后一道人工确认 */
 const awaitingOutline = computed(
   () => session.value?.stage === 'outline' && session.value?.phase === 'clarified',
@@ -242,6 +305,7 @@ const toolPicker = useAiToolPicker(view);
 
 const phaseTagType = computed(() => {
   if (published.value) return hasUnpublishedChanges.value ? 'warning' : 'success';
+  if (partiallyPublished.value) return 'warning';
   if (needsFix.value) return 'danger';
   return 'info';
 });
@@ -584,6 +648,57 @@ function onSelectFields(ids: string[]) {
   studio.setSelection({ kind: 'field', formKey: activeColumnKey.value, ids });
 }
 
+/**
+ * H2：点一条自检问题 → 打开对应栏目、切到该改的页签；问题落在某个字段上时顺手选中它。
+ * 找不到栏目（整体问题、已删的表）就只把顶部清单展开。
+ */
+async function jumpToIssue(issue: AiPrecheckIssue, fromKey = '') {
+  const key = fromKey || columnKeyOf(issue);
+  const column = columns.value.find((c) => c.key === key);
+  if (!column) {
+    issuesOpen.value = true;
+    return;
+  }
+
+  markUserPick();
+  treeRef.value?.reveal(key);
+  if (column.node_type === 'group') return;
+
+  activeColumnKey.value = key;
+  await nextTick();
+
+  const want = tabOf(issue);
+  const available: Record<string, boolean> = {
+    form: activePage.value === null,
+    flow: activeFlow.value !== null,
+    print: activePrint.value !== null,
+    data_flow: hasDataFactoryTab.value,
+    page: activePage.value !== null,
+  };
+  const fallback = activePage.value === null ? 'form' : 'page';
+  activeTab.value = available[want] ? want : fallback;
+
+  const fieldId = issue.locator?.field_id;
+  if (activeTab.value === 'form' && typeof fieldId === 'string' && fieldId) {
+    await nextTick();
+    onSelectFields([fieldId]);
+  }
+}
+
+/** 检查建议的「去看看」：和自检问题同一套跳转，审批类的切到审批页签 */
+function onReviewPlace(place: { form: string; field: string }, rule: string) {
+  const flow = rule === 'no_approval' || rule.startsWith('tier_');
+  void jumpToIssue({
+    level: 'warning',
+    category: flow ? 'approval' : 'field',
+    code: rule,
+    message: '',
+    locator: flow
+      ? { stage: 'artifacts', artifact_kind: 'approval_flow', column_key: place.form }
+      : { stage: 'fields', column_key: place.form, field_id: place.field },
+  } as AiPrecheckIssue);
+}
+
 function onSelectFlow(kind: 'flow_node' | 'flow_branch', ids: string[]) {
   studio.setSelection({ kind, formKey: activeColumnKey.value, ids });
 }
@@ -650,7 +765,13 @@ watch(published, (v) => {
  */
 async function onPublish() {
   if (precheckErrors.value.length) {
-    ElMessage.warning('自检还有未解决的问题，先修好再发布');
+    // H2：说清是哪几个栏目的哪几条，并把顶部清单展开
+    const where = blockingSummary(precheckMarks.value, columnNames.value);
+    issuesOpen.value = true;
+    ElMessage.warning({
+      message: `自检还有 ${precheckErrors.value.length} 处要先改：${where || '见顶部「自检」清单'}。点目录里的红色数字可以直接跳过去`,
+      duration: 8000,
+    });
     return;
   }
 
@@ -666,7 +787,7 @@ async function onPublish() {
     await ElMessageBox.confirm(
       () =>
         h('div', { class: 'ai-studio__publish-confirm' }, [
-          h('p', null, '发布后会正式建好这套系统，包括表单、审批流、打印模板、报表和看板。以后要改，回到这个工作台里说就行。'),
+          h('p', null, '发布后会正式建好这套系统，包括表单、流转、打印模板、报表和看板。以后要改，回到这个工作台里说就行。'),
           h(
             ElCheckbox,
             {
@@ -782,7 +903,10 @@ async function openBlankSession() {
     // 会话号在这一页里是定死的，换会话就整页换
     window.location.replace(router.resolve({ name: 'ai-studio' as never, query: { session: String(created.id) } }).href);
   } catch (error) {
-    loadError.value = resolveAiError(error, '没能新建系统，请返回后再试一次');
+    // 再试一次后台会给回同一个没用过的空白系统，不会多建
+    loadError.value = aiErrorCode(error) === 'AI_SERVICE_UNREACHABLE'
+      ? 'AI 现在连不上，系统没有建成，请稍后再试。'
+      : resolveAiError(error, '没能新建系统，请返回后再试一次');
   }
 }
 
@@ -874,6 +998,69 @@ function onUseTool(payload: { tool: AiTool; formKey: string }) {
   chatRef.value?.pickTool(payload.tool, payload.formKey || undefined);
 }
 
+// ---------- 说话生成扩展 ----------
+
+const ExtBuildDialog = defineAsyncComponent(() => import('@/views/ai-tools/build/ext-build-dialog.vue'));
+/** key 为空 = 从「/」菜单来的，不对应哪条建议 */
+const extBuild = ref<{ open: boolean; key: string; template: string | null; text: string } | null>(null);
+
+function openExtBuild(action: { [key: string]: unknown }) {
+  const form = String(action.form ?? '');
+  extBuild.value = {
+    open: true,
+    key: String(action.key ?? ''),
+    template: action.template ? String(action.template) : null,
+    text: form ? `给「${form}」做一个${String(action.name ?? '识别')}` : '',
+  };
+}
+
+/** 试过、发布好了：是从建议来的就挂上；从菜单来的放进输入框，挂到哪张表由人说 */
+async function onExtPublished({ toolId }: { toolId: number }) {
+  const key = extBuild.value?.key;
+  if (extBuild.value) extBuild.value.open = false;
+  if (key) {
+    const done = await studio.acceptExt(key, toolId);
+    if (done?.added) ElMessage.success('加上了');
+    return;
+  }
+  const tool = (await fetchAiTools().catch(() => null))?.tools.find((t) => t.id === toolId);
+  if (tool) onUseTool({ tool, formKey: '' });
+  ElMessage.success('已经发布。说一下要挂到哪张表，就能加上');
+}
+
+/** E4：输入框「/」菜单里选的动作。会改线上系统的一律先问一声，不直接执行 */
+async function onComposerAct(action: { type: string; [key: string]: unknown }) {
+  if (action.type === 'focus') {
+    issuesOpen.value = true;
+    await nextTick();
+    document.querySelector('.ai-studio__issues-bar')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } else if (action.type === 'ext_build') {
+    openExtBuild(action);
+  } else if (action.type === 'dock') {
+    openDock(action.section as DockSection);
+  } else if (action.type === 'experts') {
+    await Promise.all([dockRef.value?.reloadExperts(), studio.reloadAll()]);
+  } else if (action.type === 'refresh') {
+    await studio.reloadAll();
+  } else if (action.type === 'publish') {
+    if (!published.value && !publishGap.value?.resumable) {
+      await onPublish();
+      return;
+    }
+    try {
+      await ElMessageBox.confirm(
+        published.value ? '会把刚才的改动更新到已经在用的系统里。' : '会接着上次没发布完的地方继续，系统已经建好的部分不会重复建。',
+        published.value ? '同步到系统' : '继续发布',
+        { confirmButtonText: published.value ? '同步' : '继续发布', cancelButtonText: '再看看', type: 'info' },
+      );
+    } catch {
+      return;
+    }
+    if (published.value && !publishGap.value?.resumable) await studio.sync();
+    else await onPublish();
+  }
+}
+
 /** 悬浮球别盖住输入框和发送按钮 */
 function dockAvoid(): HTMLElement[] {
   const root = chatRef.value?.$el as HTMLElement | undefined;
@@ -925,7 +1112,7 @@ async function copyIntent() {
 
         <ElTag size="small" effect="plain" type="primary" round>AI 托管</ElTag>
         <ElTag v-if="session && !isBlank" size="small" effect="plain" round :type="phaseTagType">
-          {{ studio.stopped.value ? '已停下' : hasUnpublishedChanges ? '有改动未同步' : session.phase_label }}
+          {{ studio.stopped.value ? '已停下' : hasUnpublishedChanges ? '有改动未同步' : partiallyPublished ? '部分发布' : session.phase_label }}
         </ElTag>
 
         <button
@@ -946,7 +1133,7 @@ async function copyIntent() {
           <QuotaBadge :live="busy" />
 
           <ElButton v-if="readyToPublish && !viewOnly" type="primary" :loading="busy" @click="onPublish">
-            发布到系统
+            {{ partiallyPublished ? '继续发布' : '发布到系统' }}
           </ElButton>
 
           <ElButton
@@ -993,19 +1180,81 @@ async function copyIntent() {
         :closable="false"
         show-icon
       >
-        <span>{{ publishGap.message }}</span>
-        <ElButton
-          v-if="publishGap.resumable"
-          class="ml-2"
-          type="warning"
-          size="small"
-          text
-          :loading="busy"
-          @click="onPublish"
-        >
-          补齐报表
-        </ElButton>
+        <div class="ai-studio__gap-body">
+          <div class="ai-studio__gap-line">
+            <span>{{ publishGap.message }}</span>
+            <ElButton
+              v-if="publishGap.resumable && !viewOnly"
+              class="ml-2"
+              type="warning"
+              size="small"
+              :plain="(publishGap.kind ?? 'soft') === 'soft'"
+              :loading="busy"
+              @click="onPublish"
+            >
+              {{ gapActionText }}
+            </ElButton>
+            <ElButton
+              v-if="publishGap.built?.length || publishGap.items?.length"
+              size="small"
+              text
+              @click="gapDetailOpen = !gapDetailOpen"
+            >
+              {{ gapDetailOpen ? '收起明细' : '查看明细' }}
+            </ElButton>
+          </div>
+          <div v-if="gapDetailOpen" class="ai-studio__gap-detail">
+            <p v-if="publishGap.built?.length">
+              <b>已建好：</b>{{ publishGap.built.join('、') }}
+            </p>
+            <p v-if="publishGap.missing?.length">
+              <b>还差：</b>{{ publishGap.missing.map((m) => m.text).join('、') }}
+            </p>
+            <ul v-if="publishGap.items?.length">
+              <li v-for="(item, i) in publishGap.items" :key="i">
+                {{ item.step_label }}<template v-if="item.name">「{{ item.name }}」</template>：{{ item.reason }}
+              </li>
+            </ul>
+          </div>
+        </div>
       </ElAlert>
+
+      <!--
+        H2：自检清单。错误默认展开（发布会被拦），只有警告时收成一行（不拦发布，别吓人）。
+        点一条跳到对应栏目和页签；没有栏目的整体问题排在最前。
+      -->
+      <div
+        v-if="view?.precheck?.ran && (precheckMarks.errors || precheckMarks.warnings) && !viewOnly"
+        class="ai-studio__issues shrink-0"
+        :class="precheckMarks.errors ? 'is-error' : 'is-warning'"
+      >
+        <button type="button" class="ai-studio__issues-bar" @click="issuesOpen = !issuesOpen">
+          <span class="ai-studio__issues-dot" />
+          <span>{{ issuesHeadline }}</span>
+          <span v-if="precheckMarks.warnings" class="ai-studio__issues-soft">{{ issuesSoftText }}</span>
+          <span class="ai-studio__issues-toggle">{{ issuesOpen ? '收起' : '展开看看' }}</span>
+        </button>
+        <div v-if="issuesOpen" class="ai-studio__issues-list">
+          <div v-for="group in issueGroups" :key="group.key || '__global'" class="ai-studio__issues-group">
+            <div class="ai-studio__issues-name">{{ group.name }}</div>
+            <button
+              v-for="(issue, i) in group.issues"
+              :key="i"
+              type="button"
+              class="ai-studio__issues-item"
+              :class="issue.level === 'error' ? 'is-error' : 'is-warning'"
+              :disabled="!group.key"
+              @click="jumpToIssue(issue, group.key)"
+            >
+              <span class="ai-studio__issues-level">{{ issue.level === 'error' ? '要改' : '建议' }}</span>
+              <span v-if="group.key" class="ai-studio__issues-tab">{{ TAB_LABELS[tabOf(issue)] }}</span>
+              <span class="min-w-0 flex-1">
+                {{ issue.message }}<span v-if="issue.suggestion" class="ai-studio__issues-hint"> {{ issue.suggestion }}</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- 原子同步没走完（契约 43 · 7.5）：系统里改了一半，常驻红条，只能重试；对话照常能发，后端会拒绝改动并说原因 -->
       <ElAlert
@@ -1051,6 +1300,9 @@ async function copyIntent() {
           :selection-form-key="selectionFormKey"
           :form-names="columnNames"
           :swarm-progress="swarm.progress.value"
+          @publish="onPublish"
+          @act="onComposerAct"
+          @place="onReviewPlace"
           @open-dock="openDock"
         />
         <div v-else class="ai-studio__chat h-full shrink-0" />
@@ -1069,7 +1321,9 @@ async function copyIntent() {
             :fresh-key="freshKey"
             :working-keys="swarm.workingKeys.value"
             :later="view?.later"
+            :issue-marks="precheckMarks.byColumn"
             @pick="onPickColumn"
+            @issue="jumpToIssue"
             @add-later="(name) => chatRef?.appendDraft(addLaterText(name))"
           />
           <DirectoryPlaceholder
@@ -1088,16 +1342,32 @@ async function copyIntent() {
                   {{ activeColumn?.name }}
                 </span>
                 <ElTabs v-model="activeTab" class="ai-studio__tabs ml-auto shrink-0" @tab-click="markUserPick">
-                  <ElTabPane
-                    v-if="activePage"
-                    :label="activePage.page_type === 'dashboard' ? '仪表盘' : '报表页'"
-                    name="page"
-                  />
+                  <ElTabPane v-if="activePage" name="page">
+                    <template #label>
+                      {{ activePage.page_type === 'dashboard' ? '仪表盘' : '报表页' }}<i v-if="activeTabMarks.page" class="ai-studio__tab-dot" :class="`is-${activeTabMarks.page}`" />
+                    </template>
+                  </ElTabPane>
                   <template v-else>
-                    <ElTabPane label="表单字段" name="form" />
-                    <ElTabPane v-if="activeFlow" label="审批流" name="flow" />
-                    <ElTabPane v-if="activePrint" label="打印模板" name="print" />
-                    <ElTabPane v-if="hasDataFactoryTab" label="数据工厂" name="data_flow" />
+                    <ElTabPane name="form">
+                      <template #label>
+                        表单字段<i v-if="activeTabMarks.form" class="ai-studio__tab-dot" :class="`is-${activeTabMarks.form}`" />
+                      </template>
+                    </ElTabPane>
+                    <ElTabPane v-if="activeFlow" name="flow">
+                      <template #label>
+                        流转<i v-if="activeTabMarks.flow" class="ai-studio__tab-dot" :class="`is-${activeTabMarks.flow}`" />
+                      </template>
+                    </ElTabPane>
+                    <ElTabPane v-if="activePrint" name="print">
+                      <template #label>
+                        打印模板<i v-if="activeTabMarks.print" class="ai-studio__tab-dot" :class="`is-${activeTabMarks.print}`" />
+                      </template>
+                    </ElTabPane>
+                    <ElTabPane v-if="hasDataFactoryTab" name="data_flow">
+                      <template #label>
+                        数据工厂<i v-if="activeTabMarks.data_flow" class="ai-studio__tab-dot" :class="`is-${activeTabMarks.data_flow}`" />
+                      </template>
+                    </ElTabPane>
                   </template>
                 </ElTabs>
                 <ElButton v-if="swarmReturnable" size="small" text type="primary" class="shrink-0" @click="swarmHidden = false">
@@ -1315,6 +1585,17 @@ async function copyIntent() {
       @quote="onQuoteAttachment"
       @use-tool="onUseTool"
     />
+
+    <ExtBuildDialog
+      v-if="extBuild && session"
+      :key="`${extBuild.key}-${extBuild.template ?? ''}`"
+      v-model:visible="extBuild.open"
+      origin="studio"
+      :studio-session-id="session.id"
+      :template-key="extBuild.template"
+      :initial-text="extBuild.text"
+      @published="onExtPublished"
+    />
   </div>
 </template>
 
@@ -1387,6 +1668,157 @@ async function copyIntent() {
   :deep(.el-alert__content) {
     display: flex;
     align-items: center;
+  }
+}
+
+.ai-studio__gap-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-studio__gap-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-studio__gap-detail {
+  font-size: 12px;
+  line-height: 1.7;
+
+  ul {
+    margin: 2px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+
+/* H2：自检清单横条 */
+.ai-studio__issues {
+  border-bottom: 1px solid var(--ai-line);
+  background: var(--el-color-warning-light-9);
+  font-size: 13px;
+
+  &.is-error {
+    background: var(--el-color-danger-light-9);
+  }
+}
+
+.ai-studio__issues-bar {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+}
+
+.ai-studio__issues-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--el-color-warning);
+
+  .is-error & {
+    background: var(--el-color-danger);
+  }
+}
+
+.ai-studio__issues-soft {
+  color: var(--el-text-color-secondary);
+}
+
+.ai-studio__issues-toggle {
+  margin-left: auto;
+  color: var(--el-color-primary);
+}
+
+.ai-studio__issues-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 0 16px 8px;
+}
+
+.ai-studio__issues-group + .ai-studio__issues-group {
+  margin-top: 6px;
+}
+
+.ai-studio__issues-name {
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.ai-studio__issues-item {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgb(0 0 0 / 4%);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.ai-studio__issues-level {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 3px;
+  color: #fff;
+  background: var(--el-color-warning);
+
+  .is-error > & {
+    background: var(--el-color-danger);
+  }
+}
+
+.ai-studio__issues-tab {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
+}
+
+.ai-studio__issues-hint {
+  margin-left: 6px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 页签上的问题点 */
+.ai-studio__tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 50%;
+  vertical-align: super;
+
+  &.is-error {
+    background: var(--el-color-danger);
+  }
+
+  &.is-warning {
+    background: var(--el-color-warning);
   }
 }
 

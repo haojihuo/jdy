@@ -71,7 +71,7 @@ export function partnerErrorText(error: unknown, fallback = '操作失败，请�
       return `该身份没有「${capabilityName(String(d.capability ?? ''))}」能力`;
     }
     case 'STAFF_FORBIDDEN':
-      return '你在本企业没有处理伙伴事务的权限，请联系企业超管在「合作伙伴中心 · 团队分工」里分配';
+      return '你在本企业没有处理伙伴事务的权限，请联系企业超管在「合作伙伴中心 · 团队成员」里分配';
     case 'PLATFORM_ONLY':
       return '只有平台管理员可以执行此操作';
     case 'PARTNER_QUOTA_EXCEEDED':

@@ -275,8 +275,7 @@ class PublishAiImportEngineTest extends TestCase
         $this->assertSame(9, $progress['total']);
         $this->assertSame(9, $progress['done']);
         $this->assertSame(
-            // R2：最后一步配置单据生成规则（这份蓝图没有规则，0 项）
-            ['app', 'columns', 'definitions', 'prints', 'flows', 'data_flows', 'pages', 'doc_rules'],
+            ['app', 'columns', 'definitions', 'prints', 'flows', 'data_flows', 'pages'],
             array_column($progress['steps'], 'key'),
         );
     }

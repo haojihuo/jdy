@@ -682,7 +682,8 @@ class Timingtask extends Command {
 	
 	//发送短信接口
 	public function sendsms($phone, $content) {
-        $curl = 'http://api.smsbao.com/sms?u=3200321719&p=aec51c2555694e9b8e80fce1e2d9ce9d&m='.$phone.'&c=' . $content;
+        // 短信宝账号和密码从环境变量读，不写在代码里（密码填平台要求的 md5 值）
+        $curl = 'http://api.smsbao.com/sms?u=' . rawurlencode((string) getenv('SMSBAO_USER')) . '&p=' . rawurlencode((string) getenv('SMSBAO_PASS')) . '&m='.$phone.'&c=' . $content;
 		$ch = curl_init();
 		curl_setopt($ch, CURLOPT_URL, $curl);
 		curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "GET");

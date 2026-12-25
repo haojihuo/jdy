@@ -21,6 +21,7 @@ class DocumentAccessTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        config(['weboffice.access_mode' => 'enforce']);
     }
 
     private function as(int $user): array

@@ -7,6 +7,7 @@ use App\Domain\Actions\ActionService;
 use App\Domain\Actions\Data\PublishedForms;
 use App\Domain\Actions\PendingAction;
 use App\Domain\Attachments\AttachmentScope;
+use App\Domain\Composer\MentionWishes;
 use App\Domain\Expert\PlatformFacts;
 use App\Domain\Expert\SessionExpert;
 use App\Domain\Generation\Blueprint\Blueprint;
@@ -17,6 +18,8 @@ use App\Domain\Generation\Modify\LastChange;
 use App\Domain\Generation\Modify\ModifyService;
 use App\Domain\Generation\Plan\EditMode;
 use App\Domain\Generation\Modify\ModifyHonesty;
+use App\Domain\Generation\Publishing\PublishChat;
+use App\Domain\Generation\Publishing\PublishFacts;
 use App\Domain\Generation\SessionPhase;
 use App\Domain\Generation\SessionService;
 use App\Domain\Generation\SessionStatus;
@@ -72,6 +75,7 @@ class ChatService
         private readonly ActionService $actions,
         private readonly PublishedForms $published,
         private readonly SessionExpert $experts,
+        private readonly PublishChat $publishChat,
     ) {}
 
     /**
@@ -84,6 +88,17 @@ class ChatService
             throw StageConflictException::studioOnly();
         }
 
+        // E3：说的是发布这件事（「发布吧」「怎么发不了」「哪里没建成」）：程序照记录回答，不调模型、不扣点，也不发布
+        if (($published = $this->publishChat->answer($session, $text, $selection, $userId)) !== null) {
+            return $published;
+        }
+
+        return PublishChat::guard($session, $this->converse($session, $text, $selection, $userId));
+    }
+
+    /** @return array<string, mixed> */
+    private function converse(AiGenSession $session, string $text, array $selection, ?int $userId): array
+    {
         // 复测 F11：先查会话 token 上限再调模型（后台任务那条路在 RunChatJob 里已经查过，这里同步接口那条路也查）
         $budget = $this->sessions->turnBudget($session);
         if ($budget['status'] === 'exhausted') {
@@ -107,13 +122,109 @@ class ChatService
             }
 
             try {
-                return ModelScope::withoutDeepThink(fn (): array => $this->route($session, $text, $selection, $userId));
+                return $this->tellNoted($session, $text, $outlineBp, fn (): array => ModelScope::withoutDeepThink(fn (): array => $this->route($session, $text, $selection, $userId)));
             } finally {
                 $this->keepAwaitingOutline($session);
             }
         }
 
         return $this->route($session, $text, $selection, $userId);
+    }
+
+    /**
+     * 目录还没生成时点名审批人：AI 手上没有审批流可改，会回「这次没有改动」，其实 @ 的人已经记下、生成时照着设。
+     * 客户信了就会再说一遍、再扣一次。这里按实际记下的回话；没记下的也照实说。只改说法，不动点数、不动记录。
+     *
+     * @param  callable(): array<string, mixed>  $run
+     * @return array<string, mixed>
+     */
+    private function tellNoted(AiGenSession $session, string $text, Blueprint $outline, callable $run): array
+    {
+        $since = (int) AiGenMessage::query()->where('session_id', $session->id)->max('id');
+
+        try {
+            $result = $run();
+        } catch (GenerationFailedException $e) {
+            $told = $this->notedReply($session, $text, $outline);
+            if ($told === null || ! $told['any']) {
+                throw $e;
+            }
+            // 还说了别的事：那件确实没做成，照旧走失败，请他再说一次
+            $this->sessions->recordMessage($session->refresh(), $session->stage, 'system', $told['text'].($told['only'] ? '' : "\n您说的别的事这次没有做成。"));
+            if (! $told['only']) {
+                throw $e;
+            }
+            if ($session->status === SessionStatus::Failed) {
+                $session->update(['status' => SessionStatus::Active->value, 'last_error' => null]);
+            }
+
+            return $this->notedPayload([], $told['text']);
+        }
+
+        $told = $this->notedReply($session, $text, $outline);
+        if ($told === null) {
+            return $result;
+        }
+        $changed = ($result['blueprint_id'] ?? null) !== null || ($result['proposal'] ?? null) !== null;
+        $rest = $changed || ! $told['only'] ? self::withoutApproverLines((string) ($result['reply'] ?? ''), $told['forms']) : '';
+        $reply = $told['text'].($rest === '' ? '' : "\n\n".$rest);
+
+        AiGenMessage::query()->where('session_id', $session->id)->where('id', '>', $since)->where('role', 'system')
+            ->where('is_conversation', true)->orderByDesc('id')->first()?->update(['content' => $reply]);
+
+        return $rest !== '' || $changed ? ['reply' => $reply] + $result : $this->notedPayload($result, $reply);
+    }
+
+    /** @return array{text: string, any: bool, forms: list<string>, only: bool}|null 这句话没点审批人时 null */
+    private function notedReply(AiGenSession $session, string $text, Blueprint $outline): ?array
+    {
+        try {
+            // 这一轮可能刚把单子改了名，按改完的目录说
+            $now = $this->blueprints->latest($session);
+            $n = MentionWishes::noted((int) $session->id, $text, $now->formColumns() === [] ? $outline : $now);
+        } catch (Throwable $e) {
+            // 查不到到底记没记下，就不说「记下了」
+            Log::warning('ai.chat.noted_failed', ['session_id' => $session->id, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+
+            return null;
+        }
+        if ($n['noted'] === [] && $n['missed'] === []) {
+            return null;
+        }
+        $lines = [];
+        if ($n['noted'] !== []) {
+            $lines[] = '记下了，生成时'.implode('；', $n['noted']).'。'.($n['missed'] === [] && $n['only'] ? '不用再说一遍。' : '');
+        }
+        if ($n['tier']) {
+            $lines[] = '金额这一档要等单子的填写项生成出来才能对上，对不上的话，发布前会告诉您。';
+        }
+
+        return ['text' => implode("\n", [...$lines, ...$n['missed']]), 'any' => $n['noted'] !== [], 'forms' => $n['forms'], 'only' => $n['only']];
+    }
+
+    /** 原来那段回话里，说这几张单「还没有审批流」「还没有设上」的行去掉，别和「记下了」打架 */
+    private static function withoutApproverLines(string $reply, array $forms): string
+    {
+        $left = array_filter(preg_split('/\R/u', $reply) ?: [], static fn (string $line): bool => preg_match('/还没有审批流|审批还没有设上|抄送给.+还没有设上/u', $line) !== 1
+            || array_filter($forms, static fn (string $f): bool => str_contains($line, '「'.$f.'」')) === []);
+        $text = trim(implode("\n", $left));
+        if ($text === trim($reply)) {
+            return $text;
+        }
+
+        // 卡住的只有审批人这一条时，「卡在同一处」那几句说的就是它，整段换掉；别的事照实说没改
+        return preg_match('/^这次系统里没有改动/u', $text) === 1 && preg_match('/^\s*[-·•]/mu', $text) !== 1 ? '您说的别的事这次还没有改，请单独再说一次。' : $text;
+    }
+
+    /** @param array<string, mixed> $result */
+    private function notedPayload(array $result, string $reply): array
+    {
+        return [
+            'kind' => 'question', 'status_hint' => 'explained',
+            'intent' => ($result['intent'] ?? []) ?: ['kind' => Intent::QUESTION, 'source' => 'rules', 'reason' => '审批人已记下'],
+            'reply' => $reply, 'ops' => [], 'notes' => [], 'needs_clarification' => false, 'resume_stage' => null,
+            'blueprint_id' => null, 'version' => null, 'proposal' => null,
+        ];
     }
 
     /**
@@ -175,6 +286,7 @@ class ChatService
         $context = $this->modify->context($session, $current, $text, $selection, $catalog, $flowCatalog);
         $context['selection'] = $selection;
         $context += $this->dataHints($session, $current);
+        $context['publish_line'] = PublishFacts::forClient($session)['headline'] ?? '';
 
         $intent = $this->router->route($session, $context);
 
@@ -595,6 +707,7 @@ class ChatService
                 // 问到这套系统现在什么样（「师傅那一步能填吗」「有没有用料明细」）：把相关单子的填写项和审批每一步给它，别凭印象答
                 $context['forms_detail'] = CapabilityAnswer::systemFacts($blueprint, $text);
                 $context['verified_answer'] = $verified;
+                $context['publish_facts'] = PublishFacts::forPrompt($session);
                 $memory = MemoryPrompt::block($session);
                 $result = $this->client->chatJson([
                     ['role' => 'system', 'content' => $this->answerSystemPrompt($context).($memory !== '' ? "\n\n".$memory : '')],
@@ -778,6 +891,10 @@ class ChatService
 
         if (trim((string) ($context['verified_answer'] ?? '')) !== '') {
             $text .= "\n\n【他问的这几样平台能力，核实过的说法（以此为准：能做 / 做不到照这里说，入口名照抄，不要编别的入口，也不要说已经替他配好）】\n".$context['verified_answer'];
+        }
+
+        if (trim((string) ($context['publish_facts'] ?? '')) !== '') {
+            $text .= "\n\n【发布的真实状态（说到发布时以此为准）】\n".$context['publish_facts'];
         }
 
         if (trim((string) ($context['history_text'] ?? '')) !== '') {

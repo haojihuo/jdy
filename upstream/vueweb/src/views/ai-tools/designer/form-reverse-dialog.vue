@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ElAlert, ElButton, ElCheckbox, ElDialog, ElInput, ElMessage, ElRadioButton, ElRadioGroup, ElTag } from 'element-plus';
+import { useRouter } from 'vue-router';
+import { ElAlert, ElButton, ElCheckbox, ElDialog, ElInput, ElMessage, ElMessageBox, ElRadioButton, ElRadioGroup, ElTag } from 'element-plus';
 import {
   type AiFormFieldHint,
   type AiTool,
@@ -8,10 +9,13 @@ import {
   createAiTool,
   draftAiTool,
   isConsentError,
+  resolveToolError,
   toolErrorMessage,
 } from '@/service/api/ai-tools';
 import type { FieldSchema } from '@/views/form-designer/types/schema';
 import { type AiBinding, createAiBindingId, fieldCanFeedParam, fieldOutputParamSpec, flattenFields, ownerSubformId } from '../shared/binding';
+import { extName } from '@/utils/ext-name';
+import NoSecret from '../shared/no-secret.vue';
 
 /**
  * 「从表单反推」：勾选这张表单里要让 AI 填的字段，一句话说明资料来源，AI 生成一个出参严格等于这些字段的小工具，
@@ -19,6 +23,8 @@ import { type AiBinding, createAiBindingId, fieldCanFeedParam, fieldOutputParamS
  */
 
 defineOptions({ name: 'AiFormReverseDialog' });
+
+const router = useRouter();
 
 const props = defineProps<{
   visible: boolean;
@@ -124,7 +130,7 @@ async function generate() {
     toolName.value = res.tool.name;
     step.value = 2;
   } catch (error) {
-    if (isConsentError(error)) ElMessage.warning(`${toolErrorMessage(error)}。请联系企业超级管理员在「AI 小工具」页完成外部 AI 授权。`);
+    if (isConsentError(error)) ElMessage.warning(`${toolErrorMessage(error)}。请联系企业超级管理员在「${extName.center}」页完成外部 AI 授权。`);
     else ElMessage.error(toolErrorMessage(error, 'AI 生成失败'));
   } finally {
     drafting.value = false;
@@ -164,27 +170,53 @@ function buildBinding(tool: AiTool, res: AiToolDraftResult): AiBinding {
   };
 }
 
+/** 总开关开着：没试过不能发布。先存成草稿，新开一页去试，试对了发布，再回来挂 */
+async function draftOnly(tool: AiTool) {
+  emit('update:visible', false);
+  try {
+    await ElMessageBox.confirm(`「${tool.name}」存成草稿了，还没挂到表单上。先用一份资料试一次，确认都对再发布，然后回到这里点「添加」挂上。`, '去试一次', {
+      confirmButtonText: '去试一次',
+      cancelButtonText: '以后再试',
+    });
+    window.open(router.resolve({ path: '/ai-tools', query: { edit: String(tool.id), at: 'test' } }).href, '_blank', 'noopener');
+  } catch {
+    // 以后再试
+  }
+}
+
 async function saveAndBind() {
   const res = draft.value;
   if (!res) return;
   const name = toolName.value.trim();
   if (!name) {
-    ElMessage.warning('给工具起个名字');
+    ElMessage.warning(`给${extName.tool}起个名字`);
     return;
   }
   saving.value = true;
   try {
-    const { tool, definitionErrors } = await createAiTool({
-      name,
-      description: res.tool.description,
-      icon: res.tool.icon,
-      category: res.tool.category,
-      definition: res.definition,
-      publish: true,
-      source: 'form',
+    let asDraft = extName.enabled;
+    const create = () =>
+      createAiTool({
+        name,
+        description: res.tool.description,
+        icon: res.tool.icon,
+        category: res.tool.category,
+        definition: res.definition,
+        publish: !asDraft,
+        source: 'form',
+      });
+    const { tool, definitionErrors } = await create().catch((error) => {
+      // 菜单没读到时，这里还不知道总开关开着：后台说「没试过不能发布」（什么都没建），改存草稿
+      if (asDraft || resolveToolError(error)?.code !== 'EXT_TRIAL_REQUIRED') throw error;
+      asDraft = true;
+      return create();
     });
+    if (asDraft) {
+      await draftOnly(tool);
+      return;
+    }
     if (definitionErrors.length || tool.status !== 'published') {
-      ElMessage.warning(`工具已保存为草稿，但没能发布：${definitionErrors[0] ?? '请到「AI 小工具」里检查后发布'}`);
+      ElMessage.warning(`${extName.tool}已保存为草稿，但没能发布：${definitionErrors[0] ?? `请到「${extName.center}」里检查后发布`}`);
       emit('update:visible', false);
       return;
     }
@@ -202,7 +234,7 @@ async function saveAndBind() {
 <template>
   <ElDialog
     :model-value="visible"
-    title="从表单反推一个 AI 小工具"
+    :title="`从表单反推一个${extName.one}`"
     width="720px"
     append-to-body
     destroy-on-close
@@ -250,7 +282,7 @@ async function saveAndBind() {
         </template>
       </ElAlert>
       <div class="afr-block">
-        <div class="afr-label">工具名称</div>
+        <div class="afr-label">{{ extName.tool }}名称</div>
         <ElInput v-model="toolName" maxlength="40" show-word-limit />
         <div class="afr-hint mt-4px">{{ draft.tool.description }}</div>
       </div>
@@ -276,9 +308,11 @@ async function saveAndBind() {
         </table>
       </div>
       <div class="afr-hint">
-        发布后会自动挂到本字段：{{ isUploadField ? '上传完自动识别' : '按钮触发' }}、先看对照卡再写入、只填空值。细节可以之后在「AI 小工具」里对话修改。
+        <template v-if="extName.enabled">先存成草稿，用一份资料试过、确认都对才能发布；发布以后在这里点「添加」挂到本字段。</template>
+        <template v-else>发布后会自动挂到本字段：{{ isUploadField ? '上传完自动识别' : '按钮触发' }}、先看对照卡再写入、只填空值。细节可以之后在「{{ extName.center }}」里对话修改。</template>
       </div>
     </template>
+    <NoSecret />
 
     <template #footer>
       <ElButton @click="emit('update:visible', false)">取消</ElButton>
@@ -290,7 +324,7 @@ async function saveAndBind() {
       </template>
       <template v-else>
         <ElButton @click="step = 1">上一步</ElButton>
-        <ElButton type="primary" :loading="saving" @click="saveAndBind">发布并挂到本字段</ElButton>
+        <ElButton type="primary" :loading="saving" @click="saveAndBind">{{ extName.enabled ? '存成草稿，去试一次' : '发布并挂到本字段' }}</ElButton>
       </template>
     </template>
   </ElDialog>

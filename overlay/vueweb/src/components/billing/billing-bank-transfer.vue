@@ -32,7 +32,7 @@ const rows = computed(() =>
     { label: '开户银行', value: payee.value.bank_name },
     { label: '银行账号', value: payee.value.account_no },
     { label: '转账金额', value: formatCents(current.value.amount_cents), plain: true },
-    { label: '转账附言（付款单号）', value: payee.value.memo || current.value.recharge_no },
+    { label: '转账附言', value: payee.value.memo || current.value.recharge_no },
   ].filter((r) => r.value),
 );
 
@@ -104,8 +104,7 @@ async function doUpload(options: UploadRequestOptions) {
       </div>
     </dl>
     <p class="bt__tip">
-      <!-- 附言里填的是 PY 开头的付款单号；以前存下的提示写的是「充值单号」，统一叫法（RT3） -->
-      {{ (payee.notice || '请使用企业对公账户转账，并在附言里填写上面的付款单号，便于平台核对。转账后上传银行回单，通常 1 个工作日内审核入账。').replace('充值单号', '付款单号') }}
+      {{ payee.notice || '请使用企业对公账户转账，并在附言里填写上面的单号，便于平台核对。转账后上传银行回单，通常 1 个工作日内审核入账。' }}
     </p>
 
     <div class="bt__upload">

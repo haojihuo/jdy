@@ -45,7 +45,7 @@ final class AdminController extends Controller
     public function grant(Request $r): JsonResponse
     {
         $b = $r->validate(['company_id' => 'required|integer|min:1', 'product_id' => 'required|integer|min:1', 'sku_id' => 'nullable|integer',
-            'type' => 'required|in:FREE,PERPETUAL,SUBSCRIPTION,GIFT', 'mode' => 'required|in:COPY,MANAGED', 'expires_at' => 'nullable|date|before_or_equal:2037-12-31', 'seats' => 'nullable|integer|min:1',
+            'type' => 'required|in:FREE,PERPETUAL,SUBSCRIPTION,GIFT', 'mode' => 'required|in:COPY,MANAGED', 'expires_at' => 'nullable|date', 'seats' => 'nullable|integer|min:1',
             'reason' => 'required|string|max:500']);
         if (in_array($b['type'], ['FREE', 'PERPETUAL', 'GIFT'], true) && $b['mode'] !== 'COPY') {
             throw MarketException::validation(['mode' => ['免费 / 永久 / 赠送只能是副本（C4）']]);
@@ -75,9 +75,13 @@ final class AdminController extends Controller
         return Api::ok($this->installer->tasks($r->query()));
     }
 
+    /** people（因为冻结没放回去的人名）不在这里给：能打开这个清单的平台管理员不一定有处理权限。名字只写在客户超级管理员收到的通知里 */
     public function residuals(Request $r): JsonResponse
     {
-        return Api::ok($this->installer->residuals($r->query()));
+        $d = $this->installer->residuals($r->query());
+        isset($d['items']) && $d['items'] = array_map(static fn ($x) => array_diff_key((array) $x, ['people' => 1]), (array) $d['items']);
+
+        return Api::ok($d);
     }
 
     /** 残留清理：重试 / 忽略（MI residuals/{id}/retry|dismiss），留审计 */

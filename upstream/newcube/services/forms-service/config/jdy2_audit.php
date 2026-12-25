@@ -31,6 +31,9 @@ return [
     // 这里给 services.crontab.timeout 设一个上限（秒）；.env 的 CRONTAB_TIMEOUT 比它小就用 .env 的。0 表示不设上限。
     'form_push_timeout_cap' => (int) env('JDY2_FORM_PUSH_TIMEOUT_CAP', 8),
 
+    // 按日期字段发的提醒：字段只有日期、没有时分的，按当天几点算（北京时间，HH:MM）。空着或写错按 FormMessageFieldHelper::DAY_REMIND_AT
+    'date_remind_at' => trim((string) env('JDY2_DATE_REMIND_AT', '')),
+
     // 公开建单接口的防重复键（请求头 Idempotency-Key）占位多久算「上一次中途断了」
     'idempotency_pending_stale_seconds' => (int) env('JDY2_IDEMPOTENCY_STALE_SECONDS', 120),
 ];

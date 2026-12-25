@@ -24,6 +24,7 @@ final class SiteItemFulfiller implements LineFulfiller
     public function start(object $line, object $order): void
     {
         $sku = $this->catalog->sku((int) $line->sku_id) ?? throw MarketException::productNotFound();
+        app(\App\Modules\Catalog\Services\InstallGate::class)->assertLine($line); // 付款后、开通前被召回：不发授权，走「开通失败」退款
         $months = $sku['period_months'] !== null ? (int) $sku['period_months'] : null;
         $isSub = in_array($sku['pricing_mode'], ['SUBSCRIPTION', 'PER_SEAT'], true) || $sku['license_type'] === 'SUBSCRIPTION';
         $periods = $sku['pricing_mode'] === 'SUBSCRIPTION' ? max(1, (int) $line->qty) : 1;

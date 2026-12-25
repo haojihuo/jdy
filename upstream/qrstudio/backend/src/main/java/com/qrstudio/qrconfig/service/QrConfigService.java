@@ -60,6 +60,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -104,6 +105,14 @@ public class QrConfigService {
     private final QrRecordIssueGuard recordIssueGuard;
     /** 自注入代理，便于先做远程校验再进入短事务写库。 */
     private final QrConfigService self;
+
+    private com.qrstudio.market.QrModuleLock moduleLock;
+
+    /** jdy2-market: 功能拆开卖；单测不设 = 不判断 */
+    @Autowired(required = false)
+    public void setModuleLock(com.qrstudio.market.QrModuleLock moduleLock) {
+        this.moduleLock = moduleLock;
+    }
 
     public QrConfigService(
             QrConfigMapper configMapper,
@@ -327,6 +336,9 @@ public class QrConfigService {
      * 目录暂时不可用时返回空集，保持仅按 accessible 过滤，不误扩可见范围。
      */
     private Set<String> resolveConfiguredMissingSystemIds() {
+        if (com.qrstudio.managescope.QrManageScope.hideDeletedSystems()) { // jdy2-qr-scope
+            return Set.of();
+        }
         Optional<Set<String>> existingOpt = currentExistingSystemIds();
         if (existingOpt.isEmpty()) {
             return Set.of();
@@ -1123,7 +1135,7 @@ public class QrConfigService {
 
         applyRequest(entity, request);
         if (repairing) {
-            entity.setStatus("enabled");
+            entity.setStatus(moduleLock != null && moduleLock.isLocked(id) ? "disabled" : "enabled"); // 没买的功能修好也不开
             entity.setAbnormalReason(null);
         }
         applyOperatorAsUpdater(entity);
@@ -1184,6 +1196,9 @@ public class QrConfigService {
         assertVersion(entity, version);
         if (enable && "abnormal".equals(entity.getStatus())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ABNORMAL_CONFIG", "异常配置必须先修复");
+        }
+        if (enable && moduleLock != null) {
+            moduleLock.assertOpen(id);
         }
         entity.setStatus(enable ? "enabled" : "disabled");
         if (enable) {

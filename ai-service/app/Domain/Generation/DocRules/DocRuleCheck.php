@@ -18,7 +18,8 @@ final class DocRuleCheck
      */
     public static function problems(Blueprint $bp, array $rule): array
     {
-        $rule = DocRules::normalize($bp, $rule);
+        // 和写进平台的那一份比（DocRulePayload 会先去掉审批人和靠他推的项）
+        $rule = DocRules::dropApproverMappings($bp, DocRules::normalize($bp, $rule))[0];
         $name = $rule['name'];
         $src = (string) $rule['source'];
         $dst = (string) $rule['target'];

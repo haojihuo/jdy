@@ -26,6 +26,8 @@ class InjectCustomerCenterMenu
     /** @var list<array{routeKey: string, title: string, localIcon: string}> */
     public const ITEMS = [
         ['routeKey' => 'platform-manage_customer-center', 'title' => '客户中心', 'localIcon' => 'menu-customer-manage'],
+        ['routeKey' => 'platform-manage_data-release', 'title' => '到期与数据释放', 'localIcon' => 'menu-customer-manage'], // product/67
+        ['routeKey' => 'platform-manage_system-trash', 'title' => '已删除系统留底', 'localIcon' => 'menu-cube-system'],
     ];
 
     public function handle(Request $request, Closure $next): Response

@@ -237,7 +237,8 @@ TEXT;
 - 一个字段同一个工具只挂一次；要换工具先 unbind_ai_tool。
 - 不要用 add_field 自己造「识别结果」字段再手工对应，bind_ai_tool 会一并建好。
 
-TEXT;
+TEXT
+            .(\App\Domain\Generation\ExtWords::on() ? "- 和用户说话时叫它「扩展」，不要叫「小工具」。\n\n" : '');
     }
 
     public function user(array $context): string
@@ -254,8 +255,12 @@ TEXT;
         // 上下文里带了发布状态时告诉模型：已发布的系统不能把普通单据转成要审批的（补丁器也会拦）
         if (array_key_exists('published', $context)) {
             $text .= $context['published']
-                ? "\n\n这套系统已经发布在用：普通单据不能再转成要审批的单据。"
+                ? "\n\n这套系统的单据已经建进正式系统：普通单据不能再转成要审批的单据。"
                 : "\n\n这套系统还没发布：普通单据可以用 convert_to_flow 转成要审批的单据。";
+        }
+
+        if (trim((string) ($context['publish_facts'] ?? '')) !== '') {
+            $text .= "\n发布状态：".$context['publish_facts'];
         }
 
         // 复测 F5 · G1：字段清单（同一会话里前后几轮基本不变）放在前面，选区、这句话相关的内容放后面，前缀缓存命中更多

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Audit\Audit;
 use App\Http\Actor;
 use App\Rbac\Directory;
-use App\Rbac\PlatformMembers;
 use App\Rbac\RoleChangeService;
 use App\Rbac\SodChecker;
 use App\Rbac\StaffMap;
@@ -80,7 +79,6 @@ class StaffController
             throw new OpsException('STAFF_EXISTS', '这个用户已经是员工（含停用 / 离职的，请在列表里启用）', 409);
         }
         $expires = $this->futureOrNull($v['expires_at'] ?? null);
-        PlatformMembers::assertActive($uid); // FD8 F2：必须是平台企业的在职成员（不再能给不存在的 ID 预占员工身份）
         $id = (int) DB::table('ops_staff')->insertGetId([
             'linked_user_id' => $uid, 'name' => Directory::cleanName($v['name'], $uid), 'status' => 'active', 'expires_at' => $expires,
             'note' => $v['note'] ?? null, 'enrolled_via' => 'manual', 'roles_version' => 1, 'created_by' => $a['staff_id'],
@@ -218,28 +216,6 @@ class StaffController
         return Api::ok($svc->present($c, $a), 'ok', 201);
     }
 
-    /** R18 / S13-2：登记或更正员工的证件。超级管理员提交，另一位超级管理员复核（roles/changes），要 2FA 凭证。证件号只在这一次请求里出现，库里只存摘要 */
-    public function submitIdentity(Request $request, int $id, RoleChangeService $svc): JsonResponse
-    {
-        $a = Actor::requirePerm($request, 'ops:system:role:edit');
-        Actor::requireStepUp($request, $a);
-        $v = $request->validate([
-            'id_type' => ['required', 'string', 'in:'.implode(',', array_keys(\App\Rbac\Identity::TYPES))],
-            'id_number' => ['required', 'string', 'max:40'],
-            'note' => ['nullable', 'string', 'max:500'],
-        ]);
-        try {
-            $c = $svc->submitIdentity($a, $id, $v['id_type'], $v['id_number'], $v['note'] ?? null);
-        } catch (OpsException $e) {
-            Audit::log($request, 'ops.staff.identity_submit', 3, 'ops_staff', $id, [], 'failure', $e->errorCode);
-            throw $e;
-        }
-        Audit::log($request, 'ops.staff.identity_submit', 3, 'ops_role_change', (int) $c->id, ['kind' => 'staff.identity', 'staff_id' => $id,
-            'hint' => json_decode((string) $c->payload, true)['hint'] ?? null]);
-
-        return Api::ok($svc->present($c, $a), 'ok', 201);
-    }
-
     // ------------------------------------------------------------------------------------------------
 
     private function setStatus(Request $request, int $id, string $status): JsonResponse
@@ -268,7 +244,6 @@ class StaffController
             }
             DB::table('ops_staff')->where('id', $s->id)->update($upd);
         });
-        StaffMap::write();
         Audit::log($request, 'ops.staff.'.($status === 'active' ? 'enable' : ($status === 'left' ? 'leave' : 'disable')), $status === 'active' ? 2 : 3,
             'ops_staff', $id, ['from' => $s->status, 'to' => $status, 'reason' => $reason === '' ? null : $reason]);
         $s = Directory::staff($id);
@@ -326,7 +301,6 @@ class StaffController
             'is_super' => $p['is_super'],
             'totp_enabled' => $p['totp_enabled'],
             'enrolled_via' => (string) $s->enrolled_via,
-            'identity' => \App\Rbac\Identity::present($s),
             'created_at' => Directory::iso($s->created_at),
         ];
     }

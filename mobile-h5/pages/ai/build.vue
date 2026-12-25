@@ -30,6 +30,13 @@
 			</view>
 		</view>
 
+		<!-- 自检提示条：清单滚走了也看得见有几处，点一下回到清单 -->
+		<view v-if="marksVisible" class="pc-strip" :class="marks.errors.length ? 'pc-strip--error' : 'pc-strip--warning'" @click="showIssueList">
+			<app-icon :name="marks.errors.length ? 'alert-circle' : 'lightbulb'" :size="26" :color="marks.errors.length ? '#dc2626' : '#b45309'" />
+			<text class="pc-strip-text">{{ stripText }}</text>
+			<text class="pc-strip-go">看清单</text>
+		</view>
+
 		<scroll-view
 			scroll-y
 			class="build-scroll"
@@ -41,6 +48,12 @@
 		>
 			<!-- 阶段 0：提问 -->
 			<view v-if="stage === 'ask'" class="ask">
+				<!-- 打开某个会话时没载入成功：说清楚，别悄悄停在提问页 -->
+				<view v-if="sessionId && pageError && !busy" class="err" @click="openSession(sessionId)">
+					<app-icon name="alert-circle" :size="26" color="#b91c1c" />
+					<text class="err-text">这次搭建没有载入成功：{{ pageError }}</text>
+					<text class="err-retry">点此重试</text>
+				</view>
 				<view class="ask-hero">
 					<view class="ask-orb" />
 					<text class="ask-title">一句话，搭出一套可用的业务系统</text>
@@ -48,17 +61,19 @@
 				</view>
 
 				<view class="ask-box">
-					<textarea
+					<ai-composer
+						ref="askRef"
 						v-model="prompt"
-						class="ask-input"
+						variant="box"
 						placeholder="例如：做一套小型设备点检管理：设备台账、日常点检记录、异常处理单（需要主管审批），要能打印点检记录。"
 						:maxlength="500"
-						auto-height
 						:disabled="busy"
+						@send="startSession"
+						@act="onComposerAct"
 					/>
 					<view class="ask-footer">
 						<text class="ask-count">{{ prompt.length }}/500</text>
-						<view class="ask-send" :class="{ 'ask-send--disabled': !prompt.trim() || busy }" @click="startSession">
+						<view class="ask-send" :class="{ 'ask-send--disabled': !prompt.trim() || busy }" @click="askRef.send()">
 							<app-icon v-if="activity === 'creating'" name="loader" :size="26" color="#fff" class="spin" />
 							<text class="ask-send-text">{{ activity === 'creating' ? '正在创建会话…' : '开始搭建' }}</text>
 						</view>
@@ -161,6 +176,13 @@
 
 						<!-- AI 说的话 / 用户的话 -->
 						<text v-else class="msg-text">{{ item.text }}</text>
+
+						<!-- 发布的回答：按钮跟着最近那一条，画的是现在能点的，AI 自己不会点 -->
+						<view v-if="item.id === publishSayId && publishActions.length" class="bp-actions">
+							<view v-for="a in publishActions" :key="a.key" class="bp-btn bp-btn--primary" @click="onPublishAct(a.key)">
+								<text class="bp-btn-primary-text">{{ a.label }}</text>
+							</view>
+						</view>
 					</view>
 				</view>
 
@@ -237,7 +259,7 @@
 					<view class="msg-avatar"><text class="msg-avatar-text">AI</text></view>
 					<view class="msg-bubble msg-bubble--wide">
 						<text class="msg-expert">{{ clarifyFollowUp ? '还有几处需要和你确认' : '我对需求的理解' }}</text>
-						<text v-if="clarify.summary && !clarifyFollowUp" class="msg-text">{{ clarify.summary }}</text>
+						<text v-if="!clarifyFollowUp" class="msg-text">{{ (clarify.summary || '').trim() || '我先列了一版，请勾选要做的模块，再答下面几题。' }}</text>
 
 						<view v-if="!clarifyFollowUp && clarify.modules.length" class="sect">
 							<text class="sect-title">要包含哪些模块（点选）</text>
@@ -322,10 +344,36 @@
 					<view class="msg-avatar"><text class="msg-avatar-text">AI</text></view>
 					<view class="msg-bubble msg-bubble--wide">
 						<text class="msg-expert">{{ cardTitle }}</text>
+						<!-- 自检：要改的 / 建议的，点一条跳到下面对应的栏目 -->
+						<view v-if="marksVisible" id="precheck-list">
+							<ai-precheck-list :marks="marks" :open="issuesOpen" :active-id="focus.issueId" :note="listNote" :can-skip="!!skipAction" @toggle="issuesOpen = !issuesOpen" @jump="jumpToIssue" />
+						</view>
+						<view v-else-if="precheckHint" class="pc-wait" @click="precheckHintRetry && reloadAll()">
+							<app-icon :name="precheckHintRetry ? 'refresh' : 'clock'" :size="26" color="#64748b" />
+							<text class="pc-wait-text">{{ precheckHint }}</text>
+						</view>
+						<!-- 生成后的检查：只提醒，不影响发布 -->
+						<ai-review-list
+							v-if="review && (review.total || review.dismissed)"
+							:review="review"
+							:open="reviewOpen"
+							:busy="busy"
+							@toggle="reviewToggled = !reviewOpen"
+							@jump="jumpToReview"
+							@fix="fixReview"
+							@ask="askReview"
+							@dismiss="(keys) => settleReview(() => dismissStudioReview(sessionId, keys))"
+							@restore="settleReview(() => restoreStudioReview(sessionId))"
+						/>
 						<view class="bp">
-							<view class="bp-head">
+							<view class="bp-head pc-rel">
+								<view id="bp-top" class="pc-anchor" />
 								<text class="bp-name">{{ view.app && view.app.name ? view.app.name : session.system_name || '新建业务系统' }}</text>
 								<text class="bp-sub">{{ session.phase_label }} · {{ view.counts.columns }} 个栏目</text>
+							</view>
+							<view v-if="focus.issueId && !focus.key" class="pc-focus-note" :class="`pc-focus-note--${focus.level}`">
+								<text class="pc-focus-msg">{{ focus.message }}</text>
+								<text class="pc-focus-how">{{ focus.note }}</text>
 							</view>
 							<view class="bp-stats">
 								<view class="bp-stat"><text class="bp-stat-num">{{ view.counts.forms }}</text><text class="bp-stat-label">表单</text></view>
@@ -333,16 +381,67 @@
 								<view class="bp-stat"><text class="bp-stat-num">{{ view.counts.print_templates }}</text><text class="bp-stat-label">打印</text></view>
 								<view class="bp-stat"><text class="bp-stat-num">{{ (view.counts.pages || 0) + (view.counts.data_flows || 0) }}</text><text class="bp-stat-label">报表</text></view>
 							</view>
-							<view v-for="col in columnTree" :key="col.key" class="bp-item" :class="{ 'bp-item--child': col.depth > 0 }" :style="{ 'padding-left': `${col.depth * 28}rpx` }">
-								<view class="bp-item-icon" :class="`bp-item-icon--${col.tone}`">
-									<app-icon :name="col.icon" :size="28" :color="col.color" />
+							<view v-for="(col, ci) in columnTree" :key="`${ci}-${col.key}`" class="bp-col" :class="[col.level ? `bp-col--${col.level}` : '', focus.key && focus.key === col.key ? 'bp-col--focus' : '']">
+								<view class="bp-item pc-rel" :class="{ 'bp-item--child': col.depth > 0 }" :style="{ 'padding-left': `${col.depth * 28}rpx` }" @click="toggleColumn(col)">
+									<view :id="`col-${ci}`" class="pc-anchor" />
+									<view class="bp-item-icon" :class="`bp-item-icon--${col.tone}`">
+										<app-icon :name="col.icon" :size="28" :color="col.color" />
+									</view>
+									<view class="bp-item-body">
+										<text class="bp-item-name">{{ col.name }}</text>
+										<text v-if="col.purpose" class="bp-item-desc">{{ col.purpose }}</text>
+										<view v-if="col.pills.length" class="pc-pills">
+											<view v-for="pill in col.pills" :key="pill.text" class="pc-pill" :class="[`pc-pill--${pill.level}`, pill.child ? 'pc-pill--child' : '']">
+												<app-icon :name="pill.level === 'error' ? 'alert-circle' : 'lightbulb'" :size="22" :color="pill.level === 'error' ? '#b91c1c' : '#92400e'" />
+												<text class="pc-pill-text">{{ pill.text }}</text>
+											</view>
+										</view>
+									</view>
+									<view v-if="col.badge" class="bp-item-status" :class="{ 'bp-item-status--ok': col.badgeOk, 'bp-item-status--bad': col.badgeBad }">
+										<text class="bp-item-status-text">{{ col.badge }}</text>
+									</view>
+									<app-icon v-if="col.canOpen" class="pc-chev" :name="panels[col.key] ? 'chevron-up' : 'chevron-down'" :size="26" color="#94a3b8" />
 								</view>
-								<view class="bp-item-body">
-									<text class="bp-item-name">{{ col.name }}</text>
-									<text v-if="col.purpose" class="bp-item-desc">{{ col.purpose }}</text>
-								</view>
-								<view v-if="col.badge" class="bp-item-status" :class="{ 'bp-item-status--ok': col.badgeOk, 'bp-item-status--bad': col.badgeBad }">
-									<text class="bp-item-status-text">{{ col.badge }}</text>
+
+								<!-- 展开：分段（有问题的分段带标记）+ 字段清单 / 成品概况 -->
+								<view v-if="panels[col.key]" class="pc-panel">
+									<view v-if="panels[col.key].tabs.length > 1 || panels[col.key].marked" class="pc-tabs">
+										<view
+											v-for="t in panels[col.key].tabs"
+											:key="t.key"
+											class="pc-tab"
+											:class="{ 'pc-tab--on': t.key === panels[col.key].tab, 'pc-tab--error': t.errors > 0, 'pc-tab--warning': !t.errors && t.warnings > 0 }"
+											@click="opened[col.key] = t.key"
+										>
+											<app-icon v-if="t.errors || t.warnings" :name="t.errors ? 'alert-circle' : 'lightbulb'" :size="22" :color="t.errors ? '#dc2626' : '#b45309'" />
+											<text class="pc-tab-text">{{ t.label }}{{ t.errors || t.warnings ? ` ${t.errors + t.warnings}` : '' }}</text>
+										</view>
+									</view>
+									<view v-for="it in panels[col.key].loose" :key="it.id" class="pc-issue" :class="[`pc-issue--${it.level}`, it.id === focus.issueId ? 'pc-issue--on' : '']">
+										<text class="pc-issue-text"><text class="pc-issue-tag">{{ it.level === 'error' ? '要改' : '建议' }}：</text>{{ it.message }}</text>
+										<text v-if="it.suggestion" class="pc-issue-hint">{{ it.suggestion }}</text>
+										<text v-if="it.id === focus.issueId" class="pc-issue-how">{{ focus.note }}</text>
+									</view>
+									<text v-for="(line, li) in panels[col.key].lines" :key="`line-${li}`" class="pc-line">{{ line }}</text>
+									<view
+										v-for="(f, fi) in panels[col.key].fields"
+										:key="`f-${fi}`"
+										class="pc-field pc-rel"
+										:class="[f.level ? `pc-field--${f.level}` : '', f.focused ? 'pc-field--focus' : '']"
+										:style="{ 'margin-left': `${f.depth * 24}rpx` }"
+									>
+										<view :id="`col-${ci}-f-${fi}`" class="pc-anchor" />
+										<view class="pc-field-row">
+											<app-icon v-if="f.level" :name="f.level === 'error' ? 'alert-circle' : 'lightbulb'" :size="24" :color="f.level === 'error' ? '#dc2626' : '#b45309'" />
+											<text class="pc-field-name">{{ f.label }}</text>
+											<text class="pc-field-type">{{ f.meta }}</text>
+										</view>
+										<view v-for="it in f.items" :key="it.id" class="pc-field-issue">
+											<text class="pc-issue-text"><text class="pc-issue-tag">{{ it.level === 'error' ? '要改' : '建议' }}：</text>{{ it.message }}</text>
+											<text v-if="it.suggestion" class="pc-issue-hint">{{ it.suggestion }}</text>
+											<text v-if="it.id === focus.issueId" class="pc-issue-how">{{ focus.note }}</text>
+										</view>
+									</view>
 								</view>
 							</view>
 						</view>
@@ -370,6 +469,12 @@
 							<text class="warn-text">{{ session.publish_gap.message }}</text>
 						</view>
 
+						<!-- 照现在的套餐建不出来的，生成之前先说；不拦着往下做 -->
+						<view v-if="(card === 'outline' || card === 'outlined') && planNotes.length" class="warn">
+							<app-icon name="alert-circle" :size="26" color="#b45309" />
+							<text class="warn-text">{{ `照现在的套餐，下面这些可能建不出来，其余照常；升级后能再补上：\n${planNotes.join('\n')}` }}</text>
+						</view>
+
 						<!-- 操作 -->
 						<view v-if="card === 'outline'" class="bp-actions">
 							<view class="bp-btn bp-btn--primary" @click="confirmOutline">
@@ -383,6 +488,11 @@
 							<view class="bp-btn bp-btn--primary" @click="autofix()">
 								<app-icon name="wrench" :size="24" color="#fff" />
 								<text class="bp-btn-primary-text">自动修复</text>
+							</view>
+						</view>
+						<view v-if="card === 'needs_fix' && skipAction" class="bp-actions">
+							<view class="bp-btn bp-btn--ghost" @click="publishSkip()">
+								<text class="bp-btn-ghost-text">{{ skipAction.label }}</text>
 							</view>
 						</view>
 						<view v-if="card === 'outlined'" class="bp-actions">
@@ -512,28 +622,28 @@
 
 		<!-- 对话输入条 -->
 		<view v-if="stage !== 'ask'" class="composer">
-			<input
-				v-model="revise"
-				class="composer-input"
-				type="text"
-				:placeholder="composerPlaceholder"
-				:disabled="busy"
-				confirm-type="send"
-				@confirm="sendChat"
-			/>
-			<view class="composer-send" :class="{ 'composer-send--disabled': !revise.trim() || busy }" @click="sendChat">
-				<app-icon v-if="busy" name="loader" :size="26" color="#fff" class="spin" />
-				<text v-else class="composer-send-text">发送</text>
-			</view>
+			<ai-composer v-model="revise" :session-id="sessionId" :placeholder="composerPlaceholder" :disabled="busy" @send="sendChat" @act="onComposerAct">
+				<template #send="{ send }">
+					<view class="composer-send" :class="{ 'composer-send--disabled': !revise.trim() || busy }" @click="send">
+						<app-icon v-if="busy" name="loader" :size="26" color="#fff" class="spin" />
+						<text v-else class="composer-send-text">发送</text>
+					</view>
+				</template>
+			</ai-composer>
 		</view>
 	</view>
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick, onUnmounted } from 'vue'
+import { ref, reactive, computed, nextTick, onUnmounted, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import AiActionCard from '@/components/ai-action-card/ai-action-card.vue'
+import AiComposer from '@/components/ai-composer/ai-composer.vue'
 import AiGate from '@/components/ai-gate/ai-gate.vue'
+import { saveTeam } from '@/api/ai-composer.js'
+import AiPrecheckList from '@/components/ai-precheck-list/ai-precheck-list.vue'
+import AiReviewList from '@/components/ai-review-list/ai-review-list.vue'
+import { openGap } from '@/utils/ai/mention-store.js'
 import { useUiModeStore } from '@/store/ui-mode.js'
 import {
 	fetchAiQuota,
@@ -549,6 +659,10 @@ import {
 	startStudioPipeline,
 	stopStudioPipeline,
 	autofixStudioPipeline,
+	dismissStudioReview,
+	restoreStudioReview,
+	fixStudioReview,
+	skipStudioBroken,
 	chatStudio,
 	fetchStudioPendingProposal,
 	answerStudioProposal,
@@ -579,6 +693,7 @@ import {
 	toFeedSession
 } from '@/utils/ai/studio.js'
 import { actionState } from '@/utils/ai/action-view.js'
+import { buildPrecheckMarks, childMark, columnTabs, findField, flatFields, locateIssue, blockingSummary } from '@/utils/ai/precheck-marks.js'
 
 const uiStore = useUiModeStore()
 const largeFontMode = computed(() => uiStore.largeFontMode)
@@ -725,6 +840,105 @@ const timeline = computed(() => {
 	return out
 })
 
+/** 最近一条说发布的回答 */
+const publishSayId = computed(() => {
+	const last = [...messages.value].reverse().find((m) => m.role !== 'user' && m.payload && m.payload.card === 'publish')
+	return last ? last.id : 0
+})
+/** 现在能点的发布按钮（服务端按真实记录算）；忙的时候不摆 */
+const publishActions = computed(() => {
+	const facts = session.value && session.value.publish_facts
+	return facts && !busy.value && Array.isArray(facts.actions) ? facts.actions : []
+})
+/** 剩下的错都能先不建时，服务端才给这个按钮 */
+const skipAction = computed(() => publishActions.value.find((a) => a.key === 'publish_skip') || null)
+function onPublishAct(key) {
+	if (key === 'sync') sync()
+	else if (key === 'fix') autofix()
+	else if (key === 'publish_skip') publishSkip()
+	else publish()
+}
+/** 有问题的先不建：逐条列给人看，点了才拿掉，再走平常的发布 */
+function publishSkip() {
+	const items = session.value.publish_facts.skippable || []
+	uni.showModal({
+		title: '有问题的先不建',
+		content: `下面这几样先不建，其余照常发布：\n${items.map((i) => `· ${i.name}：${i.reason}`).join('\n')}\n不扣点，以后可以在检查建议里一样一样补上。`,
+		confirmText: '去发布',
+		cancelText: '再看看',
+		success: async (res) => {
+			if (!res.confirm) return
+			const done = await guard('modifying', '没改成', async () => {
+				const out = await skipStudioBroken(sessionId.value)
+				await reloadAll()
+				return out
+			})
+			if (done) publish()
+		}
+	})
+}
+const planNotes = computed(() => ((view.value && view.value.plan_notes) || []).map((t) => t.replace(/^- /, '· ')))
+
+/** 有步骤没有审批人：三个办法摆到输入框上面；点过「先不管」又没变的不再冒出来 */
+watch(
+	() => JSON.stringify((session.value && session.value.publish_facts && session.value.publish_facts.approver_steps) || []),
+	(now) => {
+		if (sessionId.value) openGap(Number(sessionId.value), JSON.parse(now))
+	},
+	{ immediate: true }
+)
+
+/** 检查建议：没发布的先展开，在用的系统收着 */
+const review = computed(() => (session.value && !busy.value && ['ready', 'published'].includes(session.value.phase) ? session.value.review || null : null))
+const reviewToggled = ref(null)
+const reviewOpen = computed(() => (reviewToggled.value === null ? !!session.value && session.value.phase !== 'published' : reviewToggled.value))
+
+function jumpToReview(item) {
+	const place = item.places[0]
+	const flow = item.rule.startsWith('tier_')
+	jumpToIssue({
+		id: `review-${item.key}`,
+		level: 'warning',
+		message: item.text,
+		key: place.form,
+		tab: flow ? 'flow' : 'form',
+		tabLabel: flow ? '审批' : '表单',
+		fieldId: flow ? '' : place.field
+	})
+}
+function askReview(text) {
+	revise.value = revise.value.trim() ? `${revise.value.trim()}\n${text}` : text
+	toast('已填到下面的输入框，您看过再发')
+}
+async function settleReview(run) {
+	await guard('modifying', '没记住', async () => {
+		await run()
+		await refreshView()
+	})
+}
+/** 程序直接改，不扣点；先给看改什么 */
+function fixReview(item) {
+	const lines = item.fix.preview || []
+	const more = lines.length > 5 ? `\n还有 ${lines.length - 5} 处同样的改动` : ''
+	const live = session.value && session.value.phase === 'published' ? '\n正在用的系统要再点「同步改动」才会变。' : ''
+	uni.showModal({
+		title: '这样改',
+		content: `${lines.slice(0, 5).join('\n')}${more}\n不扣点，改完可以在电脑上撤回。${live}`,
+		confirmText: '改吧',
+		cancelText: '先不改',
+		success: async (res) => {
+			if (!res.confirm) return
+			const done = await guard('modifying', '没改成', async () => {
+				progressText.value = '正在改'
+				const out = await fixStudioReview(sessionId.value, item.keys)
+				await reloadAll()
+				return out
+			})
+			if (done) toast(done.fixed ? `改好了 ${done.fixed} 处` : '这几处已经改过了')
+		}
+	})
+}
+
 function isOpenAction(a) {
 	const state = actionState(a)
 	return state === 'pending' || state === 'executing'
@@ -803,6 +1017,147 @@ const needsFixText = computed(() => {
 	return (s && s.last_error) || '有几张表单没有生成完整，可以让 AI 自动修一轮。'
 })
 
+// ---------- 自检标色（和电脑端同一口径，规则在 utils/ai/precheck-marks.js） ----------
+
+/** 摆着目录的几张卡；别的时候没有栏目可标 */
+const TREE_CARDS = ['outline', 'outlined', 'ready', 'needs_fix', 'stopped', 'published']
+const precheck = computed(() => (view.value && view.value.precheck) || null)
+const marks = computed(() => buildPrecheckMarks(precheck.value && precheck.value.ran !== false ? precheck.value.issues : [], view.value && view.value.columns))
+const marksVisible = computed(() => TREE_CARDS.includes(card.value) && marks.value.total > 0)
+const stripText = computed(() => {
+	const parts = []
+	if (marks.value.errors.length) parts.push(`${marks.value.errors.length} 处要改`)
+	if (marks.value.warnings.length) parts.push(`${marks.value.warnings.length} 条建议`)
+	return `自检：${parts.join('，')}${marks.value.errors.length ? '' : '，不影响发布'}`
+})
+/** 最近一次刷新没成功：页面上还是老结果，要说出来 */
+const viewStale = ref(false)
+const listNote = computed(() => {
+	if (viewStale.value) return '刚才没有刷新成功，这里还是上一次的结果。下拉可以再刷新一次。'
+	return card.value === 'stopped' ? '这是上一次自检的结果，继续生成后会重新检查。' : ''
+})
+const precheckHintRetry = computed(() => !precheck.value)
+const precheckHint = computed(() => {
+	if (!['ready', 'needs_fix', 'stopped', 'published'].includes(card.value)) return ''
+	if (!precheck.value) return '自检结果没有取到，点这里再取一次。'
+	if (precheck.value.ran === false && card.value !== 'published') return '自检还没有跑完。跑完后，有问题的栏目会在下面标出来。'
+	return ''
+})
+
+/** 有要改的默认展开清单；只有建议时收着，别吓人 */
+const issuesOpen = ref(false)
+watch(
+	() => marks.value.errors.length,
+	(n, old) => {
+		if (n > 0 && !old) issuesOpen.value = true
+	}
+)
+
+/** 展开的栏目：key → 看哪个分段 */
+const opened = reactive({})
+/** 刚从清单跳过来的那一条 */
+const focus = reactive({ issueId: '', key: '', fieldId: '', level: '', message: '', note: '' })
+const clearFocus = () => Object.assign(focus, { issueId: '', key: '', fieldId: '', level: '', message: '', note: '' })
+function resetMarks() {
+	clearFocus()
+	Object.keys(opened).forEach((k) => delete opened[k])
+	issuesOpen.value = false
+	viewStale.value = false
+}
+
+function toggleColumn(col) {
+	if (!col.canOpen) {
+		// 分组自己没问题、下面的栏目有：带过去看该先改的那一条
+		if (col.firstInside) jumpToIssue(col.firstInside)
+		return
+	}
+	if (opened[col.key] !== undefined) {
+		delete opened[col.key]
+		if (focus.key === col.key) clearFocus()
+		return
+	}
+	// 先看有问题的那一段，要改的优先
+	const mark = marks.value.byColumn[col.key]
+	opened[col.key] = mark ? mark.items[0].tab : ''
+}
+
+const panels = computed(() => {
+	const v = view.value
+	const out = {}
+	if (!v || !Array.isArray(v.columns)) return out
+	v.columns.forEach((c) => {
+		if (!c.key || opened[c.key] === undefined || out[c.key]) return
+		const mark = marks.value.byColumn[c.key]
+		const items = mark ? mark.items : []
+		const tabs = columnTabs(c, v, mark)
+		const tab = tabs.some((t) => t.key === opened[c.key]) ? opened[c.key] : tabs.length ? tabs[0].key : ''
+		const mine = items.filter((it) => it.tab === tab)
+		const form = (v.forms || {})[c.key]
+		const all = tab === 'form' ? flatFields(form) : []
+		const placed = new Set()
+		const fields = all.map((f) => {
+			const own = mine.filter((it) => findField(all, it) === f)
+			own.forEach((it) => placed.add(it.id))
+			return {
+				...f,
+				items: own,
+				level: own.some((it) => it.level === 'error') ? 'error' : own.length ? 'warning' : '',
+				focused: focus.key === c.key && !!focus.fieldId && focus.fieldId === f.id,
+				meta: [f.type === f.label ? '' : f.type, f.required ? '必填' : '', f.hidden ? '隐藏' : ''].filter(Boolean).join(' · ')
+			}
+		})
+		out[c.key] = { tabs, tab, marked: items.length > 0, loose: mine.filter((it) => !placed.has(it.id)), fields, lines: panelLines(tab, c, v, fields.length) }
+	})
+	return out
+})
+
+/** 手机上只看个大概：有什么、有几样；改要去电脑上 */
+function panelLines(tab, column, v, fieldCount) {
+	const rows = (list) => (Array.isArray(list) ? list.filter((x) => x && x.column_key === column.key) : [])
+	const none = '这里还没有做出来。'
+	if (tab === 'form') return fieldCount ? [] : [(v.field_failures || {})[column.key] ? '这张表单的字段没有生成成功。' : '这张表单还没有字段。']
+	if (tab === 'flow') {
+		const list = rows(v.approval_flows)
+		return list.length ? list.map((f) => `流转一共 ${Number(f.node_count) || 0} 个节点。流程图在电脑上看和改。`) : [none]
+	}
+	if (tab === 'print') {
+		const list = rows(v.print_templates)
+		return list.length ? list.map((p) => `打印模板：${p.name || '没有名称'}`).concat('版式在电脑上看和改。') : [none]
+	}
+	if (tab === 'data_flow') {
+		const list = rows(v.data_flows)
+		return list.length ? list.map((d) => `报表数据：${d.name || '没有名称'}`).concat('取数过程在电脑上看和改。') : [none]
+	}
+	if (tab === 'page') {
+		const list = rows(v.pages)
+		return list.length ? list.map((p) => (p.widget_count ? `这一页有 ${p.widget_count} 个图表和文字块。` : '这一页已经做好。')).concat('页面设计在电脑上看和改。') : [none]
+	}
+	return []
+}
+
+const scrollTo = (id) => {
+	scrollTarget.value = ''
+	nextTick(() => nextTick(() => (scrollTarget.value = id)))
+}
+function showIssueList() {
+	issuesOpen.value = true
+	scrollTo('precheck-list')
+}
+
+/** 点一条问题：展开那一栏、切到那一段、标出那个字段，并写明在哪改 */
+function jumpToIssue(item) {
+	const at = locateIssue(item, view.value && view.value.columns, view.value)
+	Object.assign(focus, { issueId: item.id, key: at.key, fieldId: at.fieldId, level: item.level, message: item.message, note: at.note })
+	if (at.index < 0) {
+		scrollTo('bp-top')
+		return
+	}
+	opened[at.key] = at.tab
+	const panel = panels.value[at.key]
+	const fi = at.fieldId && panel ? panel.fields.findIndex((f) => f.focused) : -1
+	scrollTo(fi >= 0 ? `col-${at.index}-f-${fi}` : `col-${at.index}`)
+}
+
 const columnTree = computed(() => {
 	const v = view.value
 	if (!v || !Array.isArray(v.columns)) return []
@@ -820,7 +1175,7 @@ const columnTree = computed(() => {
 				badge = '待修复'
 				badgeBad = true
 			} else if (forms[c.key]) {
-				const n = Array.isArray(forms[c.key].fields) ? forms[c.key].fields.length : 0
+				const n = flatFields(forms[c.key]).filter((f) => !f.depth).length
 				badge = n ? `${n} 字段` : '已生成'
 				badgeOk = true
 			}
@@ -829,9 +1184,20 @@ const columnTree = computed(() => {
 			if (prints.has(c.key)) extra.push('打印')
 			if (extra.length) badge = badge ? `${badge} · ${extra.join('/')}` : extra.join('/')
 		}
+		const mark = marks.value.byColumn[c.key] || { errors: 0, warnings: 0 }
+		const inside = c.node_type === 'group' ? childMark(c.key, v.columns, marks.value.byColumn) : { errors: 0, warnings: 0, first: null }
+		const pills = []
+		if (mark.errors) pills.push({ level: 'error', text: `${mark.errors} 处要改` })
+		if (mark.warnings) pills.push({ level: 'warning', text: `${mark.warnings} 条建议` })
+		if (inside.errors) pills.push({ level: 'error', child: true, text: `下面有 ${inside.errors} 处要改` })
+		if (inside.warnings) pills.push({ level: 'warning', child: true, text: `下面有 ${inside.warnings} 条建议` })
 		return {
 			key: c.key,
-			name: c.name,
+			level: mark.errors ? 'error' : mark.warnings ? 'warning' : '',
+			pills,
+			firstInside: inside.first,
+			canOpen: !!c.key && (c.node_type !== 'group' || mark.errors + mark.warnings > 0),
+			name: c.name || '没有名字的栏目',
 			purpose: c.purpose || '',
 			depth: Number(c.depth) || (c.parent_key ? 1 : 0),
 			icon: meta.icon,
@@ -923,8 +1289,18 @@ async function loadSessions() {
 }
 
 async function refreshView() {
-	const next = await fetchStudioView(sessionId.value)
+	let next
+	try {
+		next = await fetchStudioView(sessionId.value)
+	} catch (error) {
+		viewStale.value = true
+		throw error
+	}
+	viewStale.value = false
+	// 问题清单换了一批，上次跳到哪就不算数了
+	const before = JSON.stringify(precheck.value && precheck.value.issues)
 	view.value = next
+	if (JSON.stringify(next.precheck && next.precheck.issues) !== before) clearFocus()
 	pipeline.value = (next.session && next.session.progress) || pipeline.value
 	syncDraft(next.clarify)
 	syncFeed(next)
@@ -1055,6 +1431,7 @@ async function openSession(id) {
 	Object.assign(live, emptyTurn())
 	draftVersion = ''
 	pageError.value = ''
+	resetMarks()
 
 	activity.value = 'loading'
 	try {
@@ -1197,6 +1574,9 @@ async function startSession() {
 	if (!text || busy.value) return
 	const created = await guard('creating', '创建会话失败', () => createStudioSession({ intent_text: text }))
 	if (!created || !created.id) return
+	// E4：第一页就选了专家的，建好会话马上设上；没设上不挡路，进去以后还能再选
+	const expertId = askRef.value && askRef.value.pendingExpert()
+	if (expertId) await saveTeam(created.id, { lead_id: expertId, member_ids: [] }).catch(() => toast('专家没有选上，进去以后可以再选一次'))
 	prompt.value = ''
 	await openSession(created.id)
 	refreshQuota()
@@ -1398,6 +1778,28 @@ function stopPipeline() {
 
 // ---------- 对话修改 ----------
 
+const askRef = ref(null)
+
+/** E4：输入框「/」菜单里选的动作。会改线上系统的先问一声，不直接执行 */
+async function onComposerAct(action) {
+	if (action.type === 'focus') showIssueList()
+	else if (action.type === 'create') reset()
+	else if (action.type === 'open' && action.page === 'session') await openSession(action.session_id)
+	else if (action.type === 'experts') await reloadAll()
+	else if (action.type === 'publish') {
+		const syncing = !!(session.value && session.value.phase === 'published' && !session.value.publish_gap)
+		uni.showModal({
+			title: syncing ? '同步到系统' : '发布到系统',
+			content: syncing ? '会把刚才的改动更新到已经在用的系统里。' : '发布后企业里有权限的人就能用。已经建好的部分不会重复建。',
+			confirmText: syncing ? '同步' : '发布',
+			cancelText: '再看看',
+			success: (r) => {
+				if (r.confirm) (syncing ? sync : publish)()
+			}
+		})
+	}
+}
+
 async function sendChat() {
 	const text = revise.value.trim()
 	if (!text || busy.value) return
@@ -1406,7 +1808,7 @@ async function sendChat() {
 	// 需求确认阶段的一句话是「补充需求」，重新理解一遍
 	// 空白会话的第一句话走对话接口，由它定下需求再往下走
 	if (stage.value === 'clarify' && !blank.value) {
-		await runClarify(text)
+		if (!(await runClarify(text))) revise.value = revise.value || text
 		return
 	}
 
@@ -1421,7 +1823,11 @@ async function sendChat() {
 		return res || {}
 	})
 	refreshQuota()
-	if (!result) return
+	if (!result) {
+		// E4：没发出去的话放回输入框（要选「是哪位」时也在那里选）
+		revise.value = revise.value || text
+		return
+	}
 	await afterTurnMaybePipeline()
 }
 
@@ -1468,6 +1874,17 @@ async function rejectProposal() {
 
 async function publish() {
 	if (busy.value) return
+	// 和电脑端一样：有要改的先不发，说清是哪几栏，把清单摆出来
+	if (marks.value.errors.length) {
+		showIssueList()
+		uni.showModal({
+			title: '还不能发布',
+			content: `自检还有 ${marks.value.errors.length} 处要先改：${blockingSummary(marks.value)}。点清单里的一条，可以跳到要改的地方。`,
+			confirmText: '看清单',
+			showCancel: false
+		})
+		return
+	}
 	// H2：继续上一趟没发布完的，系统已经在了，不再链演示数据
 	const wantDemo = demoData.value && !(session.value && session.value.publish_gap)
 	const result = await guard('publishing', '发布失败', async () => {
@@ -1557,6 +1974,7 @@ const reset = () => {
 	prompt.value = ''
 	revise.value = ''
 	pageError.value = ''
+	resetMarks()
 	loadSessions()
 }
 
@@ -2653,6 +3071,189 @@ onUnmounted(() => {
 	font-weight: 700;
 }
 
+/* ---------- 自检标色：红 = 要改，橙 = 建议；都配图标和文字，不只靠颜色 ---------- */
+.pc-strip {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10rpx;
+	min-height: 72rpx;
+	margin: 6rpx 28rpx 8rpx;
+	padding: 8rpx 20rpx;
+	box-sizing: border-box;
+	border-radius: 16rpx;
+	flex-shrink: 0;
+}
+
+.pc-strip--error { background: #fef2f2; border: 2rpx solid #fca5a5; }
+.pc-strip--warning { background: #fffbeb; border: 2rpx solid #fcd34d; }
+
+.pc-strip-text {
+	flex: 1;
+	min-width: 0;
+	font-size: 24rpx;
+	font-weight: 700;
+	color: #92400e;
+}
+
+.pc-strip--error .pc-strip-text { color: #b91c1c; }
+.pc-strip-go { font-size: 23rpx; color: #2b6eff; flex-shrink: 0; }
+
+.pc-wait {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 10rpx;
+	margin-top: 10rpx;
+	padding: 16rpx 18rpx;
+	border-radius: 16rpx;
+	background: #f1f5f9;
+}
+
+.pc-wait-text { flex: 1; font-size: 23rpx; color: #475569; line-height: 1.5; }
+
+.pc-rel { position: relative; }
+
+/* 滚动落点比内容高一点，跳过去时上面留出空，看得到是哪一栏 */
+.pc-anchor {
+	position: absolute;
+	left: 0;
+	top: -24rpx;
+	width: 2rpx;
+	height: 2rpx;
+	pointer-events: none;
+}
+
+.pc-field .pc-anchor { top: -200rpx; }
+
+.bp-col {
+	margin: 0 -12rpx;
+	padding: 0 12rpx;
+	border-left: 6rpx solid transparent;
+	border-radius: 10rpx;
+}
+
+.bp-col--error { background: #fef2f2; border-left-color: #dc2626; }
+.bp-col--warning { background: #fffbeb; border-left-color: #d97706; }
+.bp-col--focus { box-shadow: 0 0 0 3rpx #2b6eff; }
+.bp-item-name { word-break: break-word; overflow-wrap: anywhere; }
+.pc-chev { margin-left: 8rpx; flex-shrink: 0; }
+
+.pc-pills {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 8rpx;
+	margin-top: 6rpx;
+}
+
+.pc-pill {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 4rpx;
+	padding: 2rpx 12rpx;
+	border-radius: 999rpx;
+	background: #fde68a;
+}
+
+.pc-pill--error { background: #fecaca; }
+.pc-pill-text { font-size: 21rpx; font-weight: 700; color: #78350f; }
+.pc-pill--error .pc-pill-text { color: #991b1b; }
+
+/* 分组自己没问题、下面的栏目有：只描边，和栏目自己的区分开 */
+.pc-pill--child { background: transparent; border: 2rpx solid #d97706; }
+.pc-pill--child.pc-pill--error { border-color: #dc2626; }
+
+.pc-panel { padding: 4rpx 0 16rpx; }
+
+.pc-tabs {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 10rpx;
+	margin-bottom: 12rpx;
+}
+
+.pc-tab {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 6rpx;
+	min-height: 64rpx;
+	padding: 0 20rpx;
+	border-radius: 14rpx;
+	border: 2rpx solid #e2e8f0;
+	background: #fff;
+}
+
+.pc-tab-text { font-size: 23rpx; color: #475569; }
+.pc-tab--error { border-color: #fca5a5; }
+.pc-tab--error .pc-tab-text { color: #b91c1c; }
+.pc-tab--warning { border-color: #fcd34d; }
+.pc-tab--warning .pc-tab-text { color: #92400e; }
+.pc-tab--on { border-color: #2b6eff; background: #eff6ff; }
+.pc-tab--on .pc-tab-text { font-weight: 700; }
+
+.pc-issue,
+.pc-focus-note {
+	margin-bottom: 10rpx;
+	padding: 14rpx 16rpx;
+	border-radius: 12rpx;
+	background: #fff;
+	border: 2rpx solid #fcd34d;
+}
+
+.pc-issue--error,
+.pc-focus-note--error { border-color: #fca5a5; }
+
+.pc-issue-text,
+.pc-issue-hint,
+.pc-issue-how,
+.pc-focus-msg,
+.pc-focus-how,
+.pc-line {
+	display: block;
+	line-height: 1.5;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+}
+
+.pc-issue-text,
+.pc-focus-msg { font-size: 24rpx; color: #0f172a; }
+.pc-issue-tag { font-weight: 700; color: #92400e; }
+.pc-issue--error .pc-issue-tag,
+.pc-field--error .pc-issue-tag { color: #b91c1c; }
+.pc-issue-hint { font-size: 22rpx; color: #64748b; }
+.pc-issue-how,
+.pc-focus-how { margin-top: 4rpx; font-size: 22rpx; font-weight: 600; color: #1d4ed8; }
+.pc-line { margin-bottom: 8rpx; font-size: 23rpx; color: #475569; }
+
+.pc-field {
+	margin-bottom: 8rpx;
+	padding: 12rpx 14rpx;
+	border-radius: 12rpx;
+	border: 2rpx solid #eef2f7;
+	background: #fff;
+}
+
+.pc-field--error { border-color: #f87171; background: #fef2f2; }
+.pc-field--warning { border-color: #fbbf24; background: #fffbeb; }
+.pc-issue--on,
+.pc-field--focus,
+.pc-focus-note { animation: pc-flash 0.7s ease-in-out 3; }
+.pc-issue--on,
+.pc-field--focus { box-shadow: 0 0 0 4rpx #2b6eff; }
+
+@keyframes pc-flash {
+	50% { box-shadow: 0 0 0 10rpx rgba(43, 110, 255, 0.35); }
+}
+
+.pc-field-row { display: flex; flex-direction: row; align-items: center; gap: 8rpx; }
+.pc-field-name { flex: 1; min-width: 0; font-size: 25rpx; color: #0f172a; word-break: break-word; overflow-wrap: anywhere; }
+.pc-field-type { font-size: 21rpx; color: #64748b; flex-shrink: 0; }
+.pc-field-issue { margin-top: 6rpx; }
+
 .build--large .ask-title { font-size: 44rpx; }
 .build--large .ask-desc { font-size: 28rpx; }
 .build--large .ask-input { font-size: 32rpx; }
@@ -2664,4 +3265,8 @@ onUnmounted(() => {
 .build--large .bp-item-name { font-size: 29rpx; }
 .build--large .bp-item-desc { font-size: 24rpx; }
 .build--large .composer-input { font-size: 30rpx; }
+.build--large .pc-strip-text,
+.build--large .pc-pill-text { font-size: 27rpx; }
+.build--large .pc-issue-text,
+.build--large .pc-field-name { font-size: 29rpx; }
 </style>

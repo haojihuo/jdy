@@ -24,6 +24,12 @@ final class OaLogin
 
     private const TABLE = 'jdy2_oa_login_confirms';
 
+    /** 开关 OA_LOGIN_CONFIRM，缺省关：关着时自动登录和以前一样，只多记一条「本人输过密码」 */
+    public static function enabled(): bool
+    {
+        return (bool) config('jdy2.oa_login_confirm', false);
+    }
+
     public static function tokenName(): string
     {
         return AuthConstants::sessionTokenName(AuthConstants::AUTH_CLIENT_WECHAT_OA);
@@ -32,17 +38,21 @@ final class OaLogin
     /** @return list<string> AuthService::createSessionToken 按会话名取能力 */
     public static function abilitiesFor(string $sessionName): array
     {
-        return $sessionName === self::tokenName() ? ['*', TokenPolicy::SSO_SCOPED_ABILITY, self::ABILITY] : ['*'];
+        return self::enabled() && $sessionName === self::tokenName() ? ['*', TokenPolicy::SSO_SCOPED_ABILITY, self::ABILITY] : ['*'];
     }
 
+    /** 要按自动登录的规矩管的令牌；开关没开时一律 false */
     public static function isOaToken(mixed $token): bool
     {
-        return $token !== null && (string) ($token->name ?? '') === self::tokenName();
+        return self::enabled() && $token !== null && (string) ($token->name ?? '') === self::tokenName();
     }
 
     /** @param array{user_id: int|string}|null $bind company-service 查到的绑定 */
     public static function allows(int $companyId, ?array $bind, string $openid): bool
     {
+        if (! self::enabled()) {
+            return $bind !== null;
+        }
         $userId = (int) ($bind['user_id'] ?? 0);
         if ($companyId <= 0 || $userId <= 0 || $openid === '') {
             return false;
@@ -80,7 +90,9 @@ final class OaLogin
             // 记不下来不影响这一次登录，只是下次还要再输一遍密码
             Log::error('jdy2.oa_login.confirm_failed', ['company_id' => $companyId, 'user_id' => (int) $user->id, 'error' => $e->getMessage()]);
         }
-        self::revoke($companyId, (int) $user->id, false);
+        if (self::enabled()) {
+            self::revoke($companyId, (int) $user->id, false);
+        }
     }
 
     /** 用自动登录进来的人完成了首次改密：他在这个微信里刚输过新旧两个密码，确认记录跟着更新，不用再输一遍 */

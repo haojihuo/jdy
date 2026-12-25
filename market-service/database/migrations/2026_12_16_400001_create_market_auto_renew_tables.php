@@ -56,9 +56,7 @@ return new class extends Migration
             Schema::table('mkq_requests', fn (Blueprint $t) => $t->string('close_reason', 500)->nullable());
         }
         // 上线前已经下过单的报价补上订单号，避免老报价再下一次
-        // 只补专属规格上的报价（R18 / RT3：指向公开规格的报价不能占用公开规格）
-        $private = DB::table('mkt_skus')->whereNotNull('private_company_id')->select('id');
-        foreach (DB::table('mkq_quotes')->where('status', 'ACCEPTED')->whereIn('private_sku_id', $private)->whereNull('order_no')->orderBy('id')->get() as $q) {
+        foreach (DB::table('mkq_quotes')->where('status', 'ACCEPTED')->whereNotNull('private_sku_id')->whereNull('order_no')->orderBy('id')->get() as $q) {
             $o = DB::table('mkt_order_lines as l')->join('mkt_orders as o', 'o.id', '=', 'l.order_id')->where('l.sku_id', $q->private_sku_id)->whereNotIn('o.status', ['CLOSED'])
                 ->orderByDesc('o.id')->first(['o.order_no', 'o.paid_at']);
             if ($o !== null) {

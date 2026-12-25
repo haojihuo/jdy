@@ -181,7 +181,15 @@ final class LicenseController extends Controller
 
     public function task(Request $r, string $taskId): JsonResponse
     {
-        return Api::ok($this->installations->task(Ctx::companyId($r), $taskId, (int) $r->query('after_seq', 0)));
+        $t = $this->installations->task(Ctx::companyId($r), $taskId, (int) $r->query('after_seq', 0));
+        // 有的提示带员工名字，只给点这次操作的人看；别人看到的是不带名字的那句
+        $own = $t['result']['operator_only'] ?? null;
+        unset($t['result']['operator_only']);
+        if (is_array($own) && (int) ($own['user_id'] ?? 0) > 0 && (int) $own['user_id'] === Ctx::userId($r)) {
+            $t['result']['message'] = (string) ($own['message'] ?? '');
+        }
+
+        return Api::ok($t);
     }
 
     /** 卸载「导出保留 30 天」的导出包下载：只给本企业超管，任务必须是本企业的；过期 410 EXPORT_EXPIRED */

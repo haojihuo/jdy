@@ -57,12 +57,12 @@ class TenantContextFilterTest {
     }
 
     @Test
-    void headerUsedWhenNoAuth() throws Exception {
+    void headerIgnoredWhenNoAuth() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Company-Id", "7");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        FilterChain chain = (req, res) -> assertEquals(7L, TenantContext.getCompanyId());
+        FilterChain chain = (req, res) -> assertNull(TenantContext.getCompanyId());
         filter.doFilter(request, response, chain);
     }
 }

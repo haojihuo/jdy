@@ -2,6 +2,7 @@
 
 namespace App\Support\Jdy2;
 
+use App\Domain\Auth\CompanyServiceClient;
 use App\Models\User;
 use App\Models\UserCompany;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -31,6 +32,32 @@ final class DelegateBindGuard
     {
         if (! self::isProvisionedHereAndNeverLoggedIn($target, $companyId)) {
             throw new AuthorizationException('只能为本企业代开且尚未登录过的账号代绑微信，其他成员请本人登录后自行绑定。');
+        }
+    }
+
+    /**
+     * XC1：不能给级别比自己高的人代绑。绑上自己的微信就能以对方身份登录，和改手机号是一回事。
+     * 发票据和确认绑定各查一次，级别以 company-service 为准；对方级别认不出来按最高算，不让绑。同级和以前一样。
+     *
+     * @param  array<string, mixed>  $targetProfile
+     *
+     * @throws AuthorizationException
+     */
+    public static function assertNotHigher(CompanyServiceClient $company, int $companyId, int $operatorId, array $targetProfile): void
+    {
+        $ranks = ['employee' => 1, 'admin' => 2, 'super_admin' => 3];
+        $operator = $ranks[(string) ($company->orgPlatformUserProfile($companyId, $operatorId)['permission_level'] ?? '')] ?? 0;
+        $target = $ranks[(string) ($targetProfile['permission_level'] ?? '')] ?? 4;
+        if ($target > $operator) {
+            throw new AuthorizationException('不能为级别比自己高的成员代绑微信。');
+        }
+        // 下面两个开关缺省关，含义见 config/jdy2.php；company-service 的 MemberRank 是同一套规则
+        if ((bool) config('jdy2.admin_first_login_guard', false) && $target >= 2 && $operator < 3) {
+            throw new AuthorizationException('这位管理员还没有登录过，微信只能由超级管理员代绑。');
+        }
+        if ((bool) config('jdy2.peer_account_guard', false) && $target === $operator
+            && ! ($operator === 3 && (int) ($company->getCompanyById($companyId)['creator_user_id'] ?? 0) === $operatorId)) {
+            throw new AuthorizationException('只能为级别低于自己的成员代绑微信。');
         }
     }
 

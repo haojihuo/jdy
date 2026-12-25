@@ -6,7 +6,6 @@ use App\Support\AuditLogger;
 use App\Support\PartnerException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Jdy2\OpsClient\SameStaff;
 use Throwable;
 
 /**
@@ -91,56 +90,19 @@ class DualReview
         }
     }
 
-    /** S13-2：认不认得出是同一个人。false 不代表是两个人：只能用在驳回、撤回和「是不是我的单子」，放行审核用 assertTwoPeople */
-    public static function samePerson(int $a, int $b): bool
-    {
-        return ($a > 0 && $a === $b) || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same($a, $b));
-    }
-
-    /**
-     * RT1：两个人能不能构成双审。同一位员工、任何一方查不到员工身份、员工对照表读不到或过期，一律拒绝，不退回按账号比。
-     * $outside = true：发起人本来就不是平台员工（系统自动发起、处罚由系统作出），只查审核人。
-     */
-    public static function assertTwoPeople(int $requester, int $reviewer, bool $outside = false): void
-    {
-        if ($reviewer <= 0 || self::samePerson($requester, $reviewer)) {
-            throw PartnerException::dualReviewRequired();
-        }
-        self::refuse(class_exists(SameStaff::class) ? SameStaff::pair($requester, $reviewer, $outside) : 'STAFF_MAP_UNAVAILABLE', false);
-    }
-
-    /** 发起双审单的人（$requesting）或第一位审核人必须登记为平台员工：发起时就拦，免得单子建出来没人能批 */
-    public static function assertStaff(int $user, bool $requesting = true): void
-    {
-        self::refuse(class_exists(SameStaff::class) ? SameStaff::problem($user) : 'STAFF_MAP_UNAVAILABLE', $requesting);
-    }
-
-    private static function refuse(?string $problem, bool $requesting): void
-    {
-        if ($problem !== null) {
-            throw new PartnerException($problem, class_exists(SameStaff::class) ? SameStaff::message($problem, $requesting) : '员工登记组件没有装好，暂时不能审核，请联系运维', 409);
-        }
-    }
-
-    /** 驳回用：只挡「自己驳自己的」。不要求登记——查不到身份的旧单子靠驳回收尾 */
-    public static function assertNotSelf(int $requester, int $reviewer): void
-    {
-        if ($reviewer <= 0 || self::samePerson($requester, $reviewer)) {
-            throw PartnerException::dualReviewRequired();
-        }
-    }
-
     /**
      * 两人校验（X1）：两人都要 > 0、不同；钱的动作两人（系统发起时只查审核人）都要在资金审核岗。E 的违约账单等其他双人入口也请调这个。
      */
     public static function assertReviewers(int $requester, int $reviewer, bool $money): void
     {
-        self::assertTwoPeople($requester, $reviewer, $requester === 0); // 0 = 系统自动发起
+        if ($reviewer <= 0 || $reviewer === $requester || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same($requester, $reviewer))) { // Y1：按员工判（packages/jdy-ops-client）
+            throw PartnerException::dualReviewRequired();
+        }
         if (! $money) {
             return;
         }
         self::assertPostStaffed($requester);
-        if (self::samePerson((int) config('partner.system_operator_id', 1), $reviewer)) { // S13-2：按员工判，和 billing 侧口径一致
+        if ($reviewer === (int) config('partner.system_operator_id', 1)) {
             throw new PartnerException('DUAL_REVIEW_REQUIRED', '系统操作账号不能复核资金操作（billing 侧发起人就是它），请换一位平台管理员', 409);
         }
         if (! self::inReviewPost($reviewer) || ($requester > 0 && ! self::inReviewPost($requester))) {
@@ -203,7 +165,6 @@ class DualReview
             throw PartnerException::platformOnly(); // 委托身份不能发起平台双人操作
         }
         $requester = self::realUser($request);
-        self::assertStaff($requester);
         if (self::isMoney($action, $payload) && ! self::inReviewPost($requester)) {
             throw new PartnerException('REVIEWER_NOT_IN_POST', '资金类操作的发起人必须在「'.config('partner.dual_review_post').'」审核岗', 403);
         }
@@ -251,10 +212,9 @@ class DualReview
                 $req = $this->pending($id);
                 $first = (int) ($req->first_reviewed_by ?? 0);
             }
-            if (self::samePerson($first, $reviewer)) { // S13-2：同一员工换个账号也算同一人
+            if ($first === $reviewer) {
                 throw new PartnerException('DUAL_REVIEW_REQUIRED', '系统发起的资金审核单要两位不同的审核人批准：你已批过第一道，请另一位资金审核岗成员复核', 409);
             }
-            self::assertTwoPeople($first, $reviewer);
             $req->first_reviewer_id = $first;
         }
         try {

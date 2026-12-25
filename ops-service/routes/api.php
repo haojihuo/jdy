@@ -37,7 +37,6 @@ Route::prefix('v1/ops')->middleware('ops.gateway')->group(function (): void {
     Route::put('staff/{id}/scopes', [StaffController::class, 'scopes'])->whereNumber('id');
     Route::post('staff/{id}/2fa-reset', [StaffController::class, 'resetTwoFactor'])->whereNumber('id');
     Route::post('staff/{id}/roles', [StaffController::class, 'submitRoles'])->whereNumber('id');
-    Route::post('staff/{id}/identity', [StaffController::class, 'submitIdentity'])->whereNumber('id');
 
     Route::get('roles/changes', [RoleChangeController::class, 'index']);
     Route::post('roles/changes/{id}/approve', [RoleChangeController::class, 'approve'])->whereNumber('id');

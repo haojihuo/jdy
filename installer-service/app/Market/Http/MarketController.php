@@ -130,9 +130,21 @@ final class MarketController
             'objects' => array_values(array_map(static fn ($k, $o) => ['key' => $k, 'type' => $o['type'], 'name' => $o['name'], 'parent' => $o['parent']], array_keys($pkg->objects), $pkg->objects))]);
     }
 
-    public function buildReport(int $id): JsonResponse
+    public function buildReport(Request $r, int $id): JsonResponse
     {
+        if ($r->query('with') === 'systems') { // 这些打包任务各是从哪个系统打的（不看 id）
+            return $this->ok(['systems' => (object) app(\App\Market\Services\ReleaseInfo::class)->systems(array_slice(array_map('intval', explode(',', (string) $r->query('tasks'))), 0, 500))]);
+        }
         $b = DB::table('pkg_builds')->where('id', $id)->first() ?? throw new InstallerException('NOT_FOUND', '构建不存在', 404);
+        if (in_array($r->query('with'), ['source', 'diff'], true)) { // 打新版本页面用的只读信息
+            $info = app(\App\Market\Services\ReleaseInfo::class);
+            if ($r->query('with') === 'source') {
+                return $this->ok($info->source($b));
+            }
+            $base = DB::table('pkg_builds')->where('id', (int) $r->query('base'))->where('product_code', $b->product_code)->first() ?? throw new InstallerException('NOT_FOUND', '对比的构建不存在', 404);
+
+            return $this->ok($info->diff($b, $base));
+        }
 
         return $this->ok(['build_id' => (string) $b->id, 'task_id' => (string) $b->task_id, 'status' => $b->status, 'product_code' => $b->product_code, 'version' => $b->version,
             'kind' => $b->kind, 'package_sha256' => $b->blob_sha256, 'content_hash' => $b->content_hash, 'source_kind' => $b->source_kind, 'source_ref' => $b->source_ref,
@@ -146,12 +158,14 @@ final class MarketController
             $q->where('company_id', (int) $r->query('company_id'));
         }
         $q->where('status', strtoupper((string) $r->query('status', 'OPEN')));
+        $r->filled('label') && $q->where('label', (string) $r->query('label'));
         $per = max(1, min(100, (int) $r->query('per_page', 20)));
         $page = max(1, (int) $r->query('page', 1));
         $total = (clone $q)->count();
 
         return $this->ok(['items' => $q->forPage($page, $per)->get()->map(fn ($x) => ['id' => (string) $x->id, 'installation_id' => (string) $x->installation_id, 'task_id' => (string) $x->task_id,
             'company_id' => (int) $x->company_id, 'label' => $x->label, 'message' => $x->message, 'status' => $x->status, 'attempts' => (int) $x->attempts, 'last_error' => $x->last_error,
+            'people' => $x->label === \App\Market\Support\ClosedForms::LABEL ? \App\Market\Support\ClosedForms::people((string) $x->entry_json) : [], // 因为冻结没放回去的人，只给客户自己和平台处理人看
             'created_at' => (string) $x->created_at])->all(), 'total' => $total, 'page' => $page, 'per_page' => $per]);
     }
 
@@ -159,20 +173,49 @@ final class MarketController
     public function residualRetry(int $id, \App\Market\Ports\PortFactory $ports, \App\Tenant\WriterFactory $writers): JsonResponse
     {
         $x = DB::table('ins_residuals')->where('id', $id)->first() ?? throw new InstallerException('NOT_FOUND', '残留记录不存在', 404);
-        if ($x->status !== 'OPEN') {
-            throw new InstallerException('STATE_CONFLICT', '只有未处理的残留能重试', 409, ['state' => $x->status, 'allowed' => ['OPEN']]);
+        if (! in_array($x->status, ['OPEN', 'DISMISSED'], true)) { // 点了忽略的也能重试：系统、表单还在的，忽略了退款照样过不去
+            throw new InstallerException('STATE_CONFLICT', '只有没清掉的残留能重试', 409, ['state' => $x->status, 'allowed' => ['OPEN', 'DISMISSED']]);
+        }
+        if ($x->label === \App\Market\Support\ClosedForms::LABEL) { // 不是要删的东西，是要放回去的填写权限
+            $bad = app(\App\Market\Support\ClosedForms::class)->put($x);
+
+            return $this->ok(['id' => (string) $id, 'status' => $bad === [] ? 'RESOLVED' : 'OPEN', 'incomplete' => $bad]);
         }
         $entry = json_decode((string) $x->entry_json, true);
-        $pc = new PortContext((int) $x->company_id, 0, (int) $x->task_id, (int) $x->installation_id);
-        $rb = (new \Jdy2\TenantKit\Portable\PackageInstaller($ports->registry($pc), $ports->assets($pc)))->rollback(is_array($entry) ? [$entry] : [], \App\Market\Support\UndoScope::limit($writers->make((int) $x->company_id, 0), is_array($entry) ? [$entry] : []));
-        DB::table('ins_residuals')->where('id', $id)->update(['status' => $rb['ok'] ? 'RESOLVED' : 'OPEN', 'attempts' => (int) $x->attempts + 1,
+        if (is_array($entry) && \App\Market\Support\GoneSystems::trim((int) $x->company_id, [$entry]) === []) { // jdy2-close: gone residual
+            DB::table('ins_residuals')->where('id', $id)->update(['status' => 'RESOLVED', 'attempts' => (int) $x->attempts + 1, 'last_error' => null, 'updated_at' => now()]);
+
+            return $this->ok(['id' => (string) $id, 'status' => 'RESOLVED', 'incomplete' => []]);
+        }
+        $kit = is_array($entry) && ! isset($entry['adapter']); // 系统、栏目、表单这些；其余是消息、数据流之类
+        $undoing = \App\Market\Support\GoneSystems::undoing((int) $x->company_id, is_array($entry) ? [$entry] : []); // jdy2-close: undo scope
+        $inst = DB::table('ins_installations')->where('id', $x->installation_id)->first();
+        $tenants = app(\App\Tenant\TenantConnections::class);
+        $op = ! empty($inst->sandbox) ? \App\Market\Support\Operator::id((int) $inst->created_by) : \App\Market\Support\AutoUninstall::operator($tenants->db((int) $x->company_id), (int) $x->company_id, (int) ($inst->created_by ?? 0));
+        try {
+            $held = $kit ? \App\Market\Support\AutoUninstall::held($tenants->db((int) $x->company_id), $tenants->names(), $inst !== null ? $this->installations->journal($inst) : [$entry],
+                fn (int $sys) => $ports->links(new PortContext((int) $x->company_id, $op, (int) $x->task_id, (int) $x->installation_id), $sys), true) : null;
+        } catch (\Throwable) {
+            $held = ['COUNT_FAILED', \App\Market\Support\AutoUninstall::COUNT_FAILED];
+        }
+        if ($held !== null || ($kit && $op <= 0)) { // 后来又填了数据、搭了东西的，数不清的，都不能删；没有超级管理员的删不了
+            $why = $held === null ? \App\Market\Support\AutoUninstall::NO_OPERATOR : $held[1].'，未删除，请企业确认后手工处理';
+            $rb = ['ok' => false, 'incomplete' => [$x->label.'：'.$why]];
+        } else {
+            $pc = new PortContext((int) $x->company_id, $op, (int) $x->task_id, (int) $x->installation_id);
+            $rb = (new \Jdy2\TenantKit\Portable\PackageInstaller($ports->registry($pc), $ports->assets($pc)))->rollback(is_array($entry) ? [$entry] : [], \App\Market\Support\UndoScope::limit($writers->make((int) $x->company_id, $op), is_array($entry) ? [$entry] : []));
+        }
+        DB::table('ins_residuals')->where('id', $id)->update(['status' => $rb['ok'] ? 'RESOLVED' : $x->status, 'attempts' => (int) $x->attempts + 1,
             'last_error' => $rb['ok'] ? null : mb_substr(implode('；', $rb['incomplete']), 0, 2000), 'updated_at' => now()]);
 
-        return $this->ok(['id' => (string) $id, 'status' => $rb['ok'] ? 'RESOLVED' : 'OPEN', 'incomplete' => $rb['incomplete']]);
+        return $this->ok(['id' => (string) $id, 'status' => $rb['ok'] ? 'RESOLVED' : $x->status, 'incomplete' => $rb['incomplete']]);
     }
 
     public function residualDismiss(Request $r, int $id): JsonResponse
     {
+        if (DB::table('ins_residuals')->where('id', $id)->value('label') === \App\Market\Support\ClosedForms::LABEL) { // 忽略了就再也不放，员工一直打不开
+            throw new InstallerException('STATE_CONFLICT', '这是还没放回去的填写权限，不能忽略，请点重试', 409);
+        }
         $n = DB::table('ins_residuals')->where('id', $id)->where('status', 'OPEN')->update(['status' => 'DISMISSED', 'last_error' => mb_substr((string) $r->input('note', ''), 0, 2000) ?: null, 'updated_at' => now()]);
         if ($n === 0) {
             throw new InstallerException('NOT_FOUND', '残留记录不存在或已处理', 404);

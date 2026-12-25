@@ -29,9 +29,9 @@ final class LicenseServiceProvider extends ServiceProvider
         // 整行退款且需要卸载 → 派卸载（导出保留 30 天）
         MarketEvents::on('trade.line.refunded', static function (string $type, array $p) {
             if (! empty($p['full']) && ($p['uninstall'] ?? true)) {
-                $lid = \Illuminate\Support\Facades\DB::table('mkt_order_lines')->where('id', (int) $p['line_id'])->value('license_id');
-                if ($lid) {
-                    app(Installations::class)->uninstallForRefund((int) $lid, '订单退款');
+                $line = \Illuminate\Support\Facades\DB::table('mkt_order_lines')->where('id', (int) $p['line_id'])->first(['license_id', 'fulfill_type']);
+                if ($line?->license_id && \App\Modules\Refund\Services\RefundPrep::ownsWholeLicense($line)) { // 续费、单个功能的退款不能把整个应用卸掉
+                    app(Installations::class)->uninstallForRefund((int) $line->license_id, '订单退款');
                 }
             }
         });

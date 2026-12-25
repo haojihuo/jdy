@@ -1,0 +1,18 @@
+{
+  "说明": "看板统计范围：企业服务 DashboardDataScope::onSave 和公用包 DashboardDefaults 共用的唯一一份对照用例。previous 不写 = 第一次保存。rejected = 企业服务拒收。改这里之前先想清楚两边是不是都要改。",
+  "cases": [
+    {"name": "什么都没有", "schema": {"widgets": []}, "expect": {"widgets": [], "globalSettings": {"dataScope": "viewer"}}},
+    {"name": "有设置但没写统计范围", "schema": {"globalSettings": {"theme": "light"}, "widgets": []}, "expect": {"globalSettings": {"theme": "light", "dataScope": "viewer"}, "widgets": []}},
+    {"name": "设置是空的", "schema": {"globalSettings": []}, "expect": {"globalSettings": {"dataScope": "viewer"}}},
+    {"name": "设置是空值", "schema": {"globalSettings": null}, "expect": {"globalSettings": {"dataScope": "viewer"}}},
+    {"name": "设置不是一组值", "schema": {"globalSettings": "x"}, "expect": {"globalSettings": {"dataScope": "viewer"}}},
+    {"name": "统计范围是空值", "schema": {"globalSettings": {"dataScope": null, "theme": "dark"}}, "expect": {"globalSettings": {"theme": "dark", "dataScope": "viewer"}}},
+    {"name": "明写按查看人", "schema": {"globalSettings": {"dataScope": "viewer"}}, "expect": {"globalSettings": {"dataScope": "viewer"}}},
+    {"name": "明写按全部数据", "schema": {"globalSettings": {"dataScope": "all"}}, "expect": {"globalSettings": {"dataScope": "all"}}},
+    {"name": "不认识的值", "schema": {"globalSettings": {"dataScope": "everyone"}}, "rejected": true},
+    {"name": "空字符串", "schema": {"globalSettings": {"dataScope": ""}}, "rejected": true},
+    {"name": "老看板再保存，还是没有", "schema": {"globalSettings": {"theme": "light"}}, "previous": {"widgets": []}, "expect": {"globalSettings": {"theme": "light"}}},
+    {"name": "上一版按查看人，新内容没写", "schema": {"widgets": [1]}, "previous": {"globalSettings": {"dataScope": "viewer"}}, "expect": {"widgets": [1], "globalSettings": {"dataScope": "viewer"}}},
+    {"name": "上一版按全部数据，新内容没写", "schema": {"widgets": [1]}, "previous": {"globalSettings": {"dataScope": "all"}}, "expect": {"widgets": [1], "globalSettings": {"dataScope": "all"}}}
+  ]
+}

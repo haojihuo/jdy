@@ -50,7 +50,6 @@ final class StatusChanges
         if ($action === 'restore' && ! $site->offline) {
             throw new SiteException(409, 'SITE_NOT_OFFLINE', '站点没有被平台下线，无需恢复');
         }
-        OpsStepUp::assertStaff(null, $actor->userId);
 
         $id = DB::transaction(function () use ($site, $action, $reason, $actor, $name, $staffId): int {
             $this->expireOld();
@@ -120,7 +119,6 @@ final class StatusChanges
             if (OpsStepUp::samePerson((int) $c->requested_by, $c->requested_by_staff_id !== null ? (int) $c->requested_by_staff_id : null, $actor->userId, $staffId)) {
                 throw new SiteException(403, 'TWO_PERSON_REQUIRED', '不能复核自己提交的单子，请另一位平台员工复核');
             }
-            OpsStepUp::assertStaff((int) $c->requested_by, $actor->userId);
             /** @var Site|null $site */
             $site = Site::query()->whereKey($c->site_id)->lockForUpdate()->first();
             if ($site === null) {

@@ -180,8 +180,7 @@ final class SelfOperatedChainTest extends E2ETestCase
         $this->ok($this->adm('POST', "reviews/{$rid}/approve", ['note' => 'e2e'], 901), '第二人审核通过');
         $this->pump();
         $v = $this->one('market', 'SELECT review_status, package_sha256 FROM mkt_product_versions WHERE id = ?', [$vid]);
-        $this->assertSame('RELEASED', $v['review_status'], '签名完成后版本发布：'.json_encode([$this->one('market', 'SELECT stage, status, sign_task_id FROM mkl_reviews WHERE id = ?', [$rid]),
-            $this->one('installer', "SELECT task_id, status, tries, last_error FROM ins_task_events WHERE type = 'sign.done' ORDER BY id DESC LIMIT 1")], JSON_UNESCAPED_UNICODE));
+        $this->assertSame('RELEASED', $v['review_status'], '签名完成后版本发布');
         $st = (string) $this->val('market', 'SELECT status FROM mkt_products WHERE id = ?', [$pid]);
         if ($st !== 'ON_SALE') {
             $this->ok($this->adm('POST', "products/{$pid}/status", ['to' => 'ON_SALE', 'reason' => 'e2e 上架']), '上架');

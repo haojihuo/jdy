@@ -3,7 +3,6 @@
 namespace App\SupportView;
 
 use App\Support\CustopsException;
-use App\Support\StaffReview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -175,7 +174,6 @@ final class SupportViewService
         if (self::isPlatformCompany($companyId)) {
             throw new CustopsException('SUPPORT_PLATFORM_COMPANY', '平台企业不能被代查看', 403);
         }
-        StaffReview::assertRequester($staffId);
         $now = self::now();
 
         return DB::transaction(function () use ($staffId, $staffName, $companyId, $grantId, $reason, $minutes, $now, $opsStaffId): array {
@@ -250,7 +248,6 @@ final class SupportViewService
             if (self::sameStaff($r, $me, $opsStaffId)) {
                 throw new CustopsException('TWO_PERSON_REQUIRED', '不能复核自己提交的代查看申请，请另一位平台员工复核', 403);
             }
-            StaffReview::assertPair((int) $r->requested_by, $me);
             $g = DB::table('cs_support_grants')->where('id', $r->grant_id)->first();
             if ($g === null || ! $this->grantLive($g, $now)) {
                 DB::table('cs_support_requests')->where('id', $id)->update(['status' => 'cancelled', 'updated_at' => self::fmt($now)]);

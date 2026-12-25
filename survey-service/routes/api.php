@@ -5,6 +5,7 @@ use App\Http\Controllers\FillController;
 use App\Http\Controllers\ResponseController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\SurveyController;
+use App\Http\Controllers\SurveyIoController;
 use App\Http\Controllers\TemplateController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,13 @@ Route::middleware(['gateway.context', 'actor'])->prefix('v1/survey')->group(func
     Route::post('/surveys/{id}/end', [SurveyController::class, 'end'])->whereNumber('id');
     Route::post('/surveys/{id}/save-as-template', [TemplateController::class, 'saveFromSurvey'])->whereNumber('id')->middleware('billing.feature:f_survey');
     Route::get('/surveys/{id}/qrcode', [SurveyController::class, 'qrcode'])->whereNumber('id');
+
+    // 题目导入导出（契约 product/68）。答卷导出保持 GET：网关会拦没有问卷功能的企业的写请求，已有数据要一直能导
+    Route::get('/import/template', [SurveyIoController::class, 'template']);
+    Route::post('/import/preview', [SurveyIoController::class, 'preview'])->middleware('billing.feature:f_survey');
+    Route::post('/import/commit', [SurveyIoController::class, 'commit'])->middleware('billing.feature:f_survey');
+    Route::post('/surveys/{id}/import/undo', [SurveyIoController::class, 'undo'])->whereNumber('id');
+    Route::get('/surveys/{id}/questions/export', [SurveyIoController::class, 'exportQuestions'])->whereNumber('id');
 
     // 统计 / 答卷
     Route::get('/surveys/{id}/stats', [StatsController::class, 'show'])->whereNumber('id');

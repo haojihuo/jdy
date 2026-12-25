@@ -19,6 +19,8 @@
 $ids = static fn (string $raw): array => array_values(array_filter(array_map('intval', explode(',', $raw)), static fn (int $v): bool => $v > 0));
 
 return [
+    // 财务手工退款必须选原因、写凭证（契约 69 §5）。要先有新页面，旧页面会提交不了
+    'refund_reason_required' => (bool) env('BILLING_REFUND_REASON_REQUIRED', true),
     'gateway_token' => trim((string) env('BILLING_GATEWAY_TOKEN', '')),
     'internal_token' => trim((string) env('BILLING_INTERNAL_TOKEN', '')),
     // 伙伴专用入站口令（见文件头）；调用方身份由口令决定，不信 X-Service-Name 自报
@@ -39,6 +41,9 @@ return [
     // 首次被问到、本地还没有订阅时，先问 company-service 上游套餐：UNLIMITED(100) 的开 INTERNAL，不开 FREE（复核 P1-3）；
     // 问不到时本次按豁免处理、不落库，下次再问。只有测试环境才关它。
     'auto_provision_check_upstream' => filter_var(env('BILLING_AUTO_PROVISION_CHECK_UPSTREAM', true), FILTER_VALIDATE_BOOLEAN),
+
+    // 报表 / 数据流 / 单据规则已用数去哪问（installer-service）；空 = 不问，显示未知
+    'live_usage_url' => trim((string) env('BILLING_LIVE_USAGE_URL', 'http://127.0.0.1:9227')),
 
     // ---- 生命周期 ----
     'grace_days' => 7,

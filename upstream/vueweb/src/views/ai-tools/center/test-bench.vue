@@ -10,6 +10,7 @@ import {
   type AiToolRunResult,
   type AiToolRunStep,
   type AiToolsMeta,
+  confirmAiToolTrial,
   isJudgementParam,
   runProgressText,
   testAiTool,
@@ -20,6 +21,9 @@ import { handleQuotaError, notifyQuotaChanged } from '@/service/api/ai-quota';
 import { PARAM_TYPE_META_MAP } from './param-types';
 import RunSteps from './workflow/run-steps.vue';
 import { findNode, nodeVars, seedVars, wfContext } from './workflow/model';
+import { extName } from '@/utils/ext-name';
+import { SAMPLE_MAX_COUNT, photoProblem, uploadSampleImage } from '../shared/sample-image';
+import { MISSING_NOTE, RIGHT_PART_TEXT, RIGHT_TEXT, WRONG_WHY, checkOf, checkText, engineName } from '../shared/checks';
 
 /**
  * 测试台：左边约四成放样例输入，右边约六成放结果。
@@ -45,11 +49,20 @@ const emit = defineEmits<{
   /** 工作流的执行过程变了（跑完 / 重跑了一步 / 清空）：画布上同步标出来 */
   (e: 'steps', steps: AiToolRunStep[] | null): void;
   (e: 'locate', nodeId: string): void;
+  /** 人看过结果说对不对，后台已经记下：发布资格跟着变 */
+  (e: 'confirmed'): void;
+  /** 刚说了有不对的：不等后台回话，先不让发布。新跑一次或改说都对就还原 */
+  (e: 'doubt', on: boolean): void;
 }>();
 
 interface ImgItem {
   name: string;
+  /** 界面上显示用 */
   dataUrl: string;
+  /** 总开关开着：先传文件，发给后台的是地址 */
+  url?: string;
+  state?: 'uploading' | 'done' | 'failed';
+  file?: File;
 }
 
 const values = reactive<Record<string, unknown>>({});
@@ -72,7 +85,7 @@ watch(
 );
 
 const MAX_MB = 10;
-const MAX_IMAGES = 6;
+const MAX_IMAGES = extName.enabled ? SAMPLE_MAX_COUNT : 6;
 const TABLE_PLACEHOLDER = '[{"c1": "..."}]';
 const JSON_PLACEHOLDER = '{"字段": "值"}';
 
@@ -81,6 +94,10 @@ function onPick(key: string, multi: boolean, file: UploadFile) {
   if (!raw) return;
   if (!raw.type.startsWith('image/')) {
     ElMessage.warning('这里只能放图片');
+    return;
+  }
+  if (extName.enabled) {
+    pickAndUpload(key, multi, raw);
     return;
   }
   if (raw.size > MAX_MB * 1024 * 1024) {
@@ -95,6 +112,35 @@ function onPick(key: string, multi: boolean, file: UploadFile) {
   };
   reader.readAsDataURL(raw);
 }
+
+function pickAndUpload(key: string, multi: boolean, file: File) {
+  const problem = photoProblem(file);
+  if (problem) {
+    ElMessage.warning(problem);
+    return;
+  }
+  const list = images[key] ?? [];
+  if (multi && list.length >= MAX_IMAGES) {
+    ElMessage.warning(`一次最多 ${MAX_IMAGES} 张照片`);
+    return;
+  }
+  images[key] = [...(multi ? list : []), { name: file.name, dataUrl: URL.createObjectURL(file), file }];
+  const added = images[key].at(-1);
+  if (added) sendImage(added);
+}
+
+async function sendImage(item: ImgItem) {
+  if (!item.file) return;
+  item.state = 'uploading';
+  try {
+    item.url = await uploadSampleImage(item.file);
+    item.state = 'done';
+  } catch {
+    item.state = 'failed';
+  }
+}
+
+const imageUrl = (i: ImgItem) => (extName.enabled ? i.url : i.dataUrl);
 
 function removeImage(key: string, idx: number) {
   images[key]?.splice(idx, 1);
@@ -153,8 +199,11 @@ const dynamicOutputs = computed<AiParamSpec[] | undefined>(() => {
 const outputSpecs = computed<AiParamSpec[]>(() => dynamicOutputs.value ?? props.definition.outputs);
 
 function inputValue(p: AiParamSpec): unknown {
-  if (p.type === 'image') return images[p.key]?.[0]?.dataUrl;
-  if (p.type === 'images') return images[p.key]?.map((i) => i.dataUrl);
+  if (p.type === 'image') {
+    const first = images[p.key]?.[0];
+    return first && imageUrl(first);
+  }
+  if (p.type === 'images') return images[p.key]?.map(imageUrl);
   if (p.type === 'file' || p.type === 'files') {
     const list = String(values[p.key] ?? '')
       .split('\n')
@@ -201,7 +250,12 @@ async function run() {
     return;
   }
   if (props.definition.dynamic_outputs && !dynamicOutputs.value?.length) {
-    ElMessage.warning('这个工具是动态出参：先在左侧写下要提取的字段');
+    ElMessage.warning(`这个${extName.tool}是动态出参：先在左侧写下要提取的字段`);
+    return;
+  }
+  const notReady = Object.values(images).flat().find((i) => i.state === 'uploading' || i.state === 'failed');
+  if (notReady) {
+    ElMessage.warning(notReady.state === 'uploading' ? '照片还在上传，传完再运行' : `「${notReady.name}」没传上，点它重传或者移除`);
     return;
   }
   const inputs = buildInputs();
@@ -278,6 +332,32 @@ function originText(key: string): string {
   return o.name && o.kind !== 'input' ? `${o.name} · ${kind}` : kind;
 }
 
+// ---- 说对不对（总开关开着才有）：都对才能发布，后台按这次运行的内容核对 ----
+
+const verdict = ref<'right' | 'wrong' | null>(null);
+const judging = ref(false);
+watch(result, () => {
+  verdict.value = null;
+  emit('doubt', false);
+});
+
+async function judge(ok: boolean) {
+  const runId = result.value?.run_id;
+  if (!props.toolId || !runId || judging.value) return;
+  judging.value = true;
+  if (!ok) emit('doubt', true);
+  try {
+    await confirmAiToolTrial(props.toolId, runId, { ok });
+    verdict.value = ok ? 'right' : 'wrong';
+    if (ok) emit('doubt', false);
+    emit('confirmed');
+  } catch (error) {
+    ElMessage.error(toolErrorMessage(error, '没记上，请再点一次'));
+  } finally {
+    judging.value = false;
+  }
+}
+
 // ---- 结果 ----
 
 function showValue(v: unknown): string {
@@ -291,11 +371,19 @@ function showValue(v: unknown): string {
   return String(v);
 }
 
-function confidenceView(c: number | undefined): { text: string; tone: 'ok' | 'mid' | 'low' | 'none' } {
+function confidenceView(c: number | null | undefined): { text: string; tone: 'ok' | 'mid' | 'low' | 'none' } {
   if (typeof c !== 'number') return { text: '—', tone: 'none' };
   const text = `${Math.round(c * 100)}%`;
   if (c >= 0.85) return { text, tone: 'ok' };
   return { text, tone: c >= 0.6 ? 'mid' : 'low' };
+}
+
+const CHECK_TONE = { ok: 'ok', unknown: 'none', review: 'mid', missing: 'low' } as const;
+
+/** 有检查结论就写结论（校验通过 / 请核对 / 有疑点 / 没认出），没有的照旧写把握度 */
+function sureView(key: string) {
+  const c = checkOf(result.value, key);
+  return c ? { text: checkText(c), tone: CHECK_TONE[c.level] } : confidenceView(result.value?.confidence[key]);
 }
 
 /** 运行前也有：按输出字段摆好的结构 */
@@ -308,7 +396,7 @@ const rows = computed(() =>
       type: PARAM_TYPE_META_MAP[spec.type]?.label ?? spec.type,
       judgement: isJudgementParam(spec),
       value: r ? showValue(r.outputs[spec.key]) : '',
-      confidence: confidenceView(r?.confidence[spec.key]),
+      confidence: sureView(spec.key),
       evidence: r?.evidence?.[spec.key] ?? '',
       origin: originText(spec.key),
     };
@@ -320,10 +408,12 @@ const stage = computed<'running' | 'done' | 'idle'>(() => {
   return result.value ? 'done' : 'idle';
 });
 
+const someMissing = computed(() => Object.values(result.value?.checks ?? {}).some((c) => c.level === 'missing'));
+
 const metaText = computed(() => {
   const r = result.value;
   if (!r) return '';
-  const head = r.steps ? `工作流 ${r.steps.filter((s) => s.status === 'succeeded').length} 步` : r.model;
+  const head = r.steps ? `工作流 ${r.steps.filter((s) => s.status === 'succeeded').length} 步` : extName.enabled ? engineName(props.definition.logic.mode) : r.model;
   const parts = [head, `耗时 ${(r.duration_ms / 1000).toFixed(1)} 秒`, `消耗 ${r.points} 点`];
   if (r.repair_rounds) parts.push(`自动修正 ${r.repair_rounds} 轮`);
   return parts.join(' · ');
@@ -347,11 +437,11 @@ const runLabel = computed(() => {
     <section class="tb-col atx-panel">
       <header class="tb-col__head">
         <h2 class="atx-h2">样例输入</h2>
-        <p class="atx-sub">按工具的输入字段准备一份样例。</p>
+        <p class="atx-sub">按{{ extName.tool }}的输入字段准备一份样例。</p>
       </header>
 
       <div class="tb-col__body">
-        <p v-if="!definition.inputs.length" class="atx-sub">这个工具还没有输入字段。</p>
+        <p v-if="!definition.inputs.length" class="atx-sub">这个{{ extName.tool }}还没有输入字段。</p>
 
         <div v-for="p in definition.inputs" :key="p.key" class="tb-field">
           <div class="tb-field__label">
@@ -378,6 +468,8 @@ const runLabel = computed(() => {
             <div v-else class="tb-images">
               <div v-for="(img, idx) in images[p.key] ?? []" :key="idx" class="tb-image">
                 <img :src="img.dataUrl" :alt="img.name" />
+                <span v-if="img.state === 'uploading'" class="tb-image__state" role="status">上传中…</span>
+                <button v-else-if="img.state === 'failed'" type="button" class="tb-image__state" @click="sendImage(img)">没传上，点这里重传</button>
                 <button type="button" class="tb-image__rm" :aria-label="`移除「${img.name}」`" @click="removeImage(p.key, idx)">
                   <ElIcon><Close /></ElIcon>
                 </button>
@@ -489,7 +581,7 @@ const runLabel = computed(() => {
         <ElAlert v-if="errorText" type="error" :closable="false" show-icon :title="errorText" class="tb-alert" />
 
         <p v-if="!rows.length" class="atx-sub">
-          {{ definition.dynamic_outputs ? '在左侧写下要提取的字段，这里会列出结果结构。' : '这个工具还没有输出字段。' }}
+          {{ definition.dynamic_outputs ? '在左侧写下要提取的字段，这里会列出结果结构。' : `这个${extName.tool}还没有输出字段。` }}
         </p>
 
         <div v-else class="tb-rows" :class="`is-${stage}`" role="table" aria-label="输出结果">
@@ -532,6 +624,13 @@ const runLabel = computed(() => {
           <ul v-if="result.warnings.length" class="tb-warnings">
             <li v-for="(w, i) in result.warnings" :key="i">{{ w }}</li>
           </ul>
+          <div v-if="extName.enabled && stage === 'done'" class="tb-judge" role="group" aria-label="这次的结果对不对">
+            <p v-if="verdict === 'right'" class="tb-judge__ok" role="status">记下了：这次都对，可以发布了。</p>
+            <p v-else-if="verdict === 'wrong'" role="status">记下了：{{ WRONG_WHY }}。</p>
+            <p v-else>请对着资料看一遍。都对，才能发布。{{ someMissing ? `${MISSING_NOTE}。` : '' }}</p>
+            <ElButton v-if="verdict !== 'right'" :type="verdict ? undefined : 'primary'" :loading="judging" @click="judge(true)">{{ someMissing ? RIGHT_PART_TEXT : RIGHT_TEXT }}</ElButton>
+            <ElButton v-if="verdict !== 'wrong'" :disabled="judging" @click="judge(false)">有不对的</ElButton>
+          </div>
         </template>
 
         <template v-if="isWorkflow && (steps.length || running)">
@@ -558,6 +657,39 @@ const runLabel = computed(() => {
 </template>
 
 <style scoped lang="scss">
+.tb-judge {
+  padding: 12px;
+  margin-top: 16px;
+  background: var(--at-fill);
+  border-radius: 8px;
+
+  p {
+    margin: 0;
+  }
+
+  .el-button {
+    margin-top: 8px;
+  }
+}
+
+.tb-judge__ok {
+  color: var(--at-green);
+}
+
+.tb-image__state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: #fff;
+  background: rgb(16 24 40 / 55%);
+  border: none;
+}
+
 .tb {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);

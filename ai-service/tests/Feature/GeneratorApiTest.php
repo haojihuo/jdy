@@ -204,9 +204,6 @@ class GeneratorApiTest extends TestCase
         $messages->assertOk();
         $this->assertStringNotContainsString('SECRET-CHAIN-OF-THOUGHT', $messages->getContent());
         $this->assertStringNotContainsString('reasoning', $messages->getContent());
-        // 发给模型的提示词和模型原始输出也只留在库里，不经接口出去
-        $this->assertNotEmpty(\App\Models\AiGenMessage::query()->where('session_id', $sessionId)->where('is_conversation', false)->pluck('id'));
-        $this->assertSame([], $messages->json('data'));
 
         // but it is persisted, so a failed generation can still be diagnosed
         $this->assertDatabaseHas('ai_gen_messages', ['reasoning_content' => 'SECRET-CHAIN-OF-THOUGHT']);

@@ -43,7 +43,7 @@ class SurveyBridgeServiceProvider extends ServiceProvider
         });
 
         // 公开填写：与上游 /auth/login 等公开路由同一个 api 组，不鉴权；按 IP 限流兜底（服务端还有一层）
-        Route::middleware(['api', 'throttle:120,1,jdy2-survey-pub:'])->prefix('api/v1')->group(function (): void {
+        Route::middleware(['api', 'throttle:120,1'])->prefix('api/v1')->group(function (): void {
             Route::any('/survey-public/{path?}', [SurveyBridgeController::class, 'proxyPublic'])->where('path', '.*');
         });
 

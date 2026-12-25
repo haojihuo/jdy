@@ -154,6 +154,68 @@ export interface SurveyFull extends SurveyBrief {
   schema: SurveySchema;
   settings: SurveySettings;
   published_schema: SurveySchema | null;
+  /** 草稿的版本号；保存时带回去，对不上说明别处改过 */
+  rev?: string;
+  /** 最近一次题目导入（可撤销）；没有或已撤销为 null */
+  last_import?: SurveyLastImport | null;
+}
+
+export interface SurveyLastImport {
+  job_no: string;
+  mode: SurveyImportMode;
+  count: number;
+  at: string | null;
+  by: string | null;
+  changed: boolean;
+}
+
+export type SurveyImportMode = 'new' | 'append' | 'update' | 'replace';
+
+export interface SurveyImportSheet {
+  headers: string[];
+  rows: { row_no: number; cells: string[] }[];
+}
+
+export interface SurveyImportInput {
+  mode: SurveyImportMode;
+  survey_id?: number;
+  file_name: string;
+  questions: SurveyImportSheet;
+  info: [string, string][];
+  unsupported: Record<string, 'textarea' | 'skip'>;
+}
+
+export interface SurveyImportIssue {
+  row: number;
+  column: string;
+  column_letter?: string;
+  value?: string;
+  message: string;
+  actions?: ('textarea' | 'skip')[];
+}
+
+export interface SurveyImportPreview {
+  ok: boolean;
+  counts: { total: number; valid: number; error: number; warning: number };
+  questions: {
+    row_no: number;
+    number: string;
+    type: SurveyQuestionType | null;
+    type_label: string;
+    title: string;
+    required: boolean;
+    options: string[];
+    rows: string[];
+    show_text: string;
+    jumps_text: string[];
+    matched: boolean;
+    status: 'ok' | 'warning' | 'error';
+  }[];
+  errors: SurveyImportIssue[];
+  warnings: SurveyImportIssue[];
+  renames: { row: number; title: string; from: string; to: string }[];
+  allowed_modes: Partial<Record<SurveyImportMode, { ok: boolean; reason: string }>>;
+  rev: string | null;
 }
 
 export interface SurveyMe {
@@ -163,6 +225,8 @@ export interface SurveyMe {
   can_manage_all: boolean;
   public_base: string;
   max_file_mb: number;
+  /** 旧版后端没有这一项，当作都没开 */
+  features?: { import: boolean; export_v2: boolean };
 }
 
 export interface SurveyTemplateBrief {
@@ -203,6 +267,8 @@ export interface SurveyStatsQuestion {
   type: SurveyQuestionType;
   title: string;
   answered: number;
+  /** 改题型之前填的份数，没有计入 */
+  mismatched?: number;
   options?: SurveyStatsOption[];
   avg?: number;
   distribution?: { value: number; count: number; percent?: number }[];
@@ -266,6 +332,20 @@ export interface SurveyResponseItem {
   /** 逐题判分：{ 题目 id: { score, max, status } } */
   exam_result?: Record<string, { score: number; max: number; status: string }> | null;
   timed_out?: boolean;
+  /** 没登录填的：不给 IP、设备标识 */
+  anonymous?: boolean;
+  /** 填的时候还是别的题型：题目 id → 当时的题型 */
+  type_was?: Record<string, SurveyQuestionType>;
+  /** 现在已经删掉的题 */
+  removed?: { id: string; type: SurveyQuestionType; title: string; text: string }[];
+}
+
+/** 答卷筛选，明细和导出共用 */
+export interface SurveyResponseFilter {
+  keyword?: string;
+  from?: string;
+  to?: string;
+  passed?: '' | '1' | '0';
 }
 
 function headers(extra: Record<string, string> = {}): Record<string, string> {
@@ -292,6 +372,58 @@ export function surveyErrorMessage(e: unknown, fallback: string): string {
     if (first) return first;
   }
   return data?.message || err?.message || fallback;
+}
+
+export interface SurveyApiError {
+  code: string;
+  message: string;
+  status: number;
+  data: any;
+}
+
+/** 取出错误码。下载接口（blob）出错时，返回体也是 blob，要先读出来 */
+export async function surveyErrorInfo(e: unknown, fallback: string): Promise<SurveyApiError> {
+  const res = (e as { response?: { status?: number; data?: any } })?.response;
+  let body = res?.data;
+  if (body instanceof Blob) {
+    try {
+      body = JSON.parse(await body.text());
+    } catch {
+      body = null;
+    }
+  }
+  return {
+    code: String(body?.code ?? ''),
+    message: body ? surveyErrorMessage({ response: { data: body } }, fallback) : surveyErrorMessage(e, fallback),
+    status: res?.status ?? 0,
+    data: body?.data ?? null,
+  };
+}
+
+function saveBlob(blob: Blob, name: string) {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+/** 下载并保存；文件名用服务器给的，没给才用备用名 */
+async function download(path: string, params: Record<string, unknown>, fallback: string) {
+  const res = await axios.get<Blob>(url(path), { headers: headers(), params, responseType: 'blob', timeout: 300 * 1000 });
+  const m = /filename\*=utf-8''([^;]+)/i.exec(String(res.headers['content-disposition'] ?? ''));
+  let name = fallback;
+  if (m) {
+    try {
+      name = decodeURIComponent(m[1]);
+    } catch {
+      // 用备用名
+    }
+  }
+  saveBlob(res.data, name);
 }
 
 // ---------- me ----------
@@ -335,7 +467,7 @@ export async function fetchSurvey(id: number) {
 
 export async function updateSurvey(
   id: number,
-  input: { title?: string; schema?: SurveySchema; settings?: Partial<SurveySettings> },
+  input: { title?: string; schema?: SurveySchema; settings?: Partial<SurveySettings>; base_rev?: string },
 ) {
   const res = await axios.put<{ data: SurveyFull }>(url(`/surveys/${id}`), input, {
     headers: headers(json),
@@ -417,7 +549,7 @@ export async function fetchSurveyStats(id: number, fresh = false) {
 
 export async function fetchSurveyResponses(
   id: number,
-  params: { page?: number; page_size?: number; keyword?: string },
+  params: SurveyResponseFilter & { page?: number; page_size?: number },
 ) {
   const res = await axios.get<{
     data: SurveyResponseItem[];
@@ -438,33 +570,52 @@ export async function deleteSurveyResponse(id: number, rid: number) {
   await axios.delete(url(`/surveys/${id}/responses/${rid}`), { headers: headers() });
 }
 
-export async function exportSurveyResponses(survey: SurveyBrief) {
-  const res = await axios.get<Blob>(url(`/surveys/${survey.id}/responses/export`), {
-    headers: headers(),
-    responseType: 'blob',
-    timeout: 300 * 1000,
-  });
-  const href = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = `${survey.title}-答卷.xlsx`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
+export interface SurveyExportOptions extends SurveyResponseFilter {
+  /** 选中的答卷编号，逗号隔开；带了就不看其它筛选 */
+  ids?: string;
+  format?: 'simple' | 'expanded';
+  stats?: 0 | 1;
+  links?: 0 | 1;
+  meta?: 0 | 1;
+}
+
+/** 导出答卷。必须是 GET：套餐到期后写请求会被网关拦，已有的数据要一直能导 */
+export function exportSurveyResponses(survey: Pick<SurveyBrief, 'id' | 'title'>, options: SurveyExportOptions = {}) {
+  return download(`/surveys/${survey.id}/responses/export`, { ...options, origin: window.location.origin }, `${survey.title}-答卷.xlsx`);
+}
+
+// ---------- 题目导入导出 ----------
+
+export function downloadSurveyImportTemplate(sample: boolean) {
+  return download('/import/template', { sample: sample ? 1 : 0 }, '问卷题目模板.xlsx');
+}
+
+export function exportSurveyQuestions(survey: Pick<SurveyBrief, 'id' | 'title'>, answers: boolean) {
+  return download(`/surveys/${survey.id}/questions/export`, { answers: answers ? 1 : 0 }, `${survey.title}-题目.xlsx`);
+}
+
+/** 只检查，不保存 */
+export async function previewSurveyImport(input: SurveyImportInput) {
+  const res = await axios.post<{ data: SurveyImportPreview }>(url('/import/preview'), input, { headers: headers(json) });
+  return res.data.data;
+}
+
+export async function commitSurveyImport(input: SurveyImportInput & { client_token: string; base_rev?: string; accept_renames?: boolean }) {
+  const res = await axios.post<{ data: { survey_id: number; job_no: string; count: number; rev: string; replayed: boolean } }>(
+    url('/import/commit'),
+    input,
+    { headers: headers(json) },
+  );
+  return res.data.data;
+}
+
+export async function undoSurveyImport(id: number, jobNo: string, force: boolean) {
+  await axios.post(url(`/surveys/${id}/import/undo`), { job_no: jobNo, force }, { headers: headers(json) });
 }
 
 /** 答卷附件：管理端下载（鉴权） */
-export async function downloadSurveyFile(fileId: string, name: string) {
-  const res = await axios.get<Blob>(url(`/files/${fileId}`), { headers: headers(), responseType: 'blob' });
-  const href = URL.createObjectURL(res.data);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
+export function downloadSurveyFile(fileId: string, name: string, signed: { exp?: string; sig?: string } = {}) {
+  return download(`/files/${encodeURIComponent(fileId)}`, signed, name);
 }
 
 export async function fetchSurveyFileObjectUrl(fileId: string) {

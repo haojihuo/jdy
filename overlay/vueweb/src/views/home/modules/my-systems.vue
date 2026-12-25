@@ -48,7 +48,7 @@ function descOf(sys: SystemConfigItem): string {
   if (sys.name.includes('设备') || sys.name.includes('点检')) {
     return '设备点检、维修与保养的全过程管理，支持移动端填报。';
   }
-  return '包含业务表单、审批流程、打印模板与数据看板，点击即可进入使用。';
+  return '包含业务表单、流转、打印模板与数据看板，点击即可进入使用。';
 }
 
 function showImg(sys: SystemConfigItem): boolean {

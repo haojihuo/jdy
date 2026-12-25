@@ -151,8 +151,8 @@ class ToolAutoBinder
                 $working = $outcome['blueprint'];
                 $bound++;
             } catch (\Throwable $e) {
-                Log::info('ai_tool.auto_bind_skipped', ['form' => $name, 'template' => $rule['template'], 'error' => $e->getMessage()]);
-                $skipped[] = $name.':'.$e->getMessage();
+                Log::info('ai_tool.auto_bind_skipped', ['form' => $name, 'template' => $rule['template'], 'error' => \App\Tools\Runtime\ErrorText::log($e)]);
+                $skipped[] = $name.':'.\App\Tools\Runtime\ErrorText::show($e);
             }
         }
 
@@ -191,15 +191,8 @@ class ToolAutoBinder
             return $this->catalogEntry($existing);
         }
 
-        $template = $this->templates->get($templateKey);
+        $template = $this->template($templateKey);
         if ($template === null) {
-            return null;
-        }
-        $mode = (string) (($template['definition']['logic']['mode'] ?? '') ?: '');
-        if ($mode === 'ocr' && ! app(TencentOcr::class)->isConfigured()) {
-            return null;
-        }
-        if ($mode === 'hazard' && ! app(\App\Tools\Capabilities\HazardApi::class)->isConfigured()) {
             return null;
         }
 
@@ -237,6 +230,57 @@ class ToolAutoBinder
         $ensured[] = $templateKey;
 
         return $this->catalogEntry($tool);
+    }
+
+    /** 现在能用的模板：没下架，要用的识别服务也配好了 @return array<string, mixed>|null */
+    public function template(string $key): ?array
+    {
+        $template = $this->templates->get($key);
+        $mode = (string) (($template['definition']['logic']['mode'] ?? '') ?: '');
+
+        return match (true) {
+            $mode === 'ocr' && ! app(TencentOcr::class)->isConfigured() => null,
+            $mode === 'hazard' && ! app(\App\Tools\Capabilities\HazardApi::class)->isConfigured() => null,
+            default => $template,
+        };
+    }
+
+    /**
+     * 企业里和模板同一种、已发布、全企业能用的（从模板建的、说话生成的都算；应用市场来的不算）。
+     *
+     * @return array{id: int, name: string, description: string, category: string, version: int, definition: ToolDefinition, has_judgement: bool}|null
+     */
+    public function published(int $companyId, string $templateKey): ?array
+    {
+        $tool = $this->usable($companyId)->whereIn('source', [AiTool::SOURCE_BUILTIN, AiTool::SOURCE_AI])->where('source_key', $templateKey)->orderByDesc('id')->first();
+
+        return $tool === null ? null : $this->catalogEntry($tool);
+    }
+
+    /** @return array{id: int, name: string, description: string, category: string, version: int, definition: ToolDefinition, has_judgement: bool}|null */
+    public function entryById(int $companyId, int $toolId): ?array
+    {
+        $tool = $this->usable($companyId)->whereKey($toolId)->first();
+
+        return $tool === null ? null : $this->catalogEntry($tool);
+    }
+
+    private function usable(int $companyId): \Illuminate\Database\Eloquent\Builder
+    {
+        return AiTool::query()->where('company_id', $companyId)->where('status', AiTool::STATUS_PUBLISHED)
+            ->where('visibility', AiTool::VISIBILITY_COMPANY)->where('version', '>', 0);
+    }
+
+    /**
+     * 挂在哪个照片项上；一个都没有时 id 为空，label 是要新建的名字。
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  list<string>  $types
+     * @return array{id: string, label: string}
+     */
+    public function hostField(array $fields, array $types = self::DEFAULT_FIELD_TYPES): array
+    {
+        return $this->firstImageField($fields, $types);
     }
 
     /** @return array{id: int, name: string, description: string, category: string, version: int, definition: ToolDefinition, has_judgement: bool}|null */

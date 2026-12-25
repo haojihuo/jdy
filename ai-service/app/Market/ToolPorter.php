@@ -114,32 +114,32 @@ final class ToolPorter
 
         $hit = MarketToolPolicy::networkUse($rawDef);
         if ($hit !== null) {
-            return ['status' => 422, 'code' => 'MARKET_TOOL_NETWORK_FORBIDDEN', 'message' => "市场来源的 AI 小工具一期不允许联网（{$hit}）", 'data' => null];
+            return ['status' => 422, 'code' => 'MARKET_TOOL_NETWORK_FORBIDDEN', 'message' => \App\Extensions\Wording::of('市场来源的 AI 小工具一期不允许联网')."（{$hit}）", 'data' => null];
         }
         $stripped = [];
         $rawDef = self::stripCompanyRefs($rawDef, $stripped);
         try {
             $definition = ToolDefinition::fromArray($rawDef)->toArray();
         } catch (ToolDefinitionException $e) {
-            return ['status' => 422, 'code' => 'VALIDATION_FAILED', 'message' => '工具定义不合法：'.$e->errors[0], 'data' => ['errors' => ['definition' => $e->errors]]];
+            return ['status' => 422, 'code' => 'VALIDATION_FAILED', 'message' => \App\Extensions\Wording::of('工具定义不合法：').$e->errors[0], 'data' => ['errors' => ['definition' => $e->errors]]];
         }
 
         $target = null;
         if (! empty($payload['target_tool_id'])) {
             $target = AiTool::query()->where('company_id', $companyId)->whereKey((int) $payload['target_tool_id'])->first();
             if ($target === null) {
-                return ['status' => 404, 'code' => 'TOOL_NOT_FOUND', 'message' => '目标工具不存在', 'data' => ['target_tool_id' => (int) $payload['target_tool_id']]];
+                return ['status' => 404, 'code' => 'TOOL_NOT_FOUND', 'message' => \App\Extensions\Wording::of('目标工具不存在'), 'data' => ['target_tool_id' => (int) $payload['target_tool_id']]];
             }
             // 只能给市场来源的工具升版本：不能借导入把客户自建工具改成市场工具（或反过来覆盖客户自己的定义）
             if (! MarketToolMeta::isMarket($target)) {
-                return ['status' => 409, 'code' => 'STATE_CONFLICT', 'message' => '目标工具不是市场来源，不能作为新版本导入', 'data' => ['state' => (string) $target->source, 'allowed' => [AiTool::SOURCE_MARKET]]];
+                return ['status' => 409, 'code' => 'STATE_CONFLICT', 'message' => \App\Extensions\Wording::of('目标工具不是市场来源，不能作为新版本导入'), 'data' => ['state' => (string) $target->source, 'allowed' => [AiTool::SOURCE_MARKET]]];
             }
         }
 
         $result = DB::transaction(function () use ($companyId, $userId, $payload, $pkg, $toolMeta, $definition, $target, $stripped, $idemKey, $hash): array {
             $now = now()->toIso8601String();
             if ($target === null) {
-                $name = mb_substr(trim((string) ($toolMeta['name'] ?? '')) ?: '市场 AI 小工具', 0, 100);
+                $name = mb_substr(trim((string) ($toolMeta['name'] ?? '')) ?: \App\Extensions\Wording::of('市场 AI 小工具'), 0, 100);
                 $tool = AiTool::query()->create([
                     'company_id' => $companyId,
                     'key' => $this->uniqueKey($companyId, (string) ($toolMeta['key'] ?? '')),
@@ -202,12 +202,14 @@ final class ToolPorter
                 $keys[$idemKey] = ['hash' => $hash, 'result' => $result];
                 $market['import_keys'] = array_slice($keys, -MarketToolMeta::IMPORT_KEYS_KEEP, null, true);
             }
+            unset($market['module']); // 换了内容，归哪个功能管要重新定，等市场同步补上
             MarketToolMeta::put($tool, $market);
             $tool->save();
 
             return $result;
         });
         ToolLicenseGate::forget((int) $result['tool_id'], $companyId);
+        ModuleGate::forget((int) $result['tool_id'], $companyId);
 
         return ['status' => $result['created'] ? 201 : 200, 'code' => 'OK', 'message' => '', 'data' => $result];
     }
@@ -215,15 +217,23 @@ final class ToolPorter
     /**
      * 停用：只停「当前不是停用」的；已经被市场停过的重复调用返回第一次记下的原状态（幂等），
      * 客户自己停用的不记标记、不出现在清单里 —— resume 也就不会把它打开。
+     * $byModule = 因为功能没买才来停的：以前停过、企业又自己启用了的，要真的再停一次；原状态仍以第一次记下的为准。
      *
      * @return array{suspended: list<array{id: int, prev_state: string}>}
      */
-    public function suspend(AiTool $tool): array
+    public function suspend(AiTool $tool, bool $byModule = false): array
     {
-        return DB::transaction(function () use ($tool): array {
+        return DB::transaction(function () use ($tool, $byModule): array {
             $tool = AiTool::query()->whereKey($tool->id)->lockForUpdate()->firstOrFail();
             $market = MarketToolMeta::get($tool);
             if (! empty($market['suspended']['prev_state'])) {
+                if ($byModule && $tool->status !== AiTool::STATUS_DISABLED) {
+                    unset($market['suspended']['off_by_company']);
+                    MarketToolMeta::put($tool, $market);
+                    $tool->status = AiTool::STATUS_DISABLED;
+                    $tool->save();
+                }
+
                 return ['suspended' => [['id' => (int) $tool->id, 'prev_state' => (string) $market['suspended']['prev_state']]]];
             }
             if ($tool->status === AiTool::STATUS_DISABLED) {
@@ -241,17 +251,25 @@ final class ToolPorter
 
     /**
      * 启用：只还原被市场停掉的（以本服务记下的原状态为准，请求里的 prev_state 只作核对、不作依据）。
+     * $byModule = 因为功能买了才来启用的：停着期间企业自己又点过停用的（见 setCompanyStatus）不替他打开。其余一律按老规矩还原。
      *
      * @return array{resumed: list<array{id: int, state: string}>, skipped: list<array{id: int, reason: string}>}
      */
-    public function resume(AiTool $tool): array
+    public function resume(AiTool $tool, bool $byModule = false): array
     {
-        return DB::transaction(function () use ($tool): array {
+        return DB::transaction(function () use ($tool, $byModule): array {
             $tool = AiTool::query()->whereKey($tool->id)->lockForUpdate()->firstOrFail();
             $market = MarketToolMeta::get($tool);
             $prev = $market['suspended']['prev_state'] ?? null;
             if (! is_string($prev) || $prev === '') {
                 return ['resumed' => [], 'skipped' => [['id' => (int) $tool->id, 'reason' => 'not_suspended_by_market']]];
+            }
+            if ($byModule && ! empty($market['suspended']['off_by_company']) && $tool->status === AiTool::STATUS_DISABLED) {
+                $market['suspended'] = null;
+                MarketToolMeta::put($tool, $market);
+                $tool->save();
+
+                return ['resumed' => [], 'skipped' => [['id' => (int) $tool->id, 'reason' => 'disabled_by_company']]];
             }
             // 停用期间客户自己改过状态（例如手动重新上架）就不再覆盖，只清标记
             if ($tool->status === AiTool::STATUS_DISABLED) {
@@ -262,6 +280,63 @@ final class ToolPorter
             $tool->save();
 
             return ['resumed' => [['id' => (int) $tool->id, 'state' => (string) $tool->status]], 'skipped' => []];
+        });
+    }
+
+    /**
+     * 企业自己点启用 / 停用。归某个功能管、又正被市场停着的，记下是不是企业自己要停，resume 时据此决定开不开。
+     */
+    public function setCompanyStatus(AiTool $tool, string $status, int $userId): AiTool
+    {
+        return DB::transaction(function () use ($tool, $status, $userId): AiTool {
+            $tool = AiTool::query()->whereKey($tool->id)->lockForUpdate()->firstOrFail();
+            $market = MarketToolMeta::get($tool);
+            if (! empty($market['suspended']['prev_state']) && ModuleWire::owned($tool)) {
+                unset($market['suspended']['off_by_company']);
+                if ($status === AiTool::STATUS_DISABLED) {
+                    $market['suspended']['off_by_company'] = true;
+                }
+                MarketToolMeta::put($tool, $market);
+            }
+            $tool->status = $status;
+            $tool->updated_by = $userId;
+            $tool->save();
+
+            return $tool;
+        });
+    }
+
+    /**
+     * 写 / 去掉「归哪个功能管」的标记，只动 listing.market.module 这一个键。写一样的内容等于没写。
+     *
+     * @param  array<string, mixed>|null  $mark  ModuleWire::fromRequest 的结果；null = 去掉整个标记
+     * @return array{status: int, code: string, message: string, data: mixed}
+     */
+    public function setModule(AiTool $tool, ?array $mark): array
+    {
+        return DB::transaction(function () use ($tool, $mark): array {
+            $tool = AiTool::query()->whereKey($tool->id)->lockForUpdate()->firstOrFail();
+            if (! MarketToolMeta::isMarket($tool)) {
+                return ['status' => 409, 'code' => 'STATE_CONFLICT', 'message' => \App\Extensions\Wording::of('只能标记应用市场安装的工具'), 'data' => ['state' => (string) $tool->source, 'allowed' => [AiTool::SOURCE_MARKET]]];
+            }
+            $market = MarketToolMeta::get($tool);
+            $old = $market['module'] ?? null;
+            $new = $mark;
+            // 数据库可能换过键的次序，排好再比；要严格比，"1" 和 "01" 是两个版本
+            is_array($old) && ksort($old);
+            is_array($new) && ksort($new);
+            $changed = $old !== $new;
+            if ($changed) {
+                if ($mark === null) {
+                    unset($market['module']);
+                } else {
+                    $market['module'] = $mark;
+                }
+                MarketToolMeta::put($tool, $market);
+                $tool->save();
+            }
+
+            return ['status' => 200, 'code' => 'OK', 'message' => '', 'data' => ['id' => (int) $tool->id, 'module' => $mark, 'changed' => $changed]];
         });
     }
 
@@ -279,7 +354,7 @@ final class ToolPorter
                 return ['status' => 200, 'code' => 'OK', 'message' => '', 'data' => ['id' => $toolId, 'deleted' => false, 'already_absent' => true]];
             }
             if (! MarketToolMeta::isMarket($tool)) {
-                return ['status' => 409, 'code' => 'STATE_CONFLICT', 'message' => '只能删除应用市场安装的工具', 'data' => ['state' => (string) $tool->source, 'allowed' => [AiTool::SOURCE_MARKET]]];
+                return ['status' => 409, 'code' => 'STATE_CONFLICT', 'message' => \App\Extensions\Wording::of('只能删除应用市场安装的工具'), 'data' => ['state' => (string) $tool->source, 'allowed' => [AiTool::SOURCE_MARKET]]];
             }
             AiToolVersion::query()->where('tool_id', $tool->id)->delete();
             $tool->delete();

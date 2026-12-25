@@ -110,7 +110,7 @@ export const SERVICE_NAMES: Record<string, string> = {
   market: '市场',
   installer: '安装器',
   forms: '表单',
-  workflow: '审批流',
+  workflow: '流转',
   print: '打印',
   datafactory: '数据工厂',
   oss: '文件存储',

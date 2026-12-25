@@ -9,9 +9,10 @@ use App\Modules\Core\Services\Sequence;
 use App\Modules\Trade\Services\OrderLines;
 use App\Modules\Trade\Services\Orders;
 use App\Modules\Trade\Services\Settlement;
+use App\Modules\Refund\Services\RefundSwitches;
 use App\Support\Clock;
 use App\Support\MarketException;
-use App\Support\StaffReview;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -242,6 +243,7 @@ final class WorkOrders
         if ($wo->status !== 'PENDING_ACCEPT') {
             throw MarketException::stateConflict((string) $wo->status, ['PENDING_ACCEPT'], '只有待接单的工单能拒单');
         }
+        RefundSwitches::assert('service_not_started', $this->paidAt($wo));
         $this->closeAndRefund($wo, 'partner', $userId, '服务商拒单：'.$reason, 'rejected');
 
         return $this->find((int) $wo->id);
@@ -309,7 +311,7 @@ final class WorkOrders
             // 人天类：实际少于购买 → 最后一个里程碑验收时按比例自动退差额（M1 §3.7）
             $used = (float) DB::table('mkv_milestones')->where('work_order_id', $wo->id)->sum('mandays');
             $short = max(0.0, (float) $wo->manday_qty - $used);
-            if ($short > 0) {
+            if ($short > 0 && RefundSwitches::allowed('service_manday', $this->paidAt($wo))) {
                 $refund = min((int) $m->pay_cents, (int) floor((int) $wo->pay_cents * $short / (float) $wo->manday_qty));
                 $keptBasis = max(0, $keptBasis - (int) floor((int) $wo->basis_cents * $short / (float) $wo->manday_qty));
             }
@@ -372,6 +374,7 @@ final class WorkOrders
         if (! in_array($wo->status, self::CANCELLABLE, true)) {
             throw MarketException::stateConflict((string) $wo->status, self::CANCELLABLE, '服务已启动，请走「申请终止」');
         }
+        RefundSwitches::assert('service_not_started', $this->paidAt($wo));
         $this->closeAndRefund($wo, 'buyer', $userId, '买家取消：'.$reason, 'cancelled');
 
         return $this->find((int) $wo->id);
@@ -400,6 +403,7 @@ final class WorkOrders
         if (! in_array($wo->status, ['IN_SERVICE', 'TO_ACCEPT'], true)) {
             throw MarketException::stateConflict((string) $wo->status, ['IN_SERVICE', 'TO_ACCEPT'], '服务中才能申请终止（未启动的请直接取消）');
         }
+        RefundSwitches::assert('service_terminate', $this->paidAt($wo), '服务已经开工，不能自助终止退款；有争议可以申请平台介入');
         $this->move($wo, 'TERMINATING', 'terminate_request', $side, $userId, '提议进行中里程碑伙伴保留 '.($ratioBp / 100).'%：'.$reason,
             ['prev_status' => $wo->status, 'terminate_side' => $side, 'terminate_ratio_bp' => $this->ratio($ratioBp), 'terminate_reason' => mb_substr($reason, 0, 1000)]);
         $side === 'buyer'
@@ -478,9 +482,6 @@ final class WorkOrders
     public function terminate(object $wo, int $ratioBp, string $side, int $userId, string $note): object
     {
         $ratioBp = $this->ratio($ratioBp);
-        if ($side === 'platform' && $userId > 0) { // 会生成一张等财务审核的退款，裁定人就是发起人
-            StaffReview::assertRequester($userId);
-        }
         $refund = 0;
         $kept = [];
         DB::transaction(function () use ($wo, $ratioBp, $side, $userId, $note, &$refund, &$kept) {
@@ -512,7 +513,7 @@ final class WorkOrders
             $this->deliverLine($wo);
         }
         $this->settlement->finalize($this->find((int) $wo->id));
-        $this->notifyBuyer($wo, 'market.service.terminated', '服务已终止', '「'.$wo->title.'」已终止'.($refund > 0 ? '，退款 ¥'.number_format($refund / 100, 2).' 将原路退回' : ''));
+        $this->notifyBuyer($wo, 'market.service.terminated', '服务已终止', '「'.$wo->title.'」已终止'.($refund > 0 ? '，退款 ¥'.number_format($refund / 100, 2).' 将退回企业余额' : ''));
         $this->notifyPartner($wo, 'market.service.terminated', '服务已终止', '「'.$wo->title.'」已终止');
 
         return $this->find((int) $wo->id);
@@ -530,8 +531,13 @@ final class WorkOrders
         if (in_array($reasonCode, ['rejected', 'accept_timeout'], true)) {
             $this->scoreEvent($wo, 'market.service.milestone_overdue', $reasonCode, ['reason' => $reasonCode]);
         }
-        $this->notifyBuyer($wo, 'market.service.closed', '服务订单已关闭', '「'.$wo->title.'」'.$note.'，全额退款将原路退回');
+        $this->notifyBuyer($wo, 'market.service.closed', '服务订单已关闭', '「'.$wo->title.'」'.$note.'，全额退款将退回企业余额');
         $this->notifyPartner($wo, 'market.service.closed', '服务订单已关闭', '「'.$wo->title.'」'.$note);
+    }
+
+    private function paidAt(object $wo): ?string
+    {
+        return DB::table('mkt_orders')->where('order_no', $wo->order_no)->value('paid_at');
     }
 
     /** 退款经 MA 的 Orders::refund（幂等键 svc:<工单>:<原因>）；0 元行直接本地生效。平台 / 买家原因（取消）按伙伴不承担 */
@@ -544,7 +550,7 @@ final class WorkOrders
         DB::table('mkv_work_orders')->where('id', $wo->id)->update(['refund_planned_cents' => DB::raw('refund_planned_cents + '.$amount), 'updated_at' => now()]);
         try {
             app(Orders::class)->refund($order, [['line_no' => (int) $wo->line_no, 'amount_cents' => $amount, 'revoke' => true, 'uninstall' => false]],
-                mb_substr($reason, 0, 255), 'svc:'.$wo->wo_no.':'.$tag, 'SERVICE', (int) $wo->id, $userId, $side === 'buyer' ? 'PLATFORM' : 'PARTNER');
+                mb_substr($reason, 0, 255), 'svc:'.$wo->wo_no.':'.$tag, 'SERVICE', (int) $wo->id, $userId, $side === 'buyer' ? 'PLATFORM' : 'PARTNER', 0, ['close' => 'service_not_started', 'manday' => 'service_manday'][$tag] ?? 'service_terminate');
         } catch (MarketException $e) {
             // billing 暂时不可用：退款单已落 mkt_refunds（PENDING），MA 兜底任务会重提
             if ($e->errorCode !== 'UPSTREAM_UNAVAILABLE') {
@@ -585,6 +591,11 @@ final class WorkOrders
         $now = Clock::ts();
         $out = ['accept_timeout' => 0, 'auto_start' => 0, 'auto_accept' => 0, 'draft_retry' => 0, 'terminate_timeout' => 0, 'reminded' => 0, 'finalize' => 0];
         foreach (DB::table('mkv_work_orders')->where('status', 'PENDING_ACCEPT')->whereNotNull('accept_due_at')->where('accept_due_at', '<=', $now)->limit($limit)->get() as $wo) {
+            if (! RefundSwitches::allowed('service_not_started', $this->paidAt($wo))) {
+                Cache::add('mkt:svc-accept-late:'.$wo->id, 1, 86400) && $this->notifyPlatform($wo, '服务工单超时没人接', '自动退款已关闭，请人工处理');
+
+                continue;
+            }
             $this->safely(function () use ($wo) {
                 $this->closeAndRefund($wo, 'system', null, '服务商超过 '.config('market_ms2.service.accept_hours', 48).' 小时未接单，自动关闭', 'accept_timeout');
             }, $out, 'accept_timeout');

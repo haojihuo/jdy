@@ -85,7 +85,7 @@ class OrgProvisionService
             return $existing;
         }
 
-        $companyName = trim((string) $company->name);
+        $companyName = \App\Support\Jdy2\TextClip::to((string) $company->name, 128); // jdy2: org_dept.name 最长 128
         if ($companyName === '') {
             $companyName = '企业根部门';
         }
@@ -132,8 +132,8 @@ class OrgProvisionService
     public function renameRootIfMatchesOldCompanyName(Company $company, string $oldName, string $newName): bool
     {
         $companyId = (int) $company->id;
-        $oldName = trim($oldName);
-        $newName = trim($newName);
+        $oldName = \App\Support\Jdy2\TextClip::to($oldName, 128); // jdy2: 根部门名就是截过的，比对和改名都用截过的
+        $newName = \App\Support\Jdy2\TextClip::to($newName, 128);
         if ($companyId <= 0 || $oldName === '' || $newName === '' || $oldName === $newName) {
             return false;
         }
@@ -386,7 +386,7 @@ class OrgProvisionService
 
     private function resolveCreatorDisplayName(Company $company): string
     {
-        $contact = trim((string) ($company->contact ?? ''));
+        $contact = \App\Support\Jdy2\TextClip::to((string) ($company->contact ?? ''), 64); // jdy2: iam_user.display_name 最长 64
         if ($contact !== '') {
             return $contact;
         }

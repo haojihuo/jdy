@@ -46,7 +46,6 @@ const ROWS: { label: string; get: (d: Api.Market.ProductDetail | null, p: Api.Ma
   { label: 'AI 小工具', get: (d) => String(inv(d)?.ai_tools?.length ?? '—') },
   { label: '当前版本', get: (d) => (d?.version ? `${d.version.version}（${formatDate(d.version.released_at ?? '')}）` : '—') },
   { label: '评分', get: (_d, p) => ((p.rating_count ?? 0) >= 3 && p.rating ? `${p.rating.toFixed(1)}（${p.rating_count} 条）` : '评价不足') },
-  { label: '售后期', get: (d) => (d?.after_sale_days ? `${d.after_sale_days} 天` : '—') },
 ];
 
 function open(code: string) {

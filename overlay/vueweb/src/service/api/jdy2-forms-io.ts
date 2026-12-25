@@ -110,6 +110,8 @@ export interface FormsIoJob {
   operator_name: string;
   created_at: string | null;
   finished_at: string | null;
+  /** 整次导入要说明的事，比如哪一项由系统计算、没有导入 */
+  notices?: string[];
 }
 
 export interface ExportItem {

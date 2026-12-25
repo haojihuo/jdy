@@ -60,6 +60,36 @@ $failDetails = [];
 while ($arr = $stmt->fetch()) {
     $found = true;
     $job = null;
+    require_once __DIR__ . '/configs/jdy2_hold.php'; // jdy2-audit: company frozen skip
+    if (jdy2_company_hold($cid)) {
+        if ($jobid > 0) {
+            try {
+                $pdo->prepare("UPDATE taskmessagejob SET status = 'skip' WHERE job_id = :jid AND status = 'pending'")->execute([':jid' => $jobid]);
+            } catch (PDOException $e) {
+            }
+        }
+        crontab_cli_feedback(true, '', [
+            'cid' => $cid,
+            'taskid' => $taskmessage_id,
+            'job_id' => $jobid,
+            'sent' => 0,
+            'skipped_company_frozen' => true,
+            'hint' => '企业已冻结，本轮不发，也不补发',
+        ]);
+        exit(0);
+    }
+    require_once __DIR__ . '/configs/jdy2_modlock.php'; // jdy2: module lock (send)
+    $jdy2Lock = jdy2_modlock_task($pdo, $cid, $arr);
+    if ($jdy2Lock !== null) {
+        if ($jobid > 0 && $jdy2Lock['state'] !== 'UNKNOWN') {
+            try {
+                $pdo->prepare("UPDATE taskmessagejob SET status = 'skip' WHERE job_id = :jid AND status = 'pending'")->execute([':jid' => $jobid]);
+            } catch (PDOException $e) {
+            }
+        }
+        crontab_cli_feedback(true, '', ['cid' => $cid, 'taskid' => $taskmessage_id, 'job_id' => $jobid, 'sent' => 0, 'skipped_module_locked' => true, 'hint' => jdy2_modlock_say($jdy2Lock)]);
+        exit(0);
+    }
     require_once __DIR__ . '/configs/jdy2_formtask.php'; // jdy2-audit: XL deleted form skip
     if (jdy2_formtask_source_gone($pdo, $arr)) {
         if ($jobid > 0) {

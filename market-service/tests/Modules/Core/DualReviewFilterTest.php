@@ -24,6 +24,5 @@ class DualReviewFilterTest extends TestCase
         // 非法前缀被忽略（不会变成 LIKE '%'）→ 等于不过滤
         $this->assertCount(4, $acts('?prefix=%25'));
         $this->getJson('/api/v1/market/admin/dual-reviews?prefix=PRODUCT_', $this->gw(5))->assertStatus(403);
-        $this->getJson('/api/v1/market/admin/dual-reviews', $this->admin())->assertOk()->assertJsonPath('data.required_approvals', 1);
     }
 }

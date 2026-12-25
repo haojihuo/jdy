@@ -5,10 +5,12 @@ namespace App\Market\Support;
 use App\Support\InstallerException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 /**
  * installer → market（契约 §5.3）：
  *  - install-token/verify：一次性安装令牌（30 分钟、绑定企业与授权）；fail-closed。
+ *  - install-check：真正开始装 / 升级前再问一次版本有没有被召回（建任务时核过令牌，排队期间可能被召回）。
  *  - installer-events：经 ins_task_events 外发箱投递（event_uid 幂等，market 收不到就退避重投；任务结束时、installer:market-events 时冲刷）。
  *  - 网关 platform-info（兼容检查）。
  * 测试里换成假实现（容器 instance）。
@@ -25,6 +27,42 @@ class MarketClient
 
         return ['company_id' => (int) ($d['company_id'] ?? 0), 'license_id' => (int) ($d['license_id'] ?? 0), 'version_id' => (int) ($d['version_id'] ?? 0),
             'package_sha256' => (string) ($d['package_sha256'] ?? ''), 'mode' => (string) ($d['mode'] ?? 'COPY')];
+    }
+
+    /**
+     * 版本被召回就抛 VERSION_RECALLED。市场连不上、超时、返回看不懂：试 3 次，还不行就不装（UPSTREAM_UNAVAILABLE，市场那边会自动重试）；
+     * 404 = 市场还是没有这个接口的旧版本：放行并记日志，和加这道检查之前一样。
+     *
+     * @param  list<int|string|null>  $versionIds
+     */
+    public function assertNotRecalled(array $versionIds): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $versionIds), static fn (int $v): bool => $v > 0)));
+        if ($ids === []) {
+            return;
+        }
+        for ($i = 1; ; $i++) {
+            try {
+                $d = $this->call('GET', '/api/v1/internal/market/install-check', ['version_ids' => implode(',', $ids)]);
+                if (! isset($d['recalled']) || ! is_array($d['recalled'])) {
+                    throw new InstallerException('UPSTREAM_UNAVAILABLE', 'market-service 返回看不懂', 503, ['service' => 'market-service']);
+                }
+                break;
+            } catch (InstallerException $e) {
+                if ($e->status === 404) {
+                    Log::warning('installer.recall_check_missing', ['version_ids' => $ids]);
+
+                    return;
+                }
+                if ($i >= 3) {
+                    throw new InstallerException('UPSTREAM_UNAVAILABLE', '暂时查不到这个版本能不能装，稍后会自动再试', 503, ['service' => 'market-service']);
+                }
+                Sleep::for(2)->seconds();
+            }
+        }
+        if (array_intersect($ids, array_map('intval', $d['recalled'])) !== []) {
+            throw new InstallerException('VERSION_RECALLED', '这个版本已召回或停止安装，没有安装', 409);
+        }
     }
 
     /** 网关平台版本（拿不到返回 null，调用方用本地配置兜底） */

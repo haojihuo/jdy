@@ -15,9 +15,19 @@ use Throwable;
  */
 final class AlertNotifier
 {
+    /** 沙箱企业没有真人管理员，不发站内信（提醒照样记账）。查不到按「不是」：不能丢了真客户的提醒 */
+    private static function isSandbox(int $companyId): bool
+    {
+        try {
+            return DB::table('sandbox_companies')->where('sandbox_company_id', $companyId)->exists();
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     public static function raised(int $companyId, string $level, string $type, string $title, ?string $message, ?string $dedupeKey): void
     {
-        if ($companyId <= 0) {
+        if ($companyId <= 0 || self::isSandbox($companyId)) {
             return;
         }
         $key = 'billing:'.$companyId.':'.($dedupeKey !== null && $dedupeKey !== '' ? $dedupeKey : $type.':'.now()->format('YmdHis'));

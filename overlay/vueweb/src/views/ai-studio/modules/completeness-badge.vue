@@ -101,7 +101,7 @@ const sorted = computed(() => {
 
         <ElButton type="primary" :loading="busy" @click="emit('fill')">让专家补齐</ElButton>
         <span class="ml-2 text-12px text-[var(--el-text-color-secondary)]">
-          补完会重跑一遍字段与审批流
+          补完会重跑一遍字段与流转
         </span>
       </template>
     </ElDrawer>

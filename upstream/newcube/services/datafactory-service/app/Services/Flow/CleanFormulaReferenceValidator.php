@@ -109,6 +109,16 @@ final class CleanFormulaReferenceValidator
             $errors[] = $this->functionIssue($nodeName, $nodeId, $formulaField, $fn);
         }
 
+        if (CleanFormulaEvaluator::usesAmpersand($expression)) {
+            $errors[] = [
+                'node_id' => $nodeId,
+                'node_name' => $nodeName,
+                'formula_field' => $formulaField,
+                'invalid_field' => '&',
+                'message' => '节点「'.$nodeName.'」的公式字段「'.$formulaField.'」：公式里不支持用 & 连接文字，请改用 CONCAT。',
+            ];
+        }
+
         return $errors;
     }
 

@@ -2,10 +2,8 @@
 
 namespace App\Modules\Flow\Runtime;
 
-use App\Modules\Core\Services\DualReview;
 use App\Modules\Flow\Support\FlowException;
 use App\Modules\Flow\Support\J;
-use App\Support\PartnerException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,9 +46,6 @@ class Interventions
             throw FlowException::invalid(['reason' => ['请填写原因']]);
         }
         $dual = $this->needsDual($inst, $op);
-        if ($dual) {
-            self::staff(static fn () => DualReview::assertStaff((int) $actor['id']));
-        }
         $id = (int) DB::table('pf_interventions')->insertGetId([
             'instance_id' => $inst->id, 'op' => $op, 'params' => J::enc($params), 'reason' => mb_substr($reason, 0, 500),
             'requested_by' => (int) $actor['id'], 'status' => 'PENDING', 'created_at' => now(), 'updated_at' => now(),
@@ -73,11 +68,8 @@ class Interventions
         if ($iv->status !== 'PENDING') {
             throw FlowException::state($iv->status, ['PENDING'], '复核单已处理');
         }
-        if (DualReview::samePerson((int) $iv->requested_by, (int) $actor['id'])) {
+        if ((int) $iv->requested_by === (int) $actor['id'] || (class_exists(\Jdy2\OpsClient\SameStaff::class) && \Jdy2\OpsClient\SameStaff::same((int) $iv->requested_by, (int) $actor['id']))) { // Y1：按员工判
             throw FlowException::dualReview();
-        }
-        if ($approve) { // 驳回不要求登记：查不到身份的旧单子靠驳回收尾
-            self::staff(static fn () => DualReview::assertTwoPeople((int) $iv->requested_by, (int) $actor['id']));
         }
         if (! $approve) {
             DB::table('pf_interventions')->where('id', $id)->where('status', 'PENDING')->update(['status' => 'REJECTED', 'reviewed_by' => $actor['id'], 'reviewed_at' => now(), 'review_comment' => $comment, 'updated_at' => now()]);
@@ -90,16 +82,6 @@ class Interventions
         $res = $this->execute($id, $actor);
 
         return ['intervention_id' => $id, 'status' => 'EXECUTED', 'result' => $res];
-    }
-
-    /** 把公共双审判断抛的错换成本模块的错误类型 */
-    private static function staff(callable $check): void
-    {
-        try {
-            $check();
-        } catch (PartnerException $e) {
-            throw new FlowException($e->errorCode, $e->getMessage(), $e->status);
-        }
     }
 
     private function execute(int $id, array $actor): mixed

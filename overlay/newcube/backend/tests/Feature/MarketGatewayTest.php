@@ -157,10 +157,7 @@ class MarketGatewayTest extends TestCase
     {
         $this->fakeDownstream();
         $this->withHeaders(self::AUTH)->getJson('/api/v1/market/internal/menu-context')->assertStatus(404);
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/market/a/%2e%2e/b')->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
-        $this->withHeaders(self::AUTH)->getJson('/api/v1/market/a/%2e%2e/b')->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
+        $this->withHeaders(self::AUTH)->getJson('/api/v1/market/a/%2e%2e/b')->assertStatus(400);
         $this->assertSame([], $this->forwards());
 
         config(['jdy2_market.gateway_token' => '']);
@@ -174,39 +171,6 @@ class MarketGatewayTest extends TestCase
         $this->getJson('/api/v1/market/home')->assertStatus(401);
         $this->getJson('/api/v1/market/platform-info')->assertStatus(401);
         $this->assertSame([], $this->forwards());
-    }
-
-    /** F3：官网素材公开截图免登录转发，只放行图片；其他 market 路径照旧要登录 */
-    public function test_public_site_item_shot_is_served_without_login_and_only_images(): void
-    {
-        Http::swap(new \Illuminate\Http\Client\Factory(app('events')));
-        $calls = [];
-        Http::fake(function (ClientRequest $request) use (&$calls) {
-            $calls[] = $request;
-            if (str_contains($request->url(), '/shots/1')) {
-                return Http::response("\x89PNG\r\n\x1a\nxx", 200, ['Content-Type' => 'image/png', 'Set-Cookie' => 'x=1']);
-            }
-            if (str_contains($request->url(), '/shots/2')) {
-                return Http::response('<svg onload=alert(1)>', 200, ['Content-Type' => 'image/svg+xml']);
-            }
-
-            return Http::response(['code' => 'NOT_FOUND'], 404);
-        });
-        $res = $this->get('/api/v1/market/public/site-items/com.p4.39fec7ed48/shots/1');
-        $res->assertOk();
-        $this->assertSame('image/png', $res->headers->get('Content-Type'));
-        $this->assertSame('nosniff', $res->headers->get('X-Content-Type-Options'));
-        $this->assertNull($res->headers->get('Set-Cookie'));
-        $this->assertSame('http://market.stub/api/v1/market/public/site-items/com.p4.39fec7ed48/shots/1', $calls[0]->url());
-        $this->assertSame(['mgw-token'], $calls[0]->header('X-Market-Gateway-Token'));
-        $this->assertFalse($calls[0]->hasHeader('X-Company-Id'));
-        // 非图片类型不放行
-        $this->get('/api/v1/market/public/site-items/com.p4.39fec7ed48/shots/2')->assertStatus(404);
-        // 上游 404 → 404
-        $this->get('/api/v1/market/public/site-items/nope/shots/3')->assertStatus(404);
-        // 只开这一条形状：别的 public 路径仍走登录通配
-        $this->getJson('/api/v1/market/public/site-items/com.p4.39fec7ed48')->assertStatus(401);
-        $this->getJson('/api/v1/market/public/site-items/a..b/shots/1')->assertStatus(404);
     }
 
     public function test_delegate_session_is_forbidden(): void

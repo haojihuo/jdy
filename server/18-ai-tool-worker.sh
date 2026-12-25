@@ -62,7 +62,6 @@ chmod 644 "$cron"
 for i in $(seq 1 "$WORKERS"); do ensure_run_lock "ai-tool-worker-$i.lock"; done
 # 下面第 3 步还会顺手拉起默认队列的 worker（08 生成的脚本），它们的锁文件也要在：08 没按新版跑过时这里补建
 ensure_run_lock ai-worker.lock
-ensure_run_lock ai-worker-chat.lock
 for i in $(seq 2 "${JDY2_AI_WORKERS:-1}"); do ensure_run_lock "ai-worker-$i.lock"; done
 touch "$JDY2_LOG/ai-tool-worker.log"; chown $RUN_USER:$RUN_GROUP "$JDY2_LOG/ai-tool-worker.log"
 
@@ -75,7 +74,7 @@ for i in $(seq 1 "$WORKERS"); do
 done
 # 默认队列的 worker（08 生成，个数 JDY2_AI_WORKERS）也一起拉起来：上面的 queue:restart 把它们也请退了
 if [[ -x "$JDY2_BIN/ai-worker.sh" ]]; then
-  for i in $(seq 1 "${JDY2_AI_WORKERS:-1}") chat; do
+  for i in $(seq 1 "${JDY2_AI_WORKERS:-1}"); do
     setsid -f runuser -u $RUN_USER -- "$JDY2_BIN/ai-worker.sh" "$i" </dev/null >/dev/null 2>&1 || true
   done
 fi

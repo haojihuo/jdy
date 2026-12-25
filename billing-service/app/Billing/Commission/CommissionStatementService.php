@@ -5,7 +5,6 @@ namespace App\Billing\Commission;
 use App\Billing\Support\Accounts;
 use App\Billing\Support\BillingException;
 use App\Billing\Support\Ids;
-use App\Billing\Support\TwoPerson;
 use App\Billing\WalletService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +127,6 @@ class CommissionStatementService
         $st = DB::transaction(function () use ($id, $reviewer, $note) {
             $st = DB::table('commission_statements')->where('id', $id)->lockForUpdate()->first() ?? throw BillingException::notFound('账单不存在');
             if ($st->status === 'GENERATED') {
-                TwoPerson::assertReviewer($reviewer);
                 DB::table('commission_statements')->where('id', $id)->update([
                     'status' => 'FIRST_APPROVED', 'first_reviewer_id' => $reviewer, 'first_reviewed_at' => now(),
                     'review_note' => $note !== null ? mb_substr($note, 0, 255) : null, 'updated_at' => now(),
@@ -139,7 +137,9 @@ class CommissionStatementService
             if ($st->status !== 'FIRST_APPROVED') {
                 throw BillingException::conflict('STATE_CONFLICT', '账单已处理', ['state' => $st->status, 'allowed' => ['GENERATED', 'FIRST_APPROVED']]);
             }
-            TwoPerson::assertPair((int) $st->first_reviewer_id, $reviewer, BillingException::conflict('DUAL_REVIEW_REQUIRED', '初审和复核必须是两个不同的人'));
+            if ((int) $st->first_reviewer_id === $reviewer) {
+                throw BillingException::conflict('DUAL_REVIEW_REQUIRED', '初审和复核必须是两个不同的人');
+            }
 
             return $this->credit($st, $reviewer, $note);
         });

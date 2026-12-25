@@ -43,6 +43,7 @@ class BillingBridgeServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \App\Http\Controllers\Api\V1\Jdy2ReleaseExportController::routes(); // 整包导出（product/67 §18.9）：必须在下面的通配之前
         // 企业端 / 平台端：只要登录（鉴权中间件写 company_id、user_id）。admin 必须先注册，否则会被 billing/{path} 的通配先吃掉
         Route::middleware(['api', 'users.service.token.auth'])->prefix('api/v1')->group(function (): void {
             Route::any('/billing/admin/{path?}', [BillingBridgeController::class, 'admin'])->where('path', '.*');

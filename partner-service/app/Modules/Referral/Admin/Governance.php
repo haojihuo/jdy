@@ -28,7 +28,6 @@ class Governance
     {
         $action = strtoupper($action);
         $this->validate($companyId, $action, $toSubjectId, $reason);
-        DualReview::assertStaff($adminId);
         $b = DB::table('pr_bindings')->where('company_id', $companyId)->first();
         $id = $this->open([
             'company_id' => $companyId, 'binding_id' => $b?->id, 'action' => $action, 'from_subject_id' => $b?->subject_id, 'to_subject_id' => $action === 'REBIND' ? $toSubjectId : null,
@@ -78,7 +77,6 @@ class Governance
                 throw PartnerException::stateConflict((string) $c->status, ['PENDING'], '这张申请已经处理过了');
             }
             if ($c->action === 'COMPANY_REQUEST' && $c->first_reviewer_id === null) {
-                DualReview::assertStaff($reviewerId, false);
                 $act = strtoupper((string) $action);
                 $to = $act === 'REBIND' ? ($toSubjectId ?? ($c->to_subject_id ? (int) $c->to_subject_id : null)) : null;
                 $this->validate((int) $c->company_id, $act, $to, (string) $c->reason);

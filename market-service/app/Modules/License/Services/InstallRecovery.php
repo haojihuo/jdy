@@ -2,6 +2,7 @@
 
 namespace App\Modules\License\Services;
 
+use App\Modules\Catalog\Services\InstallGate;
 use App\Modules\Core\Services\InstallerClient;
 use App\Modules\Trade\Services\OrderLines;
 use App\Modules\Trade\Services\Orders;
@@ -58,6 +59,7 @@ final class InstallRecovery
     /** @return array{task_id:string, status:string} */
     public function retry(string $taskId, int $userId, string $reason, bool $auto = false): array
     {
+        $this->refuseRecalled($taskId, $auto);
         $claimed = $this->claim($taskId, $reason, $auto);
         $ids = array_map(static fn ($l) => (int) $l->id, $claimed);
         try {
@@ -101,6 +103,28 @@ final class InstallRecovery
         }
 
         return false;
+    }
+
+    /**
+     * installer 的重试是拿原来的包再装一遍，不再核令牌：包已召回就不能走这条路，要重新安装（会换成可用的版本）。
+     * 已经装上一部分的不拦（重试 = 补装缺的内容，和修复一样）。
+     */
+    private function refuseRecalled(string $taskId, bool $auto): void
+    {
+        $rows = DB::table('mkt_order_lines')->where('task_id', $taskId)->where('status', 'INSTALL_FAILED')->get();
+        $bad = $rows->first(fn ($l) => InstallGate::recalled(DB::table('lic_install_tokens')->where('license_id', $l->license_id)->orderByDesc('id')->value('version_id'))
+            && ! DB::table('lic_installations')->where('license_id', $l->license_id)->whereIn('state', Installations::LIVE)->exists());
+        if ($bad === null) {
+            return;
+        }
+        $e = InstallGate::error((string) $bad->title, '不能再用原来的安装包重试，请重新安装');
+        if ($auto && DB::table('mkt_order_lines')->whereIn('id', $rows->pluck('id'))->where('status', 'INSTALL_FAILED')->whereNotNull('next_retry_at')
+            ->update(['next_retry_at' => null, 'updated_at' => now()]) > 0) { // 不再自动重试；到期没装好照旧自动退款
+            foreach ($rows as $l) {
+                $this->installations->notifyFailed($l, $e->getMessage(), true);
+            }
+        }
+        throw $e;
     }
 
     /** @return list<object> 抢到的行（改状态前的样子） */

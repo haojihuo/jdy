@@ -20,6 +20,7 @@ use App\Http\Controllers\OutlineController;
 use App\Http\Controllers\PipelineController;
 use App\Http\Controllers\PrecheckController;
 use App\Http\Controllers\QuotaController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SpeechController;
 use App\Http\Controllers\StudioController;
@@ -46,6 +47,9 @@ Route::prefix('v1/ai')->middleware([RequireInternalToken::class])->group(functio
     Route::post('/internal/usage', [QuotaController::class, 'record']);
     // 本企业所有 AI 托管的 system_app_id，网关据此把它们从手工配置页隐藏
     Route::get('/internal/managed-system-ids', [SystemsController::class, 'managedIds']);
+
+    // 企业的外部 AI 授权（只读）：page-service 的页面助手在发样例数据、截图给模型前查
+    Route::get('/internal/tools/consent', [ToolsController::class, 'consentInternal']);
 
     // 阶段 8：导入运行记录。调用方是发布器（回环），不是浏览器
     Route::post('/sessions/{session}/import-runs', [ImportController::class, 'claim'])->whereNumber('session');
@@ -184,6 +188,16 @@ Route::prefix('v1/ai')->middleware([RequireGatewayToken::class, AiAccessControl:
     Route::post('/sessions/{session}/pipeline/fill-missing', [PipelineController::class, 'fillMissing']);
     Route::post('/sessions/{session}/modify', [ModifyController::class, 'store']);
 
+    // E3：生成后的检查器。都不调模型、不扣点；不用管 / 恢复 / 一键修
+    Route::get('/sessions/{session}/review', [ReviewController::class, 'show'])->whereNumber('session');
+    Route::post('/sessions/{session}/review/dismiss', [ReviewController::class, 'dismiss'])->whereNumber('session');
+    Route::post('/sessions/{session}/review/restore', [ReviewController::class, 'restore'])->whereNumber('session');
+    Route::post('/sessions/{session}/review/fix', [ReviewController::class, 'fix'])->whereNumber('session');
+    Route::post('/sessions/{session}/review/skip', [ReviewController::class, 'skip'])->whereNumber('session');
+    // 扩展中心：识别建议「加上 / 不用」，不调模型
+    Route::post('/sessions/{session}/ext-suggest/accept', [\App\Http\Controllers\ExtensionSuggestController::class, 'accept'])->whereNumber('session');
+    Route::post('/sessions/{session}/ext-suggest/dismiss', [\App\Http\Controllers\ExtensionSuggestController::class, 'dismiss'])->whereNumber('session');
+
     // 对话统一入口：由意图路由决定直接改 / 先出方案 / 回答 / 反问；方案卡片上的按钮
     Route::post('/sessions/{session}/chat', [ChatController::class, 'chat']);
     Route::get('/sessions/{session}/proposals/pending', [ChatController::class, 'pending']);
@@ -224,6 +238,10 @@ Route::prefix('v1/ai')->middleware([RequireGatewayToken::class, AiAccessControl:
      * 运行时按栏目 effective-access 核验可写（见 AiAccessControl::toolsMemberOpen 与 ToolsController::run）。
      * 固定路径必须排在 /tools/{tool} 之前。
      */
+    // 表单设计器「用一句话设置」（product/54 第二节）：parse 固定规则不扣点，ask 调模型
+    Route::post('/formula-assist/parse', [\App\Http\Controllers\FormulaAssistController::class, 'parse']);
+    Route::post('/formula-assist/ask', [\App\Http\Controllers\FormulaAssistController::class, 'ask']);
+
     Route::get('/tools/templates', [ToolsController::class, 'templates']);
     Route::get('/tools/consent', [ToolsController::class, 'consent']);
     Route::put('/tools/consent', [ToolsController::class, 'saveConsent']);
@@ -234,12 +252,25 @@ Route::prefix('v1/ai')->middleware([RequireGatewayToken::class, AiAccessControl:
     Route::get('/tools/batches/{batch}', [ToolsController::class, 'showBatch'])->whereNumber('batch');
     Route::post('/tools/batches/{batch}/cancel', [ToolsController::class, 'cancelBatch'])->whereNumber('batch');
 
+    // 扩展中心：说话生成（product/76 第 4 节）。参数名不用 session，免得和搭系统的会话混
+    Route::get('/tools/build-sessions', [\App\Http\Controllers\ExtensionBuildController::class, 'index']);
+    Route::post('/tools/build-sessions', [\App\Http\Controllers\ExtensionBuildController::class, 'store']);
+    Route::get('/tools/build-sessions/{build}', [\App\Http\Controllers\ExtensionBuildController::class, 'show'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/messages', [\App\Http\Controllers\ExtensionBuildController::class, 'message'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/trial', [\App\Http\Controllers\ExtensionBuildController::class, 'trial'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/confirm', [\App\Http\Controllers\ExtensionBuildController::class, 'confirm'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/publish', [\App\Http\Controllers\ExtensionBuildController::class, 'publish'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/bound', [\App\Http\Controllers\ExtensionBuildController::class, 'bound'])->whereNumber('build');
+    Route::post('/tools/build-sessions/{build}/close', [\App\Http\Controllers\ExtensionBuildController::class, 'close'])->whereNumber('build');
+
     Route::get('/tools', [ToolsController::class, 'index']);
     Route::post('/tools', [ToolsController::class, 'store']);
     Route::get('/tools/{tool}', [ToolsController::class, 'show'])->whereNumber('tool');
     Route::put('/tools/{tool}', [ToolsController::class, 'update'])->whereNumber('tool');
     Route::delete('/tools/{tool}', [ToolsController::class, 'destroy'])->whereNumber('tool');
     Route::post('/tools/{tool}/publish', [ToolsController::class, 'publish'])->whereNumber('tool');
+    // 试跑结果由人点「都对」：发布的凭据
+    Route::post('/tools/{tool}/trials/{run}/confirm', [ToolsController::class, 'confirmTrial'])->whereNumber('tool')->whereNumber('run');
     Route::post('/tools/{tool}/status', [ToolsController::class, 'setStatus'])->whereNumber('tool');
     Route::get('/tools/{tool}/versions', [ToolsController::class, 'versions'])->whereNumber('tool');
     Route::get('/tools/{tool}/versions/{version}', [ToolsController::class, 'version'])->whereNumber('tool')->whereNumber('version');
@@ -271,3 +302,4 @@ require __DIR__.'/studio_actions.php'; // B3（契约 30）：待确认操作、
 require __DIR__.'/studio_experts.php'; // B4（契约 30）：专家团队
 require __DIR__.'/cube_build.php'; // 契约 37：AI 鼠标搭建（开关默认关）
 require __DIR__.'/studio_plan.php'; // 契约 43：计划模式（原型数据、记住模式、处理会失效项）
+require __DIR__.'/composer.php'; // E4：输入框的「/」菜单和「@」选人（要排在最后：给上面的说话 / 发布接口加核实）

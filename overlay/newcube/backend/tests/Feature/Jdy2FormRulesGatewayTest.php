@@ -61,8 +61,7 @@ class Jdy2FormRulesGatewayTest extends TestCase
 
     protected function tearDown(): void
     {
-        // setUp 没走完时 spool 是空串，不能 glob('/*')：会删掉系统根目录下的 /bin 等链接
-        foreach ($this->spool === '' ? [] : (glob($this->spool.'/*') ?: []) as $f) {
+        foreach (glob($this->spool.'/*') ?: [] as $f) {
             @unlink($f);
         }
         @rmdir($this->spool);
@@ -202,10 +201,7 @@ class Jdy2FormRulesGatewayTest extends TestCase
         $this->assertSame('delete', $this->audits()[2]['diff']['op']);
 
         // id 只认小写字母数字
-        $this->withHeaders(self::AUTH)->patchJson('/api/v1/forms/rules/..%2Fx', ['system_id' => 3, 'column_id' => 17])->assertStatus(400)->assertJsonPath('code', 'BAD_PATH'); // S13-1：最前面就拒绝
-        config(['jdy2_guard.path_hygiene' => 'off']); // 关掉最前面那道，原来的守卫自己也要拒绝
         $this->withHeaders(self::AUTH)->patchJson('/api/v1/forms/rules/..%2Fx', ['system_id' => 3, 'column_id' => 17])->assertStatus(404);
-        config(['jdy2_guard.path_hygiene' => 'enforce']);
     }
 
     public function test_dry_run_carries_super_admin_flag(): void

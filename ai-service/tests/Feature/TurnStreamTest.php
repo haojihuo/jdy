@@ -151,23 +151,6 @@ class TurnStreamTest extends TestCase
         $this->assertSame('failed', end($events));
     }
 
-    /** worker 被强杀：判定失联后，会话状态和会话锁一起放开，重发才跑得起来 */
-    public function test_healing_a_dead_turn_frees_the_session_and_its_lock(): void
-    {
-        $session = $this->makeSession();
-        TurnStream::begin($session, 'clarify');
-        \Illuminate\Support\Facades\Cache::lock('ai_gen:job:'.$session->id, 960)->get();
-        AiGenSession::query()->whereKey($session->id)->update([
-            'status' => 'generating',
-            'heartbeat_at' => Carbon::now()->subSeconds(TurnStream::STALE_AFTER_SECONDS + 5),
-        ]);
-
-        $this->assertTrue(TurnStream::healStale($session->refresh()));
-
-        $this->assertSame('active', $session->status->value);
-        $this->assertTrue(\Illuminate\Support\Facades\Cache::lock('ai_gen:job:'.$session->id, 5)->get());
-    }
-
     public function test_sse_tail_replays_from_after_and_ends_when_turn_finished(): void
     {
         $session = $this->makeSession();

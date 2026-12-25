@@ -1,0 +1,9 @@
+:root{
+  --p:#14595d;--pd:#0c3d40;--a:#7cc7c1;--bg:#ffffff;--bg2:#f0f7f6;--tx:#1b2c2e;--tx2:#546668;--r:6px;--on-p:#fff;--on-a:#0d2e30;--card:#fff;--line:#cbdcdb;--nav-bg:#ffffff;--nav-tx:#1b2c2e;--foot-bg:#f0f7f6;--foot-tx:#546668;--foot-h:#1b2c2e;--foot-line:#cbdcdb;--shadow:0 12px 34px rgba(20,60,62,.12);--w:1280px;--pad:144px;
+  --hf:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;--bf:-apple-system,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;--tick:repeating-linear-gradient(180deg,var(--tx) 0 1px,transparent 1px 12px)
+}
+@media (max-width:768px){:root{--pad:80px}}
+/* 主色、辅色当文字用时的深浅；客户换了颜色由程序重算。--pd 跟着主色变 */
+/* --al 浅底上的辅色线条，--pu 深底上的主色线条 */
+:root{--al:var(--a);--pu:var(--p);--pt:#14595d;--ac:#4a7774}
+@supports (color:oklch(from red l c h)){:root{--al:oklch(from var(--a) min(l,.76) c h);--pu:oklch(from var(--p) max(l,.55) c h);--pd:oklch(from var(--p) calc(l*.84) c h)}}

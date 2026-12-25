@@ -59,9 +59,10 @@ return [
         'glm-5.3-flash' => ['provider' => 'zhipu', 'thinking' => 'always', 'effort' => true, 'vision' => true, 'context' => 1000000],
         'glm-5.3-flashx' => ['provider' => 'zhipu', 'thinking' => 'always', 'effort' => true, 'vision' => true, 'context' => 1000000],
         'kimi-k3' => ['provider' => 'kimi', 'thinking' => 'always', 'effort' => true, 'vision' => true, 'context' => 1000000, 'fixed_sampling' => true, 'preserve_reasoning' => true],
-        'kimi-k2.7-code' => ['provider' => 'kimi', 'thinking' => 'always', 'effort' => false, 'vision' => false, 'context' => 256000, 'fixed_sampling' => true, 'preserve_reasoning' => true],
-        'kimi-k2.7-code-highspeed' => ['provider' => 'kimi', 'thinking' => 'always', 'effort' => false, 'vision' => false, 'context' => 256000, 'fixed_sampling' => true, 'preserve_reasoning' => true],
-        'kimi-k2.6' => ['provider' => 'kimi', 'thinking' => 'switchable', 'effort' => false, 'vision' => true, 'context' => 256000, 'fixed_sampling' => true],
+        // K2 系列官方 2026 年 12 月底下线：停用，只留声明，好让老记录和已存的设置还认得出名字
+        'kimi-k2.7-code' => ['provider' => 'kimi', 'thinking' => 'always', 'effort' => false, 'vision' => false, 'context' => 256000, 'fixed_sampling' => true, 'preserve_reasoning' => true, 'enabled' => false],
+        'kimi-k2.7-code-highspeed' => ['provider' => 'kimi', 'thinking' => 'always', 'effort' => false, 'vision' => false, 'context' => 256000, 'fixed_sampling' => true, 'preserve_reasoning' => true, 'enabled' => false],
+        'kimi-k2.6' => ['provider' => 'kimi', 'thinking' => 'switchable', 'effort' => false, 'vision' => true, 'context' => 256000, 'fixed_sampling' => true, 'enabled' => false],
         'doubao-seed-2-1-pro-260915' => ['provider' => 'ark', 'thinking' => 'switchable', 'effort' => false, 'vision' => true, 'context' => 1024000],
         'doubao-seed-2-1-lite-260915' => ['provider' => 'ark', 'thinking' => 'switchable', 'effort' => false, 'vision' => true, 'context' => 1024000, 'enabled' => false],
         'qwen3.8-max' => ['provider' => 'qwen', 'thinking' => 'switchable', 'effort' => false, 'vision' => true, 'context' => 1000000],
@@ -87,15 +88,15 @@ return [
         // 代码规格（计划书 + 原型规格 → 表 / 接口 / 状态机 / 单据号 / 权限映射；一次 JSON 调用，程序校验补全）
         'code_spec' => ['primary' => 'glm-5.3', 'fallback' => 'kimi-k3', 'effort' => 'high', 'max_tokens' => 32768],
         // 后端代码（每实体一次：migration / model / controller / 路由片段 / 测试）
-        'backend_code' => ['primary' => 'glm-5.3', 'fallback' => 'kimi-k2.7-code', 'effort' => 'high', 'max_tokens' => 32768],
+        'backend_code' => ['primary' => 'glm-5.3', 'fallback' => 'qwen3.8-max', 'effort' => 'high', 'max_tokens' => 32768],
         // 前端代码（每页一次：原型页 @/proto/data → @/hs api 真调用，保留评审通过的结构与样式）
-        'frontend_code' => ['primary' => 'glm-5.3', 'fallback' => 'kimi-k2.7-code', 'effort' => 'high', 'max_tokens' => 32768],
+        'frontend_code' => ['primary' => 'glm-5.3', 'fallback' => 'qwen3.8-max', 'effort' => 'high', 'max_tokens' => 32768],
         // 自检回修：逐级升级
-        'repair' => ['primary' => 'deepseek-flash', 'escalate' => ['kimi-k2.7-code-highspeed', 'glm-5.3'], 'thinking' => true, 'effort' => 'high', 'max_tokens' => 16384],
+        'repair' => ['primary' => 'deepseek-flash', 'escalate' => ['glm-5.3'], 'thinking' => true, 'effort' => 'high', 'max_tokens' => 16384],
         // 安审
         'security_review' => ['primary' => 'glm-5.3', 'reviewer' => 'kimi-k3', 'arbiter' => 'qwen3.8-max', 'effort' => 'max', 'max_tokens' => 16384],
         // 测试用例
-        'tests' => ['primary' => 'kimi-k2.7-code', 'fallback' => 'deepseek-flash', 'max_tokens' => 16384],
+        'tests' => ['primary' => 'deepseek-flash', 'fallback' => 'glm-5.3', 'max_tokens' => 16384],
         // 读客户材料（图纸 / 截图 / 草图 / PDF）
         'read_material' => ['primary' => 'doubao-seed-2-1-pro-260915', 'fallback' => 'glm-5.3-flash', 'thinking' => true, 'max_tokens' => 8192],
         // 工作台小任务

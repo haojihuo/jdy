@@ -142,6 +142,9 @@ final class IoContext
         }
         $fieldSchema = is_array($schema['fieldSchema'] ?? null) ? $schema['fieldSchema'] : [];
         $this->catalog = new FieldCatalog($fieldSchema, $this->isAdmin);
+        if (\App\Jdy2Counter\CounterBook::mode($this->companyId) !== 'off') { // jdy2-counter: 被加减的数不从表格收
+            $this->catalog->computed = array_map(static fn (object $f): string => (string) $f->field, \App\Jdy2Counter\CounterGuard::controlled($this->conn, $this->systemId, $this->columnId));
+        }
 
         $columnName = '';
         $colTable = $names->columns($this->headerSystemId);

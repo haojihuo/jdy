@@ -9,7 +9,7 @@ use App\Pm\Llm;
 
 /**
  * 回修：自检某项失败 → 只把报错 + 点到的文件（≤ max_files）+ 对应侧的精确签名喂给模型，要求输出修正后的完整文件。
- * 模型逐级升级：第 1 轮 repair 阶段 primary（deepseek-flash），之后按 stages.repair.escalate（kimi-k2.7-code-highspeed → glm-5.3）。
+ * 模型逐级升级：第 1 轮 repair 阶段 primary（deepseek-flash），之后按 stages.repair.escalate（glm-5.3）。
  * routes/business.php 由程序按规格生成，模型不许改（缺方法就去补控制器）。
  */
 final class Repairer

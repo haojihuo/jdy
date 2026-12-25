@@ -256,6 +256,10 @@
   flex: 1;
   min-width: 0;
   max-width: 620px;
+
+  &:has(.has-shot) {
+    max-width: 960px;
+  }
 }
 
 .wxb-frame__side {
@@ -341,6 +345,22 @@
     > * {
       max-width: 100%;
     }
+
+    // 左边文字，右边对应的截图
+    &.has-shot {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+      gap: 12px 32px;
+      align-items: start;
+      padding-bottom: 28px;
+
+      > div {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+      }
+    }
   }
 }
 
@@ -419,6 +439,54 @@
 
 .wxb-note--warn {
   background: var(--el-color-warning-light-9);
+}
+
+.wxb-note--alert {
+  margin: 0 0 20px;
+  border: 2px solid var(--el-color-danger);
+  background: var(--el-color-danger-light-9);
+  color: var(--el-text-color-primary);
+
+  b {
+    color: var(--el-color-danger);
+    font-size: 16px;
+  }
+}
+
+.wxb-cases {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 4px 0;
+    padding: 0;
+  }
+}
+
+.wxb-at {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+
+  &.is-us {
+    background: #fef3c7;
+    color: #713f12;
+  }
+
+  &.is-developer {
+    background: #dcfce7;
+    color: #14532d;
+  }
+
+  &.is-mp {
+    background: #dbeafe;
+    color: #1e3a8a;
+  }
 }
 
 .wxb-note--ok {
@@ -515,134 +583,133 @@
   border-radius: 50%;
 }
 
-// ---------- 示意图 ----------
-.wxb-sketch {
-  figcaption {
-    margin-top: 8px;
-    color: var(--el-text-color-secondary);
-    font-size: 12px;
-    line-height: 18px;
-  }
-
-  em {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--el-color-primary);
-    color: #fff;
-    font-size: 12px;
-    font-style: normal;
-    font-weight: 600;
-  }
+// ---------- 步骤截图 ----------
+.wxb-shot {
+  min-width: 0;
 }
 
-.wxb-sketch__window {
+.wxb-shot__thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
   overflow: hidden;
   border: 1px solid var(--el-border-color);
   border-radius: 8px;
-  background: var(--el-fill-color-blank);
-  font-size: 12px;
-  line-height: 18px;
-}
+  background: var(--el-fill-color-light);
+  font: inherit;
+  cursor: zoom-in;
 
-.wxb-sketch__bar {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px;
-  background: var(--el-fill-color);
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 
-  i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--el-border-color-darker);
+  // 放在图下面，不挡图里的说明
+  span {
+    display: block;
+    padding: 6px 10px;
+    border-top: 1px solid var(--el-border-color-lighter);
+    background: var(--el-fill-color-blank);
+    color: var(--el-color-primary);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  &:hover {
+    border-color: var(--el-color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--el-color-primary);
+    outline-offset: 2px;
   }
 }
 
-.wxb-sketch__body {
-  display: flex;
-  min-height: 210px;
+.wxb-shot__failed {
+  padding: 12px 14px !important;
+  border: 1px dashed var(--el-border-color);
+  border-radius: 8px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.wxb-sketch__nav {
-  flex: 0 0 116px;
-  border-right: 1px solid var(--el-border-color-lighter);
+.wxb-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
 
-  li {
+  &[open] {
     display: flex;
-    gap: 4px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 8px 10px 12px;
-    color: var(--el-text-color-secondary);
+    flex-direction: column;
+  }
 
-    &.is-hot {
-      background: var(--el-color-primary-light-9);
-      color: var(--el-text-color-primary);
-      font-weight: 600;
+  &::backdrop {
+    background: rgb(0 0 0 / 80%);
+  }
+}
+
+.wxb-viewer__bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 12px 16px;
+
+  button {
+    min-width: 80px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--el-color-primary);
+      outline-offset: 2px;
     }
   }
 }
 
-.wxb-sketch__page {
-  flex: 1;
-  min-width: 0;
-  padding: 12px;
-
-  &.is-popup {
-    align-self: center;
-    margin: 12px;
-    border: 1px solid var(--el-border-color);
-    border-radius: 6px;
-    box-shadow: var(--el-box-shadow-light);
-  }
-}
-
-.wxb-sketch__title {
-  margin-bottom: 8px !important;
-  color: var(--el-text-color-primary);
-  font-weight: 600;
-}
-
-.wxb-sketch__row {
+.wxb-viewer__body {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: center;
-  margin-bottom: 8px;
-  padding: 8px;
-  border: 1px dashed var(--el-border-color-lighter);
-  border-radius: 4px;
-  color: var(--el-text-color-secondary);
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
 
-  &.is-hot {
-    border: 1px solid var(--el-color-primary);
-    color: var(--el-text-color-primary);
+  img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    margin: auto;
+    border-radius: 8px;
+    object-fit: contain;
+    cursor: zoom-in;
   }
 
-  b {
-    padding: 1px 8px;
-    border: 1px solid var(--el-border-color);
-    border-radius: 4px;
-    font-weight: 400;
+  // 放大后比屏幕大，用手指或滚轮拖着看
+  &.is-zoomed img {
+    flex-shrink: 0;
+    width: max(1280px, 130vw);
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
   }
-
-  &.is-hot b {
-    border-color: var(--el-color-primary);
-    color: var(--el-color-primary);
-  }
-}
-
-.wxb-sketch__label {
-  margin-right: auto;
-}
-
-.wxb-sketch__value {
-  overflow-wrap: anywhere;
 }
 
 // ---------- 第 3 步放文件 ----------
@@ -929,17 +996,29 @@
   }
 }
 
-// ---------- 窄窗口：示意图放到下面 ----------
+// ---------- 窄窗口：右侧内容和截图都放到文字下面 ----------
 @container (max-width: 880px) {
   .wxb-frame {
     flex-direction: column;
     gap: 24px;
   }
 
+  .wxb-frame__main {
+    width: 100%;
+  }
+
   .wxb-frame__side {
     flex: none;
     width: 100%;
     max-width: 420px;
+  }
+
+  .wxb-todo > li.has-shot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wxb-shot {
+    max-width: 480px;
   }
 
   .wxb-steps {

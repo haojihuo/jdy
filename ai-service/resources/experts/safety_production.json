@@ -76,7 +76,9 @@
             { "code": "version", "label": "版本号", "type": "input_text", "required": true, "options": [] },
             { "code": "owner_dept", "label": "归口部门", "type": "department_picker", "required": true, "options": [] },
             { "code": "effective_date", "label": "生效日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "review_due_date", "label": "下次评审日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "last_review_date", "label": "最近一次评审日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "review_cycle_months", "label": "评审周期（月）", "type": "number", "required": true, "options": [] },
+            { "code": "review_due_date", "label": "下次评审日期", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([last_review_date]),EDATE([effective_date],[review_cycle_months]),EDATE([last_review_date],[review_cycle_months]))" },
             { "code": "status", "label": "状态", "type": "select", "required": true, "options": ["有效", "修订中", "已废止"] },
             { "code": "doc_file", "label": "制度文本", "type": "attachment", "required": false, "options": [] }
           ],
@@ -162,7 +164,10 @@
             { "code": "staff_type", "label": "人员类别", "type": "select", "required": true, "options": ["主要负责人", "分管安全负责人", "专职安全管理人员", "兼职安全管理人员", "注册安全工程师"] },
             { "code": "appoint_date", "label": "任命日期", "type": "date_time", "required": true, "options": [] },
             { "code": "assess_cert_no", "label": "考核合格证号", "type": "input_text", "required": false, "options": [] },
-            { "code": "cert_expire_date", "label": "证书有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "valid_from", "label": "证书有效期起始日", "type": "date_time", "required": false, "options": [] },
+            { "code": "valid_months", "label": "证书有效期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "cert_printed_expire_date", "label": "证上写的到期日", "type": "date_time", "required": false, "options": [] },
+            { "code": "cert_expire_date", "label": "证书有效期至", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([cert_printed_expire_date]),EDATE([valid_from],[valid_months]),[cert_printed_expire_date])" },
             { "code": "status", "label": "在岗状态", "type": "select", "required": true, "options": ["在岗", "离岗", "调离"] }
           ],
           "approval_hint": null,
@@ -174,7 +179,7 @@
           "key": "frm_qualification_cert",
           "name": "特种作业人员资质台账",
           "node_type": "form",
-          "purpose": "管电工、焊工、起重、叉车等持证上岗人员的证书与复审到期",
+          "purpose": "管电工、焊工、起重、叉车等持证上岗人员的证书与到期换证。到期日按有效期起始日加有效期自动算，证上写了到期日就以证上为准",
           "fields": [
             { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
             { "code": "dept", "label": "所属部门", "type": "department_picker", "required": true, "options": [] },
@@ -182,14 +187,17 @@
             { "code": "cert_no", "label": "证书编号", "type": "input_text", "required": true, "options": [] },
             { "code": "issue_org", "label": "发证机关", "type": "input_text", "required": false, "options": [] },
             { "code": "issue_date", "label": "发证日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "review_due_date", "label": "复审到期日", "type": "date_time", "required": true, "options": [] },
+            { "code": "valid_from", "label": "有效期起始日", "type": "date_time", "required": true, "options": [] },
+            { "code": "valid_months", "label": "有效期（月）", "type": "number", "required": true, "options": [], "default": "72" },
+            { "code": "cert_printed_expire_date", "label": "证上写的到期日", "type": "date_time", "required": false, "options": [] },
+            { "code": "review_due_date", "label": "到期日", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([cert_printed_expire_date]),EDATE([valid_from],[valid_months]),[cert_printed_expire_date])" },
             { "code": "cert_image", "label": "证书影像", "type": "image_upload", "required": false, "options": [] },
-            { "code": "status", "label": "证书状态", "type": "select", "required": true, "options": ["有效", "待复审", "已过期", "已注销"] }
+            { "code": "status", "label": "证书状态", "type": "select", "required": true, "options": ["有效", "待换证", "已过期", "已注销"] }
           ],
           "approval_hint": null,
           "print_hint": "simple_record",
           "reports": ["按作业类别统计持证人数", "证书到期分布"],
-          "alerts": ["特种作业证复审到期前 60 天提醒", "已过期仍安排上岗的人员"]
+          "alerts": ["特种作业证到期前 60 天提醒换证", "已过期仍安排上岗的人员"]
         }
       ]
     },
@@ -267,13 +275,13 @@
         },
         {
           "key": "frm_special_training",
-          "name": "特种作业培训与复审记录",
+          "name": "特种作业培训与换证记录",
           "node_type": "form",
-          "purpose": "记录持证人员的初训与周期性复审培训，与资质台账的复审到期联动",
+          "purpose": "记录持证人员的取证与换证培训，与资质台账的到期换证对应",
           "fields": [
             { "code": "user", "label": "人员", "type": "member_picker", "required": true, "options": [] },
             { "code": "cert_type", "label": "作业类别", "type": "input_text", "required": true, "options": [] },
-            { "code": "train_kind", "label": "培训性质", "type": "select", "required": true, "options": ["初次取证", "定期复审", "重新培训"] },
+            { "code": "train_kind", "label": "培训性质", "type": "select", "required": true, "options": ["初次取证", "到期换证", "重新培训"] },
             { "code": "train_org", "label": "培训机构", "type": "input_text", "required": true, "options": [] },
             { "code": "train_period", "label": "培训起止", "type": "date_range", "required": true, "options": [] },
             { "code": "exam_result", "label": "考试结果", "type": "select", "required": true, "options": ["合格", "不合格", "待出成绩"] },
@@ -283,7 +291,7 @@
           "approval_hint": null,
           "print_hint": "simple_record",
           "reports": ["特种作业培训人次与通过率"],
-          "alerts": ["复审到期但没有对应复审培训记录的人员"]
+          "alerts": ["证书到期但没有对应换证培训记录的人员"]
         }
       ]
     },
@@ -870,7 +878,9 @@
             { "code": "register_no", "label": "使用登记证编号", "type": "input_text", "required": true, "options": [] },
             { "code": "design_param", "label": "设计参数（压力/温度/载荷）", "type": "input_text", "required": false, "options": [] },
             { "code": "last_inspect_date", "label": "上次检验日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "next_inspect_date", "label": "下次检验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "inspect_cycle_months", "label": "检验周期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "report_next_inspect_date", "label": "检验报告上的下次检验日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "next_inspect_date", "label": "下次检验日期", "type": "date_time", "required": true, "options": [], "formula": "IF(ISEMPTY([report_next_inspect_date]),EDATE([last_inspect_date],[inspect_cycle_months]),[report_next_inspect_date])" },
             { "code": "inspect_org", "label": "检验机构", "type": "input_text", "required": false, "options": [] },
             { "code": "inspect_result", "label": "检验结论", "type": "select", "required": true, "options": ["合格", "合格（有整改项）", "不合格", "待检验"] },
             { "code": "operator", "label": "持证操作人员", "type": "member_multi", "required": true, "options": [] },
@@ -938,7 +948,9 @@
             { "code": "device_type", "label": "类别", "type": "select", "required": true, "options": ["安全阀", "爆破片", "压力表", "温度计", "液位计", "安全联锁", "可燃/有毒气体报警仪", "防护罩", "限位装置", "静电接地", "防雷装置", "紧急切断"] },
             { "code": "attach_equipment", "label": "所属设备", "type": "select_data", "required": true, "options": [] },
             { "code": "last_calibrate_date", "label": "上次校验日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "next_calibrate_date", "label": "下次校验日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "calibrate_cycle_months", "label": "校验周期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "cert_next_calibrate_date", "label": "校验证书上的下次校验日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "next_calibrate_date", "label": "下次校验日期", "type": "date_time", "required": true, "options": [], "formula": "IF(ISEMPTY([cert_next_calibrate_date]),EDATE([last_calibrate_date],[calibrate_cycle_months]),[cert_next_calibrate_date])" },
             { "code": "set_value", "label": "整定值/报警值", "type": "input_text", "required": false, "options": [] },
             { "code": "status", "label": "投用状态", "type": "select", "required": true, "options": ["正常投用", "已摘除（审批中）", "故障待修", "已停用"] },
             { "code": "remove_approval", "label": "摘除审批单号", "type": "input_text", "required": false, "options": [] }
@@ -1011,7 +1023,9 @@
             { "code": "contact_factors", "label": "接触的危害因素", "type": "multi_select", "required": true, "options": ["粉尘", "化学毒物", "噪声", "振动", "高温", "电离辐射", "非电离辐射", "生物因素"] },
             { "code": "exam_org", "label": "体检机构", "type": "input_text", "required": true, "options": [] },
             { "code": "exam_date", "label": "体检日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "next_exam_date", "label": "下次体检日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "exam_cycle_months", "label": "体检周期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "report_next_exam_date", "label": "体检报告上的下次体检日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "next_exam_date", "label": "下次体检日期", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([report_next_exam_date]),EDATE([exam_date],[exam_cycle_months]),[report_next_exam_date])" },
             { "code": "result", "label": "体检结论", "type": "select", "required": true, "options": ["未见异常", "复查", "疑似职业病", "职业禁忌证", "其他疾病或异常"] },
             { "code": "followup", "label": "处理与跟踪情况", "type": "textarea", "required": false, "options": [] },
             { "code": "report_file", "label": "体检报告", "type": "attachment", "required": false, "options": [] }
@@ -1033,7 +1047,8 @@
             { "code": "items", "label": "发放明细（名称/规格/数量/有效期）", "type": "subform", "required": true, "options": [] },
             { "code": "issuer", "label": "发放人", "type": "member_picker", "required": true, "options": [] },
             { "code": "sign_confirm", "label": "领用人签收", "type": "input_text", "required": false, "options": [] },
-            { "code": "next_issue_date", "label": "下次更换日期", "type": "date_time", "required": false, "options": [] }
+            { "code": "replace_cycle_months", "label": "更换周期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "next_issue_date", "label": "下次更换日期", "type": "date_time", "required": false, "options": [], "formula": "EDATE([issue_date],[replace_cycle_months])" }
           ],
           "approval_hint": null,
           "print_hint": "standard_document",
@@ -1083,7 +1098,9 @@
             { "code": "review_date", "label": "评审日期", "type": "date_time", "required": true, "options": [] },
             { "code": "filing_no", "label": "政府备案编号", "type": "input_text", "required": false, "options": [] },
             { "code": "effective_date", "label": "发布日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "next_revise_date", "label": "下次修订日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "revise_cycle_months", "label": "评估修订周期（月）", "type": "number", "required": true, "options": [], "default": "36" },
+            { "code": "early_revise_date", "label": "需提前修订的日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "next_revise_date", "label": "下次修订日期", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([early_revise_date]),EDATE([review_date],[revise_cycle_months]),[early_revise_date])" },
             { "code": "owner_user", "label": "预案负责人", "type": "member_picker", "required": true, "options": [] },
             { "code": "plan_file", "label": "预案文本", "type": "attachment", "required": false, "options": [] }
           ],
@@ -1397,7 +1414,10 @@
             { "code": "contractor_type", "label": "相关方类型", "type": "select", "required": true, "options": ["施工承包商", "检维修承包商", "劳务派遣", "物流运输", "物业保洁", "设备租赁", "危废处置", "供应商"] },
             { "code": "business_license", "label": "营业执照号", "type": "input_text", "required": true, "options": [] },
             { "code": "safety_license", "label": "安全生产许可证号", "type": "input_text", "required": false, "options": [] },
-            { "code": "license_expire_date", "label": "许可证有效期至", "type": "date_time", "required": false, "options": [] },
+            { "code": "license_valid_from", "label": "许可证有效期起始日", "type": "date_time", "required": false, "options": [] },
+            { "code": "license_valid_months", "label": "许可证有效期（月）", "type": "number", "required": false, "options": [], "default": "36" },
+            { "code": "license_printed_expire_date", "label": "许可证上写的到期日", "type": "date_time", "required": false, "options": [] },
+            { "code": "license_expire_date", "label": "许可证有效期至", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([license_printed_expire_date]),EDATE([license_valid_from],[license_valid_months]),[license_printed_expire_date])" },
             { "code": "contact_person", "label": "联系人", "type": "input_text", "required": true, "options": [] },
             { "code": "contact_phone", "label": "联系电话", "type": "input_text", "required": true, "options": [] },
             { "code": "access_status", "label": "准入状态", "type": "select", "required": true, "options": ["合格准入", "待审查", "暂停合作", "黑名单"] },
@@ -1422,7 +1442,10 @@
             { "code": "reviewer", "label": "审查人", "type": "member_multi", "required": true, "options": [] },
             { "code": "safety_officer", "label": "安全管理员", "type": "member_picker", "required": true, "options": [] },
             { "code": "result", "label": "审查结论", "type": "select", "required": true, "options": ["合格准入", "限期整改后准入", "不合格"] },
-            { "code": "valid_until", "label": "准入有效期至", "type": "date_time", "required": false, "options": [] }
+            { "code": "access_valid_months", "label": "准入有效期（月）", "type": "number", "required": false, "options": [] },
+            { "code": "contractor_license_expire_date", "label": "对方许可证到期日", "type": "date_time", "required": false, "options": [] },
+            { "code": "access_calc_date", "label": "按准入有效期推算到", "type": "date_time", "required": false, "options": [], "formula": "EDATE([review_date],[access_valid_months])" },
+            { "code": "valid_until", "label": "准入有效期至", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([contractor_license_expire_date]),[access_calc_date],IF(ISEMPTY([access_calc_date]),\"\",IF(TIMECOMPARE([access_calc_date],[contractor_license_expire_date]),[contractor_license_expire_date],[access_calc_date])))" }
           ],
           "approval_hint": "owner_then_safety",
           "print_hint": "standard_document",
@@ -1564,7 +1587,9 @@
             { "code": "identify_result", "label": "辨识计算过程（R 值）", "type": "textarea", "required": true, "options": [] },
             { "code": "monitor_measure", "label": "监控措施（监测/联锁/视频）", "type": "textarea", "required": true, "options": [] },
             { "code": "assess_date", "label": "安全评估日期", "type": "date_time", "required": true, "options": [] },
-            { "code": "next_assess_date", "label": "下次评估日期", "type": "date_time", "required": true, "options": [] },
+            { "code": "assess_cycle_months", "label": "评估周期（月）", "type": "number", "required": true, "options": [], "default": "36" },
+            { "code": "early_assess_date", "label": "需提前评估的日期", "type": "date_time", "required": false, "options": [] },
+            { "code": "next_assess_date", "label": "下次评估日期", "type": "date_time", "required": false, "options": [], "formula": "IF(ISEMPTY([early_assess_date]),EDATE([assess_date],[assess_cycle_months]),[early_assess_date])" },
             { "code": "filing_no", "label": "政府备案编号", "type": "input_text", "required": false, "options": [] },
             { "code": "owner_user", "label": "责任人", "type": "member_picker", "required": true, "options": [] }
           ],
@@ -2435,7 +2460,7 @@
       "kind": "alert",
       "priority": 15,
       "schedule": "daily_1",
-      "description": "列出复审到期日在 60 天内（含已过期）的特种作业证书。持证过期还在上岗是执法检查一查一个准的硬伤，所以每天算一遍。",
+      "description": "列出到期日在 60 天内（含已过期）的特种作业证书。持证过期还在上岗是执法检查一查一个准的硬伤，所以每天算一遍。",
       "source": {
         "form_key": "frm_qualification_cert",
         "form_name": "特种作业人员资质台账",
@@ -2475,9 +2500,9 @@
           },
           "due": {
             "code": "review_due_date",
-            "label": "复审到期日",
+            "label": "到期日",
             "aliases": [
-              "到期日",
+              "复审到期日",
               "有效期至"
             ],
             "type": "date"
@@ -2515,7 +2540,7 @@
             },
             {
               "slot": "due",
-              "as": "复审到期日"
+              "as": "到期日"
             },
             {
               "slot": "status",

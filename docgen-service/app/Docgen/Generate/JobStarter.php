@@ -102,6 +102,7 @@ class JobStarter
                     'triggered_by' => $userId,
                     'run_token' => $runToken,
                     'status' => DgJob::STATUS_QUEUED,
+                    'lane' => $triggerType === DgJob::TRIGGER_AUTO && RuleConfig::onSubmit($locked->config) ? DgJob::LANE_SUBMITTED : DgJob::LANE_FIRST,
                     'total' => count($items),
                 ]);
                 foreach ($items as $seq => $item) {
@@ -123,7 +124,7 @@ class JobStarter
                         'payload' => [
                             'root_values' => $item['values'], 'subform_values' => $item['subform_values'] ?? [],
                             'summary' => $item['summary'], 'record_title' => $item['record_title'] ?? '',
-                        ] + ($merge !== null ? ['merge' => $merge] : []),
+                        ] + ($merge !== null ? ['merge' => $merge] : []) + (($item['notes'] ?? []) !== [] ? ['notes' => $item['notes']] : []),
                         'status' => DgJobItem::STATUS_PENDING,
                     ]);
                     if ($merge !== null) {

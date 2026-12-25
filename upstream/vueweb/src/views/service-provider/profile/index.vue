@@ -7,6 +7,7 @@ import type { Dicts, PartnerDetail } from '@/service/api/partner-coop';
 import { COOP_STATUS, companyBlock, companyReport, companyUnblock, dictName, dictNames, fetchDicts, fetchPartnerDetail } from '@/service/api/partner-coop';
 import DemandDialog from '../directory/modules/demand-dialog.vue';
 import PartnerAuthImage from '@/components/partner/auth-image.vue';
+import { jdy2SanitizeRichHtml } from '@/utils/jdy2-rich-html';
 
 /**
  * 服务商主页（隐藏页，?id=主体 id，activeMenu 挂名录；契约 §8 service-provider_profile；P3 §1.4）。
@@ -141,7 +142,7 @@ onMounted(async () => {
         <h3>公司介绍</h3>
         <!-- intro 由后端白名单清洗过（只保留基本排版标签），这里按富文本展示 -->
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="d.home?.intro" class="spp-intro" v-html="d.home.intro"></div>
+        <div v-if="d.home?.intro" class="spp-intro" v-html="jdy2SanitizeRichHtml(d.home.intro)"></div>
         <ElEmpty v-else description="暂未填写" :image-size="60" />
       </section>
 
