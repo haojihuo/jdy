@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>原型图（示例数据）</title><style>:root{--surface-2:#fff;--surface-popover:#fff;--bg-neutral:#f3f3f1;--border:rgba(0,0,0,.14);--bg-accent:#e6f1fb;--text-accent:#0c447c;--text-primary:#191919;--text-secondary:#5e5e5e;--text-danger:#a32d2d;--bg-success:#eaf3de;--text-success:#27500a;--bg-warning:#faeeda;--text-warning:#633806;--fill-primary:#191919;--on-primary:#fff;--fill-danger:#a32d2d;--on-danger:#fff;--radius:8px}body{font-family:sans-serif;max-width:720px;margin:20px auto;color:var(--text-primary)}.sr-only{position:absolute;left:-9999px}button{border:1px solid var(--border);border-radius:8px;background:transparent;padding:6px 12px;cursor:pointer}input,select{height:34px;border:1px solid var(--border);border-radius:8px;padding:0 8px}h3{font-size:16px;font-weight:500}</style><body><style>
+.seg button{border:0;font-size:13px;padding:6px 12px;color:var(--text-secondary)}
+.seg button.on{background:var(--bg-accent);color:var(--text-accent);font-weight:500}
+.c{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:1rem}
+.c button{font-size:13px;padding:4px 10px}
+.er{color:var(--text-danger);font-size:13px;min-height:20px;margin:4px 0 8px}
+[hidden]{display:none!important}
+</style>
+<h2 class="sr-only">系统配置页原型：筛选已关闭的系统、关闭、恢复、两次确认删除</h2>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:1rem 0">
+<div class="seg" role="group" aria-label="状态筛选"><button onclick="sf('使用中')">使用中</button><button onclick="sf('已关闭')">已关闭</button><button onclick="sf('全部')">全部</button></div>
+<div style="text-align:right"><button onclick="say('原型里不能新建系统')"><i class="ti ti-plus" aria-hidden="true"></i> 自主搭建系统</button><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">从空白开始，自己添加表单、流程和报表</div></div>
+</div>
+<p id="m" role="status" style="font-size:13px;color:var(--text-accent);min-height:20px;margin:0 0 8px"></p>
+<div id="g" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div>
+<div id="box" hidden style="margin-top:16px;background:rgba(0,0,0,.45);border-radius:12px;padding:28px 16px;display:flex;justify-content:center">
+<div role="dialog" aria-labelledby="h" style="background:var(--surface-popover);border-radius:12px;padding:1.25rem;width:100%;max-width:430px">
+<h3 id="h" style="margin:0 0 8px"></h3><p id="b" style="font-size:14px;line-height:1.7;white-space:pre-line;margin:0 0 12px"></p>
+<div id="t" hidden><label for="i" style="font-size:14px;font-weight:500">我已确认删除，知悉无法恢复的后果</label><input id="i" data-share-edit="confirm-phrase" autocomplete="off" placeholder="照着上面这句话输入" style="width:100%;box-sizing:border-box;margin-top:8px" oninput="el('e').textContent=''"><p id="e" class="er" role="alert"></p></div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button onclick="el('box').hidden=true">取消</button><button id="y" onclick="go()"></button></div>
+</div></div>
+<script>
+var S=[{n:'客户管理',f:6,r:128},{n:'进销存',f:9,r:342,a:2},{n:'旧版报销',f:4,r:57,c:1}],F='使用中',st=null,el=function(x){return document.getElementById(x)};
+function say(x){el('m').textContent=x}
+function sf(x){F=x;el('box').hidden=true;say('');draw()}
+function draw(){document.querySelectorAll('.seg button').forEach(function(b){b.className=b.textContent==F?'on':''});
+el('g').innerHTML=S.map(function(s,k){if(s.d||(F=='使用中'&&s.c)||(F=='已关闭'&&!s.c))return'';return '<div class="c"'+(s.c?' style="background:var(--bg-neutral)"':'')+'><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:500;font-size:15px">'+s.n+'</span>'+(s.c?'<span style="font-size:12px;color:var(--text-secondary)">已关闭</span>':'')+'</div><p style="font-size:13px;color:var(--text-secondary);margin:6px 0 12px">'+s.f+' 张表单，'+s.r+' 条数据</p>'+(s.c?'<button onclick="ask('+k+',\'r\')">恢复</button> <button onclick="ask('+k+',\'d1\')" style="color:var(--text-danger)">删除</button>':'<button onclick="ask('+k+',\'c\')">关闭</button>')+'</div>'}).join('')||'<p style="font-size:13px;color:var(--text-secondary)">没有'+F+'的系统</p>'}
+function ask(k,w){st=[k,w];var s=S[k],y=el('y');el('t').hidden=w!='d2';y.style.background=w[0]=='d'?'var(--fill-danger)':'var(--fill-primary)';y.style.color=w[0]=='d'?'var(--on-danger)':'var(--on-primary)';
+el('h').textContent=({c:'关闭',r:'恢复',d1:'删除',d2:'再次确认删除'})[w]+'「'+s.n+'」';
+el('b').textContent=w=='c'?'关闭后所有人都看不到、打不开它，数据全部保留，可以随时恢复。'+(s.a?'\n目前有 '+s.a+' 条审批在办，会暂停。':''):w=='r'?'恢复后，原来有权限的人可以继续使用。':w=='d1'?'将删除 '+s.f+' 张表单、'+s.r+' 条数据。\n别的系统里引用它的内容，要您自己去处理。':'删除后页面上无法恢复，6 个月后彻底清除。请输入下面这句话：';
+y.textContent=({c:'关闭',r:'恢复',d1:'继续删除',d2:'确认删除'})[w];el('box').hidden=false;el('box').scrollIntoView({block:'nearest'})}
+function go(){var s=S[st[0]],w=st[1];if(w=='d1'){ask(st[0],'d2');return}
+if(w=='d2'){if(el('i').value.trim().replace(/,/g,'，')!='我已确认删除，知悉无法恢复的后果'){el('e').textContent='输入的内容和上面这句话不一致';return}s.d=1;say('「'+s.n+'」已删除')}
+if(w=='c'){s.c=1;say('「'+s.n+'」已关闭，在「已关闭」里可以找到')}if(w=='r'){s.c=0;say('「'+s.n+'」已恢复')}
+el('box').hidden=true;draw()}
+draw();
+</script></body></html>

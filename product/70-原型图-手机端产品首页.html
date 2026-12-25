@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>手机端产品首页设计图</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"><style>:root{--surface-2:#fff;--bg-neutral:#f1f1ef;--text-primary:#222;--text-secondary:#666;--border:#ddd;--border-strong:#bbb;--radius:8px;--bg-accent:#e6f1fb;--bg-danger:#fcebeb;--text-danger:#a32d2d;--bg-warning:#faeeda;--text-warning:#854f0b;--bg-success:#eaf3de;--text-success:#3b6d11}body{font-family:sans-serif;max-width:720px;margin:24px auto;padding:0 12px}button{background:#fff;border:1px solid #bbb;border-radius:8px;padding:8px 12px;cursor:pointer;color:#222}input{padding:8px;box-sizing:border-box}.sr-only{position:absolute;left:-9999px}</style><h2 class="sr-only">手机端产品首页设计图：左边是现在的树形列表，右边是新首页，可以点击切换到全部功能、记录列表和没有数据的页面</h2>
+<style>
+.ph{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:16px;overflow:hidden;font-size:14px;line-height:1.5;color:var(--text-primary)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:0.5px solid var(--border);font-weight:500;font-size:15px}
+.bd{padding:14px}
+.rw{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.mu{color:var(--text-secondary);font-size:12px}
+.tt{font-weight:500;font-size:14px;margin:16px 0 6px}
+.big{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;height:auto;margin-bottom:8px;font-size:14px}
+.tag{font-size:12px;padding:2px 8px;border-radius:var(--radius);white-space:nowrap}
+.ck{cursor:pointer}
+.ph i{font-size:20px}
+</style>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px" id="tabs">
+<button data-go="home">新首页</button><button data-go="look">只看数据的人</button><button data-go="list">有数据的页面</button><button data-go="empty">没数据的页面</button><button data-go="noauth">没权限的页面</button><button data-go="all">全部功能</button>
+</div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;align-items:start">
+<div><p class="mu" style="margin:0 0 8px">现在：一进来就是列表</p>
+<div class="ph"><div class="bar"><i class="ti ti-arrow-left" aria-hidden="true"></i>安全隐患随手拍</div><div class="bd">
+<div class="rw"><i class="ti ti-folder" aria-hidden="true"></i>经营驾驶舱</div>
+<div class="rw"><i class="ti ti-folder" aria-hidden="true"></i>数据分析</div>
+<div class="rw" style="padding-left:20px"><i class="ti ti-file" aria-hidden="true"></i>隐患整改闭环率</div>
+<div class="rw" style="padding-left:20px"><i class="ti ti-file" aria-hidden="true"></i>安全培训统计</div>
+<div class="rw"><i class="ti ti-folder" aria-hidden="true"></i>隐患排查治理</div>
+<div class="rw" style="padding-left:20px"><i class="ti ti-file" aria-hidden="true"></i>隐患登记台账</div>
+<div class="rw" style="padding-left:20px"><i class="ti ti-file" aria-hidden="true"></i>隐患整改通知单</div>
+<div class="rw" style="padding-left:20px"><i class="ti ti-file" aria-hidden="true"></i>隐患整改验收记录</div>
+<div class="rw"><i class="ti ti-folder" aria-hidden="true"></i>风险分级管控</div>
+<p class="mu" style="margin:12px 0 0;text-align:center">点进去：还没有数据</p>
+</div></div></div>
+<div><p class="mu" style="margin:0 0 8px">改成：先告诉客户做什么（可以点）</p>
+<div class="ph" id="scr"><div class="bar"><i class="ti ti-arrow-left" aria-hidden="true"></i>安全隐患随手拍</div><div class="bd">
+<p class="mu" style="margin:0">发现隐患拍照上报，安排整改，再验收</p>
+<p class="tt">现在要做的</p>
+<div class="rw ck" data-go="list"><span style="flex:1">待我整改</span><span class="tag" style="background:var(--bg-danger);color:var(--text-danger)">2 条，1 条快到期</span></div>
+<p class="tt">常用</p>
+<button class="big" data-go="form"><i class="ti ti-camera" aria-hidden="true"></i>拍照上报隐患</button>
+</div></div></div>
+</div>
+<script>
+const bar=(t,h)=>`<div class="bar">${h?'':'<i class="ti ti-arrow-left ck" data-go="home" role="button" aria-label="返回首页"></i>'}<span style="flex:1">${t}</span>${h?'<i class="ti ti-search ck" data-go="all" role="button" aria-label="搜索功能"></i>':''}</div>`;
+const row=(a,b,g,c)=>`<div class="rw ${g?'ck':''}" ${g?`data-go="${g}"`:''}><span style="flex:1">${a}</span>${b?`<span class="tag" style="background:var(--bg-${c||'neutral'});color:var(--text-${c||'secondary'})">${b}</span>`:''}${g?'<i class="ti ti-chevron-right" style="font-size:16px" aria-hidden="true"></i>':''}</div>`;
+const big=(i,a,b,g)=>`<button class="big" data-go="${g}"><i class="ti ti-${i}" aria-hidden="true"></i><span>${a}<br><span class="mu">${b}</span></span></button>`;
+const nav=`<div style="display:flex;border-top:0.5px solid var(--border);text-align:center"><div class="ck" data-go="home" style="flex:1;padding:10px"><i class="ti ti-home" aria-hidden="true"></i><br><span class="mu">首页</span></div><div class="ck" data-go="all" style="flex:1;padding:10px"><i class="ti ti-menu-2" aria-hidden="true"></i><br><span class="mu">全部功能</span></div></div>`;
+const tell=(ic,t,d,b)=>`<div style="text-align:center;padding:26px 6px 10px"><i class="ti ti-${ic}" style="font-size:24px" aria-hidden="true"></i><p style="font-weight:500;margin:10px 0 6px">${t}</p><p class="mu" style="font-size:13px;margin:0 0 16px">${d}</p></div>${b}`;
+const S={
+home:()=>bar('安全隐患随手拍',1)+`<div class="bd"><p class="mu" style="margin:0">发现隐患拍照上报，安排整改，再验收</p><p class="tt">现在要做的</p>${row('待我整改','2 条，1 条快到期','list','danger')}${row('待我验收','1 条','list','warning')}<p class="tt">常用</p>${big('camera','拍照上报隐患','看到问题，拍张照就能报','form')}${big('check','做安全检查','按检查表一项一项勾','form')}${big('clock','我报过的隐患','看处理到哪一步了','list')}<p class="tt">最近记录</p>${row('3 号车间灭火器过期','整改中','list','warning')}${row('配电箱门没关','已完成','list','success')}</div>`+nav,
+look:()=>bar('安全隐患随手拍',1)+`<div class="bd"><p class="mu" style="margin:0">您可以看数据，不用填表</p><p class="tt">本月情况</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="background:var(--bg-neutral);border-radius:var(--radius);padding:10px"><span class="mu">上报隐患</span><br><span style="font-size:22px;font-weight:500">36</span></div><div style="background:var(--bg-neutral);border-radius:var(--radius);padding:10px"><span class="mu">还没整改</span><br><span style="font-size:22px;font-weight:500">5</span></div></div><p class="tt">常看的</p>${big('chart-bar','隐患治理看板','整改进度和各部门情况','list')}${big('file','隐患登记台账','查每一条隐患','list')}</div>`+nav,
+all:()=>bar('全部功能')+`<div class="bd"><input type="text" placeholder="搜功能，比如 培训" aria-label="搜索功能" style="width:100%"><p class="tt">要填的</p>${row('隐患登记','能新增','form','success')}${row('安全检查','能新增','form','success')}<p class="tt">自动生成的</p>${row('隐患整改验收记录','不用填','empty')}${row('隐患整改闭环率','不用填','empty')}<p class="tt">在电脑上用的</p>${row('经营总览专题页','请用电脑打开')}</div>`+nav,
+list:()=>bar('隐患登记台账')+`<div class="bd">${row('3 号车间灭火器过期<br><span class="mu">今天 09:20，等您整改</span>','整改中','done','warning')}${row('配电箱门没关<br><span class="mu">昨天 16:05</span>','已完成','done','success')}<button class="big" data-go="form" style="margin-top:14px;justify-content:center"><i class="ti ti-plus" aria-hidden="true"></i>上报隐患</button></div>`+nav,
+form:()=>bar('上报隐患')+`<div class="bd"><div style="border:0.5px dashed var(--border-strong);border-radius:var(--radius);padding:24px;text-align:center"><i class="ti ti-camera" aria-hidden="true"></i><br><span class="mu">拍照</span></div><p class="tt">在哪里</p>${row('选择车间或区域','','')}<p class="tt">什么问题</p>${row('说一句话，或者打字','','')}<button class="big" data-go="done" style="margin-top:16px;justify-content:center">提交</button></div>`,
+done:()=>bar('已提交')+`<div class="bd">${tell('check','已经报上去了','下一步：负责人安排整改。有进展会在消息里提醒您。',big('clock','看这条的进度','处理到哪一步了','list')+big('camera','再报一条','继续拍照上报','form'))}</div>`+nav,
+empty:()=>bar('隐患整改验收记录')+`<div class="bd">${tell('file','还没有验收记录','这里不用手动填。隐患整改完、负责人点了验收，记录会自动出现。',big('clock','去看整改中的隐患','现在有 2 条','list')+big('camera','上报一条隐患','从这里开始','form'))}</div>`+nav,
+noauth:()=>bar('特种作业人员资质台账')+`<div class="bd">${tell('lock','您还不能看这一页','不是没有数据，是还没给您开通。需要的话找管理员开通。',big('mail','请管理员开通','点一下就通知管理员','home')+big('home','回到首页','先做别的','home'))}</div>`+nav};
+const scr=document.getElementById('scr');
+function go(k){scr.innerHTML=S[k]();document.querySelectorAll('#tabs button').forEach(b=>b.style.background=b.dataset.go===k?'var(--bg-accent)':'');}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t&&S[t.dataset.go])go(t.dataset.go);});
+go('home');
+</script>

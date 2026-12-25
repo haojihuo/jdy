@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>原型图（示例数据）</title><style>:root{--surface-2:#fff;--surface-popover:#fff;--bg-neutral:#f3f3f1;--border:rgba(0,0,0,.14);--bg-accent:#e6f1fb;--text-accent:#0c447c;--text-primary:#191919;--text-secondary:#5e5e5e;--text-danger:#a32d2d;--bg-success:#eaf3de;--text-success:#27500a;--bg-warning:#faeeda;--text-warning:#633806;--fill-primary:#191919;--on-primary:#fff;--fill-danger:#a32d2d;--on-danger:#fff;--radius:8px}body{font-family:sans-serif;max-width:720px;margin:20px auto;color:var(--text-primary)}.sr-only{position:absolute;left:-9999px}button{border:1px solid var(--border);border-radius:8px;background:transparent;padding:6px 12px;cursor:pointer}input,select{height:34px;border:1px solid var(--border);border-radius:8px;padding:0 8px}h3{font-size:16px;font-weight:500}</style><body><style>
+.nav button,.chip{border:0;background:transparent;padding:6px 10px;border-radius:var(--radius);font-size:13px;color:var(--text-secondary);cursor:pointer}
+.nav button.on,.chip.on{background:var(--bg-accent);color:var(--text-accent);font-weight:500}
+.row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 62px 74px 66px minmax(0,1.5fr);gap:8px;align-items:center;padding:10px 0;border-top:.5px solid var(--border);font-size:13px}
+.tag{font-size:12px;padding:2px 8px;border-radius:var(--radius);white-space:nowrap}
+.act button{font-size:12px;padding:3px 8px;margin:2px 4px 2px 0}
+.f label{display:block;font-size:12px;color:var(--text-secondary);margin-bottom:4px}
+.f select,.f input{width:100%;box-sizing:border-box;font-size:13px}
+.err{color:var(--text-danger);font-size:13px;min-height:20px;margin:4px 0 0}
+[hidden]{display:none!important}
+</style>
+<h2 class="sr-only">应用市场管理后台原型：六个菜单、高级筛选、平台商品直接操作、伙伴商品双人审批</h2>
+<div class="nav" style="display:flex;flex-wrap:wrap;gap:4px;padding:1rem 0 12px">
+<button id="n1" class="on" onclick="page(1)">商品管理</button><button id="n2" onclick="page(2)">待我处理 <span id="cnt">1</span></button><button onclick="other(this)">上架审核</button><button onclick="other(this)">交易与售后</button><button onclick="other(this)">市场运营</button><button onclick="other(this)">市场设置</button>
+</div>
+<p id="msg" role="status" style="font-size:13px;color:var(--text-accent);min-height:20px;margin:0 0 8px"></p>
+<div id="p1">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
+<input id="q" data-share-edit="search" aria-label="搜索商品" placeholder="名称、编码或编号" style="flex:1;min-width:160px" oninput="draw()">
+<button id="adv" onclick="tog()"><i class="ti ti-adjustments" aria-hidden="true"></i> 高级筛选</button>
+</div>
+<div id="chips" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px"></div>
+<div id="fs" class="f" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;background:var(--bg-neutral);border-radius:12px;padding:12px;margin-bottom:12px">
+<div><label for="fo">归属</label><select id="fo" onchange="draw()"><option value="">全部</option><option value="p">平台自营</option><option value="b">合作伙伴</option></select></div>
+<div><label for="ft">商品类型</label><select id="ft" onchange="draw()"><option value="">全部</option><option>整套系统</option><option>官网主题</option></select></div>
+<div><label for="fs2">状态</label><select id="fs2" onchange="draw()"><option value="">全部</option><option>在售</option><option>已下架</option><option>草稿</option></select></div>
+<div><label for="fp">价格</label><select id="fp" onchange="draw()"><option value="">全部</option><option value="0">免费</option><option value="1">付费</option></select></div>
+<div><label for="fi">使用企业数</label><select id="fi" onchange="draw()"><option value="0">不限</option><option value="1">1 家以上</option><option value="10">10 家以上</option></select></div>
+<div><label for="fw">待审批</label><select id="fw" onchange="draw()"><option value="">不限</option><option value="1">有待审批</option></select></div>
+</div>
+<p id="total" style="font-size:12px;color:var(--text-secondary);margin:0 0 6px"></p>
+<div style="overflow-x:auto"><div style="min-width:620px"><div class="row" style="border:0;color:var(--text-secondary);font-size:12px"><span>商品</span><span>归属</span><span>状态</span><span>价格</span><span>使用企业</span><span>操作</span></div><div id="list"></div></div></div>
+</div>
+<div id="p2" hidden></div>
+<div id="dlg" hidden style="margin-top:16px;background:rgba(0,0,0,.45);border-radius:12px;padding:28px 16px;display:flex;justify-content:center">
+<div role="dialog" aria-labelledby="dt" style="background:var(--surface-popover);border-radius:12px;padding:1.25rem;width:100%;max-width:430px">
+<h3 id="dt" style="margin:0 0 8px"></h3><p id="dd" style="font-size:14px;line-height:1.7;margin:0 0 12px"></p>
+<div class="f"><div id="kindbox" style="margin-bottom:10px"><label for="kind">原因分类</label><select id="kind"><option>恶意代码或安全漏洞</option><option>侵权或抄袭</option><option>虚假宣传</option><option>价格违规</option><option>质量问题或大量投诉</option><option>其他</option></select></div>
+<label for="why">原因（必填）</label><input id="why" data-share-edit="reason" placeholder="连续收到 3 家企业投诉" oninput="document.getElementById('er').textContent=''"></div>
+<p id="er" class="err" role="alert"></p>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button onclick="shut()">取消</button><button id="ok" onclick="done()" style="background:var(--fill-primary);color:var(--on-primary)">确认</button></div>
+</div></div>
+<script>
+var D=[{n:'安全隐患随手拍',c:'hazard-snap',o:'p',w:'平台自营',t:'整套系统',s:'在售',p:3980,i:5},{n:'企业官网主题',c:'site-theme',o:'p',w:'平台自营',t:'官网主题',s:'在售',p:0,i:0},{n:'仓库盘点',c:'stock-check',o:'p',w:'平台自营',t:'整套系统',s:'草稿',p:0,i:0},{n:'设备巡检',c:'device-tour',o:'b',w:'示例科技',t:'整套系统',s:'在售',p:1299,i:12,k:'下架'},{n:'门店排班',c:'shop-shift',o:'b',w:'示例软件',t:'整套系统',s:'在售',p:680,i:3},{n:'合同台账',c:'contract-book',o:'b',w:'示例软件',t:'整套系统',s:'已下架',p:880,i:2}];
+var quick='全部',cur=null,g=function(x){return document.getElementById(x)};
+var Q=['全部','在售','草稿','平台自营','合作伙伴','待审批'];
+function hit(d,x){return x=='全部'||d.s==x||(x=='平台自营'&&d.o=='p')||(x=='合作伙伴'&&d.o=='b')||(x=='待审批'&&!!d.k)}
+function tog(){g('fs').hidden=!g('fs').hidden}
+function draw(){
+g('chips').innerHTML=Q.map(function(x){return '<button class="chip'+(x==quick?' on':'')+'" onclick="quick=\''+x+'\';draw()">'+x+' '+D.filter(function(d){return !d.x&&hit(d,x)}).length+'</button>'}).join('');
+var q=g('q').value.trim(),r=D.filter(function(d){return !d.x&&hit(d,quick)&&(!q||d.n.indexOf(q)>=0||d.c.indexOf(q)>=0)&&(!g('fo').value||d.o==g('fo').value)&&(!g('ft').value||d.t==g('ft').value)&&(!g('fs2').value||d.s==g('fs2').value)&&(g('fp').value===''||(g('fp').value=='0'?d.p==0&&d.s!='草稿':d.p>0))&&d.i>=+g('fi').value&&(!g('fw').value||d.k)});
+g('total').textContent='共 '+r.length+' 个商品';
+g('list').innerHTML=r.map(function(d){var k=D.indexOf(d),b=d.o=='b',col=d.s=='在售'?'success':'neutral',a='';
+if(d.k)a='<span class="tag" style="background:var(--bg-warning);color:var(--text-warning)">'+d.k+'待审批</span>';
+else{var v=d.s=='在售'?['下架']:d.s=='已下架'?['上架','删除']:['提交审核','删除'];if(b&&d.s=='在售')v.push('强制删除');if(b)v=v.map(function(z){return z=='删除'?'强制删除':z});a=v.map(function(z){return '<button onclick="act('+k+',\''+z+'\')">'+(b?'申请':'')+z+'</button>'}).join('')}
+return '<div class="row"><div><div style="font-weight:500">'+d.n+'</div><div style="font-size:12px;color:var(--text-secondary)">'+d.c+'</div></div><span>'+d.w+(b?'<br><span style="font-size:12px;color:var(--text-secondary)">合作伙伴</span>':'')+'</span><span><span class="tag" style="background:var(--bg-'+col+');color:var(--text-'+(col=='neutral'?'secondary':col)+')">'+d.s+'</span></span><span>'+(d.s=='草稿'?'未设置':d.p?'¥'+d.p.toLocaleString():'免费')+'</span><span>'+d.i+' 家</span><div class="act">'+a+'</div></div>'}).join('')||'<p style="font-size:13px;color:var(--text-secondary);padding:20px 0">没有符合条件的商品</p>';
+var w=D.filter(function(d){return d.k});g('cnt').textContent=w.length;
+g('p2').innerHTML=w.map(function(d){var k=D.indexOf(d);return '<div style="border:.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;font-size:14px"><div style="font-weight:500;margin-bottom:6px">申请'+d.k+'：'+d.n+'</div><p style="margin:0 0 4px;color:var(--text-secondary);font-size:13px">'+d.w+'，'+d.i+' 家企业在用，发起人：'+(d.me?'您':'管理员甲')+'</p><p id="wy'+k+'" style="margin:0 0 10px;font-size:13px"></p>'+(d.me?'<span style="font-size:13px;color:var(--text-warning)">等待另一位平台人员审批</span>':'<button onclick="judge('+k+',1)">批准</button> <button onclick="judge('+k+',0)">驳回</button>')+'</div>'}).join('')||'<p style="font-size:13px;color:var(--text-secondary)">待审批的都处理完了</p>';
+w.forEach(function(d){g('wy'+D.indexOf(d)).textContent='原因：'+(d.r||'质量问题，连续收到投诉')})}
+function page(n){g('p1').hidden=n!=1;g('p2').hidden=n!=2;document.querySelectorAll('.nav button').forEach(function(b){b.className=''});g('n'+n).className='on';shut();g('msg').textContent=''}
+function other(b){g('msg').textContent='原型只画了「商品管理」和「待我处理」两页'}
+function act(k,z){cur=[k,z];var d=D[k],b=d.o=='b';g('dt').textContent=(b?'申请':'')+z+'「'+d.n+'」';
+g('dd').textContent=b?'这是合作伙伴的商品。提交后要由另一位平台人员批准才会执行，并通知伙伴。'+(z=='强制删除'?'批准后先下架，给伙伴 7 天申诉。':''):z=='删除'?'将从市场和商品列表移除，订单和授权记录保留。':z=='下架'?'确认后马上生效。已购买的 '+d.i+' 家企业不受影响。':z=='提交审核'?'提交后由另一位超级管理员审核。':'确认后马上恢复销售。';
+g('kindbox').hidden=!b;g('ok').textContent=b?'提交审批':'确认'+z;g('er').textContent='';g('dlg').hidden=false;g('dlg').scrollIntoView({block:'nearest'})}
+function shut(){g('dlg').hidden=true}
+function done(){var v=g('why').value.trim();if(!v){g('er').textContent='先写原因';return}var d=D[cur[0]],z=cur[1];
+if(d.o=='b'){d.k=z;d.me=1;d.r=g('kind').value+'，'+v;g('msg').textContent='已提交，等另一位平台人员审批'}else{if(z=='下架')d.s='已下架';if(z=='上架')d.s='在售';if(z=='删除')d.x=1;g('msg').textContent=z=='提交审核'?'已提交审核':'「'+d.n+'」已'+z}shut();draw()}
+function judge(k,y){var d=D[k];if(y){if(d.k=='上架')d.s='在售';else d.s='已下架'}g('msg').textContent=(y?'已批准，并通知伙伴：':'已驳回：')+d.n;d.k=null;draw()}
+draw();
+</script></body></html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>找人试用 原型图</title>
+<style>
+:root{--p:#2f6bff;--p-soft:#eaf0ff;--p-line:#a9c1ff;--ok:#389e0d;--ok-soft:#eef8e8;--bad:#d9363e;--bad-soft:#fdeeee;--warn:#ad6800;--warn-soft:#fff7e6;--info:#4a5568;--info-soft:#f1f3f6;
+--bg:#fff;--page:#f3f5f8;--line:#ebeef5;--line2:#dcdfe6;--t1:#303133;--t2:#606266;--t3:#767a82;--mask:rgba(0,0,0,.45);--shadow:0 8px 30px rgba(0,0,0,.14)}
+.dark{--p:#5b8aff;--p-soft:#1b2440;--p-line:#34508f;--ok:#7ccf52;--ok-soft:#1c2a16;--bad:#ff7a7f;--bad-soft:#341c1e;--warn:#f0b04a;--warn-soft:#32270f;--info:#b8bec9;--info-soft:#26282c;
+--bg:#1c1c1c;--page:#121212;--line:#2e2f31;--line2:#454749;--t1:#e6e8eb;--t2:#c3c7cd;--t3:#9a9ea6;--mask:rgba(0,0,0,.65);--shadow:0 8px 30px rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--t2);background:var(--page)}
+button{font:inherit;cursor:pointer}
+h1,h2,h3,h4,p,ul{margin:0;padding:0}ul{list-style:none}
+button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+
+/* 原型自己的切换条，不是产品的一部分 */
+.proto{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;background:#20242c;color:#cfd5df;font-size:12px}
+.proto b{color:#fff;margin-right:6px}
+.proto button{padding:4px 10px;border:1px solid #454c5a;border-radius:14px;background:none;color:#cfd5df}
+.proto button[aria-pressed=true]{background:#fff;border-color:#fff;color:#20242c}
+.proto i{flex:1}
+
+.btn{height:28px;padding:0 12px;border:1px solid var(--line2);border-radius:6px;background:var(--bg);color:var(--t2);font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--p-line);color:var(--p)}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}.dark .btn.pri{color:#0d1220}
+.btn.soft{background:var(--p-soft);border-color:var(--p-line);color:var(--p)}
+.btn.text{border-color:transparent;background:none;padding:0 6px;color:var(--t3)}
+.btn.text:hover{color:var(--p)}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* 搭建页的样子 */
+.app{display:flex;flex-direction:column;height:calc(100vh - 45px);min-height:560px}
+.top{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0}
+.top b{color:var(--t1);font-size:15px;white-space:nowrap}
+.tag{padding:0 8px;border:1px solid var(--p-line);border-radius:10px;color:var(--p);font-size:12px;white-space:nowrap}
+.sp{flex:1}
+.body{display:flex;flex:1;min-height:0}
+.chat{display:flex;flex-direction:column;width:34%;min-width:360px;border-right:1px solid var(--line);background:var(--bg)}
+.chat>header{height:40px;line-height:40px;padding:0 16px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600;color:var(--t1)}
+.list{flex:1;overflow:auto;padding:18px 14px;display:flex;flex-direction:column;gap:12px}
+.me{align-self:flex-end;max-width:80%;padding:8px 12px;border-radius:10px;background:var(--p-soft);color:var(--t1)}
+.ai{padding-left:36px;position:relative;color:var(--t1)}
+.ai:before{content:"AI";position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-size:11px;line-height:26px;text-align:center}
+.card{margin-left:36px;padding:12px 14px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.card h4{font-size:14px;color:var(--t1);display:inline}
+.card .meta{margin-left:10px;font-size:12px;color:var(--t3)}
+.card .it{padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+.card .it p{color:var(--t1)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.input{margin:10px 14px 14px;padding:12px;border:1px solid var(--line2);border-radius:10px;color:var(--t3)}
+.stage{flex:1;display:flex;min-width:0}
+.tree{width:200px;border-right:1px solid var(--line);background:var(--bg);padding:12px;color:var(--t2)}
+.tree li{padding:7px 10px;border-radius:6px}.tree li.on{background:var(--p-soft);color:var(--p)}
+.sheet{flex:1;padding:20px;overflow:hidden}
+.paper{max-width:620px;margin:0 auto;padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.paper h3{font-size:16px;color:var(--t1);margin-bottom:14px}
+.fld{margin-bottom:12px}.fld span{display:block;margin-bottom:4px;color:var(--t1)}.fld i{display:block;height:32px;border:1px solid var(--line2);border-radius:6px}
+
+/* 弹窗 */
+.mask{position:fixed;inset:45px 0 0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--mask)}
+.dlg{display:flex;flex-direction:column;width:760px;max-width:100%;max-height:100%;border-radius:12px;background:var(--bg);box-shadow:var(--shadow)}
+.dlg.s{width:480px}
+.dlg>header{display:flex;align-items:center;padding:16px 20px 10px}
+.dlg>header h2{font-size:16px;color:var(--t1);flex:1}
+.x{border:0;background:none;font-size:20px;line-height:1;color:var(--t3);padding:4px 8px}
+.dlg>main{overflow:auto;padding:4px 20px 18px}
+.dlg>footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+.dlg>footer .left{margin-right:auto;color:var(--t3);align-self:center}
+
+.people{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.people li{padding:4px 12px;border-radius:14px;background:var(--info-soft);color:var(--t1)}
+.promise li{position:relative;padding:3px 0 3px 22px;color:var(--t1)}
+.promise li:before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:700}
+.small{margin-top:12px;font-size:12px;color:var(--t3)}
+
+.lines li{display:flex;gap:10px;padding:7px 0;color:var(--t1)}
+.lines li+li{border-top:1px solid var(--line)}
+.mk{flex:0 0 20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.mk.ok{background:var(--ok-soft);color:var(--ok)}.mk.bad{background:var(--bad-soft);color:var(--bad)}
+.mk.run{border:2px solid var(--p-line);border-top-color:var(--p);background:none;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.mk.run{animation:none}}
+
+.sum{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;margin-bottom:16px}
+.sum .mk{flex-basis:24px;height:24px;line-height:24px;font-size:14px;background:var(--bg)}
+.sum h3{font-size:16px;line-height:24px;color:var(--t1)}.sum p{margin-top:2px;color:var(--t2)}
+.sum.bad{background:var(--bad-soft)}.sum.ok{background:var(--ok-soft)}.sum.plat{background:var(--info-soft)}.sum.plat .mk{color:var(--info)}
+table{width:100%;border-collapse:collapse}
+th{padding:8px 10px;text-align:left;font-weight:600;color:var(--t3);background:var(--info-soft);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--t1)}
+td:first-child{white-space:nowrap;font-weight:600;width:100px}
+td .r{display:flex;gap:8px}td .r+.r{margin-top:6px}
+.sec{margin:20px 0 4px;font-size:14px;color:var(--t1)}.sec small{margin-left:8px;font-size:12px;font-weight:400;color:var(--t3)}
+.iss{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.iss .n{flex:0 0 18px;color:var(--t3)}.iss .w{flex:1;min-width:0;color:var(--t1)}.iss .b{display:flex;gap:2px;flex-shrink:0}
+.iss.done .w{color:var(--t3)}.good{color:var(--ok)}
+.more{width:100%;padding:8px;border:0;background:none;color:var(--p)}
+.plain li{position:relative;padding:2px 0 2px 14px;color:var(--t2)}.plain li:before{content:"·";position:absolute;left:3px}
+.note{margin-top:16px;font-size:12px;color:var(--t3)}
+
+/* 手机 */
+.phone-wrap{display:flex;justify-content:center;gap:28px;padding:24px;flex-wrap:wrap}
+.phone{width:375px;height:740px;border:8px solid #2a2d33;border-radius:36px;overflow:hidden;background:var(--page);display:flex;flex-direction:column}
+.nav{height:44px;line-height:44px;text-align:center;font-size:16px;font-weight:600;color:var(--t1);background:var(--bg);position:relative;flex-shrink:0}
+.nav:before{content:"‹";position:absolute;left:14px;font-size:26px;font-weight:400}
+.scr{flex:1;overflow:auto;padding:12px;font-size:14px}
+.box{padding:14px;border-radius:12px;background:var(--bg);margin-bottom:12px}
+.box h4{font-size:15px;color:var(--t1);margin-bottom:6px}
+.who{padding:10px 0;border-top:1px solid var(--line);color:var(--t1)}.who b{display:block}.who>span{display:block;color:var(--t2)}
+.who .r{display:flex;gap:8px;margin-top:4px}
+.pi{padding:10px 0;border-top:1px solid var(--line);color:var(--t1)}
+.pi small{display:block;margin-top:4px;color:var(--t3);font-size:12px}
+.pcard{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+
+/* 窄屏：表格改成一人一块，按钮换到下一行 */
+@media(max-width:760px){
+ .app{height:auto}.body{flex-direction:column}.chat{width:100%;min-width:0;border-right:0}.stage{display:none}
+ .top .tag{display:none}.card,.ai{margin-left:0}.mask{padding:0;align-items:stretch;top:0;z-index:60}.dlg,.dlg.s{width:100%;border-radius:0}
+ thead{display:none}tr,td{display:block;width:100%}td{border:0;padding:0 0 4px}tr{padding:12px 0;border-bottom:1px solid var(--line)}td:first-child{width:auto}
+ .iss{flex-wrap:wrap}.iss .w{flex-basis:calc(100% - 30px)}.iss .b{padding-left:28px;width:100%}
+ .phone-wrap{padding:12px 0}
+}
+</style>
+</head>
+<body>
+<nav class="proto" aria-label="原型切换"><b>原型图</b><span id="tabs"></span><i></i><button id="dk" aria-pressed="false">深色</button></nav>
+<div id="root"></div>
+<script>
+const TABS=[['start','开始前'],['run','进行中'],['bad','有问题的报告'],['ok','全部走通'],['plat','平台故障'],['phone','手机看报告']];
+const PEOPLE=['员工','班组长','责任人','安全员','另一个员工'];
+const LINES=[[1,'员工报了一条隐患，提交成功'],[1,'班组长收到了待办'],[1,'班组长选了责任人，派下去了'],[1,'责任人收到了待办'],[0,'责任人想填整改情况，填不进去'],[1,'安全员验收通过'],[0,'安全员想看全部隐患，只看得到自己报的'],[1,'另一个员工想改别人的隐患，被挡住了（这是对的）']];
+const ROWS=[['员工','报了一条隐患，传了照片，提交',[[1,'走通']]],['班组长','收到待办，选了责任人，派下去',[[1,'走通']]],['责任人','想填整改情况、传整改后的照片',[[0,'填不进去，只能点同意或拒绝']]],['安全员','验收；想看看全部隐患',[[1,'能验收'],[0,'只看得到自己报的']]],['另一个员工','想改别人报的隐患',[[1,'被挡住了，这是对的']]]];
+const OKROWS=[['员工','报了一条隐患，传了照片，提交',[[1,'走通']]],['班组长','收到待办，选了责任人，派下去',[[1,'走通']]],['责任人','填了整改情况，传了整改后的照片',[[1,'走通']]],['安全员','验收；看全部隐患',[[1,'能验收'],[1,'全部看得到']]],['另一个员工','想改别人报的隐患',[[1,'被挡住了，这是对的']]]];
+const ISS=[['a','责任人那一步填不了整改结果。','fix'],['a','安全员看不到全部隐患，没法统计。','set','「隐患上报」的查看权限'],['a','重大隐患那一档没有人批，单子会停在那里。','fix'],['b','有 3 个部门没设负责人。这些部门的人报了隐患，会跳过班组长派单，没人派。','set','部门管理'],['b','还没给任何人开通这套系统，员工现在看不到它。','set','谁能用这套系统'],['b','「隐患看板」只开给了管理员，安全员打不开。','set','「隐患看板」的查看权限']];
+let scene='start',dlg='',step=0,timer=0,all=false,state={},run='';
+const $=s=>document.querySelector(s),mk=o=>`<span class="mk ${o?'ok':'bad'}" aria-label="${o?'走通':'没走通'}">${o?'✓':'✗'}</span>`;
+const table=rows=>`<table><thead><tr><th>谁</th><th>做了什么</th><th>结果</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2].map(x=>`<div class="r">${mk(x[0])}<span>${x[1]}</span></div>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+const head=(t,s='')=>`<div class="mask"><section class="dlg ${s}" role="dialog" aria-label="${t}"><header><h2>${t}</h2><button class="x" data-a="close" aria-label="关闭">×</button></header>`;
+
+function issues(){
+  const shown=all?ISS:ISS.slice(0,5);let g='',h='';
+  shown.forEach((x,i)=>{if(x[0]!==g){g=x[0];h+=`<h4 class="sec">${g==='a'?'要解决的':'您公司的情况<small>只看了设置，没有动任何人</small>'}</h4>`}
+    const s=state[i];const b=s==='fixed'?'<span class="good">已改好，再试一遍确认</span>':s==='skip'?`<span>先不管</span><button class="btn text" data-a="undo" data-i="${i}">找回来</button>`:`<button class="btn soft" data-a="${x[2]}" data-i="${i}">${x[2]==='fix'?'帮我修':'去设置'}</button><button class="btn text" data-a="skip" data-i="${i}">不用管</button>`;
+    h+=`<div class="iss ${s?'done':''}"><span class="n">${i+1}</span><span class="w">${x[1]}</span><span class="b">${b}</span></div>`});
+  return h+`<button class="more" data-a="all">${all?'只看前 5 条':`还有 ${ISS.length-5} 条`}</button>`}
+
+function dialog(){
+  if(dlg==='ask')return head('找人试用','s')+`<main><p>会安排 ${PEOPLE.length} 个测试员工，按各自的身份把流程走一遍：</p><ul class="people">${PEOPLE.map(p=>`<li>${p}</li>`).join('')}</ul><ul class="promise"><li>在单独的试用间里试，不会动您的系统</li><li>不会给任何人发消息</li><li>不花点数</li><li>随时可以停</li></ul><p class="small">最长 15 分钟。关掉页面也会接着试，回来就能看结果。</p></main><footer><button class="btn" data-a="close">先不试</button><button class="btn pri" data-a="go">开始试用</button></footer></section></div>`;
+  if(dlg==='run'){const n=Math.min(step,LINES.length);
+    return head(run==='stopped'?'试用已停下':'正在试用')+`<main>${run==='stopped'?'<div class="sum plat"><span class="mk">!</span><div><h3>您停掉了这次试用</h3><p>没试完，不能说明系统能不能用。试用间已经清理，您的系统没有变。</p></div></div>':''}<ul class="lines" aria-live="polite">${LINES.slice(0,n).map(l=>`<li>${mk(l[0])}<span>${l[1]}</span></li>`).join('')}${run==='stopped'?'':`<li><span class="mk run"></span><span>${n<LINES.length?'正在试下一步…':'正在整理结果…'}</span></li>`}</ul></main><footer>${run==='stopped'?'<button class="btn" data-a="close">关闭</button><button class="btn pri" data-a="ask">再试一次</button>':'<span class="left">可以关掉这个窗口，不影响试用</span><button class="btn" data-a="stop">停止试用</button>'}</footer></section></div>`}
+  if(dlg==='bad')return head('试用报告')+`<main><div class="sum bad"><span class="mk bad">✗</span><div><h3>还不能直接用：5 个人里有 2 个人卡住了</h3><p>先把下面的问题改好，再试一遍。</p></div></div>${table(ROWS)}${issues()}<h4 class="sec">这次没试到的</h4><ul class="plain"><li>特别重大隐患那一档：前一步没走通，没试到</li><li>页面上的按钮点不点得动，短信和微信能不能收到</li></ul><p class="note">试的是第 6 版设计，今天 14:20。</p></main><footer><button class="btn" data-a="close">关闭</button><button class="btn pri" data-a="ask">再试一遍</button></footer></section></div>`;
+  if(dlg==='ok')return head('试用报告')+`<main><div class="sum ok"><span class="mk ok">✓</span><div><h3>可以用：试过的流程，5 个人都走通了</h3><p>从上报到验收走了一遍，没有人卡住。</p></div></div>${table(OKROWS)}<h4 class="sec">您公司的情况<small>只看了设置，没有动任何人</small></h4><div class="iss"><span class="n">1</span><span class="w">还没给任何人开通这套系统，员工现在看不到它。</span><span class="b"><button class="btn soft" data-a="set" data-i="4">去设置</button><button class="btn text">不用管</button></span></div><p class="note">试的是第 7 版设计，今天 14:52。短信和微信能不能收到、手机上扫码拍照这些没有试。</p></main><footer><button class="btn" data-a="ask">再试一遍</button><button class="btn pri" data-a="close">知道了</button></footer></section></div>`;
+  if(dlg==='plat')return head('试用没跑完')+`<main><div class="sum plat"><span class="mk">!</span><div><h3>平台出了故障，这次没跑完</h3><p>是平台的问题，不是您的系统坏了。您的系统没有被改动，也没有花点数。</p></div></div><p>问题已经记下来报给平台了，您可以过一会儿再试。</p><h4 class="sec">停下之前试过的</h4><ul class="lines">${LINES.slice(0,2).map(l=>`<li>${mk(l[0])}<span>${l[1]}</span></li>`).join('')}</ul></main><footer><button class="btn" data-a="close">关闭</button><button class="btn pri" data-a="ask">再试一次</button></footer></section></div>`;
+  if(dlg==='fix')return head('这样改','s')+`<main><ul class="promise"><li>「隐患单」的「责任人整改」这一步，让责任人能填：整改情况、整改后照片</li></ul><p class="small">别的内容还是不能改。不扣点，改完可以在对话里撤回。正在用的系统要再点「同步到系统」才会变。</p></main><footer><button class="btn" data-a="back">先不改</button><button class="btn pri" data-a="dofix">改吧</button></footer></section></div>`;
+  if(dlg==='set')return head('会打开设置页面','s')+`<main><p>正式页面里会直接跳到：<b>${ISS[state.cur][3]}</b></p></main><footer><button class="btn pri" data-a="back">返回报告</button></footer></section></div>`;
+  return ''}
+
+function card(){
+  const c=(t,m,b,f)=>`<section class="card"><h4>${t}</h4><span class="meta">${m}</span>${b?`<p style="margin-top:4px">${b}</p>`:''}<div class="acts">${f}</div></section>`;
+  if(scene==='run')return run==='stopped'?c('试用已停下','没试完','','<button class="btn" data-a="ask">再试一次</button>'):c('正在试用',`已走 ${Math.min(step,LINES.length)} 步`,step?LINES[Math.min(step,LINES.length)-1][1]:'正在准备试用间','<button class="btn soft" data-a="open">看进度</button><button class="btn text" data-a="stop">停止</button>');
+  if(scene==='bad')return c('试用报告','今天 14:20','还不能直接用：5 个人里有 2 个人卡住了','<button class="btn soft" data-a="open">看报告</button><button class="btn text" data-a="ask">再试一遍</button>');
+  if(scene==='ok')return c('试用报告','今天 14:52','可以用：试过的流程，5 个人都走通了','<button class="btn soft" data-a="open">看报告</button><button class="btn text" data-a="ask">再试一遍</button>');
+  if(scene==='plat')return c('试用没跑完','平台的问题','平台出了故障，不是您的系统坏了','<button class="btn soft" data-a="open">看说明</button><button class="btn text" data-a="ask">再试一次</button>');
+  return ''}
+
+function desktop(){return `<div class="app"><div class="top"><span>‹ 返回</span><b>隐患上报</b><span class="tag">已生成</span><span class="sp"></span><button class="btn pri">发布到系统</button></div><div class="body"><section class="chat"><header>对话</header><div class="list"><div class="me">做一套隐患上报：员工报，班组长派，责任人整改，安全员验收</div><div class="ai">做好了：3 张表单，1 个看板。右边可以先看看。</div>
+<section class="card"><h4>检查了一遍，有 1 条建议</h4><span class="meta">不影响发布</span><div class="it"><p>「隐患单」有整改期限，快到时没有提醒，要靠人自己记得看。</p><div class="acts"><button class="btn">加上提醒</button><button class="btn text">去看看</button><button class="btn text">不用管</button></div></div><div class="acts"><button class="btn text">收起</button>${scene==='start'?'<button class="btn soft" data-a="ask">找人试用</button><span>看看员工用起来会不会卡住</span>':''}</div></section>${card()}</div><div class="input">还想改哪里，直接说</div></section>
+<div class="stage"><ul class="tree"><li class="on">隐患单</li><li>整改记录</li><li>班组</li><li>隐患看板</li></ul><div class="sheet"><div class="paper"><h3>隐患单</h3>${['隐患位置','隐患描述','现场照片','责任人','整改期限'].map(f=>`<div class="fld"><span>${f}</span><i></i></div>`).join('')}</div></div></div></div></div>${dialog()}`}
+
+function phone(){const rep=`<div class="phone"><div class="nav">试用报告</div><div class="scr"><div class="sum bad"><span class="mk bad">✗</span><div><h3>还不能直接用</h3><p>5 个人里有 2 个人卡住了</p></div></div><div class="box"><h4>谁走通了</h4>${ROWS.map(r=>`<div class="who"><b>${r[0]}</b><span>${r[1]}</span>${r[2].map(x=>`<div class="r">${mk(x[0])}<span>${x[1]}</span></div>`).join('')}</div>`).join('')}</div><div class="box"><h4>要解决的</h4>${ISS.slice(0,3).map(x=>`<div class="pi">${x[1]}<small>${x[2]==='fix'?'电脑上可以点「帮我修」':'电脑上可以点「去设置」'}</small></div>`).join('')}</div><div class="box"><h4>您公司的情况</h4>${ISS.slice(3,5).map(x=>`<div class="pi">${x[1]}<small>电脑上可以点「去设置」</small></div>`).join('')}<button class="more">还有 1 条</button></div><p class="note">试的是第 6 版设计，今天 14:20。</p></div></div>`;
+const entry=`<div class="phone"><div class="nav">AI 搭建</div><div class="scr"><div class="box"><h4>系统已生成</h4><p>3 张表单，1 个看板</p><div class="pcard"><div style="flex:1"><b style="color:var(--t1)">试用报告</b><br>还不能直接用：2 个人卡住了</div><button class="btn soft">看报告</button></div></div><p class="note" style="text-align:center">没有试用过的，这里什么都不显示</p></div></div>`;
+return `<div class="phone-wrap">${entry}${rep}</div>`}
+
+function draw(){const m=$('.dlg>main'),y=m?m.scrollTop:0;$('#tabs').innerHTML=TABS.map(t=>`<button data-s="${t[0]}" aria-pressed="${t[0]===scene}">${t[1]}</button> `).join('');$('#root').innerHTML=scene==='phone'?phone():desktop();const n=$('.dlg>main');if(n)n.scrollTop=y}
+function go(s,d,anim){clearInterval(timer);scene=s;dlg=d;run='';if(s==='run'){step=anim?0:5;if(anim)timer=setInterval(()=>{step++;if(step>LINES.length+1){clearInterval(timer);const o=dlg;go('bad',o?'bad':'');return}draw()},900)}draw()}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a,i=+t.dataset.i;
+ if(t.id==='dk'){const on=document.body.classList.toggle('dark');t.setAttribute('aria-pressed',on);return}
+ if(t.dataset.s){const s=t.dataset.s;all=false;state={};go(s,s==='start'||s==='phone'?'':s);return}
+ if(a==='close')dlg='';else if(a==='ask')dlg='ask';else if(a==='go'){all=false;state={};return go('run','run',true)}
+ else if(a==='open')dlg=scene;else if(a==='stop'){clearInterval(timer);run='stopped'}
+ else if(a==='all')all=!all;else if(a==='skip')state[i]='skip';else if(a==='undo')delete state[i];
+ else if(a==='fix'||a==='set'){state.cur=i;dlg=a}else if(a==='back')dlg=scene==='ok'?'ok':'bad';else if(a==='dofix'){state[state.cur]='fixed';dlg='bad'}else return;draw()});
+const q=new URLSearchParams(location.hash.slice(1));if(q.get('dark'))$('#dk').click();const s0=q.get('s')||'start';go(s0,q.has('d')?q.get('d'):(s0==='start'||s0==='phone'?'':s0));
+</script>
+</body>
+</html>

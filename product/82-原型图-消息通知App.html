@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>消息通知 App 原型图</title>
+<style>
+/* Material 3 标准配色（蓝色种子色），Android 用 androidx.compose.material3 默认组件即可还原 */
+:root{--primary:#1f5fa8;--on-primary:#fff;--primary-c:#d6e3ff;--on-primary-c:#001b3e;--sec-c:#dae2f9;--on-sec-c:#131c2b;
+--surface:#f9f9ff;--sc:#eceef4;--scl:#f3f4fa;--sch:#e6e8ee;--on:#191c20;--on-v:#44474e;--outline:#74777f;--outline-v:#c4c6d0;
+--error:#ba1a1a;--ok:#1b6b3a;--ok-c:#d3efd9;--warn:#7a4d00;--warn-c:#ffe5bd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.5 Roboto,"Noto Sans CJK SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--on);background:#d9dbe1}
+.board{display:flex;flex-wrap:wrap;gap:36px;padding:36px;justify-content:center}
+.wrap h2{font-size:18px;font-weight:500;margin:0 0 10px 4px}
+.ph{width:390px;height:844px;background:var(--surface);position:relative;display:flex;flex-direction:column;overflow:hidden}
+.board .ph{border-radius:28px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+body.one{background:var(--surface)} body.one .board{padding:0;gap:0;display:block} body.one .wrap{display:none} body.one .wrap.on{display:block} body.one .wrap h2{display:none} body.one .board .ph{border-radius:0;box-shadow:none}
+.sb{height:32px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-size:14px;font-weight:500}
+.sb i{display:flex;gap:6px;align-items:center}
+.top{height:64px;flex:none;display:flex;align-items:center;padding:0 8px 0 16px;gap:8px}
+.top h1{font-size:22px;font-weight:400;flex:1}
+.ib{width:48px;height:48px;display:grid;place-items:center;color:var(--on-v)}
+.body{flex:1;overflow:hidden;position:relative}
+svg{display:block;fill:currentColor}
+.nav{height:80px;flex:none;background:var(--sc);display:flex}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:500;color:var(--on-v)}
+.nav b{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative;font-weight:500}
+.nav .a b{background:var(--sec-c);color:var(--on-sec-c)} .nav .a{color:var(--on)}
+.bdg{position:absolute;left:34px;top:0;background:var(--error);color:#fff;font-size:12px;line-height:16px;min-width:16px;padding:0 4px;border-radius:8px;text-align:center;font-style:normal}
+.state{display:flex;align-items:center;gap:8px;padding:10px 16px;font-size:16px;background:var(--scl);color:var(--on-v)}
+.dot{width:10px;height:10px;border-radius:5px;background:var(--ok);flex:none}
+.btn{height:48px;border-radius:24px;border:0;font-size:17px;font-weight:500;line-height:48px;font-family:inherit;padding:0 22px;text-align:center;display:block}
+.fill{background:var(--primary);color:var(--on-primary)} .tonal{background:var(--sec-c);color:var(--on-sec-c)}
+.line{border:1px solid var(--outline);color:var(--primary);line-height:46px} .txt{color:var(--primary);padding:0 12px}
+.card{border:1px solid var(--outline-v);border-radius:12px;padding:16px;background:var(--surface)}
+.f{height:60px;border:1px solid var(--outline);border-radius:4px;padding:0 16px;display:flex;align-items:center;position:relative;font-size:18px}
+.f label{position:absolute;top:-11px;left:12px;background:var(--surface);padding:0 4px;font-size:14px;color:var(--on-v)}
+.f.on{border:2px solid var(--primary);padding:0 15px} .f.on label{color:var(--primary)}
+.f span{flex:1} .mut{color:var(--on-v)}
+/* 对话 */
+.chat{padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.day{text-align:center;font-size:14px;color:var(--on-v)}
+.m{max-width:300px} .m p{padding:11px 16px;border-radius:20px;font-size:17px}
+.me{align-self:flex-end} .me p{background:var(--primary-c);color:var(--on-primary-c);border-bottom-right-radius:4px}
+.he p{background:var(--sch);border-bottom-left-radius:4px}
+.m small{display:block;font-size:14px;color:var(--on-v);padding:3px 6px 0} .me small{text-align:right}
+.shot{width:190px;height:112px;border-radius:12px;background:var(--sch);border:1px solid var(--outline-v);display:flex;flex-direction:column;overflow:hidden;margin-left:auto}
+.shot u{display:block;height:18px;background:#fff;border-bottom:1px solid var(--outline-v)} .shot em{margin:auto;font-style:normal;font-size:16px;color:var(--on-v)}
+.inp{flex:none;display:flex;align-items:center;gap:4px;padding:8px 8px 10px}
+.inp .box{flex:1;height:52px;border-radius:26px;background:var(--sch);padding:0 20px;display:flex;align-items:center;color:var(--on-v);font-size:17px}
+.send{width:48px;height:48px;border-radius:24px;background:var(--primary);color:#fff;display:grid;place-items:center}
+/* 待办 */
+.tabs{display:flex;border-bottom:1px solid var(--outline-v)} .tabs div{flex:1;text-align:center;height:52px;line-height:52px;font-size:17px;font-weight:500;color:var(--on-v);position:relative}
+.tabs .a{color:var(--primary)} .tabs .a:after{content:"";position:absolute;bottom:0;left:26%;right:26%;height:3px;background:var(--primary);border-radius:3px 3px 0 0}
+.list{padding:16px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:19px;font-weight:500;line-height:1.4} .card p{font-size:17px;color:var(--on-v);margin-top:6px}
+.row{display:flex;gap:8px;margin-top:14px;align-items:center} .row .btn{flex:1;padding:0 6px}
+.tag{display:inline-block;font-size:14px;line-height:24px;padding:0 10px;border-radius:8px;margin-bottom:8px;background:var(--warn-c);color:var(--warn)}
+.when{font-size:14px;color:var(--on-v);float:right;line-height:24px}
+.ck{width:26px;height:26px;border:2px solid var(--on-v);border-radius:4px;flex:none}
+/* 列表 */
+.li{display:flex;gap:16px;padding:14px 16px;align-items:flex-start;border-bottom:1px solid var(--outline-v)}
+.li .t{flex:1} .li b{font-weight:500;font-size:18px;display:block} .li .t span{font-size:16px;color:var(--on-v);display:block}
+.li time{font-size:14px;color:var(--on-v);padding-top:3px} .li svg{margin-top:2px;flex:none;color:var(--on-v)}
+.un{width:10px;height:10px;border-radius:5px;background:var(--primary);margin-top:9px;flex:none}
+.sec{padding:18px 16px 6px;font-size:16px;font-weight:500;color:var(--primary)}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--primary);position:relative;flex:none} .sw:after{content:"";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#fff}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42)} 
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--scl);border-radius:28px 28px 0 0;padding:28px 24px 30px;text-align:center}
+.sheet h3{font-size:22px;font-weight:400} .sheet p{margin-top:8px;color:var(--on-v)} .sheet svg{margin:24px auto 10px;color:var(--primary)}
+.code{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px} .code div{height:56px;border:1px solid var(--outline);border-radius:8px;display:grid;place-items:center;font:500 20px/1 "Roboto Mono",monospace;letter-spacing:1px}
+.code .on{border:2px solid var(--primary)}
+dl{margin-top:16px} dt{font-size:15px;color:var(--on-v);margin-top:12px} dd{font-size:18px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H5.2L4 17.2V4h16v12z"/></symbol>
+<symbol id="todo" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V5h14v14zM10 17l-4-4 1.4-1.4L10 14.2l6.6-6.6L18 9z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.5 1.5-4.5 4-4.5s4 2 4 4.5v6z"/></symbol>
+<symbol id="me" viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 6a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm0 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4zm6 4H6c.2-.7 3.3-2 6-2s5.8 1.3 6 2z"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><path d="M19 5v14H5V5h14m0-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-4.9 8.9-3 3.9L9 13.1 6 17h12z"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></symbol>
+<symbol id="fp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M5 7.5C6.700 5.300 9.200 4 12 4s5.300 1.300 7 3.500"/><path d="M4 12.500C4.600 9 8 6.800 12 6.800s7.400 2.700 7.900 6.200c.200 1.600-.600 3-2.100 3s-2-1.100-2.200-2.400C15.300 11.600 13.900 10.500 12 10.500s-3.600 1.400-3.600 3.500c0 2.800 1.600 5.300 4.100 6.300"/><path d="M12 14c0 2.600 1.800 4.500 4.500 4.600M5.800 17.200c-.500-1.300-.700-2.600-.500-4C5.900 10.400 8.700 8.600 12 8.600c3.200 0 5.700 1.900 6 4.600"/></g></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm8-12v8h8V3h-8zm6 6h-4V5h4v4zm0 10h2v2h-2zm-6-6h2v2h-2zm2 2h2v2h-2zm-2 2h2v2h-2zm2 2h2v2h-2zm2-2h2v2h-2zm0-4h2v2h-2zm2 2h2v2h-2z"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M12 6a9.800 9.800 0 0 1 8.800 5.500 9.800 9.800 0 0 1-17.600 0A9.800 9.800 0 0 1 12 6m0-2C7 4 2.700 7.100 1 11.500 2.700 15.900 7 19 12 19s9.300-3.100 11-7.500C21.300 7.100 17 4 12 4zm0 5a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5m0-2a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/></symbol>
+<symbol id="pc" viewBox="0 0 24 24"><path d="M20 18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10v14z"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9V6zm9 14H6V10h12v10zm-6-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></symbol>
+<symbol id="log" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.900l-1.400 1.400A9 9 0 1 0 13 3zm-1 5v5l4.300 2.500.7-1.200-3.500-2.100V8z"/></symbol>
+</defs></svg>
+<div class="board" id="b"></div>
+<script>
+const ic=(n,s=24)=>`<svg width="${s}" height="${s}"><use href="#${n}"/></svg>`;
+const sb=`<div class="sb"><span>10:32</span><i><svg width="17" height="13" viewBox="0 0 17 13"><path d="M0 9h3v4H0zM4.500 6h3v7h-3zM9 3h3v10H9zM13.500 0h3v13h-3z"/></svg>86%</i></div>`;
+const nav=a=>`<div class="nav">${[['chat','对话'],['todo','待办',3],['bell','通知',3],['me','我的']].map((x,i)=>`<div class="${i==a?'a':''}"><b>${ic(x[0])}${x[2]&&i!=a?`<i class="bdg">${x[2]}</i>`:''}</b>${x[1]}</div>`).join('')}</div>`;
+const online=`<div class="state"><span class="dot"></span>电脑在线，可以直接发消息</div>`;
+const todoCards=`<div class="tabs"><div class="a">等您决定 2</div><div>等您执行 1</div><div>已处理</div></div>
+<div class="list"><div class="card"><span class="when">10:28</span><span class="tag">上开发环境</span><h3>开发服更新打印服务，现在做吗？</h3><p>打印会停约 1 分钟。已备份，出错会自动退回。</p>
+<div class="row"><div class="btn fill">同意</div><div class="btn line">不同意</div></div><div class="row" style="margin-top:6px"><div class="btn txt">看详情</div><div class="btn txt">再问问</div></div></div>
+<div class="card" style="background:var(--scl)"><span class="when">10:05</span><span class="tag" style="background:var(--sec-c);color:var(--on-sec-c)">回电脑窗口确认</span><h3>正式环境更新打印服务</h3><p>开发服已测好。动正式环境不能在手机上定，请回电脑的对话窗口里确认。</p><div class="row" style="margin-top:8px"><div class="btn txt" style="flex:none">看详情</div><div class="btn txt" style="flex:none">再问问</div></div></div></div>`;
+const P=[
+['登录',`${sb}<div class="body" style="padding:72px 24px 0"><h1 style="font-size:30px;font-weight:400">消息通知</h1><p class="mut" style="font-size:18px;margin:6px 0 40px">登录后就能给电脑上的助手发消息</p>
+<div class="f"><label>手机号</label><span class="mut">请输入手机号</span></div><div style="height:26px"></div><div class="f on"><label>密码</label><span style="letter-spacing:3px">••••••••</span><i class="mut">${ic('eye')}</i></div>
+<p class="mut" style="font-size:15px;margin:10px 2px 30px">连续输错 5 次，要等 15 分钟再试</p><div class="btn fill" style="height:56px;line-height:56px;border-radius:28px;font-size:18px">登录</div><p class="mut" style="text-align:center;margin-top:28px;font-size:16px">只有一个账号，不开放注册</p></div>`],
+['绑定手机',`${sb}<div class="top"><h1>绑定这台手机</h1></div><div class="body" style="padding:8px 24px 0"><p style="font-size:18px">绑定后只有这台手机能登录。别人知道密码也进不来。</p>
+<div class="card" style="margin-top:22px"><h3>第 1 步：看电脑</h3><p>电脑上的助手会显示一个 16 位配对码，10 分钟内有效，只能用一次。</p></div>
+<div class="card" style="margin-top:14px"><h3>第 2 步：输入配对码</h3><p style="margin:10px 0 0">每格 4 位，不分大小写</p><div class="code"><div>K7MQ</div><div>2XRT</div><div class="on">9H</div><div></div></div></div>
+<div class="btn tonal" style="margin-top:22px;height:56px;line-height:56px;border-radius:28px;opacity:.5">绑定</div><p class="mut" style="font-size:16px;margin-top:18px">换手机时，先在电脑上解绑旧手机。</p></div>`],
+['对话',`${sb}<div class="top"><h1>对话</h1><div class="ib">${ic('log')}</div></div>${online}<div class="body"><div class="chat"><div class="day">今天</div>
+<div class="m me"><p>打印出来的合同第二页是空白的，查一下</p><small>10:12　做完</small></div>
+<div class="m he"><p>查到了，是模板多了一个分页。已在开发服改好，您刷新后再打印一次看看。</p><small>10:19</small></div>
+<div class="m me"><div class="shot"><u></u><em>截图</em></div><small>10:26</small></div>
+<div class="m me" style="margin-top:-6px"><p>这个按钮点了没反应</p><small>10:26　在做</small></div>
+<div class="m he"><p>收到，正在看。要更新服务时会先发到「待办」等您点头。</p><small>10:27</small></div>
+<div class="m me"><p>好，弄完告诉我</p><small>10:31　已收到</small></div></div></div>
+<div class="inp"><div class="ib">${ic('img',28)}</div><div class="box">输入消息</div><div class="send">${ic('send')}</div></div>${nav(0)}`],
+['待办',`${sb}<div class="top"><h1>待办</h1></div>${online}<div class="body">${todoCards}</div>${nav(1)}`],
+['通知',`${sb}<div class="top"><h1>通知</h1><div class="btn txt">全部已读</div></div><div class="body">
+<div class="sec">今天</div>
+<div class="li"><i class="un"></i><div class="t"><b>开发服更新完成</b><span>打印服务已更新，首页和打印都能正常打开。</span></div><time>10:20</time></div>
+<div class="li"><i class="un"></i><div class="t"><b>测试通过</b><span>附件上传 38 项全部通过。</span></div><time>09:47</time></div>
+<div class="li"><i class="un"></i><div class="t"><b>电脑刚才断开过</b><span>09:02 到 09:10 没连上，现在已恢复，这段时间的消息没有丢。</span></div><time>09:10</time></div>
+<div class="sec">昨天</div>
+<div class="li"><i class="un" style="background:none"></i><div class="t"><b style="font-weight:400">备份完成</b><span>数据库和文件都已备份。</span></div><time>23:05</time></div>
+<div class="li"><i class="un" style="background:none"></i><div class="t"><b style="font-weight:400">新手机登录被拦下</b><span>有人用正确的密码在另一台手机登录，没有绑定，进不来。不是您本人的话请改密码。</span></div><time>18:40</time></div></div>${nav(2)}`],
+['我的',`${sb}<div class="top"><h1>我的</h1></div><div class="body">
+<div class="li" style="align-items:center"><div class="ib" style="border-radius:24px;background:var(--primary-c);color:var(--on-primary-c)">${ic('me',28)}</div><div class="t"><b>139****1111</b><span>已登录</span></div></div>
+<div class="sec">连接</div>
+<div class="li">${ic('pc')}<div class="t"><b>电脑</b><span>在线，刚刚报到</span></div><span class="dot" style="margin-top:9px"></span></div>
+<div class="li">${ic('phone')}<div class="t"><b>绑定的手机</b><span>就是这台，12 月 24 日绑定</span></div></div>
+<div class="li">${ic('todo')}<div class="t"><b>授权到 12 月 31 日 10:00</b><span>手机上能安排：研发、设计、测试、上开发环境。到期后在电脑窗口续。</span></div></div>
+<div class="sec">安全</div>
+<div class="li" style="align-items:center">${ic('lock')}<div class="t"><b>重要的事回电脑确认</b><span>正式环境、删数据、花钱等，手机上不能同意</span></div></div>
+<div class="li" style="align-items:center">${ic('lock')}<div class="t"><b>修改密码</b></div></div>
+<div class="li" style="align-items:center">${ic('log')}<div class="t"><b>操作记录</b></div></div>
+<div class="li" style="align-items:center">${ic('bell')}<div class="t"><b>新消息响铃</b></div><span class="sw"></span></div>
+<div style="padding:14px 16px"><div class="btn line">退出登录</div></div></div>${nav(3)}`],
+['核对短码',`${sb}<div class="top"><h1>绑定这台手机</h1></div><div class="body"><div style="padding:8px 24px">
+<div class="card" style="margin-top:22px;text-align:center"><h3>把这 6 位数字告诉电脑</h3><div style="font:500 52px/84px monospace;letter-spacing:4px">482 913</div><p>电脑核对一样才会绑定。</p></div>
+<p style="margin-top:22px">正在等电脑核对…</p><div class="btn line" style="margin-top:22px">取消绑定</div></div></div>`]
+];
+const q=new URLSearchParams(location.search).get('p');
+b.innerHTML=P.map((x,i)=>`<section class="wrap ${q==i+1?'on':''}"><h2>${i+1}. ${x[0]}</h2><div class="ph">${x[1]}</div></section>`).join('');
+if(q)document.body.className='one';
+</script></body></html>
